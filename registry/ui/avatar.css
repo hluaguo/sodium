@@ -1,0 +1,66 @@
+@layer sodium {
+  [data-slot="avatar"] {
+    --_size: 2.25rem;
+
+    position: relative;
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--_size);
+    height: var(--_size);
+    overflow: hidden;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--sd-muted), color-mix(in oklch, var(--sd-muted) 70%, var(--sd-input)));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--sd-fg) 8%, transparent),
+      0 0 0 0 var(--sd-bg);
+    transition:
+      translate var(--sd-duration-spring) var(--sd-spring),
+      box-shadow var(--sd-duration) var(--sd-ease-out);
+
+    &:hover {
+      translate: 0 -2px;
+      box-shadow:
+        inset 0 0 0 1px color-mix(in oklch, var(--sd-fg) 8%, transparent),
+        0 0 0 2px var(--sd-bg),
+        0 0 0 4px var(--sd-fg);
+    }
+    color: var(--sd-muted-fg);
+    font-size: calc(var(--_size) * 0.38);
+    font-weight: 600;
+    user-select: none;
+
+    &[data-size="sm"] {
+      --_size: 1.75rem;
+    }
+    &[data-size="lg"] {
+      --_size: 3rem;
+    }
+    &[data-shape="square"] {
+      border-radius: calc(var(--_size) * 0.25);
+    }
+  }
+
+  [data-slot="avatar-image"] {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: sd-avatar-in var(--sd-duration-slow) var(--sd-ease-out);
+  }
+
+  @keyframes sd-avatar-in {
+    from {
+      opacity: 0;
+      scale: 1.15;
+      filter: blur(4px);
+    }
+  }
+
+  [data-slot="avatar-fallback"] {
+    grid-area: 1 / 1;
+    color: var(--sd-fg);
+    line-height: 1;
+    animation: sd-item-in var(--sd-duration-slow) var(--sd-ease-out);
+  }
+}

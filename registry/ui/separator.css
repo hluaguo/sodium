@@ -1,0 +1,19 @@
+@layer sodium {
+  [data-slot="separator"] {
+    flex-shrink: 0;
+    margin: 0;
+    border: 0;
+    background: var(--sd-border);
+
+    &:not([data-orientation="vertical"]) {
+      width: 100%;
+      height: 1px;
+    }
+    &[data-orientation="vertical"] {
+      align-self: stretch;
+      width: 1px;
+      height: auto;
+      min-height: 1em;
+    }
+  }
+}

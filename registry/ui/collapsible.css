@@ -1,0 +1,91 @@
+@layer sodium {
+  [data-slot="collapsible"] {
+    width: 100%;
+  }
+
+  [data-slot="collapsible-trigger"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-md);
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+
+    transition: color var(--sd-duration-fast) var(--sd-ease-out);
+
+    &:hover {
+      color: color-mix(in oklch, var(--sd-fg) 70%, var(--sd-bg));
+    }
+    &:hover [data-sd-chevron] {
+      translate: 0 2px;
+    }
+    &[data-open]:hover [data-sd-chevron] {
+      translate: 0 -2px;
+    }
+    &:focus-visible {
+      border-radius: var(--sd-radius-sm);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    & [data-sd-chevron] {
+      flex-shrink: 0;
+      width: 1rem;
+      height: 1rem;
+      color: var(--sd-muted-fg);
+      transition:
+        rotate var(--sd-duration-spring) var(--sd-spring),
+        translate var(--sd-duration) var(--sd-ease-out);
+    }
+    &[data-open] [data-sd-chevron] {
+      rotate: 180deg;
+    }
+  }
+
+  [data-slot="collapsible-panel"] {
+    overflow: hidden;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-md);
+    line-height: 1.55;
+    transition: height var(--sd-duration-spring) var(--sd-spring-soft);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      height: 0;
+    }
+    &[data-ending-style] {
+      transition: height var(--sd-duration) var(--sd-ease-out);
+    }
+    /* The content slides down and sharpens as the panel opens. */
+    & > [data-sd-panel-inner] {
+      transition:
+        opacity var(--sd-duration-slow) var(--sd-ease-out),
+        translate var(--sd-duration-slow) var(--sd-ease-out),
+        filter var(--sd-duration-slow) var(--sd-ease-out);
+    }
+    &:is([data-starting-style], [data-ending-style]) > [data-sd-panel-inner] {
+      opacity: 0;
+      translate: 0 -0.5rem;
+      filter: blur(3px);
+    }
+  }
+
+  [data-slot="collapsible-panel"] {
+    height: var(--collapsible-panel-height);
+
+    & > [data-sd-panel-inner] {
+      padding-block: 0.25rem 0.75rem;
+    }
+  }
+
+}

@@ -1,0 +1,81 @@
+@layer sodium {
+  [data-slot="alert-dialog-backdrop"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--sd-overlay);
+    backdrop-filter: blur(6px) saturate(1.2);
+    transition: opacity var(--sd-duration-slow) var(--sd-ease-out);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      opacity: 0;
+    }
+  }
+
+  [data-slot="alert-dialog-content"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: min(26rem, calc(100% - 2rem));
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    overflow-y: auto;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-lg);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+    outline: none;
+    transition:
+      opacity var(--sd-duration) var(--sd-ease-out),
+      scale var(--sd-duration-spring) var(--sd-spring),
+      filter var(--sd-duration) var(--sd-ease-out);
+
+    /* An alert pops a little harder than a dialog, so it reads as an interruption. */
+    &[data-starting-style] {
+      opacity: 0;
+      scale: 0.85;
+      filter: blur(6px);
+    }
+    &[data-ending-style] {
+      opacity: 0;
+      scale: 0.96;
+      transition-timing-function: var(--sd-ease-in);
+      transition-duration: var(--sd-duration-fast);
+    }
+    & > * {
+      animation: sd-item-in var(--sd-duration-slow) var(--sd-ease-out) both;
+      animation-delay: calc(min(sibling-index(), 6) * 40ms);
+    }
+    & [data-sd-dialog-header] {
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+    }
+    & [data-sd-dialog-footer] {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+  }
+
+  [data-slot="alert-dialog-title"] {
+    margin: 0;
+    font-size: var(--sd-text-lg);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  [data-slot="alert-dialog-description"] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    line-height: 1.5;
+  }
+}

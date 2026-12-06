@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/components/ui/*": ["./registry/ui/*"],
+      "@registry/*": ["./registry/*"],
+      "@site/*": ["./site/*"]
+    }
+  },
+  "include": ["registry", "site", "scripts", "vite.config.ts", "bench/solid", "bench/shared.ts", "bench/task.ts", "bench/run.ts", "bench/vite.config.ts"]
+}

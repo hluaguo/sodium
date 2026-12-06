@@ -1,0 +1,98 @@
+@layer sodium {
+  [data-slot="checkbox"] {
+    position: relative;
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    padding: 0;
+    border: 1px solid var(--sd-input);
+    border-radius: 0.3125rem;
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-sm);
+    color: var(--sd-primary-fg);
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease-out),
+      border-color var(--sd-duration-fast) var(--sd-ease-out),
+      scale var(--sd-duration-spring) var(--sd-spring);
+
+    /* A larger hit area without changing the layout. */
+    &::after {
+      position: absolute;
+      inset: -0.375rem;
+      content: "";
+    }
+    &:hover:not([data-disabled]) {
+      border-color: color-mix(in oklch, var(--sd-fg) 35%, var(--sd-input));
+    }
+    &:active:not([data-disabled]) {
+      scale: 0.85;
+      transition-duration: var(--sd-duration-fast);
+    }
+    &:is([data-checked], [data-indeterminate]) {
+      border-color: var(--sd-primary);
+      background: var(--sd-primary);
+    }
+    /* A ripple when a person checks it (focus is where the press landed). */
+    &:is([data-checked], [data-indeterminate]):focus {
+      animation: sd-ring 0.5s var(--sd-ease-out);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  [data-slot="checkbox-indicator"] {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease-out);
+
+    & > svg {
+      grid-area: 1 / 1;
+      width: 100%;
+      height: 100%;
+    }
+    /* The check draws itself, stroke by stroke. */
+    & path {
+      stroke-dasharray: 16;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset var(--sd-duration-slow) var(--sd-ease-out) 40ms;
+    }
+    &[data-unchecked] {
+      opacity: 0;
+    }
+    &[data-unchecked] path {
+      stroke-dashoffset: 16;
+      transition-duration: 0ms;
+      transition-delay: 0ms;
+    }
+    &:not([data-indeterminate]) [data-show="indeterminate"],
+    &[data-indeterminate] [data-show="checked"] {
+      display: none;
+    }
+  }
+
+  /* <label><Checkbox /> Text</label> */
+  label:has(> [data-slot="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: var(--sd-text-md);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  [data-slot="checkbox-group"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}

@@ -1,0 +1,173 @@
+@layer sodium {
+  [data-slot="drawer-backdrop"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: var(--sd-overlay);
+    backdrop-filter: blur(calc(var(--drawer-dim, 1) * 6px));
+
+    &[data-hidden] {
+      display: none;
+    }
+  }
+
+  /* The drawer positions its viewport; these match what it sets so server HTML doesn't jump. */
+  [data-slot="drawer-viewport"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    pointer-events: none;
+
+    &[data-side="top"] {
+      justify-content: flex-start;
+    }
+    &:is([data-side="left"], [data-side="right"]) {
+      flex-direction: row;
+    }
+    &[data-side="left"] > * {
+      margin-right: auto;
+    }
+    &[data-side="right"] > * {
+      margin-left: auto;
+    }
+    & > * {
+      pointer-events: auto;
+    }
+  }
+
+  [data-slot="drawer-content"] {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+    max-height: 85dvh;
+    padding: 1.25rem 1.5rem 1.5rem;
+    border: 1px solid var(--sd-border);
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-lg);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+    outline: none;
+    /* A sheet with another opened on top of it steps back. */
+    scale: calc(1 - var(--drawer-stack, 0) * 0.04);
+    transform-origin: top center;
+    transition: scale var(--sd-duration-slow) var(--sd-ease-out);
+
+    & > :not([data-slot="drawer-handle"]) {
+      animation: sd-item-in var(--sd-duration-slow) var(--sd-ease-out) both;
+      animation-delay: calc(min(sibling-index(), 6) * 45ms + 80ms);
+    }
+
+    /* Covers the gap a drag past the edge opens. */
+    &::after {
+      position: absolute;
+      background: inherit;
+      content: "";
+    }
+    &:is([data-side="bottom"], [data-side="top"]) {
+      max-width: 36rem;
+      height: fit-content;
+      margin-inline: auto;
+
+      &::after {
+        inset-inline: -1px;
+        height: 6rem;
+      }
+    }
+    &[data-side="bottom"] {
+      border-bottom: 0;
+      border-start-start-radius: calc(var(--sd-radius) * 1.75);
+      border-start-end-radius: calc(var(--sd-radius) * 1.75);
+
+      &::after {
+        top: 100%;
+      }
+    }
+    &[data-side="top"] {
+      border-top: 0;
+      border-end-start-radius: calc(var(--sd-radius) * 1.75);
+      border-end-end-radius: calc(var(--sd-radius) * 1.75);
+
+      &::after {
+        bottom: 100%;
+      }
+    }
+    &:is([data-side="left"], [data-side="right"]) {
+      width: 22rem;
+      max-width: 88vw;
+      height: 100%;
+      max-height: none;
+      padding-top: 1.5rem;
+
+      &::after {
+        inset-block: 0;
+        width: 6rem;
+      }
+      & [data-slot="drawer-handle"] {
+        display: none;
+      }
+    }
+    &[data-side="left"]::after {
+      right: 100%;
+    }
+    &[data-side="right"]::after {
+      left: 100%;
+    }
+  }
+
+  [data-slot="drawer-handle"] {
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 0.3125rem;
+    margin: -0.25rem auto 0.25rem;
+    border-radius: 999px;
+    background: var(--sd-input);
+    cursor: grab;
+    transition:
+      width var(--sd-duration-spring) var(--sd-spring),
+      background-color var(--sd-duration-fast);
+
+    &:hover {
+      width: 3.25rem;
+      background: color-mix(in oklch, var(--sd-fg) 35%, var(--sd-input));
+    }
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  [data-slot="drawer-title"] {
+    margin: 0;
+    font-size: var(--sd-text-lg);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  [data-slot="drawer-description"] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    line-height: 1.5;
+  }
+
+  [data-sd-drawer-header] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  [data-sd-drawer-footer] {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+    margin-top: auto;
+
+    @media (min-width: 640px) {
+      flex-direction: row;
+      justify-content: flex-end;
+    }
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "sodium",
+  "private": true,
+  "type": "module",
+  "description": "Agent-first UI components for Solid 2, built on ui-sdk.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/build-registry.ts && vite",
+    "build": "node scripts/build-registry.ts && vite build",
+    "preview": "vite preview",
+    "registry": "node scripts/build-registry.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p bench/react",
+    "bench": "node bench/run.ts"
+  },
+  "dependencies": {
+    "@solidjs/web": "^2.0.4",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/solid": "0.1.0-beta.24",
+    "solid-js": "^2.0.4"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "@vitejs/plugin-react": "6.3.1",
+    "playwright-core": "1.65.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "shiki": "^4.6.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
