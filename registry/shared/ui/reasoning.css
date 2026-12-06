@@ -1,0 +1,84 @@
+@layer sodium {
+  [data-slot="reasoning"] {
+    width: 100%;
+    min-width: 0;
+
+    & [data-slot="collapsible-trigger"] {
+      justify-content: flex-start;
+      gap: 0.25rem;
+      width: auto;
+      max-width: 100%;
+      padding: 0.25rem 0;
+      color: var(--sd-muted-fg);
+    }
+    & [data-slot="collapsible-trigger"]:hover [data-slot="thinking-indicator"][data-state="done"] {
+      color: var(--sd-fg);
+    }
+    & [data-slot="collapsible-trigger"] [data-sd-chevron] {
+      opacity: 0;
+      rotate: -90deg;
+      transition:
+        rotate var(--sd-duration) var(--sd-ease),
+        opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & [data-slot="collapsible-trigger"]:is(:hover, :focus-visible) [data-sd-chevron],
+    & [data-slot="collapsible-trigger"][data-open] [data-sd-chevron] {
+      opacity: 1;
+    }
+    & [data-slot="collapsible-trigger"][data-open] [data-sd-chevron] {
+      rotate: 0deg;
+    }
+    & [data-slot="thinking-indicator"] {
+      transition: color var(--sd-duration-fast) var(--sd-ease);
+    }
+    & [data-sd-panel-inner] {
+      padding-block: 0.25rem 0.5rem;
+    }
+  }
+
+  [data-sd-reasoning-body] {
+    margin-left: 0.25rem;
+    padding: 0.25rem 0 0.25rem 1rem;
+    border-left: 1px solid var(--sd-border);
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+
+    & > p {
+      margin: 0 0 0.5rem;
+    }
+    & > p:last-of-type {
+      margin-bottom: 0;
+    }
+  }
+
+  [data-sd-reasoning-caret] {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.875rem;
+    margin-left: 0.25rem;
+    border-radius: 2px;
+    background: var(--sd-muted-fg);
+    vertical-align: -0.125rem;
+    animation: sd-caret-blink 1s steps(1) infinite;
+  }
+
+  @keyframes sd-caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @media (hover: none) {
+    [data-slot="reasoning"] [data-slot="collapsible-trigger"] [data-sd-chevron] {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-reasoning-caret] {
+      animation: none;
+    }
+  }
+}

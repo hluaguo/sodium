@@ -1,0 +1,93 @@
+@layer sodium {
+  [data-sd-citation] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 1.25rem;
+    margin-inline: 0.125rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--sd-muted);
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1;
+    vertical-align: 0.125em;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      color var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover,
+    &[data-open] {
+      background: var(--sd-accent);
+      color: var(--sd-fg);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 1px;
+    }
+  }
+
+  [data-sd-citation-more] {
+    color: var(--sd-muted-fg);
+  }
+
+  [data-slot="popover-content"][data-sd-citation-content] {
+    width: 20rem;
+    padding: 0.5rem;
+  }
+
+  [data-sd-citation-list] {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
+      animation-delay: calc((sibling-index() - 1) * var(--sd-stagger));
+    }
+    & a {
+      display: grid;
+      gap: 0.25rem;
+      padding: 0.5rem;
+      border-radius: var(--sd-radius-sm);
+      color: var(--sd-fg);
+      text-decoration: none;
+      transition: background-color var(--sd-duration-fast) var(--sd-ease);
+    }
+    & a:hover {
+      background: var(--sd-muted);
+    }
+    & a:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+    & strong {
+      font-size: var(--sd-text-sm);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+  }
+
+  [data-sd-citation-host] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+  }
+
+  [data-sd-citation-description] {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    line-height: 1.5;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}

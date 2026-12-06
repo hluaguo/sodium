@@ -1,7 +1,7 @@
 import { createStore, flush, For, Show } from "solid-js"
 import { render } from "@solidjs/web"
 import { createAgent } from "@ui-sdk/solid/agent"
-import "@registry/styles/theme.css"
+import "@registry/shared/styles/theme.css"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"

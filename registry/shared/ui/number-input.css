@@ -1,0 +1,100 @@
+@layer sodium {
+  [data-slot="number-input"] {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+  }
+
+  [data-slot="number-input-scrub-area"] {
+    width: fit-content;
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    cursor: ew-resize;
+    touch-action: none;
+
+    &:is([data-disabled], [data-readonly]) {
+      cursor: default;
+    }
+  }
+
+  [data-slot="number-input-group"] {
+    display: grid;
+    grid-template-columns: var(--sd-control-md) minmax(0, 1fr) var(--sd-control-md);
+    align-items: center;
+    border: 1px solid var(--sd-input);
+    border-radius: var(--sd-radius);
+    background: var(--sd-surface);
+    transition:
+      border-color var(--sd-duration-fast) var(--sd-ease),
+      box-shadow var(--sd-duration-fast) var(--sd-ease);
+
+    &:has(:focus-visible) {
+      border-color: var(--sd-ring);
+      box-shadow: 0 0 0 3px color-mix(in oklch, var(--sd-ring) 18%, transparent);
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+    }
+  }
+
+  [data-slot="number-input-control"] {
+    width: 100%;
+    min-width: 0;
+    height: var(--sd-control-md);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    outline: none;
+  }
+
+  :is([data-slot="number-input-decrement"], [data-slot="number-input-increment"]) {
+    display: grid;
+    place-items: center;
+    height: var(--sd-control-md);
+    padding: 0;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-fg);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover:not([data-disabled]) {
+      background: var(--sd-muted);
+    }
+    &:active:not([data-disabled]) {
+      scale: 0.94;
+    }
+    &[data-disabled] {
+      color: var(--sd-muted-fg);
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  [data-slot="number-input-scrub-area-cursor"] {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+  }
+}

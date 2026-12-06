@@ -1,0 +1,172 @@
+/*
+ * Sodium theme: design tokens for every Sodium component.
+ * Import once, at the top of your global stylesheet.
+ *
+ * Layers: ui-sdk (behavior CSS) < sodium (component styles) < your styles.
+ * Anything you write outside a layer wins, so overriding never needs !important.
+ */
+@import "@ui-sdk/core/layer.css";
+@layer ui-sdk, sodium;
+
+@layer sodium {
+  :root {
+    color-scheme: light;
+
+    /* Type: Geist everywhere */
+    --sd-font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --sd-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sd-text-xs: 0.75rem;
+    --sd-text-sm: 0.875rem;
+    --sd-text-md: 0.875rem;
+    --sd-text-lg: 1rem;
+
+    /* Shape: strict 4px grid and 8px–24px concentric radii */
+    --sd-radius-sm: 0.5rem;
+    --sd-radius: 0.75rem;
+    --sd-radius-lg: 1rem;
+    --sd-radius-xl: 1.5rem;
+    --sd-control-sm: 1.75rem;
+    --sd-control-md: 2.25rem;
+    --sd-control-lg: 2.75rem;
+
+    /* Color: neutral monochrome (#181818 primary, #6A6A6A secondary). Semantic accents only where meaningful. */
+    --sd-bg: oklch(1 0 0);
+    --sd-fg: oklch(0.209 0 0);
+    --sd-surface: oklch(1 0 0);
+    --sd-muted: oklch(0.96 0 0);
+    --sd-muted-fg: oklch(0.524 0 0);
+    --sd-border: oklch(0.91 0 0);
+    --sd-input: oklch(0.86 0 0);
+    --sd-primary: oklch(0.209 0 0);
+    --sd-primary-fg: oklch(0.99 0 0);
+    --sd-secondary: oklch(0.955 0 0);
+    --sd-secondary-fg: oklch(0.209 0 0);
+    --sd-accent: oklch(0.935 0 0);
+    --sd-accent-fg: oklch(0.209 0 0);
+    --sd-danger: oklch(0.577 0.215 27);
+    --sd-danger-fg: oklch(0.99 0 0);
+    --sd-success: oklch(0.62 0.15 152);
+    --sd-warning: oklch(0.72 0.15 75);
+    --sd-ring: oklch(0.524 0 0);
+    --sd-overlay: oklch(0.12 0 0 / 0.32);
+
+    /* Elevation: subtle neutral shadows, no decorative glows or gloss */
+    --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.05);
+    --sd-shadow-md: 0 4px 12px -2px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04);
+    --sd-shadow-lg: 0 16px 36px -8px oklch(0 0 0 / 0.14), 0 2px 6px oklch(0 0 0 / 0.05);
+
+    /*
+     * Motion: compositor-only (transform + opacity). No filter blur, no layout reflow.
+     * Primary continuity curve: cubic-bezier(0.32, 0.72, 0, 1).
+     * Desktop durations (~2/3 of phone durations) keep interactions crisp and interruptible.
+     */
+    --sd-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --sd-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+    --sd-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --sd-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    /* Calibrated physical settle (~2.5% peak) for switches, checkboxes, and toggles. */
+    --sd-spring: linear(
+      0, 0.025, 0.095 4%, 0.21 8%, 0.45 15%, 0.69 23%, 0.86 31%, 0.96 40%,
+      1.012 49%, 1.025 57%, 1.02 66%, 1.008 77%, 1.001 88%, 1
+    );
+    /* Critically damped gentle spring (<1% settle) for popups, panels, and selection pills. */
+    --sd-spring-soft: linear(
+      0, 0.032, 0.12 5%, 0.27 10%, 0.51 18%, 0.72 26%, 0.865 35%, 0.945 45%,
+      0.985 56%, 1.004 68%, 1.006 78%, 1.002 89%, 1
+    );
+    --sd-duration-fast: 150ms;
+    --sd-duration: 220ms;
+    --sd-duration-slow: 300ms;
+    --sd-duration-spring: 300ms;
+    --sd-duration-hold: 900ms;
+    --sd-stagger: 25ms;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --sd-bg: oklch(0.145 0 0);
+    --sd-fg: oklch(0.96 0 0);
+    --sd-surface: oklch(0.185 0 0);
+    --sd-muted: oklch(0.235 0 0);
+    --sd-muted-fg: oklch(0.68 0 0);
+    --sd-border: oklch(0.275 0 0);
+    --sd-input: oklch(0.33 0 0);
+    --sd-primary: oklch(0.96 0 0);
+    --sd-primary-fg: oklch(0.16 0 0);
+    --sd-secondary: oklch(0.24 0 0);
+    --sd-secondary-fg: oklch(0.96 0 0);
+    --sd-accent: oklch(0.29 0 0);
+    --sd-accent-fg: oklch(0.96 0 0);
+    --sd-danger: oklch(0.65 0.2 25);
+    --sd-success: oklch(0.68 0.15 152);
+    --sd-warning: oklch(0.76 0.15 75);
+    --sd-ring: oklch(0.68 0 0);
+    --sd-overlay: oklch(0.05 0 0 / 0.56);
+    --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.24);
+    --sd-shadow-md: 0 6px 16px -4px oklch(0 0 0 / 0.42), 0 1px 2px oklch(0 0 0 / 0.24);
+    --sd-shadow-lg: 0 20px 44px -10px oklch(0 0 0 / 0.58), 0 2px 6px oklch(0 0 0 / 0.28);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --sd-bg: oklch(0.145 0 0);
+      --sd-fg: oklch(0.96 0 0);
+      --sd-surface: oklch(0.185 0 0);
+      --sd-muted: oklch(0.235 0 0);
+      --sd-muted-fg: oklch(0.68 0 0);
+      --sd-border: oklch(0.275 0 0);
+      --sd-input: oklch(0.33 0 0);
+      --sd-primary: oklch(0.96 0 0);
+      --sd-primary-fg: oklch(0.16 0 0);
+      --sd-secondary: oklch(0.24 0 0);
+      --sd-secondary-fg: oklch(0.96 0 0);
+      --sd-accent: oklch(0.29 0 0);
+      --sd-accent-fg: oklch(0.96 0 0);
+      --sd-danger: oklch(0.65 0.2 25);
+      --sd-success: oklch(0.68 0.15 152);
+      --sd-warning: oklch(0.76 0.15 75);
+      --sd-ring: oklch(0.68 0 0);
+      --sd-overlay: oklch(0.05 0 0 / 0.56);
+      --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.24);
+      --sd-shadow-md: 0 6px 16px -4px oklch(0 0 0 / 0.42), 0 1px 2px oklch(0 0 0 / 0.24);
+      --sd-shadow-lg: 0 20px 44px -10px oklch(0 0 0 / 0.58), 0 2px 6px oklch(0 0 0 / 0.28);
+    }
+  }
+
+  /* Shared keyframes: compositor-only, zero blur. */
+  @keyframes sd-item-in {
+    from {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+  @keyframes sd-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* Reduced motion: remove movement and scaling, keep a clean ~150ms opacity fade. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --sd-duration-fast: 150ms;
+      --sd-duration: 150ms;
+      --sd-duration-slow: 150ms;
+      --sd-duration-spring: 150ms;
+      --sd-duration-hold: 150ms;
+      --sd-stagger: 0ms;
+    }
+
+    @keyframes sd-item-in {
+      from {
+        opacity: 0;
+      }
+    }
+
+    [data-slot],
+    [data-slot] * {
+      scroll-behavior: auto;
+    }
+  }
+}

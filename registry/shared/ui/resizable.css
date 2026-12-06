@@ -1,0 +1,81 @@
+@layer sodium {
+  [data-slot="resizable"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 8rem;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-slot="resizable-panel"] {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    padding: 1rem;
+
+    &[data-collapsed] {
+      padding: 0;
+      overflow: hidden;
+    }
+  }
+
+  [data-slot="resizable-handle"] {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 0.5rem;
+    background: var(--sd-muted);
+    cursor: col-resize;
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+
+    &::after {
+      content: "";
+      display: block;
+      width: 2px;
+      height: 1.25rem;
+      border-radius: 999px;
+      background: var(--sd-muted-fg);
+      opacity: 0.5;
+      transition:
+        opacity var(--sd-duration-fast) var(--sd-ease),
+        scale var(--sd-duration-fast) var(--sd-ease);
+    }
+    &:is([data-hovering], [data-dragging]) {
+      background: var(--sd-accent);
+
+      &::after {
+        opacity: 0.9;
+      }
+    }
+    &[data-dragging]::after {
+      scale: 1 1.15;
+    }
+    &[data-orientation="vertical"] {
+      width: auto;
+      height: 0.5rem;
+      cursor: row-resize;
+
+      &::after {
+        width: 1.25rem;
+        height: 2px;
+      }
+      &[data-dragging]::after {
+        scale: 1.15 1;
+      }
+    }
+    &:focus-visible {
+      z-index: 1;
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+}

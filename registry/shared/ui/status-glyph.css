@@ -1,0 +1,149 @@
+@layer sodium {
+  [data-slot="status-glyph"] {
+    --sd-glyph-color: var(--sd-muted-fg);
+
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    overflow: visible;
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+
+    & > * {
+      opacity: 0;
+      scale: 0.4;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition:
+        opacity var(--sd-duration-fast) var(--sd-ease),
+        scale var(--sd-duration-spring) var(--sd-spring);
+    }
+
+    & [data-sd-glyph-track] {
+      stroke: var(--sd-glyph-color);
+      stroke-dasharray: 2 2.9;
+      scale: 1;
+      opacity: 0;
+    }
+    & [data-sd-glyph-arc] {
+      stroke: var(--sd-fg);
+      stroke-dasharray: 28 72;
+      scale: 1;
+    }
+    & [data-sd-glyph-disc] {
+      fill: var(--sd-glyph-color);
+    }
+    & [data-sd-glyph-dot] {
+      fill: var(--sd-glyph-color);
+    }
+    & [data-sd-glyph-check] {
+      stroke: var(--sd-surface);
+      stroke-width: 1.75;
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      scale: 1;
+      transition:
+        opacity var(--sd-duration-fast) var(--sd-ease),
+        stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) 60ms;
+    }
+    & [data-sd-glyph-cross] {
+      stroke: var(--sd-surface);
+      stroke-width: 1.75;
+    }
+    & [data-sd-glyph-slash] {
+      stroke: var(--sd-glyph-color);
+    }
+
+    /* pending: a dashed ring */
+    &[data-status="pending"] [data-sd-glyph-track] {
+      opacity: 1;
+    }
+
+    /* running: a quiet track and a spinning arc */
+    &[data-status="running"] {
+      --sd-glyph-color: var(--sd-border);
+    }
+    &[data-status="running"] [data-sd-glyph-track] {
+      opacity: 1;
+      stroke-dasharray: none;
+    }
+    &[data-status="running"] [data-sd-glyph-arc] {
+      opacity: 1;
+      animation: sd-spin 0.9s linear infinite;
+    }
+
+    /* waiting on a person: a ring and a breathing center */
+    &[data-status="waiting"] {
+      --sd-glyph-color: var(--sd-warning);
+    }
+    &[data-status="waiting"] [data-sd-glyph-track] {
+      opacity: 1;
+      stroke-dasharray: none;
+    }
+    &[data-status="waiting"] [data-sd-glyph-dot] {
+      opacity: 1;
+      scale: 1;
+      animation: sd-glyph-breathe 1.6s var(--sd-ease-in-out) infinite alternate;
+    }
+
+    /* complete: a disc, then the check draws itself */
+    &[data-status="complete"] {
+      --sd-glyph-color: var(--sd-fg);
+    }
+    &[data-status="complete"] [data-sd-glyph-disc],
+    &[data-status="error"] [data-sd-glyph-disc] {
+      opacity: 1;
+      scale: 1;
+    }
+    &[data-status="complete"] [data-sd-glyph-check] {
+      opacity: 1;
+      stroke-dashoffset: 0;
+    }
+
+    &[data-status="error"] {
+      --sd-glyph-color: var(--sd-danger);
+    }
+    &[data-status="error"] [data-sd-glyph-cross] {
+      opacity: 1;
+      scale: 1;
+      transition-delay: 60ms;
+    }
+
+    &[data-status="skipped"] [data-sd-glyph-track] {
+      opacity: 1;
+      stroke-dasharray: none;
+    }
+    &[data-status="skipped"] [data-sd-glyph-slash] {
+      opacity: 1;
+      scale: 1;
+    }
+  }
+
+  @keyframes sd-glyph-breathe {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.3;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="status-glyph"] > * {
+      scale: 1;
+    }
+    [data-slot="status-glyph"] [data-sd-glyph-check] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      stroke-dashoffset: 0;
+    }
+    [data-slot="status-glyph"][data-status="running"] [data-sd-glyph-arc] {
+      animation: none;
+      stroke-dasharray: 50 50;
+    }
+    [data-slot="status-glyph"][data-status="waiting"] [data-sd-glyph-dot] {
+      animation: none;
+    }
+  }
+}

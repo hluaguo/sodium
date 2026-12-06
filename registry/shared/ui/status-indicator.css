@@ -1,0 +1,72 @@
+@layer sodium {
+  [data-slot="status-indicator"] {
+    --sd-status-color: var(--sd-muted-fg);
+
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--sd-border);
+    border-radius: 999px;
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      border-color var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-status="success"] {
+      --sd-status-color: var(--sd-success);
+    }
+    &[data-status="error"] {
+      --sd-status-color: var(--sd-danger);
+    }
+    &[data-status="warning"] {
+      --sd-status-color: var(--sd-warning);
+    }
+    &[data-status="running"] {
+      --sd-status-color: var(--sd-primary);
+    }
+    &[data-dot-only] {
+      padding: 0.5rem;
+
+      & [data-sd-status-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    }
+  }
+
+  [data-sd-status-dot] {
+    position: relative;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--sd-status-color);
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-slot="status-indicator"][data-status="running"] [data-sd-status-dot] {
+    animation: sd-status-pulse 1.4s var(--sd-ease-in-out) infinite alternate;
+  }
+
+  @keyframes sd-status-pulse {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="status-indicator"][data-status="running"] [data-sd-status-dot] {
+      animation: none;
+    }
+  }
+}

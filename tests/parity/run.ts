@@ -1,0 +1,443 @@
+/**
+ * Checks that every Sodium example renders the same in Solid and React:
+ * same DOM, same agent snapshot, same pixels. Closed first, then open for
+ * examples with a trigger (dialogs, menus, popovers, selects, tooltips, toasts…).
+ *
+ *   node tests/parity/run.ts            # every example
+ *   node tests/parity/run.ts select     # one
+ *
+ * Screenshots and diffs go to tests/results/parity/. Exits 1 on any mismatch.
+ * Set CHROME_PATH if Chromium isn't at /usr/bin/chromium.
+ */
+import { execFileSync } from "node:child_process"
+import assert from "node:assert/strict"
+import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import { createServer } from "node:http"
+import { extname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { chromium, type Browser, type Page } from "playwright-core"
+import { components, FRAMEWORKS, type Framework } from "../../registry/registry.ts"
+
+const root = fileURLToPath(new URL("../..", import.meta.url))
+const testDir = join(root, "tests", "parity")
+const out = join(root, "tests", "results", "parity")
+
+const all = components.map((item) => item.name).sort()
+const only = process.argv.slice(2).filter((arg) => !arg.startsWith("-"))
+const unknown = only.filter((name) => !all.includes(name))
+if (unknown.length) throw new Error(`Unknown component: ${unknown.join(", ")}`)
+const names = only.length ? all.filter((name) => only.includes(name)) : all
+for (const framework of FRAMEWORKS) {
+  const dir = `registry/${framework}/examples`
+  const examples = readdirSync(join(root, dir)).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4))
+  const missing = all.filter((name) => !examples.includes(name))
+  const extra = examples.filter((name) => !all.includes(name))
+  if (missing.length || extra.length) throw new Error(`${dir}: missing [${missing.join(", ")}], unregistered [${extra.join(", ")}]`)
+}
+
+// ---------- Build and serve ----------
+
+const vite = join(root, "node_modules/.bin/vite")
+for (const fw of FRAMEWORKS) {
+  execFileSync(vite, ["build", "--config", join(testDir, "vite.config.ts")], {
+    cwd: root,
+    env: { ...process.env, PARITY_FRAMEWORK: fw },
+    stdio: "inherit",
+  })
+}
+
+const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" }
+const dist = join(testDir, "dist")
+const server = createServer((req, res) => {
+  const path = join(dist, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname))
+  if (!path.startsWith(dist) || !existsSync(path) || !statSync(path).isFile()) {
+    res.writeHead(404).end()
+    return
+  }
+  res.writeHead(200, { "content-type": types[extname(path)] ?? "application/octet-stream" })
+  createReadStream(path).pipe(res)
+})
+await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
+const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+
+rmSync(out, { recursive: true, force: true })
+mkdirSync(out, { recursive: true })
+
+// ---------- Capture ----------
+
+type Capture = { dom: string; agent: string; png: Buffer; errors: string[] }
+
+/** A framework-neutral serialization: no comments, merged text, sorted attributes, ids renamed by first use. */
+function serialize(selector: string) {
+  const ids = new Map<string, string>()
+  const ID_ATTRS = new Set(["id", "for", "aria-controls", "aria-labelledby", "aria-describedby", "aria-owns", "aria-activedescendant", "aria-details", "aria-errormessage", "popovertarget", "form", "list"])
+  const SKIP = new Set(["SCRIPT", "STYLE", "LINK", "NOSCRIPT"])
+  const renameIds = (value: string) =>
+    value
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((id) => {
+        if (!ids.has(id)) ids.set(id, `#${ids.size}`)
+        return ids.get(id)
+      })
+      .join(" ")
+  const lines: string[] = []
+  const walk = (el: Element, depth: number) => {
+    if (SKIP.has(el.tagName)) return
+    const pad = "  ".repeat(depth)
+    // React mirrors a controlled input's value into the attribute; the property is compared below.
+    const isField = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+    const attrs = [...el.attributes]
+      .filter((a) => a.name !== "style" && !(isField && a.name === "value"))
+      .map((a) => `${a.name}="${ID_ATTRS.has(a.name) ? renameIds(a.value) : a.value}"`)
+    const style = (el as HTMLElement).style
+    if (style?.length) attrs.push(`style="${[...style].sort().map((p) => `${p}:${style.getPropertyValue(p)}`).join(";")}"`)
+    if (isField) attrs.push(`.value="${el.value}"`)
+    lines.push(`${pad}<${el.tagName.toLowerCase()}${attrs.length ? " " + attrs.sort().join(" ") : ""}>`)
+    let text = ""
+    const flush = () => {
+      const t = text.replace(/\s+/g, " ").trim()
+      if (t) lines.push(`${pad}  ${JSON.stringify(t)}`)
+      text = ""
+    }
+    // A field's text is its value, compared above; React also writes a textarea's value as text.
+    for (const child of isField ? [] : el.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) text += child.textContent
+      else if (child.nodeType === Node.ELEMENT_NODE) {
+        flush()
+        walk(child as Element, depth + 1)
+      }
+    }
+    flush()
+  }
+  for (const el of document.querySelectorAll(selector)) walk(el, 0)
+  return lines.join("\n")
+}
+
+/** The agent's view, without refs (they're per-page counters). */
+function agentView() {
+  const strip = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(strip)
+      : v && typeof v === "object"
+        ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "ref" && k !== "id").map(([k, x]) => [k, strip(x)]))
+        : v
+  const agent = (window as unknown as { agent: { snapshot(): unknown } }).agent
+  return JSON.stringify(strip(agent.snapshot()), null, 1)
+}
+
+async function capture(page: Page, scope: string, errors: string[]): Promise<Capture> {
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(150)
+  return {
+    dom: await page.evaluate(serialize, scope),
+    agent: await page.evaluate(agentView),
+    png: await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" }),
+    errors: [...errors],
+  }
+}
+
+/** Opens the example's popup or panel the way a person would. Returns false if it has nothing to open. */
+async function open(page: Page, name: string) {
+  const section = page.locator(`[data-example="${name}"]`)
+  switch (name) {
+    case "animated-number":
+      await section.getByRole("button", { name: "Add tokens" }).click()
+      await section.getByText("1,385", { exact: true }).waitFor({ state: "attached" })
+      return true
+    case "hold-to-confirm": {
+      const button = section.locator('[data-slot="hold-to-confirm"]')
+      await button.click({ delay: 80 })
+      assert.equal(await button.getAttribute("data-state"), "idle", "Short press must not confirm")
+      await button.focus()
+      await page.keyboard.down("Space")
+      await page.waitForTimeout(100)
+      await page.keyboard.up("Space")
+      assert.equal(await button.getAttribute("data-state"), "idle", "Short key hold must not confirm")
+      await button.click({ delay: 1000 })
+      assert.equal(await button.getAttribute("data-state"), "confirmed", "Long hold must confirm")
+      await section.getByText("Archived in this demo · 1").waitFor()
+      await button.focus()
+      await page.keyboard.down("Space")
+      await page.waitForTimeout(1000)
+      await page.keyboard.up("Space")
+      await section.getByText("Archived in this demo · 2").waitFor()
+      assert.equal(await button.getAttribute("data-state"), "confirmed", "Long key hold must confirm")
+      return true
+    }
+    case "inline-editable-text": {
+      const input = section.getByRole("textbox", { name: "Project title" })
+      await input.fill("Discard this edit")
+      await input.press("Escape")
+      assert.equal(await input.inputValue(), "Untitled project")
+      await input.fill("Launch notes")
+      await input.press("Enter")
+      await section.getByText("Saved: Launch notes").waitFor()
+      return true
+    }
+    case "effort-selector":
+      await section.getByRole("radio", { name: "Deep" }).click()
+      assert.equal(await section.getByRole("radio", { name: "Deep" }).getAttribute("aria-checked"), "true")
+      return true
+    case "multi-select-tags":
+      await section.locator('[data-slot="select-trigger"]').click()
+      await page.getByRole("option", { name: "Frontend" }).click()
+      await section.locator('[data-sd-tag]').filter({ hasText: "Frontend" }).waitFor()
+      return true
+    case "upload-progress-card":
+      await section.getByRole("button", { name: "Cancel upload" }).click()
+      await section.getByText("Canceled", { exact: false }).first().waitFor()
+      await section.getByRole("button", { name: "Retry upload" }).waitFor()
+      return true
+    case "command":
+      await section.locator('[data-slot="command-input"]').fill("settings")
+      return true
+    case "token-input": {
+      const editor = section.locator('[data-slot="token-input-editor"]')
+      await editor.focus()
+      await editor.press("Control+End")
+      await page.keyboard.insertText("@")
+      await page.locator('[data-slot="trigger-menu-content"]').waitFor({ state: "visible" })
+      return true
+    }
+    case "file-input":
+      await section.locator('input[type="file"]').setInputFiles([{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Sample notes") }])
+      return true
+    case "waterfall":
+      await section.locator('[data-slot="waterfall-indicator"]').first().click()
+      return true
+    case "timeline":
+      await section.locator('[data-slot="timeline-item"][data-current]').focus()
+      await page.keyboard.press("ArrowUp")
+      return true
+    case "resizable": {
+      const handle = section.locator('[data-slot="resizable-handle"]')
+      await handle.focus()
+      await handle.press("ArrowRight")
+      return true
+    }
+    case "tree":
+      await section.getByText("docs", { exact: true }).click()
+      return true
+    case "number-input":
+      await section.getByRole("button", { name: "Increase budget" }).click()
+      return true
+    case "date-picker": {
+      await section.locator('[data-slot="date-picker-trigger"]').click()
+      const row = page.locator('[data-slot="calendar-week"]').first()
+      await row.waitFor({ state: "visible" })
+      const cells = await row.locator('[data-slot="calendar-day"]').evaluateAll((days) =>
+        days.map((day) => { const rect = day.getBoundingClientRect(); return { x: rect.x, y: rect.y } }),
+      )
+      assert.equal(cells.length, 7)
+      assert.ok(cells.every((cell) => cell.y === cells[0].y), "Calendar cells must occupy one week row")
+      assert.equal(new Set(cells.map((cell) => cell.x)).size, 7)
+      return true
+    }
+    case "password-input":
+      await section.locator('[data-slot="password-input-control"]').fill("sample-only")
+      await section.getByRole("button", { name: "Show password" }).click()
+      return true
+    case "otp-input":
+      await section.locator('[data-slot="otp-input-control"]').fill("123456")
+      return true
+    case "plan": {
+      await section.getByRole("button", { name: "Move down: Reproduce the expired-session bug" }).click()
+      await section.getByRole("button", { name: "Remove: Note the change in the changelog" }).click()
+      await page.waitForTimeout(400)
+      const titles = await section.locator("[data-sd-plan-title]").allTextContents()
+      assert.deepEqual(titles, ["Refresh the token before it expires", "Reproduce the expired-session bug", "Add a regression test"])
+      await section.getByRole("button", { name: "Restore 1" }).waitFor()
+      return true
+    }
+    case "approval-request":
+      await section.getByRole("button", { name: "Deny: Push 3 commits to main" }).click()
+      await section.getByText("Denied", { exact: true }).waitFor()
+      await section.getByRole("checkbox", { name: "Edit CHANGELOG.md" }).click()
+      return true
+    case "prompt-composer": {
+      const field = section.getByRole("textbox", { name: "Message" })
+      await field.fill("Add a test for the idle timeout")
+      await field.press("Enter")
+      assert.equal(await field.inputValue(), "")
+      await section.getByRole("button", { name: "Stop" }).waitFor()
+      return true
+    }
+    case "diff-review":
+      await section.getByRole("button", { name: "Discard: src/auth/session.test.ts #1" }).click()
+      await section.getByText("1 files, 5 additions, 2 deletions, 1 pending", { exact: false }).waitFor({ state: "attached" })
+      return true
+    case "message":
+      await section.getByRole("button", { name: "Previous version" }).click()
+      await section.getByText("Version 1 of 2").waitFor({ state: "attached" })
+      return true
+    case "conversation":
+      await section.locator("[data-sd-conversation-viewport]").evaluate((el) => { el.scrollTop = 0 })
+      await section.locator('[data-slot="conversation"]:not([data-pinned])').waitFor()
+      return true
+    case "question-card":
+      await section.getByText("Canary, then everyone").click()
+      await section.getByRole("button", { name: "Send answer" }).click()
+      await section.getByText("Sent to the agent: canary").waitFor()
+      return true
+    case "terminal":
+      await section.getByRole("button", { name: /earlier lines/ }).click()
+      return true
+    case "action-log":
+      await section.getByRole("button", { name: "Undo: Pushed 3 commits" }).click()
+      await section.getByText("Undone").waitFor()
+      return true
+    case "suggestions":
+      await section.getByRole("button", { name: "Open a pull request" }).click()
+      await section.getByText("Sent: Open a pull request").waitFor()
+      return true
+  }
+  if (name === "toast") {
+    await section.getByRole("button").first().click()
+    return true
+  }
+  const trigger = section.locator('[data-slot$="-trigger"]').first()
+  if (!(await trigger.count())) return false
+  if (name === "tooltip") await trigger.focus()
+  else await trigger.click()
+  return true
+}
+
+async function run(browser: Browser, fw: Framework, name: string) {
+  const context = await browser.newContext({ viewport: { width: 900, height: 700 }, reducedMotion: "reduce", deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on("pageerror", (e) => errors.push(String(e)))
+  // 404s are expected: the favicon, and the avatar example's missing image.
+  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()))
+  // Freeze timers for examples that tick on their own.
+  if (name === "progress") {
+    const time = new Date("2026-01-01T00:00:00Z")
+    await page.clock.install({ time })
+    await page.clock.pauseAt(new Date(time.getTime() + 1000))
+  }
+  await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "networkidle" })
+  if (name === "progress") await page.clock.runFor(100)
+  const closed = await capture(page, "main", errors)
+  const opened = (await open(page, name)) ? await capture(page, "body", errors) : null
+  if (name === "password-input" || name === "otp-input") {
+    assert.ok(opened?.agent.includes('"value": "[redacted]"'), `${fw}/${name}: sensitive value must be redacted`)
+    assert.ok(!opened?.agent.includes(name === "password-input" ? "sample-only" : "123456"))
+  }
+  await context.close()
+  return { closed, opened }
+}
+
+/** Counts pixels that differ by more than a small tolerance, in the browser, and writes a diff image. */
+async function pixelDiff(page: Page, a: Buffer, b: Buffer) {
+  return page.evaluate(
+    async ([a, b]) => {
+      const load = async (src: string) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        return img
+      }
+      const [ia, ib] = await Promise.all([load(a), load(b)])
+      const w = Math.max(ia.width, ib.width)
+      const h = Math.max(ia.height, ib.height)
+      const read = (img: HTMLImageElement) => {
+        const c = new OffscreenCanvas(w, h)
+        const ctx = c.getContext("2d")!
+        ctx.fillStyle = "#f0f"
+        ctx.fillRect(0, 0, w, h)
+        ctx.drawImage(img, 0, 0)
+        return ctx.getImageData(0, 0, w, h)
+      }
+      const da = read(ia)
+      const db = read(ib)
+      const diff = new ImageData(w, h)
+      let count = 0
+      for (let i = 0; i < da.data.length; i += 4) {
+        const d = Math.max(Math.abs(da.data[i] - db.data[i]), Math.abs(da.data[i + 1] - db.data[i + 1]), Math.abs(da.data[i + 2] - db.data[i + 2]))
+        const hit = d > 24
+        if (hit) count++
+        diff.data[i] = hit ? 255 : da.data[i] * 0.2 + 204
+        diff.data[i + 1] = hit ? 0 : da.data[i + 1] * 0.2 + 204
+        diff.data[i + 2] = hit ? 0 : da.data[i + 2] * 0.2 + 204
+        diff.data[i + 3] = 255
+      }
+      const c = new OffscreenCanvas(w, h)
+      c.getContext("2d")!.putImageData(diff, 0, 0)
+      const blob = await c.convertToBlob()
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      let bin = ""
+      for (const byte of bytes) bin += String.fromCharCode(byte)
+      return { count, total: w * h, sameSize: ia.width === ib.width && ia.height === ib.height, png: btoa(bin) }
+    },
+    [`data:image/png;base64,${a.toString("base64")}`, `data:image/png;base64,${b.toString("base64")}`],
+  )
+}
+
+/** The first lines where two serializations part ways. */
+function firstDiff(a: string, b: string, context = 3) {
+  const la = a.split("\n")
+  const lb = b.split("\n")
+  const i = la.findIndex((line, i) => line !== lb[i])
+  const at = i === -1 ? la.length : i
+  const from = Math.max(0, at - context)
+  return [
+    `    at line ${at + 1}`,
+    ...la.slice(from, at + context).map((l, j) => `    solid ${from + j === at ? ">" : " "} ${l}`),
+    ...lb.slice(from, at + context).map((l, j) => `    react ${from + j === at ? ">" : " "} ${l}`),
+  ].join("\n")
+}
+
+// ---------- Run ----------
+
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+const scratch = await browser.newPage()
+const rows: { example: string; state: string; dom: string; agent: string; pixels: string; errors: string }[] = []
+const details: string[] = []
+let failed = false
+
+for (const name of names) {
+  const results = { solid: await run(browser, "solid", name), react: await run(browser, "react", name) }
+  for (const state of ["closed", "opened"] as const) {
+    const s = results.solid[state]
+    const r = results.react[state]
+    if (!s && !r) continue
+    if (!s || !r) {
+      failed = true
+      rows.push({ example: name, state, dom: "✗", agent: "✗", pixels: "only one opened", errors: "" })
+      continue
+    }
+    const px = await pixelDiff(scratch, s.png, r.png)
+    const file = `${name}-${state}`
+    writeFileSync(join(out, `${file}-solid.png`), s.png)
+    writeFileSync(join(out, `${file}-react.png`), r.png)
+    writeFileSync(join(out, `${file}-diff.png`), Buffer.from(px.png, "base64"))
+    const domOk = s.dom === r.dom
+    const agentOk = s.agent === r.agent
+    const share = px.count / px.total
+    const pixelsOk = px.sameSize && share < 0.001
+    const errs = [...s.errors.map((e) => `solid: ${e}`), ...r.errors.map((e) => `react: ${e}`)]
+    if (!domOk || !agentOk || !pixelsOk || errs.length) failed = true
+    rows.push({
+      example: name,
+      state,
+      dom: domOk ? "✓" : "✗",
+      agent: agentOk ? "✓" : "✗",
+      pixels: `${pixelsOk ? "✓" : "✗"} ${px.count} px${px.sameSize ? "" : " (size differs)"}`,
+      errors: errs.length ? String(errs.length) : "",
+    })
+    if (!domOk) details.push(`${name} (${state}) DOM differs:\n${firstDiff(s.dom, r.dom)}`)
+    if (!agentOk) details.push(`${name} (${state}) agent snapshot differs:\n${firstDiff(s.agent, r.agent)}`)
+    if (errs.length) details.push(`${name} (${state}) errors:\n${errs.map((e) => `    ${e}`).join("\n")}`)
+    writeFileSync(join(out, `${file}-solid.txt`), s.dom + "\n\n" + s.agent)
+    writeFileSync(join(out, `${file}-react.txt`), r.dom + "\n\n" + r.agent)
+  }
+}
+
+await browser.close()
+server.close()
+
+console.table(rows)
+if (details.length) console.log("\n" + details.join("\n\n"))
+console.log(`\n${failed ? "Mismatches found" : "All examples match"}. Screenshots and diffs: ${out}`)
+process.exit(failed ? 1 : 0)

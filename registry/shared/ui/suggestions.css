@@ -1,0 +1,62 @@
+@layer sodium {
+  [data-slot="suggestions"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
+
+    & > [data-slot="button"] {
+      --_border: var(--sd-border);
+
+      flex-shrink: 1;
+      max-width: 100%;
+      padding: 0 0.75rem 0 1rem;
+      border-radius: 999px;
+      font-size: var(--sd-text-sm);
+      font-weight: 400;
+      animation: sd-suggestion-in var(--sd-duration-slow) var(--sd-ease) both;
+      animation-delay: calc((sibling-index() - 1) * var(--sd-stagger) * 2);
+      transition:
+        background-color var(--sd-duration-fast) var(--sd-ease),
+        border-color var(--sd-duration-fast) var(--sd-ease),
+        scale var(--sd-duration-fast) var(--sd-ease);
+    }
+    & > [data-slot="button"] > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & svg {
+      flex: none;
+      width: 0.875rem;
+      height: 0.875rem;
+      color: var(--sd-muted-fg);
+      transition:
+        color var(--sd-duration-fast) var(--sd-ease),
+        translate var(--sd-duration) var(--sd-ease);
+    }
+    & > [data-slot="button"]:is(:hover, :focus-visible) svg {
+      color: var(--sd-fg);
+      translate: 0.125rem -0.125rem;
+    }
+  }
+
+  @keyframes sd-suggestion-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes sd-suggestion-in {
+      from {
+        opacity: 0;
+      }
+    }
+    [data-slot="suggestions"] > [data-slot="button"]:is(:hover, :focus-visible) svg {
+      translate: none;
+    }
+  }
+}

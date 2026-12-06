@@ -1,0 +1,82 @@
+@layer sodium {
+  [data-slot="collapsible"] {
+    width: 100%;
+  }
+
+  [data-slot="collapsible-trigger"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    padding: 0.5rem 0;
+    border: 0;
+    background: transparent;
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-md);
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+    transition: color var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover {
+      color: var(--sd-muted-fg);
+    }
+    &:focus-visible {
+      border-radius: var(--sd-radius-sm);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    & [data-sd-chevron] {
+      flex-shrink: 0;
+      width: 1rem;
+      height: 1rem;
+      color: var(--sd-muted-fg);
+      transition: rotate var(--sd-duration) var(--sd-ease);
+    }
+    &[data-open] [data-sd-chevron] {
+      rotate: 180deg;
+    }
+  }
+
+  [data-slot="collapsible-panel"] {
+    height: var(--collapsible-panel-height);
+    overflow: hidden;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-md);
+    line-height: 1.55;
+    transition: height var(--sd-duration-slow) var(--sd-ease);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      height: 0;
+    }
+    &[data-ending-style] {
+      transition: height var(--sd-duration) var(--sd-ease);
+    }
+    & > [data-sd-panel-inner] {
+      padding-block: 0.25rem 0.75rem;
+      transition:
+        opacity var(--sd-duration) var(--sd-ease),
+        translate var(--sd-duration) var(--sd-ease);
+    }
+    &:is([data-starting-style], [data-ending-style]) > [data-sd-panel-inner] {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="collapsible-trigger"] [data-sd-chevron],
+    [data-slot="collapsible-panel"] {
+      transition: none;
+    }
+    [data-slot="collapsible-panel"]:is([data-starting-style], [data-ending-style]) > [data-sd-panel-inner] {
+      translate: none;
+    }
+  }
+}

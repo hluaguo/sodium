@@ -1,0 +1,123 @@
+@layer sodium {
+  [data-slot="timeline"] {
+    display: grid;
+    gap: 0;
+    width: 100%;
+    color: var(--sd-fg);
+
+    &[data-orientation="horizontal"] {
+      grid-template-columns: repeat(var(--timeline-count, 3), minmax(7rem, 1fr));
+      overflow-x: auto;
+      padding: 0.5rem;
+    }
+  }
+
+  [data-slot="timeline-item"] {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    padding: 0.25rem 0.25rem 1.25rem;
+    border-radius: var(--sd-radius-sm);
+    font-size: var(--sd-text-sm);
+    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-upcoming] {
+      color: var(--sd-muted-fg);
+    }
+    &:is([data-last], :last-child) [data-slot="timeline-connector"] {
+      display: none;
+    }
+    &[data-orientation="horizontal"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 1.25rem auto auto;
+      gap: 0.25rem;
+      padding: 0.25rem 0.5rem;
+
+      & > [data-slot="timeline-marker"] {
+        justify-self: start;
+      }
+      & > [data-slot="timeline-connector"] {
+        inset-block: calc(0.25rem + 0.625rem - 0.5px) auto;
+        inset-inline: 0.5rem -0.5rem;
+        width: auto;
+        height: 1px;
+      }
+      & > [data-slot="timeline-title"] {
+        grid-column: 1;
+        grid-row: 2;
+      }
+      & > [data-slot="timeline-time"] {
+        grid-column: 1;
+        grid-row: 3;
+      }
+      & > [data-slot="timeline-description"] {
+        grid-column: 1;
+        grid-row: 4;
+      }
+    }
+  }
+
+  [data-slot="timeline-marker"] {
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1px solid var(--sd-input);
+    border-radius: 50%;
+    background: var(--sd-surface);
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      box-shadow var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-complete] {
+      border-color: var(--sd-primary);
+      background: var(--sd-primary);
+    }
+    &[data-current] {
+      border-color: var(--sd-primary);
+      background: var(--sd-primary);
+      box-shadow: 0 0 0 4px color-mix(in oklch, var(--sd-ring) 20%, transparent);
+    }
+  }
+
+  [data-slot="timeline-connector"] {
+    position: absolute;
+    inset-block: 1rem -1rem;
+    inset-inline-start: calc(0.25rem + 0.625rem - 0.5px);
+    width: 1px;
+    background: var(--sd-border);
+  }
+
+  [data-slot="timeline-title"] {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="timeline-time"] {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="timeline-description"] {
+    grid-column: 2 / -1;
+    color: var(--sd-muted-fg);
+    line-height: 1.5;
+  }
+}

@@ -5,3 +5,7 @@ public/llms.txt
 public/llms-full.txt
 *.local
 bench/results
+tests/results
+
+# Premium source and local preview/export artifacts are never part of the MIT repository.
+/premium/

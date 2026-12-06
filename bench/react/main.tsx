@@ -1,100 +1,23 @@
 /**
- * The React side: the same ui-sdk components (@ui-sdk/react, same version as
- * Sodium's @ui-sdk/solid), wrapped exactly like Sodium wraps them, with the
- * same CSS. Only the framework differs. Rows use React.memo and stable
- * callbacks, the usual React optimizations.
+ * The React side: Sodium's React wrappers (registry/react) on @ui-sdk/react,
+ * the same version and CSS as the Solid side. Only the framework differs.
+ * Rows use React.memo and stable callbacks, the usual React optimizations.
  */
-import { memo, useCallback, useState, type ReactNode } from "react"
+import { memo, useCallback, useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
 import { createAgent } from "@ui-sdk/react/agent"
-import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
-import { Checkbox as CheckboxPrimitive, CheckboxIndicator } from "@ui-sdk/react/checkbox"
-import { Input as InputPrimitive } from "@ui-sdk/react/input"
-import {
-  Select,
-  SelectContent as SelectContentPrimitive,
-  SelectItem as SelectItemPrimitive,
-  SelectItemIndicator,
-  SelectLabel,
-  SelectTrigger as SelectTriggerPrimitive,
-  SelectValue,
-} from "@ui-sdk/react/select"
-import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/react/switch"
-import "@registry/styles/theme.css"
-import "@registry/ui/button.css"
-import "@registry/ui/checkbox.css"
-import "@registry/ui/input.css"
-import "@registry/ui/select.css"
-import "@registry/ui/switch.css"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
+import "@registry/shared/styles/theme.css"
 import "../bench.css"
 import { install, label } from "../shared"
 import { mode, REGIONS, type TaskState } from "../task"
 
 const agent = createAgent()
-
-// ---- Sodium's wrappers, ported one to one ----
-
-function Checkbox(props: React.ComponentProps<typeof CheckboxPrimitive>) {
-  return (
-    <CheckboxPrimitive {...props}>
-      <CheckboxIndicator keepMounted aria-hidden="true">
-        <svg data-show="checked" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m3.5 8.5 3 3 6-7" />
-        </svg>
-        <svg data-show="indeterminate" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-          <path d="M4 8h8" />
-        </svg>
-      </CheckboxIndicator>
-    </CheckboxPrimitive>
-  )
-}
-
-function Switch(props: React.ComponentProps<typeof SwitchPrimitive>) {
-  return (
-    <SwitchPrimitive data-size="md" {...props}>
-      <SwitchThumb />
-    </SwitchPrimitive>
-  )
-}
-
-function Input(props: React.ComponentProps<typeof InputPrimitive>) {
-  return <InputPrimitive data-size="md" {...props} />
-}
-
-function Button(props: React.ComponentProps<typeof ButtonPrimitive> & { variant?: string; size?: string }) {
-  const { variant = "primary", size = "md", ...rest } = props
-  return <ButtonPrimitive data-variant={variant} data-size={size} {...rest} />
-}
-
-function SelectTrigger(props: React.ComponentProps<typeof SelectTriggerPrimitive>) {
-  return (
-    <SelectTriggerPrimitive {...props}>
-      <SelectValue />
-      <svg data-sd-chevron viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="m5 6.5 3 3 3-3" />
-      </svg>
-    </SelectTriggerPrimitive>
-  )
-}
-
-function SelectContent(props: React.ComponentProps<typeof SelectContentPrimitive>) {
-  return <SelectContentPrimitive sideOffset={6} {...props} />
-}
-
-function SelectItem(props: React.ComponentProps<typeof SelectItemPrimitive> & { children: ReactNode }) {
-  const { children, ...rest } = props
-  return (
-    <SelectItemPrimitive {...rest}>
-      {children}
-      <SelectItemIndicator aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m3.5 8.5 3 3 6-7" />
-        </svg>
-      </SelectItemIndicator>
-    </SelectItemPrimitive>
-  )
-}
 
 // ---- Render benchmark app ----
 

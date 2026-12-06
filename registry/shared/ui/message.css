@@ -1,0 +1,156 @@
+@layer sodium {
+  [data-slot="message"] {
+    display: grid;
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+    line-height: 1.6;
+
+    &[data-from="user"] {
+      justify-items: end;
+    }
+    &[data-from="user"] > [data-sd-message-body] {
+      max-width: min(80%, 36rem);
+      padding: 0.5rem 1rem;
+      border-radius: var(--sd-radius-lg);
+      background: var(--sd-muted);
+    }
+  }
+
+  [data-sd-message-body] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    & > p {
+      margin: 0 0 0.75rem;
+    }
+    & > p:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  /* Actions are there for keyboards and agents at all times; they show for pointers on intent. */
+  [data-sd-message-actions] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline: -0.25rem;
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    & :is([data-slot="button"], [data-sd-button])[data-size="icon"] {
+      --_h: var(--sd-control-sm);
+
+      width: var(--sd-control-sm);
+      padding: 0;
+      border-radius: var(--sd-radius-sm);
+      color: var(--sd-muted-fg);
+
+      &:hover {
+        color: var(--sd-fg);
+      }
+      & > svg {
+        width: 1rem;
+        height: 1rem;
+      }
+    }
+  }
+  [data-slot="message"]:is(:hover, :focus-within) [data-sd-message-actions],
+  [data-slot="message"]:last-child [data-sd-message-actions] {
+    opacity: 1;
+  }
+
+  [data-sd-copy] {
+    position: relative;
+
+    & > svg {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      transition:
+        opacity var(--sd-duration-fast) var(--sd-ease),
+        scale var(--sd-duration-spring) var(--sd-spring);
+    }
+    & [data-sd-copied-icon] {
+      opacity: 0;
+      scale: 0.5;
+    }
+    & [data-sd-copied-icon] path {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      transition: stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) 60ms;
+    }
+    &[data-copied] [data-sd-copy-icon] {
+      opacity: 0;
+      scale: 0.5;
+    }
+    &[data-copied] [data-sd-copied-icon] {
+      opacity: 1;
+      scale: 1;
+    }
+    &[data-copied] [data-sd-copied-icon] path {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  [data-slot="branch-picker"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+
+    & > [data-slot="button"] {
+      --_h: 1.5rem;
+      --_fg: var(--sd-muted-fg);
+
+      border-radius: var(--sd-radius-sm);
+    }
+    & > [data-slot="button"]:hover:not([data-disabled]) {
+      --_fg: var(--sd-fg);
+    }
+    & > [data-slot="button"][data-disabled] {
+      opacity: 0.35;
+      cursor: default;
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  [data-sd-branch-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-sd-branch-count] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.125rem;
+    font-variant-numeric: tabular-nums;
+
+    & [data-slot="animated-number"] {
+      color: var(--sd-fg);
+    }
+  }
+
+  @media (hover: none) {
+    [data-sd-message-actions] {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-copy][data-sd-copy] > svg:is([data-sd-copy-icon], [data-sd-copied-icon]) {
+      scale: none;
+    }
+  }
+}

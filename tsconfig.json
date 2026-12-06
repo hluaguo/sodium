@@ -1,24 +1,48 @@
 {
   "compilerOptions": {
-    "target": "ES2023",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "isolatedModules": true,
-    "verbatimModuleSyntax": true,
-    "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true,
-    "types": ["vite/client", "node"],
+    "types": [
+      "vite/client",
+      "node"
+    ],
     "paths": {
-      "@/components/ui/*": ["./registry/ui/*"],
-      "@registry/*": ["./registry/*"],
-      "@site/*": ["./site/*"]
+      "@/components/ui/*": [
+        "./registry/solid/ui/*"
+      ],
+      "@blocks/*": [
+        "./premium/registry/solid/blocks/*"
+      ],
+      "@registry/*": [
+        "./registry/*"
+      ],
+      "@site/*": [
+        "./site/*"
+      ],
+      "@/lib/sodium-*": [
+        "./registry/shared/lib/sodium-*"
+      ]
     }
   },
-  "include": ["registry", "site", "scripts", "vite.config.ts", "bench/solid", "bench/shared.ts", "bench/task.ts", "bench/run.ts", "bench/vite.config.ts"]
+  "exclude": [
+    "registry/react"
+  ],
+  "include": [
+    "registry",
+    "site",
+    "scripts",
+    "vite.config.ts",
+    "bench/solid",
+    "tests/parity/solid",
+    "tests/parity/shared.ts",
+    "tests/parity/run.ts",
+    "bench/shared.ts",
+    "bench/task.ts",
+    "bench/run.ts",
+    "bench/vite.config.ts",
+    "tests/parity/vite.config.ts",
+    "tests/registry.test.ts",
+    "tests/playgrounds/run.ts"
+  ],
+  "extends": "./tsconfig.base.json"
 }

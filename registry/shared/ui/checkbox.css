@@ -1,0 +1,97 @@
+@layer sodium {
+  [data-slot="checkbox"] {
+    position: relative;
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.125rem;
+    height: 1.125rem;
+    padding: 0;
+    border: 1px solid var(--sd-input);
+    border-radius: 0.25rem;
+    background: var(--sd-surface);
+    color: var(--sd-primary-fg);
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      border-color var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
+
+    &::after {
+      position: absolute;
+      inset: -0.25rem;
+      content: "";
+    }
+    &:hover:not([data-disabled]) {
+      border-color: color-mix(in oklch, var(--sd-fg) 30%, var(--sd-input));
+    }
+    &:active:not([data-disabled]) {
+      scale: 0.92;
+    }
+    &:is([data-checked], [data-indeterminate]) {
+      border-color: var(--sd-primary);
+      background: var(--sd-primary);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  [data-slot="checkbox-indicator"] {
+    display: grid;
+    width: 100%;
+    height: 100%;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    & > svg {
+      grid-area: 1 / 1;
+      width: 100%;
+      height: 100%;
+    }
+    & path {
+      stroke-dasharray: 16;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset var(--sd-duration) var(--sd-ease);
+    }
+    &[data-unchecked] {
+      opacity: 0;
+    }
+    &[data-unchecked] path {
+      stroke-dashoffset: 16;
+      transition-duration: 0ms;
+    }
+    &:not([data-indeterminate]) [data-show="indeterminate"],
+    &[data-indeterminate] [data-show="checked"] {
+      display: none;
+    }
+  }
+
+  label:has(> [data-slot="checkbox"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--sd-text-md);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  [data-slot="checkbox-group"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="checkbox"]:active:not([data-disabled]) {
+      scale: none;
+    }
+    [data-slot="checkbox-indicator"] path {
+      transition: none;
+    }
+  }
+}

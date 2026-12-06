@@ -1,86 +1,116 @@
 /**
  * Text written for coding agents: the Copy-prompt for each component, its
  * Markdown docs, and llms.txt. Pure functions, shared by the docs site and the
- * registry build script.
+ * registry build script. Everything framework-specific takes a `framework`.
  */
 import {
   CATEGORIES,
   components,
+  dependenciesFor,
+  filesFor,
+  FRAMEWORK_INFO,
+  FRAMEWORKS,
   getItem,
   registry,
   resolveDependencies,
-  SOLID_VERSION,
   TARGETS,
-  UI_SDK_VERSION,
+  usageFor,
+  type Framework,
   type RegistryItem,
 } from "./registry.ts"
 
 const fence = (lang: string, code: string) => "```" + lang + "\n" + code + "\n```"
 
-/** Rules that stop agents from writing React or Solid 1 code. */
-export const SOLID_RULES = [
-  "This is Solid 2, not React and not Solid 1. Use `class`, not `className`.",
-  "Never destructure props; read `props.x` so it stays reactive. Use `omit`/`merge` from solid-js (not splitProps/mergeProps).",
-  "Pass values, not accessors: `<Switch checked={on()} />`.",
-  "Lists use `<For each={...}>`. Imports: `solid-js` for reactivity, `@solidjs/web` for render/Portal.",
-  "Give every control an accessible name (`<label>`, `aria-label`, or a Label part) so people and agents can find it.",
-]
+const NAME_RULE = "Give every control an accessible name (`<label>`, `aria-label`, or a Label part) so people and agents can find it."
+const DESIGN_RULE = "Follow Sodium's design rules: monochrome surfaces, Geist font, strict 4px spacing grid, no nested boxes or decorative gradients, transform/opacity-only motion, and 150ms fade-only reduced motion."
+
+/** Rules that keep agents writing the right framework's code. */
+export const RULES: Record<Framework, string[]> = {
+  react: [
+    "This is React 19. Sodium files start with \"use client\", so they work in the Next.js App Router as client components.",
+    "Change handlers are ui-sdk's, not DOM events: `onCheckedChange`, `onValueChange`, `onOpenChange`, each called with the new value first.",
+    "Style with Sodium's `variant`/`size` props, `className`, and `data-*` state attributes. No Tailwind or CSS-in-JS needed.",
+    NAME_RULE,
+    DESIGN_RULE,
+  ],
+  solid: [
+    "This is Solid 2, not React and not Solid 1. Use `class`, not `className`.",
+    "Never destructure props; read `props.x` so it stays reactive. Use `omit`/`merge` from solid-js (not splitProps/mergeProps).",
+    "Pass values, not accessors: `<Switch checked={on()} />`.",
+    "Lists use `<For each={...}>`. Imports: `solid-js` for reactivity, `@solidjs/web` for render/Portal.",
+    NAME_RULE,
+    DESIGN_RULE,
+  ],
+}
+
+
+export const registryUrl = (siteUrl: string, framework: Framework, name: string, ext: "json" | "md" = "json") =>
+  `${siteUrl}/r/${framework}/${name}.${ext}`
 
 function importLine(item: RegistryItem) {
   return `import { ${(item.parts ?? [item.title]).join(", ")} } from "@/components/ui/${item.name}"`
 }
 
 /** The prompt behind each component's "Copy prompt" button. */
-export function installPrompt(name: string, siteUrl: string): string {
+export function installPrompt(name: string, siteUrl: string, framework: Framework): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
+  const info = FRAMEWORK_INFO[framework]
   const chain = resolveDependencies(name)
-  const npm = [`solid-js@${SOLID_VERSION}`, `@solidjs/web@${SOLID_VERSION}`, `@ui-sdk/solid@${UI_SDK_VERSION}`, `@ui-sdk/core@${UI_SDK_VERSION}`]
+  const usage = usageFor(item, framework)
 
   return [
-    `Add the Sodium ${item.title} component to this Solid 2 project. Sodium is a copy-in component library built on ui-sdk; you write its source files into the project.`,
+    `Add the Sodium ${item.title} component to this ${info.label} project. Sodium is a copy-in component library built on ui-sdk; you write its source files into the project.`,
     "",
-    `1. Install packages (skip any already present): \`npm install ${npm.join(" ")}\``,
+    `1. Install packages (skip any already present): \`npm install ${info.packages.join(" ")}\``,
     `2. Fetch these registry items in order and write every entry of \`files\` to its \`target\` path with its \`content\`. Skip a file that already exists unless I say otherwise.`,
-    ...chain.map((dep) => `   - ${siteUrl}/r/${dep.name}.json`),
+    ...chain.map((dep) => `   - ${registryUrl(siteUrl, framework, dep.name)}`),
+    framework === "react"
+      ? `   (These are shadcn registry items, so \`npx shadcn@latest add ${registryUrl(siteUrl, framework, item.name)}\` does the same in a project set up for shadcn.)`
+      : "",
     `3. Import \`${TARGETS.styles}/sodium.css\` once at the top of the global stylesheet (or the app entry), before other CSS.`,
-    `4. In vite.config.ts set \`optimizeDeps: { exclude: ["@ui-sdk/core"] }\` so the app and @ui-sdk/solid share one copy of the core.`,
-    `5. Make sure \`@/\` resolves to \`src/\` (tsconfig paths + Vite alias), or rewrite the imports to relative paths.`,
+    `4. If the project uses Vite, set \`optimizeDeps: { exclude: ["@ui-sdk/core"] }\` in vite.config.ts so the app and @ui-sdk/${framework} share one copy of the core.`,
+    `5. Make sure \`@/\` resolves to \`src/\` (tsconfig paths, plus a bundler alias if needed), or rewrite the imports to relative paths.`,
     "",
     "Use it like this:",
     "",
-    fence("tsx", `${importLine(item)}\n\n${item.usage ?? ""}`),
+    fence("tsx", `${importLine(item)}\n\n${usage ?? ""}`),
     "",
     item.agent
-      ? `Agent bridge: once on the page, \`createAgent()\` from "@ui-sdk/solid/agent" lists this ${item.title.toLowerCase()} by its label and can call ${item.agent.actions.map((a) => `\`${a}\``).join(", ")}.${item.agent.note ? " " + item.agent.note : ""}`
+      ? `Agent bridge: once on the page, \`createAgent()\` from "${info.agentImport}" lists this ${item.title.toLowerCase()} by its label${item.agent.actions.length ? ` and can call ${item.agent.actions.map((a) => `\`${a}\``).join(", ")}` : " as a read-only component"}.${item.agent.note ? " " + item.agent.note : ""}`
       : "",
     "",
     "Rules:",
-    ...SOLID_RULES.map((rule) => `- ${rule}`),
+    ...RULES[framework].map((rule) => `- ${rule}`),
     "",
-    `Full docs: ${siteUrl}/r/${item.name}.md`,
+    `Full docs: ${registryUrl(siteUrl, framework, item.name, "md")}`,
   ]
     .filter((line, i, all) => !(line === "" && all[i - 1] === ""))
     .join("\n")
 }
 
 /** The Markdown twin of a component page, for agents. */
-export function componentMarkdown(name: string, siteUrl: string): string {
+export function componentMarkdown(name: string, siteUrl: string, framework: Framework): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
-  const out = [`# ${item.title}`, "", item.description, ""]
+  const info = FRAMEWORK_INFO[framework]
+  const other = FRAMEWORKS.find((f) => f !== framework)!
+  const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
+  out.push(`Also for ${FRAMEWORK_INFO[other].label}: ${registryUrl(siteUrl, other, item.name, "md")}`, "")
 
-  out.push("## Install", "", `Tell your agent: "Read ${siteUrl}/r/${item.name}.md and add the Sodium ${item.title} component." Or follow the steps:`, "")
-  out.push(installPrompt(name, siteUrl), "")
+  out.push("## Install", "", `Tell your agent: "Read ${registryUrl(siteUrl, framework, item.name, "md")} and add the Sodium ${item.title} component." Or follow the steps:`, "")
+  out.push(installPrompt(name, siteUrl, framework), "")
 
-  if (item.usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${item.usage}`), "")
+  const usage = usageFor(item, framework)
+  if (usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${usage}`), "")
 
   if (item.props?.length) {
     out.push("## Props", "", "| Prop | Part | Type | Default | Description |", "| --- | --- | --- | --- | --- |")
     for (const p of item.props) {
       out.push(`| \`${p.name}\` | ${p.part ?? item.title} | \`${p.type.replaceAll("|", "\\|")}\` | ${p.default ? `\`${p.default}\`` : ""} | ${p.description} |`)
     }
-    out.push("", "Every part also takes its element's native props, plus `class`, `style` and `children` as values or functions of the part's state.", "")
+    const native = framework === "react" ? "`className`, `style` and `children`" : "`class`, `style` and `children`"
+    out.push("", `Every part also takes its element's native props, plus ${native} as values or functions of the part's state.`, "")
   }
 
   if (item.attributes?.length) {
@@ -93,10 +123,10 @@ export function componentMarkdown(name: string, siteUrl: string): string {
     out.push(
       "## Agents",
       "",
-      `Actions: ${item.agent.actions.map((a) => `\`${a}\``).join(", ")}. Reads: ${item.agent.reads.join(", ")}.`,
+      `Actions: ${item.agent.actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
       item.agent.note ?? "",
       "",
-      fence("ts", `import { createAgent } from "@ui-sdk/solid/agent"\n\nconst agent = createAgent()\nagent.snapshot() // lists this ${item.title.toLowerCase()} with its label, state and actions`),
+      fence("ts", `import { createAgent } from "${info.agentImport}"\n\nconst agent = createAgent()\nagent.snapshot() // lists this ${item.title.toLowerCase()} with its label, state and actions`),
       "",
     )
   }
@@ -105,7 +135,13 @@ export function componentMarkdown(name: string, siteUrl: string): string {
     out.push("## Keyboard", "", "| Keys | Action |", "| --- | --- |", ...item.keyboard.map(([k, a]) => `| ${k} | ${a} |`), "")
   }
 
-  out.push("## Source", "", ...item.files.map((f) => `- \`${f.target}\` (${siteUrl}/r/${item.name}.json)`), "")
+  out.push(
+    "## Source",
+    "",
+    ...filesFor(item, framework).map((f) => `- \`${f.target}\` (${registryUrl(siteUrl, framework, item.name)})`),
+    `- npm: ${dependenciesFor(item, framework).join(", ")}`,
+    "",
+  )
   return out.join("\n")
 }
 
@@ -114,33 +150,42 @@ export function llmsTxt(siteUrl: string): string {
   return [
     "# Sodium",
     "",
-    "> Agent-first UI components for Solid 2, built on ui-sdk. Copy-in source, plain CSS with design tokens, no runtime styling. Every component is readable and operable by agents through the ui-sdk agent bridge.",
+    "> Agent-first UI components for React and Solid, built on ui-sdk. Copy-in source, plain CSS with design tokens, no runtime styling. Every component is readable and operable by agents through the ui-sdk agent bridge.",
     "",
-    "Sodium components are installed as source files, not an npm package. Each item below has a JSON registry entry (shadcn-compatible schema, with file contents) and a Markdown doc with install steps, usage, props and agent actions.",
+    "Sodium components are installed as source files, not an npm package. Each component ships for React and for Solid: the same ui-sdk parts, the same markup, one shared stylesheet. Pick the framework the project uses; every item has a JSON registry entry (shadcn-compatible schema, with file contents) and a Markdown doc with install steps, usage, props and agent actions.",
+    "All primitives and the theme in this public registry are free and MIT-licensed.",
     "",
-    "## Rules for writing Sodium code",
+    "- React: `/r/react/<name>.json` and `/r/react/<name>.md`",
+    "- Solid: `/r/solid/<name>.json` and `/r/solid/<name>.md`",
     "",
-    ...SOLID_RULES.map((rule) => `- ${rule}`),
-    "",
+    ...FRAMEWORKS.flatMap((fw) => [`## Rules for ${FRAMEWORK_INFO[fw].label}`, "", ...RULES[fw].map((rule) => `- ${rule}`), ""]),
     "## Foundation",
     "",
-    ...registry.filter((i) => i.type === "registry:style").map((i) => `- [${i.title}](${siteUrl}/r/${i.name}.json): ${i.description}`),
+    ...registry
+      .filter((i) => i.type === "registry:style")
+      .map((i) => `- ${i.title}: ${i.description} React: ${registryUrl(siteUrl, "react", i.name)} · Solid: ${registryUrl(siteUrl, "solid", i.name)}`),
     "",
     ...CATEGORIES.flatMap((cat) => {
       const items = components.filter((i) => i.category === cat)
       return items.length
-        ? [`## ${cat}`, "", ...items.map((i) => `- [${i.title}](${siteUrl}/r/${i.name}.md): ${i.description} Registry: ${siteUrl}/r/${i.name}.json`), ""]
+        ? [
+            `## ${cat}`,
+            "",
+            ...items.map((i) => `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, "md")}) · [Solid](${registryUrl(siteUrl, "solid", i.name, "md")})`),
+            "",
+          ]
         : []
     }),
     "## Optional",
     "",
-    `- [All docs in one file](${siteUrl}/llms-full.txt)`,
-    `- [Registry index](${siteUrl}/r/index.json)`,
+    `- [All React docs in one file](${siteUrl}/r/react/llms-full.txt)`,
+    `- [All Solid docs in one file](${siteUrl}/r/solid/llms-full.txt)`,
+    `- Registry indexes: ${siteUrl}/r/react/index.json, ${siteUrl}/r/solid/index.json`,
     "- [ui-sdk agent bridge](https://ui-sdk.dev/docs/agents): createAgent, snapshot, act, query, WebMCP",
     "",
   ].join("\n")
 }
 
-export function llmsFullTxt(siteUrl: string): string {
-  return [llmsTxt(siteUrl), ...components.map((i) => componentMarkdown(i.name, siteUrl))].join("\n\n---\n\n")
+export function llmsFullTxt(siteUrl: string, framework: Framework): string {
+  return [llmsTxt(siteUrl), ...components.map((i) => componentMarkdown(i.name, siteUrl, framework))].join("\n\n---\n\n")
 }

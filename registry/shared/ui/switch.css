@@ -1,0 +1,101 @@
+@layer sodium {
+  [data-slot="switch"] {
+    --_w: 2.5rem;
+    --_h: 1.5rem;
+    --_pad: 2px;
+    --_thumb: calc(var(--_h) - var(--_pad) * 2);
+
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    width: var(--_w);
+    height: var(--_h);
+    padding: var(--_pad);
+    border: 0;
+    border-radius: 999px;
+    background: var(--sd-input);
+    cursor: pointer;
+    transition: background-color var(--sd-duration) var(--sd-ease);
+
+    &::after {
+      position: absolute;
+      inset: -0.25rem;
+      content: "";
+    }
+    &:hover:not([data-disabled]) {
+      background: color-mix(in oklch, var(--sd-input) 86%, var(--sd-fg));
+    }
+    &[data-checked] {
+      background: var(--sd-primary);
+    }
+    &[data-checked]:hover:not([data-disabled]) {
+      background: color-mix(in oklch, var(--sd-primary) 88%, var(--sd-bg));
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    &[data-invalid] {
+      box-shadow: 0 0 0 1px var(--sd-danger);
+    }
+    &[data-size="sm"] {
+      --_w: 2rem;
+      --_h: 1.25rem;
+    }
+  }
+
+  /* Pure compositor transform: translate only, no width layout reflow. */
+  [data-slot="switch-thumb"] {
+    display: block;
+    width: var(--_thumb);
+    height: var(--_thumb);
+    border-radius: 999px;
+    background: white;
+    box-shadow: var(--sd-shadow-sm);
+    transition:
+      translate var(--sd-duration) var(--sd-spring),
+      scale var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-checked] {
+      translate: calc(var(--_w) - var(--_h)) 0;
+    }
+    &[data-checked]:dir(rtl) {
+      translate: calc((var(--_w) - var(--_h)) * -1) 0;
+    }
+    [data-slot="switch"]:active:not([data-disabled]) > & {
+      scale: 0.94;
+    }
+  }
+
+  :root[data-theme="dark"] [data-slot="switch-thumb"][data-checked] {
+    background: var(--sd-primary-fg);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) [data-slot="switch-thumb"][data-checked] {
+      background: var(--sd-primary-fg);
+    }
+  }
+
+  label:has(> [data-slot="switch"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--sd-text-md);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="switch-thumb"] {
+      transition: none;
+    }
+    [data-slot="switch"]:active:not([data-disabled]) > [data-slot="switch-thumb"] {
+      scale: none;
+    }
+  }
+}

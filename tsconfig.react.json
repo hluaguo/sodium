@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": [
+      "vite/client"
+    ],
+    "paths": {
+      "@registry/*": [
+        "./registry/*"
+      ],
+      "@/components/ui/*": [
+        "./registry/react/ui/*"
+      ],
+      "@/lib/sodium-*": [
+        "./registry/shared/lib/sodium-*"
+      ]
+    }
+  },
+  "include": [
+    "registry/react",
+    "bench/react",
+    "tests/parity/react"
+  ]
+}

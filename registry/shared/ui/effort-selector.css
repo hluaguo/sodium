@@ -1,0 +1,101 @@
+@layer sodium {
+  [data-slot="segmented-control"][data-sd-effort] {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    gap: 0.25rem;
+    max-width: 100%;
+    padding: 0.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+  }
+
+  /* Compositor translate instead of top/left layout animation. */
+  [data-sd-effort] [data-slot="segmented-control-indicator"] {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-sm), 0 0 0 1px var(--sd-border);
+    transition:
+      translate var(--sd-duration-slow) var(--sd-ease),
+      width var(--sd-duration-slow) var(--sd-ease),
+      height var(--sd-duration-slow) var(--sd-ease);
+
+    &:not([data-visible]) {
+      opacity: 0;
+    }
+    &[data-activation-direction="none"] {
+      transition: none;
+    }
+  }
+
+  [data-sd-effort] [data-slot="segmented-control-item"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--sd-control-md);
+    padding: 0.25rem 0.75rem;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font: inherit;
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-checked] {
+      color: var(--sd-fg);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  [data-sd-effort-bars] {
+    display: flex;
+    align-items: end;
+    gap: 2px;
+    height: 0.75rem;
+
+    & i {
+      display: block;
+      width: 3px;
+      height: 40%;
+      border-radius: 2px;
+      background: currentColor;
+      opacity: 0.2;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+      &:nth-child(2) {
+        height: 70%;
+      }
+      &:nth-child(3) {
+        height: 100%;
+      }
+      &[data-lit] {
+        opacity: 1;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-effort] [data-slot="segmented-control-indicator"] {
+      transition: none;
+    }
+  }
+}

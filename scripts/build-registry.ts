@@ -1,53 +1,64 @@
 /**
- * Builds the public registry from registry/registry.ts:
- *   public/r/<name>.json   shadcn-compatible item, with file contents
- *   public/r/<name>.md     Markdown docs for agents
- *   public/r/index.json    every item
- *   public/llms.txt, public/llms-full.txt
+ * Builds the public registry from registry/registry.ts, once per framework:
+ *   public/r/<framework>/<name>.json   shadcn-compatible item, with file contents
+ *   public/r/<framework>/<name>.md     Markdown docs for agents
+ *   public/r/<framework>/index.json    every item
+ *   public/r/<framework>/llms-full.txt every doc in one file
+ * and public/llms.txt (the index) and public/llms-full.txt (both frameworks).
  *
  * SITE_URL sets the absolute URLs inside prompts and docs.
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises"
-import { componentMarkdown, llmsFullTxt, llmsTxt } from "../registry/agent-docs.ts"
-import { registry } from "../registry/registry.ts"
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { componentMarkdown, llmsFullTxt, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
+import { components, dependenciesFor, filesFor, FRAMEWORKS, registry } from "../registry/registry.ts"
 
 const SITE_URL = (process.env.SITE_URL ?? "http://localhost:5173").replace(/\/$/, "")
 const root = new URL("../", import.meta.url)
-const out = new URL("public/r/", root)
+const FRAMEWORK_META = { react: "react@19", solid: "solid@2" } as const
 
-await mkdir(out, { recursive: true })
+await rm(new URL("public/r/", root), { recursive: true, force: true })
 
-const index = []
-for (const item of registry) {
-  const files = await Promise.all(
-    item.files.map(async (file) => ({
-      path: `registry/${file.path}`,
+for (const framework of FRAMEWORKS) {
+  const out = new URL(`public/r/${framework}/`, root)
+  await mkdir(out, { recursive: true })
+
+  const index = []
+  for (const item of registry) {
+    const files = await Promise.all(
+      filesFor(item, framework).map(async (file) => ({
+        path: `registry/${file.path}`,
+        type: item.type,
+        target: file.target,
+        content: await readFile(new URL(`registry/${file.path}`, root), "utf8"),
+      })),
+    )
+    const json = {
+      $schema: "https://ui.shadcn.com/schema/registry-item.json",
+      name: item.name,
       type: item.type,
-      target: file.target,
-      content: await readFile(new URL(`registry/${file.path}`, root), "utf8"),
-    })),
-  )
-  const json = {
-    $schema: "https://ui.shadcn.com/schema/registry-item.json",
-    name: item.name,
-    type: item.type,
-    title: item.title,
-    description: item.description,
-    dependencies: item.dependencies,
-    registryDependencies: item.registryDependencies.map((dep) => `${SITE_URL}/r/${dep}.json`),
-    files,
-    meta: { framework: "solid@2", agent: item.agent },
+      title: item.title,
+      description: item.description,
+      dependencies: dependenciesFor(item, framework),
+      registryDependencies: item.registryDependencies.map((dep) => registryUrl(SITE_URL, framework, dep)),
+      files,
+      meta: { framework: FRAMEWORK_META[framework], agent: item.agent },
+    }
+    await writeFile(new URL(`${item.name}.json`, out), JSON.stringify(json, null, 2) + "\n")
+    if (item.type === "registry:ui") await writeFile(new URL(`${item.name}.md`, out), componentMarkdown(item.name, SITE_URL, framework))
+    index.push({ name: item.name, type: item.type, title: item.title, description: item.description, url: registryUrl(SITE_URL, framework, item.name) })
   }
-  await writeFile(new URL(`${item.name}.json`, out), JSON.stringify(json, null, 2) + "\n")
-  if (item.type === "registry:ui") await writeFile(new URL(`${item.name}.md`, out), componentMarkdown(item.name, SITE_URL))
-  index.push({ name: item.name, type: item.type, title: item.title, description: item.description, url: `${SITE_URL}/r/${item.name}.json` })
+
+  await writeFile(
+    new URL("index.json", out),
+    JSON.stringify({ $schema: "https://ui.shadcn.com/schema/registry.json", name: `sodium-${framework}`, homepage: SITE_URL, items: index }, null, 2) + "\n",
+  )
+  await writeFile(new URL("llms-full.txt", out), llmsFullTxt(SITE_URL, framework))
 }
 
-await writeFile(
-  new URL("index.json", out),
-  JSON.stringify({ $schema: "https://ui.shadcn.com/schema/registry.json", name: "sodium", homepage: SITE_URL, items: index }, null, 2) + "\n",
-)
 await writeFile(new URL("public/llms.txt", root), llmsTxt(SITE_URL))
-await writeFile(new URL("public/llms-full.txt", root), llmsFullTxt(SITE_URL))
+await writeFile(
+  new URL("public/llms-full.txt", root),
+  [llmsTxt(SITE_URL), ...FRAMEWORKS.flatMap((fw) => components.map((i) => componentMarkdown(i.name, SITE_URL, fw)))].join("\n\n---\n\n"),
+)
 
-console.log(`registry: ${registry.length} items -> public/r (${SITE_URL})`)
+console.log(`registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> public/r (${SITE_URL})`)
