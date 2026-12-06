@@ -1,10 +1,8 @@
-import { createMemo, createSignal, For, lazy, Loading, Show } from "solid-js"
-import type { JSX } from "@solidjs/web"
+import { createEffect, createMemo, createSignal, For, Loading, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic } from "@solidjs/web"
-import docsIndex from "virtual:sodium-docs"
 import { installPrompt } from "@registry/agent-docs"
-import { components, getItem, resolveDependencies, type Control, type RegistryItem } from "@registry/registry"
+import { components, FRAMEWORK_INFO, getItem, resolveDependencies, type Control, type RegistryItem } from "@registry/registry"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
@@ -12,21 +10,9 @@ import { AgentPanel } from "../lib/agent-panel"
 import { actSteps } from "../lib/agent-cursor"
 import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
+import { getCachedDocs, getCachedExample, loadDocs, loadExample, type DocsData, type ExampleComponent } from "../lib/docs-cache"
+import { framework, FrameworkSwitch } from "../lib/framework"
 import { playgrounds } from "../playgrounds"
-
-type DocsData = {
-  usage: { code: string; html: string } | null
-  example: { code: string; html: string } | null
-  files: { target: string; lang: string; code: string; html: string }[]
-}
-
-const exampleModules = import.meta.glob<{ Example: () => JSX.Element }>("../../registry/examples/*.tsx")
-const examples = Object.fromEntries(
-  Object.entries(exampleModules).map(([path, load]) => [
-    path.split("/").pop()!.replace(".tsx", ""),
-    lazy(() => load().then((m) => ({ default: m.Example }))),
-  ]),
-)
 
 const siteUrl = () => location.origin
 
@@ -41,12 +27,38 @@ function ComponentPage(props: { name: string }) {
 }
 
 function ComponentDocs(props: { item: RegistryItem }) {
-  const docs = createMemo(() => (docsIndex[props.item.name]() as Promise<{ default: DocsData }>).then((m) => m.default))
+  const [all, setAll] = createSignal<DocsData | null>(null)
+  const [Example, setExample] = createSignal<ExampleComponent | null>(null)
+  const docs = () => all()?.[framework()] ?? null
   const [install, setInstall] = createSignal<"prompt" | "manual">("prompt")
   const index = () => components.findIndex((c) => c.name === props.item.name)
   const prev = () => components[index() - 1]
   const next = () => components[index() + 1]
-  const Example = () => examples[props.item.name]
+
+  // Load highlighted docs and example without holding back the navigation commit.
+  createEffect(
+    () => props.item.name,
+    (name) => {
+      let stale = false
+      const cachedDocs = getCachedDocs(name)
+      const cachedExample = getCachedExample(name)
+      setAll(cachedDocs ?? null)
+      setExample(() => cachedExample ?? null)
+      if (!cachedDocs) {
+        void loadDocs(name).then((data) => {
+          if (!stale) setAll(data)
+        })
+      }
+      if (!cachedExample) {
+        void loadExample(name).then((comp) => {
+          if (!stale) setExample(() => comp)
+        })
+      }
+      return () => {
+        stale = true
+      }
+    },
+  )
 
   return (
     <article class="doc">
@@ -56,14 +68,12 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </p>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
-        <div class="row doc-actions">
-          <a class="chip-link" href={`/r/${props.item.name}.md`} target="_blank">
-            Markdown
-          </a>
-          <a class="chip-link" href={`/r/${props.item.name}.json`} target="_blank">
-            Registry JSON
-          </a>
-        </div>
+        <Show when={!playgrounds[props.item.name]}>
+          <div class="row doc-actions">
+            <FrameworkSwitch />
+            <RegistryLinks name={props.item.name} />
+          </div>
+        </Show>
       </header>
 
       <Show when={playgrounds[props.item.name]}>{(pg) => <PlaygroundView item={props.item} pg={pg()} />}</Show>
@@ -82,15 +92,18 @@ function ComponentDocs(props: { item: RegistryItem }) {
           when={install() === "manual"}
           fallback={
             <>
-              <p>Paste this into your coding agent. It installs the packages, writes the source files and wires up the theme.</p>
-              <TextBlock text={installPrompt(props.item.name, siteUrl())} class="prompt-block" />
+              <p>
+                Paste this into your coding agent in a {FRAMEWORK_INFO[framework()].label} project. It installs the packages,
+                writes the source files and wires up the theme.
+              </p>
+              <TextBlock text={installPrompt(props.item.name, siteUrl(), framework())} class="prompt-block" />
             </>
           }
         >
           <ol class="steps">
             <li>
               Install the packages.
-              <TextBlock text="npm install solid-js@^2 @solidjs/web@^2 @ui-sdk/solid @ui-sdk/core" />
+              <TextBlock text={`npm install ${FRAMEWORK_INFO[framework()].packages.join(" ")}`} />
             </li>
             <li>
               Copy the files below into your project
@@ -103,40 +116,38 @@ function ComponentDocs(props: { item: RegistryItem }) {
               .
             </li>
             <li>
-              Import <code>src/styles/sodium.css</code> once in your global stylesheet, and add{" "}
-              <code>optimizeDeps: {"{ exclude: [\"@ui-sdk/core\"] }"}</code> to your Vite config.
+              Import <code>src/styles/sodium.css</code> once in your global stylesheet. With Vite, also add{" "}
+              <code>optimizeDeps: {"{ exclude: [\"@ui-sdk/core\"] }"}</code> to your config.
             </li>
           </ol>
-          <Loading fallback={<div class="skeleton" />}>
-            <For each={docs().files}>{(file) => <CodeBlock title={file.target} html={file.html} code={file.code} class="source" />}</For>
-          </Loading>
+          <Show when={docs()} fallback={<div class="skeleton" />}>
+            {(d) => <For each={d().files}>{(file) => <CodeBlock title={file.target} html={file.html} code={file.code} class="source" />}</For>}
+          </Show>
         </Show>
       </section>
 
-      <Loading fallback={<div class="skeleton" />}>
-        <Show when={docs().example}>
-          {(example) => (
-            <section id="example" class="reveal">
-              <h2 data-agent-hidden>Example</h2>
-              <div class="preview preview-example" data-agent-hidden data-spot>
-                <Loading>
-                  <Dynamic component={Example()} />
-                </Loading>
-              </div>
-              <CodeBlock html={example().html} code={example().code} class="attached" />
-            </section>
-          )}
-        </Show>
+      <Show when={Example()} fallback={<div class="skeleton" />}>
+        {(Ex) => (
+          <section id="example" class="reveal">
+            <h2 data-agent-hidden>Example</h2>
+            <div class="preview preview-example" data-agent-hidden>
+              <Dynamic component={Ex()} />
+            </div>
+            <Show when={docs()?.example}>
+              {(example) => <CodeBlock html={example().html} code={example().code} class="attached" />}
+            </Show>
+          </section>
+        )}
+      </Show>
 
-        <Show when={docs().usage}>
-          {(usage) => (
-            <section id="usage" class="reveal" data-agent-hidden>
-              <h2>Usage</h2>
-              <CodeBlock html={usage().html} code={usage().code} />
-            </section>
-          )}
-        </Show>
-      </Loading>
+      <Show when={docs()?.usage}>
+        {(usage) => (
+          <section id="usage" class="reveal" data-agent-hidden>
+            <h2>Usage</h2>
+            <CodeBlock html={usage().html} code={usage().code} />
+          </section>
+        )}
+      </Show>
 
       <Show when={props.item.props?.length}>
         <section id="props" class="reveal" data-agent-hidden>
@@ -173,7 +184,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
             </table>
           </div>
           <p class="muted small">
-            Every part also takes its element's native props, and <code>class</code>, <code>style</code> and{" "}
+            Every part also takes its element's native props, and <code>{framework() === "react" ? "className" : "class"}</code>, <code>style</code> and{" "}
             <code>children</code> as values or functions of the part's state.
           </p>
         </section>
@@ -207,10 +218,13 @@ function ComponentDocs(props: { item: RegistryItem }) {
             <h2>Agents</h2>
             <p>
               Through the ui-sdk agent bridge, an agent finds this {props.item.title.toLowerCase()} by its label and
-              reads {agentInfo().reads.join(", ")}. It can call{" "}
-              <For each={agentInfo().actions}>{(a, i) => <>{i() > 0 ? ", " : ""}<code>{a}</code></>}</For>. Changes go
-              through the component's own API, so your <code>on…Change</code> callbacks run with{" "}
-              <code>details.source === "agent"</code> and can cancel them.
+              reads {agentInfo().reads.join(", ")}.{" "}
+              <Show when={agentInfo().actions.length} fallback="It is read-only to agents.">
+                It can call{" "}
+                <For each={agentInfo().actions}>{(a, i) => <>{i() > 0 ? ", " : ""}<code>{a}</code></>}</For>. Changes go
+                through the component's own API, so your <code>on…Change</code> callbacks run with{" "}
+                <code>details.source === "agent"</code> and can cancel them.
+              </Show>
             </p>
             <Show when={agentInfo().note}>
               <p class="note">{agentInfo().note}</p>
@@ -273,70 +287,101 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
       draft[name] = value
     })
 
-  // Back to Preview whenever the page switches to another component.
-  const [tab, setTab] = createSignal<"preview" | "code">(() => {
+  const snippet = () => props.pg.snippet(values, framework())
+  const [expanded, setExpanded] = createSignal(() => {
     void props.item.name
-    return "preview" as const
+    return false
   })
+  const snippetId = () => `playground-code-${props.item.name}`
   const [running, setRunning] = createSignal(false)
+  let currentRun: AbortController | undefined
+  let demo: HTMLDivElement | undefined
+  createEffect(() => props.item.name, () => () => currentRun?.abort())
   const runAgent = async () => {
-    setTab("preview")
+    const run = new AbortController()
+    currentRun = run
     setRunning(true)
     try {
-      await actSteps(JSON.parse(props.pg.steps))
+      await actSteps(JSON.parse(props.pg.steps), run.signal)
+    } catch (error) {
+      if (!run.signal.aborted) throw error
     } finally {
-      setRunning(false)
+      if (currentRun === run) {
+        currentRun = undefined
+        setRunning(false)
+      }
     }
   }
 
   return (
     <section class="playground" aria-label={`${props.item.title} playground`}>
       <div class="frame">
-        <div class="stage" data-spot>
-          <div class="stage-tabs segmented" role="group" aria-label="Show" data-agent-hidden>
-            <button aria-pressed={tab() === "preview" ? "true" : "false"} onClick={() => setTab("preview")}>
-              Preview
-            </button>
-            <button aria-pressed={tab() === "code" ? "true" : "false"} onClick={() => setTab("code")}>
-              Code
-            </button>
+        <div class="stage">
+          <div class="stage-demo" ref={demo}>
+            <Loading fallback={<div class="skeleton" />}><Dynamic component={props.pg.Demo} v={values} /></Loading>
           </div>
-          <div class="stage-demo" hidden={tab() !== "preview"}>
-            <Dynamic component={props.pg.Demo} v={values} />
-          </div>
-          <Show when={tab() === "code"}>
-            <div class="stage-code" data-agent-hidden>
-              <pre>{props.pg.snippet(values)}</pre>
-            </div>
-          </Show>
           <div class="stage-tools" data-agent-hidden>
             <button class={["round-btn", { busy: running() }]} onClick={runAgent} disabled={running()} aria-label="Watch an agent use it" title="Watch an agent use it">
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M5 3.5v9l7.5-4.5z" fill="currentColor" />
               </svg>
             </button>
-            <CopyButton class="round-btn" text={() => props.pg.snippet(values)} />
           </div>
         </div>
         <aside class="inspector" data-agent-hidden aria-label="Controls">
-          <p class="inspector-title">{props.item.title}</p>
+          <p class="inspector-title">Controls</p>
           <div class="inspector-controls">
             <For each={props.item.controls ?? []} fallback={<p class="muted small">Nothing to tune here.</p>}>
               {(control) => <ControlField control={control} value={values[control.name]} onChange={(v) => set(control.name, v)} />}
             </For>
           </div>
-          <CopyButton
-            class="inspector-cta"
-            variant="primary"
-            size="lg"
-            label="Copy prompt"
-            icon={<SparkIcon />}
-            text={() => installPrompt(props.item.name, siteUrl())}
-          />
         </aside>
       </div>
-      <AgentPanel steps={props.pg.steps} />
+      <section class="playground-code" aria-label="Code and installation" data-agent-hidden>
+        <header class="playground-code-toolbar">
+          <div class="playground-code-selector">
+            <button
+              type="button"
+              class="playground-code-toggle"
+              aria-expanded={expanded() ? "true" : "false"}
+              aria-controls={snippetId()}
+              onClick={() => setExpanded((open) => !open)}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 4 4 4-4 4" />
+              </svg>
+              Code
+            </button>
+            <FrameworkSwitch />
+          </div>
+          <div class="playground-code-actions">
+            <CopyButton label="Copy code" variant="outline" text={snippet} />
+            <CopyButton
+              label="Copy prompt"
+              variant="primary"
+              icon={<SparkIcon />}
+              text={() => installPrompt(props.item.name, siteUrl(), framework())}
+            />
+          </div>
+        </header>
+        <pre id={snippetId()} class="playground-snippet" hidden={!expanded()} tabindex={0}><code>{snippet()}</code></pre>
+        <footer class="playground-code-links">
+          <RegistryLinks name={props.item.name} />
+          <a class="playground-install-link" href="#installation">Installation instructions <span aria-hidden="true">↘</span></a>
+        </footer>
+      </section>
+      <AgentPanel steps={props.pg.steps} previewKey={props.item.name} scope={() => demo} />
     </section>
+  )
+}
+
+/** Downloads and Markdown follow the code selection, not the live demo. */
+function RegistryLinks(props: { name: string }) {
+  return (
+    <>
+      <a class="chip-link" href={`/r/${framework()}/${props.name}.md`} target="_blank">Markdown</a>
+      <a class="chip-link" href={`/r/${framework()}/${props.name}.json`} target="_blank">Registry JSON</a>
+    </>
   )
 }
 

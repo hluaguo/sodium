@@ -1,7 +1,7 @@
 import { createAgent, registerTools } from "@ui-sdk/solid/agent"
 
 /**
- * One agent bridge for the whole docs site. Every Sodium component on the page
+ * One agent bridge for the whole docs site. Every demo Sodium component on the page
  * registers with it, so the Agent tab and the home page demo read live state.
  * Docs chrome is wrapped in `data-agent-hidden`, so only demos show up.
  */

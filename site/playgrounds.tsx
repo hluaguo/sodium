@@ -1,5 +1,6 @@
-import { For } from "solid-js"
+import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
+import type { Framework } from "@registry/registry"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import {
@@ -52,19 +53,60 @@ import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
-// The playground's control values, keyed by control name.
-type Values = Record<string, any>
+import { frameworks, regions, wait, type Values } from "./lib/playground-data"
+
+const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
+const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
+const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
+const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
+const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
+const ResizableDemo = lazy(() => import("@registry/solid/examples/resizable").then((m) => ({ default: m.Example })))
+const TreeDemo = lazy(() => import("@registry/solid/examples/tree").then((m) => ({ default: m.Example })))
+const MeterDemo = lazy(() => import("@registry/solid/examples/meter").then((m) => ({ default: m.Example })))
+const NumberInputDemo = lazy(() => import("@registry/solid/examples/number-input").then((m) => ({ default: m.Example })))
+const DatePickerDemo = lazy(() => import("@registry/solid/examples/date-picker").then((m) => ({ default: m.Example })))
+const PasswordInputDemo = lazy(() => import("@registry/solid/examples/password-input").then((m) => ({ default: m.Example })))
+const OtpInputDemo = lazy(() => import("@registry/solid/examples/otp-input").then((m) => ({ default: m.Example })))
+
+const AnimatedNumberDemo = lazy(() => import("@registry/solid/examples/animated-number").then((m) => ({ default: m.Example })))
+const StatusIndicatorDemo = lazy(() => import("@registry/solid/examples/status-indicator").then((m) => ({ default: m.Example })))
+const HoldToConfirmDemo = lazy(() => import("@registry/solid/examples/hold-to-confirm").then((m) => ({ default: m.Example })))
+const InlineEditableTextDemo = lazy(() => import("@registry/solid/examples/inline-editable-text").then((m) => ({ default: m.Example })))
+const ModelSelectorDemo = lazy(() => import("@registry/solid/examples/model-selector").then((m) => ({ default: m.Example })))
+const EffortSelectorDemo = lazy(() => import("@registry/solid/examples/effort-selector").then((m) => ({ default: m.Example })))
+const MultiSelectTagsDemo = lazy(() => import("@registry/solid/examples/multi-select-tags").then((m) => ({ default: m.Example })))
+const ContextUsageMeterDemo = lazy(() => import("@registry/solid/examples/context-usage-meter").then((m) => ({ default: m.Example })))
+const ActivityStackDemo = lazy(() => import("@registry/solid/examples/activity-stack").then((m) => ({ default: m.Example })))
+const UploadProgressCardDemo = lazy(() => import("@registry/solid/examples/upload-progress-card").then((m) => ({ default: m.Example })))
+const InteractiveMetricCardDemo = lazy(() => import("@registry/solid/examples/interactive-metric-card").then((m) => ({ default: m.Example })))
+const ExpandableNotificationDemo = lazy(() => import("@registry/solid/examples/expandable-notification").then((m) => ({ default: m.Example })))
+
+const StatusGlyphDemo = lazy(() => import("@registry/solid/examples/status-glyph").then((m) => ({ default: m.Example })))
+const ThinkingIndicatorDemo = lazy(() => import("@registry/solid/examples/thinking-indicator").then((m) => ({ default: m.Example })))
+const ReasoningDemo = lazy(() => import("@registry/solid/examples/reasoning").then((m) => ({ default: m.Example })))
+const ToolCallDemo = lazy(() => import("@registry/solid/examples/tool-call").then((m) => ({ default: m.Example })))
+const PlanDemo = lazy(() => import("@registry/solid/examples/plan").then((m) => ({ default: m.Example })))
+const ApprovalRequestDemo = lazy(() => import("@registry/solid/examples/approval-request").then((m) => ({ default: m.Example })))
+const PromptComposerDemo = lazy(() => import("@registry/solid/examples/prompt-composer").then((m) => ({ default: m.Example })))
+const DiffReviewDemo = lazy(() => import("@registry/solid/examples/diff-review").then((m) => ({ default: m.Example })))
+const MessageDemo = lazy(() => import("@registry/solid/examples/message").then((m) => ({ default: m.Example })))
+const ConversationDemo = lazy(() => import("@registry/solid/examples/conversation").then((m) => ({ default: m.Example })))
+const CitationDemo = lazy(() => import("@registry/solid/examples/citation").then((m) => ({ default: m.Example })))
+const QuestionCardDemo = lazy(() => import("@registry/solid/examples/question-card").then((m) => ({ default: m.Example })))
+const TerminalDemo = lazy(() => import("@registry/solid/examples/terminal").then((m) => ({ default: m.Example })))
+const RunStatusDemo = lazy(() => import("@registry/solid/examples/run-status").then((m) => ({ default: m.Example })))
+const OutcomeSummaryDemo = lazy(() => import("@registry/solid/examples/outcome-summary").then((m) => ({ default: m.Example })))
+const ActionLogDemo = lazy(() => import("@registry/solid/examples/action-log").then((m) => ({ default: m.Example })))
+const SuggestionsDemo = lazy(() => import("@registry/solid/examples/suggestions").then((m) => ({ default: m.Example })))
 
 type Playground = {
   /** Renders the component from the current control values. */
   Demo: (props: { v: Values }) => JSX.Element
   /** The JSX for the current values, shown under the preview. */
-  snippet: (v: Values) => string
+  snippet: (v: Values, framework?: Framework) => string
   /** A starting `act` call for the Agent console. */
   steps: string
 }
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 /** Renders `name="value"` / `name` / nothing, skipping defaults. */
 function attrs(v: Values, defaults: Values, keys: string[]) {
@@ -79,20 +121,27 @@ function attrs(v: Values, defaults: Values, keys: string[]) {
     .join("")
 }
 
-const frameworks = [
-  { value: "solidstart", label: "SolidStart" },
-  { value: "astro", label: "Astro" },
-  { value: "vite", label: "Vite" },
-  { value: "tanstack", label: "TanStack Start" },
-]
-
-const playgroundToaster = createToaster()
-
-const regions = [
-  { value: "us-east", label: "US East" },
-  { value: "eu-central", label: "EU Central" },
-  { value: "ap-south", label: "Asia Pacific" },
-]
+function ToastDemo(props: { v: Values }) {
+  const toaster = createToaster()
+  onSettled(() => () => { toaster.dismiss() })
+  return (
+    <>
+      <Button
+        variant="outline"
+        onClick={() =>
+          toaster(props.v.title, {
+            description: "Live at apollo.sodium.dev",
+            type: props.v.type,
+            action: props.v.withAction ? { label: "Undo" } : undefined,
+          })
+        }
+      >
+        Show toast
+      </Button>
+      <Toaster toaster={toaster} />
+    </>
+  )
+}
 
 export const playgrounds: Record<string, Playground> = {
   button: {
@@ -233,8 +282,12 @@ export const playgrounds: Record<string, Playground> = {
         </Select>
       </div>
     ),
-    snippet: (v) =>
-      `<Select items={regions} placeholder="${v.placeholder}"${v.disabled ? " disabled" : ""}>\n  <SelectLabel>Region</SelectLabel>\n  <SelectTrigger />\n  <SelectContent>\n    <For each={regions}>\n      {(r) => <SelectItem value={r.value}>{r.label}</SelectItem>}\n    </For>\n  </SelectContent>\n</Select>`,
+    snippet: (v, framework) => {
+      const items = framework === "react"
+        ? `    {regions.map((r) => (\n      <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>\n    ))}`
+        : `    <For each={regions}>\n      {(r) => <SelectItem value={r.value}>{r.label}</SelectItem>}\n    </For>`
+      return `<Select items={regions} placeholder="${v.placeholder}"${v.disabled ? " disabled" : ""}>\n  <SelectLabel>Region</SelectLabel>\n  <SelectTrigger />\n  <SelectContent>\n${items}\n  </SelectContent>\n</Select>`
+    },
     steps: `[\n  { "ref": "Region", "action": "setValue", "args": ["Asia Pacific"] }\n]`,
   },
   field: {
@@ -472,23 +525,7 @@ export const playgrounds: Record<string, Playground> = {
   },
 
   toast: {
-    Demo: (props) => (
-      <>
-        <Button
-          variant="outline"
-          onClick={() =>
-            playgroundToaster(props.v.title, {
-              description: "Live at apollo.sodium.dev",
-              type: props.v.type,
-              action: props.v.withAction ? { label: "Undo" } : undefined,
-            })
-          }
-        >
-          Show toast
-        </Button>
-        <Toaster toaster={playgroundToaster} />
-      </>
-    ),
+    Demo: ToastDemo,
     snippet: (v) =>
       `toast("${v.title}", {\n  description: "Live at apollo.sodium.dev",${v.type === "default" ? "" : `\n  type: "${v.type}",`}${v.withAction ? `\n  action: { label: "Undo", onAction: undo },` : ""}\n})`,
     steps: `[\n  { "ref": "Show toast", "action": "press" }\n]`,
@@ -534,8 +571,297 @@ export const playgrounds: Record<string, Playground> = {
         </Combobox>
       </div>
     ),
-    snippet: (v) =>
-      `<Combobox items={frameworks}${v.disabled ? " disabled" : ""}>\n  <ComboboxLabel>Framework</ComboboxLabel>\n  <ComboboxInput placeholder="${v.placeholder}" />\n  <ComboboxContent>\n    <For each={frameworks}>\n      {(f) => <ComboboxItem value={f.value} label={f.label}>{f.label}</ComboboxItem>}\n    </For>\n  </ComboboxContent>\n</Combobox>`,
+    snippet: (v, framework) => {
+      const items = framework === "react"
+        ? `    {frameworks.map((f) => (\n      <ComboboxItem key={f.value} value={f.value} label={f.label}>{f.label}</ComboboxItem>\n    ))}`
+        : `    <For each={frameworks}>\n      {(f) => <ComboboxItem value={f.value} label={f.label}>{f.label}</ComboboxItem>}\n    </For>`
+      return `<Combobox items={frameworks}${v.disabled ? " disabled" : ""}>\n  <ComboboxLabel>Framework</ComboboxLabel>\n  <ComboboxInput placeholder="${v.placeholder}" />\n  <ComboboxContent>\n${items}\n  </ComboboxContent>\n</Combobox>`
+    },
     steps: `[\n  { "ref": "Framework", "action": "setValue", "args": ["Astro"] }\n]`,
+  },
+  command: {
+    Demo: (props) => <CommandDemo placeholder={props.v.placeholder} filter={props.v.filter} />,
+    snippet: (v) => `<Command filter="${v.filter}">\n  <CommandInput aria-label="Project commands" placeholder=${JSON.stringify(v.placeholder)} />\n  <CommandEmpty>No matching commands.</CommandEmpty>\n  <CommandList>\n    <CommandItem value="new-project">New project</CommandItem>\n    <CommandItem value="settings">Settings</CommandItem>\n  </CommandList>\n</Command>`,
+    steps: `[
+  {"ref": "Project commands", "action": "setQuery", "args": ["settings"]},
+  {"ref": "Project commands", "action": "run", "args": ["settings"]}
+]`,
+  },
+  "token-input": {
+    Demo: (props) => <TokenInputDemo placeholder={props.v.placeholder} readOnly={props.v.readOnly} />,
+    snippet: (v) => `<TokenInput${v.readOnly ? " readOnly" : ""} defaultValue={["Summarize ", { type: "file", value: "brief.md", label: "brief.md" }]}>\n  <TokenInputEditor aria-label="Prompt" placeholder=${JSON.stringify(v.placeholder)} />\n  <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]} />\n</TokenInput>`,
+    steps: `[
+  {"ref": "Prompt", "action": "setValue", "args": [["Review ", {"type": "file", "value": "notes.md", "label": "notes.md"}]]}
+]`,
+  },
+  "file-input": {
+    Demo: (props) => <FileInputDemo multiple={props.v.multiple} disabled={props.v.disabled} />,
+    snippet: (v) => `<FileInput aria-label="Attachments"${v.multiple ? " multiple" : ""}${v.disabled ? " disabled" : ""} maxFiles={3} maxSize={5000000}>\n  <FileInputDropzone>\n    <FileInputTrigger>Browse files</FileInputTrigger>\n  </FileInputDropzone>\n  <FileInputList aria-label="Attached files">\n    <FileInputItem>{({ file }) => (<>\n      <span>{file.name}</span><span>{formatFileSize(file.size)}</span>\n      <FileInputItemRemove>Remove</FileInputItemRemove>\n    </>)}</FileInputItem>\n  </FileInputList>\n</FileInput>`,
+    steps: `[
+  {"ref": "Attachments", "action": "removeFile", "args": ["brief.txt"]}
+]`,
+  },
+  waterfall: {
+    Demo: (props) => <WaterfallDemo zoom={props.v.zoom} />,
+    snippet: (v) => `<Waterfall aria-label="Agent run" items={spans} defaultExpanded={["retrieve"]} range={[0, ${v.zoom === "detail" ? 800 : 1600}]} />`,
+    steps: `[
+  {"ref": "Agent run", "action": "collapse", "args": ["retrieve"]},
+  {"ref": "Agent run", "action": "expand", "args": ["retrieve"]},
+  {"ref": "Agent run", "action": "setValue", "args": ["compose"]}
+]`,
+  },
+  timeline: {
+    Demo: (props) => <TimelineDemo orientation={props.v.orientation} />,
+    snippet: (v) => `<Timeline aria-label="Release progress" orientation="${v.orientation}">\n  <TimelineItem status="complete">\n    <TimelineMarker /><TimelineConnector />\n    <TimelineTitle>Checks passed</TimelineTitle>\n  </TimelineItem>\n  <TimelineItem status="current">\n    <TimelineMarker />\n    <TimelineTitle>Review pending</TimelineTitle>\n  </TimelineItem>\n</Timeline>`,
+    steps: `[]`,
+  },
+  resizable: {
+    Demo: (props) => <ResizableDemo orientation={props.v.orientation} disabled={props.v.disabled} />,
+    snippet: (v) => `<Resizable aria-label="Workspace layout" orientation="${v.orientation}"${v.disabled ? " disabled" : ""} style={{ height: "13rem" }}>\n  <ResizablePanel defaultSize={35} minSize={20} collapsible>Files</ResizablePanel>\n  <ResizableHandle aria-label="Resize files panel" />\n  <ResizablePanel>Workspace</ResizablePanel>\n</Resizable>`,
+    steps: `[
+  {"ref": "Workspace layout", "action": "setLayout", "args": [[45, 55]]}
+]`,
+  },
+  tree: {
+    Demo: (props) => <TreeDemo checkable={props.v.checkable} disabled={props.v.disabled} />,
+    snippet: (v) => `<Tree aria-label="Project files" items={files} defaultExpanded={["src"]} expandOnPress${v.checkable ? " checkable" : ""}${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Project files", "action": "expand", "args": ["docs"]},
+  {"ref": "Project files", "action": "setValue", "args": ["docs/guide.md"]}
+]`,
+  },
+  meter: {
+    Demo: (props) => <MeterDemo value={Number(props.v.value)} label={props.v.label} />,
+    snippet: (v) => `<Meter value={${Number(v.value)}} max={100}>\n  <MeterLabel>${v.label}</MeterLabel>\n  <MeterValue />\n  <MeterTrack><MeterIndicator /></MeterTrack>\n</Meter>`,
+    steps: `[]`,
+  },
+  "number-input": {
+    Demo: (props) => <NumberInputDemo step={Number(props.v.step)} currency={props.v.currency} disabled={props.v.disabled} />,
+    snippet: (v) => `<NumberInput defaultValue={24} min={0} max={100} step={${v.step}}${v.currency ? ' format={{ style: "currency", currency: "USD" }}' : ""}${v.disabled ? " disabled" : ""}>\n  <NumberInputScrubArea>Budget</NumberInputScrubArea>\n  <NumberInputGroup>\n    <NumberInputDecrement aria-label="Decrease">−</NumberInputDecrement>\n    <NumberInputControl aria-label="Budget" />\n    <NumberInputIncrement aria-label="Increase">+</NumberInputIncrement>\n  </NumberInputGroup>\n</NumberInput>`,
+    steps: `[
+  {"ref": "Budget", "action": "setValue", "args": [42]}
+]`,
+  },
+  "date-picker": {
+    Demo: (props) => <DatePickerDemo fixedWeeks={props.v.fixedWeeks} disabled={props.v.disabled} />,
+    snippet: (v) => `<DatePicker defaultValue="2026-12-08"${v.fixedWeeks ? " fixedWeeks" : ""}${v.disabled ? " disabled" : ""}>\n  <div data-sd-date-field="">\n    <DatePickerInput aria-label="Release date" />\n    <DatePickerTrigger aria-label="Choose release date" />\n  </div>\n  <DatePickerHint />\n  <DatePickerContent sideOffset={6} />\n</DatePicker>`,
+    steps: `[
+  {"ref": "Release date", "action": "setValue", "args": ["2026-12-12"]},
+  {"ref": "Release date", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "password-input": {
+    Demo: (props) => <PasswordInputDemo placeholder={props.v.placeholder} disabled={props.v.disabled} />,
+    snippet: (v) => `<PasswordInput name="password" data-agent-secret=""${v.disabled ? " disabled" : ""}>\n  <PasswordInputControl aria-label="Password" placeholder=${JSON.stringify(v.placeholder)} />\n  <PasswordInputToggle aria-label="Show password">\n    <span data-sd-password-show="">Show</span><span data-sd-password-hide="">Hide</span>\n  </PasswordInputToggle>\n</PasswordInput>`,
+    steps: `[
+  {"ref": "Password", "action": "toggleVisible"}
+]`,
+  },
+  "otp-input": {
+    Demo: (props) => <OtpInputDemo pattern={props.v.pattern} disabled={props.v.disabled} />,
+    snippet: (v) => `<OTPInput aria-label="Verification code" maxLength={6} pattern="${v.pattern}" data-agent-secret=""${v.disabled ? " disabled" : ""}>\n  <OTPInputGroup><OTPInputSlot index={0} /><OTPInputSlot index={1} /><OTPInputSlot index={2} /></OTPInputGroup>\n  <OTPInputSeparator>−</OTPInputSeparator>\n  <OTPInputGroup><OTPInputSlot index={3} /><OTPInputSlot index={4} /><OTPInputSlot index={5} /></OTPInputGroup>\n</OTPInput>`,
+    steps: `[
+  {"ref": "Verification code", "action": "setValue", "args": ["123456"]}
+]`,
+  },
+
+  "animated-number": {
+    Demo: (props) => <AnimatedNumberDemo value={Number(props.v.value)} fractionDigits={Number(props.v.fractionDigits)} />,
+    snippet: (v) => `<AnimatedNumber label="Processed tokens" value={${v.value}} fractionDigits={${v.fractionDigits}} />`,
+    steps: `[
+  {"ref": "Add tokens", "action": "press"}
+]`,
+  },
+  "status-indicator": {
+    Demo: (props) => <StatusIndicatorDemo status={props.v.status} dotOnly={props.v.dotOnly} />,
+    snippet: (v) => `<StatusIndicator status="${v.status}"${v.dotOnly ? " dotOnly" : ""} />`,
+    steps: `[]`,
+  },
+  "hold-to-confirm": {
+    Demo: (props) => <HoldToConfirmDemo variant={props.v.variant} disabled={props.v.disabled} />,
+    snippet: (v) => `<HoldToConfirm label="Hold to archive" confirmedLabel="Archived" variant="${v.variant}"${v.disabled ? " disabled" : ""} />`,
+    steps: `[]`,
+  },
+  "inline-editable-text": {
+    Demo: (props) => <InlineEditableTextDemo placeholder={props.v.placeholder} disabled={props.v.disabled} />,
+    snippet: (v) => `<InlineEditableText label="Project title" defaultValue="Untitled project" placeholder=${JSON.stringify(v.placeholder)}${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Project title", "action": "setValue", "args": ["Launch notes"]}
+]`,
+  },
+  "model-selector": {
+    Demo: (props) => <ModelSelectorDemo disabled={props.v.disabled} />,
+    snippet: (v) => `<ModelSelector models={[{ value: "swift", label: "Swift", description: "Fast responses" }, { value: "atlas", label: "Atlas", description: "Balanced reasoning" }]} defaultValue="atlas"${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Model", "action": "setValue", "args": ["deep"]}
+]`,
+  },
+  "effort-selector": {
+    Demo: (props) => <EffortSelectorDemo disabled={props.v.disabled} />,
+    snippet: (v) => `<EffortSelector defaultValue="balanced"${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Effort", "action": "setValue", "args": ["deep"]}
+]`,
+  },
+  "multi-select-tags": {
+    Demo: (props) => <MultiSelectTagsDemo placeholder={props.v.placeholder} disabled={props.v.disabled} />,
+    snippet: (v) => `<MultiSelectTags items={[{ value: "design", label: "Design" }, { value: "review", label: "Review" }]} defaultValue={["design"]} placeholder=${JSON.stringify(v.placeholder)}${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Tags", "action": "setValue", "args": [["design", "frontend"]]}
+]`,
+  },
+  "context-usage-meter": {
+    Demo: (props) => <ContextUsageMeterDemo capacity={Number(props.v.capacity)} />,
+    snippet: (v) => `<ContextUsageMeter capacity={${v.capacity}} segments={[{ label: "System", tokens: 12000 }, { label: "Messages", tokens: 38000 }, { label: "Tool results", tokens: 18000 }]} />`,
+    steps: `[]`,
+  },
+  "activity-stack": {
+    Demo: (props) => <ActivityStackDemo count={Number(props.v.count)} />,
+    snippet: (v) => `<ActivityStack items={activities.slice(0, ${v.count})} />`,
+    steps: `[
+  {"ref": "Recent activity", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "upload-progress-card": {
+    Demo: (props) => <UploadProgressCardDemo progress={Number(props.v.progress)} status={props.v.status} />,
+    snippet: (v) => `<UploadProgressCard name="project-brief.pdf" size="2.4 MB" progress={${v.progress}} status="${v.status}" />`,
+    steps: `[
+  {"ref": "Cancel upload", "action": "press"},
+  {"ref": "Retry upload", "action": "press"}
+]`,
+  },
+  "interactive-metric-card": {
+    Demo: (props) => <InteractiveMetricCardDemo value={Number(props.v.value)} trend={props.v.trend} />,
+    snippet: (v) => `<InteractiveMetricCard label="Completed runs" value={${v.value}} change="${v.trend === "down" ? "−8.2%" : v.trend === "neutral" ? "0%" : "+12.4%"}" trend="${v.trend}" series={[22, 34, 28, 43, 65, 92]} detail="Compared with the previous seven days." />`,
+    steps: `[
+  {"ref": "Completed runs details", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "expandable-notification": {
+    Demo: (props) => <ExpandableNotificationDemo tone={props.v.tone} />,
+    snippet: (v) => `<ExpandableNotification title="Report ready" summary="Your weekly summary is available." detail="Includes completed tasks and usage." time="Just now" tone="${v.tone}" />`,
+    steps: `[
+  {"ref": "Report ready", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "status-glyph": {
+    Demo: (props) => <StatusGlyphDemo status={props.v.status} />,
+    snippet: (v) => `<StatusGlyph status="${v.status}" />`,
+    steps: `[]`,
+  },
+  "thinking-indicator": {
+    Demo: (props) => <ThinkingIndicatorDemo label={props.v.label} done={props.v.done} />,
+    snippet: (v) => `<ThinkingIndicator label=${JSON.stringify(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
+    steps: `[]`,
+  },
+  reasoning: {
+    Demo: (props) => <ReasoningDemo streaming={props.v.streaming} />,
+    snippet: (v) => `<Reasoning${v.streaming ? " streaming" : " elapsed={14}"}>\n  <p>The failing test expects the session to expire after 30 minutes…</p>\n</Reasoning>`,
+    steps: `[
+  {"ref": "Reasoning", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "tool-call": {
+    Demo: (props) => <ToolCallDemo status={props.v.status} />,
+    snippet: (v) => `<ToolCallGroup label="Explored 3 files">\n  <ToolCall name="read_file" detail="src/auth/session.ts" duration="18ms" />\n  <ToolCall name="grep" detail="useFakeTimers" duration="41ms" />\n</ToolCallGroup>\n<ToolCall name="run_tests" detail="pnpm test session" status="${v.status}" duration="2.4s" input={args} output={log} />`,
+    steps: `[
+  {"ref": "run_tests details", "action": "setOpen", "args": [true]},
+  {"ref": "Explored 3 files", "action": "setOpen", "args": [true]}
+]`,
+  },
+  plan: {
+    Demo: () => <PlanDemo />,
+    snippet: () => `<Plan editable steps={steps} onRun={(ids) => run(ids)} />`,
+    steps: `[
+  {"ref": "Plan", "action": "moveStep", "args": ["Add a regression test", 1]},
+  {"ref": "Plan", "action": "removeStep", "args": ["Note the change in the changelog"]}
+]`,
+  },
+  "approval-request": {
+    Demo: (props) => <ApprovalRequestDemo tier={props.v.tier} />,
+    snippet: (v) => `<ApprovalRequest tier="${v.tier}"${v.tier === "destructive" ? "" : " allowAlways"} title="${v.tier === "read" ? "Read the billing database" : v.tier === "destructive" ? "Delete 14 stale branches" : "Push 3 commits to main"}" description="…" detail="…" onDecision={(decision) => respond(decision)} />\n<ApprovalBatch title="Apply 3 file edits" items={edits} onApprove={(ids) => apply(ids)} />`,
+    steps: `[
+  {"ref": "Deny: Push 3 commits to main", "action": "press"},
+  {"ref": "Edit CHANGELOG.md", "action": "setChecked", "args": [false]}
+]`,
+  },
+  "prompt-composer": {
+    Demo: (props) => <PromptComposerDemo placeholder={props.v.placeholder} />,
+    snippet: (v) => `<PromptComposer placeholder=${JSON.stringify(v.placeholder)} running={running} onSubmit={send} onStop={stop}\n  attachments={files} onRemoveAttachment={remove} queue={queue}>\n  <Button variant="ghost" size="icon" aria-label="Attach file">…</Button>\n</PromptComposer>`,
+    steps: `[
+  {"ref": "Message", "action": "setValue", "args": ["Add a test for the idle timeout"]},
+  {"ref": "Send message", "action": "press"}
+]`,
+  },
+  "diff-review": {
+    Demo: () => <DiffReviewDemo />,
+    snippet: () => `<DiffReview files={files} defaultValue={{ "session-2": "kept" }} onValueChange={(decisions) => save(decisions)} />`,
+    steps: `[
+  {"ref": "Proposed changes", "action": "discardHunk", "args": ["src/auth/session.test.ts #1"]},
+  {"ref": "Proposed changes", "action": "keepAll"}
+]`,
+  },
+  message: {
+    Demo: () => <MessageDemo />,
+    snippet: () => `<Message from="user">Why do sessions expire early?</Message>\n<Message from="assistant" actions={<>\n  <MessageCopy text={reply} />\n  <MessageAction label="Retry"><RetryIcon /></MessageAction>\n  <BranchPicker index={version} count={2} onIndexChange={setVersion} />\n</>}>\n  {reply}\n</Message>`,
+    steps: `[
+  {"ref": "Previous version", "action": "press"}
+]`,
+  },
+  conversation: {
+    Demo: () => <ConversationDemo />,
+    snippet: (_v, framework) => framework === "react"
+      ? `<Conversation>\n  {messages.map((m) => <Message key={m.id} from={m.from}>{m.text}</Message>)}\n</Conversation>`
+      : `<Conversation>\n  <For each={messages()}>{(m) => <Message from={m.from}>{m.text}</Message>}</For>\n</Conversation>`,
+    steps: `[
+  {"ref": "Stream a reply", "action": "press"}
+]`,
+  },
+  citation: {
+    Demo: () => <CitationDemo />,
+    snippet: () => `Refresh tokens should rotate on every use<Citation sources={[{ title: "OAuth 2.0 Security Best Current Practice", url: "https://datatracker.ietf.org/doc/html/rfc9700" }]} />.`,
+    steps: `[
+  {"ref": "Source: datatracker.ietf.org", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "question-card": {
+    Demo: (props) => <QuestionCardDemo allowOther={props.v.allowOther} />,
+    snippet: (v) => `<QuestionCard question="Which environments should get the fix first?"${v.allowOther ? " allowOther" : ""} options={[\n  { value: "staging", label: "Staging only" },\n  { value: "canary", label: "Canary, then everyone" },\n]} onAnswer={(answer) => reply(answer)} />`,
+    steps: `[
+  {"ref": "Which environments should get the fix first?", "action": "setValue", "args": ["canary"]},
+  {"ref": "Send answer", "action": "press"}
+]`,
+  },
+  terminal: {
+    Demo: (props) => <TerminalDemo status={props.v.status} />,
+    snippet: (v) => `<Terminal command="pnpm vitest run src/auth" status="${v.status}" duration="2.4s"${v.status === "error" ? " exitCode={1}" : ""} output={log} />`,
+    steps: `[]`,
+  },
+  "run-status": {
+    Demo: () => <RunStatusDemo />,
+    snippet: () => `<RunStatus runs={runs} onOpenRun={(id) => open(id)} />`,
+    steps: `[
+  {"ref": "Background runs", "action": "setOpen", "args": [true]},
+  {"ref": "Migrate session store", "action": "press"}
+]`,
+  },
+  "outcome-summary": {
+    Demo: () => <OutcomeSummaryDemo />,
+    snippet: () => `<OutcomeSummary\n  verified={["All 10 auth tests pass"]}\n  assumed={["Clients retry once after a 401"]}\n  incomplete={["Mobile app not tested"]} />`,
+    steps: `[]`,
+  },
+  "action-log": {
+    Demo: () => <ActionLogDemo />,
+    snippet: () => `<ActionLog label="Agent actions" items={actions} onUndo={(id) => undo(id)} />`,
+    steps: `[
+  {"ref": "Undo: Pushed 3 commits", "action": "press"}
+]`,
+  },
+  suggestions: {
+    Demo: () => <SuggestionsDemo />,
+    snippet: () => `<Suggestions label="Follow-ups" items={["Add a test for the idle timeout", "Explain the renewal margin", "Open a pull request"]} onSelect={(text) => send(text)} />`,
+    steps: `[
+  {"ref": "Open a pull request", "action": "press"}
+]`,
   },
 }

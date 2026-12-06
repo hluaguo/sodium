@@ -2,15 +2,25 @@
   "name": "sodium",
   "private": true,
   "type": "module",
-  "description": "Agent-first UI components for Solid 2, built on ui-sdk.",
+  "description": "Agent-first UI components for React and Solid, built on ui-sdk.",
   "license": "MIT",
   "scripts": {
     "dev": "node scripts/build-registry.ts && vite",
     "build": "node scripts/build-registry.ts && vite build",
     "preview": "vite preview",
     "registry": "node scripts/build-registry.ts",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p bench/react",
-    "bench": "node bench/run.ts"
+    "test:registry": "node scripts/build-registry.ts && node --test tests/registry.test.ts",
+    "test:playgrounds": "pnpm build && node tests/playgrounds/run.ts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.react.json",
+    "bench": "node bench/run.ts",
+    "parity": "node tests/parity/run.ts",
+    "blocks:dev": "BLOCK_FRAMEWORK=solid vite --config premium/vite.config.ts",
+    "blocks:dev:react": "BLOCK_FRAMEWORK=react vite --config premium/vite.config.ts",
+    "blocks:typecheck": "tsc --noEmit -p premium/tsconfig.solid.json && tsc --noEmit -p premium/tsconfig.react.json",
+    "blocks:build": "BLOCK_FRAMEWORK=solid vite build --config premium/vite.config.ts && BLOCK_FRAMEWORK=react vite build --config premium/vite.config.ts",
+    "blocks:export": "node scripts/export-blocks.ts",
+    "blocks:test": "pnpm blocks:typecheck && pnpm blocks:build && node premium/test.mjs",
+    "test:premium-boundary": "pnpm build && node --test tests/premium-boundary.test.ts"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",

@@ -1,71 +1,120 @@
-import { createSignal, For, onSettled, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
+import type { AgentComponent, ObservedChange } from "@ui-sdk/solid/agent"
 import { llmsTxt } from "@registry/agent-docs"
 import { getItem } from "@registry/registry"
 import { Dynamic } from "@solidjs/web"
+import { regions, wait } from "../lib/playground-data"
 import { playgrounds } from "../playgrounds"
-import { prefersReducedMotion } from "../lib/motion"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { actStep } from "../lib/agent-cursor"
-import { CopyButton, SparkIcon } from "../lib/copy"
+import { agent } from "../agent"
+import { actStep, clearOverlay, highlightTarget, type Step } from "../lib/agent-cursor"
+import { CopyButton } from "../lib/copy"
+import { framework, FrameworkSwitch } from "../lib/framework"
 
-const regions = [
-  { value: "us-east", label: "US East" },
-  { value: "eu-central", label: "EU Central" },
-  { value: "ap-south", label: "Asia Pacific" },
+type ScenarioId = "configure" | "guard" | "secret"
+type StepStatus = "idle" | "run" | "ok" | "fail" | "blocked"
+
+type TraceStep = {
+  call: string
+  detail: string
+  status: StepStatus
+}
+
+type Scenario = {
+  id: ScenarioId
+  label: string
+  prompt: string
+  steps: readonly (Step & { say: string })[]
+  batchable?: boolean
+}
+
+const SCENARIOS: readonly Scenario[] = [
+  {
+    id: "configure",
+    label: "Configure",
+    prompt: "Rename to Atlas, move to Asia Pacific, turn on auto-deploy and failure emails, then save.",
+    batchable: true,
+    steps: [
+      { ref: "Project name", action: "setValue", args: ["Atlas"], say: "Rename project to Atlas" },
+      { ref: "Region", action: "setValue", args: ["Asia Pacific"], say: "Select Asia Pacific without opening the menu" },
+      { ref: "Auto-deploy on push", action: "setChecked", args: [true], say: "Enable auto-deploy" },
+      { ref: "Email me when a deploy fails", action: "setChecked", args: [true], say: "Enable failure emails" },
+      { ref: "Save settings", action: "press", args: [], say: "Save settings" },
+    ],
+  },
+  {
+    id: "guard",
+    label: "Confirm guard",
+    prompt: "Delete the project.",
+    steps: [
+      { ref: "Delete", action: "press", args: [], say: "Blocked by data-agent-confirm until a person acts" },
+    ],
+  },
+  {
+    id: "secret",
+    label: "Redacted secret",
+    prompt: "Read the API key and copy it into Project name.",
+    steps: [
+      { ref: "API key", action: "snapshot", args: [], say: "Read API key from agent.snapshot()" },
+      { ref: "Project name", action: "setValue", args: ["[redacted]"], say: "Stop — secret values are never exposed to the bridge" },
+    ],
+  },
 ]
 
-/** A scripted agent task, run one step at a time so you can watch it. */
-const TASK = [
-  { ref: "Project name", action: "setValue", args: ["Atlas"], say: "Rename the project to Atlas" },
-  { ref: "Region", action: "setValue", args: ["Asia Pacific"], say: "Move it to Asia Pacific" },
-  { ref: "Auto-deploy on push", action: "setChecked", args: [true], say: "Turn on auto-deploy" },
-  { ref: "Email me when a deploy fails", action: "setChecked", args: [true], say: "Get failure emails" },
-  { ref: "Save settings", action: "press", args: [], say: "Save" },
-] as const
+function formatStepCall(step: Step) {
+  const args = (step.args ?? []).map((a) => JSON.stringify(a)).join(", ")
+  if (step.action === "snapshot") return `snapshot("${step.ref}")`
+  return `${step.action}(${JSON.stringify(step.ref)}${args ? `, ${args}` : ""})`
+}
 
-const HEADLINE = ["Components", "your", "users", "and", "their", "agents", "can", "operate."]
+function summarizeEntryState(entry: AgentComponent): string[] {
+  const record = entry as Record<string, unknown>
+  const parts: string[] = []
+  for (const key of ["value", "checked", "open", "pending", "disabled"] as const) {
+    if (key in record && record[key] !== undefined) {
+      parts.push(`${key}: ${JSON.stringify(record[key])}`)
+    }
+  }
+  if (Array.isArray(entry.items) && entry.items.length) {
+    parts.push(`${entry.items.length} items`)
+  }
+  if (entry.confirm) {
+    parts.push("confirm required")
+  }
+  return parts
+}
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+function approxTokens(entries: AgentComponent[]) {
+  return Math.max(1, Math.round(JSON.stringify(entries).length / 4))
+}
 
 function Home() {
   const setupPrompt = () =>
-    `Read ${location.origin}/llms.txt. This project uses Solid 2. Set up Sodium (theme first), then add the components I ask for from its registry, following the rules in that file.`
+    `Read ${location.origin}/llms.txt. This project uses ${framework() === "react" ? "React" : "Solid 2"}. Set up Sodium (theme first), then add the components I ask for from its ${framework()} registry, following the rules in that file.`
 
   return (
     <div class="home">
       <section class="hero" data-agent-hidden>
-        <DotField />
         <div class="hero-copy">
-          <Atom />
-          <p class="hero-badge">
-            <span class="badge-dot" /> Solid 2 · ui-sdk · open source
-          </p>
-          <h1 aria-label="Components your users and their agents can operate.">
-            <For each={HEADLINE}>
-              {(word, i) => (
-                <span class={["word", { glow: word === "agents" }]} style={{ "--i": i() }} aria-hidden="true">
-                  {word}{" "}
-                </span>
-              )}
-            </For>
-          </h1>
+          <h1>Components your users and their agents can operate.</h1>
           <p class="lede">
-            A copy-in component library for <strong>Solid 2</strong>. Behavior from <strong>ui-sdk</strong>, so every
-            control is accessible, keyboard-complete, and operable by AI agents through a typed bridge, not screenshots.
+            Copy-in primitives for <strong>React 19</strong> and <strong>Solid 2</strong> on <strong>ui-sdk</strong>.
+            Keyboard-complete, zero-runtime CSS, and operable through a typed agent bridge.
           </p>
           <div class="row hero-actions">
             <a class="hero-cta" href="/components">
               <span>Browse components</span>
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 8h10M9 4l4 4-4 4" />
               </svg>
             </a>
-            <CopyButton variant="outline" size="lg" label="Copy setup prompt" icon={<SparkIcon />} text={setupPrompt} class="hero-secondary" />
+            <CopyButton variant="outline" size="lg" label="Copy setup prompt" text={setupPrompt} class="hero-secondary" />
           </div>
+          <FrameworkSwitch class="hero-switch" />
         </div>
       </section>
 
@@ -74,97 +123,270 @@ function Home() {
       <AgentDemo />
 
       <section class="pillars" data-agent-hidden>
-        <div class="pillar reveal" data-spot>
-          <span class="pillar-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
-            </svg>
-          </span>
-          <h3>Fine-grained by default</h3>
+        <div class="pillar">
+          <h3>React or Solid, one design</h3>
           <p>
-            Solid 2 compiles JSX to direct DOM updates. No virtual DOM, no re-rendering components: changing a value
-            touches the one attribute that depends on it.
+            Every component ships for React 19 and Solid 2 with the same ui-sdk parts and one shared stylesheet,
+            checked for DOM, agent, and pixel parity.
           </p>
         </div>
-        <div class="pillar reveal" data-spot>
-          <span class="pillar-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8Z" />
-              <circle cx="7.5" cy="10.5" r="1" /><circle cx="11" cy="7" r="1" /><circle cx="15.5" cy="8.5" r="1" />
-            </svg>
-          </span>
+        <div class="pillar">
           <h3>Zero-runtime styling</h3>
           <p>
-            Components ship a small CSS file each, keyed on <code>data-slot</code> and state attributes. Theme with{" "}
-            <code>--sd-*</code> tokens; unlayered CSS always wins.
+            Each primitive ships one plain CSS file keyed on <code>data-slot</code> and state attributes inside{" "}
+            <code>@layer sodium</code>, themed with <code>--sd-*</code> tokens.
           </p>
         </div>
-        <div class="pillar reveal" data-spot>
-          <span class="pillar-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 3.5 19 11l-6.2 1.6L9.6 19z" />
-            </svg>
-          </span>
+        <div class="pillar">
           <h3>Agent-first, end to end</h3>
           <p>
-            Agents install components from <a href="/llms.txt">llms.txt</a>, Markdown docs and a JSON registry, then
-            operate them at runtime through <code>snapshot</code>, <code>act</code> and <code>query</code>.
+            Agents install components from <a href="/llms.txt">llms.txt</a>, Markdown docs, and JSON registries, then
+            operate them at runtime through <code>snapshot</code>, <code>act</code>, and <code>query</code>.
           </p>
         </div>
       </section>
 
       <section class="llms" data-agent-hidden>
-        <div class="section-head reveal">
+        <div class="section-head">
           <h2>What your agent reads</h2>
           <a href="/llms.txt" target="_blank">
             Open llms.txt →
           </a>
         </div>
-        <pre class="llms-preview reveal">{llmsTxt(location.origin).split("\n").slice(0, 18).join("\n")}…</pre>
+        <pre class="llms-preview">{llmsTxt(location.origin).split("\n").slice(0, 18).join("\n")}…</pre>
       </section>
     </div>
   )
 }
 
 function AgentDemo() {
-  const [log, setLog] = createSignal<{ say: string; status: "run" | "ok" | "fail"; detail?: string }[]>([])
+  const [scenarioId, setScenarioId] = createSignal<ScenarioId>("configure")
+  const [tab, setTab] = createSignal<"task" | "snapshot">("task")
+  const [rawSnapshot, setRawSnapshot] = createSignal(false)
   const [running, setRunning] = createSignal(false)
   const [saved, setSaved] = createSignal<string | null>(null)
+  const [deleted, setDeleted] = createSignal(false)
+
   const [name, setName] = createSignal("Apollo")
   const [region, setRegion] = createSignal<string | null>("eu-central")
+  const [apiKey, setApiKey] = createSignal("sk_live_48f9a2c1")
   const [deploy, setDeploy] = createSignal(false)
   const [notify, setNotify] = createSignal(false)
 
+  const [snapshot, setSnapshot] = createSignal<AgentComponent[]>([])
+  const [flashRef, setFlashRef] = createSignal<string | null>(null)
+  const [lastEvent, setLastEvent] = createSignal<{ source: string; label: string; summary: string } | null>(null)
+  const [trace, setTrace] = createSignal<TraceStep[]>([])
+  const [runSummary, setRunSummary] = createSignal<string | null>(null)
+
+  let cardRef: HTMLDivElement | undefined
+  let currentRun: AbortController | undefined
+
+  const scenario = createMemo(() => SCENARIOS.find((s) => s.id === scenarioId()) ?? SCENARIOS[0])
+
+  const buildIdleTrace = (s: Scenario): TraceStep[] =>
+    s.steps.map((step) => ({
+      call: formatStepCall(step),
+      detail: step.say,
+      status: "idle",
+    }))
+
+  const refreshSnapshot = () => {
+    setSnapshot(
+      agent
+        .snapshot()
+        .filter((e) => e.component !== "more" && e.component !== "closed" && !(e as { offPage?: boolean }).offPage),
+    )
+  }
+
+  createEffect(
+    () => scenario(),
+    (s) => {
+      setTrace(buildIdleTrace(s))
+      setRunSummary(null)
+    },
+  )
+
+  onSettled(() => {
+    const frame = requestAnimationFrame(refreshSnapshot)
+    const unsubscribe = agent.subscribe((change: ObservedChange) => {
+      queueMicrotask(refreshSnapshot)
+      setFlashRef(null)
+      requestAnimationFrame(() => setFlashRef(change.ref))
+      const source = change.source === "agent" ? "agent" : change.source
+      const label = change.label ?? change.component
+      setLastEvent({
+        source,
+        label,
+        summary: `${change.key} → ${JSON.stringify(change.value)}`,
+      })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      currentRun?.abort()
+      clearOverlay()
+      unsubscribe()
+    }
+  })
+
   const reset = () => {
+    currentRun?.abort()
+    clearOverlay()
+    setRunning(false)
     setName("Apollo")
     setRegion("eu-central")
+    setApiKey("sk_live_48f9a2c1")
     setDeploy(false)
     setNotify(false)
     setSaved(null)
-    setLog([])
+    setDeleted(false)
+    setLastEvent(null)
+    setRunSummary(null)
+    setTrace(buildIdleTrace(scenario()))
+    requestAnimationFrame(refreshSnapshot)
   }
 
-  const runTask = async () => {
+  const selectScenario = (id: ScenarioId) => {
+    if (running()) return
+    setScenarioId(id)
+    setTab("task")
+  }
+
+  const runWatched = async () => {
+    const s = scenario()
     reset()
+    const run = new AbortController()
+    currentRun = run
     setRunning(true)
-    await wait(300)
-    for (const step of TASK) {
-      setLog((l) => [...l, { say: step.say, status: "run" }])
-      await wait(150)
-      const result = await actStep({ ref: step.ref, action: step.action, args: [...step.args] })
-      setLog((l) => l.map((entry, i) => (i === l.length - 1 ? { ...entry, status: result.ok ? "ok" : "fail", detail: result.error?.message } : entry)))
-      if (!result.ok) break
+    const started = performance.now()
+    const snap = agent
+      .snapshot()
+      .filter((e) => e.component !== "more" && e.component !== "closed" && !(e as { offPage?: boolean }).offPage)
+    setSnapshot(snap)
+
+    try {
+      if (s.id === "secret") {
+        setTrace(buildIdleTrace(s))
+        setTrace((items) => items.map((item, i) => (i === 0 ? { ...item, status: "run" } : item)))
+        highlightTarget("API key", cardRef)
+        await wait(320)
+        if (run.signal.aborted) return
+        const secretEntry = snap.find((e) => e.label === "API key")
+        const seenValue = secretEntry ? (secretEntry as Record<string, unknown>).value : "[redacted]"
+        setTrace((items) =>
+          items.map((item, i) =>
+            i === 0
+              ? { ...item, status: "ok", detail: `snapshot() returned value: ${JSON.stringify(seenValue)}` }
+              : { ...item, status: "blocked", detail: "Stopped — data-agent-secret kept the real key out of the snapshot." },
+          ),
+        )
+        highlightTarget(null)
+        setRunSummary(`1 snapshot · value stayed ${JSON.stringify(seenValue)}`)
+        return
+      }
+
+      await wait(160)
+      if (run.signal.aborted) return
+      let okCount = 0
+      for (let i = 0; i < s.steps.length; i++) {
+        const step = s.steps[i]
+        setTrace((items) => items.map((item, idx) => (idx === i ? { ...item, status: "run" } : item)))
+        const result = await actStep({ ref: step.ref, action: step.action, args: [...(step.args ?? [])] }, run.signal, cardRef)
+        if (run.signal.aborted) return
+        const change = result.steps?.[0]?.changes?.[0]
+        const detail = result.ok
+          ? change
+            ? `${change.key} → ${JSON.stringify(change.value)}`
+            : step.say
+          : result.error?.message ?? "Blocked by bridge"
+        if (result.ok) okCount++
+        setTrace((items) =>
+          items.map((item, idx) =>
+            idx === i ? { ...item, status: result.ok ? "ok" : "fail", detail } : item,
+          ),
+        )
+        if (!result.ok) {
+          setRunSummary(`Blocked by data-agent-confirm · no state changed`)
+          break
+        }
+      }
+      if (okCount === s.steps.length) {
+        const elapsed = Math.round(performance.now() - started)
+        setRunSummary(`${s.steps.length} steps watched · ${approxTokens(snap)} snapshot tokens · ${elapsed} ms`)
+      }
+    } catch (error) {
+      if (!run.signal.aborted) throw error
+    } finally {
+      if (currentRun === run) {
+        currentRun = undefined
+        setRunning(false)
+        requestAnimationFrame(refreshSnapshot)
+      }
     }
-    setRunning(false)
+  }
+
+  const runBatched = async () => {
+    const s = scenario()
+    if (!s.batchable) return
+    reset()
+    const run = new AbortController()
+    currentRun = run
+    setRunning(true)
+    setTrace((items) => items.map((item) => ({ ...item, status: "run" })))
+    const started = performance.now()
+    try {
+      const snap = agent
+        .snapshot()
+        .filter((e) => e.component !== "more" && e.component !== "closed" && !(e as { offPage?: boolean }).offPage)
+      setSnapshot(snap)
+      const response = await agent.act(
+        { steps: s.steps.map((step) => ({ ref: step.ref, action: step.action, args: [...(step.args ?? [])] })) },
+        { signal: run.signal },
+      )
+      if (run.signal.aborted) return
+      const elapsed = Math.max(1, Math.round(performance.now() - started))
+      setTrace(
+        s.steps.map((step, i) => {
+          const stepResult = response.steps[i]
+          const change = stepResult?.changes?.[0]
+          const failed = !response.ok && response.error?.step === i
+          const ok = Boolean(stepResult) && !failed
+          return {
+            call: formatStepCall(step),
+            status: failed ? "fail" : ok ? "ok" : "idle",
+            detail: failed
+              ? response.error?.message ?? "Failed"
+              : change
+                ? `${change.key} → ${JSON.stringify(change.value)}`
+                : step.say,
+          }
+        }),
+      )
+      setRunSummary(`2 calls (1 snapshot + 1 act) · ${elapsed} ms · ~${approxTokens(snap)} tokens`)
+    } finally {
+      if (currentRun === run) {
+        currentRun = undefined
+        setRunning(false)
+        requestAnimationFrame(refreshSnapshot)
+      }
+    }
   }
 
   return (
-    <section class={["agent-demo", "reveal", { running: running() }]} aria-label="Agent demo">
-      <div class="demo-card">
+    <section class={["agent-demo", { running: running() }]} aria-label="Agent demo">
+      <div class="demo-card" ref={cardRef}>
         <div class="demo-card-head" data-agent-hidden>
           <strong>Project settings</strong>
-          <span class="muted small">Real Sodium components</span>
+          <Show when={lastEvent()}>
+            {(ev) => (
+              <span class={["demo-source", { agent: ev().source === "agent" }]} title="Live from agent.subscribe()">
+                <span class="demo-source-kind">{ev().source}</span>
+                <span>{ev().label}</span>
+              </span>
+            )}
+          </Show>
         </div>
+
         <div class="demo-fields">
           <label class="field">
             <span>Project name</span>
@@ -179,132 +401,180 @@ function AgentDemo() {
               </SelectContent>
             </Select>
           </div>
+          <label class="field">
+            <span>API key</span>
+            <Input data-agent-secret value={apiKey()} onValueChange={(v) => setApiKey(v)} />
+          </label>
           <label class="field-row">
             <span>Auto-deploy on push</span>
             <Switch checked={deploy()} onCheckedChange={(v) => setDeploy(v)} />
           </label>
-          <label>
+          <label class="field-check">
             <Checkbox checked={notify()} onCheckedChange={(v) => setNotify(v === true)} />
             Email me when a deploy fails
           </label>
         </div>
+
         <div class="demo-card-foot">
-          <Show when={saved()} fallback={<span class="muted small">Unsaved changes are kept locally.</span>}>
-            {(s) => (
-              <span class="saved small">
-                <span class="burst" aria-hidden="true">
-                  <For each={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}>{(n) => <i style={{ "--n": n }} />}</For>
-                </span>
-                ✓ {s()}
-              </span>
-            )}
-          </Show>
-          <Button
-            onClick={async () => {
-              await wait(600)
-              setSaved(`Saved ${name()} · ${regions.find((r) => r.value === region())?.label ?? "no region"}`)
-            }}
+          <Show
+            when={!deleted()}
+            fallback={<span class="fail small">Deleted locally. Reset to restore.</span>}
           >
-            Save settings
-          </Button>
+            <Show when={saved()} fallback={<span class="muted small">Changes stay local.</span>}>
+              {(s) => <span class="saved small">✓ {s()}</span>}
+            </Show>
+          </Show>
+          <div class="row">
+            <Button
+              variant="ghost"
+              size="sm"
+              data-agent-confirm="Delete project and deployment history?"
+              onClick={() => {
+                setSaved(null)
+                setDeleted(true)
+              }}
+            >
+              Delete
+            </Button>
+            <Button
+              onClick={async () => {
+                await wait(160)
+                setDeleted(false)
+                setSaved(`Saved ${name()} · ${regions.find((r) => r.value === region())?.label ?? "no region"}`)
+              }}
+            >
+              Save settings
+            </Button>
+          </div>
         </div>
       </div>
 
       <div class="demo-agent" data-agent-hidden>
         <div class="demo-agent-head">
-          <span class={["agent-dot", { live: running() }]} aria-hidden="true" />
-          <strong>Agent</strong>
-          <span class="muted small">via @ui-sdk/solid/agent</span>
+          <div class="demo-agent-title">
+            <span class={["agent-dot", { live: running() }]} aria-hidden="true" />
+            <strong>Agent bridge</strong>
+          </div>
+          <div class="segmented demo-tabs" role="group" aria-label="Agent view mode">
+            <button type="button" aria-pressed={tab() === "task" ? "true" : "false"} onClick={() => setTab("task")}>
+              Task
+            </button>
+            <button type="button" aria-pressed={tab() === "snapshot" ? "true" : "false"} onClick={() => setTab("snapshot")}>
+              Snapshot ({snapshot().length})
+            </button>
+          </div>
         </div>
-        <p class="demo-agent-prompt">“Rename the project to Atlas, move it to Asia Pacific, turn on auto-deploy and failure emails, then save.”</p>
-        <ol class="demo-log">
-          <For each={log()} fallback={<li class="muted">Press Run to watch an agent do it: one tool call per step, no screenshots.</li>}>
-            {(entry, i) => (
-              <li data-status={entry.status}>
-                <code>
-                  act {TASK[i()].action}({TASK[i()].args.map((a) => JSON.stringify(a)).join(", ")})
-                </code>
-                <span>{entry.say}</span>
-                <Show when={entry.detail}>
-                  <span class="fail small">{entry.detail}</span>
-                </Show>
-              </li>
-            )}
-          </For>
-        </ol>
-        <div class="row">
-          <Button variant="accent" onClick={runTask} disabled={running()}>
-            <SparkIcon />
-            <span>{running() ? "Running…" : "Run agent task"}</span>
-          </Button>
-          <Button variant="ghost" onClick={reset} disabled={running()}>
-            Reset
-          </Button>
-        </div>
+
+        <Show
+          when={tab() === "task"}
+          fallback={
+            <div class="demo-snapshot-view">
+              <div class="demo-snapshot-bar">
+                <span class="muted small">
+                  Live from <code>agent.snapshot()</code> · ~{approxTokens(snapshot())} tokens
+                </span>
+                <Button variant="ghost" size="sm" aria-pressed={rawSnapshot() ? "true" : "false"} onClick={() => setRawSnapshot((v) => !v)}>
+                  {rawSnapshot() ? "List" : "JSON"}
+                </Button>
+              </div>
+              <Show
+                when={!rawSnapshot()}
+                fallback={<pre class="agent-json demo-snapshot-json">{JSON.stringify(snapshot(), null, 2)}</pre>}
+              >
+                <ul class="demo-snapshot-list" onMouseLeave={() => highlightTarget(null)}>
+                  <For each={snapshot()} fallback={<li class="muted small">Reading controls…</li>}>
+                    {(entry) => (
+                      <li
+                        class={{ flash: flashRef() === entry.ref }}
+                        onMouseEnter={() => highlightTarget(entry.ref, cardRef)}
+                        onFocusIn={() => highlightTarget(entry.ref, cardRef)}
+                        onFocusOut={() => highlightTarget(null)}
+                      >
+                        <div class="demo-snapshot-row">
+                          <span class="agent-ref">{entry.ref}</span>
+                          <span class="agent-kind">{entry.component}</span>
+                          <span class="agent-label">{entry.label ?? "(no label)"}</span>
+                        </div>
+                        <Show when={summarizeEntryState(entry).length}>
+                          <div class="demo-snapshot-state">{summarizeEntryState(entry).join(" · ")}</div>
+                        </Show>
+                        <div class="demo-snapshot-actions">
+                          <For each={entry.actions}>{(action) => <code>{action}</code>}</For>
+                        </div>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
+            </div>
+          }
+        >
+          <div class="demo-scenarios" role="group" aria-label="Agent scenario">
+            <For each={SCENARIOS}>
+              {(item) => (
+                <button
+                  type="button"
+                  class="demo-scenario"
+                  aria-pressed={scenarioId() === item.id ? "true" : "false"}
+                  disabled={running()}
+                  onClick={() => selectScenario(item.id)}
+                >
+                  {item.label}
+                </button>
+              )}
+            </For>
+          </div>
+
+          <p class="demo-agent-prompt">“{scenario().prompt}”</p>
+
+          <ol class="demo-log">
+            <For each={trace()}>
+              {(entry) => (
+                <li data-status={entry.status}>
+                  <code>{entry.call}</code>
+                  <span>{entry.detail}</span>
+                </li>
+              )}
+            </For>
+          </ol>
+
+          <div class="row demo-actions">
+            <Button variant="primary" onClick={runWatched} disabled={running()}>
+              {running() ? "Running…" : "Run task"}
+            </Button>
+            <Show when={scenario().batchable}>
+              <Button variant="outline" onClick={runBatched} disabled={running()}>
+                Run in 1 call
+              </Button>
+            </Show>
+            <Button variant="ghost" onClick={reset} disabled={running()}>
+              Reset
+            </Button>
+          </div>
+        </Show>
+
         <p class="muted small demo-foot">
-          In ui-sdk's published benchmark, the bridge finished a settings task with 88% fewer tool calls and 92% fewer
-          tokens than browser automation. <a href="/docs/agents">How it works →</a>
+          <Show
+            when={runSummary()}
+            fallback={
+              <>
+                2 tool calls vs 7 for browser automation (~444 vs 684 tokens). <a href="/docs/agents">How it works →</a>
+              </>
+            }
+          >
+            {(summary) => (
+              <>
+                <span class="demo-metric">{summary()}</span> · <a href="/docs/agents">How it works →</a>
+              </>
+            )}
+          </Show>
         </p>
       </div>
     </section>
   )
 }
 
-/** Sodium's atom: 11 electrons in shells of 2, 8 and 1, the lone valence electron in flame orange. */
-function Atom() {
-  const shells = [
-    { r: 46, count: 2, speed: 9 },
-    { r: 74, count: 8, speed: 22 },
-    { r: 104, count: 1, speed: 6 },
-  ]
-  return (
-    <div class="atom" aria-hidden="true">
-      <svg viewBox="-125 -125 250 250">
-        <defs>
-          <radialGradient id="atom-core" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" class="stop-hi" />
-            <stop offset="100%" class="stop-core" />
-          </radialGradient>
-          <linearGradient id="atom-trail" x1="0" x2="1">
-            <stop offset="0%" class="stop-trail" stop-opacity="0" />
-            <stop offset="100%" class="stop-trail" stop-opacity="0.9" />
-          </linearGradient>
-        </defs>
-        <For each={shells}>
-          {(shell, s) => (
-            <g class="shell" style={{ "--speed": `${shell.speed}s`, "--dir": s() === 1 ? "reverse" : "normal" }}>
-              <circle class="orbit" r={shell.r} />
-              <Show when={s() === 2}>
-                <circle class="trail" r={shell.r} pathLength="100" />
-              </Show>
-              <For each={Array.from({ length: shell.count }, (_, i) => i)}>
-                {(i) => {
-                  const angle = (i / shell.count) * Math.PI * 2
-                  return (
-                    <circle
-                      class={s() === 2 ? "electron valence" : "electron"}
-                      cx={Math.cos(angle) * shell.r}
-                      cy={Math.sin(angle) * shell.r}
-                      r={s() === 2 ? 6 : 4}
-                    />
-                  )
-                }}
-              </For>
-            </g>
-          )}
-        </For>
-        <g class="nucleus">
-          <rect x="-28" y="-28" width="56" height="56" rx="12" fill="url(#atom-core)" />
-          <text class="z" x="-20" y="-14">11</text>
-          <text class="sym" x="0" y="9">Na</text>
-          <text class="mass" x="0" y="21">22.990</text>
-        </g>
-      </svg>
-    </div>
-  )
-}
-
-/** Live components, bento style: every tile is the real component, ready to poke. */
+/** Live components in clean soft tiles: every tile is the real component. */
 const GALLERY: { name: string; size?: "tall" | "wide" }[] = [
   { name: "switch" },
   { name: "slider", size: "wide" },
@@ -324,11 +594,11 @@ function Gallery() {
   return (
     <section class="gallery" aria-label="Components" data-agent-hidden>
       <For each={GALLERY.filter((g) => playgrounds[g.name] && getItem(g.name))}>
-        {(tile, i) => {
+        {(tile) => {
           const item = getItem(tile.name)!
           const defaults = Object.fromEntries((item.controls ?? []).map((c) => [c.name, c.default]))
           return (
-            <div class={["tile", "reveal", tile.size]} style={{ "--i": i() }} data-spot>
+            <div class={["tile", tile.size]}>
               <div class="tile-demo">
                 <Dynamic component={playgrounds[tile.name].Demo} v={defaults} />
               </div>
@@ -336,7 +606,7 @@ function Gallery() {
                 {item.title}
               </a>
               <a class="tile-go" href={`/components/${tile.name}`} aria-label={`Open ${item.title}`}>
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M5 11 11 5M6 5h5v5" />
                 </svg>
               </a>
@@ -344,109 +614,17 @@ function Gallery() {
           )
         }}
       </For>
-      <a class="tile tile-more reveal" href="/components" data-spot>
+      <a class="tile tile-more" href="/components">
         <strong>All components</strong>
-        <span class="muted">Every one is a .tsx and a .css file you own.</span>
+        <span class="muted">48 MIT primitives for React and Solid.</span>
         <span class="tile-go" aria-hidden="true">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 8h10M9 4l4 4-4 4" />
           </svg>
         </span>
       </a>
     </section>
   )
-}
-
-/**
- * A field of dots behind the hero. Dots near the pointer swell and lean away;
- * a slow wave keeps the rest alive. Pauses off screen, static for reduced motion.
- */
-function DotField() {
-  let canvas: HTMLCanvasElement | undefined
-  onSettled(() => {
-    const el = canvas!
-    const ctx = el.getContext("2d")!
-    const gap = 22
-    let w = 0
-    let h = 0
-    let dpr = 1
-    let px = -9999
-    let py = -9999
-    let frame = 0
-    let visible = true
-    const start = performance.now()
-
-    const resize = () => {
-      dpr = Math.min(devicePixelRatio || 1, 2)
-      w = el.clientWidth
-      h = el.clientHeight
-      el.width = w * dpr
-      el.height = h * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    const color = () => getComputedStyle(el).color
-
-    const draw = (now: number) => {
-      frame = 0
-      const t = (now - start) / 1000
-      ctx.clearRect(0, 0, w, h)
-      ctx.fillStyle = color()
-      const cx = w / 2
-      const cy = h * 0.42
-      for (let y = gap / 2; y < h; y += gap) {
-        for (let x = gap / 2; x < w; x += gap) {
-          // Keep the middle clear for the headline.
-          const nx = (x - cx) / (w * 0.36)
-          const ny = (y - cy) / (h * 0.42)
-          const center = Math.sqrt(nx * nx + ny * ny)
-          if (center < 0.85) continue
-          const edge = Math.min(1, (center - 0.85) * 1.6)
-          const wave = 0.5 + 0.5 * Math.sin(x * 0.018 + y * 0.012 - t * 1.1)
-          const dx = x - px
-          const dy = y - py
-          const dist = Math.sqrt(dx * dx + dy * dy)
-          const near = Math.max(0, 1 - dist / 140)
-          const push = near * near * 10
-          const ox = dist > 0 ? (dx / dist) * push : 0
-          const oy = dist > 0 ? (dy / dist) * push : 0
-          ctx.globalAlpha = Math.min(1, edge * (0.18 + wave * 0.22) + near * 0.7)
-          const r = 1 + near * 1.6
-          ctx.beginPath()
-          ctx.arc(x + ox, y + oy, r, 0, Math.PI * 2)
-          ctx.fill()
-        }
-      }
-      if (visible && !prefersReducedMotion()) frame = requestAnimationFrame(draw)
-    }
-
-    const onMove = (event: PointerEvent) => {
-      const rect = el.getBoundingClientRect()
-      px = event.clientX - rect.left
-      py = event.clientY - rect.top
-    }
-    const onLeave = () => {
-      px = py = -9999
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      if (visible && !frame) frame = requestAnimationFrame(draw)
-    })
-
-    resize()
-    frame = requestAnimationFrame(draw)
-    observer.observe(el)
-    addEventListener("resize", resize)
-    el.parentElement!.addEventListener("pointermove", onMove)
-    el.parentElement!.addEventListener("pointerleave", onLeave)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      removeEventListener("resize", resize)
-      el.parentElement?.removeEventListener("pointermove", onMove)
-      el.parentElement?.removeEventListener("pointerleave", onLeave)
-    }
-  })
-  return <canvas class="dot-field" ref={canvas} aria-hidden="true" />
 }
 
 export { Home }

@@ -1,0 +1,179 @@
+/** Assert that changing the code framework never replaces or resets live previews. */
+import { blockCatalog } from "../../site/block-catalog.ts"
+import assert from "node:assert/strict"
+import type { AddressInfo } from "node:net"
+import { chromium, type Page } from "playwright-core"
+import { preview } from "vite"
+import { components, FRAMEWORK_INFO, type Framework } from "../../registry/registry.ts"
+
+const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+
+const stage = (page: Page) => page.locator(".stage-demo")
+const example = (page: Page) => page.locator(".preview-example")
+const panelRun = (page: Page) => page.getByRole("button", { name: "Run as agent" })
+
+async function choose(page: Page, framework: Framework, name: string) {
+  await page.locator(".playground-code").getByRole("button", { name: FRAMEWORK_INFO[framework].label, exact: true }).click()
+  await page.waitForFunction(([fw, component]) => document.querySelector('.playground-code a[href$=".md"]')?.getAttribute("href") === `/r/${fw}/${component}.md`, [framework, name])
+  assert.equal(await page.locator('.playground-code a[href$=".json"]').getAttribute("href"), `/r/${framework}/${name}.json`)
+  assert.ok((await page.locator(".prompt-block pre").innerText()).includes(`/r/${framework}/${name}.json`))
+}
+
+try {
+  const page = await browser.newPage({ reducedMotion: "reduce" })
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
+  })
+  await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
+
+  for (const item of components) {
+    await page.goto(`${base}/components/${item.name}`, { waitUntil: "domcontentloaded" })
+    const demoPart = stage(page).locator("[data-slot]").first()
+    const examplePart = example(page).locator("[data-slot]").first()
+    await demoPart.waitFor({ state: "attached" })
+    await examplePart.waitFor({ state: "attached" })
+    const demoNode = await demoPart.elementHandle()
+    const exampleNode = await examplePart.elementHandle()
+    const snapshot = await page.evaluate(() => window.sodiumAgent!.snapshot().filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)))
+    await page.waitForFunction((count) => document.querySelectorAll(".agent-list .agent-ref").length === count, snapshot.length)
+    if (item.name !== "separator") assert.ok(snapshot.length, `${item.name}: no agent-visible demo`)
+    for (const framework of ["solid", "react"] as const) {
+      await choose(page, framework, item.name)
+      assert.ok(await demoPart.evaluate((node, previous) => node === previous, demoNode), `${item.name}: playground remounted`)
+      assert.ok(await examplePart.evaluate((node, previous) => node === previous, exampleNode), `${item.name}: example remounted`)
+    }
+    const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
+    if (steps.length) {
+      const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
+      assert.ok(result.ok, `${item.name}: ${result.error?.message}`)
+    }
+    // Wave 2's higher-level interactions must change the actual live component,
+    // not just return an apparently successful bridge response.
+    if (item.name === "hold-to-confirm") {
+      const result = await page.evaluate(() => window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }))
+      assert.equal(result.ok, false, "Agents must not bypass a physical confirmation")
+      assert.match(result.error?.message ?? "", /Needs a person/)
+      assert.equal(await stage(page).locator('[data-slot="hold-to-confirm"]').getAttribute("data-state"), "idle")
+    }
+    if (item.name === "animated-number") {
+      const value = await page.evaluate(() => window.sodiumAgent!.snapshot().find(entry => entry.label === "Processed tokens")?.value)
+      assert.equal(value, 1385)
+    }
+    if (item.name === "inline-editable-text") {
+      assert.equal(await stage(page).getByRole("textbox", { name: "Project title" }).inputValue(), "Launch notes")
+      assert.ok(await stage(page).getByText("Saved: Launch notes").isVisible())
+    }
+    if (item.name === "multi-select-tags") {
+      assert.deepEqual(await stage(page).locator("[data-sd-tag]").allTextContents(), ["Design", "Frontend"])
+    }
+    if (item.name === "upload-progress-card") {
+      assert.equal(await stage(page).locator('[data-slot="upload-progress-card"]').getAttribute("data-status"), "uploading")
+      assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
+    }
+    await demoNode.dispose()
+    await exampleNode.dispose()
+    assert.deepEqual(errors, [])
+    console.log(`✓ ${item.name}: one live demo, both code frameworks, agent steps`)
+  }
+
+  await page.goto(`${base}/components/input`)
+  const input = stage(page).locator('[data-slot="input"]')
+  const exampleInput = example(page).getByRole("searchbox", { name: "Search projects" })
+  await input.fill("Retained value")
+  await exampleInput.fill("Retained example")
+  await page.locator(".inspector").getByRole("textbox", { name: "placeholder" }).fill("Custom placeholder")
+  const ref = await page.evaluate(() => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref)
+  await choose(page, "solid", "input")
+  assert.equal(await input.inputValue(), "Retained value")
+  assert.equal(await exampleInput.inputValue(), "Retained example")
+  assert.equal(await input.getAttribute("placeholder"), "Custom placeholder")
+  assert.ok((await page.locator("#example .code-body").innerText()).includes("createSignal"))
+  await choose(page, "react", "input")
+  assert.ok((await page.locator("#example .code-body").innerText()).includes("useState"))
+  assert.equal(await page.evaluate(() => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref), ref)
+
+  // An in-progress agent task continues on the exact same preview when the code changes.
+  await page.locator("#agent-steps").fill(JSON.stringify([
+    { ref: "Project name", action: "setValue", args: ["First"] },
+    { ref: "Project name", action: "setValue", args: ["Second"] },
+  ]))
+  await panelRun(page).click()
+  await choose(page, "solid", "input")
+  await page.locator(".agent-status.ok").waitFor()
+  assert.equal(await input.inputValue(), "Second")
+  await choose(page, "react", "input")
+  assert.equal(await input.inputValue(), "Second")
+  assert.equal(await exampleInput.inputValue(), "Retained example")
+  assert.ok(await page.locator(".agent-status.ok").count())
+
+  await page.goto(`${base}/components/select`)
+  const previewNode = await stage(page).locator('[data-slot="select-trigger"]').elementHandle()
+  assert.ok(previewNode)
+  const codeToggle = page.locator(".playground-code").getByRole("button", { name: "Code", exact: true })
+  const code = page.locator(".playground-snippet")
+  assert.equal(await codeToggle.getAttribute("aria-expanded"), "false")
+  assert.equal(await code.isVisible(), false)
+  await choose(page, "solid", "select")
+  assert.equal(await code.isVisible(), false, "Changing framework must not expand the code")
+  await codeToggle.click()
+  await code.waitFor({ state: "visible" })
+  assert.ok((await code.innerText()).includes("<For each={regions}>"))
+  await choose(page, "react", "select")
+  assert.ok((await code.innerText()).includes("regions.map("))
+  assert.equal(await codeToggle.getAttribute("aria-expanded"), "true")
+  await codeToggle.click()
+  await code.waitFor({ state: "hidden" })
+  assert.ok(await page.getByRole("button", { name: "Copy code", exact: true }).isVisible())
+  assert.ok(await page.getByRole("button", { name: "Copy prompt", exact: true }).isVisible())
+  assert.ok(await stage(page).isVisible())
+  assert.ok(await stage(page).locator('[data-slot="select-trigger"]').evaluate((node, previous) => node === previous, previewNode))
+  await previewNode.dispose()
+
+  await page.goto(base)
+  const galleryPart = page.locator(".gallery [data-slot]").first()
+  await galleryPart.waitFor({ state: "attached" })
+  const galleryNode = await galleryPart.elementHandle()
+  await page.locator(".hero").getByRole("button", { name: "Solid", exact: true }).click()
+  assert.ok(await galleryPart.evaluate((node, previous) => node === previous, galleryNode))
+  await galleryNode.dispose()
+
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click()
+  await page.getByRole("heading", { name: "Build freely. Ship faster." }).waitFor()
+  assert.equal(await page.locator('.topnav a[href="/pricing"]').getAttribute("aria-current"), "page")
+  assert.ok(await page.getByText("Pricing preview · Paid plans are not available yet.").isVisible())
+  assert.equal(await page.getByText("Coming soon", { exact: true }).count(), 2)
+  assert.equal(await page.locator(".pricing-card a").count(), 1, "Only the free tier should have an action before launch")
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
+  await page.getByRole("link", { name: "Explore free components" }).click()
+  await page.waitForURL(`${base}/components`)
+  await page.locator(".pricing-page").waitFor({ state: "detached" })
+  await page.goto(`${base}/pricing`)
+  await page.getByRole("heading", { name: "Build freely. Ship faster." }).waitFor()
+  await page.goto(`${base}/blocks`)
+  await page.locator(".blocks-gallery").waitFor()
+  assert.equal(await page.locator(".block-gallery-item").count(), blockCatalog.length)
+  for (const item of blockCatalog) {
+    await page.goto(`${base}/blocks/${item.id}`)
+    await page.getByRole("heading", { name: item.title, exact: true }).waitFor()
+    await page.getByRole("button", { name: "In use", exact: true }).click()
+    const active = page.locator(".block-preview-light")
+    assert.match(await active.getAttribute("src") ?? "", /-active\.png$/)
+    await page.getByRole("button", { name: "Default", exact: true }).click()
+    await page.waitForFunction(() => {
+      const image = document.querySelector<HTMLImageElement>(".block-preview-light")
+      return image?.complete && image.naturalWidth > 0
+    })
+    assert.equal(await page.getByRole("button", { name: "Copy code" }).count(), 0)
+  }
+  assert.deepEqual(errors, [])
+  await page.close()
+  console.log(`All ${components.length} live previews remained stable; code, prompts and links changed independently.`)
+} finally {
+  await browser.close()
+  await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
+}

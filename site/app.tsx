@@ -4,7 +4,10 @@ import { path } from "./router"
 import { ComponentPage } from "./pages/component"
 import { AgentsGuide, ComponentsIndex, Installation } from "./pages/guides"
 import { Home } from "./pages/home"
-import { slideIndicator, withViewTransition } from "./lib/motion"
+import { Blocks } from "./pages/blocks"
+import { Pricing } from "./pages/pricing"
+import { slideIndicator } from "./lib/motion"
+import { prefetchComponent } from "./lib/docs-cache"
 
 type Theme = "light" | "dark"
 
@@ -16,16 +19,10 @@ function readTheme(): Theme {
 
 function ThemeToggle() {
   const [theme, setTheme] = createSignal<Theme>(readTheme())
-  const toggle = (event: MouseEvent) => {
+  const toggle = () => {
     const next: Theme = theme() === "dark" ? "light" : "dark"
-    // The new theme spreads out from the button in a circle.
-    const root = document.documentElement
-    root.style.setProperty("--vt-x", `${event.clientX}px`)
-    root.style.setProperty("--vt-y", `${event.clientY}px`)
-    withViewTransition(() => {
-      root.dataset.theme = next
-      setTheme(next)
-    }, "theme")
+    document.documentElement.dataset.theme = next
+    setTheme(next)
     try {
       localStorage.setItem("sodium-theme", next)
     } catch {}
@@ -64,11 +61,12 @@ function Logo() {
 function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLElement | undefined) {
   onSettled(() => {
     const update = slideIndicator(nav()!, indicator()!)
-    const frame = requestAnimationFrame(update)
-    addEventListener("resize", update)
+    const onResize = () => update(true)
+    const frame = requestAnimationFrame(() => update(true))
+    addEventListener("resize", onResize)
     return () => {
       cancelAnimationFrame(frame)
-      removeEventListener("resize", update)
+      removeEventListener("resize", onResize)
     }
   })
   createEffect(
@@ -76,7 +74,7 @@ function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLE
     () => {
       const n = nav()
       const i = indicator()
-      if (n && i) requestAnimationFrame(slideIndicator(n, i))
+      if (n && i) requestAnimationFrame(() => slideIndicator(n, i)())
     },
   )
 }
@@ -108,7 +106,12 @@ function Sidebar() {
             <p class="nav-title">{cat}</p>
             <For each={components.filter((c) => c.category === cat)}>
             {(c) => (
-              <a href={`/components/${c.name}`} aria-current={active(`/components/${c.name}`) ? "page" : undefined}>
+              <a
+                href={`/components/${c.name}`}
+                aria-current={active(`/components/${c.name}`) ? "page" : undefined}
+                onPointerEnter={() => prefetchComponent(c.name)}
+                onFocus={() => prefetchComponent(c.name)}
+              >
                 {c.title}
               </a>
             )}
@@ -139,6 +142,12 @@ function TopNav() {
       <a href="/docs/agents" aria-current={path() === "/docs/agents" ? "page" : undefined}>
         Agents
       </a>
+      <a href="/blocks" aria-current={path().startsWith("/blocks") ? "page" : undefined}>
+        Blocks
+      </a>
+      <a href="/pricing" aria-current={/^\/pricing\/?$/.test(path()) ? "page" : undefined}>
+        Pricing
+      </a>
     </nav>
   )
 }
@@ -146,6 +155,8 @@ function TopNav() {
 function App() {
   const componentName = () => path().match(/^\/components\/([\w-]+)\/?$/)?.[1]
   const isHome = () => path() === "/"
+  const isBlocks = () => /^\/blocks(?:\/|$)/.test(path())
+  const isPricing = () => /^\/pricing\/?$/.test(path())
 
   return (
     <div class="shell">
@@ -161,10 +172,13 @@ function App() {
       </header>
 
       <Show
-        when={!isHome()}
+        when={!isHome() && !isPricing() && !isBlocks()}
         fallback={
           <main class="main-home">
-            <Home />
+            <Switch fallback={<Home />}>
+              <Match when={isPricing()}><Pricing /></Match>
+              <Match when={isBlocks()}><Blocks /></Match>
+            </Switch>
           </main>
         }
       >
@@ -192,9 +206,10 @@ function App() {
           <span class="element element-sm" aria-hidden="true">
             Na
           </span>
-          Sodium · MIT · built on <a href="https://ui-sdk.dev">ui-sdk</a> and <a href="https://www.solidjs.com">Solid</a>
+          Sodium · MIT primitives · built on <a href="https://ui-sdk.dev">ui-sdk</a>, for <a href="https://react.dev">React</a> and{" "}
+          <a href="https://www.solidjs.com">Solid</a>
         </span>
-        <span class="muted">Every page has a Markdown twin at /r/&lt;name&gt;.md</span>
+        <span class="muted">Component docs have a Markdown twin at /r/&lt;framework&gt;/&lt;name&gt;.md</span>
       </footer>
     </div>
   )

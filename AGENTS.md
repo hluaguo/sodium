@@ -1,30 +1,40 @@
 # Working on Sodium
 
-This repo is a Solid 2 component library on ui-sdk. Read these before changing code.
+This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site itself is Solid 2. Read these before changing code.
 
-## Solid 2, not React, not Solid 1
+## Solid code: Solid 2, not React, not Solid 1
 - `solid-js` 2.x: `omit`/`merge` (not splitProps/mergeProps), `onSettled` (not onMount), two-argument `createEffect(compute, apply)`, `<Loading>`/`<Errored>`, context value is the provider. See `node_modules/solid-js/CHEATSHEET.md`.
 - JSX types come from `@solidjs/web` (`import type { JSX } from "@solidjs/web"`). Lowercase HTML attributes (`readonly`), `class` with array/object forms, no `classList`.
 - Never destructure props. Don't read props or signals in a component body; the dev warning `STRICT_READ_UNTRACKED` means a real bug.
 
 ## ui-sdk
-- Docs for the installed version: `node_modules/@ui-sdk/solid/docs/llms.txt`, then `docs/components/<name>.md`.
+- Docs for the installed version: `node_modules/@ui-sdk/solid/docs/llms.txt` or `node_modules/@ui-sdk/react/docs/llms.txt`, then the matching `docs/components/<name>.md`.
 - Components are unstyled parts with `data-slot` and state attributes. Sodium's CSS targets those, inside `@layer sodium`.
 - Some parts (Select) render no root element: wrap them in a `<div>` when laying out in grid/flex.
 
+## Framework wrappers
+- `registry/react/ui/` uses native React 19 TSX, client components, and `@ui-sdk/react` parts. `registry/solid/ui/` uses native Solid 2 TSX and `@ui-sdk/solid` parts. Keep public exports, variants, sizes and state attributes aligned.
+- Both wrappers import the same relative `<name>.css`; the repository resolves both frameworks’ stylesheet imports to `registry/shared/ui/`, and the registry copies the shared CSS alongside each installed wrapper. Do not fork styles by framework.
+- Keep shared tokens in `registry/shared/styles/` and pure, framework-independent utilities in `registry/shared/lib/`.
+- The free primitives, theme and agent docs belong in the public registry. Future paid blocks must not publish their source through this registry or the public docs bundles.
+
 ## Look and motion
-- Monochrome. Color only where it means something (danger, success, warning). No brand hue in tokens.
-- Components animate with CSS alone: `--sd-spring` / `--sd-spring-soft` (`linear()` springs), `data-starting-style` / `data-ending-style` for popups, `sibling-index()` for staggers. Prefer transform, opacity and filter.
-- Every duration goes through a `--sd-duration*` token so reduced motion zeroes it.
-- The docs site follows bencho.dev: soft gray tiles (`--stage`), a framed stage with an inspector on component pages, live demos instead of screenshots.
+- Follow [DESIGN.md](./DESIGN.md) for all component, token, motion, and docs-site work.
+- Monochrome (`#181818` / `#6A6A6A` light baseline). Color only where it means something (danger, success, warning). No brand hue, no decorative gradients, no shine sweeps, no glows, no `filter: blur()` animations.
+- Strict 4px spacing grid (`0.25rem` multiples), `Geist` / `Geist Mono` typography, concentric `8px`–`24px` radii, and uniform `1.5px` SVG stroke width.
+- Components animate with CSS alone: `--sd-ease` (`cubic-bezier(0.32, 0.72, 0, 1)`) and calibrated `--sd-spring` / `--sd-spring-soft`, `data-starting-style` / `data-ending-style` for popups, `sibling-index()` with `25ms` staggers. Animate `transform` and `opacity` only; hovering must never shift layout or click targets.
+- Every duration goes through a `--sd-duration*` token. Under `prefers-reduced-motion: reduce`, remove movement/scaling and keep a `150ms` opacity fade.
+- No boxes inside boxes and no explanatory badge clutter. Show secondary controls by intent (hover/focus/active) while keeping full keyboard and agent-bridge accessibility.
+- Verify rendered alignment, wrapping, overlap, and frame-by-frame motion in a real browser.
 
 ## Adding a component
-1. `registry/ui/<name>.tsx` + `<name>.css` (wrap ui-sdk parts; add `variant`/`size` as `data-*` attributes; import the CSS file).
+1. `registry/solid/ui/<name>.tsx`, `registry/react/ui/<name>.tsx` and `registry/shared/ui/<name>.css` (wrap matching ui-sdk parts; add `variant`/`size` as `data-*` attributes; import the shared CSS file).
 2. Add the item to `registry/registry.ts`. Get `agent.actions` from a real `sodiumAgent.snapshot()` in the browser, not from guesses.
-3. `registry/examples/<name>.tsx` exporting `Example`, importing from `@/components/ui/<name>`.
-4. A playground in `site/playgrounds.tsx` whose `steps` succeed when run in the Agent panel.
-5. `pnpm typecheck && pnpm build`.
+3. `registry/solid/examples/<name>.tsx` and `registry/react/examples/<name>.tsx`, each exporting `Example` and importing from `@/components/ui/<name>`. Keep example content and behavior aligned; use `usageReact` for framework-specific snippets.
+4. A canonical Solid playground in `site/playgrounds.tsx` whose steps succeed in the Agent panel. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews. Run parity tests to check both implementations.
+5. `pnpm typecheck && pnpm build && pnpm test:registry && pnpm parity <name>` (run `pnpm parity` for all components).
 
 ## Docs site
+- Keep the live stage visible and framework-neutral; group code selection, prompts and Markdown/registry downloads in the code panel below it.
 - Wrap docs chrome in `data-agent-hidden` so the agent bridge only sees demos.
 - Site CSS is unlayered and beats component styles: scope element selectors (`h2:not([data-slot])`).
