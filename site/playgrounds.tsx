@@ -1,6 +1,6 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { freeBlocks, usageFor, type Framework } from "@registry/registry"
+import { freeBlocks, getItem, usageFor, type Framework } from "@registry/registry"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import {
@@ -111,6 +111,12 @@ const OutcomeSummaryDemo = lazy(() => import("@registry/solid/examples/outcome-s
 const ActionLogDemo = lazy(() => import("@registry/solid/examples/action-log").then((m) => ({ default: m.Example })))
 const SuggestionsDemo = lazy(() => import("@registry/solid/examples/suggestions").then((m) => ({ default: m.Example })))
 
+const ToolbarDemo = lazy(() => import("@registry/solid/examples/toolbar").then((m) => ({ default: m.Example })))
+const PaginationDemo = lazy(() => import("@registry/solid/examples/pagination").then((m) => ({ default: m.Example })))
+const HoverCardDemo = lazy(() => import("@registry/solid/examples/hover-card").then((m) => ({ default: m.Example })))
+const NavigationRailDemo = lazy(() => import("@registry/solid/examples/navigation-rail").then((m) => ({ default: m.Example })))
+const BreadcrumbTrailDemo = lazy(() => import("@registry/solid/examples/breadcrumb-trail").then((m) => ({ default: m.Example })))
+
 type Playground = {
   /** Renders the component from the current control values. */
   Demo: (props: { v: Values }) => JSX.Element
@@ -191,6 +197,32 @@ export const playgrounds: Record<string, Playground> = {
     snippet: () => `<StepperCounter label="Seats" defaultValue={3} min={1} max={20} step={1} />`,
     steps: `[{"ref":"Seats","action":"increment"},{"ref":"Seats","action":"decrement"},{"ref":"Seats","action":"setValue","args":[5]}]`,
   },
+  toolbar: {
+    Demo: () => <ToolbarDemo />,
+    snippet: () => usageFor(getItem("toolbar")!, "solid") ?? "",
+    steps: `[\n  {"ref": "Text styles", "action": "setValue", "args": [["Bold", "Italic"]]},\n  {"ref": "Alignment", "action": "setValue", "args": [["center"]]}\n]`,
+  },
+  pagination: {
+    Demo: (props) => <PaginationDemo compact={props.v.compact} />,
+    snippet: (v) => `<Pagination aria-label="Catalog pages" total={120} pageSize={10} defaultPage={3}${v.compact ? " compact" : ""} />`,
+    steps: `[\n  {"ref": "Catalog pages", "action": "setPage", "args": [6]}\n]`,
+  },
+  "hover-card": {
+    Demo: () => <HoverCardDemo />,
+    snippet: () => usageFor(getItem("hover-card")!, "solid") ?? "",
+    steps: `[\n  {"ref": "Alex Morgan", "action": "setOpen", "args": [true]}\n]`,
+  },
+  "navigation-rail": {
+    Demo: (props) => <NavigationRailDemo orientation={props.v.orientation} />,
+    snippet: (v) => `<NavigationRail sections={sections} value="button" orientation="${v.orientation}" onSelect={navigate} />`,
+    steps: `[\n  {"ref": "Product navigation", "action": "setValue", "args": ["motion"]}\n]`,
+  },
+  "breadcrumb-trail": {
+    Demo: () => <BreadcrumbTrailDemo />,
+    snippet: () => usageFor(getItem("breadcrumb-trail")!, "solid") ?? "",
+    steps: `[\n  {"ref": "Show hidden path segments", "action": "setOpen", "args": [true]},\n  {"ref": "Show hidden path segments", "action": "press", "args": ["Design System"]}\n]`,
+  },
+
   button: {
     Demo: (props) => (
       <Button
