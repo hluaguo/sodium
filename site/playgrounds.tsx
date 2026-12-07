@@ -70,6 +70,11 @@ const OtpInputDemo = lazy(() => import("@registry/solid/examples/otp-input").the
 
 const AnimatedNumberDemo = lazy(() => import("@registry/solid/examples/animated-number").then((m) => ({ default: m.Example })))
 const StatusIndicatorDemo = lazy(() => import("@registry/solid/examples/status-indicator").then((m) => ({ default: m.Example })))
+const CopyButtonDemo = lazy(() => import("@registry/solid/examples/copy-button").then((m) => ({ default: m.Example })))
+const FuseUndoButtonDemo = lazy(() => import("@registry/solid/examples/fuse-undo-button").then((m) => ({ default: m.Example })))
+const StatefulButtonDemo = lazy(() => import("@registry/solid/examples/stateful-button").then((m) => ({ default: m.Example })))
+const MagneticActionDemo = lazy(() => import("@registry/solid/examples/magnetic-action").then((m) => ({ default: m.Example })))
+const SlideToConfirmDemo = lazy(() => import("@registry/solid/examples/slide-to-confirm").then((m) => ({ default: m.Example })))
 const HoldToConfirmDemo = lazy(() => import("@registry/solid/examples/hold-to-confirm").then((m) => ({ default: m.Example })))
 const InlineEditableTextDemo = lazy(() => import("@registry/solid/examples/inline-editable-text").then((m) => ({ default: m.Example })))
 const ModelSelectorDemo = lazy(() => import("@registry/solid/examples/model-selector").then((m) => ({ default: m.Example })))
@@ -676,6 +681,51 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <StatusIndicatorDemo status={props.v.status} dotOnly={props.v.dotOnly} />,
     snippet: (v) => `<StatusIndicator status="${v.status}"${v.dotOnly ? " dotOnly" : ""} />`,
     steps: `[]`,
+  },
+  "copy-button": {
+    Demo: () => <CopyButtonDemo />,
+    snippet: () => `<CopyButton text="pnpm install" label="Copy command" />`,
+    steps: `[
+  {"ref": "Copy command", "action": "copy"}
+]`,
+  },
+  "fuse-undo-button": {
+    Demo: () => <FuseUndoButtonDemo />,
+    snippet: () => `<FuseUndoButton label="Archive workspace" onCommit={() => archive()} />`,
+    steps: `[
+  {"ref": "Archive workspace", "action": "arm"},
+  {"ref": "Archive workspace", "action": "cancel"},
+  {"ref": "Archive workspace", "action": "arm"},
+  {"ref": "Archive workspace", "action": "confirm"},
+  {"ref": "Archive workspace", "action": "reset"},
+  {"ref": "Archive workspace", "action": "arm"},
+  {"ref": "Archive workspace", "action": "confirm"}
+]`,
+  },
+  "stateful-button": {
+    Demo: () => <StatefulButtonDemo />,
+    snippet: () => `<StatefulButton label="Deploy release" onAction={() => deploy()} />`,
+    steps: `[
+  {"ref": "Deploy release", "action": "run"},
+  {"ref": "Success", "action": "press"},
+  {"ref": "Error", "action": "press"}
+]`,
+  },
+  "magnetic-action": {
+    Demo: () => <MagneticActionDemo />,
+    snippet: () => `<MagneticAction label="Save" variant="primary" onAction={() => save()} />`,
+    steps: `[
+  {"ref": "Save", "action": "press"}
+]`,
+  },
+  "slide-to-confirm": {
+    Demo: () => <SlideToConfirmDemo />,
+    snippet: () => `<SlideToConfirm label="Slide to publish release" onConfirm={() => publish()} />`,
+    steps: `[
+  {"ref": "Slide to publish release", "action": "confirm"},
+  {"ref": "Slide to publish release", "action": "reset"},
+  {"ref": "Slide to publish release", "action": "confirm"}
+]`,
   },
   "hold-to-confirm": {
     Demo: (props) => <HoldToConfirmDemo variant={props.v.variant} disabled={props.v.disabled} />,

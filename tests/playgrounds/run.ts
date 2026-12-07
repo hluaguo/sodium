@@ -72,6 +72,7 @@ try {
   await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
 
   for (const item of components) {
+    if (item.name === "copy-button") await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
     await page.goto(`${base}/${item.block ? "blocks" : "components"}/${item.name}`, { waitUntil: "domcontentloaded" })
     const demoPart = stage(page).locator("[data-slot]").first()
     const examplePart = example(page).locator("[data-slot]").first()
@@ -110,6 +111,24 @@ try {
     }
     // Wave 2's higher-level interactions must change the actual live component,
     // not just return an apparently successful bridge response.
+    if (item.name === "copy-button") {
+      await stage(page).getByText("Command copied").waitFor()
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
+    }
+    if (item.name === "fuse-undo-button") {
+      assert.equal(await stage(page).locator('[data-slot="fuse-undo-button"]').getAttribute("data-state"), "committed")
+      assert.ok(await stage(page).getByText("Workspace archived").isVisible())
+    }
+    if (item.name === "stateful-button") {
+      assert.equal(await stage(page).locator('[data-slot="stateful-button"]').getAttribute("data-state"), "error")
+    }
+    if (item.name === "magnetic-action") {
+      assert.ok(await stage(page).getByText("Saved", { exact: true }).isVisible())
+    }
+    if (item.name === "slide-to-confirm") {
+      assert.equal(await stage(page).locator('[data-slot="slide-to-confirm"]').getAttribute("data-state"), "confirmed")
+      assert.ok(await stage(page).getByText("Release published").isVisible())
+    }
     if (item.name === "hold-to-confirm") {
       const result = await page.evaluate(() => window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }))
       assert.equal(result.ok, false, "Agents must not bypass a physical confirmation")
