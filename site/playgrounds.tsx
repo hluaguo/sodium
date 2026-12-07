@@ -1,6 +1,6 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import type { Framework } from "@registry/registry"
+import { freeBlocks, usageFor, type Framework } from "@registry/registry"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import {
@@ -864,4 +864,17 @@ export const playgrounds: Record<string, Playground> = {
   {"ref": "Open a pull request", "action": "press"}
 ]`,
   },
+}
+
+// Free blocks use exactly the same canonical example in the catalog and its docs.
+// Code selection changes the displayed framework, never the live Solid stage.
+const blockExamples = import.meta.glob<{ Example: () => JSX.Element }>("../registry/solid/examples/*.tsx")
+for (const item of freeBlocks) {
+  const load = blockExamples[`../registry/solid/examples/${item.name}.tsx`]!
+  const Demo = lazy(() => load().then((m) => ({ default: m.Example })))
+  playgrounds[item.name] = {
+    Demo: () => <Demo />,
+    snippet: (_v, framework = "solid") => usageFor(item, framework) ?? "",
+    steps: JSON.stringify(item.block!.steps, null, 2),
+  }
 }

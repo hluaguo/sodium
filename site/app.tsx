@@ -107,8 +107,8 @@ function Sidebar() {
             <For each={components.filter((c) => c.category === cat)}>
             {(c) => (
               <a
-                href={`/components/${c.name}`}
-                aria-current={active(`/components/${c.name}`) ? "page" : undefined}
+                href={`/${c.block ? "blocks" : "components"}/${c.name}`}
+                aria-current={active(`/${c.block ? "blocks" : "components"}/${c.name}`) ? "page" : undefined}
                 onPointerEnter={() => prefetchComponent(c.name)}
                 onFocus={() => prefetchComponent(c.name)}
               >
@@ -206,7 +206,7 @@ function App() {
           <span class="element element-sm" aria-hidden="true">
             Na
           </span>
-          Sodium · MIT primitives · built on <a href="https://ui-sdk.dev">ui-sdk</a>, for <a href="https://react.dev">React</a> and{" "}
+          Sodium · MIT components & blocks · built on <a href="https://ui-sdk.dev">ui-sdk</a>, for <a href="https://react.dev">React</a> and{" "}
           <a href="https://www.solidjs.com">Solid</a>
         </span>
         <span class="muted">Component docs have a Markdown twin at /r/&lt;framework&gt;/&lt;name&gt;.md</span>

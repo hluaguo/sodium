@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { agent } from "../agent"
 import { actStep, actSteps, clearOverlay, highlightTarget, type Step } from "./agent-cursor"
 
-const STATE_KEYS = ["value", "checked", "open", "pressed", "expanded", "pending", "disabled"] as const
+const STATE_KEYS = ["value", "checked", "open", "pressed", "expanded", "pending", "disabled", "page", "playing", "version", "decision", "submitted"] as const
 
 function stateOf(entry: AgentComponent) {
   const record = entry as Record<string, unknown>
@@ -24,7 +24,8 @@ function stateOf(entry: AgentComponent) {
 }
 
 function quickStepFor(entry: AgentComponent, action: string): { step: Step; runNow: boolean } {
-  const ref = entry.label ?? entry.ref
+  // The snapshot ref is unambiguous even when two row controls share a label.
+  const ref = entry.ref
   const record = entry as Record<string, unknown>
   if (action === "press" && Array.isArray(entry.buttons) && entry.buttons.length) {
     return { step: { ref, action, args: [entry.buttons[0]] }, runNow: true }
@@ -38,15 +39,25 @@ function quickStepFor(entry: AgentComponent, action: string): { step: Step; runN
     action === "increment" ||
     action === "decrement" ||
     action === "expand" ||
-    action === "collapse"
+    action === "collapse" ||
+    action === "next" ||
+    action === "previous" ||
+    action === "play" ||
+    action === "pause"
   ) {
     return { step: { ref, action, args: [] }, runNow: true }
   }
+  if (action === "setPage") return { step: { ref, action, args: [typeof record.page === "number" ? record.page : 1] }, runNow: false }
+  if (action === "setPlaying") return { step: { ref, action, args: [!Boolean(record.playing)] }, runNow: true }
   if (action === "setOpen") return { step: { ref, action, args: [!Boolean(record.open)] }, runNow: true }
   if (action === "setChecked") return { step: { ref, action, args: [!Boolean(record.checked)] }, runNow: true }
   if (action === "setPressed") return { step: { ref, action, args: [!Boolean(record.pressed)] }, runNow: true }
   if (action === "setExpanded") return { step: { ref, action, args: [!Boolean(record.expanded)] }, runNow: true }
   if (action === "setValue") {
+    if (Array.isArray(record.value)) {
+      const first = entry.items?.[0]?.value
+      return { step: { ref, action, args: [first === undefined ? record.value : [first]] }, runNow: false }
+    }
     if (Array.isArray(entry.items) && entry.items.length) {
       const current = record.value
       const idx = entry.items.findIndex((item) => item.value === current || item.label === current)
@@ -61,6 +72,15 @@ function quickStepFor(entry: AgentComponent, action: string): { step: Step; runN
       return { step: { ref, action, args: [next] }, runNow: true }
     }
     return { step: { ref, action, args: ["Example"] }, runNow: false }
+  }
+  const itemAction = /^(excludeSource|includeSource|keepFinding|dropFinding|resetFinding|selectVersion|checkItem|uncheckItem)$/
+  if (itemAction.test(action) && entry.items?.length) {
+    const item = entry.items.find(item =>
+      action.endsWith("Source") ? /^(?:Source |\[)/i.test(item.label) :
+      action.endsWith("Finding") ? /^(?:Finding |#)/i.test(item.label) :
+      action === "selectVersion" ? /^v\d/i.test(item.label) : !/^v\d/i.test(item.label)
+    ) ?? entry.items[0]
+    return { step: { ref, action, args: [item.value] }, runNow: false }
   }
   return { step: { ref, action, args: [] }, runNow: false }
 }

@@ -100,7 +100,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@/components/ui": registryDirs.solid + "ui",
-      "@blocks": root("./premium/registry/solid/blocks"),
       "@registry": root("./registry"),
       "@site": root("./site"),
     },
@@ -108,6 +107,6 @@ export default defineConfig({
   // ui-sdk: keep core out of pre-bundling so the app and @ui-sdk/solid share one copy.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   // Let Tailscale MagicDNS names (*.ts.net) reach the dev server when run with --host.
-  server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
+  server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/premium/**"] } },
   build: { target: "es2023" },
 })

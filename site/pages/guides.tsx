@@ -191,8 +191,7 @@ function ComponentsIndex() {
         <p class="eyebrow">Components</p>
         <h1>Components</h1>
         <p class="lede">
-          {components.length} components, each a <code>.tsx</code> and a <code>.css</code> file you own. More are on the
-          way: ui-sdk has the behavior for 50+.
+          {components.length} components, each a <code>.tsx</code> and a <code>.css</code> file you own. The free block collection builds complete workflows on the same primitives.
         </p>
       </header>
       <For each={CATEGORIES.filter((cat) => components.some((c) => c.category === cat))}>
@@ -203,7 +202,7 @@ function ComponentsIndex() {
               <For each={components.filter((c) => c.category === cat)}>
                 {(c) => (
                   <li>
-                    <a class="card" href={`/components/${c.name}`}>
+                    <a class="card" href={`/${c.block ? "blocks" : "components"}/${c.name}`}>
                       <strong>{c.title}</strong>
                       <span class="muted">{c.description}</span>
                     </a>

@@ -42,15 +42,34 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
       return
     }
     const skip = immediate || indicator.style.opacity !== "1" || prefersReducedMotion()
-    if (skip) indicator.style.transition = "none"
+    const from = skip ? undefined : indicator.getBoundingClientRect()
+    // Commit the new layout immediately, then invert only the visual transform.
+    // Reading the current rectangle also makes an interrupted slide continuous.
+    indicator.style.transition = "none"
     indicator.style.setProperty("--x", `${active.offsetLeft}px`)
     indicator.style.setProperty("--y", `${active.offsetTop}px`)
     indicator.style.setProperty("--w", `${active.offsetWidth}px`)
     indicator.style.setProperty("--h", `${active.offsetHeight}px`)
-    indicator.style.opacity = "1"
-    if (skip) {
-      indicator.getBoundingClientRect()
-      indicator.style.transition = ""
+    indicator.style.setProperty("--dx", "0px")
+    indicator.style.setProperty("--dy", "0px")
+    indicator.style.setProperty("--sx", "1")
+    indicator.style.setProperty("--sy", "1")
+    if (from && from.width > 0 && from.height > 0) {
+      const to = indicator.getBoundingClientRect()
+      if (to.width > 0 && to.height > 0) {
+        indicator.style.setProperty("--dx", `${from.left - to.left}px`)
+        indicator.style.setProperty("--dy", `${from.top - to.top}px`)
+        indicator.style.setProperty("--sx", String(from.width / to.width))
+        indicator.style.setProperty("--sy", String(from.height / to.height))
+      }
     }
+    indicator.style.opacity = "1"
+    // Force the inverse state to commit before releasing the CSS transition.
+    indicator.getBoundingClientRect()
+    indicator.style.transition = ""
+    indicator.style.setProperty("--dx", "0px")
+    indicator.style.setProperty("--dy", "0px")
+    indicator.style.setProperty("--sx", "1")
+    indicator.style.setProperty("--sy", "1")
   }
 }

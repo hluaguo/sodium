@@ -1,0 +1,101 @@
+/** Browser-level motion acceptance: sample actual composited frames, not CSS strings alone. */
+import assert from "node:assert/strict"
+import type { AddressInfo } from "node:net"
+import { chromium, type Page } from "playwright-core"
+import { preview } from "vite"
+
+const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+const scope = (page: Page) => page.locator(".stage-demo")
+const frameCount = 45
+
+async function sample(page: Page, selector: string, trigger: () => Promise<unknown>) {
+  // Begin capturing before the action and preserve exactly the presented transform state.
+  const sampled = page.evaluate(async ({ selector, frameCount }) => {
+    const frames: string[] = []
+    for (let i = 0; i < frameCount; i++) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+      const values = [...document.querySelectorAll<HTMLElement>(selector)].map(el => {
+        const style = getComputedStyle(el)
+        return [style.transform, style.translate, style.rotate, style.scale, style.opacity]
+      })
+      frames.push(JSON.stringify(values))
+    }
+    return frames
+  }, { selector, frameCount })
+  await trigger()
+  return new Set(await sampled).size
+}
+
+const cases: { name: string; selector: string; trigger: (page: Page) => Promise<unknown> }[] = [
+  { name: "depth-stack", selector: "[data-sd-depth-card]", trigger: page => scope(page).getByRole("button", { name: "Fan cards" }).click() },
+  { name: "scroll-reveal", selector: '[data-slot="scroll-reveal-content"]', trigger: page => scope(page).locator('[data-slot="scroll-reveal-viewport"]').evaluate(el => el.scrollTo({ top: 500, behavior: "smooth" })) },
+  { name: "scroll-scene", selector: "[data-sd-scene]", trigger: page => scope(page).locator("[data-sd-scene-scroller]").evaluate(el => el.scrollTo({ top: 500, behavior: "smooth" })) },
+  { name: "kinetic-headline", selector: "[data-sd-kinetic-phrase] [data-sd-kinetic-unit]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
+]
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+  const errors: string[] = []
+  page.on("pageerror", error => errors.push(error.message))
+  for (const entry of cases) {
+    await page.goto(`${base}/blocks/${entry.name}`)
+    const visual = scope(page).locator(entry.selector)
+    await visual.first().waitFor()
+    await scope(page).scrollIntoViewIfNeeded()
+    const frames = await sample(page, `.stage-demo ${entry.selector}`, () => entry.trigger(page))
+    assert.ok(frames > 5, `${entry.name}: expected distinct visible animation frames, got ${frames}`)
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.waitForTimeout(250)
+    const reduced = await visual.evaluateAll(elements => elements.every(el => {
+      const s = getComputedStyle(el)
+      return s.transform === "none" && s.translate === "none" && s.rotate === "none" && (s.scale === "none" || s.scale === "1")
+    }))
+    assert.ok(reduced, `${entry.name}: dimensional movement survived reduced motion`)
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
+  }
+
+  await page.goto(`${base}/blocks/trip-itinerary`)
+  const stopRows = scope(page).locator("[data-stop-id]")
+  await stopRows.first().waitFor()
+  const initialOrder = await stopRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-stop-id")))
+  const reorderFrames = await sample(page, ".stage-demo [data-stop-id]", () => page.evaluate(async () => {
+    const stage = document.querySelector(".stage-demo")!
+    const move = () => [...stage.querySelectorAll<HTMLButtonElement>("button")].find(button =>
+      /Move .* later/.test(button.getAttribute("aria-label") ?? "") && !button.disabled
+    )
+    move()?.click()
+    for (let i = 0; i < 5; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    // Reverse before the first spring has settled.
+    move()?.click()
+  }))
+  assert.ok(reorderFrames > 5, "Interrupted list reorder did not animate from the current frame")
+  assert.deepEqual(await stopRows.evaluateAll(rows => rows.map(row => row.getAttribute("data-stop-id"))), initialOrder)
+  console.log(`✓ interrupted list reorder: ${reorderFrames} distinct frames, final order retained`)
+
+  await page.goto(`${base}/blocks`)
+  await page.getByRole("button", { name: "Index", exact: true }).click()
+  const indicator = page.locator(".blocks-filter-indicator")
+  await indicator.waitFor()
+  const frames = await sample(page, ".blocks-filter-indicator", async () => {
+    await page.getByRole("button", { name: /^Motion & Presentation/ }).click()
+    // Interrupt the trip with another category. The indicator starts at its current visual rect.
+    await page.getByRole("button", { name: /^Commerce/ }).click()
+  })
+  assert.ok(frames > 5, "Catalog indicator did not glide between category choices")
+  const properties = await indicator.evaluate(el => getComputedStyle(el).transitionProperty)
+  assert.equal(properties, "transform, opacity")
+  const final = await page.evaluate(() => {
+    const active = document.querySelector(".blocks-category-filters [aria-pressed='true']")!.getBoundingClientRect()
+    const marker = document.querySelector(".blocks-filter-indicator")!.getBoundingClientRect()
+    return [active.x - marker.x, active.y - marker.y, active.width - marker.width, active.height - marker.height]
+  })
+  assert.ok(final.every(delta => Math.abs(delta) < 1.5), "Interrupted indicator must settle on the final category")
+  assert.deepEqual(errors, [])
+  console.log(`✓ catalog indicator: ${frames} distinct frames, transform-only continuity`)
+} finally {
+  await browser.close()
+  await new Promise<void>(resolve => server.httpServer.close(() => resolve()))
+}

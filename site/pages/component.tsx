@@ -61,10 +61,10 @@ function ComponentDocs(props: { item: RegistryItem }) {
   )
 
   return (
-    <article class="doc">
+    <article class={["doc", { "doc-block": !!props.item.block }]}>
       <header class="doc-head" data-agent-hidden>
         <p class="eyebrow">
-          <a href="/components">Components</a> <span aria-hidden="true">/</span> {props.item.category}
+          <a href={props.item.block ? "/blocks" : "/components"}>{props.item.block ? "Blocks" : "Components"}</a> <span aria-hidden="true">/</span> {props.item.block?.group ?? props.item.category}
         </p>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -77,6 +77,14 @@ function ComponentDocs(props: { item: RegistryItem }) {
       </header>
 
       <Show when={playgrounds[props.item.name]}>{(pg) => <PlaygroundView item={props.item} pg={pg()} />}</Show>
+      <Show when={props.item.block}>
+        {(block) => (
+          <section aria-label="Block features" class="free-block-features" data-agent-hidden>
+            <h2>Included</h2>
+            <ul><For each={block().features}>{(feature) => <li>{feature}</li>}</For></ul>
+          </section>
+        )}
+      </Show>
 
       <section id="installation" class="reveal" data-agent-hidden>
         <h2>Installation</h2>
@@ -130,7 +138,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
         {(Ex) => (
           <section id="example" class="reveal">
             <h2 data-agent-hidden>Example</h2>
-            <div class="preview preview-example" data-agent-hidden>
+            <div class="preview preview-example" data-sodium-block={props.item.block ? "" : undefined} data-agent-hidden>
               <Dynamic component={Ex()} />
             </div>
             <Show when={docs()?.example}>
@@ -258,7 +266,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
       <nav class="pager reveal" aria-label="Components" data-agent-hidden>
         <Show when={prev()} fallback={<span />}>
           {(p) => (
-            <a href={`/components/${p().name}`}>
+            <a href={`/${p().block ? "blocks" : "components"}/${p().name}`}>
               <span class="muted small">Previous</span>
               {p().title}
             </a>
@@ -266,7 +274,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </Show>
         <Show when={next()}>
           {(n) => (
-            <a href={`/components/${n().name}`} class="next">
+            <a href={`/${n().block ? "blocks" : "components"}/${n().name}`} class="next">
               <span class="muted small">Next</span>
               {n().title}
             </a>
@@ -294,6 +302,7 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
   })
   const snippetId = () => `playground-code-${props.item.name}`
   const [running, setRunning] = createSignal(false)
+  const [revision, setRevision] = createSignal(0)
   let currentRun: AbortController | undefined
   let demo: HTMLDivElement | undefined
   createEffect(() => props.item.name, () => () => currentRun?.abort())
@@ -302,7 +311,7 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
     currentRun = run
     setRunning(true)
     try {
-      await actSteps(JSON.parse(props.pg.steps), run.signal)
+      await actSteps(JSON.parse(props.pg.steps), run.signal, demo)
     } catch (error) {
       if (!run.signal.aborted) throw error
     } finally {
@@ -315,12 +324,26 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
 
   return (
     <section class="playground" aria-label={`${props.item.title} playground`}>
-      <div class="frame">
+      <div class={["frame", { "frame-block": !!props.item.block }]}>
         <div class="stage">
-          <div class="stage-demo" ref={demo}>
-            <Loading fallback={<div class="skeleton" />}><Dynamic component={props.pg.Demo} v={values} /></Loading>
+          <div class="stage-demo" data-sodium-block={props.item.block ? "" : undefined} ref={demo}>
+            <For each={[revision()]}>
+              {() => <Loading fallback={<div class="skeleton" />}><Dynamic component={props.pg.Demo} v={values} /></Loading>}
+            </For>
           </div>
           <div class="stage-tools" data-agent-hidden>
+            <Show when={props.item.block}>
+              <button type="button" class="round-btn" aria-label="Reset demo" title="Reset demo" onClick={() => {
+                currentRun?.abort()
+                currentRun = undefined
+                setRunning(false)
+                setRevision(n => n + 1)
+              }}>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 7a5 5 0 1 1 .7 4M3 3v4h4" />
+                </svg>
+              </button>
+            </Show>
             <button class={["round-btn", { busy: running() }]} onClick={runAgent} disabled={running()} aria-label="Watch an agent use it" title="Watch an agent use it">
               <svg viewBox="0 0 16 16" aria-hidden="true">
                 <path d="M5 3.5v9l7.5-4.5z" fill="currentColor" />
@@ -328,6 +351,7 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
             </button>
           </div>
         </div>
+        <Show when={!props.item.block || props.item.controls?.length}>
         <aside class="inspector" data-agent-hidden aria-label="Controls">
           <p class="inspector-title">Controls</p>
           <div class="inspector-controls">
@@ -336,6 +360,7 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
             </For>
           </div>
         </aside>
+        </Show>
       </div>
       <section class="playground-code" aria-label="Code and installation" data-agent-hidden>
         <header class="playground-code-toolbar">
@@ -370,7 +395,7 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
           <a class="playground-install-link" href="#installation">Installation instructions <span aria-hidden="true">↘</span></a>
         </footer>
       </section>
-      <AgentPanel steps={props.pg.steps} previewKey={props.item.name} scope={() => demo} />
+      <AgentPanel steps={props.pg.steps} previewKey={`${props.item.name}:${revision()}`} scope={() => demo} />
     </section>
   )
 }

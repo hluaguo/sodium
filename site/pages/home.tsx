@@ -102,7 +102,7 @@ function Home() {
         <div class="hero-copy">
           <h1>Components your users and their agents can operate.</h1>
           <p class="lede">
-            Copy-in primitives for <strong>React 19</strong> and <strong>Solid 2</strong> on <strong>ui-sdk</strong>.
+            Copy-in components and blocks for <strong>React 19</strong> and <strong>Solid 2</strong> on <strong>ui-sdk</strong>.
             Keyboard-complete, zero-runtime CSS, and operable through a typed agent bridge.
           </p>
           <div class="row hero-actions">
@@ -112,6 +112,7 @@ function Home() {
                 <path d="M3 8h10M9 4l4 4-4 4" />
               </svg>
             </a>
+            <a class="hero-block-link" href="/blocks">Browse blocks &amp; motion <span aria-hidden="true">↗</span></a>
             <CopyButton variant="outline" size="lg" label="Copy setup prompt" text={setupPrompt} class="hero-secondary" />
           </div>
           <FrameworkSwitch class="hero-switch" />
@@ -616,7 +617,7 @@ function Gallery() {
       </For>
       <a class="tile tile-more" href="/components">
         <strong>All components</strong>
-        <span class="muted">48 MIT primitives for React and Solid.</span>
+        <span class="muted">MIT components and blocks for React and Solid.</span>
         <span class="tile-go" aria-hidden="true">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 8h10M9 4l4 4-4 4" />

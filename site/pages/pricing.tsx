@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js"
-import { components } from "@registry/registry"
+import { components, freeBlocks } from "@registry/registry"
 
 const PLANS = [
   {
@@ -8,7 +8,7 @@ const PLANS = [
     cadence: "forever",
     description: "The foundations for any project.",
     features: [
-      `All ${components.length} UI primitives and the theme`,
+      `All ${components.length - freeBlocks.length} UI primitives, ${freeBlocks.length} free blocks and effects, and the theme`,
       "React 19 and Solid 2 source code",
       "Live playgrounds and agent inspector",
       "Public registry, Markdown and copy prompts",
@@ -49,10 +49,10 @@ function Pricing() {
   return (
     <article class="pricing-page" data-agent-hidden>
       <header class="pricing-intro">
-        <p class="pricing-eyebrow">Free foundations. Premium blocks.</p>
+        <p class="pricing-eyebrow">Free components and blocks.</p>
         <h1>Build freely. Ship faster.</h1>
         <p class="lede">
-          Sodium's primitives are open source. Pro includes a preview collection of complete, agent-operable interfaces that
+          Sodium’s primitives and free blocks are open source. Pro includes a preview collection of complete, agent-operable interfaces that
           build on the same components and design system.
         </p>
         <p class="pricing-status">Pricing preview · Paid plans are not available yet.</p>

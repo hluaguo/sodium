@@ -1,10 +1,11 @@
 /** Assert that changing the code framework never replaces or resets live previews. */
 import { blockCatalog } from "../../site/block-catalog.ts"
 import assert from "node:assert/strict"
+import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
-import { components, FRAMEWORK_INFO, type Framework } from "../../registry/registry.ts"
+import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../registry/registry.ts"
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
@@ -13,6 +14,47 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const stage = (page: Page) => page.locator(".stage-demo")
 const example = (page: Page) => page.locator(".preview-example")
 const panelRun = (page: Page) => page.getByRole("button", { name: "Run as agent" })
+
+async function checkBlockLayout(page: Page, name: string) {
+  const out = "tests/results/free-blocks"
+  await mkdir(out, { recursive: true })
+  for (const [width, theme] of [[1280, "light"], [390, "dark"], [320, "light"], [1280, "dark"]] as const) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+    await page.waitForFunction(() => document.fonts.status === "loaded")
+    const dimensions = await stage(page).evaluate(el => ({
+      stage: el.clientWidth, content: el.scrollWidth, page: document.documentElement.scrollWidth, viewport: innerWidth,
+    }))
+    assert.ok(dimensions.content <= dimensions.stage + 1, `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`)
+    assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
+    await stage(page).screenshot({ path: `${out}/${name}-${width}-${theme}.png`, animations: "disabled", style: ".topbar { position: static !important; }" })
+  }
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light" })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const control = stage(page).locator('button:not([disabled]):not([aria-disabled="true"])').first()
+  if (await control.count()) {
+    await control.scrollIntoViewIfNeeded()
+    const before = await control.boundingBox()
+    await control.hover()
+    const frames = await control.evaluate(async el => {
+      const rects: { x: number; y: number; width: number; height: number }[] = []
+      for (let i = 0; i < 8; i++) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+        const r = el.getBoundingClientRect()
+        rects.push({ x: r.x, y: r.y, width: r.width, height: r.height })
+      }
+      return rects
+    })
+    if (before) for (const frame of frames) {
+      assert.ok(Math.abs(frame.x - before.x) < 1 && Math.abs(frame.y - before.y) < 1 &&
+        Math.abs(frame.width - before.width) < 1 && Math.abs(frame.height - before.height) < 1,
+        `${name}: hovering moved or resized the hit target`)
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+}
 
 async function choose(page: Page, framework: Framework, name: string) {
   await page.locator(".playground-code").getByRole("button", { name: FRAMEWORK_INFO[framework].label, exact: true }).click()
@@ -31,7 +73,7 @@ try {
   await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
 
   for (const item of components) {
-    await page.goto(`${base}/components/${item.name}`, { waitUntil: "domcontentloaded" })
+    await page.goto(`${base}/${item.block ? "blocks" : "components"}/${item.name}`, { waitUntil: "domcontentloaded" })
     const demoPart = stage(page).locator("[data-slot]").first()
     const examplePart = example(page).locator("[data-slot]").first()
     await demoPart.waitFor({ state: "attached" })
@@ -40,16 +82,32 @@ try {
     const exampleNode = await examplePart.elementHandle()
     const snapshot = await page.evaluate(() => window.sodiumAgent!.snapshot().filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)))
     await page.waitForFunction((count) => document.querySelectorAll(".agent-list .agent-ref").length === count, snapshot.length)
-    if (item.name !== "separator") assert.ok(snapshot.length, `${item.name}: no agent-visible demo`)
+    if (item.agent?.actions.length || item.agent?.reads.length) assert.ok(snapshot.length, `${item.name}: no agent-visible demo`)
     for (const framework of ["solid", "react"] as const) {
       await choose(page, framework, item.name)
       assert.ok(await demoPart.evaluate((node, previous) => node === previous, demoNode), `${item.name}: playground remounted`)
       assert.ok(await examplePart.evaluate((node, previous) => node === previous, exampleNode), `${item.name}: example remounted`)
     }
+    if (item.name === "brand-kit") {
+      assert.equal(await stage(page).locator("[data-sd-brand-mark-art] svg").count(), 4, "Playground must retain every mark")
+      assert.equal(await example(page).locator("[data-sd-brand-mark-art] svg").count(), 4, "Example must independently render every mark")
+    }
+    if (item.block) await checkBlockLayout(page, item.name)
     const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
     if (steps.length) {
+      const before = item.block ? await stage(page).innerText() : undefined
+      const beforeState = item.block ? await page.evaluate(() => JSON.stringify(window.sodiumAgent!.snapshot().filter(e => !e.offPage).map(({ref: _ref, ...entry}) => entry))) : undefined
+      const beforeMarkup = item.category === "Motion" ? await stage(page).innerHTML() : undefined
       const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
       assert.ok(result.ok, `${item.name}: ${result.error?.message}`)
+      if (item.block) {
+        const afterState = await page.evaluate(() => JSON.stringify(window.sodiumAgent!.snapshot().filter(e => !e.offPage).map(({ref: _ref, ...entry}) => entry)))
+        assert.ok(await stage(page).innerText() !== before || afterState !== beforeState ||
+          (item.category === "Motion" && await stage(page).innerHTML() !== beforeMarkup),
+          `${item.name}: agent steps should visibly change the demo`)
+        await page.getByRole("button", { name: "Reset demo", exact: true }).click()
+        await page.waitForFunction(text => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text, before)
+      }
     }
     // Wave 2's higher-level interactions must change the actual live component,
     // not just return an apparently successful bridge response.
@@ -155,6 +213,20 @@ try {
   await page.goto(`${base}/pricing`)
   await page.getByRole("heading", { name: "Build freely. Ship faster." }).waitFor()
   await page.goto(`${base}/blocks`)
+  await page.locator(".block-showcase-item").first().waitFor()
+  assert.equal(await page.locator(".block-showcase-item").count(), freeBlocks.length)
+  await page.getByRole("button", { name: "Index", exact: true }).click()
+  assert.equal(await page.locator(".block-index-card").count(), freeBlocks.length)
+  await page.getByRole("searchbox", { name: "Search blocks" }).fill("research workbench")
+  assert.equal(await page.locator(".block-index-card").count(), 1)
+  await page.getByRole("searchbox", { name: "Search blocks" }).fill("")
+  await page.getByRole("button", { name: "Live", exact: true }).click()
+  assert.equal(await page.locator(".block-showcase-item").count(), freeBlocks.length)
+  for (const group of new Set(freeBlocks.map(item => item.block!.group))) {
+    await page.getByRole("button", { name: new RegExp("^" + group) }).click()
+    assert.equal(await page.locator(".block-showcase-item").count(), freeBlocks.filter(item => item.block!.group === group).length)
+  }
+  await page.getByRole("button", {name: /^Premium previews/}).click()
   await page.locator(".blocks-gallery").waitFor()
   assert.equal(await page.locator(".block-gallery-item").count(), blockCatalog.length)
   for (const item of blockCatalog) {
