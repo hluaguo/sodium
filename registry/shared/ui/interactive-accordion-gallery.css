@@ -39,23 +39,34 @@
   }
 
   [data-sd-gallery-counter], [data-sd-gallery-index] { font-family: var(--sd-font-mono); font-variant-numeric: tabular-nums; color: var(--sd-muted-fg); }
-  [data-sd-gallery-list] { display: flex; gap: 0.5rem; min-width: 0; }
+  [data-sd-gallery-list] { display: flex; gap: 0.5rem; min-width: 0; overflow: clip; overflow-clip-margin: 0.25rem; }
   [data-sd-gallery-panel] {
+    position: relative;
     min-width: 0;
     flex: 0 0 5rem;
     display: grid;
-    grid-template-rows: auto 1fr;
-    align-content: start;
-    background: var(--sd-muted);
-    border-radius: var(--sd-radius-lg);
-    overflow: hidden;
-    padding: 0.5rem;
+    grid-template: "stack" 1fr / minmax(0, 1fr);
     box-sizing: border-box;
   }
+  /* FLIP the frame independently of its contents to keep type and artwork
+     from stretching as a wide panel becomes a narrow strip. */
+  [data-sd-accordion-gallery-frame] {
+    position: relative;
+    grid-area: stack;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--sd-muted);
+    border-radius: var(--sd-radius-lg);
+  }
+  [data-sd-gallery-motion] { transform-origin: top left; }
   [data-sd-gallery-panel][data-active] { flex: 1 1 0; }
-  [data-sd-gallery-panel]:not([data-active]) { grid-template-rows: minmax(0, 1fr); }
   [data-slot="interactive-accordion-gallery"] [data-sd-gallery-trigger] {
-    width: 100%;
+    z-index: 2;
+    grid-area: stack;
+    align-self: start;
+    margin: 0.5rem;
+    width: auto;
+    scale: none;
     min-height: 2.25rem;
     height: auto;
     justify-content: flex-start;
@@ -66,29 +77,44 @@
     line-height: 1.2;
   }
   [data-sd-gallery-panel]:not([data-active]) [data-sd-gallery-trigger] {
-    height: 100%;
+    align-self: stretch;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
   }
-  [data-sd-gallery-content]:not([hidden]) {
+  [data-sd-gallery-content] {
     min-width: 0;
     display: grid;
     align-content: space-between;
     gap: 0.75rem;
-    padding: 0.75rem;
-    animation: sd-gallery-reveal var(--sd-duration-scene) var(--sd-ease);
+    padding: 3.5rem 1.25rem 1.25rem;
+    box-sizing: border-box;
+    opacity: 1;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  /* Keep the exiting plate painted while the frame contracts. The inactive
+     region is removed from the accessibility tree and does not affect layout. */
+  [data-sd-gallery-content][aria-hidden="true"] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--_gallery-exit-width, 100%);
+    transform-origin: top left;
+    scale: var(--_gallery-exit-x, 1) var(--_gallery-exit-y, 1);
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
   }
   [data-sd-gallery-content] svg { width: 100%; height: 14rem; }
   [data-sd-gallery-content] p { margin: 0; color: var(--sd-muted-fg); line-height: 1.5; overflow-wrap: anywhere; }
-  @keyframes sd-gallery-reveal { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
   @container (max-width: 32rem) {
     [data-sd-gallery-list] { display: grid; }
     [data-sd-gallery-panel]:not([data-active]) [data-sd-gallery-trigger] { flex-direction: row; justify-content: flex-start; }
     [data-sd-gallery-content] svg { height: 10rem; }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-gallery-content]:not([hidden]) { animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease); transform: none; }
+    [data-sd-gallery-motion] { transform: none; }
+    [data-sd-gallery-content] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-sd-gallery-content][aria-hidden="true"] { scale: none; }
   }
 }

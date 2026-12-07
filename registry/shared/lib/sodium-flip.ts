@@ -91,9 +91,10 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
  * that move across groups or filter views glide from their previous coordinates
  * even when re-mounted inside a different group container. With scale enabled,
  * also interpolate visual surface dimensions and observe expansion attributes;
- * keep interactive controls outside those animated surfaces.
+ * keep interactive controls outside those animated surfaces. Additional state
+ * attributes that commit the new layout may be supplied in options.attributes.
  */
-export function flipKeyed(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean, options?: { scale?: boolean }) {
+export function flipKeyed(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean, options?: { scale?: boolean; attributes?: string[] }) {
   const win = container?.ownerDocument.defaultView
   if (!container || !win) return mutate()
   const motionPreference = win.matchMedia("(prefers-reduced-motion: reduce)")
@@ -150,7 +151,7 @@ export function flipKeyed(container: HTMLElement | undefined | null, selector: s
     }
   }
   const observer = new MutationObserver(play)
-  observer.observe(container, { childList: true, subtree: true, ...(options?.scale ? { attributes: true, attributeFilter: ["hidden", "data-expanded"] } : {}) })
+  observer.observe(container, { childList: true, subtree: true, ...(options?.scale ? { attributes: true, attributeFilter: ["hidden", "data-expanded", ...(options.attributes ?? [])] } : {}) })
   pending.set(container, cleanup)
   timer = setTimeout(play, 120)
   const changed = mutate()

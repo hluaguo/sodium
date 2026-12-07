@@ -35,21 +35,21 @@ export function ImageCompare(props: ImageCompareProps) {
         <span data-sd-image-compare-title="">Architectural study</span>
         <output data-sd-image-compare-value="">{value()}%</output>
       </div>
-      <div data-sd-image-compare-stage="" style={{ "--_compare": value() + "%" }}>
+      <div data-sd-image-compare-stage="" style={{ "--_compare": value() }}>
         <div data-sd-image-compare-art="">{props.before ? props.before() : <Plate />}</div>
-        <div data-sd-image-compare-art="" data-after="">{props.after ? props.after() : <Plate shaded />}</div>
+        <div data-sd-image-compare-clip=""><div data-sd-image-compare-art="" data-after="">{props.after ? props.after() : <Plate shaded />}</div></div>
         <span data-sd-image-compare-caption="" data-side="before">Before</span>
         <span data-sd-image-compare-caption="" data-side="after">After</span>
         <Slider value={value()} onValueChange={change} min={0} max={100} step={1} data-sd-image-compare-slider="">
           <SliderControl>
             <SliderTrack>
-              <SliderThumb aria-label="Comparison position"><span data-sd-image-compare-handle="" aria-hidden="true">‹ ›</span></SliderThumb>
+              <SliderThumb aria-label="Comparison position"><span data-sd-image-compare-handle="" aria-hidden="true"><span data-sd-image-compare-ring="">‹ ›</span></span></SliderThumb>
             </SliderTrack>
           </SliderControl>
         </Slider>
       </div>
       <div data-sd-image-compare-controls="" role="group" aria-label="Comparison presets">
-        <For each={presets}>{preset => <Button size="sm" variant={value() === preset ? "primary" : "outline"} aria-pressed={value() === preset ? "true" : "false"} onClick={() => change(preset)}>{preset}%</Button>}</For>
+        <For each={presets}>{preset => <Button size="sm" variant={value() === preset ? "primary" : "ghost"} aria-pressed={value() === preset ? "true" : "false"} onClick={() => change(preset)}>{preset}%</Button>}</For>
       </div>
     </div>
   )
