@@ -24,8 +24,8 @@
     height: 0.5rem;
     overflow: hidden;
     border-radius: 999px;
-    background: var(--sd-muted);
-    box-shadow: inset 0 0 0 1px var(--sd-border);
+    /* A translucent tint, so the track reads on muted surfaces too. */
+    background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
   }
 
   [data-slot="meter-indicator"] {

@@ -116,16 +116,6 @@
     &[data-side="right"]::after {
       left: 100%;
     }
-    & > * {
-      transition: opacity var(--sd-duration-fast) var(--sd-ease) 75ms;
-    }
-    &[data-starting-style] > * {
-      opacity: 0;
-    }
-    &[data-ending-style] > * {
-      opacity: 0;
-      transition: opacity 60ms var(--sd-ease-in) 0ms;
-    }
   }
 
   [data-slot="drawer-handle"] {
@@ -180,10 +170,6 @@
   @media (prefers-reduced-motion: reduce) {
     [data-slot="drawer-content"] {
       scale: none;
-    }
-    [data-slot="drawer-content"] > *,
-    [data-slot="drawer-content"][data-ending-style] > * {
-      transition: opacity var(--sd-duration-fast) var(--sd-ease) 0ms;
     }
   }
 }

@@ -148,21 +148,23 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                 <EffortSelector value={effort()} disabled={status() === "running"} onValueChange={(v) => { if (v) setEffort(v) }} />
               </div>
               <div data-block-actions="">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={status() === "running"}
-                  onClick={() => {
-                    setPrompt([])
-                    setAttachments([])
-                    setSent("")
-                    setReply("")
-                    setError("")
-                    setStatus("idle")
-                  }}
-                >
-                  Clear request
-                </Button>
+                {sent() || reply() || error() || toLabel(prompt()).trim() || attachments().length ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={status() === "running"}
+                    onClick={() => {
+                      setPrompt([])
+                      setAttachments([])
+                      setSent("")
+                      setReply("")
+                      setError("")
+                      setStatus("idle")
+                    }}
+                  >
+                    Clear request
+                  </Button>
+                ) : null}
                 {status() === "running" ? (
                   <Button variant="outline" size="sm" onClick={stop}>Stop run</Button>
                 ) : null}

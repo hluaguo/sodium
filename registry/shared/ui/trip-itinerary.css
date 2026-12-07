@@ -46,7 +46,7 @@
     justify-content: space-between;
     gap: 1rem 1.5rem;
     padding: 1.25rem var(--sd-block-padding);
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-ti-heading] {
@@ -60,10 +60,9 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--sd-radius);
-    background: var(--sd-muted);
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
     color: var(--sd-fg);
 
     & > svg {
@@ -125,7 +124,7 @@
     display: flex;
     align-items: center;
     padding-inline: var(--sd-block-padding);
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     overflow-x: auto;
     scrollbar-width: none;
 
@@ -165,7 +164,7 @@
     height: 1.25rem;
     padding-inline: 0.25rem;
     border-radius: 999px;
-    background: var(--sd-muted);
+    background: transparent;
     color: var(--sd-muted-fg);
     font-family: var(--sd-font-mono);
     font-size: var(--sd-text-xs);
@@ -174,8 +173,8 @@
   }
 
   [data-slot="trip-itinerary"] [data-ti-days] [data-slot="tabs-tab"][data-selected] [data-ti-day-count] {
-    background: var(--sd-primary);
-    color: var(--sd-primary-fg);
+    background: var(--sd-muted);
+    color: var(--sd-fg);
   }
 
   /* Animated route & story continuity ribbon */
@@ -183,8 +182,8 @@
     display: grid;
     gap: 0.75rem;
     padding: 1rem var(--sd-block-padding);
-    border-bottom: 1px solid var(--sd-border);
-    background: var(--sd-muted);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    background: transparent;
   }
 
   [data-ti-route-head] {
@@ -267,7 +266,7 @@
     opacity: 0.55;
     transform: scale(1);
     transition:
-      transform var(--sd-duration) var(--sd-spring),
+      transform var(--sd-duration) var(--sd-ease),
       opacity var(--sd-duration-fast) var(--sd-ease);
   }
 
@@ -293,7 +292,7 @@
     position: relative;
     width: 100%;
     height: 100%;
-    transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+    transition: transform var(--sd-duration-slow) var(--sd-ease);
     will-change: transform;
   }
 
@@ -323,14 +322,13 @@
       height: 100%;
       background: var(--sd-fg);
       transform-origin: left center;
-      transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+      transition: transform var(--sd-duration-slow) var(--sd-ease);
     }
   }
 
   /* Split schedule + detail panel */
   [data-slot="trip-itinerary"] [data-slot="tabs-panel"] {
     min-width: 0;
-    animation: sd-ti-panel-in var(--sd-duration) var(--sd-ease);
   }
 
   [data-ti-layout] {
@@ -357,8 +355,6 @@
     display: grid;
     gap: 0.25rem;
     min-width: 0;
-    animation: sd-ti-stop-in var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc(min(sibling-index(), 6) * var(--sd-stagger));
   }
 
   [data-ti-transit] {
@@ -415,11 +411,11 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
-    border: 1px solid var(--sd-border);
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
     border-radius: 999px;
-    background: var(--sd-surface);
+    background: transparent;
     color: var(--sd-muted-fg);
     font-family: var(--sd-font-mono);
     font-size: var(--sd-text-xs);
@@ -429,7 +425,6 @@
   }
 
   [data-ti-row][data-active] [data-ti-stop-index] {
-    border-color: var(--sd-primary);
     background: var(--sd-primary);
     color: var(--sd-primary-fg);
   }
@@ -496,7 +491,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    opacity: 0.25;
+    opacity: 0;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     & [data-slot="button"] {
@@ -524,7 +519,7 @@
     align-items: center;
     gap: 0.5rem;
     padding-top: 0.75rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-ti-add] [data-slot="input"] {
@@ -544,7 +539,7 @@
     gap: 1rem;
     min-width: 0;
     padding: var(--sd-block-padding);
-    border-inline-start: 1px solid var(--sd-border);
+    border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-ti-detail-body] {
@@ -552,7 +547,6 @@
     align-content: start;
     gap: 1rem;
     min-width: 0;
-    animation: sd-ti-panel-in var(--sd-duration) var(--sd-ease);
   }
 
   [data-ti-detail-eyebrow] {
@@ -586,8 +580,8 @@
     gap: 0.75rem 1.25rem;
     margin: 0;
     padding: 1rem 0;
-    border-top: 1px solid var(--sd-border);
-    border-bottom: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
 
     & dt {
       color: var(--sd-muted-fg);
@@ -638,20 +632,6 @@
     font-size: var(--sd-text-sm);
   }
 
-  @keyframes sd-ti-panel-in {
-    from {
-      opacity: 0;
-      translate: 0 0.25rem;
-    }
-  }
-
-  @keyframes sd-ti-stop-in {
-    from {
-      opacity: 0;
-      translate: 0 0.25rem;
-    }
-  }
-
   /* Responsive stacking for tablet and 320px narrow containers */
   @container (max-width: 44rem) {
     [data-ti-layout] {
@@ -660,7 +640,7 @@
 
     [data-ti-detail] {
       border-inline-start: 0;
-      border-top: 1px solid var(--sd-border);
+      border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
   }
 
@@ -732,18 +712,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    @keyframes sd-ti-panel-in {
-      from {
-        opacity: 0;
-      }
-    }
-
-    @keyframes sd-ti-stop-in {
-      from {
-        opacity: 0;
-      }
-    }
-
     [data-slot="trip-itinerary"] [data-slot="tabs-indicator"],
     [data-ti-route-beacon-track],
     [data-ti-progress-track] > span {
@@ -757,16 +725,6 @@
 
     [data-ti-route-node][data-active] [data-ti-route-dot] {
       transform: none;
-    }
-
-    [data-ti-stop-wrap] {
-      animation-duration: var(--sd-duration-fast);
-      animation-delay: 0ms;
-    }
-
-    [data-slot="trip-itinerary"] [data-slot="tabs-panel"],
-    [data-ti-detail-body] {
-      animation-duration: var(--sd-duration-fast);
     }
   }
 }

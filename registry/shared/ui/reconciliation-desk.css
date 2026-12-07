@@ -81,7 +81,7 @@
       background: var(--sd-fg);
       transform-origin: left;
       transform: scaleX(var(--sd-recon-share, 0));
-      transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+      transition: transform var(--sd-duration-slow) var(--sd-ease);
     }
   }
   [data-sd-recon-track] {
@@ -129,14 +129,6 @@
   [data-slot="reconciliation-desk-transaction"] {
     position: relative;
     border-radius: var(--sd-radius-sm);
-    transition:
-      opacity var(--sd-duration) var(--sd-ease) calc(min(sibling-index() - 1, 8) * var(--sd-stagger)),
-      translate var(--sd-duration-slow) var(--sd-spring-soft) calc(min(sibling-index() - 1, 8) * var(--sd-stagger));
-
-    @starting-style {
-      opacity: 0;
-      translate: 0 0.25rem;
-    }
 
     /* Selection and hover wash: an opacity-only layer under the row button. */
     &::before {
@@ -215,13 +207,12 @@
   [data-slot="reconciliation-desk-detail"] {
     min-width: 0;
     padding-inline-start: 1.5rem;
-    border-inline-start: 1px solid var(--sd-border);
+    border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
   [data-sd-recon-detail] {
     display: grid;
     gap: 1.25rem;
     min-width: 0;
-    animation: sd-recon-detail-in var(--sd-duration-slow) var(--sd-spring-soft) both;
   }
   [data-slot="reconciliation-desk-transaction-head"] {
     display: flex;
@@ -260,7 +251,7 @@
     gap: 1rem;
     margin: 0;
     padding-block: 1rem;
-    border-block: 1px solid var(--sd-border);
+    border-block: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
 
     & > div {
       display: grid;
@@ -296,14 +287,10 @@
     place-items: center;
     width: 1rem;
     height: 1rem;
-    border: 1.5px solid currentColor;
+    border: 2px solid currentColor;
     border-radius: 50%;
-    animation: sd-recon-settle var(--sd-duration) var(--sd-ease);
 
     & > svg { width: 0.75rem; height: 0.75rem; }
-  }
-  [data-sd-recon-result]:is([data-state="balanced"], [data-state="tolerance"]) [data-sd-recon-glyph] {
-    animation: sd-recon-pop var(--sd-duration-spring) var(--sd-spring);
   }
   [data-sd-recon-measure="invoices"] [data-sd-recon-bar] > span { background: var(--sd-muted-fg); }
   [data-sd-recon-detail]:is([data-state="balanced"], [data-state="tolerance"]) [data-sd-recon-measure="invoices"] [data-sd-recon-bar] > span {
@@ -321,20 +308,12 @@
     align-items: start;
     gap: 0.75rem;
     padding: 0.75rem 0.5rem;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
 
     &:last-child { border-bottom: 0; }
   }
   [data-slot="reconciliation-desk-invoice"] {
     cursor: pointer;
-    transition:
-      opacity var(--sd-duration) var(--sd-ease) calc(min(sibling-index() - 1, 8) * var(--sd-stagger)),
-      translate var(--sd-duration-slow) var(--sd-spring-soft) calc(min(sibling-index() - 1, 8) * var(--sd-stagger));
-
-    @starting-style {
-      opacity: 0;
-      translate: 0 0.25rem;
-    }
 
     &::before {
       position: absolute;
@@ -392,7 +371,7 @@
       padding-inline-start: 0;
       padding-block-start: 1.5rem;
       border-inline-start: 0;
-      border-block-start: 1px solid var(--sd-border);
+      border-block-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
   }
   @container sd-recon (max-width: 26rem) {
@@ -416,27 +395,7 @@
     [data-slot="reconciliation-desk"] { padding: var(--sd-block-padding-compact); }
   }
 
-  @keyframes sd-recon-detail-in {
-    from { opacity: 0; translate: 0 0.5rem; }
-  }
-  @keyframes sd-recon-pop {
-    0% { scale: 0.6; opacity: 0; }
-  }
-  @keyframes sd-recon-settle {
-    from { opacity: 0.4; }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="reconciliation-desk-transaction"], [data-slot="reconciliation-desk-invoice"] {
-      transition: opacity var(--sd-duration-fast) linear;
-
-      @starting-style { translate: none; }
-    }
-    [data-sd-recon-detail] { animation: sd-recon-fade var(--sd-duration-fast) linear both; }
-    [data-sd-recon-glyph], [data-sd-recon-result]:is([data-state="balanced"], [data-state="tolerance"]) [data-sd-recon-glyph] {
-      animation: sd-recon-fade var(--sd-duration-fast) linear;
-    }
     [data-sd-recon-track] > span, [data-sd-recon-bar] > span { transition: none; }
   }
-  @keyframes sd-recon-fade { from { opacity: 0; } }
 }

@@ -115,7 +115,7 @@
   }
 
   [data-sd-diff-file] {
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-sd-diff-path] {
@@ -218,6 +218,13 @@
     & > [data-type="add"] > span:last-child {
       text-decoration: line-through;
       text-decoration-thickness: 1px;
+    }
+  }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="diff-review-discard"]:active {
+      scale: none;
     }
   }
 }

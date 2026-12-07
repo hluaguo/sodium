@@ -23,7 +23,7 @@
     }
 
     & [data-slot="collapsible"] {
-      border-top: 1px solid var(--sd-border);
+      border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
 
     & [data-slot="collapsible-trigger"] {
@@ -218,14 +218,14 @@
   }
 
   [data-me-grid-line] {
-    stroke: var(--sd-border);
+    stroke: color-mix(in oklch, var(--sd-fg) 6%, transparent);
     stroke-width: 1;
   }
 
   [data-me-axis-label] {
     fill: var(--sd-muted-fg);
     font-family: var(--sd-font-mono);
-    font-size: 11px;
+    font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
   }
 
@@ -239,7 +239,7 @@
   [data-me-target-label] {
     fill: var(--sd-muted-fg);
     font-family: var(--sd-font-mono);
-    font-size: 10px;
+    font-size: 0.625rem;
   }
 
   [data-me-baseline-line] {
@@ -371,7 +371,7 @@
     justify-content: space-between;
     gap: 0.75rem 1rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     min-width: 0;
   }
 
@@ -482,7 +482,7 @@
 
     & th {
       padding: 0.5rem 0.5rem;
-      border-bottom: 1px solid var(--sd-border);
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
       color: var(--sd-muted-fg);
       font-weight: 500;
       text-align: left;
@@ -491,7 +491,7 @@
 
     & td {
       padding: 0.5rem 0.5rem;
-      border-bottom: 1px solid color-mix(in oklch, var(--sd-border) 60%, transparent);
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
       color: var(--sd-fg);
       white-space: nowrap;
     }

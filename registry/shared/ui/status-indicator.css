@@ -6,16 +6,13 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.25rem 0.75rem;
-    border: 1px solid var(--sd-border);
     border-radius: 999px;
-    background: var(--sd-surface);
+    background: var(--sd-muted);
     color: var(--sd-fg);
     font-size: var(--sd-text-sm);
     font-weight: 500;
     white-space: nowrap;
-    transition:
-      background-color var(--sd-duration-fast) var(--sd-ease),
-      border-color var(--sd-duration-fast) var(--sd-ease);
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
 
     &[data-status="success"] {
       --sd-status-color: var(--sd-success);
@@ -52,7 +49,7 @@
   }
 
   [data-slot="status-indicator"][data-status="running"] [data-sd-status-dot] {
-    animation: sd-status-pulse 1.4s var(--sd-ease-in-out) infinite alternate;
+    animation: sd-status-pulse var(--sd-duration-pulse) var(--sd-ease-in-out) infinite alternate;
   }
 
   @keyframes sd-status-pulse {

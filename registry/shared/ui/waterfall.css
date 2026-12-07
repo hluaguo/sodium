@@ -22,7 +22,7 @@
   }
 
   [data-slot="waterfall-row"] {
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     transition: background-color var(--sd-duration-fast) var(--sd-ease);
 
     &[data-selected],
@@ -68,8 +68,8 @@
 
     &::before {
       content: "";
-      width: 0.375rem;
-      height: 0.375rem;
+      width: 0.5rem;
+      height: 0.5rem;
       border-block-start: 1.5px solid currentColor;
       border-inline-end: 1.5px solid currentColor;
       rotate: 45deg;
@@ -91,10 +91,9 @@
     font-size: var(--sd-text-xs);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-
-    &:last-child {
-      transform: translateX(-100%);
-    }
+    /* Anchor each label by its own position: 0% starts at the tick, 100% ends
+       at it, so labels never overlap each other or overflow the axis. */
+    translate: calc(-1 * var(--waterfall-tick)) 0;
   }
 
   [data-slot="waterfall-mark"] {
@@ -108,16 +107,20 @@
     }
   }
 
+  /* The bar track shares the axis header's inset, so bars line up with ticks
+     and the last bar stops short of the rounded edge. */
   [data-slot="waterfall-bar"] {
-    position: relative;
+    display: flex;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
     border-inline-start: 1px solid var(--sd-border);
 
     &::before {
       content: "";
-      position: absolute;
-      inset-block: 0.5rem;
-      inset-inline-start: var(--waterfall-start);
+      flex: none;
+      margin-inline-start: var(--waterfall-start);
       width: var(--waterfall-size);
+      min-width: 2px;
       border-radius: 0.25rem;
       background: color-mix(in oklch, var(--sd-fg) 48%, var(--sd-bg));
       transition: background-color var(--sd-duration-fast) var(--sd-ease);

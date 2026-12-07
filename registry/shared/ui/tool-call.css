@@ -152,4 +152,12 @@
       opacity: 1;
     }
   }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="tool-call"] [data-sd-chevron],
+    [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"] [data-sd-chevron] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
 }

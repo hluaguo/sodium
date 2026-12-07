@@ -203,7 +203,6 @@
     align-items: center;
     gap: 0.25rem;
     padding: 0.25rem;
-    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius);
     background: var(--sd-muted);
   }
@@ -217,7 +216,6 @@
     height: 1.5rem;
     border-radius: var(--sd-radius-sm);
     background: var(--sd-surface);
-    box-shadow: var(--sd-shadow-sm);
     translate: 0 0;
     transition: translate var(--sd-duration-spring) var(--sd-spring-soft);
   }

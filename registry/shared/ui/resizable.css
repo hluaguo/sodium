@@ -78,4 +78,11 @@
       cursor: default;
     }
   }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="resizable-handle"][data-dragging]::after {
+      scale: none;
+    }
+  }
 }

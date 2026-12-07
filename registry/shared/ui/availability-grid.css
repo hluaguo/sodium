@@ -126,7 +126,7 @@
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     scrollbar-width: thin;
   }
 
@@ -147,7 +147,7 @@
       background: color-mix(in oklch, var(--sd-muted) 64%, transparent);
     }
     & :is(th, td)[data-week-start] {
-      border-inline-start: 1px solid var(--sd-border);
+      border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
     & thead th {
       padding: 0.5rem 0 0.25rem;
@@ -171,7 +171,7 @@
     min-width: calc(var(--_name) - 3rem);
     max-width: var(--_name);
     padding-inline: 1rem 0.75rem;
-    border-inline-end: 1px solid var(--sd-border);
+    border-inline-end: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     background: var(--sd-surface);
     text-align: start;
   }
@@ -279,11 +279,13 @@
   }
 
   [data-sd-avail-cell]:hover [data-sd-avail-meter] {
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sd-fg) 24%, transparent);
+    outline: 1px solid color-mix(in oklch, var(--sd-fg) 24%, transparent);
+    outline-offset: -1px;
   }
 
   [data-sd-avail-cell][aria-pressed="true"] [data-sd-avail-meter] {
-    box-shadow: inset 0 0 0 2px var(--sd-fg);
+    outline: 2px solid var(--sd-fg);
+    outline-offset: -2px;
   }
 
   [data-sd-avail-fill] {
@@ -292,8 +294,7 @@
     background: color-mix(in oklch, var(--sd-fg) 48%, var(--sd-muted));
     transform-origin: bottom;
     scale: 1 var(--sd-avail-load, 0);
-    transition: scale var(--sd-duration-slow) var(--sd-spring);
-    transition: scale var(--sd-duration-slow) var(--sd-spring) calc(min(var(--sd-avail-col), 15) * var(--sd-stagger));
+    transition: scale var(--sd-duration-slow) var(--sd-ease);
 
     @starting-style {
       scale: 1 0;
@@ -308,20 +309,21 @@
   }
   [data-sd-avail-cell][data-status="off"] [data-sd-avail-meter] {
     background: transparent;
-    box-shadow: inset 0 0 0 1px var(--sd-border);
+    border: 1px solid color-mix(in oklch, var(--sd-fg) 10%, transparent);
 
     &::after {
       content: "";
       position: absolute;
       inset: 50% 30% auto;
-      height: 1.5px;
+      height: 2px;
       border-radius: 1px;
       background: var(--sd-muted-fg);
       opacity: 0.6;
     }
   }
   [data-sd-avail-cell][data-status="off"][aria-pressed="true"] [data-sd-avail-meter] {
-    box-shadow: inset 0 0 0 2px var(--sd-fg);
+    outline: 2px solid var(--sd-fg);
+    outline-offset: -2px;
   }
 
   [data-slot="availability-grid-table"] td[data-dim] [data-sd-avail-meter] {
@@ -337,7 +339,7 @@
   /* Totals */
   [data-slot="availability-grid-table"] tfoot :is(th, td) {
     padding-block: 0.5rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     color: var(--sd-muted-fg);
     white-space: nowrap;
   }
@@ -354,7 +356,7 @@
   /* ---------- Details ---------- */
 
   [data-slot="availability-grid-details"] {
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
 
     &:empty {
       display: none;
@@ -363,14 +365,6 @@
 
   [data-sd-avail-detail] {
     padding: 1rem;
-    transition:
-      opacity var(--sd-duration) var(--sd-ease),
-      translate var(--sd-duration-slow) var(--sd-spring-soft);
-
-    @starting-style {
-      opacity: 0;
-      translate: 0 0.25rem;
-    }
   }
 
   [data-sd-avail-detail-head] {
@@ -432,11 +426,7 @@
       background: color-mix(in oklch, var(--sd-fg) 48%, var(--sd-muted));
       transform-origin: left;
       scale: var(--sd-avail-load, 0) 1;
-      transition: scale var(--sd-duration-slow) var(--sd-spring);
-
-      @starting-style {
-        scale: 0 1;
-      }
+      transition: scale var(--sd-duration-slow) var(--sd-ease);
     }
   }
 
@@ -542,26 +532,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-avail-fill],
-    [data-sd-avail-bar] > span {
-      transition: opacity var(--sd-duration-fast) linear;
-
-      @starting-style {
-        scale: var(--sd-avail-load, 0) 1;
-        opacity: 0;
-      }
-    }
     [data-sd-avail-fill] {
-      @starting-style {
-        scale: 1 var(--sd-avail-load, 0);
-      }
-    }
-    [data-sd-avail-detail] {
       transition: opacity var(--sd-duration-fast) linear;
-
-      @starting-style {
-        translate: none;
-      }
+    }
+    [data-sd-avail-bar] > span {
+      transition: none;
     }
     [data-slot="availability-grid"] [data-slot="button"][data-sd-avail-cell]:active:not([data-disabled]) {
       scale: none;

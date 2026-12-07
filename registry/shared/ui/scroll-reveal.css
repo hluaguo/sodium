@@ -239,7 +239,6 @@
     gap: 0.25rem;
     max-width: 100%;
     padding: 0.25rem;
-    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius);
     background: var(--sd-muted);
   }
@@ -254,7 +253,6 @@
     translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
     border-radius: var(--sd-radius-sm);
     background: var(--sd-surface);
-    box-shadow: var(--sd-shadow-sm), 0 0 0 1px var(--sd-border);
     transition: translate var(--sd-duration-slow) var(--sd-ease);
 
     &:not([data-visible]) {
@@ -314,7 +312,6 @@
     position: relative;
     display: grid;
     min-width: 0;
-    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-muted);
     overflow: hidden;
@@ -366,7 +363,7 @@
 
   [data-sd-reveal-chapter] + [data-sd-reveal-chapter] {
     padding-top: 1.5rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 8%, transparent);
   }
 
   [data-sd-reveal-chapter-head] {
@@ -484,15 +481,10 @@
     grid-template-rows: minmax(0, 1fr) auto;
     margin: 0;
     min-width: 0;
-    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     color: var(--sd-fg);
     overflow: hidden;
-
-    &:hover {
-      border-color: color-mix(in oklch, var(--sd-fg) 26%, var(--sd-border));
-    }
   }
 
   [data-sd-reveal-media] {
@@ -534,7 +526,7 @@
     display: grid;
     gap: 0.25rem;
     padding: 0.75rem 1rem 1rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     min-width: 0;
   }
 

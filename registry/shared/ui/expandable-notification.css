@@ -5,7 +5,7 @@
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    padding: 1rem;
+    padding: 1.25rem;
     border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-surface);
@@ -29,7 +29,7 @@
       margin-top: 0.25rem;
     }
     & [data-sd-panel-inner] {
-      margin-left: 2.75rem;
+      margin-left: 2.25rem;
       padding: 0.75rem 0 0.25rem;
     }
     & [data-slot="button"] {
@@ -40,11 +40,10 @@
   [data-sd-notification-icon] {
     display: grid;
     place-items: center;
-    flex: 0 0 2rem;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--sd-radius-sm);
-    background: color-mix(in oklch, var(--sd-notice-color) 10%, var(--sd-surface));
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
     color: var(--sd-notice-color);
     font-size: var(--sd-text-lg);
     font-weight: 600;
@@ -76,7 +75,7 @@
 
   [data-sd-notification-time] {
     display: block;
-    margin: 0.5rem 0 0 2.75rem;
+    margin: 0.5rem 0 0 2.25rem;
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-xs);
   }

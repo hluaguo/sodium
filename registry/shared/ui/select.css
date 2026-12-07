@@ -24,17 +24,19 @@
     text-align: start;
     cursor: pointer;
     transition:
-      border-color var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease);
+      border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([data-disabled], [data-open]) {
       border-color: color-mix(in oklch, var(--sd-fg) 24%, var(--sd-input));
     }
-    &:focus-visible,
+    &:focus-visible {
+      border-color: var(--sd-ring);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
     &[data-open] {
       border-color: var(--sd-ring);
       outline: none;
-      box-shadow: 0 0 0 3px color-mix(in oklch, var(--sd-ring) 18%, transparent);
     }
     &[data-disabled] {
       opacity: 0.5;
@@ -172,18 +174,10 @@
     background: var(--sd-border);
   }
 
-  [data-slot="select-content"] :is([data-slot="select-item"], [data-slot="select-group"], [data-slot="select-separator"]) {
-    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc(60ms + min(sibling-index(), 8) * var(--sd-stagger));
-  }
-
   @media (prefers-reduced-motion: reduce) {
     [data-slot="select-content"]:is([data-starting-style], [data-ending-style]) {
       scale: none;
       translate: none;
-    }
-    [data-slot="select-content"] :is([data-slot="select-item"], [data-slot="select-group"], [data-slot="select-separator"]) {
-      animation-delay: 0ms;
     }
     [data-slot="select-trigger"] [data-sd-chevron] {
       transition: none;

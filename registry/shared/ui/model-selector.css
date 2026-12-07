@@ -39,9 +39,8 @@
     place-items: center;
     flex: 0 0 2rem;
     height: 2rem;
-    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-sm);
-    background: var(--sd-surface);
+    background: var(--sd-muted);
     font-size: var(--sd-text-sm);
     font-weight: 600;
   }

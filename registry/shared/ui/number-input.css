@@ -27,12 +27,12 @@
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     transition:
-      border-color var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease);
+      border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:has(:focus-visible) {
       border-color: var(--sd-ring);
-      box-shadow: 0 0 0 3px color-mix(in oklch, var(--sd-ring) 18%, transparent);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
     }
     &[data-disabled] {
       opacity: 0.5;
@@ -96,5 +96,12 @@
     border-radius: 50%;
     background: var(--sd-primary);
     color: var(--sd-primary-fg);
+  }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    :is([data-slot="number-input-decrement"], [data-slot="number-input-increment"]):active:not([data-disabled]) {
+      scale: none;
+    }
   }
 }

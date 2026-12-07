@@ -118,12 +118,12 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
                 <h3>Step settings</h3>
                 <div data-block-actions="">
                   <Button size="sm" variant="outline" aria-label="Move step up" disabled={index() <= 0} onClick={() => reorder(-1)}>
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7" />
                     </svg>
                   </Button>
                   <Button size="sm" variant="outline" aria-label="Move step down" disabled={index() >= items().length - 1} onClick={() => reorder(1)}>
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d="M8 3.5v9M4.5 9L8 12.5 11.5 9" />
                     </svg>
                   </Button>

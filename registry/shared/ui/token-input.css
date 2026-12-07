@@ -16,12 +16,12 @@
     line-height: 1.9;
     outline: none;
     transition:
-      box-shadow var(--sd-duration-fast) var(--sd-ease),
       border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:focus-visible {
       border-color: var(--sd-ring);
-      box-shadow: 0 0 0 3px color-mix(in oklch, var(--sd-ring) 18%, transparent);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
     }
     &[data-empty]::before {
       content: attr(aria-placeholder);
@@ -49,10 +49,10 @@
     vertical-align: baseline;
     transition:
       background-color var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease);
+      border-color var(--sd-duration-fast) var(--sd-ease);
 
     &[data-selected] {
-      box-shadow: 0 0 0 1px var(--sd-ring);
+      border-color: var(--sd-ring);
       background: var(--sd-accent);
     }
     &[data-pending] {

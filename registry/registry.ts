@@ -2116,7 +2116,7 @@ export const registry: RegistryItem[] = [
     ],
     attributes: [ { part: "spatial-gallery", attrs: ["data-projection"] }, { part: "carousel-item", attrs: ["data-active", "data-in-view", "data-orientation"] } ],
     agent: { actions: ["setPage", "next", "previous", "setPlaying", "play", "pause", "setValue", "setPressed"], reads: ["label", "page", "playing", "value", "items", "pressed"], note: "Navigate the gallery by page, switch projection or shortlist the active item." },
-    block: { group: "Visual & Motion", features: ["Perspective and flat projections", "Keyboard, pointer and swipe navigation", "Artwork selection"], steps: [{ ref: "Architectural studies", action: "next" }, { ref: "Projection", action: "setValue", args: ["flat"] }] },
+    block: { group: "Motion & Presentation", features: ["Perspective and flat projections", "Keyboard, pointer and swipe navigation", "Artwork selection"], steps: [{ ref: "Architectural studies", action: "next" }, { ref: "Projection", action: "setValue", args: ["flat"] }] },
   }),
   freeBlock({
     name: "brand-kit",
@@ -2138,7 +2138,7 @@ export const registry: RegistryItem[] = [
     ],
     attributes: [ { part: "brand-kit", attrs: ["data-surface"] } ],
     agent: { actions: ["setValue", "press", "setPressed"], reads: ["label", "value", "items", "pressed"], note: "Switch surfaces or sections and copy a named asset or token." },
-    block: { group: "Visual & Motion", features: ["Mark previews on light and dark surfaces", "Palette contrast and code formats", "Typography and CSS token copying"], steps: [{ ref: "Preview surface", action: "setValue", args: ["dark"] }, { ref: "Brand kit sections", action: "setValue", args: ["palette"] }] },
+    block: { group: "Motion & Presentation", features: ["Mark previews on light and dark surfaces", "Palette contrast and code formats", "Typography and CSS token copying"], steps: [{ ref: "Preview surface", action: "setValue", args: ["dark"] }, { ref: "Brand kit sections", action: "setValue", args: ["palette"] }] },
   }),
 
   freeBlock({

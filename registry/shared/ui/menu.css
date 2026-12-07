@@ -151,19 +151,10 @@
     background: var(--sd-border);
   }
 
-  /* Items fade in sequentially (25ms stagger) once panel begins unfolding. */
-  [data-slot="menu-content"] > :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"], [data-slot="menu-separator"], [data-slot="menu-group"]) {
-    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc(60ms + min(sibling-index(), 8) * var(--sd-stagger));
-  }
-
   @media (prefers-reduced-motion: reduce) {
     [data-slot="menu-content"]:is([data-starting-style], [data-ending-style]) {
       scale: none;
       translate: none;
-    }
-    [data-slot="menu-content"] > :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"], [data-slot="menu-separator"], [data-slot="menu-group"]) {
-      animation-delay: 0ms;
     }
   }
 }

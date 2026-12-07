@@ -2,6 +2,7 @@
   [data-slot="terminal"] {
     box-sizing: border-box;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
     min-width: 0;
     overflow: hidden;
@@ -63,8 +64,8 @@
     }
     & > svg {
       position: absolute;
-      width: 0.875rem;
-      height: 0.875rem;
+      width: 1rem;
+      height: 1rem;
       transition:
         opacity var(--sd-duration-fast) var(--sd-ease),
         scale var(--sd-duration-spring) var(--sd-spring);
@@ -91,7 +92,6 @@
 
   [data-sd-terminal-output] {
     display: grid;
-    border-top: 1px solid var(--sd-border);
     background: var(--sd-muted);
 
     & pre {
@@ -134,8 +134,8 @@
     height: 1rem;
     border-radius: 1px;
     background: var(--sd-fg);
-    vertical-align: -0.1875rem;
-    animation: sd-caret-blink 1s steps(1) infinite;
+    vertical-align: -0.25rem;
+    animation: sd-caret-blink var(--sd-duration-hold) steps(1) infinite;
   }
 
   @keyframes sd-terminal-line {

@@ -15,7 +15,6 @@
     outline: none;
     transition:
       border-color var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease),
       background-color var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([data-disabled], :focus-visible) {
@@ -26,7 +25,8 @@
     }
     &:focus-visible {
       border-color: var(--sd-ring);
-      box-shadow: 0 0 0 3px color-mix(in oklch, var(--sd-ring) 18%, transparent);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
     }
     &[aria-invalid="true"],
     &[data-invalid] {

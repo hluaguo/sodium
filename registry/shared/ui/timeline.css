@@ -15,7 +15,7 @@
   [data-slot="timeline-item"] {
     position: relative;
     display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
     column-gap: 0.75rem;
     row-gap: 0.25rem;
     padding: 0.25rem 0.25rem 1.25rem;
@@ -35,7 +35,7 @@
     }
     &[data-orientation="horizontal"] {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1.25rem auto auto;
+      grid-template-rows: 1.5rem auto auto;
       gap: 0.25rem;
       padding: 0.25rem 0.5rem;
 
@@ -43,7 +43,7 @@
         justify-self: start;
       }
       & > [data-slot="timeline-connector"] {
-        inset-block: calc(0.25rem + 0.625rem - 0.5px) auto;
+        inset-block: calc(1rem - 0.5px) auto;
         inset-inline: 0.5rem -0.5rem;
         width: auto;
         height: 1px;
@@ -78,7 +78,7 @@
     background: var(--sd-surface);
     transition:
       background-color var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease);
+      border-color var(--sd-duration-fast) var(--sd-ease);
 
     &[data-complete] {
       border-color: var(--sd-primary);
@@ -87,14 +87,15 @@
     &[data-current] {
       border-color: var(--sd-primary);
       background: var(--sd-primary);
-      box-shadow: 0 0 0 4px color-mix(in oklch, var(--sd-ring) 20%, transparent);
+      outline: 2px solid color-mix(in oklch, var(--sd-ring) 28%, transparent);
+      outline-offset: 2px;
     }
   }
 
   [data-slot="timeline-connector"] {
     position: absolute;
     inset-block: 1rem -1rem;
-    inset-inline-start: calc(0.25rem + 0.625rem - 0.5px);
+    inset-inline-start: calc(1rem - 0.5px);
     width: 1px;
     background: var(--sd-border);
   }

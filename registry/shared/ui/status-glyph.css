@@ -46,7 +46,7 @@
       scale: 1;
       transition:
         opacity var(--sd-duration-fast) var(--sd-ease),
-        stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) 60ms;
+        stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) calc(var(--sd-stagger) * 2);
     }
     & [data-sd-glyph-cross] {
       stroke: var(--sd-surface);
@@ -71,7 +71,7 @@
     }
     &[data-status="running"] [data-sd-glyph-arc] {
       opacity: 1;
-      animation: sd-spin 0.9s linear infinite;
+      animation: sd-spin var(--sd-duration-spin) linear infinite;
     }
 
     /* waiting on a person: a ring and a breathing center */
@@ -85,7 +85,7 @@
     &[data-status="waiting"] [data-sd-glyph-dot] {
       opacity: 1;
       scale: 1;
-      animation: sd-glyph-breathe 1.6s var(--sd-ease-in-out) infinite alternate;
+      animation: sd-glyph-breathe var(--sd-duration-pulse) var(--sd-ease-in-out) infinite alternate;
     }
 
     /* complete: a disc, then the check draws itself */
@@ -108,7 +108,7 @@
     &[data-status="error"] [data-sd-glyph-cross] {
       opacity: 1;
       scale: 1;
-      transition-delay: 60ms;
+      transition-delay: calc(var(--sd-stagger) * 2);
     }
 
     &[data-status="skipped"] [data-sd-glyph-track] {

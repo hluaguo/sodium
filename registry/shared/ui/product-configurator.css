@@ -54,26 +54,6 @@
     }
   }
 
-  /* A short settle on every change; two identical keyframes let each change restart it. */
-  [data-slot="product-configurator-stage"][data-pulse="a"] [data-sd-configurator-art] {
-    animation: sd-configurator-settle-a var(--sd-duration-slow) var(--sd-ease);
-  }
-  [data-slot="product-configurator-stage"][data-pulse="b"] [data-sd-configurator-art] {
-    animation: sd-configurator-settle-b var(--sd-duration-slow) var(--sd-ease);
-  }
-  @keyframes sd-configurator-settle-a {
-    from {
-      opacity: 0.82;
-      scale: 0.985;
-    }
-  }
-  @keyframes sd-configurator-settle-b {
-    from {
-      opacity: 0.82;
-      scale: 0.985;
-    }
-  }
-
   /* Pieces a preview render marks with data-sd-piece glide and fade; data-off hides one. */
   [data-sd-configurator-art] [data-sd-piece] {
     transform-box: fill-box;
@@ -220,8 +200,9 @@
     min-width: 4.5rem;
     height: var(--sd-control-lg);
     padding: 0 0.75rem;
-    border: 1px solid var(--sd-border);
+    border: 0;
     border-radius: var(--sd-radius);
+    background: var(--sd-muted);
     font-size: var(--sd-text-sm);
     font-weight: 500;
 
@@ -234,10 +215,11 @@
     }
 
     &:hover:not([data-unavailable]) {
-      background: var(--sd-muted);
+      background: color-mix(in oklch, var(--sd-fg) 10%, var(--sd-surface));
     }
     &[data-unavailable] {
-      border-style: dashed;
+      background: transparent;
+      border: 1px dashed color-mix(in oklch, var(--sd-fg) 12%, transparent);
       color: var(--sd-muted-fg);
     }
     &[data-unavailable] [data-sd-configurator-choice-label] {
@@ -247,8 +229,8 @@
   }
   [data-sd-configurator-pill] {
     position: absolute;
-    inset: -1px;
-    border: 1.5px solid var(--sd-fg);
+    inset: 0;
+    border: 2px solid var(--sd-fg);
     border-radius: inherit;
     opacity: 0;
     scale: 0.96;
@@ -261,8 +243,8 @@
     opacity: 1;
     scale: 1;
     transition:
-      opacity var(--sd-duration) var(--sd-ease),
-      scale var(--sd-duration-spring) var(--sd-spring);
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   /* Swatches: a 44px target, a 32px color disc and a ring that settles around the selection. */
@@ -282,7 +264,8 @@
     overflow: hidden;
     border-radius: 999px;
     background: var(--sd-swatch);
-    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sd-fg) 14%, transparent);
+    outline: 1px solid color-mix(in oklch, var(--sd-fg) 12%, transparent);
+    outline-offset: -1px;
   }
   [data-unavailable] > [data-sd-configurator-swatch] {
     opacity: 0.4;
@@ -293,7 +276,7 @@
       top: 50%;
       left: -0.25rem;
       width: 2.5rem;
-      height: 1.5px;
+      height: 2px;
       background: var(--sd-fg);
       rotate: -45deg;
     }
@@ -301,7 +284,7 @@
   [data-sd-configurator-ring] {
     position: absolute;
     inset: 0;
-    border: 1.5px solid var(--sd-fg);
+    border: 2px solid var(--sd-fg);
     border-radius: inherit;
     opacity: 0;
     scale: 0.86;
@@ -314,8 +297,8 @@
     opacity: 1;
     scale: 1;
     transition:
-      opacity var(--sd-duration) var(--sd-ease),
-      scale var(--sd-duration-spring) var(--sd-spring);
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
   }
   [data-display="swatch"] > [data-slot="product-configurator-choice"]:hover:not([data-unavailable], [aria-checked="true"]) > [data-sd-configurator-ring] {
     opacity: 0.32;
@@ -383,8 +366,8 @@
     opacity: 1;
     scale: 1;
     transition:
-      opacity var(--sd-duration) var(--sd-ease),
-      scale var(--sd-duration-spring) var(--sd-spring);
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
   }
   [data-sd-configurator-addon-text] {
     display: grid;
@@ -417,8 +400,9 @@
     justify-self: start;
     height: var(--sd-control-lg);
     padding: 0.25rem;
-    border: 1px solid var(--sd-border);
+    border: 0;
     border-radius: var(--sd-radius);
+    background: var(--sd-muted);
 
     & > [data-slot="animated-number"] {
       justify-content: center;
@@ -445,7 +429,7 @@
       height: 1rem;
     }
     &:hover:not([aria-disabled="true"]) {
-      background: var(--sd-muted);
+      background: var(--sd-surface);
     }
     &:focus-visible {
       outline: 2px solid var(--sd-ring);
@@ -464,7 +448,7 @@
     gap: 0.75rem;
     min-width: 0;
     padding-top: 1rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
   [data-sd-configurator-lines] {
     display: grid;
@@ -546,9 +530,6 @@
     &[data-state="notice"] {
       color: color-mix(in oklch, var(--sd-warning) 70%, var(--sd-fg));
     }
-    &[data-state] > span {
-      animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
-    }
     & > [data-slot="status-glyph"] {
       flex: none;
       width: 1rem;
@@ -575,14 +556,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="product-configurator-stage"][data-pulse] [data-sd-configurator-art] {
-      animation-name: sd-configurator-fade;
-    }
-    @keyframes sd-configurator-fade {
-      from {
-        opacity: 0.82;
-      }
-    }
     [data-sd-configurator-art] [data-sd-piece],
     [data-sd-configurator-art] [data-sd-piece][data-off] {
       scale: none;

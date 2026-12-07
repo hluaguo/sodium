@@ -40,7 +40,7 @@
     container-type: inline-size;
   }
   [data-sd-research-column="findings"] {
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   @container sd-research (min-width: 44rem) {
@@ -49,7 +49,7 @@
     }
     [data-sd-research-column="findings"] {
       border-top: 0;
-      border-left: 1px solid var(--sd-border);
+      border-left: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
   }
 
@@ -88,8 +88,6 @@
     align-items: start;
     gap: 0 0.75rem;
     padding: 0.5rem 0;
-    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc(min(sibling-index() - 1, 8) * var(--sd-stagger));
     transition: opacity var(--sd-duration) var(--sd-ease);
   }
   [data-linking="finding"] [data-slot="research-workbench-source"]:not([data-linked]),
@@ -280,7 +278,8 @@
     height: 1.25rem;
     padding: 0 0.25rem;
     box-sizing: border-box;
-    border: 1px solid var(--sd-border);
+    border: 0;
+    background: var(--sd-muted);
     border-radius: var(--sd-radius-sm);
     color: var(--sd-muted-fg);
     font-family: var(--sd-font-mono);
@@ -289,7 +288,7 @@
     line-height: 1;
 
     &[data-excluded] {
-      border-style: dashed;
+      background: transparent;
       text-decoration: line-through;
       opacity: 0.6;
     }
@@ -381,7 +380,7 @@
     gap: 0.5rem;
     min-height: 3rem;
     padding: 0.5rem 0.5rem 0.5rem 1rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
   [data-sd-research-readable] {
     position: absolute;
@@ -410,7 +409,6 @@
     }
     & > [data-slot="status-glyph"] {
       --sd-glyph-color: var(--sd-success);
-      animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
     }
   }
   [data-slot="research-workbench-submit"][aria-disabled="true"] {
@@ -424,10 +422,6 @@
     &:active {
       scale: none;
     }
-  }
-  [data-slot="research-workbench-submit"],
-  [data-slot="research-workbench-reopen"] {
-    animation: sd-item-in var(--sd-duration-fast) var(--sd-ease) both;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -79,7 +79,6 @@
     }
     & > [data-slot="toggle"] {
       border-radius: 0;
-      box-shadow: none;
     }
     &[data-variant="outline"] > [data-slot="toggle"] {
       border-color: var(--sd-input);

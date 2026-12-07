@@ -24,8 +24,6 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
   const [period, setPeriod] = useBlockState<"7" | "30">(() => "7")
   const current = () => (props.data ?? usage)[period()]
   const quotaPct = () => Math.round((current().tokens / current().quota) * 100)
-  const topModel = () => [...current().breakdown].sort((a, b) => b.tokens - a.tokens)[0]
-  const topShare = () => Math.round((topModel().tokens / current().tokens) * 100)
 
   function exportUsage() {
     const csv = ["model,tokens,cost", ...current().breakdown.map((row) => [row.label, row.tokens, row.cost.toFixed(2)].join(","))].join("\n")
@@ -50,15 +48,6 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
         </div>
       </header>
 
-      <p data-block-lead="">
-        <strong>{`${compact(current().tokens)} tokens`}</strong>
-        {" across "}
-        <strong>{`${current().runs.toLocaleString("en-US")} runs`}</strong>
-        {". "}
-        <strong>{topModel().label}</strong>
-        {` accounts for ${topShare()}% — ${compact(current().quota - current().tokens)} remaining.`}
-      </p>
-
       <div data-block-kpi-band="">
         <div data-block-kpi="">
           <span data-block-xs="">Tokens</span>
@@ -81,11 +70,10 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
         <div data-block-pane="">
           <div data-block-row="">
             <h3>Token history</h3>
-            <span data-block-mono="" data-block-xs="">{`${period()} days`}</span>
+            <span data-block-mono="" data-block-xs="">{`Peak · ${current().peakLabel} · ${period()} days`}</span>
           </div>
           <div data-block-chart-frame="">
             <div data-block-chart-plot="" role="img" aria-label={"Relative token usage over " + period() + " days"}>
-              <span data-block-chart-callout="">{`Peak · ${current().peakLabel}`}</span>
               {current().series.map((point, idx) => (
                 <div key={idx} data-block-chart-col="" data-peak={idx === current().peakIndex ? "" : undefined}>
                   <span data-block-chart-bar="" style={{ "--block-bar": point + "%" } as CSSProperties} aria-hidden="true" />
@@ -123,14 +111,7 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
               return (
                 <tr key={row.label}>
                   <td>{row.label}</td>
-                  <td>
-                    <span data-block-share="">
-                      <span data-block-share-track="">
-                        <span data-block-share-fill="" style={{ "--block-share": String(share) } as CSSProperties} />
-                      </span>
-                      <span data-block-mono="" data-block-xs="">{`${Math.round(share * 100)}%`}</span>
-                    </span>
-                  </td>
+                  <td data-block-mono="" data-block-muted="">{`${Math.round(share * 100)}%`}</td>
                   <td data-block-mono="">{compact(row.tokens)}</td>
                   <td data-block-mono="">{money(row.cost)}</td>
                 </tr>

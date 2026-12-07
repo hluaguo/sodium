@@ -32,15 +32,15 @@
     font: inherit;
     outline: none;
     transition:
-      border-color var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease);
+      border-color var(--sd-duration-fast) var(--sd-ease);
 
     &::placeholder {
       color: var(--sd-muted-fg);
     }
     &:focus-visible {
       border-color: var(--sd-ring);
-      box-shadow: 0 0 0 3px color-mix(in oklch, var(--sd-ring) 18%, transparent);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
     }
     &[data-invalid] {
       border-color: var(--sd-danger);
@@ -171,7 +171,7 @@
         background: var(--sd-muted);
       }
       &[data-today] {
-        box-shadow: inset 0 0 0 1px var(--sd-input);
+        border: 1px solid var(--sd-input);
       }
       &[data-selected] {
         background: var(--sd-primary);

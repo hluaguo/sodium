@@ -22,7 +22,7 @@ import {
 const fence = (lang: string, code: string) => "```" + lang + "\n" + code + "\n```"
 
 const NAME_RULE = "Give every control an accessible name (`<label>`, `aria-label`, or a Label part) so people and agents can find it."
-const DESIGN_RULE = "Follow Sodium's design rules: monochrome surfaces, Geist font, strict 4px spacing grid, no nested boxes or decorative gradients, transform/opacity-only motion, and 150ms fade-only reduced motion."
+const DESIGN_RULE = "Follow Sodium's Spatially Continuous Kinetic Minimalism rules: pure monochrome surfaces with semantic status colors only, flat hierarchy (no nested boxes, resting shadows, or decorative gradients), strict 4px spacing grid, progressive disclosure by intent, compositor-only motion with viewport-scaled tokens, and 150ms fade-only reduced motion."
 
 /** Rules that keep agents writing the right framework's code. */
 export const RULES: Record<Framework, string[]> = {

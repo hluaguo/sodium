@@ -88,7 +88,6 @@
 
       border-radius: var(--sd-radius-sm);
       color: var(--sd-muted-fg);
-      animation: sd-study-in var(--sd-duration) var(--sd-ease);
     }
     & > [data-slot="button"]:hover {
       color: var(--sd-fg);
@@ -187,7 +186,7 @@
     perspective: 75rem;
     transition:
       opacity var(--sd-duration) var(--sd-ease),
-      translate var(--sd-duration-slow) var(--sd-spring-soft);
+      translate var(--sd-duration-slow) var(--sd-ease);
 
     @starting-style {
       opacity: 0;
@@ -205,7 +204,7 @@
     min-height: 15rem;
     transform-style: preserve-3d;
     transition:
-      transform var(--_flip) var(--sd-spring-soft),
+      transform var(--_flip) var(--sd-ease),
       scale var(--sd-duration-fast) var(--sd-ease);
 
     [data-slot="study-session-card"][data-side="back"] > & {
@@ -319,8 +318,8 @@
     opacity: 1;
     translate: 0 0;
     transition:
-      opacity var(--sd-duration) var(--sd-ease) calc((sibling-index() - 1) * var(--sd-stagger)),
-      translate var(--sd-duration-slow) var(--sd-spring-soft) calc((sibling-index() - 1) * var(--sd-stagger)),
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      translate var(--sd-duration-fast) var(--sd-ease),
       scale var(--sd-duration-fast) var(--sd-ease);
 
     &[data-disabled] {
@@ -356,14 +355,6 @@
     display: grid;
     gap: 1.5rem;
     padding-block: 1rem 0;
-    transition:
-      opacity var(--sd-duration) var(--sd-ease),
-      translate var(--sd-duration-slow) var(--sd-spring-soft);
-
-    @starting-style {
-      opacity: 0;
-      translate: 0 0.5rem;
-    }
   }
 
   [data-sd-study-summary-title] {
@@ -438,7 +429,7 @@
       }
     }
     & li > [data-sd-study-dot] {
-      translate: 0 -0.0625rem;
+      translate: 0 -0.125rem;
     }
   }
 
@@ -490,13 +481,6 @@
     }
   }
 
-  @keyframes sd-study-in {
-    from {
-      opacity: 0;
-      scale: 0.96;
-    }
-  }
-
   /* ---------- Reduced motion: no turning, sliding or scaling; a quick fade between faces ---------- */
 
   @media (prefers-reduced-motion: reduce) {
@@ -514,8 +498,7 @@
     [data-slot="study-session-card"][data-side="back"] [data-sd-study-face="front"] {
       opacity: 0;
     }
-    [data-slot="study-session-card"],
-    [data-slot="study-session-summary"] {
+    [data-slot="study-session-card"] {
       transition: opacity var(--sd-duration-fast) linear;
 
       @starting-style {
@@ -539,14 +522,6 @@
       }
       [data-sd-study-segment][data-returning] > & {
         opacity: 0.4;
-      }
-    }
-    [data-slot="study-session-tools"] > [data-slot="button"] {
-      animation: sd-study-fade var(--sd-duration-fast) linear;
-    }
-    @keyframes sd-study-fade {
-      from {
-        opacity: 0;
       }
     }
   }

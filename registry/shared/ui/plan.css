@@ -65,9 +65,8 @@
     place-items: center;
     width: 1.5rem;
     height: 1.5rem;
-    border: 1px solid var(--sd-border);
     border-radius: 50%;
-    background: var(--sd-surface);
+    background: var(--sd-muted);
     color: var(--sd-muted-fg);
     font-family: var(--sd-font-mono);
     font-size: var(--sd-text-xs);
@@ -166,7 +165,7 @@
     gap: 0.75rem;
     min-height: var(--sd-control-sm);
     padding-top: 0.75rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-xs);
 
@@ -201,6 +200,13 @@
   @media (hover: none) {
     [data-sd-plan-controls] {
       opacity: 1;
+    }
+  }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="plan-step"]:not(:last-child)::after {
+      transition: none;
     }
   }
 }

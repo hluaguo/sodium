@@ -52,7 +52,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 1rem;
-      border-bottom: 1px solid var(--sd-border);
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
       padding-bottom: 1.5rem;
     }
     & [data-slot="deal-pipeline-summary"] > div { display: grid; gap: 0.25rem; min-width: 0; }
@@ -86,7 +86,7 @@
       flex: none;
       width: 0.75rem;
       height: 0.75rem;
-      border: 1.5px solid var(--sd-muted-fg);
+      border: 2px solid var(--sd-muted-fg);
       border-radius: 50%;
     }
     & [data-stage="proposal"] [data-sd-deal-dot] {
@@ -116,7 +116,7 @@
       border-radius: inherit;
       transform-origin: left;
       transform: scaleX(var(--sd-deal-share));
-      transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+      transition: transform var(--sd-duration-slow) var(--sd-ease);
     }
     & [data-stage="proposal"] [data-slot="deal-pipeline-track"] > span { background: var(--sd-fg); }
     & [data-stage="won"] [data-slot="deal-pipeline-track"] > span { background: var(--sd-success); }
@@ -129,11 +129,9 @@
       display: grid;
       gap: 0.75rem;
       padding: 0.75rem 0.5rem;
-      border-bottom: 1px solid var(--sd-border);
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
       background: transparent;
       min-width: 0;
-      animation: sd-deal-in var(--sd-duration) var(--sd-ease) both;
-      animation-delay: calc(min(sibling-index() - 1, 5) * var(--sd-stagger));
     }
     & [data-slot="deal-pipeline-card"]:last-child { border-bottom: 0; }
     & [data-slot="deal-pipeline-card-name"] {
@@ -179,7 +177,7 @@
       color: var(--sd-muted-fg);
       font-size: var(--sd-text-xs);
       text-align: center;
-      border: 1px dashed var(--sd-border);
+      border: 1px dashed color-mix(in oklch, var(--sd-fg) 10%, transparent);
       border-radius: var(--sd-radius);
     }
     & [data-sd-deal-sr] {
@@ -220,12 +218,7 @@
   @media (max-width: 480px) {
     [data-slot="deal-pipeline"] { padding: 1rem; }
   }
-  @keyframes sd-deal-in {
-    from { opacity: 0; transform: translateY(0.25rem); }
-  }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card"] { animation-name: sd-deal-fade; animation-duration: var(--sd-duration-fast); animation-delay: 0s; }
     [data-slot="deal-pipeline"] [data-slot="deal-pipeline-track"] > span { transition: none; }
   }
-  @keyframes sd-deal-fade { from { opacity: 0; } }
 }

@@ -2,18 +2,15 @@
   [data-slot="interactive-metric-card"] {
     box-sizing: border-box;
     display: grid;
-    gap: 0.75rem;
+    gap: 1rem;
     width: 100%;
     min-width: 0;
-    padding: 1rem;
+    padding: 1.25rem;
     border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-surface);
     color: var(--sd-fg);
 
-    & [data-slot="collapsible"] {
-      border-top: 1px solid var(--sd-border);
-    }
     & [data-slot="collapsible-trigger"] {
       padding-bottom: 0;
       font-size: var(--sd-text-xs);
@@ -67,8 +64,6 @@
       background: color-mix(in oklch, var(--sd-fg) 16%, var(--sd-surface));
       transform-origin: bottom;
       scale: 1 var(--sd-metric-scale, 1);
-      animation: sd-metric-rise var(--sd-duration-slow) var(--sd-ease) both;
-      animation-delay: calc(min(sibling-index(), 12) * var(--sd-stagger));
       transition:
         scale var(--sd-duration-slow) var(--sd-ease),
         background-color var(--sd-duration-fast) var(--sd-ease);
@@ -82,16 +77,8 @@
     }
   }
 
-  @keyframes sd-metric-rise {
-    from {
-      scale: 1 0.1;
-      opacity: 0.35;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     [data-sd-metric-chart] > span {
-      animation: none;
       transition: background-color var(--sd-duration-fast) var(--sd-ease);
     }
   }

@@ -2,10 +2,10 @@
   [data-slot="question-card"] {
     box-sizing: border-box;
     display: grid;
-    gap: 0.75rem;
+    gap: 1rem;
     width: 100%;
     min-width: 0;
-    padding: 1rem;
+    padding: 1.25rem;
     border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-surface);
@@ -24,7 +24,6 @@
     gap: 0.75rem;
 
     & strong {
-      padding-top: 0.25rem;
       font-size: var(--sd-text-md);
       font-weight: 600;
       line-height: 1.5;
@@ -35,10 +34,9 @@
     display: grid;
     place-items: center;
     flex: none;
-    width: 2rem;
-    height: 2rem;
-    border-radius: var(--sd-radius-sm);
-    background: var(--sd-muted);
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
     color: var(--sd-fg);
 
     & svg {

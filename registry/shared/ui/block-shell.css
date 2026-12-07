@@ -2,11 +2,6 @@
   [data-sodium-block]:not([data-sodium-block=""]) {
     --sd-block-rail: color-mix(in oklch, var(--sd-muted) 32%, var(--sd-surface));
     --sd-block-active: color-mix(in oklch, var(--sd-muted) 68%, var(--sd-surface));
-    --sd-block-hatch: repeating-linear-gradient(
-      -45deg,
-      transparent 0 6px,
-      color-mix(in oklch, var(--sd-fg) 3.5%, transparent) 6px 7px
-    );
 
     box-sizing: border-box;
     min-width: 0;
@@ -61,8 +56,8 @@
     gap: 1rem;
     flex-wrap: wrap;
     min-width: 0;
-    padding: 1rem 1.5rem;
-    border-bottom: 1px solid var(--sd-border);
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-title-group] {
@@ -130,12 +125,12 @@
 
   [data-block-dot] {
     display: inline-block;
-    width: 0.375rem;
-    height: 0.375rem;
+    width: 0.5rem;
+    height: 0.5rem;
     border-radius: 999px;
     background: var(--sd-muted-fg);
     flex: none;
-    transition: scale var(--sd-duration-spring) var(--sd-spring);
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-block-dot="success"] {
@@ -150,15 +145,14 @@
     background: var(--sd-warning);
   }
 
-  /* ── Editorial Lead & Hairline KPI Band ──────────────────────────────── */
+  /* ── Editorial Lead & Open KPI Band ──────────────────────────────────── */
   [data-block-lead] {
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     font-size: 1rem;
     line-height: 1.55;
     letter-spacing: -0.015em;
     color: var(--sd-muted-fg);
-    animation: block-enter var(--sd-duration-slow) var(--sd-ease) both;
   }
 
   [data-block-lead] strong {
@@ -169,21 +163,14 @@
   [data-block-kpi-band] {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    border-bottom: 1px solid var(--sd-border);
+    gap: 1.5rem;
+    padding: 1.25rem 1.5rem;
   }
 
   [data-block-kpi] {
     display: grid;
     gap: 0.25rem;
     min-width: 0;
-    padding: 1.25rem 1.5rem;
-    border-inline-start: 1px solid var(--sd-border);
-    animation: block-enter var(--sd-duration-slow) var(--sd-ease) both;
-    animation-delay: calc(min(sibling-index(), 4) * var(--sd-stagger));
-  }
-
-  [data-block-kpi]:first-child {
-    border-inline-start: 0;
   }
 
   [data-block-kpi] strong {
@@ -210,7 +197,7 @@
     background: var(--sd-primary);
     transform-origin: left;
     transform: scaleX(var(--block-progress, 0));
-    transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+    transition: transform var(--sd-duration-slow) var(--sd-ease);
   }
 
   /* ── Full-Bleed Architectural Split ──────────────────────────────────── */
@@ -236,12 +223,12 @@
 
   [data-block-pane="rail"] {
     background: var(--sd-block-rail);
-    border-inline-start: 1px solid var(--sd-border);
+    border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-pane="rail-start"] {
     background: var(--sd-block-rail);
-    border-inline-end: 1px solid var(--sd-border);
+    border-inline-end: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-pane="flush"] {
@@ -254,7 +241,6 @@
     align-content: start;
     gap: 1.25rem;
     min-width: 0;
-    animation: block-enter var(--sd-duration) var(--sd-ease) both;
   }
 
   /* ── Quiet Hairline Queue Rows ───────────────────────────────────────── */
@@ -270,14 +256,13 @@
     min-height: 4rem;
     padding: 1rem 1.5rem;
     border-radius: 0;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 1rem;
     text-align: start;
     white-space: normal;
-    
   }
 
   [data-block-list] [data-slot="button"]:last-child {
@@ -294,7 +279,7 @@
     background: var(--sd-primary);
     transform: scaleY(0);
     opacity: 0;
-    transition: transform var(--sd-duration-spring) var(--sd-spring), opacity var(--sd-duration-fast) var(--sd-ease);
+    transition: transform var(--sd-duration-fast) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-block-list] [data-slot="button"][data-current] {
@@ -320,9 +305,7 @@
     display: grid;
     gap: 0.75rem;
     margin: 0;
-    padding-block: 1rem;
-    border-top: 1px solid var(--sd-border);
-    border-bottom: 1px solid var(--sd-border);
+    padding-block: 0.5rem;
   }
 
   [data-block-prop] {
@@ -350,7 +333,6 @@
     gap: 0.25rem;
     padding-inline-start: 1rem;
     border-inline-start: 2px solid var(--sd-border);
-    animation: block-enter var(--sd-duration) var(--sd-ease) both;
   }
 
   [data-block-note="warning"] {
@@ -426,15 +408,12 @@
 
   [data-block-pre] {
     margin: 0;
-    padding: 1.5rem;
-    border-radius: var(--sd-radius-lg);
-    background: var(--sd-surface);
-    border: 1px solid var(--sd-border);
+    padding: 0;
+    background: transparent;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font: var(--sd-text-xs)/1.8 var(--sd-font-mono);
     color: var(--sd-fg);
-    animation: block-enter var(--sd-duration) var(--sd-ease) both;
   }
 
   /* ── Clean Tables ────────────────────────────────────────────────────── */
@@ -444,7 +423,7 @@
   }
 
   [data-block-table-band] {
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-table] {
@@ -460,11 +439,11 @@
     text-align: start;
     padding: 0.75rem 1.25rem;
     white-space: nowrap;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-table] thead th {
-    padding-block: 0.625rem;
+    padding-block: 0.75rem;
     font-size: var(--sd-text-xs);
     font-weight: 500;
     color: var(--sd-muted-fg);
@@ -517,11 +496,8 @@
     height: 11rem;
     display: flex;
     align-items: end;
-    gap: 0.375rem;
-    padding: 2.25rem 0.75rem 0;
-    border-radius: var(--sd-radius);
-    background-image: var(--sd-block-hatch);
-    border-bottom: 1px solid var(--sd-border);
+    gap: 0.25rem;
+    padding: 1rem 0 0;
     overflow: hidden;
   }
 
@@ -544,9 +520,6 @@
     border-radius: 0.25rem 0.25rem 0 0;
     background: color-mix(in oklch, var(--sd-fg) 68%, var(--sd-surface));
     transform-origin: bottom;
-    animation: block-bar-grow var(--sd-duration-spring) var(--sd-spring-soft) both;
-    animation-delay: calc(min(sibling-index(), 24) * var(--sd-stagger));
-    
   }
 
   [data-block-chart-col][data-peak] [data-block-chart-bar],
@@ -566,7 +539,6 @@
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     line-height: 1;
-    animation: block-pop var(--sd-duration) var(--sd-spring) both;
   }
 
   [data-block-chart-ticks] {
@@ -600,8 +572,7 @@
     background: var(--sd-primary);
     transform-origin: left;
     transform: scaleX(var(--block-share, 0));
-    animation: block-share-fill var(--sd-duration-slow) var(--sd-spring-soft) both;
-    transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+    transition: transform var(--sd-duration-slow) var(--sd-ease);
   }
 
   /* ── Eval Lollipop Chart ─────────────────────────────────────────────── */
@@ -609,26 +580,37 @@
     display: grid;
     gap: 0.75rem;
     padding: 1.25rem 1.5rem;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-eval-svg] {
     display: block;
     width: 100%;
-    height: 8rem;
+    height: 7rem;
     overflow: visible;
+  }
+
+  [data-block-eval-labels] {
+    display: grid;
+    margin-top: -0.25rem;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    text-align: center;
+
+    & [data-active] {
+      color: var(--sd-fg);
+    }
   }
 
   [data-block-eval-stem] {
     transform-box: fill-box;
     transform-origin: center;
-    animation: block-stem-grow var(--sd-duration-slow) var(--sd-spring-soft) both;
   }
 
   [data-block-eval-dot] {
     transform-box: fill-box;
     transform-origin: center;
-    animation: block-dot-pop var(--sd-duration-spring) var(--sd-spring) both;
   }
 
   [data-block-eval-hit] {
@@ -653,8 +635,8 @@
   [data-block-composer-stage] {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
-    min-height: 25rem;
-    padding: 2rem;
+    min-height: 18rem;
+    padding: 1.5rem;
     gap: 1.5rem;
     background: var(--sd-block-rail);
   }
@@ -681,7 +663,7 @@
     gap: 0.5rem;
     height: 2rem;
     padding: 0 0.75rem;
-    border: 1px solid var(--sd-border);
+    border: 0;
     border-radius: 999px;
     background: var(--sd-surface);
     color: var(--sd-fg);
@@ -689,14 +671,11 @@
     font-size: var(--sd-text-xs);
     font-weight: 500;
     cursor: pointer;
-    animation: block-enter var(--sd-duration) var(--sd-spring-soft) both;
-    animation-delay: calc(min(sibling-index(), 4) * var(--sd-stagger));
     transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-block-starter]:hover {
     background: var(--sd-muted);
-    border-color: var(--sd-input);
   }
 
   [data-block-starter]:active {
@@ -711,20 +690,17 @@
   [data-block-message] {
     padding: 0.75rem 1rem;
     border-radius: var(--sd-radius-lg) var(--sd-radius-lg) 0.25rem var(--sd-radius-lg);
-    background: var(--sd-surface);
-    border: 1px solid var(--sd-border);
+    background: var(--sd-muted);
     color: var(--sd-fg);
     font-size: var(--sd-text-sm);
     max-width: 80%;
     justify-self: end;
-    animation: block-enter var(--sd-duration) var(--sd-spring-soft) both;
   }
 
   [data-block-response] {
     display: grid;
     gap: 0.25rem;
     max-width: 88%;
-    animation: block-enter var(--sd-duration-slow) var(--sd-ease) both;
   }
 
   [data-block-response] strong {
@@ -742,7 +718,6 @@
     display: grid;
     gap: 0.5rem;
     max-width: 24rem;
-    animation: block-enter var(--sd-duration) var(--sd-ease) both;
   }
 
   [data-block-beam] {
@@ -774,13 +749,12 @@
     border: 1px solid var(--sd-input);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-surface);
-    box-shadow: var(--sd-shadow-md);
-    
   }
 
   [data-block-dock]:focus-within {
     border-color: var(--sd-ring);
-    box-shadow: var(--sd-shadow-md), 0 0 0 3px color-mix(in oklch, var(--sd-ring) 14%, transparent);
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 2px;
   }
 
   [data-block-dock] [data-slot="token-input-editor"] {
@@ -788,19 +762,17 @@
     padding: 1rem 1.25rem;
     border: 0;
     border-radius: var(--sd-radius-lg) var(--sd-radius-lg) 0 0;
-    box-shadow: none;
     background: transparent;
   }
 
   [data-block-dock] [data-slot="token-input-editor"]:focus-visible,
   [data-block-dock] [data-slot="textarea"]:focus-visible {
-    box-shadow: none;
+    outline: none;
   }
 
   [data-block-dock] [data-slot="textarea"] {
     border: 0;
     border-radius: var(--sd-radius-lg) var(--sd-radius-lg) 0 0;
-    box-shadow: none;
     background: transparent;
     padding: 1rem 1.25rem;
     resize: none;
@@ -813,7 +785,6 @@
     gap: 0.75rem;
     flex-wrap: wrap;
     padding: 0.5rem 0.75rem;
-    border-top: 1px solid var(--sd-border);
   }
 
   [data-block-dock-left] {
@@ -868,7 +839,7 @@
   }
 
   [data-block-dock] [data-slot="segmented-control"][data-sd-effort] {
-    padding: 0.125rem;
+    padding: 0.25rem;
     border-radius: var(--sd-radius-sm);
   }
 
@@ -917,7 +888,7 @@
   }
 
   [data-sodium-block]:not([data-sodium-block=""]) [data-slot="resizable-handle"]::after {
-    width: 3px;
+    width: 4px;
     height: 1.5rem;
   }
 
@@ -928,11 +899,13 @@
 
   [data-sodium-block]:not([data-sodium-block=""]) [data-slot="resizable-handle"][data-orientation="vertical"]::after {
     width: 1.5rem;
-    height: 3px;
+    height: 4px;
   }
 
   [data-sodium-block]:not([data-sodium-block=""]) [data-slot="waterfall"] {
-    border-radius: var(--sd-radius);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
   }
 
   /* ── Workspace Specifics ─────────────────────────────────────────────── */
@@ -958,7 +931,7 @@
     display: grid;
     max-height: 13rem;
     overflow-y: auto;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     background: var(--sd-surface);
   }
 
@@ -981,7 +954,6 @@
 
   [data-block-conversation] [data-block-dock] {
     max-width: none;
-    box-shadow: var(--sd-shadow-sm);
   }
 
   /* ── Document Queue Underline Tabs ───────────────────────────────────── */
@@ -991,7 +963,7 @@
     gap: 0.25rem;
     flex-wrap: wrap;
     padding: 0 1.25rem;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-block-tabs] [data-slot="button"] {
@@ -1019,7 +991,7 @@
     border-radius: 999px;
     background: var(--sd-primary);
     transform: scaleX(0);
-    transition: transform var(--sd-duration-spring) var(--sd-spring);
+    transition: transform var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-block-tabs] [data-slot="button"][data-current] {
@@ -1078,7 +1050,6 @@
 
   [data-block-step-list] [data-slot="button"][data-current] {
     background: var(--sd-surface);
-    box-shadow: var(--sd-shadow-sm);
   }
 
   [data-block-step-number] {
@@ -1094,7 +1065,7 @@
     background: var(--sd-surface);
     color: var(--sd-muted-fg);
     flex: none;
-    transition: scale var(--sd-duration-spring) var(--sd-spring);
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-block-step-list] [data-slot="button"][data-current] [data-block-step-number] {
@@ -1111,47 +1082,6 @@
   }
 
   /* ── Compositor-Only Keyframes ───────────────────────────────────────── */
-  @keyframes block-enter {
-    from {
-      opacity: 0;
-      transform: translateY(0.25rem);
-    }
-  }
-
-  @keyframes block-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.94);
-    }
-  }
-
-  @keyframes block-bar-grow {
-    from {
-      opacity: 0.2;
-      transform: scaleY(0.06);
-    }
-  }
-
-  @keyframes block-stem-grow {
-    from {
-      opacity: 0;
-      transform: scaleY(0);
-    }
-  }
-
-  @keyframes block-dot-pop {
-    from {
-      opacity: 0;
-      transform: scale(0.45);
-    }
-  }
-
-  @keyframes block-share-fill {
-    from {
-      transform: scaleX(0);
-    }
-  }
-
   @keyframes block-beam {
     0% {
       transform: translateX(-110%);
@@ -1179,29 +1109,18 @@
 
     [data-block-pane="rail"] {
       border-inline-start: 0;
-      border-top: 1px solid var(--sd-border);
+      border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
 
     [data-block-pane="rail-start"] {
       border-inline-end: 0;
-      border-bottom: 1px solid var(--sd-border);
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
 
     [data-block-kpi-band] {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    [data-block-kpi] {
       padding: 1rem;
-      border-top: 1px solid var(--sd-border);
-    }
-
-    [data-block-kpi]:nth-child(odd) {
-      border-inline-start: 0;
-    }
-
-    [data-block-kpi]:nth-child(-n + 2) {
-      border-top: 0;
+      gap: 1rem;
     }
 
     [data-block-field-grid] {
@@ -1222,6 +1141,10 @@
       height: 44rem;
     }
 
+    [data-block-workspace-preview] {
+      max-height: 8rem;
+    }
+
     [data-block-prop] {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.25rem;
@@ -1230,25 +1153,6 @@
 
   /* ── Reduced Motion ──────────────────────────────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
-    [data-block-lead],
-    [data-block-kpi],
-    [data-block-inspector],
-    [data-block-note],
-    [data-block-pre],
-    [data-block-chart-bar],
-    [data-block-chart-callout],
-    [data-block-share-fill],
-    [data-block-eval-stem],
-    [data-block-eval-dot],
-    [data-block-starter],
-    [data-block-message],
-    [data-block-response],
-    [data-block-streaming] {
-      animation-name: block-fade;
-      animation-duration: var(--sd-duration-fast);
-      animation-delay: 0ms;
-    }
-
     [data-block-beam]::after {
       animation: none;
       width: 100%;
@@ -1261,12 +1165,6 @@
     [data-block-share-fill],
     [data-block-step-number] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    }
-
-    @keyframes block-fade {
-      from {
-        opacity: 0;
-      }
     }
   }
 }

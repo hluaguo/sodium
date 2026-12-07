@@ -51,7 +51,7 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
       </header>
 
       <Resizable orientation={narrow() ? "vertical" : "horizontal"} aria-label="Workspace layout" data-block-workspace="">
-        <ResizablePanel defaultSize={32} minSize={24}>
+        <ResizablePanel defaultSize={narrow() ? 45 : 32} minSize={24}>
           <div data-block-workspace-files="">
             <div data-block-workspace-tree="">
               <Tree
@@ -80,7 +80,7 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
 
         <ResizableHandle aria-label="Resize file pane" />
 
-        <ResizablePanel defaultSize={68} minSize={40}>
+        <ResizablePanel defaultSize={narrow() ? 55 : 68} minSize={40}>
           <div data-block-conversation="">
             <div data-block-thread="">
               <For each={messages()}>

@@ -80,7 +80,7 @@
     & [data-sd-copied-icon] path {
       stroke-dasharray: 1;
       stroke-dashoffset: 1;
-      transition: stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) 60ms;
+      transition: stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) calc(var(--sd-stagger) * 2);
     }
     &[data-copied] [data-sd-copy-icon] {
       opacity: 0;

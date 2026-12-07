@@ -158,7 +158,7 @@
       border: 1.5px solid var(--sd-input);
       border-top-color: var(--sd-fg);
       background: transparent;
-      animation: sd-spin 0.75s linear infinite;
+      animation: sd-spin var(--sd-duration-spin) linear infinite;
     }
   }
 

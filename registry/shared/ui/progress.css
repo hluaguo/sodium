@@ -29,7 +29,8 @@
     height: 0.25rem;
     overflow: hidden;
     border-radius: 999px;
-    background: var(--sd-muted);
+    /* A translucent tint, so the track reads on muted surfaces too. */
+    background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
   }
 
   /* Scaled on compositor, never resized via width. */
@@ -52,7 +53,7 @@
     }
     &[data-indeterminate] {
       scale: 0.35 1;
-      animation: sd-progress-slide 1.2s var(--sd-ease-in-out) infinite;
+      animation: sd-progress-slide var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
     }
   }
 

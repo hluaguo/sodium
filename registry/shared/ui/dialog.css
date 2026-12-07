@@ -49,17 +49,6 @@
       transition-timing-function: var(--sd-ease-in);
       transition-duration: var(--sd-duration-fast);
     }
-    /* Stage inner content fade: enter after panel motion establishes, exit in first ~30%. */
-    & > * {
-      transition: opacity var(--sd-duration-fast) var(--sd-ease) 75ms;
-    }
-    &[data-starting-style] > * {
-      opacity: 0;
-    }
-    &[data-ending-style] > * {
-      opacity: 0;
-      transition: opacity 60ms var(--sd-ease-in) 0ms;
-    }
     &[data-presentation="sheet"] {
       inset: auto 0 0;
       width: 100%;
@@ -140,10 +129,6 @@
     [data-slot="dialog-content"]:is([data-starting-style], [data-ending-style]) {
       scale: none;
       translate: none;
-    }
-    [data-slot="dialog-content"] > *,
-    [data-slot="dialog-content"][data-ending-style] > * {
-      transition: opacity var(--sd-duration-fast) var(--sd-ease) 0ms;
     }
   }
 }

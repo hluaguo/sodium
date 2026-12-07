@@ -64,7 +64,6 @@
     }
     &[aria-pressed="true"] {
       background: var(--sd-surface);
-      box-shadow: var(--sd-shadow-sm);
       color: var(--sd-fg);
     }
   }
@@ -87,7 +86,7 @@
     gap: 0.25rem;
     min-width: 0;
     padding: 1rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   @container sd-artifact (min-width: 44rem) {
@@ -96,7 +95,7 @@
     }
     [data-sd-artifact-review] {
       border-top: 0;
-      border-left: 1px solid var(--sd-border);
+      border-left: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
   }
 
@@ -183,8 +182,6 @@
     line-height: 1.5rem;
     overflow-wrap: anywhere;
     text-wrap: pretty;
-    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc(min(sibling-index() - 1, 8) * var(--sd-stagger));
 
     &[data-kind="heading"] {
       margin-top: 0.25rem;
@@ -347,7 +344,6 @@
     align-items: center;
     gap: 0.5rem;
     font-weight: 500;
-    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
 
     &:empty {
       display: none;
@@ -358,11 +354,6 @@
   }
   [data-slot="artifact-review"][data-decision="changes-requested"] [data-sd-artifact-status] [data-slot="status-glyph"] {
     --sd-glyph-color: var(--sd-warning);
-  }
-  [data-slot="artifact-review-approve"],
-  [data-slot="artifact-review-requestChanges"],
-  [data-slot="artifact-review-reopen"] {
-    animation: sd-item-in var(--sd-duration-fast) var(--sd-ease) both;
   }
   [data-slot="artifact-review-approve"][aria-disabled="true"] {
     opacity: 0.5;

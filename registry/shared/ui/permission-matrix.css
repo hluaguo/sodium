@@ -113,7 +113,7 @@
     justify-content: space-between;
     gap: 0.5rem;
     padding: 0 1.5rem 0.75rem;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-sd-pm-filters] {
@@ -154,7 +154,7 @@
 
   [data-slot="permission-matrix-table"] thead th {
     padding: 0.75rem 0.5rem;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     background: var(--sd-surface);
     font-weight: 500;
     text-align: center;
@@ -227,14 +227,14 @@
     font-weight: 600;
     letter-spacing: 0.02em;
     text-align: left;
-    border-bottom: 1px solid var(--sd-border);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   /* Permission rows */
   [data-slot="permission-matrix-row"] {
     & > th[scope="row"],
     & > td {
-      border-bottom: 1px solid var(--sd-border);
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
       vertical-align: middle;
     }
 
@@ -335,7 +335,7 @@
     height: 1.5rem;
     border-radius: var(--sd-radius-sm);
     transition:
-      transform var(--sd-duration-spring) var(--sd-spring),
+      transform var(--sd-duration-fast) var(--sd-ease),
       opacity var(--sd-duration-fast) var(--sd-ease);
 
     & > svg {
@@ -352,8 +352,8 @@
   }
 
   [data-sd-pm-mark="restricted"] {
-    border: 1px solid var(--sd-input);
-    background: var(--sd-surface);
+    border: 0;
+    background: var(--sd-muted);
     color: var(--sd-muted-fg);
     opacity: 1;
     transform: scale(1);
@@ -381,11 +381,11 @@
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 999px;
-    border: 1.5px solid var(--sd-surface);
+    border: 2px solid var(--sd-surface);
     opacity: 1;
     transform: scale(1);
     transition:
-      transform var(--sd-duration-spring) var(--sd-spring),
+      transform var(--sd-duration-fast) var(--sd-ease),
       opacity var(--sd-duration-fast) var(--sd-ease);
 
     @starting-style {
@@ -415,9 +415,8 @@
     display: grid;
     gap: 0.75rem;
     padding: 1rem 1.5rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     background: var(--sd-surface);
-    animation: sd-pm-enter var(--sd-duration) var(--sd-ease) both;
   }
 
   [data-sd-pm-review-bar] {
@@ -477,7 +476,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
   [data-sd-pm-diff-item] {
@@ -487,9 +486,7 @@
     justify-content: space-between;
     gap: 0.5rem 1rem;
     padding: 0.5rem 0;
-    border-bottom: 1px solid var(--sd-border);
-    animation: sd-pm-enter var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc(min(sibling-index(), 8) * var(--sd-stagger));
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
 
     &:last-child {
       border-bottom: 0;
@@ -534,19 +531,9 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.75rem 1.5rem;
-    border-top: 1px solid var(--sd-border);
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-xs);
-    animation: sd-pm-enter var(--sd-duration) var(--sd-ease) both;
-  }
-
-  /* ---------- Keyframes ---------- */
-
-  @keyframes sd-pm-enter {
-    from {
-      opacity: 0;
-      transform: translate3d(0, 0.25rem, 0);
-    }
   }
 
   /* ---------- Responsive (down to 320px) ---------- */
@@ -630,21 +617,8 @@
       }
     }
 
-    [data-slot="permission-matrix-review"],
-    [data-sd-pm-diff-item],
-    [data-slot="permission-matrix-notice"] {
-      animation: sd-pm-fade var(--sd-duration-fast) linear both;
-      animation-delay: 0ms;
-    }
-
     [data-slot="permission-matrix"] :is([data-slot="button"], [data-slot="toggle"]):active:not([data-disabled], [data-pending]) {
       transform: none;
-    }
-
-    @keyframes sd-pm-fade {
-      from {
-        opacity: 0;
-      }
     }
   }
 }

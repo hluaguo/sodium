@@ -10,7 +10,7 @@ function Example(props: { multiple?: boolean; disabled?: boolean } = {}) {
       <FileInput aria-label="Attachments" multiple={props.multiple ?? true} disabled={props.disabled} maxFiles={3} maxSize={5_000_000} defaultValue={sample} onValueChange={() => setError("")} onReject={() => setError("Could not add file. Check the file count and size.")}>
         <FileInputDropzone>
           <span data-sd-file-icon="" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M4 15v5h16v-5" /></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M4 15v5h16v-5" /></svg>
           </span>
           <strong>Add project files</strong>
           <span data-sd-file-hint="">Drag or paste files · Up to 5 MB each</span>

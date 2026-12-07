@@ -132,7 +132,6 @@ export function MediaQueue(props: MediaQueueProps) {
           <ol data-sd-mq-list="" aria-label="Track queue">
             {state.order.map((id, index) => (
               <Track key={id} value={id}>
-                <span data-sd-mq-active-bar="" aria-hidden="true"/>
                 <Select value={id} aria-label={`Select ${track(id)?.title ?? id}`}>
                   <span data-sd-mq-index="" aria-hidden="true">{state.activeTrackId === id ? <span data-sd-mq-eq=""><span/><span/><span/></span> : formatQueuePosition(index, state.order.length).split(" / ")[0]}</span>
                   <span data-sd-mq-thumb="" aria-hidden="true"><Artwork track={track(id)}/></span>

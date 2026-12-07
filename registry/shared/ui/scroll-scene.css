@@ -102,7 +102,6 @@
     translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
     border-radius: var(--sd-radius-sm);
     background: var(--sd-surface);
-    box-shadow: var(--sd-shadow-sm), 0 0 0 1px var(--sd-border);
     transition: translate var(--sd-duration-slow) var(--sd-ease);
 
     &:not([data-visible]) {

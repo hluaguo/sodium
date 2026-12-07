@@ -135,4 +135,11 @@
   [data-sd-run-list] > li[data-status="error"] small {
     color: var(--sd-danger);
   }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-run-status]:active {
+      scale: none;
+    }
+  }
 }

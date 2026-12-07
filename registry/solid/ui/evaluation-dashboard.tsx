@@ -13,6 +13,11 @@ const filters = [
   { value: "fail", label: "Failed" },
 ]
 
+/** Centers of equal columns across the 920-unit chart, so the HTML labels below line up exactly. */
+function columnX(index: number, count: number) {
+  return (920 * (2 * index + 1)) / (2 * count)
+}
+
 function yForScore(score: number) {
   const clamped = Math.max(50, Math.min(100, score))
   return 104 - ((clamped - 50) / 50) * 84
@@ -73,49 +78,34 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
         </div>
       </div>
 
-      <div data-block-progress-track="" aria-hidden="true">
-        <div data-block-progress-fill="" style={{ "--block-progress": String(items().length ? reviewedCount() / items().length : 0) }} />
-      </div>
-
       <div data-block-eval-chart="">
         <div data-block-row="">
           <span data-block-xs="">Score by case</span>
-          <div data-block-inline="" data-block-xs="" data-block-mono="">
-            <span>○ v1.4</span>
-            <span>● v1.5</span>
-            <span>--- 80%</span>
-          </div>
+          <span data-block-xs="" data-block-mono="">v1.4 → v1.5 · 80% target</span>
         </div>
-        <svg data-block-eval-svg="" viewBox="0 0 920 124" role="img" aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5">
-          <line x1="24" y1={yForScore(80)} x2="896" y2={yForScore(80)} stroke="var(--sd-border)" stroke-width="1" stroke-dasharray="4 4" />
+        {/* Geometry stretches to the full width; strokes and round-capped dots keep their size. */}
+        <svg data-block-eval-svg="" viewBox="0 0 920 112" preserveAspectRatio="none" role="img" aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5">
+          <line x1="24" y1={yForScore(80)} x2="896" y2={yForScore(80)} stroke="var(--sd-border)" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" />
           <For each={items()}>
             {(item, idx) => {
-              const x = () => 104 + idx() * 178
+              const x = () => columnX(idx(), items().length)
               const yBase = () => yForScore(item.baseline)
               const yCand = () => yForScore(item.candidate)
               const toneColor = () => (item.candidate >= item.baseline ? "var(--sd-success)" : "var(--sd-danger)")
               return (
                 <g data-block-eval-hit="" onClick={() => setSelected(item.id)}>
-                  <line
-                    data-block-eval-stem=""
-                    x1={x()}
-                    y1={yBase()}
-                    x2={x()}
-                    y2={yCand()}
-                    stroke={toneColor()}
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  />
-                  <circle cx={x()} cy={yBase()} r="4" fill="var(--sd-surface)" stroke="var(--sd-muted-fg)" stroke-width="1.5" />
-                  <circle data-block-eval-dot="" cx={x()} cy={yCand()} r={current()?.id === item.id ? "6" : "5"} fill={toneColor()} />
-                  <text x={x()} y="118" text-anchor="middle" fill={current()?.id === item.id ? "var(--sd-fg)" : "var(--sd-muted-fg)"} font-size="10" font-family="var(--sd-font-mono)">
-                    {item.id}
-                  </text>
+                  <line data-block-eval-stem="" x1={x()} y1={yBase()} x2={x()} y2={yCand()} stroke={toneColor()} stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                  <line x1={x()} y1={yBase()} x2={x()} y2={yBase()} stroke="var(--sd-muted-fg)" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                  <line x1={x()} y1={yBase()} x2={x()} y2={yBase()} stroke="var(--sd-surface)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                  <line data-block-eval-dot="" x1={x()} y1={yCand()} x2={x()} y2={yCand()} stroke={toneColor()} stroke-width={current()?.id === item.id ? "12" : "10"} stroke-linecap="round" vector-effect="non-scaling-stroke" />
                 </g>
               )
             }}
           </For>
         </svg>
+        <div data-block-eval-labels="" aria-hidden="true" style={{ "grid-template-columns": `repeat(${items().length}, minmax(0, 1fr))` }}>
+          <For each={items()}>{(item) => <span data-active={current()?.id === item.id ? "" : undefined}>{item.id}</span>}</For>
+        </div>
       </div>
 
       <div data-block-main-side="">

@@ -37,10 +37,9 @@
   [data-sd-file-icon] {
     display: grid;
     place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: var(--sd-radius);
-    background: var(--sd-muted);
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
     color: var(--sd-muted-fg);
 
     & svg {
@@ -97,9 +96,8 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius);
-    background: var(--sd-surface);
+    background: var(--sd-muted);
     animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
 
     & > span:first-child {
@@ -134,5 +132,12 @@
   :is([data-slot="file-input-trigger"], [data-slot="file-input-item"], [data-slot="file-input-item-remove"]):focus-visible {
     outline: 2px solid var(--sd-ring);
     outline-offset: 2px;
+  }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="file-input-trigger"]:active:not([data-disabled]) {
+      scale: none;
+    }
   }
 }

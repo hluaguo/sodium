@@ -29,8 +29,8 @@
     }
     & svg {
       flex: none;
-      width: 0.875rem;
-      height: 0.875rem;
+      width: 1rem;
+      height: 1rem;
       color: var(--sd-muted-fg);
       transition: color var(--sd-duration-fast) var(--sd-ease);
     }

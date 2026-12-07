@@ -58,7 +58,8 @@
     flex: 1;
     height: 0.25rem;
     border-radius: 999px;
-    background: var(--sd-muted);
+    /* A translucent tint, so the track reads on muted surfaces too. */
+    background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
 
     &[data-orientation="vertical"] {
       width: 0.25rem;
@@ -89,18 +90,17 @@
     inset-inline-start: var(--slider-thumb-position);
     width: 1rem;
     height: 1rem;
-    border: 1px solid color-mix(in oklch, var(--sd-fg) 16%, transparent);
+    border: 1px solid color-mix(in oklch, var(--sd-fg) 24%, transparent);
     border-radius: 999px;
     background: white;
-    box-shadow: var(--sd-shadow-sm);
     translate: -50% -50%;
     transition:
       scale var(--sd-duration-fast) var(--sd-ease),
-      box-shadow var(--sd-duration-fast) var(--sd-ease);
+      border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:hover,
     [data-slot="slider-control"]:hover > [data-slot="slider-track"] > & {
-      box-shadow: var(--sd-shadow-md);
+      border-color: var(--sd-fg);
     }
     &:dir(rtl) {
       translate: 50% -50%;
@@ -111,7 +111,7 @@
     }
     &[data-dragging] {
       scale: 1.1;
-      box-shadow: var(--sd-shadow-md), 0 0 0 3px color-mix(in oklch, var(--sd-ring) 20%, transparent);
+      border-color: var(--sd-fg);
     }
     &[data-orientation="vertical"] {
       top: auto;

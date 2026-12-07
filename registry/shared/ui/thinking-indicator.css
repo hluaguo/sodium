@@ -31,7 +31,7 @@
 
   /* An opacity wave travels across the letters: no gradients, no sweeping shine. */
   [data-slot="thinking-indicator"][data-state="active"] [data-sd-thinking-letters] > span {
-    animation: sd-thinking-wave 1.8s var(--sd-ease-in-out) infinite;
+    animation: sd-thinking-wave var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
     animation-delay: calc(sibling-index() * var(--sd-stagger) * 2);
   }
 

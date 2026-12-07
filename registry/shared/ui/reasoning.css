@@ -56,12 +56,12 @@
   [data-sd-reasoning-caret] {
     display: inline-block;
     width: 0.5rem;
-    height: 0.875rem;
+    height: 1rem;
     margin-left: 0.25rem;
     border-radius: 2px;
     background: var(--sd-muted-fg);
-    vertical-align: -0.125rem;
-    animation: sd-caret-blink 1s steps(1) infinite;
+    vertical-align: -0.25rem;
+    animation: sd-caret-blink var(--sd-duration-hold) steps(1) infinite;
   }
 
   @keyframes sd-caret-blink {
