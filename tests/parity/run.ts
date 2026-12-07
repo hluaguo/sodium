@@ -444,6 +444,63 @@ async function open(page: Page, name: string) {
     case "number-input":
       await section.getByRole("button", { name: "Increase budget" }).click()
       return true
+    case "tag-input": {
+      const input = section.getByRole("textbox", { name: "Release labels" })
+      const tags = section.locator('[data-slot="tag-input-chip"] > span')
+      await input.fill("  docs  ")
+      await input.press("Enter")
+      await input.fill("docs")
+      await input.press(",")
+      assert.deepEqual(await tags.allTextContents(), ["motion", "tokens", "docs"])
+      await input.press("Backspace")
+      assert.deepEqual(await tags.allTextContents(), ["motion", "tokens"])
+      for (const tag of ["docs", "release", "testing", "design"]) {
+        await input.fill(tag)
+        await input.press(",")
+      }
+      assert.equal(await input.getAttribute("readonly"), "")
+      assert.equal(await tags.count(), 6)
+      await section.getByRole("button", { name: "Remove tokens" }).click()
+      assert.deepEqual(await tags.allTextContents(), ["motion", "docs", "release", "testing", "design"])
+      return true
+    }
+    case "time-input": {
+      const hour = section.locator('[data-slot="time-input-segment"][data-type="hour"]')
+      await hour.press("ArrowUp")
+      await section.getByText("10:30", { exact: true }).waitFor()
+      return true
+    }
+    case "date-input": {
+      const day = section.locator('[data-slot="date-input-segment"][data-type="day"]')
+      await day.press("ArrowUp")
+      await section.getByText("2026-06-16", { exact: true }).waitFor()
+      return true
+    }
+    case "password-strength": {
+      const field = section.locator('[data-slot="password-input-control"]')
+      await field.fill("Sample-only1!")
+      await section.getByText("4 / 4 · Strong", { exact: true }).waitFor()
+      assert.equal(await section.locator('[data-slot="password-strength-requirements"] [data-met]').count(), 4)
+      await section.getByRole("button", { name: "Show password" }).click()
+      return true
+    }
+    case "inline-search": {
+      const title = section.getByText("Releases", { exact: true })
+      const before = await title.boundingBox()
+      await page.keyboard.press("/")
+      const input = section.getByRole("searchbox", { name: "release items" })
+      await input.waitFor()
+      assert.deepEqual(await title.boundingBox(), before, "Search expansion must not move adjacent controls")
+      await input.fill("motion")
+      await section.getByText("3 / 6", { exact: true }).waitFor()
+      await input.press("Escape")
+      await section.getByRole("button", { name: "Open release items" }).waitFor()
+      assert.equal(await section.locator("li").count(), 6)
+      await section.getByRole("button", { name: "Open release items" }).click()
+      await input.fill("motion")
+      await section.getByText("3 / 6", { exact: true }).waitFor()
+      return true
+    }
     case "date-picker": {
       await section.locator('[data-slot="date-picker-trigger"]').click()
       const row = page.locator('[data-slot="calendar-week"]').first()
@@ -543,9 +600,9 @@ async function run(browser: Browser, fw: Framework, name: string) {
   if (name === "progress") await page.clock.runFor(100)
   const closed = await capture(page, "main", errors, name !== "progress")
   const opened = (await open(page, name)) ? await capture(page, "body", errors, name !== "progress") : null
-  if (name === "password-input" || name === "otp-input") {
+  if (name === "password-input" || name === "otp-input" || name === "password-strength") {
     assert.ok(opened?.agent.includes('"value": "[redacted]"'), `${fw}/${name}: sensitive value must be redacted`)
-    assert.ok(!opened?.agent.includes(name === "password-input" ? "sample-only" : "123456"))
+    assert.ok(!opened?.agent.includes(name === "password-input" ? "sample-only" : name === "password-strength" ? "Sample-only1!" : "123456"))
   }
   await context.close()
   return { closed, opened }
