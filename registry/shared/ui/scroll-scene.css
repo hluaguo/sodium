@@ -1,0 +1,623 @@
+@layer sodium {
+  /*
+   * ScrollScene: a bounded scroll narrative. The component scrolls inside its own
+   * box (never the page), so sticky artwork can't trap the document scroll.
+   *
+   * Motion is scroll-linked through CSS view timelines: each step declares a named
+   * view timeline, `timeline-scope` hoists the names to the root, and the matching
+   * scene animates transform and opacity on that timeline. Without timeline support,
+   * scenes switch by `data-state` with a token-timed transition.
+   */
+  [data-slot="scroll-scene"] {
+    --sd-scroll-scene-height: 32rem;
+    --_radius-inner: calc(var(--sd-block-radius) - var(--sd-block-padding-compact));
+
+    box-sizing: border-box;
+    container-type: inline-size;
+    timeline-scope: var(--sd-scene-scope);
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    padding: var(--sd-block-padding-compact);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+  }
+
+  /* ---------- Bar: position readout and chapter navigation ---------- */
+
+  [data-sd-scene-bar] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-scene-index] {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-width: 0;
+    flex: 1 1 12rem;
+  }
+
+  [data-sd-scene-counter] {
+    flex-shrink: 0;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  [data-sd-scene-current] {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-sd-scene-nav] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  [data-sd-scene-nav] > [data-slot="button"] {
+    --_h: var(--sd-control-sm);
+    width: var(--sd-control-sm);
+    border-radius: var(--sd-radius-sm);
+  }
+
+  [data-slot="segmented-control"][data-sd-scene-chapters] {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-end: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+  }
+
+  [data-sd-scene-chapters] [data-slot="segmented-control-indicator"] {
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    left: 0;
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-sm), 0 0 0 1px var(--sd-border);
+    transition: translate var(--sd-duration-slow) var(--sd-ease);
+
+    &:not([data-visible]) {
+      opacity: 0;
+    }
+    &[data-activation-direction="none"] {
+      transition: none;
+    }
+  }
+
+  [data-sd-scene-chapters] [data-slot="segmented-control-item"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.25rem;
+    padding-inline: 0.25rem;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font: inherit;
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+    transition: none;
+
+    &:hover,
+    &[data-checked] {
+      color: var(--sd-fg);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  /* ---------- Progress hairline ---------- */
+
+  [data-sd-scene-progress] {
+    height: 2px;
+    border-radius: 999px;
+    background: var(--sd-border);
+    overflow: hidden;
+
+    & > span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--sd-fg);
+      transform-origin: left center;
+      scale: calc((var(--sd-scene-active, 0) + 1) / max(var(--sd-scene-count, 1), 1)) 1;
+      transition: scale var(--sd-duration-slow) var(--sd-ease);
+    }
+  }
+
+  /* ---------- Scroller: the only scrolling box ---------- */
+
+  [data-sd-scene-scroller] {
+    --_h: var(--sd-scroll-scene-height);
+    --_stage: 0px;
+    --_view: var(--_h);
+    --_sep: 2.5rem;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas: "steps stage";
+    column-gap: 1.5rem;
+    height: var(--_h);
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: var(--_radius-inner);
+    outline: none;
+    scroll-timeline: --sd-scene-progress block;
+    scroll-snap-type: y proximity;
+    scroll-padding-top: var(--_stage);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--sd-fg) 20%, transparent) transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Sticky stage: pinned inside the scroller only. */
+  [data-sd-scene-stage] {
+    grid-area: stage;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    height: var(--_h);
+    pointer-events: none;
+  }
+
+  [data-sd-scene-space] {
+    position: relative;
+    height: 100%;
+    border-radius: var(--_radius-inner);
+    background: var(--sd-muted);
+    overflow: hidden;
+    perspective: 64rem;
+    perspective-origin: 50% 40%;
+  }
+
+  [data-sd-scene] {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform-origin: 50% 55%;
+    backface-visibility: hidden;
+    color: var(--sd-fg);
+  }
+
+  [data-sd-scene-plane] {
+    position: absolute;
+    inset: 12% 8%;
+    display: grid;
+    place-items: center;
+    width: 84%;
+    height: 76%;
+    overflow: visible;
+    transform-origin: 50% 50%;
+    backface-visibility: hidden;
+  }
+
+  :is(div)[data-sd-scene-plane] > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---------- Artwork tones: monochrome, theme-aware, uniform 1.5px stroke ---------- */
+
+  [data-sd-scene-plane] [data-tone] {
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  [data-sd-scene-plane] [data-tone="solid"] {
+    fill: var(--sd-fg);
+    stroke: none;
+  }
+  [data-sd-scene-plane] [data-tone="tint"] {
+    fill: color-mix(in oklch, var(--sd-fg) 10%, var(--sd-muted));
+    stroke: var(--sd-fg);
+  }
+  [data-sd-scene-plane] [data-tone="wash"] {
+    fill: color-mix(in oklch, var(--sd-fg) 4%, var(--sd-muted));
+    stroke: color-mix(in oklch, var(--sd-fg) 32%, transparent);
+  }
+  [data-sd-scene-plane] [data-tone="surface"] {
+    fill: var(--sd-surface);
+    stroke: var(--sd-fg);
+  }
+  [data-sd-scene-plane] [data-tone="line"] {
+    fill: none;
+    stroke: var(--sd-fg);
+  }
+  [data-sd-scene-plane] [data-tone="faint"] {
+    fill: none;
+    stroke: color-mix(in oklch, var(--sd-fg) 32%, transparent);
+  }
+  [data-sd-scene-plane] [data-tone="dash"] {
+    fill: none;
+    stroke: color-mix(in oklch, var(--sd-fg) 28%, transparent);
+    stroke-dasharray: 4 6;
+  }
+  [data-sd-scene-plane] [data-tone="knockout"] {
+    fill: none;
+    stroke: var(--sd-surface);
+  }
+
+  /* ---------- Steps ---------- */
+
+  [data-sd-scene-steps] {
+    grid-area: steps;
+    display: grid;
+    margin: 0;
+    padding: calc(var(--_view) * 0.2) 0 calc(var(--_view) * 0.2) 0.5rem;
+    list-style: none;
+  }
+
+  [data-sd-scene-step] {
+    display: grid;
+    align-content: center;
+    min-height: calc(var(--_view) * 0.6);
+    scroll-snap-align: center;
+  }
+
+  [data-sd-scene-copy] {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 28rem;
+    padding-block: 1rem;
+  }
+
+  [data-sd-scene-number] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-sd-scene-title]:is(h3) {
+    margin: 0;
+    color: var(--sd-fg);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  [data-sd-scene-body] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  [data-sd-scene-meta] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin: 0.5rem 0 0;
+
+    & > div {
+      display: grid;
+      gap: 0.25rem;
+    }
+    & dt {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      line-height: 1.25;
+    }
+    & dd {
+      margin: 0;
+      color: var(--sd-fg);
+      font-family: var(--sd-font-mono);
+      font-size: var(--sd-text-xs);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+  }
+
+  /* ---------- State-based motion (fallback without scroll timelines) ---------- */
+
+  [data-sd-scene] {
+    opacity: 0;
+    transform: translate3d(0, 2.5rem, -3rem) rotateX(26deg) rotateY(-28deg) scale(0.92);
+    transition:
+      opacity var(--sd-duration-scene) var(--sd-ease),
+      transform var(--sd-duration-scene) var(--sd-ease);
+  }
+  [data-sd-scene][data-state="before"] {
+    opacity: 0;
+    transform: translate3d(0, -2.5rem, -3rem) rotateX(-6deg) rotateY(-4deg) scale(0.96);
+  }
+  [data-sd-scene][data-state="active"] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotateX(12deg) rotateY(-18deg) scale(1);
+  }
+
+  [data-sd-scene-plane] {
+    transform: translate3d(0, calc(var(--_depth, 0) * 1.5rem), calc(var(--_depth, 0) * 7rem));
+    transition: transform var(--sd-duration-scene) var(--sd-ease);
+  }
+  [data-sd-scene][data-state="active"] [data-sd-scene-plane] {
+    transform: translate3d(0, 0, calc(var(--_depth, 0) * var(--_sep)));
+  }
+
+  [data-sd-scene-copy] {
+    opacity: 0.4;
+    transition: opacity var(--sd-duration) var(--sd-ease);
+  }
+  [data-sd-scene-step][data-active] [data-sd-scene-copy] {
+    opacity: 1;
+  }
+
+  /* Flat depth: one plane, crossfade with a short rise. */
+  [data-slot="scroll-scene"][data-depth="flat"] {
+    & [data-sd-scene] {
+      transform: translate3d(0, 1.5rem, 0);
+    }
+    & [data-sd-scene][data-state="before"] {
+      transform: translate3d(0, -1.5rem, 0);
+    }
+    & [data-sd-scene][data-state="active"] {
+      transform: none;
+    }
+    & [data-sd-scene-plane],
+    & [data-sd-scene][data-state="active"] [data-sd-scene-plane] {
+      transform: none;
+    }
+  }
+
+  /* ---------- Scroll-linked motion ---------- */
+
+  @supports (animation-timeline: view()) and (timeline-scope: --sd-scene) {
+    [data-sd-scene-step] {
+      view-timeline: var(--_tl) block;
+      view-timeline-inset: var(--_stage) 0px;
+    }
+
+    [data-sd-scene] {
+      transition: none;
+      animation: sd-scroll-scene-layered linear both;
+      animation-timeline: var(--_tl);
+    }
+    [data-sd-scene-plane] {
+      transition: none;
+      animation: sd-scroll-scene-plane linear both;
+      animation-timeline: var(--_tl);
+    }
+    [data-sd-scene-copy] {
+      transition: none;
+      animation: sd-scroll-scene-copy linear both;
+      animation-timeline: var(--_tl);
+    }
+
+    [data-slot="scroll-scene"][data-depth="flat"] {
+      & [data-sd-scene] {
+        animation-name: sd-scroll-scene-flat;
+      }
+      & [data-sd-scene-plane] {
+        animation: none;
+      }
+    }
+
+    [data-sd-scene-progress] > span {
+      transition: none;
+      animation: sd-scroll-scene-progress linear both;
+      animation-timeline: --sd-scene-progress;
+    }
+  }
+
+  /*
+   * Ranges are `cover` of each step: 50% is the step centered on the focus line.
+   * Steps are 0.6 of the reading band apart, so neighbours cross at ~31% / ~69%.
+   */
+  @keyframes sd-scroll-scene-layered {
+    0%,
+    20% {
+      opacity: 0;
+      transform: translate3d(0, 2.5rem, -3rem) rotateX(26deg) rotateY(-28deg) scale(0.92);
+      animation-timing-function: var(--sd-ease-in-out);
+    }
+    38% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotateX(14deg) rotateY(-22deg) scale(1);
+    }
+    62% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) rotateX(10deg) rotateY(-12deg) scale(1);
+      animation-timing-function: var(--sd-ease-in-out);
+    }
+    80%,
+    100% {
+      opacity: 0;
+      transform: translate3d(0, -2.5rem, -3rem) rotateX(-6deg) rotateY(-4deg) scale(0.96);
+    }
+  }
+
+  @keyframes sd-scroll-scene-plane {
+    0%,
+    20% {
+      transform: translate3d(0, calc(var(--_depth, 0) * 1.5rem), calc(var(--_depth, 0) * 7rem));
+      animation-timing-function: var(--sd-ease-in-out);
+    }
+    40%,
+    60% {
+      transform: translate3d(0, 0, calc(var(--_depth, 0) * var(--_sep)));
+      animation-timing-function: var(--sd-ease-in-out);
+    }
+    80%,
+    100% {
+      transform: translate3d(0, calc(var(--_depth, 0) * -1rem), calc(var(--_depth, 0) * 6rem));
+    }
+  }
+
+  @keyframes sd-scroll-scene-flat {
+    0%,
+    20% {
+      opacity: 0;
+      transform: translate3d(0, 1.5rem, 0);
+    }
+    38%,
+    62% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    80%,
+    100% {
+      opacity: 0;
+      transform: translate3d(0, -1.5rem, 0);
+    }
+  }
+
+  @keyframes sd-scroll-scene-copy {
+    0%,
+    18% {
+      opacity: 0.4;
+      transform: translate3d(0, 0.75rem, 0);
+    }
+    36%,
+    64% {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    82%,
+    100% {
+      opacity: 0.4;
+      transform: translate3d(0, -0.5rem, 0);
+    }
+  }
+
+  @keyframes sd-scroll-scene-progress {
+    from {
+      scale: 0 1;
+    }
+    to {
+      scale: 1 1;
+    }
+  }
+
+  /* ---------- Narrow containers: stage stacks on top, steps read below it ---------- */
+
+  @container (max-width: 40rem) {
+    [data-sd-scene-scroller] {
+      --_stage: calc(var(--_h) * 0.44);
+      --_view: calc(var(--_h) - var(--_stage));
+      --_sep: 1.75rem;
+
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "stage" "steps";
+    }
+
+    [data-sd-scene-stage] {
+      height: var(--_stage);
+      padding-bottom: 0.5rem;
+      background: var(--sd-surface);
+    }
+
+    [data-sd-scene-steps] {
+      padding-inline: 0.25rem;
+    }
+  }
+
+  @container (max-width: 24rem) {
+    [data-sd-scene-title]:is(h3) {
+      font-size: 1.125rem;
+    }
+
+    [data-sd-scene-plane] {
+      inset: 8% 4%;
+      width: 92%;
+      height: 84%;
+    }
+  }
+
+  /* ---------- Reduced motion: no depth, no movement; clear states with a short fade ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-scene],
+    [data-sd-scene][data-state],
+    [data-slot="scroll-scene"][data-depth] [data-sd-scene] {
+      animation: none;
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-sd-scene][data-state="active"] {
+      opacity: 1;
+    }
+
+    [data-sd-scene-plane],
+    [data-sd-scene][data-state] [data-sd-scene-plane],
+    [data-slot="scroll-scene"][data-depth] [data-sd-scene-plane] {
+      animation: none;
+      transform: none;
+      transition: none;
+    }
+
+    [data-sd-scene-copy],
+    [data-sd-scene-step][data-active] [data-sd-scene-copy] {
+      animation: none;
+      transform: none;
+      opacity: 1;
+      transition: none;
+    }
+    [data-sd-scene-step][data-active] [data-sd-scene-number] {
+      color: var(--sd-fg);
+    }
+
+    [data-sd-scene-progress] > span {
+      animation: none;
+      transition: scale var(--sd-duration-fast) var(--sd-ease);
+    }
+
+    [data-sd-scene-chapters] [data-slot="segmented-control-indicator"] {
+      transition: none;
+    }
+
+    [data-sd-scene-scroller] {
+      scroll-behavior: auto;
+    }
+  }
+}

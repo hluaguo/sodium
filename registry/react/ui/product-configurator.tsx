@@ -1,0 +1,187 @@
+"use client"
+import type { CSSProperties, ReactNode } from "react"
+import type { ChangeDetails } from "@ui-sdk/core"
+import { createParts } from "@ui-sdk/react/primitive"
+import { AnimatedNumber } from "./animated-number"
+import { buttonAttrs } from "./button"
+import { StatusGlyph } from "./status-glyph"
+import {
+  choiceKey, currencyParts, formatPrice, hasCents, previewState, productConfiguratorPrimitive, unavailableReason,
+  type ProductActionDetails, type ProductAddOn, type ProductChoice, type ProductConfiguration, type ProductConfiguratorReason,
+  type ProductOption, type ProductPreviewState, type ProductQuote, type ProductQuoteLine, type ProductVolumeDiscount,
+} from "@/lib/sodium-product-configurator"
+import "./product-configurator.css"
+
+export type {
+  ProductActionDetails, ProductAddOn, ProductChoice, ProductConfiguration, ProductConfiguratorReason,
+  ProductOption, ProductPreviewState, ProductQuote, ProductQuoteLine, ProductVolumeDiscount,
+}
+
+const { Root, Stage, OptionGroup, Choice, AddOn, Decrement, Increment, Submit } = createParts(productConfiguratorPrimitive, {
+  root: "section", stage: "div", optionGroup: "div", choice: "button", addOn: "button", decrement: "button", increment: "button", submit: "button",
+})
+
+export type ProductConfiguratorProps = {
+  /** Product name: the heading and the accessible name. */
+  name: string
+  description?: string
+  /** Accessible name when it should differ from `name`. */
+  label?: string
+  /** Unit price before option and add-on adjustments. */
+  basePrice: number
+  currency?: string
+  locale?: string
+  options: ProductOption[]
+  addOns?: ProductAddOn[]
+  /** Quantity breaks, like `{ minQuantity: 3, percent: 10 }`. */
+  discounts?: ProductVolumeDiscount[]
+  /** Highest quantity per order. Stock of the selected choices lowers it. Defaults to 10. */
+  maxQuantity?: number
+  /** Draws the configured product. Animate pieces with `data-sd-piece` and hide them with `data-off`. */
+  preview: (state: ProductPreviewState) => ReactNode
+  value?: ProductConfiguration
+  defaultValue?: Partial<ProductConfiguration>
+  onValueChange?: (value: ProductConfiguration, details: ChangeDetails<ProductConfiguratorReason>) => void
+  /** Delivery promise shown beside the action, like `"Ships in 2–3 weeks"`. */
+  delivery?: string
+  actionLabel?: string
+  /** Progress text while a returned Promise is pending. */
+  actionPendingLabel?: string
+  /** Confirmation shown after the action succeeds. */
+  actionDoneLabel?: string
+  /** Runs the primary action. Return a Promise to show progress; resolve a string to replace the confirmation. */
+  onAction?: (quote: ProductQuote, details: ProductActionDetails) => unknown
+}
+
+function Minus() {
+  return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M3.5 8h9" /></svg>
+}
+function Plus() {
+  return <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M3.5 8h9M8 3.5v9" /></svg>
+}
+
+/**
+ * Configure a product before buying it: pick a finish, size and options,
+ * add extras and a quantity, and watch the preview and price follow. Choices
+ * that don't fit the rest are disabled with a reason.
+ */
+export function ProductConfigurator(props: ProductConfiguratorProps) {
+  const currency = props.currency ?? "USD"
+  const money = currencyParts(currency, props.locale)
+  const price = (amount: number, signed = false) => formatPrice(amount, currency, props.locale, signed)
+  return <Root data-sodium-block="" role="group" aria-label={props.label ?? props.name}
+    basePrice={props.basePrice} options={props.options} addOns={props.addOns} discounts={props.discounts} maxQuantity={props.maxQuantity}
+    value={props.value} defaultValue={props.defaultValue} onValueChange={props.onValueChange} onAction={props.onAction}>
+    {(state) => {
+      const fraction = hasCents(state.quote.unitPrice, state.quote.total) ? money.fractionDigits : 0
+      const lines = state.quote.lines.filter((line) => line.kind !== "base")
+      const glyph = state.status === "pending" ? "running" : state.status === "done" ? "complete" : state.status === "error" ? "error" : null
+      const statusText = state.status === "done" ? state.message || props.actionDoneLabel || "Added to cart"
+        : state.status === "error" ? state.message || "Something went wrong. Try again."
+          : state.status === "pending" ? props.actionPendingLabel ?? "Adding…" : state.notice
+      const low = state.quote.lowStock
+      const next = state.quote.nextDiscount
+      return <div data-sd-configurator-body="">
+        <Stage data-sd-configurator-stage="">
+          <div data-sd-configurator-art="">{props.preview(previewState(props.options, state.value))}</div>
+        </Stage>
+        <div data-sd-configurator-panel="">
+          <header data-sd-configurator-head="">
+            <div data-sd-configurator-title="">
+              <strong>{props.name}</strong>
+              {props.description ? <p>{props.description}</p> : null}
+            </div>
+            <span data-sd-configurator-unit="">
+              <AnimatedNumber value={state.quote.unitPrice} label="Unit price" prefix={money.prefix} suffix={money.suffix} fractionDigits={fraction} locale={props.locale} />
+            </span>
+          </header>
+
+          {props.options.map((option) => {
+            const selected = option.choices.find((choice) => choice.value === state.value.selections[option.id])
+            return <div key={option.id} data-sd-configurator-option="" data-display={option.display ?? "text"}>
+              <div data-sd-configurator-option-head="">
+                <span>{option.label}</span>
+                <span data-sd-configurator-current="">
+                  {selected?.label}
+                  {selected?.price ? <small>{price(selected.price, true)}</small> : null}
+                </span>
+              </div>
+              <OptionGroup option={option.id} aria-label={option.label} data-sd-configurator-choices="" data-display={option.display ?? "text"}>
+                {option.choices.map((choice) => {
+                  const reason = unavailableReason(choice, { ...state.value.selections, [option.id]: choice.value }, props.options)
+                  return <Choice key={choice.value} value={choiceKey(option.id, choice.value)} data-sd-configurator-choice=""
+                    aria-label={[choice.label, choice.price ? price(choice.price, true) : "", reason ?? ""].filter(Boolean).join(", ")}
+                    title={reason ?? undefined}>
+                    {(option.display ?? "text") === "swatch" ? <>
+                      <span data-sd-configurator-ring="" aria-hidden="true" />
+                      <span data-sd-configurator-swatch="" aria-hidden="true" style={{ "--sd-swatch": choice.swatch ?? "var(--sd-muted)" } as CSSProperties} />
+                    </> : <>
+                      <span data-sd-configurator-pill="" aria-hidden="true" />
+                      <span data-sd-configurator-choice-label="">{choice.label}</span>
+                      {choice.price ? <small>{price(choice.price, true)}</small> : null}
+                    </>}
+                  </Choice>
+                })}
+              </OptionGroup>
+              {selected?.detail ? <p data-sd-configurator-detail="">{selected.detail}</p> : null}
+            </div>
+          })}
+
+          {props.addOns?.length ? <div data-sd-configurator-option="">
+            <div data-sd-configurator-option-head=""><span>Add-ons</span></div>
+            <div data-sd-configurator-addons="" role="group" aria-label="Add-ons">
+              {props.addOns.map((addOn) =>
+                <AddOn key={addOn.id} value={addOn.id} data-sd-configurator-addon="" aria-label={`${addOn.label}, ${price(addOn.price, true)}`}>
+                  <svg data-sd-configurator-box="" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="2.75" y="2.75" width="10.5" height="10.5" rx="3" />
+                    <path data-sd-configurator-tick="" d="m5.5 8.25 1.75 1.75 3.25-3.75" />
+                  </svg>
+                  <span data-sd-configurator-addon-text="">
+                    <span>{addOn.label}</span>
+                    {addOn.detail ? <small>{addOn.detail}</small> : null}
+                  </span>
+                  <span data-sd-configurator-addon-price="">{price(addOn.price, true)}</span>
+                </AddOn>,
+              )}
+            </div>
+          </div> : null}
+
+          <div data-sd-configurator-quantity="">
+            <div data-sd-configurator-option-head="">
+              <span>Quantity</span>
+              {low ? <small data-sd-configurator-hint="" data-tone="warning">Only {low.stock} left in {low.choice}</small>
+                : next ? <small data-sd-configurator-hint="">{next.percent}% off {next.minQuantity} or more</small> : null}
+            </div>
+            <div data-sd-configurator-stepper="">
+              <Decrement aria-label="Decrease quantity" data-sd-configurator-step=""><Minus /></Decrement>
+              <AnimatedNumber value={state.value.quantity} label="Quantity" />
+              <Increment aria-label="Increase quantity" data-sd-configurator-step=""><Plus /></Increment>
+            </div>
+          </div>
+
+          <div data-sd-configurator-summary="">
+            {lines.length || state.quote.quantity > 1 ? <dl data-sd-configurator-lines="">
+              <div><dt>{props.name}</dt><dd>{price(props.basePrice)}</dd></div>
+              {lines.map((line) =>
+                <div key={line.id} data-kind={line.kind}><dt>{line.label}</dt><dd>{price(line.amount, line.kind !== "discount")}</dd></div>,
+              )}
+              {state.quote.quantity > 1 ? <div><dt>Quantity</dt><dd>× {state.quote.quantity}</dd></div> : null}
+            </dl> : null}
+            <div data-sd-configurator-total="">
+              <span>Total</span>
+              <AnimatedNumber value={state.quote.total} label="Total" prefix={money.prefix} suffix={money.suffix} fractionDigits={fraction} locale={props.locale} />
+            </div>
+            <Submit {...buttonAttrs("primary", "lg")} data-sd-configurator-submit="">{props.actionLabel ?? "Add to cart"}</Submit>
+            <div data-sd-configurator-foot="">
+              <span data-sd-configurator-status="" role="status" data-state={state.status === "idle" ? (state.notice ? "notice" : undefined) : state.status}>
+                {glyph ? <StatusGlyph status={glyph} /> : null}
+                <span>{statusText}</span>
+              </span>
+              {props.delivery ? <span data-sd-configurator-delivery="">{props.delivery}</span> : null}
+            </div>
+          </div>
+        </div>
+      </div>
+    }}
+  </Root>
+}

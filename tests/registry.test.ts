@@ -3,7 +3,11 @@ import { readFileSync, readdirSync } from "node:fs"
 import { test } from "node:test"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { components, dependenciesFor, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
+import { components, freeBlocks, dependenciesFor, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
+
+import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
+import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
+import { researchBrief, findingSupported } from "../registry/shared/lib/sodium-research-workbench.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const source = (path: string) => readFileSync(join(root, "registry", path), "utf8")
@@ -74,3 +78,82 @@ for (const framework of FRAMEWORKS) {
     }
   })
 }
+
+test("free blocks have public source, a complete example and verified agent steps", () => {
+  assert.ok(freeBlocks.length > 0)
+  for (const item of freeBlocks) {
+    assert.ok(item.category === "Blocks" || item.category === "Motion")
+    assert.equal(item.type, "registry:ui")
+    assert.ok(item.block!.features.length > 0)
+    assert.ok(item.block!.steps.length > 0)
+    assert.ok(item.agent?.actions.length)
+    for (const framework of FRAMEWORKS) {
+      assert.ok(json(`r/${framework}/${item.name}.json`).files.length >= 2)
+      assert.ok(publicFile(`r/${framework}/${item.name}.md`).includes(item.title))
+    }
+  }
+})
+
+test("artifact comparison preserves both complete versions, including whitespace", () => {
+  const pairs = [
+    ["", "A new paragraph"], ["Old text", ""], ["sync automatically when", "sync on their own when"],
+    ["one  two", "one two"], ["you choose which version to keep.", "both versions are kept side by side for you to merge."],
+    ["word ".repeat(1100), "other ".repeat(1100)],
+  ]
+  for (const [before, after] of pairs) {
+    const segments = diffWords(before, after)
+    assert.equal(segments.filter(s => s.type !== "add").map(s => s.text).join(""), before)
+    assert.equal(segments.filter(s => s.type !== "del").map(s => s.text).join(""), after)
+  }
+})
+
+test("a compiled brief excludes unread or excluded evidence", () => {
+  const sources = [
+    { id: "ready", title: "Reviewed transcript", status: "read" as const },
+    { id: "pending", title: "Still collecting", status: "reading" as const },
+  ]
+  const findings = [{ id: "one", text: "Supported", sources: ["ready", "pending"] }, { id: "two", text: "Not verified", sources: ["pending"] }]
+  const verdicts = { one: "kept" as const, two: "kept" as const }
+  const review = { excluded: [], verdicts }
+  assert.ok(findingSupported(findings[0], sources, review))
+  assert.ok(!findingSupported(findings[1], sources, review))
+  assert.deepEqual(researchBrief(sources, findings, review), { findings: [findings[0]], sources: [sources[0]] })
+  assert.deepEqual(researchBrief(sources, findings, { excluded: ["ready"], verdicts }), { findings: [], sources: [] })
+})
+
+test("free compositions and presentation effects only transition compositor properties", () => {
+  const compositor = new Set(["transform", "translate", "scale", "rotate", "opacity", "none"])
+  // A comma inside linear()/cubic-bezier()/var() is not a new transition.
+  const split = (value: string) => {
+    const parts: string[] = []
+    let depth = 0, start = 0
+    for (let i = 0; i < value.length; i++) {
+      if (value[i] === "(") depth++
+      if (value[i] === ")") depth--
+      if (value[i] === "," && depth === 0) { parts.push(value.slice(start, i)); start = i + 1 }
+    }
+    return [...parts, value.slice(start)]
+  }
+  for (const item of freeBlocks) {
+    const css = item.sharedFiles.filter(f => f.path.endsWith(".css")).map(f => source(f.path)).join("\n").replace(/\/\*[\s\S]*?\*\//g, "")
+    for (const [, value] of css.matchAll(/(?<![-\w])transition(?:-property)?:([^;{}]+);/g)) {
+      for (const part of split(value)) {
+        const property = part.trim().split(/\s+/)[0]
+        assert.ok(compositor.has(property), `${item.name}: transition of ${property} is not compositor-only`)
+      }
+    }
+    assert.ok(!/filter\s*:\s*blur\(/.test(css), `${item.name}: avoid blur effects`)
+    assert.ok(!/\b(?:transition|animation)(?:-duration|-delay)?:[^;{}]*\b[1-9]\d*(?:\.\d+)?(?:ms|s)\b/.test(css), `${item.name}: duration must use a token`)
+  }
+})
+
+test("subscription quote uses net annual savings and monthly equivalent without rounding each line separately", () => {
+  const plans = [{ id: "team", name: "Team", price: { monthly: 10, annual: 100 }, features: {} }]
+  const extras = [{ id: "storage", label: "Storage", price: { monthly: 1, annual: 20 } }]
+  const quote = planQuote(plans, extras, { planId: "team", cycle: "annual", addOnIds: ["storage"] },
+    { planId: "team", cycle: "monthly", addOnIds: ["storage"] })
+  assert.equal(quote.total, 120)
+  assert.equal(quote.perMonth, 10)
+  assert.equal(quote.annualSavings, 12)
+  assert.equal(quote.change, "switch")
+})

@@ -41,7 +41,7 @@ for (const framework of FRAMEWORKS) {
       dependencies: dependenciesFor(item, framework),
       registryDependencies: item.registryDependencies.map((dep) => registryUrl(SITE_URL, framework, dep)),
       files,
-      meta: { framework: FRAMEWORK_META[framework], agent: item.agent },
+      meta: { framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
     }
     await writeFile(new URL(`${item.name}.json`, out), JSON.stringify(json, null, 2) + "\n")
     if (item.type === "registry:ui") await writeFile(new URL(`${item.name}.md`, out), componentMarkdown(item.name, SITE_URL, framework))

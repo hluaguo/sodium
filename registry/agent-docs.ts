@@ -77,7 +77,7 @@ export function installPrompt(name: string, siteUrl: string, framework: Framewor
     fence("tsx", `${importLine(item)}\n\n${usage ?? ""}`),
     "",
     item.agent
-      ? `Agent bridge: once on the page, \`createAgent()\` from "${info.agentImport}" lists this ${item.title.toLowerCase()} by its label${item.agent.actions.length ? ` and can call ${item.agent.actions.map((a) => `\`${a}\``).join(", ")}` : " as a read-only component"}.${item.agent.note ? " " + item.agent.note : ""}`
+      ? `Agent bridge: once on the page, \`createAgent()\` from "${info.agentImport}" lists ${item.block ? "the block’s controls or composite root" : `this ${item.title.toLowerCase()} by its label`}${item.agent.actions.length ? ` and can call ${item.agent.actions.map((a) => `\`${a}\``).join(", ")}` : " as a read-only component"}.${item.agent.note ? " " + item.agent.note : ""}`
       : "",
     "",
     "Rules:",
@@ -97,6 +97,9 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
   const other = FRAMEWORKS.find((f) => f !== framework)!
   const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
   out.push(`Also for ${FRAMEWORK_INFO[other].label}: ${registryUrl(siteUrl, other, item.name, "md")}`, "")
+  if (item.block) {
+    out.push(item.category === "Motion" ? "## Free motion effect" : "## Free block", "", `MIT-licensed ${item.category === "Motion" ? "presentation component" : "application composition"} · ${item.block.group}`, "", ...item.block.features.map(feature => `- ${feature}`), "")
+  }
 
   out.push("## Install", "", `Tell your agent: "Read ${registryUrl(siteUrl, framework, item.name, "md")} and add the Sodium ${item.title} component." Or follow the steps:`, "")
   out.push(installPrompt(name, siteUrl, framework), "")
@@ -110,7 +113,9 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
       out.push(`| \`${p.name}\` | ${p.part ?? item.title} | \`${p.type.replaceAll("|", "\\|")}\` | ${p.default ? `\`${p.default}\`` : ""} | ${p.description} |`)
     }
     const native = framework === "react" ? "`className`, `style` and `children`" : "`class`, `style` and `children`"
-    out.push("", `Every part also takes its element's native props, plus ${native} as values or functions of the part's state.`, "")
+    out.push("", item.block
+      ? "Supply application data and callbacks through these props. The examples use fictional local fixtures; no backend is bundled."
+      : `Every part also takes its element's native props, plus ${native} as values or functions of the part's state.`, "")
   }
 
   if (item.attributes?.length) {
@@ -126,9 +131,13 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
       `Actions: ${item.agent.actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
       item.agent.note ?? "",
       "",
-      fence("ts", `import { createAgent } from "${info.agentImport}"\n\nconst agent = createAgent()\nagent.snapshot() // lists this ${item.title.toLowerCase()} with its label, state and actions`),
+      fence("ts", `import { createAgent } from "${info.agentImport}"\n\nconst agent = createAgent()\nagent.snapshot() // lists ${item.block ? "the block’s controls with labels, state and actions" : `this ${item.title.toLowerCase()} with its label, state and actions`}`),
       "",
     )
+  }
+
+  if (item.block?.steps.length) {
+    out.push("### Live example actions", "", "These steps operate the demo fixture in the documentation. In an application, first inspect the live snapshot for its own labels and values.", "", fence("json", JSON.stringify(item.block.steps, null, 2)), "")
   }
 
   if (item.keyboard?.length) {
@@ -153,7 +162,7 @@ export function llmsTxt(siteUrl: string): string {
     "> Agent-first UI components for React and Solid, built on ui-sdk. Copy-in source, plain CSS with design tokens, no runtime styling. Every component is readable and operable by agents through the ui-sdk agent bridge.",
     "",
     "Sodium components are installed as source files, not an npm package. Each component ships for React and for Solid: the same ui-sdk parts, the same markup, one shared stylesheet. Pick the framework the project uses; every item has a JSON registry entry (shadcn-compatible schema, with file contents) and a Markdown doc with install steps, usage, props and agent actions.",
-    "All primitives and the theme in this public registry are free and MIT-licensed.",
+    "All primitives, blocks and the theme in this public registry are free and MIT-licensed.",
     "",
     "- React: `/r/react/<name>.json` and `/r/react/<name>.md`",
     "- Solid: `/r/solid/<name>.json` and `/r/solid/<name>.md`",

@@ -16,7 +16,7 @@ import { createServer } from "node:http"
 import { extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, type Browser, type Page } from "playwright-core"
-import { components, FRAMEWORKS, type Framework } from "../../registry/registry.ts"
+import { components, FRAMEWORKS, getItem, type Framework } from "../../registry/registry.ts"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const testDir = join(root, "tests", "parity")
@@ -126,9 +126,25 @@ function agentView() {
   return JSON.stringify(strip(agent.snapshot()), null, 1)
 }
 
-async function capture(page: Page, scope: string, errors: string[]): Promise<Capture> {
+async function capture(page: Page, scope: string, errors: string[], settle = true): Promise<Capture> {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(150)
+  // Capture a settled state, not the exact boundary of the 150ms reduced-motion
+  // transition. ui-sdk switches measured disclosure dimensions back to auto
+  // on transition completion; waiting for the event keeps the DOM and pixels
+  // in the same frame without weakening exact parity comparisons.
+  if (settle) await page.evaluate(async () => {
+    const pending = document.getAnimations().filter(animation =>
+      animation.timeline instanceof DocumentTimeline &&
+      animation.playState === "running" &&
+      Number.isFinite(animation.effect?.getComputedTiming().endTime)
+    )
+    if (pending.length) await Promise.race([
+      Promise.allSettled(pending.map(animation => animation.finished)),
+      new Promise(resolve => setTimeout(resolve, 250)),
+    ])
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  })
   return {
     dom: await page.evaluate(serialize, scope),
     agent: await page.evaluate(agentView),
@@ -140,6 +156,15 @@ async function capture(page: Page, scope: string, errors: string[]): Promise<Cap
 /** Opens the example's popup or panel the way a person would. Returns false if it has nothing to open. */
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
+  const block = getItem(name)?.block
+  if (block?.steps.length) {
+    const result = await page.evaluate(async (steps) => {
+      const agent = (window as unknown as { agent: { act(input: { steps: {ref: string; action: string; args?: unknown[]}[] }): Promise<{ ok: boolean; error?: { message: string } }> } }).agent
+      return agent.act({ steps })
+    }, block.steps)
+    assert.ok(result.ok, `${name}: ${result.error?.message}`)
+    return true
+  }
   switch (name) {
     case "animated-number":
       await section.getByRole("button", { name: "Add tokens" }).click()
@@ -318,8 +343,8 @@ async function run(browser: Browser, fw: Framework, name: string) {
   }
   await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "networkidle" })
   if (name === "progress") await page.clock.runFor(100)
-  const closed = await capture(page, "main", errors)
-  const opened = (await open(page, name)) ? await capture(page, "body", errors) : null
+  const closed = await capture(page, "main", errors, name !== "progress")
+  const opened = (await open(page, name)) ? await capture(page, "body", errors, name !== "progress") : null
   if (name === "password-input" || name === "otp-input") {
     assert.ok(opened?.agent.includes('"value": "[redacted]"'), `${fw}/${name}: sensitive value must be redacted`)
     assert.ok(!opened?.agent.includes(name === "password-input" ? "sample-only" : "123456"))

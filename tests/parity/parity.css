@@ -18,3 +18,9 @@ section[data-example] {
   box-sizing: border-box;
   border: 1px solid var(--sd-border);
 }
+
+section[data-example][data-block] {
+  width: min(100%, 52rem);
+  display: block;
+  padding: 1rem;
+}

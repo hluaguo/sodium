@@ -47,3 +47,17 @@ This file adopts the Frontend Interface Design Spec and Interface Continuity Ani
 - **Reduce Motion (`prefers-reduced-motion: reduce`):** Remove movement (`translate`, `scale`, `rotate`) and looping motion, while keeping a clean `150ms` opacity fade for state changes.
 - **Focus & agent parity:** Opening overlays moves focus inside; closing returns focus to the trigger. Every interactive control carries a clear accessible name for both screen readers and the ui-sdk agent bridge.
 - **Browser render acceptance:** The real browser rendered output—checked across desktop and mobile, light and dark modes, Reduced Motion, and frame-by-frame interaction—is the acceptance standard, not computed CSS values alone.
+
+## 7. Complete application blocks
+- Use one neutral surface with `--sd-block-radius`, `--sd-block-padding` (compact: `--sd-block-padding-compact`), and `--sd-block-gap`. Panel dividers mark meaningful functional splits; do not surround every subsection with a card.
+- Keep the title and main action in the same visual hierarchy. Filters belong next to the collection they affect; detail views stay in context, stack on narrow containers, and preserve readable empty states.
+- Use the same accessible primitive buttons, inputs and selection controls as the rest of Sodium. Prefer explicit action labels, semantic status color, and data supplied by props; demos use fictional records and local callbacks.
+- Dimensional visuals may use CSS perspective and transform on the artwork, not on the hit target. A static accessible control remains available while artwork transitions; reduced motion removes depth transitions.
+
+## 8. Motion and presentation effects
+- Motion communicates continuity: a small control may settle in 150–220ms; a panel or selection in 300ms; a large editorial scene in `--sd-duration-scene` (420ms). Keep input responsive throughout, including repeated presses or a reversal before the previous motion settles.
+- Use `sd-item-in` for compact list content, `sd-scene-in` for a presentation reveal, and `sd-fade-in` for opacity-only states. Cap stagger delays to a few items; never make the user wait for sequential decorative motion.
+- Transform only the visual layer (artwork, underline, content, or a measured indicator), not the feedback target. A shared indicator can use FLIP: immediately place the new layout, invert its visual transform to the current frame, then transition to identity. Never animate width or height to simulate movement.
+- Scroll-driven effects use browser scroll/view timelines with readable progressive fallback. Do not hijack scrolling, pin the entire document, or require an animation to finish before content is usable.
+- Depth effects use bounded CSS perspective, restrained rotation, and neutral surfaces; avoid autoplay by default. Text masking uses overflow and transform, with exactly one accessible string for the current content.
+- When reduced motion is enabled, remove scroll-linked displacement, 3D rotation, scaling, and loops. Keep content visible and preserve a short 150ms opacity cue for discrete changes.

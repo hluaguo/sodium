@@ -28,6 +28,11 @@
     --sd-control-sm: 1.75rem;
     --sd-control-md: 2.25rem;
     --sd-control-lg: 2.75rem;
+    /* Application compositions share the same shell rhythm. */
+    --sd-block-radius: var(--sd-radius-xl);
+    --sd-block-padding: 1.5rem;
+    --sd-block-padding-compact: 1rem;
+    --sd-block-gap: 1rem;
 
     /* Color: neutral monochrome (#181818 primary, #6A6A6A secondary). Semantic accents only where meaningful. */
     --sd-bg: oklch(1 0 0);
@@ -78,6 +83,8 @@
     --sd-duration: 220ms;
     --sd-duration-slow: 300ms;
     --sd-duration-spring: 300ms;
+    /* Large presentation changes: a physical settle without slowing controls. */
+    --sd-duration-scene: 420ms;
     --sd-duration-hold: 900ms;
     --sd-stagger: 25ms;
   }
@@ -141,6 +148,15 @@
       translate: 0 -0.25rem;
     }
   }
+  @keyframes sd-scene-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes sd-fade-in {
+    from { opacity: 0; }
+  }
   @keyframes sd-spin {
     to {
       rotate: 360deg;
@@ -154,14 +170,16 @@
       --sd-duration: 150ms;
       --sd-duration-slow: 150ms;
       --sd-duration-spring: 150ms;
+      --sd-duration-scene: 150ms;
       --sd-duration-hold: 150ms;
       --sd-stagger: 0ms;
     }
 
     @keyframes sd-item-in {
-      from {
-        opacity: 0;
-      }
+      from { opacity: 0; }
+    }
+    @keyframes sd-scene-in {
+      from { opacity: 0; }
     }
 
     [data-slot],

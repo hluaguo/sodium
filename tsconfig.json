@@ -10,9 +10,6 @@
       "@/components/ui/*": [
         "./registry/solid/ui/*"
       ],
-      "@blocks/*": [
-        "./premium/registry/solid/blocks/*"
-      ],
       "@registry/*": [
         "./registry/*"
       ],
@@ -42,7 +39,8 @@
     "bench/vite.config.ts",
     "tests/parity/vite.config.ts",
     "tests/registry.test.ts",
-    "tests/playgrounds/run.ts"
+    "tests/playgrounds/run.ts",
+    "tests/motion/run.ts"
   ],
   "extends": "./tsconfig.base.json"
 }
