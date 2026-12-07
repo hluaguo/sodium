@@ -166,6 +166,92 @@ async function open(page: Page, name: string) {
     return true
   }
   switch (name) {
+    case "copy-button": {
+      await section.getByRole("button", { name: "Copy command" }).click()
+      await section.getByText("Command copied").waitFor()
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
+      assert.equal(await section.locator('[data-slot="copy-button"]').getAttribute("data-state"), "copied")
+      return true
+    }
+    case "fuse-undo-button": {
+      const root = section.locator('[data-slot="fuse-undo-button"]')
+      const trigger = root.getByRole("button").first()
+      await trigger.click()
+      assert.equal(await root.getAttribute("data-state"), "armed")
+      await trigger.press("Escape")
+      assert.equal(await root.getAttribute("data-state"), "idle")
+      await section.getByText("Archive cancelled").waitFor()
+      await trigger.click()
+      await trigger.click()
+      assert.equal(await root.getAttribute("data-state"), "idle")
+      await trigger.click()
+      await root.getByRole("button", { name: "Confirm now" }).click()
+      await section.getByText("Workspace archived").waitFor()
+      assert.equal(await root.getAttribute("data-state"), "committed")
+      return true
+    }
+    case "stateful-button": {
+      const button = section.getByRole("button", { name: "Deploy release" })
+      const box = await button.boundingBox()
+      await button.click()
+      assert.equal(await button.getAttribute("data-state"), "loading")
+      assert.deepEqual(await button.boundingBox(), box)
+      await section.getByRole("button", { name: "Error" }).click()
+      assert.equal(await button.getAttribute("data-state"), "error")
+      await section.getByRole("button", { name: "Success" }).click()
+      assert.equal(await button.getAttribute("data-state"), "success")
+      assert.deepEqual(await button.boundingBox(), box)
+      return true
+    }
+    case "magnetic-action": {
+      const button = section.getByRole("button", { name: "Save" })
+      await page.emulateMedia({ reducedMotion: "no-preference" })
+      const box = (await button.boundingBox())!
+      await button.hover({ position: { x: 4, y: 4 } })
+      const frames = await button.evaluate(async el => {
+        const result = []
+        for (let i = 0; i < 8; i++) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          const rect = el.getBoundingClientRect()
+          result.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height })
+        }
+        return result
+      })
+      assert.ok(frames.every(frame => JSON.stringify(frame) === JSON.stringify(box)), "Magnetic plate must not move the hit target")
+      assert.notEqual(await button.locator("[data-sd-magnetic-surface]").evaluate(el => getComputedStyle(el).transform), "none")
+      await button.click()
+      await section.getByText("Saved", { exact: true }).waitFor()
+      await page.mouse.move(0, 0)
+      await page.emulateMedia({ reducedMotion: "reduce" })
+      return true
+    }
+    case "slide-to-confirm": {
+      const rail = section.getByRole("slider", { name: "Slide to publish release" })
+      const thumb = rail.locator("[data-sd-slide-thumb]")
+      const box = (await rail.boundingBox())!
+      const start = (await thumb.boundingBox())!
+      const x = start.x + start.width / 2, y = start.y + start.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + box.width / 4, y, { steps: 8 })
+      await page.mouse.up()
+      assert.equal(await rail.getAttribute("aria-valuenow"), "0")
+      await rail.press("ArrowRight")
+      assert.equal(await rail.getAttribute("aria-valuenow"), "20")
+      await rail.press("Escape")
+      assert.equal(await rail.getAttribute("aria-valuenow"), "0")
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width - 8, y, { steps: 12 })
+      await page.mouse.up()
+      assert.equal(await rail.getAttribute("data-state"), "confirmed")
+      await section.getByText("Release published").waitFor()
+      await rail.press("Escape")
+      await section.getByText("Release pending").waitFor()
+      await rail.press("End")
+      await section.getByText("Release published").waitFor()
+      return true
+    }
     case "animated-number":
       await section.getByRole("button", { name: "Add tokens" }).click()
       await section.getByText("1,385", { exact: true }).waitFor({ state: "attached" })
@@ -330,6 +416,7 @@ async function open(page: Page, name: string) {
 
 async function run(browser: Browser, fw: Framework, name: string) {
   const context = await browser.newContext({ viewport: { width: 900, height: 700 }, reducedMotion: "reduce", deviceScaleFactor: 1 })
+  if (name === "copy-button") await context.grantPermissions(["clipboard-read", "clipboard-write"])
   const page = await context.newPage()
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(String(e)))

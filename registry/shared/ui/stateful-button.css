@@ -1,0 +1,48 @@
+@layer sodium {
+  [data-slot="stateful-button"] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 8rem;
+    height: var(--sd-control-lg);
+    padding-inline: 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--sd-radius);
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    font-weight: 600;
+    overflow: hidden;
+    cursor: pointer;
+    &:hover:not([data-disabled], [data-state="loading"]) { background: color-mix(in oklch, var(--sd-primary) 88%, var(--sd-primary-fg)); }
+    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
+    &[data-disabled] { opacity: 0.5; cursor: not-allowed; }
+    &[data-state="loading"] { cursor: progress; }
+    &[data-state="success"] { background: var(--sd-surface); color: var(--sd-success); border-color: var(--sd-success); }
+    &[data-state="error"] { background: var(--sd-surface); color: var(--sd-danger); border-color: var(--sd-danger); }
+  }
+  [data-sd-stateful-labels] { display: grid; place-items: center; }
+  [data-sd-action-label] {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(0.5rem);
+    transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
+    & svg { width: 1rem; height: 1rem; }
+  }
+  [data-slot="stateful-button"][data-state="idle"] [data-sd-action-label="idle"],
+  [data-slot="stateful-button"][data-state="loading"] [data-sd-action-label="loading"],
+  [data-slot="stateful-button"][data-state="success"] [data-sd-action-label="success"],
+  [data-slot="stateful-button"][data-state="error"] [data-sd-action-label="error"] { opacity: 1; transform: none; }
+  [data-slot="stateful-button"][data-state="loading"] [data-sd-action-label="loading"] svg { animation: sd-spin var(--sd-duration-spin) linear infinite; }
+  [data-sd-stateful-announcement] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-action-label] { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-slot="stateful-button"][data-state="loading"] [data-sd-action-label="loading"] svg { animation: none; }
+  }
+}
