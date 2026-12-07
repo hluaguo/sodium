@@ -13,11 +13,14 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const stage = (page: Page) => page.locator(".stage-demo")
 const example = (page: Page) => page.locator(".preview-example")
 const panelRun = (page: Page) => page.getByRole("button", { name: "Run as agent" })
+const kineticTypography = new Set(["rolling-text", "text-scramble", "number-ticker", "text-morph", "reveal-lines"])
 
 async function checkBlockLayout(page: Page, name: string) {
   const out = "tests/results/free-blocks"
   await mkdir(out, { recursive: true })
-  for (const [width, theme] of [[1280, "light"], [390, "dark"], [320, "light"], [1280, "dark"]] as const) {
+  const layouts = [[1280, "light"], [390, "dark"], [320, "light"], [1280, "dark"]] as const
+  const typographyLayouts = [...layouts, [390, "light"], [320, "dark"]] as const
+  for (const [width, theme] of kineticTypography.has(name) ? typographyLayouts : layouts) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
     await page.waitForFunction(() => document.fonts.status === "loaded")
@@ -30,8 +33,9 @@ async function checkBlockLayout(page: Page, name: string) {
   }
   await page.evaluate(() => { document.documentElement.dataset.theme = "light" })
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  const control = stage(page).locator('button:not([disabled]):not([aria-disabled="true"])').first()
-  if (await control.count()) {
+  const enabled = stage(page).locator('button:not([disabled]):not([aria-disabled="true"])')
+  const controls = kineticTypography.has(name) ? await enabled.all() : (await enabled.count() ? [enabled.first()] : [])
+  for (const control of controls) {
     await control.scrollIntoViewIfNeeded()
     const before = await control.boundingBox()
     await control.hover()

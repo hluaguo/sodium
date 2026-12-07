@@ -33,6 +33,11 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
   { name: "scroll-reveal", selector: '[data-slot="scroll-reveal-content"]', trigger: page => scope(page).locator('[data-slot="scroll-reveal-viewport"]').evaluate(el => el.scrollTo({ top: 500, behavior: "smooth" })) },
   { name: "scroll-scene", selector: "[data-sd-scene]", trigger: page => scope(page).locator("[data-sd-scene-scroller]").evaluate(el => el.scrollTo({ top: 500, behavior: "smooth" })) },
   { name: "kinetic-headline", selector: "[data-sd-kinetic-phrase] [data-sd-kinetic-unit]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
+  { name: "rolling-text", selector: "[data-sd-rolling-track]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
+  { name: "text-scramble", selector: "[data-sd-scramble-track]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
+  { name: "number-ticker", selector: "[data-sd-ticker-track]", trigger: page => scope(page).getByRole("button", { name: "Increase value" }).click() },
+  { name: "text-morph", selector: "[data-sd-morph-char]", trigger: page => scope(page).getByRole("button", { name: "Signed" }).click() },
+  { name: "reveal-lines", selector: "[data-sd-reveal-unit]", trigger: page => scope(page).getByRole("button", { name: "Switch passage" }).click() },
 ]
 
 try {
@@ -56,6 +61,22 @@ try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
   }
+
+  // Shared characters must travel, not merely fade a replacement word in.
+  await page.goto(`${base}/blocks/text-morph`)
+  const sharedChar = scope(page).locator('[data-sd-morph-char]').filter({ hasText: /^e$/ })
+  await sharedChar.waitFor()
+  const beforeChar = await sharedChar.elementHandle()
+  await page.evaluate(async () => {
+    await Promise.allSettled(document.querySelector(".stage-demo")!.getAnimations({ subtree: true }).map(animation => animation.finished))
+  })
+  const sharedFrames = await sample(page, `.stage-demo [data-sd-morph-char='["e",0]']`, async () => {
+    await scope(page).getByRole("button", { name: "Signed" }).click()
+  })
+  assert.ok(sharedFrames > 5, "Morph must animate the shared tracks")
+  assert.ok(await sharedChar.evaluate((node, before) => node === before, beforeChar), "Shared characters must retain their DOM nodes")
+  await scope(page).locator("[data-sd-morph-exit]").first().waitFor({ state: "detached" })
+  await beforeChar?.dispose()
 
   await page.goto(`${base}/blocks/trip-itinerary`)
   const stopRows = scope(page).locator("[data-stop-id]")
