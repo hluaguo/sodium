@@ -14,6 +14,7 @@
     "test:motion": "pnpm build && node tests/motion/run.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.react.json",
     "bench": "node bench/run.ts",
+    "inspect": "node scripts/inspect-motion.ts",
     "parity": "node tests/parity/run.ts"
   },
   "dependencies": {
