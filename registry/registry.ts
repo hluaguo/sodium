@@ -3535,7 +3535,7 @@ export const registry: RegistryItem[] = [
     title: "Command Palette",
     description: "Search grouped commands, enter nested menus and revisit recently executed commands.",
     primitives: ["button", "input"],
-    helpers: ["command-palette"],
+    helpers: ["command-palette", "flip"],
     parts: ["CommandPalette"],
     usage: "<CommandPalette commands={commands} onExecute={runCommand} />",
     props: [
@@ -3562,7 +3562,7 @@ export const registry: RegistryItem[] = [
     title: "Shortcut Cheatsheet",
     description: "Find, pin and test keyboard shortcuts in a filterable keycap directory.",
     primitives: ["button", "input"],
-    helpers: ["shortcut-cheatsheet"],
+    helpers: ["shortcut-cheatsheet", "flip"],
     parts: ["ShortcutCheatsheet"],
     usage: "<ShortcutCheatsheet items={shortcuts} onTest={testShortcut} />",
     props: [
@@ -3592,7 +3592,7 @@ export const registry: RegistryItem[] = [
     title: "Changelog Feed",
     description: "Browse release updates by version and category, with expandable editorial details.",
     primitives: ["button", "collapsible"],
-    helpers: ["changelog-feed"],
+    helpers: ["changelog-feed", "flip"],
     parts: ["ChangelogFeed"],
     usage: "<ChangelogFeed items={releases} />",
     props: [{ name: "items", type: "readonly Release[]", description: "Version, date, title and categorized changes for each release." }],

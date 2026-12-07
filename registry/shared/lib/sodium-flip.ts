@@ -467,3 +467,92 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
     ro.disconnect()
   }
 }
+
+/**
+ * Filter and scene changes with keyed continuity, including the items that
+ * leave the layout. Exits are inert, short-lived visual copies; the live DOM
+ * (and its accessible controls) commits immediately. Put the list in a
+ * positioned container and clip it when using directional scene changes.
+ */
+const pendingPresence = new WeakMap<HTMLElement, () => void>()
+
+export function flipPresence(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean, direction?: 1 | -1) {
+  const win = container?.ownerDocument.defaultView
+  if (!container || !win) return mutate()
+  const motion = win.matchMedia("(prefers-reduced-motion: reduce)")
+  const items = () => [...container.querySelectorAll<HTMLElement>(selector)].filter(el => !el.closest("[data-sd-flip-exit]"))
+  pendingPresence.get(container)?.()
+  // Interrupt outgoing visual copies on repeated input.
+  for (const exit of container.querySelectorAll("[data-sd-flip-exit]")) exit.remove()
+  const liveSelector = `${selector}:not([data-sd-flip-exit] *)`
+  const before = new Map(items().map(el => [el.getAttribute(keyAttr), {
+    rect: el.getBoundingClientRect(), copy: el.cloneNode(true) as HTMLElement,
+  }]))
+  const cleanup = () => {
+    observer.disconnect()
+    clearTimeout(timer)
+    if (pendingPresence.get(container) === cleanup) pendingPresence.delete(container)
+  }
+  const play = () => {
+    cleanup()
+    if (!container.isConnected) return
+    const reduced = motion.matches
+    const root = container.getBoundingClientRect()
+    const current = items()
+    const remaining = new Set(current.map(el => el.getAttribute(keyAttr)))
+    const style = win.getComputedStyle(container)
+    const duration = durationMs(style.getPropertyValue("--sd-duration"))
+    const exitDuration = durationMs(style.getPropertyValue("--sd-duration-fast"))
+    const easing = style.getPropertyValue("--sd-ease").trim()
+    const enterOffset = direction ? `${direction * 16}px 0` : "0 4px"
+    const exitOffset = direction ? `${direction * -16}px 0` : "0 -4px"
+    for (const el of current) {
+      if (before.has(el.getAttribute(keyAttr))) continue
+      running.get(el)?.cancel()
+      const animation = el.animate(reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: enterOffset }, { opacity: 1, translate: "0 0" }], { duration, easing })
+      running.set(el, animation)
+      const onMotion = () => { if (motion.matches && !reduced) animation.cancel() }
+      motion.addEventListener("change", onMotion)
+      const clear = () => {
+        motion.removeEventListener("change", onMotion)
+        if (running.get(el) === animation) running.delete(el)
+      }
+      void animation.finished.then(clear, clear)
+    }
+    for (const [key, { rect, copy }] of before) {
+      if (remaining.has(key) || !rect.width || !rect.height) continue
+      // Keep the copy out of layout, hit testing, focus and agent discovery.
+      const exit = container.ownerDocument.createElement("div")
+      exit.setAttribute("data-sd-flip-exit", "")
+      exit.setAttribute("data-agent-hidden", "")
+      exit.setAttribute("aria-hidden", "true")
+      exit.inert = true
+      Object.assign(exit.style, {
+        position: "absolute", pointerEvents: "none", margin: "0",
+        left: `${rect.left - root.left + container.scrollLeft}px`,
+        top: `${rect.top - root.top + container.scrollTop}px`,
+        width: `${rect.width}px`, height: `${rect.height}px`,
+      })
+      // Avoid duplicate document IDs even during the short exit.
+      for (const nested of copy.querySelectorAll("[data-sd-flip-exit]")) nested.remove()
+      copy.removeAttribute("id")
+      for (const child of copy.querySelectorAll("[id]")) child.removeAttribute("id")
+      Object.assign(copy.style, { width: "100%", height: "100%", margin: "0", translate: "none", transform: "none" })
+      exit.append(copy)
+      container.append(exit)
+      const animation = exit.animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: exitOffset }], { duration: exitDuration, easing })
+      const remove = () => exit.remove()
+      const onMotion = () => { if (motion.matches) animation.cancel() }
+      motion.addEventListener("change", onMotion)
+      const clear = () => { motion.removeEventListener("change", onMotion); remove() }
+      void animation.finished.then(clear, clear)
+    }
+  }
+  const observer = new MutationObserver(play)
+  observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: [keyAttr] })
+  const timer = setTimeout(play, 120)
+  pendingPresence.set(container, cleanup)
+  const changed = direction ? mutate() : flipKeyed(container, liveSelector, keyAttr, mutate)
+  if (!changed) cleanup()
+  return changed
+}

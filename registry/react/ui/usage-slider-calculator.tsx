@@ -32,7 +32,7 @@ export function UsageSliderCalculator(props: UsageSliderCalculatorProps = {}) {
   return <section data-slot="usage-slider-calculator" aria-label="Usage calculator">
     <header data-usc-head="">
       <h2>Estimate your usage</h2>
-      <div data-usc-pills="" role="group" aria-label="Billing cadence">
+      <div data-usc-pills={cadence()} role="group" aria-label="Billing cadence">
         {cadences.map(cycle => <Button key={cycle} size="sm" variant={cadence() === cycle ? "primary" : "ghost"} aria-pressed={cadence() === cycle ? "true" : "false"} onClick={() => setCadence(cycle)}>{cycle}</Button>)}
       </div>
     </header>
@@ -48,7 +48,7 @@ export function UsageSliderCalculator(props: UsageSliderCalculatorProps = {}) {
           <Slider aria-label="Monthly events" thumbLabels={["Monthly events"]} min={5000} max={300000} step={5000} value={events()} onValueChange={value => { if (typeof value === "number") setEvents(value) }} />
           <div data-usc-range=""><span>5k events</span><span>300k events</span></div>
         </div>
-        <div data-usc-tiers="" aria-label="Recommended tier">
+        <div data-usc-tiers={quote().tier} aria-label="Recommended tier">
           {tiers.map(tier => <span key={tier} data-recommended={quote().tier === tier ? "" : undefined}>{tier}</span>)}
         </div>
       </div>
