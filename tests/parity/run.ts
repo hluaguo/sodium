@@ -252,6 +252,24 @@ async function open(page: Page, name: string) {
       await section.getByText("Release published").waitFor()
       return true
     }
+    case "floating-dock": {
+      const overview = section.getByRole("button", { name: "Overview" })
+      await overview.focus()
+      await page.keyboard.press("ArrowRight")
+      const files = section.getByRole("button", { name: "Files" })
+      assert.equal(await files.getAttribute("tabindex"), "0")
+      assert.ok(await files.evaluate(el => document.activeElement === el))
+      await page.keyboard.press("Enter")
+      assert.equal(await files.getAttribute("aria-pressed"), "true")
+      return true
+    }
+    case "disclosure-pill": {
+      const trigger = section.locator("[data-sd-disclosure-trigger]")
+      await trigger.click()
+      await section.getByRole("button", { name: "Active", exact: true }).click()
+      assert.match(await trigger.innerText(), /Active/)
+      return true
+    }
     case "animated-number":
       await section.getByRole("button", { name: "Add tokens" }).click()
       await section.getByText("1,385", { exact: true }).waitFor({ state: "attached" })
