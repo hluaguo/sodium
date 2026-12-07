@@ -1,0 +1,33 @@
+@layer sodium {
+  [data-slot="ai-prompt-bar"] {
+    box-sizing: border-box; width: 100%; min-width: 0; max-width: 42rem;
+    display: grid; gap: 0.75rem; padding: var(--sd-block-padding);
+    border-radius: var(--sd-block-radius); border: 1px solid var(--sd-border);
+    background: var(--sd-surface); color: var(--sd-fg); font: var(--sd-text-md)/1.5 var(--sd-font);
+  }
+  [data-slot="ai-prompt-bar"] * { box-sizing: border-box; min-width: 0; }
+  [data-slot="ai-prompt-bar"] h2 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+  [data-apb-head], [data-apb-toolbar], [data-apb-mode], [data-apb-context], [data-apb-starters] { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; }
+  [data-apb-head], [data-apb-toolbar] { justify-content: space-between; gap: 0.5rem; }
+  [data-apb-state], [data-apb-meta] { color: var(--sd-muted-fg); font-size: var(--sd-text-xs); }
+  [data-apb-state] { display: inline-flex; align-items: center; gap: 0.5rem; }
+  [data-apb-dot] { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--sd-muted-fg); }
+  [data-state="running"] [data-apb-dot] { background: var(--sd-primary); }
+  [data-state="complete"] [data-apb-dot] { background: var(--sd-success); }
+  [data-state="error"] [data-apb-dot] { background: var(--sd-danger); }
+  [data-slot="ai-prompt-bar"] [data-slot="textarea"] { width: 100%; resize: none; }
+  [data-apb-send][data-slot="button"] { min-width: 5.5rem; }
+  [data-apb-symbol] { display: grid; width: 1rem; height: 1rem; }
+  [data-apb-symbol] svg { grid-area: 1/1; width: 1rem; height: 1rem; transition: opacity var(--sd-duration-fast) var(--sd-ease), scale var(--sd-duration-fast) var(--sd-ease); }
+  [data-apb-stop], [data-state="running"] [data-apb-arrow] { opacity: 0; scale: 0.75; }
+  [data-state="running"] [data-apb-stop] { opacity: 1; scale: 1; }
+  [data-apb-transcript] { display: grid; gap: 0.75rem; min-height: 4rem; padding-top: 1rem; border-top: 1px solid var(--sd-border); }
+  [data-apb-message], [data-apb-response] { overflow-wrap: anywhere; }
+  [data-apb-message] { display: grid; gap: 0.25rem; }
+  [data-apb-transcript] p { margin: 0; }
+  [data-apb-response] { padding-inline-start: 0.75rem; border-inline-start: 2px solid var(--sd-border); color: var(--sd-muted-fg); }
+  @media (max-width: 640px) { [data-slot="ai-prompt-bar"] { padding: var(--sd-block-padding-compact); } }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="ai-prompt-bar"] [data-slot="button"], [data-apb-symbol] svg { scale: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+  }
+}

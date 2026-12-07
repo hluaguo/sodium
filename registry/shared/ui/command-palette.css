@@ -1,0 +1,24 @@
+@layer sodium {
+  [data-slot="command-palette"] {
+    box-sizing: border-box; width: 100%; min-width: 0; max-width: 36rem;
+    display: grid; gap: 1rem; padding: var(--sd-block-padding);
+    border-radius: var(--sd-block-radius); border: 1px solid var(--sd-border);
+    background: var(--sd-surface); color: var(--sd-fg); font: var(--sd-text-md)/1.5 var(--sd-font);
+  }
+  [data-slot="command-palette"] * { box-sizing: border-box; min-width: 0; }
+  [data-slot="command-palette"] h2 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+  [data-slot="command-palette"] h3 { margin: 0 0 0.25rem; font-size: var(--sd-text-xs); color: var(--sd-muted-fg); font-weight: 500; }
+  [data-cp-head], [data-cp-path], [data-cp-chips] { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  [data-cp-head] { justify-content: space-between; }
+  [data-cp-list] { display: grid; gap: 1rem; min-height: 10rem; align-content: start; }
+  [data-cp-group] { display: grid; gap: 0.25rem; }
+  [data-cp-command][data-slot="button"] { justify-content: space-between; text-align: start; white-space: normal; height: auto; min-height: var(--sd-control-md); padding: 0.5rem 0.75rem; }
+  [data-cp-command][data-current] { background: var(--sd-muted); }
+  [data-slot="command-palette"] kbd { font: var(--sd-text-xs)/1.5 var(--sd-font-mono); background: var(--sd-muted); color: var(--sd-muted-fg); padding: 0.25rem; border-radius: var(--sd-radius-sm); white-space: nowrap; }
+  [data-cp-footer] { display: grid; gap: 0.75rem; border-top: 1px solid var(--sd-border); padding-top: 1rem; }
+  [data-cp-chips] [data-slot="button"] { white-space: normal; height: auto; min-height: var(--sd-control-sm); }
+  [data-cp-muted], [data-cp-status], [data-cp-path] { font-size: var(--sd-text-xs); color: var(--sd-muted-fg); margin: 0; overflow-wrap: anywhere; }
+  [data-cp-status] { font-family: var(--sd-font-mono); }
+  @media (max-width: 640px) { [data-slot="command-palette"] { padding: var(--sd-block-padding-compact); } }
+  @media (prefers-reduced-motion: reduce) { [data-slot="command-palette"] [data-slot="button"] { scale: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); } }
+}
