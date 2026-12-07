@@ -1,0 +1,55 @@
+@layer sodium {
+  [data-slot="scrub-value"] {
+    min-width: 0;
+    font: var(--sd-text-sm) var(--sd-font);
+    color: var(--sd-fg);
+  }
+  [data-slot="scrub-value"] [data-slot="number-input"] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    &[data-disabled] { opacity: 0.5; }
+  }
+  [data-slot="scrub-value"] [data-slot="number-input-scrub-area"] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: fit-content;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+    [data-slot="scrub-value"][data-scrubbing] &, &:hover { color: var(--sd-fg); }
+    &[data-disabled], &[data-readonly] { cursor: default; }
+    & svg { width: 1rem; height: 1rem; flex: none; }
+  }
+  [data-sd-scrub-field] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid var(--sd-input);
+    border-radius: var(--sd-radius-sm);
+    padding-inline: 0.5rem;
+    background: var(--sd-surface);
+    color: var(--sd-muted-fg);
+    font: var(--sd-text-sm) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+    &:has(:focus-visible) { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
+    [data-slot="scrub-value"][data-scrubbing] & { border-color: var(--sd-fg); }
+  }
+  [data-slot="scrub-value"] [data-slot="number-input-control"] {
+    min-width: 0;
+    width: 100%;
+    height: var(--sd-control-md);
+    padding: 0;
+    background: transparent;
+    color: var(--sd-fg);
+    border: 0;
+    outline: 0;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+}

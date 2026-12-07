@@ -1,0 +1,65 @@
+@layer sodium {
+  [data-sd-rating-layout] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    color: var(--sd-fg);
+  }
+
+  [data-sd-rating-layout] [data-slot="rating"] {
+    display: flex;
+    flex-wrap: wrap;
+    --sd-rating-hit: 2rem;
+    --sd-rating-icon: 1.5rem;
+    &[data-size="sm"] { --sd-rating-hit: 1.5rem; --sd-rating-icon: 1rem; }
+    &[data-size="lg"] { --sd-rating-hit: 2.75rem; --sd-rating-icon: 2rem; }
+    &[data-disabled] { opacity: 0.5; }
+  }
+
+  [data-sd-rating-layout] [data-slot="rating-item"] {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--sd-rating-hit);
+    height: var(--sd-rating-hit);
+    flex: none;
+    border-radius: var(--sd-radius-sm);
+    color: var(--sd-fg);
+    &:has(:focus-visible) { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
+  }
+
+  [data-sd-rating-glyph] {
+    position: relative;
+    display: block;
+    width: var(--sd-rating-icon);
+    height: var(--sd-rating-icon);
+    pointer-events: none;
+    transition: scale var(--sd-duration-spring) var(--sd-spring);
+    & > svg { color: var(--sd-muted-fg); }
+    & svg { display: block; width: var(--sd-rating-icon); height: var(--sd-rating-icon); }
+  }
+
+  [data-sd-rating-fill] {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(0 calc((1 - var(--rating-fill, 0)) * 100%) 0 0);
+    &:dir(rtl) { clip-path: inset(0 0 0 calc((1 - var(--rating-fill, 0)) * 100%)); }
+  }
+
+  [data-slot="rating-item"][data-highlighted]:not([data-readonly], [data-disabled]):hover [data-sd-rating-glyph] {
+    scale: 1.1;
+  }
+
+  [data-sd-rating-score] {
+    color: var(--sd-muted-fg);
+    font: var(--sd-text-sm) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="rating-item"][data-highlighted]:not([data-readonly], [data-disabled]):hover [data-sd-rating-glyph] { scale: none; }
+    [data-sd-rating-glyph] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+  }
+}

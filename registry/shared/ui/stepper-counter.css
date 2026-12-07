@@ -1,0 +1,91 @@
+@layer sodium {
+  [data-slot="stepper-counter"] {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem;
+    gap: 0.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-xl);
+    color: var(--sd-fg);
+    background: var(--sd-surface);
+    &[data-disabled] { opacity: 0.5; }
+  }
+  [data-slot="stepper-counter-counter"] {
+    display: grid;
+    place-items: center;
+    min-width: 2.5rem;
+    height: var(--sd-control-sm);
+    border-radius: var(--sd-radius-lg);
+    font: var(--sd-text-sm) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 0; }
+  }
+  [data-sd-counter-window] {
+    position: relative;
+    display: block;
+    justify-self: stretch;
+    text-align: center;
+    overflow: clip;
+    height: 1.25rem;
+    line-height: 1.25rem;
+  }
+  [data-sd-counter-digits] { display: block; }
+  [data-roll="a"] [data-sd-counter-digits] { animation: sd-counter-roll-a var(--sd-duration-spring) var(--sd-spring-soft); }
+  [data-roll="b"] [data-sd-counter-digits] { animation: sd-counter-roll-b var(--sd-duration-spring) var(--sd-spring-soft); }
+  @keyframes sd-counter-roll-a { from { translate: 0 calc(var(--sd-counter-direction, 1) * 1.25rem); } }
+  @keyframes sd-counter-roll-b { from { translate: 0 calc(var(--sd-counter-direction, 1) * 1.25rem); } }
+
+  [data-slot="stepper-counter"] > button {
+    width: 2rem;
+    height: 2rem;
+    display: grid;
+    place-items: center;
+    border: 0;
+    padding: 0;
+    border-radius: var(--sd-radius-lg);
+    color: var(--sd-fg);
+    background: transparent;
+    cursor: pointer;
+    &:hover:not([aria-disabled="true"]) { background: var(--sd-muted); }
+    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
+    &[aria-disabled="true"] { color: var(--sd-muted-fg); cursor: not-allowed; }
+    & svg { width: 1rem; height: 1rem; transition: scale var(--sd-duration-spring) var(--sd-spring), opacity var(--sd-duration-fast) var(--sd-ease); }
+    &:active:not(:disabled) svg { scale: 0.85; }
+    &[data-bound]:active svg { opacity: 0.35; scale: 0.8; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-roll] [data-sd-counter-digits] { animation: none; }
+    [data-slot="stepper-counter"] > button svg { transition: opacity var(--sd-duration-fast) var(--sd-ease); scale: none; }
+    [data-slot="stepper-counter"] > button:active:not(:disabled) svg,
+    [data-slot="stepper-counter"] > button[data-bound]:active svg { scale: none; }
+  }
+
+  [data-slot="stepper-counter-counter"][data-roll] [data-sd-counter-window]::before {
+    content: var(--sd-counter-previous);
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    text-align: center;
+    line-height: 1.25rem;
+    pointer-events: none;
+    opacity: 0;
+  }
+  [data-slot="stepper-counter-counter"][data-roll="a"] [data-sd-counter-window]::before {
+    animation: sd-counter-out-a var(--sd-duration-spring) var(--sd-spring-soft);
+  }
+  [data-slot="stepper-counter-counter"][data-roll="b"] [data-sd-counter-window]::before {
+    animation: sd-counter-out-b var(--sd-duration-spring) var(--sd-spring-soft);
+  }
+  @keyframes sd-counter-out-a {
+    from { translate: 0 0; opacity: 1; }
+    to { translate: 0 calc(var(--sd-counter-direction) * -1.25rem); opacity: 1; }
+  }
+  @keyframes sd-counter-out-b {
+    from { translate: 0 0; opacity: 1; }
+    to { translate: 0 calc(var(--sd-counter-direction) * -1.25rem); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="stepper-counter-counter"][data-roll] [data-sd-counter-window]::before { display: none; animation: none; }
+  }
+}

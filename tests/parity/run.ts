@@ -270,6 +270,70 @@ async function open(page: Page, name: string) {
       assert.match(await trigger.innerText(), /Active/)
       return true
     }
+    case "segmented-control": {
+      const choice = section.getByRole("radio", { name: "Activity" })
+      await choice.click()
+      assert.equal(await choice.getAttribute("aria-checked"), "true")
+      await choice.press("ArrowRight")
+      await section.getByText("Showing settings").waitFor()
+      return true
+    }
+    case "rating": {
+      const half = section.getByRole("radio", { name: "3.5 stars", exact: true })
+      await half.click()
+      await section.getByText("3.5 / 5", { exact: true }).waitFor()
+      return true
+    }
+    case "elastic-slider": {
+      const slider = section.getByRole("slider", { name: "Export quality" })
+      await slider.focus()
+      await slider.press("ArrowRight")
+      await section.getByText("71%", { exact: true }).waitFor()
+      const rail = section.locator('[data-slot="slider-track"]')
+      const box = (await rail.boundingBox())!
+      await page.mouse.move(box.x + box.width * 0.71, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width + 48, box.y + box.height / 2, { steps: 3 })
+      await section.getByText("100%", { exact: true }).waitFor()
+      assert.equal(await section.locator('[data-slot="elastic-slider"]').evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")) > 0), true)
+      await page.mouse.up()
+      assert.equal(await section.locator('[data-slot="elastic-slider"]').evaluate(el => (el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")), "0px")
+      return true
+    }
+    case "scrub-value": {
+      const field = section.getByRole("spinbutton", { name: "Radius" })
+      await field.fill("18")
+      await field.press("Enter")
+      assert.equal(await field.inputValue(), "18")
+      await field.press("ArrowRight")
+      assert.equal(await field.inputValue(), "19")
+      await field.press("Shift+ArrowUp")
+      assert.equal(await field.inputValue(), "19.1")
+      const label = section.locator('[data-slot="number-input-scrub-area"]').filter({ hasText: "Radius" })
+      const box = (await label.boundingBox())!
+      await page.keyboard.down("Shift")
+      await page.mouse.move(box.x + 4, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 2 })
+      await page.mouse.up()
+      await page.keyboard.up("Shift")
+      assert.equal(await field.inputValue(), "19.3")
+      return true
+    }
+    case "stepper-counter": {
+      const field = section.getByRole("spinbutton", { name: "Seats" })
+      await section.getByRole("button", { name: "Increase Seats" }).click()
+      assert.equal(await field.getAttribute("aria-valuenow"), "4")
+      await field.press("ArrowDown")
+      assert.equal(await field.getAttribute("aria-valuenow"), "3")
+      await field.press("End")
+      assert.equal(await field.getAttribute("aria-valuenow"), "20")
+      assert.equal(await section.getByRole("button", { name: "Increase Seats" }).getAttribute("aria-disabled"), "true")
+      await field.press("ArrowUp")
+      assert.equal(await field.getAttribute("aria-valuenow"), "20")
+      await section.getByText("$240.00").waitFor()
+      return true
+    }
     case "animated-number":
       await section.getByRole("button", { name: "Add tokens" }).click()
       await section.getByText("1,385", { exact: true }).waitFor({ state: "attached" })
