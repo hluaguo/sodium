@@ -55,6 +55,11 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
 import { frameworks, regions, wait, type Values } from "./lib/playground-data"
 
+const SegmentedControlDemo = lazy(() => import("@registry/solid/examples/segmented-control").then((m) => ({ default: m.Example })))
+const RatingDemo = lazy(() => import("@registry/solid/examples/rating").then((m) => ({ default: m.Example })))
+const ElasticSliderDemo = lazy(() => import("@registry/solid/examples/elastic-slider").then((m) => ({ default: m.Example })))
+const ScrubValueDemo = lazy(() => import("@registry/solid/examples/scrub-value").then((m) => ({ default: m.Example })))
+const StepperCounterDemo = lazy(() => import("@registry/solid/examples/stepper-counter").then((m) => ({ default: m.Example })))
 const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
@@ -160,6 +165,31 @@ export const playgrounds: Record<string, Playground> = {
     Demo: () => <DisclosurePillDemo />,
     snippet: () => '<DisclosurePill label="Projects" options={filters} defaultValue="all" onValueChange={filter} />',
     steps: JSON.stringify([{ ref: "Projects All projects", action: "setOpen", args: [true] }, { ref: "Active", action: "setPressed", args: [true] }], null, 2),
+  },
+  "segmented-control": {
+    Demo: (props) => <SegmentedControlDemo size={props.v.size} />,
+    snippet: (v) => `<SegmentedControl aria-label="View mode" size="${v.size}" defaultValue="overview">\n  <SegmentedControlItem value="overview">Overview</SegmentedControlItem>\n  <SegmentedControlItem value="activity">Activity</SegmentedControlItem>\n  <SegmentedControlItem value="settings">Settings</SegmentedControlItem>\n</SegmentedControl>`,
+    steps: `[{"ref":"View mode","action":"setValue","args":["activity"]}]`,
+  },
+  rating: {
+    Demo: (props) => <RatingDemo size={props.v.size} shape={props.v.shape} allowHalf={props.v.allowHalf} />,
+    snippet: (v) => `<Rating aria-label="Experience" defaultValue={4} max={5} size="${v.size}" shape="${v.shape}"${v.allowHalf ? " allowHalf" : ""} showScore />`,
+    steps: `[{"ref":"Experience","action":"setValue","args":[5]}]`,
+  },
+  "elastic-slider": {
+    Demo: (props) => <ElasticSliderDemo ticks={Number(props.v.ticks)} />,
+    snippet: (v) => `<ElasticSlider label="Export quality" defaultValue={70} min={0} max={100} unit="%" ticks={${v.ticks}} />`,
+    steps: `[{"ref":"Export quality","action":"setValue","args":[85]}]`,
+  },
+  "scrub-value": {
+    Demo: () => <ScrubValueDemo />,
+    snippet: () => `<ScrubValue label="Radius" defaultValue={12} min={0} max={24} step={1} unit="px" />`,
+    steps: `[{"ref":"Tracking","action":"setValue","args":[2]},{"ref":"Radius","action":"setValue","args":[20]},{"ref":"Scale","action":"setValue","args":[110]}]`,
+  },
+  "stepper-counter": {
+    Demo: () => <StepperCounterDemo />,
+    snippet: () => `<StepperCounter label="Seats" defaultValue={3} min={1} max={20} step={1} />`,
+    steps: `[{"ref":"Seats","action":"increment"},{"ref":"Seats","action":"decrement"},{"ref":"Seats","action":"setValue","args":[5]}]`,
   },
   button: {
     Demo: (props) => (
