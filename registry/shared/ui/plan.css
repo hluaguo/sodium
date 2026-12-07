@@ -82,7 +82,7 @@
     display: grid;
     gap: 0.25rem;
     min-width: 0;
-    padding-top: 0.125rem;
+    padding-top: 0.25rem;
 
     & small {
       color: var(--sd-muted-fg);

@@ -349,7 +349,7 @@
     &:hover::before { opacity: 0.5; }
     &[data-checked]::before { opacity: 1; }
     & > * { position: relative; }
-    & > [data-slot="checkbox"] { margin-top: 0.125rem; }
+    & > [data-slot="checkbox"] { margin-top: 0.25rem; }
   }
   [data-slot="reconciliation-desk-matched"] {
     display: grid;

@@ -1,4 +1,4 @@
-import { omit, Show } from "solid-js"
+import { createEffect, createSignal, omit, Show } from "solid-js"
 import {
   Combobox,
   ComboboxContent as ComboboxContentPrimitive,
@@ -13,6 +13,7 @@ import {
   ComboboxSeparator,
   ComboboxTrigger,
 } from "@ui-sdk/solid/combobox"
+import { observeFilterFlip, observeHighlight } from "@/lib/sodium-flip"
 import "./combobox.css"
 
 /** The text field, with a chevron button that opens the full list. */
@@ -37,12 +38,25 @@ type ComboboxContentProps = Parameters<typeof ComboboxContentPrimitive>[0] & {
 /** The floating list. Children go inside a `ComboboxList`, built in. */
 function ComboboxContent(props: ComboboxContentProps) {
   const rest = omit(props, "empty", "children")
+  const [listEl, setListEl] = createSignal<HTMLDivElement | undefined>()
+  createEffect(
+    () => listEl(),
+    (node) => {
+      if (!node) return
+      const stopHighlight = observeHighlight(node, '[data-slot="combobox-item"]')
+      const stopFlip = observeFilterFlip(node, '[data-slot="combobox-item"]')
+      return () => {
+        stopHighlight()
+        stopFlip()
+      }
+    },
+  )
   return (
     <ComboboxContentPrimitive sideOffset={8} {...rest}>
       <Show when={props.empty !== ""}>
         <ComboboxEmpty>{props.empty ?? "No results."}</ComboboxEmpty>
       </Show>
-      <ComboboxList>{props.children}</ComboboxList>
+      <ComboboxList ref={(node) => setListEl(node)}>{props.children}</ComboboxList>
     </ComboboxContentPrimitive>
   )
 }

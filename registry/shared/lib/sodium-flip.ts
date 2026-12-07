@@ -54,7 +54,23 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
       const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
       const spring = style.getPropertyValue("--sd-spring-soft").trim()
       const easing = spring && CSS.supports("animation-timing-function", spring) ? spring : style.getPropertyValue("--sd-ease").trim() || "ease-out"
-      const animation = el.animate([{ translate: `${x}px ${y}px` }, { translate: "0 0" }], { duration, easing })
+      const rowWrap = Math.abs(x) > 40 && Math.abs(y) > 20
+      const keyframes: Keyframe[] = rowWrap
+        ? y > 0
+          ? [
+              { translate: `${x}px ${y}px`, opacity: 1 },
+              { offset: 0.32, translate: `${x - 24}px ${y}px`, opacity: 0 },
+              { offset: 0.52, translate: "24px 0px", opacity: 0 },
+              { translate: "0 0", opacity: 1 },
+            ]
+          : [
+              { translate: `${x}px ${y}px`, opacity: 1 },
+              { offset: 0.32, translate: `${x + 24}px ${y}px`, opacity: 0 },
+              { offset: 0.52, translate: "-24px 0px", opacity: 0 },
+              { translate: "0 0", opacity: 1 },
+            ]
+        : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }]
+      const animation = el.animate(keyframes, { duration, easing: rowWrap ? "cubic-bezier(0.32, 0.72, 0, 1)" : easing })
       running.set(el, animation)
       const clear = () => { if (running.get(el) === animation) running.delete(el) }
       void animation.finished.then(clear, clear)
@@ -68,4 +84,375 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
   const changed = mutate()
   if (!changed) cleanup()
   return changed
+}
+
+/**
+ * Subtree FLIP keyed by an element attribute (e.g. `data-task-id`), so items
+ * that move across groups or filter views glide from their previous coordinates
+ * even when re-mounted inside a different group container.
+ */
+export function flipKeyed(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean) {
+  const win = container?.ownerDocument.defaultView
+  if (!container || !win) return mutate()
+  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+  if (reduced()) {
+    pending.get(container)?.()
+    for (const el of container.querySelectorAll<HTMLElement>(selector)) running.get(el)?.cancel()
+    return mutate()
+  }
+
+  pending.get(container)?.()
+  const first = new Map<string, DOMRect>()
+  for (const el of container.querySelectorAll<HTMLElement>(selector)) {
+    const key = el.getAttribute(keyAttr)
+    if (key) first.set(key, el.getBoundingClientRect())
+  }
+  let done = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const cleanup = () => {
+    done = true
+    observer.disconnect()
+    if (timer !== undefined) clearTimeout(timer)
+    if (pending.get(container) === cleanup) pending.delete(container)
+  }
+  const play = () => {
+    if (done) return
+    cleanup()
+    for (const el of container.querySelectorAll<HTMLElement>(selector)) {
+      const key = el.getAttribute(keyAttr)
+      const before = key ? first.get(key) : undefined
+      if (!before) continue
+      running.get(el)?.cancel()
+      if (reduced()) continue
+      const after = el.getBoundingClientRect()
+      const x = before.left - after.left
+      const y = before.top - after.top
+      if (Math.abs(x) < 1 && Math.abs(y) < 1) continue
+      const style = win.getComputedStyle(el)
+      const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
+      const spring = style.getPropertyValue("--sd-spring-soft").trim()
+      const easing = spring && CSS.supports("animation-timing-function", spring) ? spring : style.getPropertyValue("--sd-ease").trim() || "ease-out"
+      const animation = el.animate([{ translate: `${x}px ${y}px` }, { translate: "0 0" }], { duration, easing })
+      running.set(el, animation)
+      const clear = () => { if (running.get(el) === animation) running.delete(el) }
+      void animation.finished.then(clear, clear)
+    }
+  }
+  const observer = new MutationObserver(play)
+  observer.observe(container, { childList: true, subtree: true })
+  pending.set(container, cleanup)
+  timer = setTimeout(play, 120)
+  const changed = mutate()
+  if (!changed) cleanup()
+  return changed
+}
+
+/**
+ * Observes a positioned selection indicator (e.g. TabsIndicator or
+ * SegmentedControlIndicator) whose resting box is set via CSS variables, and
+ * animates switches on the compositor using `transform` only — with a subtle
+ * leading-edge stretch and ~15% height squash on horizontal pill travel.
+ * Resizes update the cached box without animating (static exemption).
+ */
+export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }): () => void {
+  const win = el.ownerDocument.defaultView
+  if (!win) return () => {}
+  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+  let lastRect: DOMRect | null = el.hasAttribute("data-visible") ? el.getBoundingClientRect() : null
+  let activeAnim: Animation | undefined
+  let resizing = false
+  let resizeFrame = 0
+
+  const syncStatic = () => {
+    activeAnim?.cancel()
+    activeAnim = undefined
+    lastRect = el.hasAttribute("data-visible") ? el.getBoundingClientRect() : null
+  }
+
+  const ro = new ResizeObserver(() => {
+    resizing = true
+    cancelAnimationFrame(resizeFrame)
+    syncStatic()
+    resizeFrame = win.requestAnimationFrame(() => {
+      syncStatic()
+      resizing = false
+    })
+  })
+  if (el.parentElement) ro.observe(el.parentElement)
+
+  const mo = new MutationObserver(() => {
+    if (!el.hasAttribute("data-visible")) {
+      activeAnim?.cancel()
+      activeAnim = undefined
+      lastRect = null
+      return
+    }
+    if (resizing || el.getAttribute("data-activation-direction") === "none" || !lastRect || lastRect.width <= 0 || lastRect.height <= 0) {
+      syncStatic()
+      return
+    }
+
+    const from = activeAnim ? el.getBoundingClientRect() : lastRect
+    activeAnim?.cancel()
+    activeAnim = undefined
+
+    const to = el.getBoundingClientRect()
+    lastRect = to
+
+    if (reduced() || to.width <= 0 || to.height <= 0) return
+
+    const dx = from.left - to.left
+    const dy = from.top - to.top
+    const sx = from.width / to.width
+    const sy = from.height / to.height
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return
+
+    const style = win.getComputedStyle(el)
+    const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
+    const spring = style.getPropertyValue("--sd-spring-soft").trim()
+    const easing = spring && CSS.supports("animation-timing-function", spring)
+      ? spring
+      : style.getPropertyValue("--sd-ease").trim() || "cubic-bezier(0.32, 0.72, 0, 1)"
+
+    const horizontal = Math.abs(dx) > 4 && Math.abs(dy) < 4
+    const keyframes: Keyframe[] = [{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` }]
+
+    if (horizontal && options?.squash !== false && to.height >= 12) {
+      const midSy = 0.85
+      const midY = (to.height * (1 - midSy)) / 2
+      const rawMidLeft = (dx > 0 ? 0.25 : 0.75) * dx
+      const rawMidRight = (dx > 0 ? 0.75 : 0.25) * (from.right - to.right)
+      const rawMidW = to.width + rawMidRight - rawMidLeft
+      const maxW = Math.max(from.width, to.width) * 1.65
+      const clampedW = Math.min(rawMidW, maxW)
+      const centerX = rawMidLeft + rawMidW / 2
+      const midLeft = centerX - clampedW / 2
+      const midSx = Math.max(0.5, clampedW / to.width)
+      keyframes.push({
+        offset: 0.36,
+        transform: `translate3d(${midLeft}px, ${midY}px, 0) scale(${midSx}, ${midSy})`,
+      })
+    }
+    keyframes.push({ transform: "translate3d(0, 0, 0) scale(1, 1)" })
+
+    const anim = el.animate(keyframes, { duration, easing })
+    activeAnim = anim
+    const clear = () => {
+      if (activeAnim === anim) activeAnim = undefined
+    }
+    void anim.finished.then(clear, clear)
+  })
+
+  mo.observe(el, { attributes: true, attributeFilter: ["style", "data-visible", "data-activation-direction"] })
+
+  return () => {
+    cancelAnimationFrame(resizeFrame)
+    mo.disconnect()
+    ro.disconnect()
+    activeAnim?.cancel()
+  }
+}
+
+/**
+ * Slides a shared highlight backdrop across `[data-highlighted]` items inside a
+ * menu, select, combobox, or command container using compositor-only `transform`.
+ */
+export function observeHighlight(container: HTMLElement, itemSelector: string): () => void {
+  const win = container.ownerDocument.defaultView
+  if (!win) return () => {}
+  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+  const pill = container.ownerDocument.createElement("span")
+  pill.setAttribute("data-sd-highlight", "")
+  pill.setAttribute("aria-hidden", "true")
+  container.setAttribute("data-sd-highlight-host", "")
+  container.prepend(pill)
+
+  let activeAnim: Animation | undefined
+  let visible = false
+  let lastItem: HTMLElement | null = null
+
+  const relativeOffset = (item: HTMLElement) => {
+    let x = 0
+    let y = 0
+    let cur: HTMLElement | null = item
+    while (cur && cur !== container) {
+      x += cur.offsetLeft
+      y += cur.offsetTop
+      cur = cur.offsetParent as HTMLElement | null
+    }
+    if (cur !== container) {
+      const cr = container.getBoundingClientRect()
+      const ir = item.getBoundingClientRect()
+      return {
+        x: ir.left - cr.left + container.scrollLeft - container.clientLeft,
+        y: ir.top - cr.top + container.scrollTop - container.clientTop,
+      }
+    }
+    return { x, y }
+  }
+
+  const position = (item: HTMLElement | null, immediate = false) => {
+    if (!item || !item.isConnected) {
+      activeAnim?.cancel()
+      activeAnim = undefined
+      visible = false
+      lastItem = null
+      pill.removeAttribute("data-visible")
+      return
+    }
+    const skip = immediate || !visible || reduced()
+    const from = skip ? undefined : pill.getBoundingClientRect()
+    activeAnim?.cancel()
+    activeAnim = undefined
+
+    const { x, y } = relativeOffset(item)
+    const w = item.offsetWidth
+    const h = item.offsetHeight
+
+    pill.style.width = `${w}px`
+    pill.style.height = `${h}px`
+    pill.style.transform = `translate3d(${x}px, ${y}px, 0)`
+    pill.setAttribute("data-visible", "")
+    visible = true
+    lastItem = item
+
+    if (from && from.width > 0 && from.height > 0 && w > 0 && h > 0) {
+      const to = pill.getBoundingClientRect()
+      const dx = from.left - to.left
+      const dy = from.top - to.top
+      const sx = from.width / to.width
+      const sy = from.height / to.height
+      if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(sx - 1) >= 0.01 || Math.abs(sy - 1) >= 0.01) {
+        const style = win.getComputedStyle(pill)
+        const duration = durationMs(style.getPropertyValue("--sd-duration-fast"))
+        const easing = style.getPropertyValue("--sd-ease-in-out").trim() || "cubic-bezier(0.4, 0, 0.2, 1)"
+        const anim = pill.animate(
+          [
+            { transform: `translate3d(${x + dx}px, ${y + dy}px, 0) scale(${sx}, ${sy})` },
+            { transform: `translate3d(${x}px, ${y}px, 0) scale(1, 1)` },
+          ],
+          { duration, easing },
+        )
+        activeAnim = anim
+        const clear = () => {
+          if (activeAnim === anim) activeAnim = undefined
+        }
+        void anim.finished.then(clear, clear)
+      }
+    }
+  }
+
+  const isOwn = (el: HTMLElement) => {
+    let p = el.parentElement
+    while (p && p !== container) {
+      if (p.hasAttribute("data-sd-highlight-host")) return false
+      p = p.parentElement
+    }
+    return p === container
+  }
+
+  const sync = (immediate = false) => {
+    const highlighted = Array.from(container.querySelectorAll<HTMLElement>(`${itemSelector}[data-highlighted]`)).find(isOwn) ?? null
+    if (highlighted !== lastItem || immediate) {
+      position(highlighted, immediate)
+    }
+  }
+
+  const mo = new MutationObserver(() => sync(false))
+  mo.observe(container, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["data-highlighted", "hidden"],
+  })
+  const ro = new ResizeObserver(() => sync(true))
+  ro.observe(container)
+  sync(true)
+
+  return () => {
+    mo.disconnect()
+    ro.disconnect()
+    activeAnim?.cancel()
+    container.removeAttribute("data-sd-highlight-host")
+    pill.remove()
+  }
+}
+
+/**
+ * Tracks visible items in a filterable list (such as Command) and FLIP-animates
+ * surviving items into their new coordinates whenever items are hidden/shown or
+ * inserted/removed.
+ */
+export function observeFilterFlip(container: HTMLElement, itemSelector: string): () => void {
+  const win = container.ownerDocument.defaultView
+  if (!win) return () => {}
+  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+  let rects = new Map<HTMLElement, DOMRect>()
+  let resizing = false
+  let resizeFrame = 0
+
+  const measure = () => {
+    const next = new Map<HTMLElement, DOMRect>()
+    for (const el of container.querySelectorAll<HTMLElement>(itemSelector)) {
+      if (el.hidden) continue
+      const r = el.getBoundingClientRect()
+      if (r.width > 0 && r.height > 0) next.set(el, r)
+    }
+    return next
+  }
+
+  rects = measure()
+
+  const ro = new ResizeObserver(() => {
+    resizing = true
+    cancelAnimationFrame(resizeFrame)
+    rects = measure()
+    resizeFrame = win.requestAnimationFrame(() => {
+      rects = measure()
+      resizing = false
+    })
+  })
+  ro.observe(container)
+
+  const mo = new MutationObserver(() => {
+    if (resizing || reduced()) {
+      rects = measure()
+      return
+    }
+    const prev = rects
+    const next = new Map<HTMLElement, DOMRect>()
+    for (const el of container.querySelectorAll<HTMLElement>(itemSelector)) {
+      if (el.hidden) continue
+      running.get(el)?.cancel()
+      const after = el.getBoundingClientRect()
+      if (after.width <= 0 || after.height <= 0) continue
+      next.set(el, after)
+      const before = prev.get(el)
+      if (!before) continue
+      const dx = before.left - after.left
+      const dy = before.top - after.top
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
+      const style = win.getComputedStyle(el)
+      const duration = durationMs(style.getPropertyValue("--sd-duration"))
+      const easing = style.getPropertyValue("--sd-ease-in-out").trim() || "cubic-bezier(0.4, 0, 0.2, 1)"
+      const anim = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing })
+      running.set(el, anim)
+      const clear = () => {
+        if (running.get(el) === anim) running.delete(el)
+      }
+      void anim.finished.then(clear, clear)
+    }
+    rects = next
+  })
+
+  mo.observe(container, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] })
+
+  return () => {
+    cancelAnimationFrame(resizeFrame)
+    mo.disconnect()
+    ro.disconnect()
+  }
 }

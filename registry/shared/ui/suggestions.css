@@ -32,13 +32,10 @@
       width: 0.875rem;
       height: 0.875rem;
       color: var(--sd-muted-fg);
-      transition:
-        color var(--sd-duration-fast) var(--sd-ease),
-        translate var(--sd-duration) var(--sd-ease);
+      transition: color var(--sd-duration-fast) var(--sd-ease);
     }
     & > [data-slot="button"]:is(:hover, :focus-visible) svg {
       color: var(--sd-fg);
-      translate: 0.125rem -0.125rem;
     }
   }
 
@@ -54,9 +51,6 @@
       from {
         opacity: 0;
       }
-    }
-    [data-slot="suggestions"] > [data-slot="button"]:is(:hover, :focus-visible) svg {
-      translate: none;
     }
   }
 }

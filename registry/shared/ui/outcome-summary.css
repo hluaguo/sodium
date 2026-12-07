@@ -28,7 +28,7 @@
     & li::before {
       content: "";
       position: absolute;
-      top: 0.625rem;
+      top: 0.5rem;
       left: -1rem;
       width: 0.25rem;
       height: 0.25rem;

@@ -16,7 +16,7 @@ This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site i
 - `registry/react/ui/` uses native React 19 TSX, client components, and `@ui-sdk/react` parts. `registry/solid/ui/` uses native Solid 2 TSX and `@ui-sdk/solid` parts. Keep public exports, variants, sizes and state attributes aligned.
 - Both wrappers import the same relative `<name>.css`; the repository resolves both frameworks’ stylesheet imports to `registry/shared/ui/`, and the registry copies the shared CSS alongside each installed wrapper. Do not fork styles by framework.
 - Keep shared tokens in `registry/shared/styles/` and pure, framework-independent utilities in `registry/shared/lib/`.
-- The free primitives, theme and agent docs belong in the public registry. Future paid blocks must not publish their source through this registry or the public docs bundles.
+- All primitives, application blocks, theme, and agent docs belong in the public MIT registry.
 
 ## Look and motion
 - Follow [DESIGN.md](./DESIGN.md) for all component, token, motion, and docs-site work.

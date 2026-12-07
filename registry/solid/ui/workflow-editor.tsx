@@ -1,0 +1,169 @@
+import { createSignal, For } from "solid-js"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
+import { steps, moveStep, type Step } from "@/lib/sodium-blocks-data"
+import "./block-shell.css"
+
+export type WorkflowEditorProps = { initialSteps?: Step[]; onSave?: (steps: Step[]) => void; onPreview?: (steps: Step[]) => void }
+const kinds = [
+  { value: "input", label: "Input" },
+  { value: "retrieve", label: "Retrieve" },
+  { value: "transform", label: "Transform" },
+  { value: "review", label: "Review" },
+  { value: "output", label: "Output" },
+]
+
+export function WorkflowEditor(props: WorkflowEditorProps = {}) {
+  const [items, setItems] = createSignal(() => props.initialSteps ?? steps)
+  const [selected, setSelected] = createSignal(() => "step-3")
+  const [message, setMessage] = createSignal(() => "")
+  const [error, setError] = createSignal(() => false)
+  const ids = { current: 0 }
+
+  const current = () => items().find((item) => item.id === selected()) ?? items()[0]
+  const index = () => items().findIndex((item) => item.id === current()?.id)
+
+  function edit(patch: Partial<Step>) {
+    const id = current()?.id
+    setItems((old) => old.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+    setMessage("")
+  }
+
+  function add() {
+    const id = "new-" + ++ids.current
+    setItems((old) => [...old, { id, name: "New step", kind: "transform", instruction: "" }])
+    setSelected(id)
+    setMessage("")
+  }
+
+  function remove() {
+    const id = current()?.id
+    setItems((old) => old.filter((item) => item.id !== id))
+    setMessage("")
+  }
+
+  function reorder(direction: -1 | 1) {
+    const id = current()?.id
+    if (id) setItems((old) => moveStep(old, id, direction))
+    setMessage("")
+  }
+
+  function validate(action: "save" | "preview") {
+    const list = items()
+    if (!list.length || list.some((item) => !item.name.trim() || !item.instruction.trim())) {
+      setError(true)
+      setMessage("Each step needs a name and instruction.")
+      return
+    }
+    setError(false)
+    if (action === "save") {
+      props.onSave?.(list)
+      setMessage("Workflow saved.")
+    } else {
+      props.onPreview?.(list)
+      setMessage("Preview ready · " + list.length + " steps. No external actions executed.")
+    }
+  }
+
+  return (
+    <section data-sodium-block="workflow-editor" aria-label="Workflow editor">
+      <header data-block-topbar="">
+        <div data-block-title-group="">
+          <h2>Weekly report workflow</h2>
+          <span data-block-mono="" data-block-xs="">{`${items().length} steps`}</span>
+        </div>
+        <div data-block-actions="">
+          <Button variant="outline" size="sm" onClick={() => validate("preview")}>Preview workflow</Button>
+          <Button size="sm" onClick={() => validate("save")}>Save workflow</Button>
+        </div>
+      </header>
+
+      <div data-block-split="">
+        <div data-block-pane="rail-start">
+          <div data-block-row="">
+            <h3>Steps</h3>
+            <Button variant="outline" size="sm" onClick={add}>Add step</Button>
+          </div>
+          <div data-block-list="" data-block-step-list="">
+            <For each={items()}>
+              {(item, idx) => (
+                <Button
+                  variant="ghost"
+                  aria-label={"Edit " + item.name}
+                  data-current={current()?.id === item.id ? "" : undefined}
+                  onClick={() => setSelected(item.id)}
+                >
+                  <span data-block-inline="">
+                    <span data-block-step-number="">{idx() + 1}</span>
+                    <strong>{item.name || "Untitled step"}</strong>
+                  </span>
+                  <span data-block-mono="" data-block-xs="">{item.kind}</span>
+                </Button>
+              )}
+            </For>
+          </div>
+        </div>
+
+        <div data-block-pane="">
+          {current() ? (
+            <div data-block-inspector="">
+              <div data-block-row="">
+                <h3>Step settings</h3>
+                <div data-block-actions="">
+                  <Button size="sm" variant="outline" aria-label="Move step up" disabled={index() <= 0} onClick={() => reorder(-1)}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7" />
+                    </svg>
+                  </Button>
+                  <Button size="sm" variant="outline" aria-label="Move step down" disabled={index() >= items().length - 1} onClick={() => reorder(1)}>
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M8 3.5v9M4.5 9L8 12.5 11.5 9" />
+                    </svg>
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={remove}>Remove step</Button>
+                </div>
+              </div>
+
+              <div data-block-field-grid="">
+                <div data-block-field="">
+                  <label>Step name</label>
+                  <Input aria-label="Step name" value={current()!.name} onValueChange={(name) => edit({ name })} />
+                </div>
+                <div data-block-field="">
+                  <label>Step type</label>
+                  <Select items={kinds} value={current()!.kind} onValueChange={(value) => { if (value) edit({ kind: value as Step["kind"] }) }}>
+                    <SelectTrigger aria-label="Step type" />
+                    <SelectContent>
+                      <For each={kinds}>{(kind) => <SelectItem value={kind.value}>{kind.label}</SelectItem>}</For>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div data-block-field="">
+                <label>Instruction</label>
+                <Textarea aria-label="Step instruction" value={current()!.instruction} onValueChange={(instruction) => edit({ instruction })} rows={4} />
+              </div>
+
+              <p data-block-xs="" data-block-mono="">
+                {`After: ${index() > 0 ? items()[index() - 1].name : "Start"}`}
+              </p>
+
+              {message() ? (
+                <div data-block-note={error() ? "danger" : "success"}>
+                  <p role="status" data-block-danger={error() ? "" : undefined} data-block-success={!error() ? "" : undefined}>
+                    {message()}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p data-block-muted="">Add a step to begin.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}

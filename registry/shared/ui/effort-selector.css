@@ -11,7 +11,7 @@
     background: var(--sd-muted);
   }
 
-  /* Compositor translate instead of top/left layout animation. */
+  /* Compositor transform-only pill glide (no width/height layout reflow). */
   [data-sd-effort] [data-slot="segmented-control-indicator"] {
     position: absolute;
     z-index: -1;
@@ -20,19 +20,15 @@
     width: var(--segmented-control-indicator-width);
     height: var(--segmented-control-indicator-height);
     translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
+    transform-origin: top left;
+    pointer-events: none;
     border-radius: var(--sd-radius-sm);
     background: var(--sd-surface);
     box-shadow: var(--sd-shadow-sm), 0 0 0 1px var(--sd-border);
-    transition:
-      translate var(--sd-duration-slow) var(--sd-ease),
-      width var(--sd-duration-slow) var(--sd-ease),
-      height var(--sd-duration-slow) var(--sd-ease);
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     &:not([data-visible]) {
       opacity: 0;
-    }
-    &[data-activation-direction="none"] {
-      transition: none;
     }
   }
 

@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web"
 import { Button } from "./button"
 import { Input, InputClear, InputGroup } from "./input"
 import { Toggle } from "./toggle"
+import { flipKeyed } from "@/lib/sodium-flip"
 import {
   derivePlaceCategories, filterPlaces, resolveActivePlace, toggleSavedPlaceId,
   clampMapPercent, formatPinNumber, savedTrailPath,
@@ -51,6 +52,8 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
   const [localQuery, setQuery] = createSignal<string | undefined>(undefined)
   const [localSavedOnly, setSavedOnly] = createSignal<boolean | undefined>(undefined)
   const [hover, setHover] = createSignal<string | null>(null)
+  let listEl: HTMLDivElement | undefined
+  const flipPlaces = (fn: () => void) => flipKeyed(listEl, "[data-pe-row]", "data-place-id", () => { fn(); return true })
   const saved = createMemo(() => props.savedIds ?? localSaved() ?? props.defaultSavedIds ?? [])
   const category = createMemo(() => props.category ?? localCategory() ?? props.defaultCategory ?? "all")
   const query = createMemo(() => props.query ?? localQuery() ?? props.defaultQuery ?? "")
@@ -65,14 +68,18 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
     setSaved(ids)
     props.onSavedChange?.(ids)
   }
-  const changeCategory = (value: string) => { setCategory(value); props.onCategoryChange?.(value) }
-  const changeQuery = (value: string) => { setQuery(value); props.onQueryChange?.(value) }
-  const changeSavedOnly = (value: boolean) => { setSavedOnly(value); props.onSavedOnlyChange?.(value) }
+  const changeCategory = (value: string) => flipPlaces(() => { setCategory(value); props.onCategoryChange?.(value) })
+  const changeQuery = (value: string) => flipPlaces(() => { setQuery(value); props.onQueryChange?.(value) })
+  const changeSavedOnly = (value: boolean) => flipPlaces(() => { setSavedOnly(value); props.onSavedOnlyChange?.(value) })
   const context = (): PlaceExplorerMapContext => ({
     places: props.places, visiblePlaces: visible(), activePlace: active(),
     hoveredId: hover(), savedIds: saved(), selectPlace, hoverPlace: setHover, toggleSave,
   })
-  const clearFilters = () => { changeCategory("all"); changeQuery(""); changeSavedOnly(false) }
+  const clearFilters = () => flipPlaces(() => {
+    setCategory("all"); props.onCategoryChange?.("all")
+    setQuery(""); props.onQueryChange?.("")
+    setSavedOnly(false); props.onSavedOnlyChange?.(false)
+  })
 
   return <section data-slot="place-explorer" data-sodium-block="" aria-label={props.label ?? props.title ?? "Place explorer"}>
     <header data-pe-header="">
@@ -125,12 +132,12 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
         </div>
       </div>
       <div data-pe-list-column="">
-        <div data-pe-list="" role="list" aria-label="Places">
+        <div ref={(el) => { listEl = el }} data-pe-list="" role="list" aria-label="Places">
           {!visible().length ? (
             <div data-pe-empty=""><p>No places match your filters.</p><Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button></div>
           ) : null}
           <For each={visible()}>{(place, index) => (
-            <div  role="listitem" data-pe-row="" data-active={active()?.id === place.id ? "" : undefined} data-highlighted={hover() === place.id ? "" : undefined} data-saved={saved().includes(place.id) ? "" : undefined} onPointerEnter={() => setHover(place.id)} onPointerLeave={() => setHover(null)}>
+            <div role="listitem" data-pe-row="" data-place-id={place.id} data-active={active()?.id === place.id ? "" : undefined} data-highlighted={hover() === place.id ? "" : undefined} data-saved={saved().includes(place.id) ? "" : undefined} onPointerEnter={() => setHover(place.id)} onPointerLeave={() => setHover(null)}>
               <Button variant="ghost" data-pe-row-btn="" aria-label={`Select ${place.name}`} aria-pressed={active()?.id === place.id ? "true" : "false"} onClick={() => selectPlace(place.id)} onFocus={() => setHover(place.id)} onBlur={() => setHover(null)}>
                 <span data-pe-row-num="" aria-hidden="true">{formatPinNumber(index())}</span>
                 <span data-pe-row-copy=""><span data-pe-row-name="">{place.name}</span><span data-pe-row-meta=""><span>{place.category}</span><span>·</span><span>{place.neighborhood}</span></span></span>

@@ -78,7 +78,7 @@
 
   [data-sd-run-list] {
     display: grid;
-    gap: 0.125rem;
+    gap: 0.25rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -106,7 +106,7 @@
     white-space: normal;
 
     & [data-slot="status-glyph"] {
-      margin-top: 0.125rem;
+      margin-top: 0.25rem;
     }
   }
   [data-sd-run-list] [data-slot="button"][data-sd-run-row]:focus-visible {
@@ -115,7 +115,7 @@
 
   [data-sd-run-copy] {
     display: grid;
-    gap: 0.125rem;
+    gap: 0.25rem;
     min-width: 0;
 
     & > span {

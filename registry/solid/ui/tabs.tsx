@@ -1,4 +1,4 @@
-import { omit } from "solid-js"
+import { createEffect, omit } from "solid-js"
 import {
   Tabs as TabsPrimitive,
   TabsIndicator,
@@ -6,6 +6,7 @@ import {
   TabsPanel,
   TabsTab,
 } from "@ui-sdk/solid/tabs"
+import { observeIndicator } from "@/lib/sodium-flip"
 import "./tabs.css"
 
 type TabsListProps = Parameters<typeof TabsListPrimitive>[0] & {
@@ -20,9 +21,14 @@ function Tabs(props: Parameters<typeof TabsPrimitive>[0]) {
 
 function TabsList(props: TabsListProps) {
   const rest = omit(props, "variant", "children")
+  let indicatorEl: HTMLSpanElement | undefined
+  createEffect(
+    () => props.variant ?? "segmented",
+    (variant) => (indicatorEl ? observeIndicator(indicatorEl, { squash: variant !== "underline" }) : undefined),
+  )
   return (
     <TabsListPrimitive data-variant={props.variant ?? "segmented"} {...rest}>
-      <TabsIndicator />
+      <TabsIndicator ref={(el) => { indicatorEl = el }} />
       {props.children}
     </TabsListPrimitive>
   )

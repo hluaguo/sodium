@@ -66,7 +66,7 @@
       background: var(--sd-muted);
     }
     & [data-slot="radio"] {
-      margin-top: 0.125rem;
+      margin-top: 0.25rem;
     }
     & > span {
       display: grid;

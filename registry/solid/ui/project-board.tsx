@@ -2,6 +2,7 @@ import { createMemo, createSignal, For, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { projectFilters, projectGroups, projectInitials, projectPriorityLabel, projectStatusLabel, projectTaskVisible, type ProjectBoardProps, type ProjectFilter, type ProjectTask, type ProjectTaskStatus } from "@/lib/sodium-project-board"
 import "./project-board.css"
 
@@ -37,6 +38,7 @@ function TaskDetail(props: { task: ProjectTask; onStatusChange: ProjectBoardProp
 /** A project worklist that keeps task completion, filter, and detail selection in one view. */
 export function ProjectBoard(props: ProjectBoardProps) {
   let root: HTMLElement | undefined
+  let taskList: HTMLDivElement | undefined
   const [filter, setFilter] = createSignal<ProjectFilter>("all")
   const [selectedId, setSelectedId] = createSignal<string | null>(null)
   const [draft, setDraft] = createSignal("")
@@ -44,10 +46,13 @@ export function ProjectBoard(props: ProjectBoardProps) {
   const selected = createMemo(() => visible().find((task) => task.id === selectedId()) ?? visible()[0])
   const complete = createMemo(() => props.tasks.filter((task) => task.status === "complete").length)
   const progress = createMemo(() => props.tasks.length ? complete() / props.tasks.length : 0)
+  const flipTasks = (fn: () => void) => flipKeyed(taskList, "[data-pb-row]", "data-task-id", () => { fn(); return true })
+  const changeStatus = (id: string, status: ProjectTaskStatus) => flipTasks(() => props.onStatusChange(id, status))
+  const changeFilter = (next: ProjectFilter) => flipTasks(() => setFilter(next))
   const changeFromRow = (id: string, status: ProjectTaskStatus) => {
     const active = document.activeElement
     const hadFocus = active?.matches('[data-slot="checkbox"]') && active.closest("[data-pb-row]")?.getAttribute("data-task-id") === id
-    props.onStatusChange(id, status)
+    changeStatus(id, status)
     if (!hadFocus) return
     requestAnimationFrame(() => {
       if (active?.isConnected || document.activeElement !== document.body || !root) return
@@ -59,9 +64,11 @@ export function ProjectBoard(props: ProjectBoardProps) {
   const add = () => {
     const title = draft().trim()
     if (title && props.onAdd) {
-      props.onAdd(title)
-      setDraft("")
-      setFilter("all")
+      flipTasks(() => {
+        props.onAdd!(title)
+        setDraft("")
+        setFilter("all")
+      })
     }
   }
   return <section ref={(el) => { root = el }} data-sodium-block="" data-slot="project-board" aria-label={props.title}>
@@ -80,9 +87,9 @@ export function ProjectBoard(props: ProjectBoardProps) {
     <div data-pb-layout="">
       <div data-pb-worklist="">
         <div data-pb-filters="" role="group" aria-label="Filter tasks">
-          <For each={projectFilters}>{(item) => <Button size="sm" variant={filter() === item.value ? "secondary" : "ghost"} aria-pressed={filter() === item.value ? "true" : "false"} onClick={() => setFilter(item.value)}>{item.label}</Button>}</For>
+          <For each={projectFilters}>{(item) => <Button size="sm" variant={filter() === item.value ? "secondary" : "ghost"} aria-pressed={filter() === item.value ? "true" : "false"} onClick={() => changeFilter(item.value)}>{item.label}</Button>}</For>
         </div>
-        <div data-pb-task-list="">
+        <div ref={(el) => { taskList = el }} data-pb-task-list="">
           <For each={projectGroups}>
             {(group) => {
               const tasks = createMemo(() => visible().filter((task) => task.status === group.value))
@@ -113,7 +120,7 @@ export function ProjectBoard(props: ProjectBoardProps) {
       </div>
       <aside data-pb-detail="" aria-label="Task details">
         <Show when={selected()} fallback={<p data-slot="project-board-empty">Select a task to see details.</p>}>
-          {(task) => <TaskDetail task={task()} onStatusChange={(id, status) => props.onStatusChange(id, status)}/>}
+          {(task) => <TaskDetail task={task()} onStatusChange={changeStatus}/>}
         </Show>
       </aside>
     </div>

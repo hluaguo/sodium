@@ -1,5 +1,5 @@
 "use client"
-import type { ComponentProps } from "react"
+import type { ComponentProps, Ref } from "react"
 import {
   Menu,
   MenuCheckboxItem as MenuCheckboxItemPrimitive,
@@ -17,8 +17,20 @@ import {
   MenuSubTrigger,
   MenuTrigger as MenuTriggerPrimitive,
 } from "@ui-sdk/react/menu"
+import { observeHighlight } from "@/lib/sodium-flip"
 import { buttonAttrs, type ButtonSize, type ButtonVariant } from "./button"
 import "./menu.css"
+
+const MENU_HIGHLIGHT_ITEMS = ':is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"])'
+
+function attachHighlight(userRef: Ref<HTMLDivElement> | undefined) {
+  return (node: HTMLDivElement | null) => {
+    if (typeof userRef === "function") userRef(node)
+    else if (userRef && "current" in userRef) (userRef as { current: HTMLDivElement | null }).current = node
+    if (!node) return
+    return observeHighlight(node, MENU_HIGHLIGHT_ITEMS)
+  }
+}
 
 type Look = { variant?: ButtonVariant; size?: ButtonSize }
 
@@ -28,13 +40,13 @@ function MenuTrigger({ variant = "outline", size, ...props }: ComponentProps<typ
 }
 
 /** The list of commands. Handle choices with `onAction` on `Menu`, or `onSelect` per item. */
-function MenuContent(props: ComponentProps<typeof MenuContentPrimitive>) {
-  return <MenuContentPrimitive sideOffset={8} {...props} />
+function MenuContent({ ref, ...props }: ComponentProps<typeof MenuContentPrimitive>) {
+  return <MenuContentPrimitive sideOffset={8} ref={attachHighlight(ref)} {...props} />
 }
 
 /** Nested submenu panel with 4px offset and ui-sdk safe-triangle traversal. */
-function MenuSubContent(props: ComponentProps<typeof MenuSubContentPrimitive>) {
-  return <MenuSubContentPrimitive sideOffset={4} {...props} />
+function MenuSubContent({ ref, ...props }: ComponentProps<typeof MenuSubContentPrimitive>) {
+  return <MenuSubContentPrimitive sideOffset={4} ref={attachHighlight(ref)} {...props} />
 }
 
 const Check = () => (
@@ -89,7 +101,7 @@ export {
   MenuSeparator,
   MenuShortcut,
   MenuSub,
-  MenuSubContent as MenuSubContentPrimitive,
+  MenuSubContent,
   MenuSubTrigger,
   MenuTrigger,
 }

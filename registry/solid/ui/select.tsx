@@ -1,4 +1,4 @@
-import { omit } from "solid-js"
+import { createEffect, createSignal, omit } from "solid-js"
 import {
   Select,
   SelectContent as SelectContentPrimitive,
@@ -11,6 +11,7 @@ import {
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue,
 } from "@ui-sdk/solid/select"
+import { observeHighlight } from "@/lib/sodium-flip"
 import "./select.css"
 
 /** The button that opens the list. Shows the selected value and a chevron by default. */
@@ -28,7 +29,19 @@ function SelectTrigger(props: Parameters<typeof SelectTriggerPrimitive>[0]) {
 
 /** The floating list. At least as wide as the trigger. */
 function SelectContent(props: Parameters<typeof SelectContentPrimitive>[0]) {
-  return <SelectContentPrimitive sideOffset={8} {...props} />
+  const rest = omit(props, "ref")
+  const [el, setEl] = createSignal<HTMLDivElement | undefined>()
+  createEffect(() => el(), (node) => (node ? observeHighlight(node, '[data-slot="select-item"]') : undefined))
+  return (
+    <SelectContentPrimitive
+      sideOffset={8}
+      {...rest}
+      ref={(node) => {
+        setEl(node)
+        if (typeof props.ref === "function") props.ref(node)
+      }}
+    />
+  )
 }
 
 /** One choice, with a check mark while selected. */

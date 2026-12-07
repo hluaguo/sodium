@@ -14,6 +14,7 @@ import {
   ComboboxSeparator,
   ComboboxTrigger,
 } from "@ui-sdk/react/combobox"
+import { observeFilterFlip, observeHighlight } from "@/lib/sodium-flip"
 import "./combobox.css"
 
 /** The text field, with a chevron button that opens the full list. */
@@ -40,7 +41,19 @@ function ComboboxContent({ empty = "No results.", children, ...props }: Combobox
   return (
     <ComboboxContentPrimitive sideOffset={8} {...props}>
       {empty !== "" && <ComboboxEmpty>{empty}</ComboboxEmpty>}
-      <ComboboxList>{children}</ComboboxList>
+      <ComboboxList
+        ref={(node) => {
+          if (!node) return
+          const stopHighlight = observeHighlight(node, '[data-slot="combobox-item"]')
+          const stopFlip = observeFilterFlip(node, '[data-slot="combobox-item"]')
+          return () => {
+            stopHighlight()
+            stopFlip()
+          }
+        }}
+      >
+        {children}
+      </ComboboxList>
     </ComboboxContentPrimitive>
   )
 }

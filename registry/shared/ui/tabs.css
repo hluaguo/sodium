@@ -70,7 +70,7 @@
     }
   }
 
-  /* Single selection pill gliding smoothly across tabs. */
+  /* Single selection pill gliding smoothly on the compositor (transform only, no width/height reflow). */
   [data-slot="tabs-indicator"] {
     position: absolute;
     z-index: -1;
@@ -79,10 +79,9 @@
     width: var(--active-tab-width);
     height: var(--active-tab-height);
     translate: var(--active-tab-left) var(--active-tab-top);
-    transition:
-      translate var(--sd-duration-slow) var(--sd-ease),
-      width var(--sd-duration-slow) var(--sd-ease),
-      height var(--sd-duration-slow) var(--sd-ease);
+    transform-origin: top left;
+    pointer-events: none;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     &:not([data-visible]) {
       visibility: hidden;
@@ -103,10 +102,29 @@
   }
 
   [data-slot="tabs-panel"] {
+    --_enter-x: 0px;
+    --_enter-y: 0.25rem;
+
     outline: none;
     font-size: var(--sd-text-md);
     animation: sd-panel-in var(--sd-duration) var(--sd-ease);
 
+    &[data-activation-direction="right"] {
+      --_enter-x: 0.75rem;
+      --_enter-y: 0px;
+    }
+    &[data-activation-direction="left"] {
+      --_enter-x: -0.75rem;
+      --_enter-y: 0px;
+    }
+    &[data-activation-direction="down"] {
+      --_enter-x: 0px;
+      --_enter-y: 0.5rem;
+    }
+    &[data-activation-direction="up"] {
+      --_enter-x: 0px;
+      --_enter-y: -0.5rem;
+    }
     &:focus-visible {
       outline: 2px solid var(--sd-ring);
       outline-offset: 4px;
@@ -117,7 +135,7 @@
   @keyframes sd-panel-in {
     from {
       opacity: 0;
-      translate: 0 0.25rem;
+      translate: var(--_enter-x, 0px) var(--_enter-y, 0.25rem);
     }
   }
 

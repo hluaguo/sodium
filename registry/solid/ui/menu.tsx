@@ -1,4 +1,4 @@
-import { omit } from "solid-js"
+import { createEffect, createSignal, omit } from "solid-js"
 import {
   Menu,
   MenuCheckboxItem as MenuCheckboxItemPrimitive,
@@ -16,8 +16,11 @@ import {
   MenuSubTrigger,
   MenuTrigger as MenuTriggerPrimitive,
 } from "@ui-sdk/solid/menu"
+import { observeHighlight } from "@/lib/sodium-flip"
 import { buttonAttrs, type ButtonSize, type ButtonVariant } from "./button"
 import "./menu.css"
+
+const MENU_HIGHLIGHT_ITEMS = ':is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"])'
 
 type Look = { variant?: ButtonVariant; size?: ButtonSize }
 
@@ -29,12 +32,36 @@ function MenuTrigger(props: Parameters<typeof MenuTriggerPrimitive>[0] & Look) {
 
 /** The list of commands. Handle choices with `onAction` on `Menu`, or `onSelect` per item. */
 function MenuContent(props: Parameters<typeof MenuContentPrimitive>[0]) {
-  return <MenuContentPrimitive sideOffset={8} {...props} />
+  const rest = omit(props, "ref")
+  const [el, setEl] = createSignal<HTMLDivElement | undefined>()
+  createEffect(() => el(), (node) => (node ? observeHighlight(node, MENU_HIGHLIGHT_ITEMS) : undefined))
+  return (
+    <MenuContentPrimitive
+      sideOffset={8}
+      {...rest}
+      ref={(node) => {
+        setEl(node)
+        if (typeof props.ref === "function") props.ref(node)
+      }}
+    />
+  )
 }
 
 /** Nested submenu panel with 4px offset and ui-sdk safe-triangle traversal. */
 function MenuSubContent(props: Parameters<typeof MenuSubContentPrimitive>[0]) {
-  return <MenuSubContentPrimitive sideOffset={4} {...props} />
+  const rest = omit(props, "ref")
+  const [el, setEl] = createSignal<HTMLDivElement | undefined>()
+  createEffect(() => el(), (node) => (node ? observeHighlight(node, MENU_HIGHLIGHT_ITEMS) : undefined))
+  return (
+    <MenuSubContentPrimitive
+      sideOffset={4}
+      {...rest}
+      ref={(node) => {
+        setEl(node)
+        if (typeof props.ref === "function") props.ref(node)
+      }}
+    />
+  )
 }
 
 const Check = () => (
@@ -83,7 +110,7 @@ export {
   MenuSeparator,
   MenuShortcut,
   MenuSub,
-  MenuSubContent as MenuSubContentPrimitive,
+  MenuSubContent,
   MenuSubTrigger,
   MenuTrigger,
 }

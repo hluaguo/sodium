@@ -19,7 +19,6 @@
     overflow: visible;
     border: 0;
     background: transparent;
-    transition: height var(--sd-duration-slow) var(--sd-ease);
 
     &[data-expanded] {
       height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * var(--_gap));
@@ -81,8 +80,7 @@
     transition:
       translate var(--sd-duration-slow) var(--sd-ease),
       scale var(--sd-duration-slow) var(--sd-ease),
-      opacity var(--sd-duration) var(--sd-ease),
-      height var(--sd-duration-slow) var(--sd-ease);
+      opacity var(--sd-duration) var(--sd-ease);
 
     [data-side="top"] & {
       top: 0;
@@ -232,8 +230,18 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    [data-slot="toast"] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="toast"][data-starting-style][data-front] {
+      --_y: 0px;
+      scale: 1;
+    }
     [data-slot="toast"]:is([data-starting-style], [data-ending-style]) {
-      scale: none;
+      scale: 1;
+    }
+    [data-slot="toast"][data-ending-style]:is([data-swipe-direction="right"], [data-swipe-direction="left"]) {
+      translate: 0 var(--_y);
     }
     [data-slot="toast"][data-type="loading"]::before {
       animation: none;

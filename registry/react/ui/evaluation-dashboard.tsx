@@ -1,0 +1,219 @@
+"use client"
+import { useState } from "react"
+import type { CSSProperties } from "react"
+import { Button } from "@/components/ui/button"
+import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
+import { AnimatedNumber } from "@/components/ui/animated-number"
+import { cases, type EvalCase } from "@/lib/sodium-blocks-data"
+import "./block-shell.css"
+
+function useBlockState<T>(initial: () => T) {
+  const [value, set] = useState(initial)
+  return [() => value, set] as const
+}
+
+export type EvaluationDashboardProps = { initialCases?: EvalCase[]; onReview?: (id: string, review: "pass" | "fail") => void }
+const filters = [
+  { value: "all", label: "All cases" },
+  { value: "pending", label: "Needs review" },
+  { value: "pass", label: "Passed" },
+  { value: "fail", label: "Failed" },
+]
+
+function yForScore(score: number) {
+  const clamped = Math.max(50, Math.min(100, score))
+  return 104 - ((clamped - 50) / 50) * 84
+}
+
+export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
+  const [items, setItems] = useBlockState(() => props.initialCases ?? cases)
+  const [filter, setFilter] = useBlockState(() => "all")
+  const [selected, setSelected] = useBlockState(() => "EV-01")
+
+  const visible = () => items().filter((item) => filter() === "all" || item.review === filter())
+  const current = () => visible().find((item) => item.id === selected()) ?? visible()[0]
+  const average = (key: "baseline" | "candidate") => (items().length ? items().reduce((sum, row) => sum + row[key], 0) / items().length : 0)
+  const reviewedCount = () => items().filter((row) => row.review !== "pending").length
+  const deltaAverage = () => average("candidate") - average("baseline")
+
+  function review(value: "pass" | "fail") {
+    const id = current()?.id
+    if (!id) return
+    props.onReview?.(id, value)
+    setItems((old) => old.map((row) => (row.id === id ? { ...row, review: value } : row)))
+  }
+
+  return (
+    <section data-sodium-block="evaluation-dashboard" aria-label="Evaluation dashboard">
+      <header data-block-topbar="">
+        <div data-block-title-group="">
+          <h2>Summary evaluation</h2>
+          <span data-block-mono="" data-block-xs="">v1.4 → v1.5</span>
+        </div>
+        <div data-block-select="">
+          <Select items={filters} value={filter()} onValueChange={(value) => { if (value) setFilter(value) }}>
+            <SelectTrigger aria-label="Case filter" />
+            <SelectContent>
+              {filters.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </header>
+
+      <div data-block-kpi-band="">
+        <div data-block-kpi="">
+          <span data-block-xs="">Baseline score</span>
+          <strong><AnimatedNumber value={average("baseline")} fractionDigits={1} suffix="%" label="Baseline score" /></strong>
+          <span data-block-xs="">v1.4</span>
+        </div>
+        <div data-block-kpi="">
+          <span data-block-xs="">Candidate score</span>
+          <strong><AnimatedNumber value={average("candidate")} fractionDigits={1} suffix="%" label="Candidate score" /></strong>
+          <span data-block-xs="" data-block-success={deltaAverage() >= 0 ? "" : undefined} data-block-danger={deltaAverage() < 0 ? "" : undefined}>
+            {`${deltaAverage() >= 0 ? "+" : ""}${deltaAverage().toFixed(1)} pts`}
+          </span>
+        </div>
+        <div data-block-kpi="">
+          <span data-block-xs="">Reviewed</span>
+          <strong>{reviewedCount()}/{items().length}</strong>
+          <span data-block-xs="">{items().length - reviewedCount()} pending</span>
+        </div>
+      </div>
+
+      <div data-block-progress-track="" aria-hidden="true">
+        <div data-block-progress-fill="" style={{ "--block-progress": String(items().length ? reviewedCount() / items().length : 0) } as CSSProperties} />
+      </div>
+
+      <div data-block-eval-chart="">
+        <div data-block-row="">
+          <span data-block-xs="">Score by case</span>
+          <div data-block-inline="" data-block-xs="" data-block-mono="">
+            <span>○ v1.4</span>
+            <span>● v1.5</span>
+            <span>--- 80%</span>
+          </div>
+        </div>
+        <svg data-block-eval-svg="" viewBox="0 0 920 124" role="img" aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5">
+          <line x1="24" y1={yForScore(80)} x2="896" y2={yForScore(80)} stroke="var(--sd-border)" strokeWidth="1" strokeDasharray="4 4" />
+          {items().map((item, idx) => {
+            const x = 104 + idx * 178
+            const yBase = yForScore(item.baseline)
+            const yCand = yForScore(item.candidate)
+            const toneColor = item.candidate >= item.baseline ? "var(--sd-success)" : "var(--sd-danger)"
+            return (
+              <g key={item.id} data-block-eval-hit="" onClick={() => setSelected(item.id)}>
+                <line
+                  data-block-eval-stem=""
+                  x1={x}
+                  y1={yBase}
+                  x2={x}
+                  y2={yCand}
+                  stroke={toneColor}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+                <circle cx={x} cy={yBase} r="4" fill="var(--sd-surface)" stroke="var(--sd-muted-fg)" strokeWidth="1.5" />
+                <circle data-block-eval-dot="" cx={x} cy={yCand} r={current()?.id === item.id ? "6" : "5"} fill={toneColor} />
+                <text x={x} y="118" textAnchor="middle" fill={current()?.id === item.id ? "var(--sd-fg)" : "var(--sd-muted-fg)"} fontSize="10" fontFamily="var(--sd-font-mono)">
+                  {item.id}
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+
+      <div data-block-main-side="">
+        <div data-block-pane="flush">
+          <div data-block-table-wrap="">
+            <table data-block-table="">
+              <thead>
+                <tr>
+                  <th>Test case</th>
+                  <th>v1.4</th>
+                  <th>v1.5</th>
+                  <th>Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible().map((item) => {
+                  const delta = item.candidate - item.baseline
+                  return (
+                    <tr
+                      key={item.id}
+                      data-current={current()?.id === item.id ? "" : undefined}
+                      data-regressed={delta < 0 ? "" : undefined}
+                    >
+                      <td>
+                        <Button variant="ghost" onClick={() => setSelected(item.id)}>{item.name}</Button>
+                      </td>
+                      <td data-block-mono="" data-block-muted="">{item.baseline}%</td>
+                      <td
+                        data-block-mono=""
+                        data-block-success={delta > 0 ? "" : undefined}
+                        data-block-danger={delta < 0 ? "" : undefined}
+                      >
+                        {item.candidate}%
+                      </td>
+                      <td>
+                        <span data-block-inline="" data-block-xs="">
+                          <span data-block-dot={item.review === "pass" ? "success" : item.review === "fail" ? "danger" : ""} aria-hidden="true" />
+                          <span>{item.review === "pending" ? "Pending" : item.review === "pass" ? "Pass" : "Fail"}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            {!visible().length ? <div data-block-pane=""><p data-block-muted="">No matching cases.</p></div> : null}
+          </div>
+        </div>
+
+        <aside data-block-pane="rail">
+          {current() ? (
+            <div data-block-inspector="">
+              <div data-block-row="">
+                <span data-block-mono="" data-block-xs="">{current()!.id}</span>
+                <span
+                  data-block-mono=""
+                  data-block-xs=""
+                  data-block-success={current()!.candidate >= current()!.baseline ? "" : undefined}
+                  data-block-danger={current()!.candidate < current()!.baseline ? "" : undefined}
+                >
+                  {`${current()!.baseline}% → ${current()!.candidate}%`}
+                </span>
+              </div>
+
+              <div data-block-compact="">
+                <h3>{current()!.name}</h3>
+                <p data-block-muted="">{current()!.detail}</p>
+              </div>
+
+              {current()!.baselineOutput ? (
+                <div data-block-note="">
+                  <span data-block-mono="" data-block-xs="">v1.4</span>
+                  <p data-block-xs="">{current()!.baselineOutput}</p>
+                </div>
+              ) : null}
+
+              {current()!.candidateOutput ? (
+                <div data-block-note={current()!.candidate >= current()!.baseline ? "success" : "danger"}>
+                  <span data-block-mono="" data-block-xs="">v1.5</span>
+                  <p data-block-xs="">{current()!.candidateOutput}</p>
+                </div>
+              ) : null}
+
+              <div data-block-actions="">
+                <Button variant="outline" size="sm" onClick={() => review("fail")}>Mark fail</Button>
+                <Button size="sm" onClick={() => review("pass")}>Mark pass</Button>
+              </div>
+            </div>
+          ) : (
+            <p data-block-muted="">Select a case to review.</p>
+          )}
+        </aside>
+      </div>
+    </section>
+  )
+}

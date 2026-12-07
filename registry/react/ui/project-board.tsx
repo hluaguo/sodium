@@ -3,6 +3,7 @@ import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { projectFilters, projectGroups, projectInitials, projectPriorityLabel, projectStatusLabel, projectTaskVisible, type ProjectBoardProps, type ProjectFilter, type ProjectTask, type ProjectTaskStatus } from "@/lib/sodium-project-board"
 import "./project-board.css"
 
@@ -37,6 +38,7 @@ function TaskDetail(props: { task: ProjectTask; onStatusChange: ProjectBoardProp
 /** A project worklist that keeps task completion, filter, and detail selection in one view. */
 export function ProjectBoard(props: ProjectBoardProps) {
   const root = useRef<HTMLElement>(null)
+  const taskList = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<ProjectFilter>("all")
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
@@ -44,10 +46,13 @@ export function ProjectBoard(props: ProjectBoardProps) {
   const selected = visible.find((task) => task.id === selectedId) ?? visible[0]
   const complete = props.tasks.filter((task) => task.status === "complete").length
   const progress = props.tasks.length ? complete / props.tasks.length : 0
+  const flipTasks = (fn: () => void) => flipKeyed(taskList.current, "[data-pb-row]", "data-task-id", () => { fn(); return true })
+  const changeStatus = (id: string, status: ProjectTaskStatus) => flipTasks(() => props.onStatusChange(id, status))
+  const changeFilter = (next: ProjectFilter) => flipTasks(() => setFilter(next))
   const changeFromRow = (id: string, status: ProjectTaskStatus) => {
     const active = document.activeElement
     const hadFocus = active?.matches('[data-slot="checkbox"]') && active.closest("[data-pb-row]")?.getAttribute("data-task-id") === id
-    props.onStatusChange(id, status)
+    changeStatus(id, status)
     if (!hadFocus) return
     requestAnimationFrame(() => {
       if (active?.isConnected || document.activeElement !== document.body || !root.current) return
@@ -59,9 +64,11 @@ export function ProjectBoard(props: ProjectBoardProps) {
   const add = () => {
     const title = draft.trim()
     if (title && props.onAdd) {
-      props.onAdd(title)
-      setDraft("")
-      setFilter("all")
+      flipTasks(() => {
+        props.onAdd!(title)
+        setDraft("")
+        setFilter("all")
+      })
     }
   }
   return <section ref={root} data-sodium-block="" data-slot="project-board" aria-label={props.title}>
@@ -80,9 +87,9 @@ export function ProjectBoard(props: ProjectBoardProps) {
     <div data-pb-layout="">
       <div data-pb-worklist="">
         <div data-pb-filters="" role="group" aria-label="Filter tasks">
-          {projectFilters.map((item) => <Button key={item.value} size="sm" variant={filter === item.value ? "secondary" : "ghost"} aria-pressed={filter === item.value ? "true" : "false"} onClick={() => setFilter(item.value)}>{item.label}</Button>)}
+          {projectFilters.map((item) => <Button key={item.value} size="sm" variant={filter === item.value ? "secondary" : "ghost"} aria-pressed={filter === item.value ? "true" : "false"} onClick={() => changeFilter(item.value)}>{item.label}</Button>)}
         </div>
-        <div data-pb-task-list="">
+        <div ref={taskList} data-pb-task-list="">
           {projectGroups.map((group) => {
               const tasks = visible.filter((task) => task.status === group.value)
               return tasks.length > 0 ?
@@ -109,7 +116,7 @@ export function ProjectBoard(props: ProjectBoardProps) {
         }
       </div>
       <aside data-pb-detail="" aria-label="Task details">
-        {selected ? <TaskDetail task={selected} onStatusChange={(id, status) => props.onStatusChange(id, status)}/> : <p data-slot="project-board-empty">Select a task to see details.</p>}
+        {selected ? <TaskDetail task={selected} onStatusChange={changeStatus}/> : <p data-slot="project-board-empty">Select a task to see details.</p>}
       </aside>
     </div>
   </section>

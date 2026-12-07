@@ -14,14 +14,7 @@
     "test:motion": "pnpm build && node tests/motion/run.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.react.json",
     "bench": "node bench/run.ts",
-    "parity": "node tests/parity/run.ts",
-    "blocks:dev": "BLOCK_FRAMEWORK=solid vite --config premium/vite.config.ts",
-    "blocks:dev:react": "BLOCK_FRAMEWORK=react vite --config premium/vite.config.ts",
-    "blocks:typecheck": "tsc --noEmit -p premium/tsconfig.solid.json && tsc --noEmit -p premium/tsconfig.react.json",
-    "blocks:build": "BLOCK_FRAMEWORK=solid vite build --config premium/vite.config.ts && BLOCK_FRAMEWORK=react vite build --config premium/vite.config.ts",
-    "blocks:export": "node scripts/export-blocks.ts",
-    "blocks:test": "pnpm blocks:typecheck && pnpm blocks:build && node premium/test.mjs",
-    "test:premium-boundary": "pnpm build && node --test tests/premium-boundary.test.ts"
+    "parity": "node tests/parity/run.ts"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",

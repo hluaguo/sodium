@@ -12,6 +12,7 @@ import {
   SelectTrigger as SelectTriggerPrimitive,
   SelectValue,
 } from "@ui-sdk/react/select"
+import { observeHighlight } from "@/lib/sodium-flip"
 import "./select.css"
 
 /** The button that opens the list. Shows the selected value and a chevron by default. */
@@ -31,8 +32,19 @@ function SelectTrigger({ children, ...props }: ComponentProps<typeof SelectTrigg
 }
 
 /** The floating list. At least as wide as the trigger. */
-function SelectContent(props: ComponentProps<typeof SelectContentPrimitive>) {
-  return <SelectContentPrimitive sideOffset={8} {...props} />
+function SelectContent({ ref, ...props }: ComponentProps<typeof SelectContentPrimitive>) {
+  return (
+    <SelectContentPrimitive
+      sideOffset={8}
+      ref={(node) => {
+        if (typeof ref === "function") ref(node)
+        else if (ref && "current" in ref) (ref as { current: HTMLDivElement | null }).current = node
+        if (!node) return
+        return observeHighlight(node, '[data-slot="select-item"]')
+      }}
+      {...props}
+    />
+  )
 }
 
 /** One choice, with a check mark while selected. */
