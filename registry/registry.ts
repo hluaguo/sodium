@@ -2501,7 +2501,7 @@ export const registry: RegistryItem[] = [
     description: "An anchored selection pill that expands into batch actions and an inline confirmation or note composer.",
     category: "Motion",
     primitives: ["button", "toggle", "input"],
-    helpers: ["morph-bar"],
+    helpers: ["morph-bar", "flip"],
     parts: ["MorphBar"],
     usage: '<MorphBar items={documents} defaultSelected={selectedIds} onAction={applyAction} />',
     props: [

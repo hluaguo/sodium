@@ -24,12 +24,11 @@ export function InlineConfirm(props: InlineConfirmProps) {
   return <div ref={root} data-slot="inline-confirm" data-confirming={confirming() ? "" : undefined} data-pending={pending() ? "" : undefined}
     onKeyDown={event => { if (event.key === "Escape" && confirming() && !pending()) { event.preventDefault(); event.stopPropagation(); cancel() } }}>
     <div data-sd-confirm-track="">
-      <Show when={!confirming()} fallback={<div data-sd-confirm-pair="">
+      <div data-sd-confirm-pair="" inert={!confirming()} aria-hidden={confirming() ? undefined : "true"}>
         <Button variant={props.danger ? "danger" : "primary"} disabled={props.disabled} onClick={confirm}><span data-show="idle">{props.confirmLabel ?? "Confirm"}</span><span data-show="pending">Confirming…</span></Button>
         <Button data-sd-confirm-cancel="" variant="outline" disabled={pending()} onClick={cancel}>{props.cancelLabel ?? "Cancel"}</Button>
-      </div>}>
-        <Button data-sd-confirm-trigger="" variant="outline" disabled={props.disabled} onClick={() => setConfirming(true)}>{props.label}</Button>
-      </Show>
+      </div>
+      <Button data-sd-confirm-trigger="" inert={confirming()} aria-hidden={confirming() ? "true" : undefined} variant="outline" disabled={props.disabled} onClick={() => setConfirming(true)}>{props.label}</Button>
     </div>
     <Show when={error()}><span data-sd-confirm-error="" role="alert">Could not complete action. Try again.</span></Show>
   </div>

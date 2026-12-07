@@ -1,4 +1,4 @@
-import { createSignal, onSettled, Show } from "solid-js"
+import { createSignal, onSettled } from "solid-js"
 import { Button } from "@ui-sdk/solid/button"
 import { Input } from "./input"
 import "./inline-search.css"
@@ -26,7 +26,7 @@ export function InlineSearch(props: InlineSearchProps) {
   const collapse = () => {
     change("")
     setOpen(false)
-    requestAnimationFrame(() => root?.querySelector("button")?.focus())
+    requestAnimationFrame(() => root?.querySelector<HTMLElement>("[data-sd-search-trigger]")?.focus())
   }
   onSettled(() => {
     const doc = root?.ownerDocument
@@ -45,22 +45,20 @@ export function InlineSearch(props: InlineSearchProps) {
   return <div ref={root} data-slot="inline-search" data-open={open() ? "" : undefined} onKeyDown={event => {
     if (open() && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); collapse() }
   }}>
-    <Show when={open()} fallback={
-      <Button data-sd-search-trigger="" aria-label={`Open ${props.label ?? "search"}`} onClick={expand}>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4" /><path d="m10 10 3 3" /></svg>
-        <kbd aria-hidden="true">/</kbd>
+    <Button data-sd-search-trigger="" inert={open()} aria-hidden={open() ? "true" : undefined} aria-label={`Open ${props.label ?? "search"}`} onClick={expand}>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4" /><path d="m10 10 3 3" /></svg>
+      <kbd aria-hidden="true">/</kbd>
+    </Button>
+
+    <div data-sd-search-field="" inert={!open()} aria-hidden={open() ? undefined : "true"}>
+      <Input type="search" aria-label={props.label ?? "Search"} placeholder={props.placeholder ?? "Search…"} value={value()} onValueChange={change} />
+      <span data-sd-search-count="" role="status">{props.matchCount !== undefined && props.totalCount !== undefined ? `${props.matchCount} / ${props.totalCount}` : ""}</span>
+      <Button data-sd-search-clear="" aria-label="Clear search" disabled={!value()} onClick={() => { change(""); root?.querySelector("input")?.focus() }}>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
       </Button>
-    }>
-      <div data-sd-search-field="">
-        <Input type="search" aria-label={props.label ?? "Search"} placeholder={props.placeholder ?? "Search…"} value={value()} onValueChange={change} />
-        <span data-sd-search-count="" role="status">{props.matchCount !== undefined && props.totalCount !== undefined ? `${props.matchCount} / ${props.totalCount}` : ""}</span>
-        <Button data-sd-search-clear="" aria-label="Clear search" disabled={!value()} onClick={() => { change(""); root?.querySelector("input")?.focus() }}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
-        </Button>
-        <Button data-sd-search-close="" aria-label="Close search" onClick={collapse}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
-        </Button>
-      </div>
-    </Show>
+      <Button data-sd-search-close="" aria-label="Close search" onClick={collapse}>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+      </Button>
+    </div>
   </div>
 }

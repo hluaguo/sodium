@@ -9,6 +9,7 @@
     max-width: 100%;
     min-width: 0;
     height: var(--sd-control-md);
+    border-radius: var(--sd-radius);
     color: var(--sd-fg);
     &::before {
       content: "";
@@ -21,7 +22,7 @@
       transform: scaleX(0.25);
       transform-origin: right center;
       opacity: 0;
-      transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
+      transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
       pointer-events: none;
     }
     &[data-open]::before { transform: none; opacity: 1; }
@@ -43,20 +44,30 @@
     background: var(--sd-surface);
     font: inherit;
     cursor: pointer;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
     &:active { scale: none; }
     &:hover { background: var(--sd-muted); color: var(--sd-fg); }
     & svg { width: 1rem; height: 1rem; }
     & kbd { font: var(--sd-text-xs) var(--sd-font-mono); }
   }
+  [data-slot="inline-search"][data-open] [data-sd-search-trigger] {
+    transform: translateX(-0.25rem);
+    opacity: 0;
+    pointer-events: none;
+  }
   [data-sd-search-field] {
+    position: absolute;
+    inset: 0;
     display: flex;
     align-items: center;
     gap: 0.25rem;
     width: 100%;
     min-width: 0;
     padding-inline: 0.25rem;
-    animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+    box-sizing: border-box;
+    opacity: 1;
+    transform: none;
+    transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
     & [data-slot="input"] {
       flex: 1;
       height: 1.75rem;
@@ -68,6 +79,11 @@
       outline: none;
       transition: none;
     }
+  }
+  [data-slot="inline-search"]:not([data-open]) [data-sd-search-field] {
+    opacity: 0;
+    transform: translateX(-0.25rem);
+    pointer-events: none;
   }
   [data-sd-search-count] {
     flex: none;
@@ -100,6 +116,11 @@
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="inline-search"]::before { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-slot="inline-search"]::before,
+    [data-slot="inline-search"] [data-sd-search-trigger],
+    [data-slot="inline-search"] [data-sd-search-field] {
+      transform: none !important;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
 }
