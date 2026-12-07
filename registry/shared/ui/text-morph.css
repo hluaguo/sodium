@@ -1,0 +1,104 @@
+@layer sodium {
+  [data-slot="text-morph"] {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: min(100%, 40rem);
+    min-width: 0;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    box-sizing: border-box;
+  }
+
+  [data-sd-text-morph-header],
+  [data-sd-text-morph-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  [data-sd-text-morph-header] {
+    justify-content: space-between;
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-sd-text-morph-stage] {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    min-height: 8rem;
+    overflow: clip;
+    font-family: var(--sd-font);
+    font-size: clamp(1.5rem, 10cqi, 4rem);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+  }
+
+  [data-sd-text-morph-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="text-morph"] {
+      gap: 1rem;
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+
+  [data-sd-text-morph-visual] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    white-space: pre-wrap;
+  }
+
+  [data-sd-morph-char] {
+    display: inline-block;
+    white-space: pre;
+    animation: sd-morph-in var(--sd-duration-slow) var(--sd-ease);
+  }
+
+  [data-sd-morph-exits] {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  [data-sd-morph-exit] {
+    position: absolute;
+    white-space: pre;
+    animation: sd-morph-out var(--sd-duration-exit) var(--sd-ease-in) forwards;
+  }
+
+  @keyframes sd-morph-in {
+    from { opacity: 0; scale: 0.9; }
+  }
+
+  @keyframes sd-morph-out {
+    to { opacity: 0; scale: 0.9; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-morph-char],
+    [data-sd-morph-exit] {
+      translate: none;
+      scale: none;
+      animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-sd-morph-exits] { display: none; }
+  }
+}

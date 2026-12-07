@@ -157,3 +157,33 @@ test("subscription quote uses net annual savings and monthly equivalent without 
   assert.equal(quote.annualSavings, 12)
   assert.equal(quote.change, "switch")
 })
+
+test("kinetic typography preserves graphemes, deterministically resolves text and keeps shared slots", async () => {
+  const { rollingCharacters } = await import("../registry/shared/lib/sodium-rolling-text.ts")
+  const { scrambleCharacters } = await import("../registry/shared/lib/sodium-text-scramble.ts")
+  const { tickerSlots } = await import("../registry/shared/lib/sodium-number-ticker.ts")
+  const { morphCharacters } = await import("../registry/shared/lib/sodium-text-morph.ts")
+  const { revealUnits } = await import("../registry/shared/lib/sodium-reveal-lines.ts")
+
+  const text = "A e\u0301 👩‍💻"
+  assert.deepEqual(rollingCharacters(text), ["A", " ", "e\u0301", " ", "👩‍💻"])
+  const scramble = scrambleCharacters(text)
+  assert.deepEqual(scrambleCharacters(text), scramble)
+  assert.ok(scramble.every(char => char.frames.length === 5))
+  assert.equal(scramble.map(char => char.frames.at(-1)).join(""), text)
+
+  const before = tickerSlots(999.99, 2)
+  const after = tickerSlots(1000, 2)
+  assert.equal(after.text, "1,000.00")
+  assert.ok(before.slots.every(slot => after.slots.some(next => next.key === slot.key)))
+  assert.equal(new Set(after.slots.map(slot => slot.key)).size, after.slots.length)
+  assert.equal(tickerSlots(-0.5, 2).slots.map(slot => slot.char).join(""), "-0.50")
+  assert.equal(tickerSlots(NaN).slots.length, 1)
+
+  const shared = morphCharacters("letter")
+  const reordering = morphCharacters("retell")
+  assert.equal(new Set(shared.map(char => char.key)).size, shared.length)
+  assert.deepEqual(shared.filter(char => reordering.some(next => next.key === char.key)).map(char => char.text), ["l", "e", "t", "e", "r"])
+  assert.deepEqual(revealUnits("First line\nSecond line", "lines").flatMap(line => line.units.map(unit => unit.index)), [0, 1])
+  assert.deepEqual(revealUnits("First line\nSecond line", "words").flatMap(line => line.units.map(unit => unit.index)), [0, 1, 2, 3])
+})

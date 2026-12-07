@@ -1,0 +1,106 @@
+@layer sodium {
+  [data-slot="text-scramble"] {
+    container-type: inline-size;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: min(100%, 40rem);
+    min-width: 0;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    box-sizing: border-box;
+  }
+
+  [data-sd-text-scramble-header],
+  [data-sd-text-scramble-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  [data-sd-text-scramble-header] {
+    justify-content: space-between;
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-sd-text-scramble-stage] {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-width: 0;
+    min-height: 8rem;
+    overflow: clip;
+    font-family: var(--sd-font-mono);
+    font-size: clamp(1.125rem, 7cqi, 3rem);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+
+  [data-sd-text-scramble-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="text-scramble"] {
+      gap: 1rem;
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+
+  [data-sd-text-scramble-visual] {
+    display: flex;
+    flex-wrap: wrap;
+    white-space: pre-wrap;
+  }
+
+  [data-sd-scramble-cell] {
+    display: inline-block;
+    height: 1.2em;
+    overflow: clip;
+  }
+
+  [data-sd-scramble-track] {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-80%);
+    animation: sd-scramble-resolve var(--sd-duration-scene) steps(4, end) backwards;
+    animation-delay: calc(var(--sd-char-index) * var(--sd-stagger));
+  }
+
+  [data-sd-scramble-track] > span,
+  [data-sd-scramble-static] {
+    height: 1.2em;
+    white-space: pre;
+  }
+
+  [data-sd-scramble-static] { display: none; }
+
+  @keyframes sd-scramble-resolve {
+    from { transform: translateY(0); }
+    to { transform: translateY(-80%); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-scramble-track] {
+      display: none;
+      transform: none;
+      animation: none;
+    }
+    [data-sd-scramble-static] {
+      display: block;
+      animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}
