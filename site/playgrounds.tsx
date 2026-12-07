@@ -68,6 +68,8 @@ const DatePickerDemo = lazy(() => import("@registry/solid/examples/date-picker")
 const PasswordInputDemo = lazy(() => import("@registry/solid/examples/password-input").then((m) => ({ default: m.Example })))
 const OtpInputDemo = lazy(() => import("@registry/solid/examples/otp-input").then((m) => ({ default: m.Example })))
 
+const FloatingDockDemo = lazy(() => import("@registry/solid/examples/floating-dock").then((m) => ({ default: m.Example })))
+const DisclosurePillDemo = lazy(() => import("@registry/solid/examples/disclosure-pill").then((m) => ({ default: m.Example })))
 const AnimatedNumberDemo = lazy(() => import("@registry/solid/examples/animated-number").then((m) => ({ default: m.Example })))
 const StatusIndicatorDemo = lazy(() => import("@registry/solid/examples/status-indicator").then((m) => ({ default: m.Example })))
 const CopyButtonDemo = lazy(() => import("@registry/solid/examples/copy-button").then((m) => ({ default: m.Example })))
@@ -149,6 +151,16 @@ function ToastDemo(props: { v: Values }) {
 }
 
 export const playgrounds: Record<string, Playground> = {
+  "floating-dock": {
+    Demo: () => <FloatingDockDemo />,
+    snippet: () => '<FloatingDock items={destinations} defaultValue="overview" onValueChange={navigate} />',
+    steps: JSON.stringify([{ ref: "Files", action: "setPressed", args: [true] }], null, 2),
+  },
+  "disclosure-pill": {
+    Demo: () => <DisclosurePillDemo />,
+    snippet: () => '<DisclosurePill label="Projects" options={filters} defaultValue="all" onValueChange={filter} />',
+    steps: JSON.stringify([{ ref: "Projects All projects", action: "setOpen", args: [true] }, { ref: "Active", action: "setPressed", args: [true] }], null, 2),
+  },
   button: {
     Demo: (props) => (
       <Button
