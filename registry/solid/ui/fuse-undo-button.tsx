@@ -16,7 +16,7 @@ export function FuseUndoButton(props: FuseUndoButtonProps) {
         <span data-sd-fuse-label="committed">{props.committedLabel ?? "Committed"}</span>
       </span>
       </Trigger>
-      {state.value === "armed" ? <ConfirmButton>Confirm now</ConfirmButton> : null}
+      <ConfirmButton aria-hidden={state.value !== "armed" ? "true" : undefined} tabindex={state.value === "armed" ? undefined : -1}>Confirm now</ConfirmButton>
       <span data-sd-fuse-announcement="" aria-live="polite">{state.value === "armed" ? "Undo available. Press Escape to cancel or End to confirm." : state.value === "committed" ? props.committedLabel ?? "Committed" : ""}</span>
     </>}
   </Root>

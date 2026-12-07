@@ -36,7 +36,11 @@
     min-height: 1.75rem;
     border-radius: var(--sd-radius-sm);
     background: var(--sd-muted);
-    font-size: var(--sd-text-sm);
+    font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
+    opacity: 1;
+    scale: 1;
+    transition: scale var(--sd-duration) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
+    @starting-style { scale: 0.94; opacity: 0; }
     & > span { overflow-wrap: anywhere; }
   }
 
@@ -62,5 +66,12 @@
 
   @media (hover: hover) and (pointer: fine) {
     [data-slot="tag-input-chip"]:not(:hover, :focus-within) [data-sd-tag-remove] { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="tag-input-chip"] {
+      scale: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      @starting-style { scale: none; opacity: 0; }
+    }
   }
 }

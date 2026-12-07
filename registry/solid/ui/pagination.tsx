@@ -17,7 +17,7 @@ function Pagination(props: PaginationProps) {
               </PaginationPrevious>
             </PaginationItem>
             <For each={state.items}>{(item) => (
-              <PaginationItem>{typeof item === "number" ? <PaginationLink page={item} /> : <PaginationEllipsis />}</PaginationItem>
+              <PaginationItem>{typeof item === "number" ? <PaginationLink page={item}><span data-sd-page-content="">{item}</span></PaginationLink> : <PaginationEllipsis />}</PaginationItem>
             )}</For>
             <PaginationItem>
               <PaginationNext aria-label="Next page">

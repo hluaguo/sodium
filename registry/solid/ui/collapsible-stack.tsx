@@ -11,7 +11,7 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
   const [dismissed, setDismissed] = createSignal<string[]>([])
   const items = () => props.items.filter(item => !dismissed().includes(item.id))
   let list!: HTMLUListElement
-  const change = (update: () => void) => flipKeyed(list, "[data-slot=collapsible-stack-item]:not([hidden])", "data-id", () => { update(); return true })
+  const change = (update: () => void) => flipKeyed(list, "[data-slot=collapsible-stack-item]", "data-id", () => { update(); return true }, { observeAttributes: ["aria-hidden", "data-tucked"] })
   return <section data-slot="collapsible-stack" aria-label={props.label ?? "Notifications"} data-expanded={expanded() ? "" : undefined}>
     <div data-sd-stack-toolbar="">
       <strong>{props.label ?? "Notifications"} <span data-sd-stack-count="">{items().length}</span></strong>
@@ -23,7 +23,7 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
     </div>
     <ul ref={list} data-sd-stack-list="" data-depth={String(Math.min(3, items().length))}>
       <For each={items()}>{(item, index) =>
-        <li data-slot="collapsible-stack-item" data-id={item.id} hidden={!expanded() && index() > 2} aria-hidden={!expanded() && index() > 0 ? "true" : undefined}>
+        <li data-slot="collapsible-stack-item" data-id={item.id} data-tucked={!expanded() && index() > 2 ? "" : undefined} aria-hidden={!expanded() && index() > 0 ? "true" : undefined}>
           <div data-sd-stack-card="">
             <div data-sd-stack-content=""><strong>{item.title}</strong><Show when={item.detail}><span>{item.detail}</span></Show></div>
             <Show when={expanded() || index() === 0}>

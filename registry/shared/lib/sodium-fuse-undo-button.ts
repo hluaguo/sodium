@@ -11,12 +11,12 @@ export type FuseUndoButtonProps = {
   onCancel?: () => void
   onReset?: () => void
 }
-type FuseState = { value: "idle" | "armed" | "committed"; disabled: boolean }
+type FuseState = { value: "idle" | "armed" | "committed"; disabled: boolean; cycle: number }
 
 export const fuseUndoPrimitive = definePrimitive({
   name: "fuse-undo-button",
   options: { duration: "number", resetKey: "number", disabled: "boolean", onCommit: "callback", onCancel: "callback", onReset: "callback" },
-  state: (options: Pick<FuseUndoButtonProps, "duration" | "resetKey" | "disabled" | "onCommit" | "onCancel" | "onReset">): FuseState => ({ value: "idle", disabled: !!options.disabled }),
+  state: (options: Pick<FuseUndoButtonProps, "duration" | "resetKey" | "disabled" | "onCommit" | "onCancel" | "onReset">): FuseState => ({ value: "idle", disabled: !!options.disabled, cycle: 0 }),
   sync: options => ({ disabled: !!options.disabled }),
   api: context => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -41,7 +41,7 @@ export const fuseUndoPrimitive = definePrimitive({
     }
     const arm = () => {
       if (context.store.get().value !== "idle" || context.options().disabled) return
-      context.store.set({ value: "armed" })
+      context.store.set({ value: "armed", cycle: context.store.get().cycle === 1 ? 2 : 1 })
       timer = setTimeout(confirm, Math.max(0, context.options().duration ?? 5000))
     }
     context.onOptions(options => {
@@ -57,7 +57,7 @@ export const fuseUndoPrimitive = definePrimitive({
   agent: { actions: ["arm", "cancel", "confirm", "reset"] },
   slots: slot => ({
     root: slot<{}, { value: FuseState["value"] }>({
-      attrs: state => ({ "data-state": state.value, "data-disabled": state.disabled ? "" : undefined }),
+      attrs: state => ({ "data-state": state.value, "data-cycle": state.cycle ? String(state.cycle) : undefined, "data-disabled": state.disabled ? "" : undefined }),
       state: state => ({ value: state.value }),
       on: { keydown: (event, { api }) => {
         const key = (event as KeyboardEvent).key
@@ -70,7 +70,7 @@ export const fuseUndoPrimitive = definePrimitive({
       press: ({ api }) => api.toggle(),
     }),
     confirmButton: slot({
-      attrs: state => ({ type: "button", disabled: state.disabled ? "" : undefined }),
+      attrs: state => ({ type: "button", disabled: state.disabled || state.value !== "armed" ? "" : undefined }),
       press: ({ api }) => api.confirm(),
     }),
   }),
