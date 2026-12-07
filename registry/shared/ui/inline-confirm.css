@@ -1,0 +1,12 @@
+@layer sodium {
+  [data-slot="inline-confirm"] { display: inline-grid; gap: 0.5rem; max-width: 100%; }
+  [data-sd-confirm-track] { display: grid; justify-items: start; }
+  [data-sd-confirm-pair] { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; animation: sd-confirm-enter var(--sd-duration) var(--sd-spring-soft); transform-origin: left center; }
+  [data-sd-confirm-trigger] { animation: sd-confirm-enter var(--sd-duration) var(--sd-spring-soft); transform-origin: left center; }
+  [data-slot="inline-confirm"] [data-slot="button"] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+  [data-sd-confirm-error] { color: var(--sd-danger); font-size: var(--sd-text-xs); }
+  @keyframes sd-confirm-enter { from { scale: 0.94; opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-confirm-pair], [data-sd-confirm-trigger] { animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease); }
+  }
+}

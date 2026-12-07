@@ -1,0 +1,28 @@
+@layer sodium {
+  [data-slot="reorder-list"] {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--sd-fg);
+    font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
+  }
+  [data-slot="reorder-list-item"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--sd-radius);
+  }
+  [data-slot="reorder-list-item"]:is(:hover, :focus-within) { background: var(--sd-muted); }
+  [data-slot="reorder-list-item"] label { display: flex; align-items: center; gap: 0.75rem; min-width: 0; cursor: pointer; }
+  [data-slot="reorder-list-item"][data-checked] label span { color: var(--sd-muted-fg); text-decoration: line-through; }
+  [data-sd-reorder-controls] { display: flex; flex-shrink: 0; }
+  [data-sd-reorder-controls] [data-slot="button"] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+  @media (hover: hover) and (pointer: fine) {
+    [data-slot="reorder-list-item"]:not(:hover, :focus-within) [data-sd-reorder-controls] { opacity: 0; }
+    [data-sd-reorder-controls] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+  }
+}

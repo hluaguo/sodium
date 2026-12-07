@@ -363,6 +363,40 @@ async function open(page: Page, name: string) {
       await section.getByRole("button", { name: "Show hidden path segments" }).click()
       await page.getByRole("menuitem", { name: "Design System" }).waitFor()
       return true
+    case "reorder-list": {
+      await section.getByRole("checkbox", { name: "Run tests" }).press("Alt+ArrowUp")
+      assert.equal(await section.locator('[data-slot="reorder-list-item"]').first().getAttribute("data-id"), "test")
+      await section.getByRole("checkbox", { name: "Run tests" }).click()
+      assert.equal(await section.getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
+      return true
+    }
+    case "progress-ring":
+      await section.getByRole("button", { name: "+15%" }).click()
+      assert.equal(await section.getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"), "50")
+      return true
+    case "collapsible-stack":
+      await section.getByRole("button", { name: "Expand" }).click()
+      await section.getByRole("button", { name: "Dismiss: Build completed" }).click()
+      assert.equal(await section.locator('[data-slot="collapsible-stack-item"]').count(), 3)
+      await section.getByRole("button", { name: "Clear all" }).click()
+      await section.getByText("All caught up").waitFor()
+      await section.getByRole("button", { name: "Restore" }).click()
+      assert.equal(await section.locator('[data-slot="collapsible-stack-item"]').count(), 4)
+      return true
+    case "reaction-bar":
+      await section.getByRole("button", { name: "Like" }).click()
+      assert.equal(await section.getByRole("button", { name: "Like" }).getAttribute("aria-pressed"), "true")
+      await section.getByRole("button", { name: "Add reaction" }).click()
+      await page.getByRole("button", { name: "Star", exact: true }).click()
+      assert.equal(await section.getByRole("button", { name: "Star" }).getAttribute("aria-pressed"), "true")
+      return true
+    case "inline-confirm":
+      await section.getByRole("button", { name: "Revoke API token" }).click()
+      await section.getByRole("button", { name: "Cancel" }).press("Escape")
+      await section.getByRole("button", { name: "Revoke API token" }).click()
+      await section.getByRole("button", { name: "Confirm", exact: true }).click()
+      await section.getByText("Token revoked").waitFor()
+      return true
     case "animated-number":
       await section.getByRole("button", { name: "Add tokens" }).click()
       await section.getByText("1,385", { exact: true }).waitFor({ state: "attached" })
