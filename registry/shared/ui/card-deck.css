@@ -6,6 +6,7 @@
     display: grid;
     gap: 1rem;
     padding: var(--sd-block-padding-compact);
+    border: 1px solid var(--sd-border);
     border-radius: var(--sd-block-radius);
     background: var(--sd-surface);
     color: var(--sd-fg);
@@ -29,29 +30,33 @@
   [data-slot="card-deck"] :is([data-slot="button"], [data-sd-button], [data-slot="toggle"]) { transition: none; scale: none; }
   [data-deck-stage] {
     position: relative;
-    height: 17rem;
+    height: 18rem;
+    border-radius: var(--sd-radius-xl);
+    background: var(--sd-muted);
     overflow: clip;
     touch-action: pan-y;
     user-select: none;
     cursor: grab;
   }
+  [data-deck-card][data-active] { box-shadow: var(--sd-shadow-sm); }
   [data-deck-stage][data-dragging] { cursor: grabbing; }
   [data-deck-card] {
     position: absolute;
-    inset: 0;
+    inset: 1rem 0 auto;
     margin: 0 auto;
-    width: min(84%, 17rem);
+    width: min(76%, 17rem);
     height: 14rem;
     box-sizing: border-box;
     padding: 1rem;
     background: var(--sd-surface);
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-lg);
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto auto;
     gap: 0.5rem;
     z-index: var(--deck-z);
-    transform: translate3d(var(--deck-x), calc(var(--deck-depth) * 1rem), 0) rotate(var(--deck-rotate)) scale(calc(1 - var(--deck-depth) * 0.07));
+    --_deck-position: translate3d(var(--deck-x), calc(var(--deck-depth) * 0.75rem), 0) rotate(var(--deck-rotate)) scale(calc(1 - var(--deck-depth) * 0.02));
+    transform: var(--_deck-position);
     opacity: var(--deck-opacity);
     transition: transform var(--sd-duration-slow) var(--sd-spring-soft), opacity var(--sd-duration) var(--sd-ease);
     pointer-events: none;
@@ -62,17 +67,36 @@
   [data-deck-card] > span { color: var(--sd-muted-fg); font-size: var(--sd-text-xs); }
   [data-deck-card][data-departing] {
     z-index: 100;
-    animation: sd-deck-depart var(--sd-duration-slow) var(--sd-ease);
+    animation: sd-deck-depart var(--sd-duration-slow) var(--sd-ease) both;
   }
   @keyframes sd-deck-depart {
-    from { transform: translate3d(var(--deck-exit-x), 0, 0) rotate(var(--deck-exit-rotate)); opacity: 1; }
-    65% { transform: translate3d(calc(var(--deck-exit-dir) * 100%), 0, 0) rotate(calc(var(--deck-exit-dir) * 14deg)); opacity: 0; }
-    to { transform: translate3d(calc(var(--deck-exit-dir) * 100%), 0, 0) rotate(calc(var(--deck-exit-dir) * 14deg)); opacity: 0; }
+    from { transform: var(--deck-exit-transform); opacity: 1; }
+    to { transform: translate3d(-100%, 0, 0) rotate(-14deg); opacity: 0; }
+  }
+  [data-deck-card][data-returning] {
+    animation: sd-deck-return var(--sd-duration-slow) var(--sd-ease) both;
+  }
+  @keyframes sd-deck-return {
+    from { transform: translate3d(-80%, 0, 0) rotate(-12deg); opacity: 0; }
+    to { transform: var(--_deck-position); opacity: 1; }
+  }
+  [data-deck-card][data-rejoining] {
+    animation: sd-deck-rejoin var(--sd-duration-fast) var(--sd-ease) both;
+  }
+  @keyframes sd-deck-rejoin {
+    from { opacity: 0; }
+    to { opacity: var(--deck-opacity); }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-deck-card] { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); opacity: 0; }
+    [data-deck-card] {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      top: calc(1rem + var(--deck-depth) * 0.75rem);
+      opacity: var(--deck-opacity);
+    }
+    [data-deck-card]:not([data-active]) { left: var(--deck-x); right: calc(-1 * var(--deck-x)); }
     [data-deck-card][data-active] { opacity: 1; }
-    [data-deck-card][data-departing] { animation: none; z-index: var(--deck-z); }
+    [data-deck-card]:is([data-departing], [data-returning], [data-rejoining]) { animation: none; z-index: var(--deck-z); }
     [data-deck-stage][data-dragging] [data-deck-card][data-active] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
   }
 }

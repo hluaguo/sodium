@@ -17,14 +17,21 @@ export function CardDeck(props: CardDeckProps) {
   const [index, setIndex] = createSignal(0)
   const [offset, setOffset] = createSignal(0)
   const [dragging, setDragging] = createSignal(false)
-  const [departure, setDeparture] = createSignal<{ index: number; x: number; direction: number } | undefined>(undefined)
+  const [departure, setDeparture] = createSignal<{ index: number; transform: string; phase: "depart" | "return" | "rejoin" } | undefined>(undefined)
+  let stage: HTMLDivElement | undefined
   let pointer: { id: number; x: number } | undefined
   const active = () => props.items.length ? index() % props.items.length : 0
   const move = (delta: number) => {
     if (props.items.length < 2) return
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-      setDeparture({ index: active(), x: offset(), direction: delta > 0 ? -1 : 1 })
-    else setDeparture(undefined)
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const card = stage?.querySelector<HTMLElement>("[data-deck-card][data-active]")
+      const transform = card ? getComputedStyle(card).transform : "none"
+      setDeparture({
+        index: delta > 0 ? active() : stepStackIndex(active(), -1, props.items.length, true),
+        transform,
+        phase: delta > 0 ? "depart" : "return",
+      })
+    } else setDeparture(undefined)
     setIndex(i => stepStackIndex(i, delta < 0 ? -1 : 1, props.items.length, true))
     setOffset(0)
   }
@@ -50,9 +57,14 @@ export function CardDeck(props: CardDeckProps) {
   return (
     <section data-slot="card-deck" aria-label={props.label ?? "Card deck"}>
       <header data-deck-header=""><strong>{props.label ?? "Card deck"}</strong><span data-deck-counter="" aria-live="polite">{formatStackCounter(active(), props.items.length)}</span></header>
-      <div data-deck-stage="" data-dragging={dragging() ? "" : undefined} onPointerDown={start} onPointerMove={drag} onPointerUp={e => end(e)} onPointerCancel={e => end(e, true)} onLostPointerCapture={e => end(e, true)}>
+      <div ref={stage} data-deck-stage="" data-dragging={dragging() ? "" : undefined} onPointerDown={start} onPointerMove={drag} onPointerUp={e => end(e)} onPointerCancel={e => end(e, true)} onLostPointerCapture={e => end(e, true)}>
         <For each={props.items}>{(item, i) => (
-          <article data-deck-card="" data-active={depth(i()) === 0 ? "" : undefined} data-departing={departure()?.index === i() ? "" : undefined} onAnimationEnd={() => { if (departure()?.index === i()) setDeparture(undefined) }} aria-hidden={depth(i()) !== 0 ? "true" : undefined} style={{ "--deck-exit-x": departure()?.index === i() ? departure()?.x + "px" : "0px", "--deck-exit-dir": departure()?.index === i() ? departure()?.direction : 0, "--deck-exit-rotate": departure()?.index === i() ? ((departure()?.x ?? 0) / 12) + "deg" : "0deg", "--deck-depth": Math.min(depth(i()), 3), "--deck-z": props.items.length - depth(i()), "--deck-x": depth(i()) === 0 ? offset() + "px" : "0px", "--deck-rotate": depth(i()) === 0 ? offset() / 12 + "deg" : "0deg", "--deck-opacity": depth(i()) > 3 ? 0 : 1 }}>
+          <article data-deck-card="" data-active={depth(i()) === 0 ? "" : undefined} data-departing={departure()?.index === i() && departure()?.phase === "depart" ? "" : undefined} data-returning={departure()?.index === i() && departure()?.phase === "return" ? "" : undefined} data-rejoining={departure()?.index === i() && departure()?.phase === "rejoin" ? "" : undefined} onAnimationEnd={e => {
+            if (e.target !== e.currentTarget) return
+            setDeparture(current => current?.index === i() && e.animationName === "sd-deck-" + current.phase
+              ? (current.phase === "depart" ? { ...current, phase: "rejoin" } : undefined)
+              : current)
+          }} aria-hidden={depth(i()) !== 0 ? "true" : undefined} style={{ "--deck-exit-transform": departure()?.index === i() ? departure()?.transform : "none", "--deck-depth": Math.min(depth(i()), 2), "--deck-z": props.items.length - depth(i()), "--deck-x": depth(i()) === 0 ? offset() + "px" : depth(i()) === 1 ? "-0.75rem" : "0.75rem", "--deck-rotate": depth(i()) === 0 ? offset() / 12 + "deg" : depth(i()) === 1 ? "-3.5deg" : "3.5deg", "--deck-opacity": depth(i()) > 2 ? 0 : 1 }}>
             <div data-deck-art="" aria-hidden="true">{item.artwork()}</div><strong>{item.title}</strong><span>{item.description}</span>
           </article>
         )}</For>

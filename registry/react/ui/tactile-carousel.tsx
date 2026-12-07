@@ -31,8 +31,10 @@ export function TactileCarousel(props: TactileCarouselProps) {
           {props.items.map((item, i) => (<CarouselIndicator key={item.id} page={i + 1} aria-label={"Show " + item.title} />))}
         </CarouselIndicatorGroup>
         <div data-tactile-controls="">
-          <CarouselPrevious {...buttonAttrs("outline", "sm")}>Previous slide</CarouselPrevious>
-          <CarouselNext {...buttonAttrs("outline", "sm")}>Next slide</CarouselNext>
+          <div data-tactile-nav="" role="group" aria-label="Slide navigation">
+            <CarouselPrevious {...buttonAttrs("outline", "sm")}>Previous slide</CarouselPrevious>
+            <CarouselNext {...buttonAttrs("outline", "sm")}>Next slide</CarouselNext>
+          </div>
           <Toggle size="sm" variant="outline" pressed={loop} onPressedChange={setLoop}>Loop slides</Toggle>
         </div>
       </Carousel>
