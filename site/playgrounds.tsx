@@ -60,6 +60,11 @@ const RatingDemo = lazy(() => import("@registry/solid/examples/rating").then((m)
 const ElasticSliderDemo = lazy(() => import("@registry/solid/examples/elastic-slider").then((m) => ({ default: m.Example })))
 const ScrubValueDemo = lazy(() => import("@registry/solid/examples/scrub-value").then((m) => ({ default: m.Example })))
 const StepperCounterDemo = lazy(() => import("@registry/solid/examples/stepper-counter").then((m) => ({ default: m.Example })))
+const TagInputDemo = lazy(() => import("@registry/solid/examples/tag-input").then((m) => ({ default: m.Example })))
+const TimeInputDemo = lazy(() => import("@registry/solid/examples/time-input").then((m) => ({ default: m.Example })))
+const DateInputDemo = lazy(() => import("@registry/solid/examples/date-input").then((m) => ({ default: m.Example })))
+const PasswordStrengthDemo = lazy(() => import("@registry/solid/examples/password-strength").then((m) => ({ default: m.Example })))
+const InlineSearchDemo = lazy(() => import("@registry/solid/examples/inline-search").then((m) => ({ default: m.Example })))
 const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
@@ -734,6 +739,43 @@ export const playgrounds: Record<string, Playground> = {
     snippet: (v) => `<PasswordInput name="password" data-agent-secret=""${v.disabled ? " disabled" : ""}>\n  <PasswordInputControl aria-label="Password" placeholder=${JSON.stringify(v.placeholder)} />\n  <PasswordInputToggle aria-label="Show password">\n    <span data-sd-password-show="">Show</span><span data-sd-password-hide="">Hide</span>\n  </PasswordInputToggle>\n</PasswordInput>`,
     steps: `[
   {"ref": "Password", "action": "toggleVisible"}
+]`,
+  },
+  "tag-input": {
+    Demo: () => <TagInputDemo />,
+    snippet: () => `<TagInput label="Release labels" defaultValue={["motion", "tokens"]} maxTags={6} />`,
+    steps: `[
+  {"ref": "Release labels", "action": "setValue", "args": ["docs"]},
+  {"ref": "Add tag", "action": "press"}
+]`,
+  },
+  "time-input": {
+    Demo: (props) => <TimeInputDemo size={props.v.size} hourCycle={Number(props.v.hourCycle) as 12 | 24} />,
+    snippet: (v) => `<TimeInput aria-label="Daily digest time" defaultValue="09:30" hourCycle={${v.hourCycle}} size="${v.size}" />`,
+    steps: `[
+  {"ref": "Daily digest time", "action": "setValue", "args": ["14:30"]}
+]`,
+  },
+  "date-input": {
+    Demo: (props) => <DateInputDemo size={props.v.size} />,
+    snippet: (v) => `<DateInput aria-label="Target launch date" defaultValue="2026-06-15" locale="en-GB" size="${v.size}" />`,
+    steps: `[
+  {"ref": "Target launch date", "action": "setValue", "args": ["2026-06-16"]}
+]`,
+  },
+  "password-strength": {
+    Demo: () => <PasswordStrengthDemo />,
+    snippet: () => `<PasswordStrength label="New passphrase" />`,
+    steps: `[
+  {"ref": "New passphrase", "action": "setValue", "args": ["Sample-only1!"]}
+]`,
+  },
+  "inline-search": {
+    Demo: () => <InlineSearchDemo />,
+    snippet: () => `<InlineSearch label="release items" matchCount={6} totalCount={6} onValueChange={setQuery} />`,
+    steps: `[
+  {"ref": "Open release items", "action": "press"},
+  {"ref": "release items", "action": "setValue", "args": ["motion"]}
 ]`,
   },
   "otp-input": {
