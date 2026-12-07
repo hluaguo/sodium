@@ -89,12 +89,15 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
 /**
  * Subtree FLIP keyed by an element attribute (e.g. `data-task-id`), so items
  * that move across groups or filter views glide from their previous coordinates
- * even when re-mounted inside a different group container.
+ * even when re-mounted inside a different group container. With scale enabled,
+ * also interpolate visual surface dimensions and observe expansion attributes;
+ * keep interactive controls outside those animated surfaces.
  */
-export function flipKeyed(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean) {
+export function flipKeyed(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean, options?: { scale?: boolean }) {
   const win = container?.ownerDocument.defaultView
   if (!container || !win) return mutate()
-  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const motionPreference = win.matchMedia("(prefers-reduced-motion: reduce)")
+  const reduced = () => motionPreference.matches
   if (reduced()) {
     pending.get(container)?.()
     for (const el of container.querySelectorAll<HTMLElement>(selector)) running.get(el)?.cancel()
@@ -121,25 +124,33 @@ export function flipKeyed(container: HTMLElement | undefined | null, selector: s
     for (const el of container.querySelectorAll<HTMLElement>(selector)) {
       const key = el.getAttribute(keyAttr)
       const before = key ? first.get(key) : undefined
-      if (!before) continue
+      if (!before || before.width <= 0 || before.height <= 0) continue
       running.get(el)?.cancel()
       if (reduced()) continue
       const after = el.getBoundingClientRect()
       const x = before.left - after.left
       const y = before.top - after.top
-      if (Math.abs(x) < 1 && Math.abs(y) < 1) continue
+      if (after.width <= 0 || after.height <= 0) continue
+      const sx = options?.scale ? before.width / after.width : 1
+      const sy = options?.scale ? before.height / after.height : 1
+      if (Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue
       const style = win.getComputedStyle(el)
       const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
       const spring = style.getPropertyValue("--sd-spring-soft").trim()
       const easing = spring && CSS.supports("animation-timing-function", spring) ? spring : style.getPropertyValue("--sd-ease").trim() || "ease-out"
-      const animation = el.animate([{ translate: `${x}px ${y}px` }, { translate: "0 0" }], { duration, easing })
+      const animation = el.animate(options?.scale ? [{ transform: `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})` }, { transform: "none" }] : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }], { duration, easing })
       running.set(el, animation)
-      const clear = () => { if (running.get(el) === animation) running.delete(el) }
+      const cancelForMotionPreference = () => { if (reduced()) animation.cancel() }
+      if (options?.scale) motionPreference.addEventListener("change", cancelForMotionPreference)
+      const clear = () => {
+        motionPreference.removeEventListener("change", cancelForMotionPreference)
+        if (running.get(el) === animation) running.delete(el)
+      }
       void animation.finished.then(clear, clear)
     }
   }
   const observer = new MutationObserver(play)
-  observer.observe(container, { childList: true, subtree: true })
+  observer.observe(container, { childList: true, subtree: true, ...(options?.scale ? { attributes: true, attributeFilter: ["hidden", "data-expanded"] } : {}) })
   pending.set(container, cleanup)
   timer = setTimeout(play, 120)
   const changed = mutate()

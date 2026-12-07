@@ -1,0 +1,93 @@
+@layer sodium {
+  [data-slot="tactile-carousel"] {
+    box-sizing: border-box;
+    width: min(100%, 36rem);
+    min-width: 0;
+    display: grid;
+    gap: 1rem;
+    padding: var(--sd-block-padding-compact);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    container-type: inline-size;
+  }
+  [data-tactile-header] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  [data-tactile-header] > strong { font-size: 1.125rem; font-weight: 600; }
+  [data-tactile-header] > span {
+    color: var(--sd-muted-fg);
+    font: var(--sd-text-xs) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-tactile-controls] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+  [data-slot="tactile-carousel"] :is([data-slot="button"], [data-sd-button], [data-slot="toggle"]) { transition: none; scale: none; }
+  [data-slot="tactile-carousel"] [data-slot="carousel"] { display: grid; gap: 0.75rem; min-width: 0; }
+  [data-slot="tactile-carousel"] [data-slot="carousel-viewport"] { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  [data-slot="tactile-carousel"] [data-slot="carousel-content"] { display: flex; gap: 0.5rem; }
+  [data-slot="tactile-carousel"] [data-slot="carousel-item"] { flex: 0 0 76%; min-width: 0; overflow: clip; }
+  [data-tactile-plate] {
+    box-sizing: border-box;
+    padding: 1rem;
+    display: grid;
+    gap: 0.5rem;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    opacity: 0.55;
+    transform: scale(0.92);
+    transition: transform var(--sd-duration-slow) var(--sd-ease), opacity var(--sd-duration-slow) var(--sd-ease);
+  }
+  [data-slot="carousel-item"][data-active] > [data-tactile-plate] { transform: scale(1); opacity: 1; }
+  [data-tactile-art] { display: grid; place-items: center; height: 10rem; }
+  [data-tactile-art] > svg { width: 100%; height: 100%; }
+  [data-tactile-plate] > span { color: var(--sd-muted-fg); font-size: var(--sd-text-xs); }
+  [data-slot="tactile-carousel"] [data-slot="carousel-indicator-group"] {
+    position: relative;
+    display: flex;
+    justify-self: center;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow: auto;
+  }
+  [data-slot="tactile-carousel"] [data-slot="carousel-indicator"] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    border-radius: var(--sd-radius-sm);
+  }
+  [data-slot="tactile-carousel"] [data-slot="carousel-indicator"]::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--sd-input);
+  }
+  [data-tactile-marker] {
+    position: absolute;
+    inset: 0.5rem auto auto 0.5rem;
+    height: 0.5rem;
+    width: 0.5rem;
+    background: var(--sd-fg);
+    border-radius: 50%;
+    transform: translateX(calc(var(--tactile-page) * 1.5rem));
+    transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+    pointer-events: none;
+    z-index: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-tactile-plate], [data-slot="carousel-item"][data-active] > [data-tactile-plate] { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-tactile-marker] { display: none; }
+    [data-slot="tactile-carousel"] [data-slot="carousel-indicator"][data-selected]::before { background: var(--sd-fg); }
+  }
+}

@@ -1,0 +1,72 @@
+@layer sodium {
+  [data-slot="morph-card"] {
+    box-sizing: border-box;
+    width: min(100%, 36rem);
+    min-width: 0;
+    position: relative;
+    display: grid;
+    gap: 1rem;
+    padding: var(--sd-block-padding-compact);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    container-type: inline-size;
+  }
+  [data-morph-header] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  [data-morph-header] > strong { font-size: 1.125rem; font-weight: 600; }
+  [data-morph-header] > span {
+    color: var(--sd-muted-fg);
+    font: var(--sd-text-xs) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-morph-controls] { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+  [data-slot="morph-card"] :is([data-slot="button"], [data-sd-button], [data-slot="toggle"]) { transition: none; scale: none; }
+  [data-morph-grid] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  [data-morph-grid][data-expanded] { grid-template-columns: minmax(0, 1fr); }
+  [data-morph-item] {
+    min-width: 0;
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+  }
+  [data-morph-item][hidden], [data-morph-plane] > p[hidden] { display: none; }
+  [data-morph-plane] {
+    display: grid;
+    gap: 0.5rem;
+    transform-origin: top left;
+    min-width: 0;
+  }
+  [data-morph-art] { display: grid; place-items: center; height: 8rem; background: var(--sd-muted); border-radius: var(--sd-radius-lg); }
+  [data-morph-art] > svg { width: 100%; height: 100%; }
+  [data-morph-grid][data-expanded] [data-morph-art] { height: 16rem; }
+  [data-morph-plane] > p { margin: 0; font-size: var(--sd-text-sm); line-height: 1.5; color: var(--sd-muted-fg); }
+  [data-morph-item] > [data-slot="button"] { justify-self: start; max-width: 100%; }
+  [data-morph-grid]:not([data-expanded]) [data-morph-item] { padding-bottom: 2rem; }
+  [data-slot="morph-card"] [data-morph-open] {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    justify-content: flex-start;
+    align-items: flex-end;
+    padding: 0.5rem 0;
+    background: transparent;
+  }
+  [data-slot="morph-card"] [data-morph-open]:hover:not([data-disabled]) { background: transparent; text-decoration: underline; }
+  [data-morph-grid][data-expanded] [data-morph-item]:not([hidden]) { z-index: 1; }
+  @container (max-width: 15rem) {
+    [data-morph-grid] { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-morph-plane] { transform: none; }
+    [data-morph-grid][data-expanded] [data-morph-item]:not([hidden]) [data-morph-plane] { animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease); }
+  }
+}
