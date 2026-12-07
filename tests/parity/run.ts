@@ -334,6 +334,35 @@ async function open(page: Page, name: string) {
       await section.getByText("$240.00").waitFor()
       return true
     }
+    case "toolbar": {
+      const bold = section.getByRole("button", { name: "Bold" })
+      await bold.focus()
+      await page.keyboard.press("ArrowRight")
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("aria-label")), "Italic")
+      await page.keyboard.press("Space")
+      await section.getByText("Bold, Italic · left aligned").waitFor()
+      return true
+    }
+    case "pagination":
+      await section.getByRole("button", { name: "Next page" }).click()
+      await section.getByText("Showing 31–40 of 120").waitFor()
+      return true
+    case "hover-card":
+      await page.keyboard.press("Tab")
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Alex Morgan")
+      await page.locator('[data-slot="hover-card-content"]').waitFor()
+      return true
+    case "navigation-rail":
+      await section.getByRole("button", { name: "Primitives" }).focus()
+      await page.keyboard.press("ArrowRight")
+      assert.equal(await page.evaluate(() => document.activeElement?.textContent?.trim()), "Motion")
+      await page.keyboard.press("Enter")
+      await page.getByRole("link", { name: "Springs" }).waitFor()
+      return true
+    case "breadcrumb-trail":
+      await section.getByRole("button", { name: "Show hidden path segments" }).click()
+      await page.getByRole("menuitem", { name: "Design System" }).waitFor()
+      return true
     case "animated-number":
       await section.getByRole("button", { name: "Add tokens" }).click()
       await section.getByText("1,385", { exact: true }).waitFor({ state: "attached" })

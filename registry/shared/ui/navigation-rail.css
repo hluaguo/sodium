@@ -1,0 +1,111 @@
+@layer sodium {
+  [data-slot="navigation-menu"] { min-width: 0; max-width: 100%; width: fit-content; }
+  [data-slot="navigation-menu-list"] {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(var(--sd-rail-count), minmax(0, 1fr));
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 auto 0 0;
+      width: calc(100% / var(--sd-rail-count));
+      border-radius: var(--sd-radius-sm);
+      background: var(--sd-muted);
+      opacity: 0;
+      translate: calc(var(--sd-rail-index) * 100%) 0;
+      transition: translate var(--sd-duration-spring) var(--sd-spring-soft), opacity var(--sd-duration-fast) var(--sd-ease);
+      pointer-events: none;
+    }
+    &[data-active]::before { opacity: 1; }
+    &:dir(rtl)::before {
+      inset: 0 0 0 auto;
+      translate: calc(var(--sd-rail-index) * -100%) 0;
+    }
+    &[data-orientation="vertical"] {
+      grid-template-columns: minmax(0, 1fr);
+      &::before { inset: 0 0 auto; width: 100%; height: calc(100% / var(--sd-rail-count)); translate: 0 calc(var(--sd-rail-index) * 100%); }
+    }
+  }
+  [data-slot="navigation-menu-item"] { min-width: 0; }
+  [data-slot="navigation-menu-trigger"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    min-height: 2.25rem;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font: 500 var(--sd-text-sm)/1.25 var(--sd-font);
+    cursor: pointer;
+    &:hover, &[data-open], &[data-current-section] { color: var(--sd-fg); }
+    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 1px; }
+    & svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      transition: rotate var(--sd-duration-fast) var(--sd-ease);
+    }
+    &[data-open] svg { rotate: 180deg; }
+  }
+  [data-slot="navigation-menu-content"] {
+    display: grid;
+    gap: 0.25rem;
+    width: 12rem;
+    max-width: min(var(--available-width, 100vw), calc(100vw - 1rem));
+    max-height: var(--available-height);
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 0.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius);
+    color: var(--sd-fg);
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-md);
+    transform-origin: var(--transform-origin, top center);
+    transition: opacity var(--sd-duration) var(--sd-ease), translate var(--sd-duration) var(--sd-ease);
+    &[data-side="top"] { --_from: 0 0.25rem; }
+    &[data-side="left"] { --_from: 0.25rem 0; }
+    &[data-side="right"] { --_from: -0.25rem 0; }
+    &:is([data-starting-style], [data-ending-style]) { opacity: 0; translate: var(--_from, 0 -0.25rem); }
+    &[data-ending-style] { transition-duration: var(--sd-duration-fast); }
+  }
+  [data-slot="navigation-menu-link"] {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--sd-radius-sm);
+    color: var(--sd-fg);
+    font: var(--sd-text-sm)/1.5 var(--sd-font);
+    text-decoration: none;
+    &:hover, &[data-current] { background: var(--sd-muted); }
+    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="navigation-menu-trigger"] { padding-inline: 0.25rem; }
+  }
+  @media (max-width: 380px) {
+    [data-slot="navigation-menu-trigger"] { font-size: var(--sd-text-xs); }
+    [data-slot="navigation-menu-trigger"] svg { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="navigation-menu-list"]::before { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-slot="navigation-menu-trigger"][data-open] svg { rotate: none; }
+    [data-slot="navigation-menu-content"]:is([data-starting-style], [data-ending-style]) { translate: none; }
+  }
+}
