@@ -1,6 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import type { AgentComponent, ObservedChange } from "@ui-sdk/solid/agent"
-import { llmsTxt } from "@registry/agent-docs"
 import { getItem } from "@registry/registry"
 import { Dynamic } from "@solidjs/web"
 import { regions, wait } from "../lib/playground-data"
@@ -12,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@
 import { Switch } from "@/components/ui/switch"
 import { agent } from "../agent"
 import { actStep, clearOverlay, highlightTarget, type Step } from "../lib/agent-cursor"
-import { CopyButton } from "../lib/copy"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { useSegmentedIndicator } from "../lib/motion"
 
@@ -94,9 +92,6 @@ function approxTokens(entries: AgentComponent[]) {
 }
 
 function Home() {
-  const setupPrompt = () =>
-    `Read ${location.origin}/llms.txt. This project uses ${framework() === "react" ? "React" : "Solid 2"}. Set up Sodium (theme first), then add the components I ask for from its ${framework()} registry, following the rules in that file.`
-
   return (
     <div class="home">
       <section class="hero" data-agent-hidden>
@@ -114,7 +109,6 @@ function Home() {
               </svg>
             </a>
             <a class="hero-block-link" href="/blocks">Browse blocks &amp; motion <span aria-hidden="true">↗</span></a>
-            <CopyButton variant="outline" size="lg" label="Copy setup prompt" text={setupPrompt} class="hero-secondary" />
           </div>
           <FrameworkSwitch class="hero-switch" />
         </div>
@@ -146,16 +140,6 @@ function Home() {
             operate them at runtime through <code>snapshot</code>, <code>act</code>, and <code>query</code>.
           </p>
         </div>
-      </section>
-
-      <section class="llms" data-agent-hidden>
-        <div class="section-head">
-          <h2>What your agent reads</h2>
-          <a href="/llms.txt" target="_blank">
-            Open llms.txt →
-          </a>
-        </div>
-        <pre class="llms-preview">{llmsTxt(location.origin).split("\n").slice(0, 18).join("\n")}…</pre>
       </section>
     </div>
   )

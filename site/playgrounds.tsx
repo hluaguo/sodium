@@ -152,7 +152,7 @@ export const playgrounds: Record<string, Playground> = {
         disabled={props.v.disabled}
         onClick={() => wait(1200)}
       >
-        <svg data-show="pending" data-sd-spinner viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <svg data-show="pending" data-sd-spinner viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
           <path d="M14 8a6 6 0 1 1-4.2-5.7" />
         </svg>
         <span>{props.v.label}</span>

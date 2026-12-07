@@ -100,9 +100,6 @@ function Sidebar() {
       <a href="/docs/agents" aria-current={active("/docs/agents") ? "page" : undefined}>
         Agents
       </a>
-      <a href="/llms.txt" target="_blank">
-        llms.txt <span class="ext">↗</span>
-      </a>
       <For each={CATEGORIES}>
         {(cat) => (
           <>
@@ -158,7 +155,7 @@ function App() {
   const isBlocks = () => /^\/blocks(?:\/|$)/.test(path())
 
   return (
-    <div class="shell">
+    <div class="shell" data-sd-shell="">
       <header class="topbar" data-agent-hidden>
         <Logo />
         <TopNav />
@@ -204,10 +201,9 @@ function App() {
           <span class="element element-sm" aria-hidden="true">
             Na
           </span>
-          Sodium · MIT components & blocks · built on <a href="https://ui-sdk.dev">ui-sdk</a>, for <a href="https://react.dev">React</a> and{" "}
+          Sodium · MIT components &amp; blocks · built on <a href="https://ui-sdk.dev">ui-sdk</a>, for <a href="https://react.dev">React</a> and{" "}
           <a href="https://www.solidjs.com">Solid</a>
         </span>
-        <span class="muted">Component docs have a Markdown twin at /r/&lt;framework&gt;/&lt;name&gt;.md</span>
       </footer>
     </div>
   )

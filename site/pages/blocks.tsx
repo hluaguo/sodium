@@ -96,7 +96,6 @@ function BlockGallery() {
             {(item) => (
               <button type="button" class="blocks-filter" aria-pressed={group() === item ? "true" : "false"} onClick={() => updateGroup(item)}>
                 {item}
-                <span class="blocks-filter-count">{item === "All" ? freeBlocks.length : freeBlocks.filter(b => b.block!.group === item).length}</span>
               </button>
             )}
           </For>

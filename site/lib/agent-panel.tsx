@@ -1,5 +1,6 @@
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js"
 import type { AgentComponent, ObservedChange } from "@ui-sdk/solid/agent"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Button } from "@/components/ui/button"
 import { agent } from "../agent"
 import { actStep, actSteps, clearOverlay, highlightTarget, type Step } from "./agent-cursor"
@@ -241,31 +242,38 @@ function AgentPanel(props: { steps: string; title?: string; previewKey?: string;
 
   return (
     <section class="agent-panel" data-agent-hidden aria-label="Agent view">
-      <header class="agent-panel-head">
-        <div class="agent-panel-title">
-          <span class={["agent-dot", { live: running() }]} aria-hidden="true" />
-          <strong>{props.title ?? "Agent view"}</strong>
-          <span class="muted"> · live from <code>agent.snapshot()</code></span>
-          <Show when={lastEvent()}>
-            {(ev) => (
-              <span class={["demo-source", { agent: ev().source === "agent" }]} title="Live from agent.subscribe()">
-                <span class="demo-source-kind">{ev().source}</span>
-                <span>{ev().summary}</span>
-              </span>
-            )}
-          </Show>
-        </div>
-        <div class="row">
-          <Button variant="ghost" size="sm" aria-pressed={raw() ? "true" : "false"} onClick={() => setRaw(!raw())}>
-            {raw() ? "Table" : "JSON"}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={refresh}>
-            Refresh
-          </Button>
-        </div>
-      </header>
+      <Collapsible defaultOpen={false}>
+        <header class="agent-panel-head">
+          <div class="agent-panel-title">
+            <CollapsibleTrigger class="agent-panel-toggle">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 4 4 4-4 4" />
+              </svg>
+              <span class={["agent-dot", { live: running() }]} aria-hidden="true" />
+              <strong>{props.title ?? "Agent bridge"}</strong>
+              <span class="muted"> · {entries().length} {entries().length === 1 ? "control" : "controls"}</span>
+            </CollapsibleTrigger>
+            <Show when={lastEvent()}>
+              {(ev) => (
+                <span class={["demo-source", { agent: ev().source === "agent" }]} title="Live from agent.subscribe()">
+                  <span class="demo-source-kind">{ev().source}</span>
+                  <span>{ev().summary}</span>
+                </span>
+              )}
+            </Show>
+          </div>
+          <div class="row agent-panel-head-actions">
+            <Button variant="ghost" size="sm" aria-pressed={raw() ? "true" : "false"} onClick={() => setRaw(!raw())}>
+              {raw() ? "Table" : "JSON"}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={refresh}>
+              Refresh
+            </Button>
+          </div>
+        </header>
 
-      <div class="agent-grid">
+        <CollapsiblePanel keepMounted class="agent-panel-body">
+          <div class="agent-grid">
         <div class="agent-snapshot">
           <Show
             when={!raw()}
@@ -344,8 +352,10 @@ function AgentPanel(props: { steps: string; title?: string; previewKey?: string;
             </Show>
           </div>
           <Show when={result()}>{(r) => <pre class="agent-json agent-result">{r().text}</pre>}</Show>
+          </div>
         </div>
-      </div>
+        </CollapsiblePanel>
+      </Collapsible>
     </section>
   )
 }

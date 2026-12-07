@@ -18,7 +18,6 @@ The **Blocks & Motion** catalog at `/blocks` includes 34 complete MIT-licensed a
 | Productivity | Meeting Planner, Project Board, Inbox Triage, Availability Grid, Document Processing Desk |
 | AI & Agents | Research Workbench, Artifact Review, Agent Composer, Execution Inspector, Approval Inbox |
 | Developer Tools | Agent Workspace, Workflow Editor |
-| Visual & Motion | Spatial Gallery, Brand Kit |
 | Data & Analytics | Activity Heatmap, Metric Explorer, Evaluation Dashboard, Usage Dashboard |
 | Commerce | Product Configurator, Order Tracker |
 | Travel | Trip Itinerary, Place Explorer |
@@ -26,7 +25,7 @@ The **Blocks & Motion** catalog at `/blocks` includes 34 complete MIT-licensed a
 | Learning | Study Session |
 | Media | Media Queue |
 | Administration | Setup Checklist, Permission Matrix |
-| Motion & Presentation | Depth Stack, Scroll Reveal, Scroll Scene, Kinetic Headline |
+| Motion & Presentation | Depth Stack, Scroll Reveal, Scroll Scene, Kinetic Headline, Spatial Gallery, Brand Kit |
 
 Each composition accepts data and callbacks, shares Sodium’s theme and compositor-only CSS motion, and has a complete interactive example and tested agent actions. The dedicated effects support bounded scroll timelines, 3D depth, and masked typography with accessible controls and reduced-motion fallbacks. Browse live or switch to the searchable compact index. Open any block's page to switch framework, copy the code or installation prompt, or download its public JSON and Markdown entries. The public registry and agent docs include every component and block.
 

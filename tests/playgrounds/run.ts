@@ -154,6 +154,7 @@ try {
   assert.equal(await page.evaluate(() => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref), ref)
 
   // An in-progress agent task continues on the exact same preview when the code changes.
+  await page.locator(".agent-panel-toggle").click()
   await page.locator("#agent-steps").fill(JSON.stringify([
     { ref: "Project name", action: "setValue", args: ["First"] },
     { ref: "Project name", action: "setValue", args: ["Second"] },

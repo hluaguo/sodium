@@ -86,14 +86,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
       </header>
 
       <Show when={playgrounds[props.item.name]}>{(pg) => <PlaygroundView item={props.item} pg={pg()} />}</Show>
-      <Show when={props.item.block}>
-        {(block) => (
-          <section aria-label="Block features" class="free-block-features" data-agent-hidden>
-            <h2>Included</h2>
-            <ul><For each={block().features}>{(feature) => <li>{feature}</li>}</For></ul>
-          </section>
-        )}
-      </Show>
 
       <section id="installation" class="reveal" data-agent-hidden>
         <h2>Installation</h2>
