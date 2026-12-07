@@ -75,9 +75,24 @@ try {
     await stage(page).getByRole("button", { name: control, exact: true }).click()
     assert.ok(await frames > 5, `${name}: expected continuous compositor motion`)
     if (name === "morph-card") {
+      const siblings = stage(page).locator("[data-morph-item][data-receded]")
+      assert.equal(await siblings.count(), 3)
+      assert.ok(await siblings.evaluateAll(els => els.every(el => getComputedStyle(el).opacity === "0" && getComputedStyle(el).display !== "none")), "morph-card: siblings must remain mounted and fade")
+      const returning = page.evaluate(async () => {
+        const frames: string[] = []
+        for (let i = 0; i < 40; i++) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          const sibling = document.querySelector('.stage-demo [data-morph-item]:not([data-recent])')!
+          const plane = document.querySelector('.stage-demo [data-morph-plane="orbit"]')!
+          frames.push(JSON.stringify([getComputedStyle(sibling).opacity, getComputedStyle(plane).transform]))
+        }
+        return new Set(frames).size
+      })
       await page.keyboard.press("Escape")
       await stage(page).getByRole("button", { name: "Open Orbit" }).waitFor()
       await page.waitForFunction(() => document.activeElement?.textContent === "Open Orbit")
+      assert.ok(await returning > 5, "morph-card: close should restore siblings and morph continuously")
+      assert.ok(await stage(page).locator("[data-morph-item]").evaluateAll(els => els.every(el => getComputedStyle(el).opacity === "1")))
     }
     if (name === "card-deck") {
       const rect = await stage(page).locator("[data-deck-stage]").boundingBox()
@@ -88,6 +103,50 @@ try {
       await page.mouse.up()
       await page.waitForTimeout(400)
       assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "03 / 04")
+      await stage(page).getByRole("button", { name: "Previous card" }).click()
+      const returning = stage(page).locator("[data-deck-card][data-returning]")
+      await returning.waitFor()
+      const reverseFrames = await returning.evaluate(async el => {
+        const frames = new Set<string>()
+        for (let i = 0; i < 12; i++) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          frames.add(getComputedStyle(el).transform)
+        }
+        return frames.size
+      })
+      assert.ok(reverseFrames > 5, "card-deck: previous card must glide back onto the stack")
+      await returning.waitFor({ state: "detached" })
+      assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "02 / 04")
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(rect.x + rect.width / 2 + 24, rect.y + rect.height / 2, { steps: 4 })
+      const active = stage(page).locator("[data-deck-card][data-active]")
+      const dragged = await active.evaluate(el => getComputedStyle(el).transform)
+      await page.mouse.up()
+      const snapFrames = await active.evaluate(async el => {
+        const frames = new Set<string>()
+        for (let i = 0; i < 30; i++) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          frames.add(getComputedStyle(el).transform)
+        }
+        return frames.size
+      })
+      assert.ok(snapFrames > 5, "card-deck: incomplete drag should spring back continuously")
+      assert.notEqual(await active.evaluate(el => getComputedStyle(el).transform), dragged)
+      assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "02 / 04")
+    }
+    if (name === "flip-card") {
+      const returning = page.evaluate(async () => {
+        const frames = new Set<string>()
+        for (let i = 0; i < 40; i++) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          frames.add(getComputedStyle(document.querySelector(".stage-demo [data-flip-plane]")!).transform)
+        }
+        return frames.size
+      })
+      await stage(page).getByRole("button", { name: "Flip plate" }).click()
+      assert.ok(await returning > 5, "flip-card: the reverse flip should have continuous motion")
+      assert.equal(await stage(page).locator("[data-flip-side]").textContent(), "01 / Front")
     }
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.waitForTimeout(250)
