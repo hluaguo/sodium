@@ -3363,6 +3363,73 @@ export const registry: RegistryItem[] = [
     agent: { actions: ["press", "setValue", "clear", "setOpen", "setQuery"], reads: ["label", "value", "open", "disabled"], note: "Select, add, reorder, or edit steps, then validate via Save workflow or Preview workflow." },
     block: { group: "Developer Tools", features: ["Step editor", "Add and reorder", "Validation", "Run preview"], steps: [{ ref: "Move step up", action: "press" }, { ref: "Add step", action: "press" }, { ref: "Step name", action: "setValue", args: ["Check formatting"] }, { ref: "Step instruction", action: "setValue", args: ["Check the approved report formatting."] }, { ref: "Save workflow", action: "press" }, { ref: "Preview workflow", action: "press" }] },
   }),
+  freeBlock({
+    name: "marquee",
+    title: "Marquee",
+    description: "Run a seamless ticker with selectable cadence, direction and a static reduced-motion grid.",
+    category: "Motion",
+    primitives: ["button"],
+    parts: ["Marquee"],
+    usage: "<Marquee items={items} />",
+    props: [{ name: "items", type: "readonly string[]", description: "Ticker labels." }, { name: "label", type: "string", description: "Visible heading." }],
+    agent: { actions: ["press"], reads: ["label", "value"] },
+    block: { group: "Motion & Presentation", features: ["Loop and pause", "Direction and speed", "Static reduced-motion grid"], steps: [ { ref: "Pause", action: "press" }, { ref: "Reverse", action: "press" }, { ref: "Fast", action: "press" } ] },
+  }),
+
+  freeBlock({
+    name: "image-compare",
+    title: "Image Compare",
+    description: "Compare two visual plates with a draggable divider and precise presets.",
+    category: "Motion",
+    primitives: ["button"],
+    parts: ["ImageCompare"],
+    usage: "<ImageCompare defaultValue={50} />",
+    props: [{ name: "before / after", type: "() => JSX.Element", description: "Custom comparison plates." }, { name: "defaultValue", type: "number", description: "Initial divider percentage." }, { name: "onValueChange", type: "(value: number) => void", description: "Reports changes to the divider." }],
+    agent: { actions: ["press", "setValue"], reads: ["label", "value"] },
+    block: { group: "Motion & Presentation", features: ["Draggable comparison", "Keyboard slider", "Percentage presets"], steps: [{ ref: "Comparison position", action: "setValue", args: [75] }] },
+  }),
+
+  freeBlock({
+    name: "scroll-progress",
+    title: "Scroll Progress",
+    description: "Read an editorial narrative with a live progress rail and section navigation.",
+    category: "Motion",
+    primitives: ["button"],
+    helpers: ["scroll-progress"],
+    parts: ["ScrollProgress"],
+    usage: "<ScrollProgress sections={sections} />",
+    props: [{ name: "sections", type: "readonly ScrollProgressSection[]", description: "Article sections with titles and paragraphs." }, { name: "label", type: "string", description: "Visible heading." }],
+    agent: { actions: ["press"], reads: ["label", "value"] },
+    block: { group: "Motion & Presentation", features: ["Contained reader", "Live scroll progress", "Section navigation"], steps: [{ ref: "Jump to Contrast", action: "press" }] },
+  }),
+
+  freeBlock({
+    name: "bento-showcase",
+    title: "Bento Showcase",
+    description: "Explore four interactive capabilities in an adaptive grid with density and tile inspection.",
+    category: "Blocks",
+    primitives: ["button", "switch"],
+    parts: ["BentoShowcase"],
+    usage: "<BentoShowcase initialCount={128} />",
+    props: [{ name: "initialCount", type: "number", description: "Initial throughput metric." }],
+    agent: { actions: ["press", "setChecked"], reads: ["label", "checked"] },
+    block: { group: "Motion & Presentation", features: ["Interactive capability tiles", "Density control", "Tile inspector"], steps: [{ ref: "Increase throughput", action: "press" }, { ref: "Compact", action: "press" }, { ref: "Sync", action: "setChecked", args: [true] }, { ref: "Inspect Geometry", action: "press" }] },
+  }),
+
+  freeBlock({
+    name: "interactive-accordion-gallery",
+    title: "Interactive Accordion Gallery",
+    description: "Promote a geometric editorial plate in an expanding gallery with keyboard navigation.",
+    category: "Blocks",
+    primitives: ["button"],
+    helpers: ["interactive-accordion-gallery"],
+    parts: ["InteractiveAccordionGallery"],
+    usage: "<InteractiveAccordionGallery />",
+    props: [{ name: "panels", type: "readonly GalleryPanel[]", description: "Panel titles, descriptions, and SVG path data." }, { name: "label", type: "string", description: "Visible heading." }],
+    agent: { actions: ["press"], reads: ["label", "value"] },
+    block: { group: "Motion & Presentation", features: ["Responsive expanding panels", "Original geometric plates", "Roving keyboard focus"], steps: [{ ref: "Orbit", action: "press" }] },
+  }),
+
 ]
 
 export const components = registry.filter((item) => item.type === "registry:ui")
