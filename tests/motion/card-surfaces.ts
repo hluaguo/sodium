@@ -1,0 +1,108 @@
+/** Browser acceptance for interactive card surfaces and carousel motion. */
+import assert from "node:assert/strict"
+import type { AddressInfo } from "node:net"
+import { mkdir } from "node:fs/promises"
+import { chromium, type Page } from "playwright-core"
+import { preview } from "vite"
+import { getItem } from "../../registry/registry.ts"
+
+const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+const stage = (page: Page) => page.locator(".stage-demo")
+const cases = [
+  { name: "card-deck", selector: "[data-deck-card]", control: "Next card" },
+  { name: "tilt-card", selector: "[data-tilt-plane]", control: "Inspect right" },
+  { name: "morph-card", selector: "[data-morph-plane]", control: "Open Orbit" },
+  { name: "flip-card", selector: "[data-flip-plane]", control: "Flip plate" },
+  { name: "tactile-carousel", selector: "[data-tactile-plate]", control: "Next slide" },
+]
+const output = "tests/results/card-surfaces"
+await mkdir(output, { recursive: true })
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
+  const errors: string[] = []
+  page.on("pageerror", error => errors.push(error.message))
+  page.on("console", message => {
+    if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
+  })
+  for (const { name, selector, control } of cases) {
+    await page.goto(`${base}/blocks/${name}`)
+    const visual = stage(page).locator(selector)
+    await visual.first().waitFor()
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, width === 390 ? "dark" : "light")
+      await page.evaluate(() => document.fonts.ready)
+      const size = await stage(page).evaluate(el => ({
+        stage: el.clientWidth, content: el.scrollWidth, page: document.documentElement.scrollWidth, width: innerWidth,
+      }))
+      assert.ok(size.content <= size.stage + 1 && size.page <= width, `${name}: overflow at ${width}: ${JSON.stringify(size)}`)
+      await stage(page).screenshot({ path: `${output}/${name}-${width}.png`, animations: "disabled" })
+    }
+
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    for (const button of await stage(page).locator("button:not([disabled]):not([aria-disabled='true'])").all()) {
+      if (!await button.isVisible()) continue
+      await button.scrollIntoViewIfNeeded()
+      const before = await button.boundingBox()
+      await button.hover()
+      const frames = await button.evaluate(async el => {
+        const frames: number[][] = []
+        for (let i = 0; i < 8; i++) {
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          const { x, y, width, height } = el.getBoundingClientRect()
+          frames.push([x, y, width, height])
+        }
+        return frames
+      })
+      if (before) assert.ok(frames.every(frame => frame.every((v, i) => Math.abs(v - [before.x, before.y, before.width, before.height][i]) < 1)), `${name}: hover moved a hit target`)
+    }
+    await page.mouse.move(0, 0)
+    const frames = page.evaluate(async selector => {
+      const frames: string[] = []
+      for (let i = 0; i < 45; i++) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+        frames.push(JSON.stringify([...document.querySelectorAll(`.stage-demo ${selector}`)].map(el => {
+          const style = getComputedStyle(el)
+          return [style.transform, style.opacity]
+        })))
+      }
+      return new Set(frames).size
+    }, selector)
+    await stage(page).getByRole("button", { name: control, exact: true }).click()
+    assert.ok(await frames > 5, `${name}: expected continuous compositor motion`)
+    if (name === "morph-card") {
+      await page.keyboard.press("Escape")
+      await stage(page).getByRole("button", { name: "Open Orbit" }).waitFor()
+      await page.waitForFunction(() => document.activeElement?.textContent === "Open Orbit")
+    }
+    if (name === "card-deck") {
+      const rect = await stage(page).locator("[data-deck-stage]").boundingBox()
+      assert.ok(rect)
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(rect.x + rect.width / 2 - 100, rect.y + rect.height / 2, { steps: 8 })
+      await page.mouse.up()
+      await page.waitForTimeout(400)
+      assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "03 / 04")
+    }
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.waitForTimeout(250)
+    assert.ok(await visual.evaluateAll(els => els.every(el => getComputedStyle(el).transform === "none")), `${name}: spatial movement survived reduced motion`)
+    // Verify the registered agent actions on a fresh canonical playground.
+    await page.reload()
+    await visual.first().waitFor()
+    const before = await stage(page).innerText()
+    const result = await page.evaluate(steps => window.sodiumAgent!.act({ steps }), getItem(name)!.block!.steps)
+    assert.ok(result.ok, `${name}: agent steps failed: ${JSON.stringify(result)}`)
+    assert.notEqual(await stage(page).innerText(), before, `${name}: agent steps must visibly change the stage`)
+    assert.deepEqual(errors, [])
+    console.log(`✓ ${name}: responsive at 320/390/1280, stable hover, continuous motion, reduced motion, agent steps`)
+  }
+} finally {
+  await browser.close()
+  await new Promise<void>(resolve => server.httpServer.close(() => resolve()))
+}
