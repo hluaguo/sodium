@@ -22,7 +22,12 @@ export function TextMorph(props: TextMorphProps) {
 
   return (
     <Root role="group" aria-label={props.label ?? "Text morph"} value={text} data-sodium-block="">
-      <header data-sd-text-morph-header=""><strong>{props.label ?? "Text morph"}</strong></header>
+      <header data-sd-text-morph-header="">
+        <div data-sd-text-morph-title="">
+          <strong>{props.label ?? "Text morph"}</strong>
+          <span data-sd-text-morph-index="" aria-hidden="true">{String(props.phrases.length ? (index % props.phrases.length) + 1 : 0).padStart(2, "0")} / {String(props.phrases.length).padStart(2, "0")}</span>
+        </div>
+      </header>
       <div data-sd-text-morph-stage="">
         <span data-sd-text-morph-readable="" aria-live="polite" aria-atomic="true">{text}</span>
         <span ref={stage} data-sd-text-morph-visual="" aria-hidden="true">

@@ -25,7 +25,32 @@
 
   [data-sd-reveal-lines-header] {
     justify-content: space-between;
-    font-size: var(--sd-text-sm);
+    font-size: var(--sd-text-lg);
+  }
+
+  [data-sd-reveal-lines-title] {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-reveal-lines-title] > strong {
+    font-weight: 600;
+  }
+
+  [data-sd-reveal-lines-index] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-slot="reveal-lines"] [data-slot="button"] {
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-reveal-lines-stage] {
@@ -34,6 +59,11 @@
     align-items: center;
     min-width: 0;
     min-height: 8rem;
+    padding: 2rem 1.5rem;
+    box-sizing: border-box;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    justify-items: center;
     overflow: clip;
     font-family: var(--sd-font);
     font-size: clamp(1.25rem, 6cqi, 2.75rem);
@@ -52,6 +82,31 @@
     white-space: nowrap;
   }
 
+  [data-sd-reveal-lines-options] > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  [data-sd-reveal-lines-options] > div [data-slot="button"] {
+    --_bg: transparent;
+    --_fg: var(--sd-muted-fg);
+    --_hover: var(--sd-accent);
+    flex: 1 0 auto;
+  }
+
+  [data-sd-reveal-lines-options] > div [data-slot="button"][aria-pressed="true"] {
+    --_bg: var(--sd-surface);
+    --_fg: var(--sd-fg);
+    --_hover: var(--sd-surface);
+  }
+
   @media (max-width: 640px) {
     [data-slot="reveal-lines"] {
       gap: 1rem;
@@ -64,18 +119,30 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.75rem;
+    justify-content: center;
   }
 
-  [data-sd-reveal-lines-options] > div {
-    display: flex;
-    gap: 0.25rem;
-    flex-wrap: wrap;
+  [data-sd-reveal-lines-frame] {
+    position: relative;
+    width: 100%;
+    min-width: 0;
   }
 
-  [data-sd-reveal-lines-visual] {
+  [data-sd-reveal-lines-visual],
+  [data-sd-reveal-lines-previous] {
     display: grid;
     gap: 0.25rem;
     min-width: 0;
+    text-align: center;
+  }
+
+  [data-sd-reveal-lines-previous] {
+    display: none;
+    position: absolute;
+    inset: 0;
+    align-content: center;
+    pointer-events: none;
+    overflow-wrap: anywhere;
   }
 
   [data-sd-reveal-line] {
@@ -102,13 +169,28 @@
   }
 
   @keyframes sd-reveal-rise {
-    from { transform: translate3d(0, 100%, 0); opacity: 0; }
-    to { transform: none; opacity: 1; }
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+
+  @keyframes sd-reveal-fade-out {
+    to { opacity: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
     [data-slot="reveal-lines"] [data-sd-reveal-unit] {
       transform: none;
+      animation: none;
+    }
+
+    /* Replay and cadence changes preserve the readable passage. Only a
+       passage change crossfades, with no blank frame or stagger. */
+    [data-sd-reveal-lines-frame][data-change] [data-sd-reveal-lines-previous] {
+      display: grid;
+      animation: sd-reveal-fade-out var(--sd-duration-fast) var(--sd-ease) forwards;
+    }
+
+    [data-sd-reveal-lines-frame][data-change] [data-sd-reveal-lines-visual] {
       animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
     }
   }

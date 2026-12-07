@@ -25,7 +25,32 @@
 
   [data-sd-rolling-text-header] {
     justify-content: space-between;
-    font-size: var(--sd-text-sm);
+    font-size: var(--sd-text-lg);
+  }
+
+  [data-sd-rolling-text-title] {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-rolling-text-title] > strong {
+    font-weight: 600;
+  }
+
+  [data-sd-rolling-text-index] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-slot="rolling-text"] [data-slot="button"] {
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-rolling-text-stage] {
@@ -34,6 +59,11 @@
     align-items: center;
     min-width: 0;
     min-height: 8rem;
+    padding: 2rem 1.5rem;
+    box-sizing: border-box;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    justify-items: center;
     overflow: clip;
     font-family: var(--sd-font);
     font-size: clamp(1.5rem, 8cqi, 3.5rem);
@@ -59,11 +89,27 @@
     }
   }
 
+  /* Independent rows retain each phrase's natural glyph widths, even when
+     the incoming phrase is shorter. Both travel through the same masks. */
   [data-sd-rolling-text-visual] {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [data-sd-rolling-row] {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: baseline;
     white-space: pre-wrap;
+  }
+
+  [data-sd-rolling-row="outgoing"] {
+    position: absolute;
+    inset: 0;
+    align-content: center;
+    pointer-events: none;
   }
 
   [data-sd-rolling-cell] {
@@ -75,10 +121,21 @@
   [data-sd-rolling-track] {
     display: block;
     height: 1.2em;
-    animation: sd-rolling-slot var(--sd-duration-scene) var(--sd-ease) backwards;
+  }
+
+  [data-sd-rolling-row="outgoing"] [data-sd-rolling-track] {
+    animation: sd-rolling-out var(--sd-duration-scene) var(--sd-ease) both;
     animation-delay: calc(var(--sd-char-index) * var(--sd-stagger));
+  }
+
+  [data-sd-rolling-row="incoming"] [data-sd-rolling-track] {
     transition: transform var(--sd-duration-scene) var(--sd-ease);
     transition-delay: calc(var(--sd-char-index) * var(--sd-stagger));
+  }
+
+  [data-sd-rolling-text-visual]:not([data-cycle="0"]) [data-sd-rolling-row="incoming"] [data-sd-rolling-track] {
+    animation: sd-rolling-in var(--sd-duration-scene) var(--sd-ease) backwards;
+    animation-delay: calc(var(--sd-char-index) * var(--sd-stagger));
   }
 
   [data-sd-rolling-track] > span {
@@ -88,22 +145,43 @@
   }
 
   @media (hover: hover) {
-    [data-sd-rolling-text-stage]:hover [data-sd-rolling-track] {
+    [data-sd-rolling-text-stage]:hover [data-sd-rolling-row="incoming"] [data-sd-rolling-track] {
       transform: translateY(-100%);
     }
   }
 
-  @keyframes sd-rolling-slot {
+  @keyframes sd-rolling-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  @keyframes sd-rolling-out {
     from { transform: translateY(0); }
     to { transform: translateY(-100%); }
   }
 
+  @keyframes sd-rolling-fade-out {
+    to { opacity: 0; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     [data-sd-rolling-text-stage] [data-sd-rolling-track],
-    [data-sd-rolling-text-stage]:hover [data-sd-rolling-track] {
+    [data-sd-rolling-text-stage]:hover [data-sd-rolling-track],
+    [data-sd-rolling-text-visual]:not([data-cycle="0"]) [data-sd-rolling-row="incoming"] [data-sd-rolling-track] {
       transform: none;
-      animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+      animation: none;
       transition: none;
+    }
+
+    [data-sd-rolling-row="outgoing"] { display: none; }
+
+    [data-sd-rolling-text-visual][data-change] [data-sd-rolling-row="outgoing"] {
+      display: flex;
+      animation: sd-rolling-fade-out var(--sd-duration-fast) var(--sd-ease) forwards;
+    }
+
+    [data-sd-rolling-text-visual][data-change] [data-sd-rolling-row="incoming"] {
+      animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
     }
   }
 }

@@ -14,18 +14,39 @@
     box-sizing: border-box;
   }
 
-  [data-sd-text-morph-header],
-  [data-sd-text-morph-actions] {
+  [data-sd-text-morph-header] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
+    justify-content: space-between;
+    font-size: var(--sd-text-lg);
   }
 
-  [data-sd-text-morph-header] {
-    justify-content: space-between;
-    font-size: var(--sd-text-sm);
+  [data-sd-text-morph-title] {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-text-morph-title] > strong {
+    font-weight: 600;
+  }
+
+  [data-sd-text-morph-index] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-slot="text-morph"] [data-slot="button"] {
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-text-morph-stage] {
@@ -34,6 +55,11 @@
     align-items: center;
     min-width: 0;
     min-height: 8rem;
+    padding: 2rem 1.5rem;
+    box-sizing: border-box;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    justify-items: center;
     overflow: clip;
     font-family: var(--sd-font);
     font-size: clamp(1.5rem, 10cqi, 4rem);
@@ -52,6 +78,33 @@
     white-space: nowrap;
   }
 
+  [data-sd-text-morph-actions] {
+    justify-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  [data-sd-text-morph-actions] [data-slot="button"] {
+    --_bg: transparent;
+    --_fg: var(--sd-muted-fg);
+    --_hover: var(--sd-accent);
+    flex: 1 0 auto;
+  }
+
+  [data-sd-text-morph-actions] [data-slot="button"][aria-pressed="true"] {
+    --_bg: var(--sd-surface);
+    --_fg: var(--sd-fg);
+    --_hover: var(--sd-surface);
+  }
+
   @media (max-width: 640px) {
     [data-slot="text-morph"] {
       gap: 1rem;
@@ -62,6 +115,7 @@
   [data-sd-text-morph-visual] {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     align-items: baseline;
     white-space: pre-wrap;
   }

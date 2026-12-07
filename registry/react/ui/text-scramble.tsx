@@ -19,7 +19,10 @@ export function TextScramble(props: TextScrambleProps) {
   return (
     <Root role="group" aria-label={props.label ?? "Text scramble"} value={text} data-sodium-block="">
       <header data-sd-text-scramble-header="">
-        <strong>{props.label ?? "Text scramble"}</strong>
+        <div data-sd-text-scramble-title="">
+          <strong>{props.label ?? "Text scramble"}</strong>
+          <span data-sd-text-scramble-index="" aria-hidden="true">{String(props.phrases.length ? (selection.index % props.phrases.length) + 1 : 0).padStart(2, "0")} / {String(props.phrases.length).padStart(2, "0")}</span>
+        </div>
         <div data-sd-text-scramble-actions="">
           <Button variant="ghost" size="sm" onClick={replay}>Replay</Button>
           <Button variant="outline" size="sm" disabled={props.phrases.length < 2} onClick={next}>Next phrase</Button>

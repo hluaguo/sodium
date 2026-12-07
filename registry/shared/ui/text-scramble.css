@@ -25,7 +25,32 @@
 
   [data-sd-text-scramble-header] {
     justify-content: space-between;
-    font-size: var(--sd-text-sm);
+    font-size: var(--sd-text-lg);
+  }
+
+  [data-sd-text-scramble-title] {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-text-scramble-title] > strong {
+    font-weight: 600;
+  }
+
+  [data-sd-text-scramble-index] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-slot="text-scramble"] [data-slot="button"] {
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-text-scramble-stage] {
@@ -34,13 +59,18 @@
     align-items: center;
     min-width: 0;
     min-height: 8rem;
+    padding: 2rem 1.5rem;
+    box-sizing: border-box;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    justify-items: center;
     overflow: clip;
     font-family: var(--sd-font-mono);
-    font-size: clamp(1.125rem, 7cqi, 3rem);
+    font-size: clamp(1rem, 6.5cqi, 3rem);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
-    letter-spacing: 0;
+    letter-spacing: -0.025em;
   }
 
   [data-sd-text-scramble-readable] {
@@ -62,6 +92,7 @@
   [data-sd-text-scramble-visual] {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     white-space: pre-wrap;
   }
 
