@@ -133,6 +133,25 @@ try {
       assert.equal(await stage(page).locator('[data-slot="slide-to-confirm"]').getAttribute("data-state"), "confirmed")
       assert.ok(await stage(page).getByText("Release published").isVisible())
     }
+    if (item.name === "reorder-list") {
+      assert.deepEqual(await stage(page).locator('[data-slot="reorder-list-item"]').evaluateAll(rows => rows.map(row => row.getAttribute("data-id"))), ["test", "review", "notes", "publish"])
+      assert.equal(await stage(page).getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
+    }
+    if (item.name === "progress-ring") {
+      assert.equal(await stage(page).getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"), "50")
+      assert.equal(await stage(page).getByRole("progressbar", { name: "Connecting" }).getAttribute("aria-valuenow"), null)
+    }
+    if (item.name === "collapsible-stack") {
+      assert.equal(await stage(page).locator('[data-slot="collapsible-stack-item"]').count(), 3)
+      assert.ok(await stage(page).getByRole("button", { name: "Restore" }).isVisible())
+    }
+    if (item.name === "reaction-bar") {
+      assert.equal(await stage(page).getByRole("button", { name: "Like" }).getAttribute("aria-pressed"), "true")
+      assert.equal(await stage(page).getByRole("button", { name: "Star" }).getAttribute("aria-pressed"), "true")
+    }
+    if (item.name === "inline-confirm") {
+      assert.ok(await stage(page).getByText("Token revoked").isVisible())
+    }
     if (item.name === "hold-to-confirm") {
       const result = await page.evaluate(() => window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }))
       assert.equal(result.ok, false, "Agents must not bypass a physical confirmation")

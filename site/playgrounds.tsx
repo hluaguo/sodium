@@ -98,6 +98,12 @@ const UploadProgressCardDemo = lazy(() => import("@registry/solid/examples/uploa
 const InteractiveMetricCardDemo = lazy(() => import("@registry/solid/examples/interactive-metric-card").then((m) => ({ default: m.Example })))
 const ExpandableNotificationDemo = lazy(() => import("@registry/solid/examples/expandable-notification").then((m) => ({ default: m.Example })))
 
+const ReorderListDemo = lazy(() => import("@registry/solid/examples/reorder-list").then((m) => ({ default: m.Example })))
+const ProgressRingDemo = lazy(() => import("@registry/solid/examples/progress-ring").then((m) => ({ default: m.Example })))
+const CollapsibleStackDemo = lazy(() => import("@registry/solid/examples/collapsible-stack").then((m) => ({ default: m.Example })))
+const ReactionBarDemo = lazy(() => import("@registry/solid/examples/reaction-bar").then((m) => ({ default: m.Example })))
+const InlineConfirmDemo = lazy(() => import("@registry/solid/examples/inline-confirm").then((m) => ({ default: m.Example })))
+
 const StatusGlyphDemo = lazy(() => import("@registry/solid/examples/status-glyph").then((m) => ({ default: m.Example })))
 const ThinkingIndicatorDemo = lazy(() => import("@registry/solid/examples/thinking-indicator").then((m) => ({ default: m.Example })))
 const ReasoningDemo = lazy(() => import("@registry/solid/examples/reasoning").then((m) => ({ default: m.Example })))
@@ -908,6 +914,46 @@ export const playgrounds: Record<string, Playground> = {
     snippet: (v) => `<ExpandableNotification title="Report ready" summary="Your weekly summary is available." detail="Includes completed tasks and usage." time="Just now" tone="${v.tone}" />`,
     steps: `[
   {"ref": "Report ready", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "reorder-list": {
+    Demo: () => <ReorderListDemo />,
+    snippet: (_v, framework) => usageFor(getItem("reorder-list")!, framework ?? "solid") ?? "",
+    steps: `[
+  {"ref": "Move down: Review changes", "action": "press"},
+  {"ref": "Run tests", "action": "setChecked", "args": [true]}
+]`,
+  },
+  "progress-ring": {
+    Demo: () => <ProgressRingDemo />,
+    snippet: (_v, framework) => usageFor(getItem("progress-ring")!, framework ?? "solid") ?? "",
+    steps: `[
+  {"ref": "+15%", "action": "press"}
+]`,
+  },
+  "collapsible-stack": {
+    Demo: () => <CollapsibleStackDemo />,
+    snippet: (_v, framework) => usageFor(getItem("collapsible-stack")!, framework ?? "solid") ?? "",
+    steps: `[
+  {"ref": "Expand", "action": "press"},
+  {"ref": "Dismiss: Build completed", "action": "press"}
+]`,
+  },
+  "reaction-bar": {
+    Demo: () => <ReactionBarDemo />,
+    snippet: (_v, framework) => usageFor(getItem("reaction-bar")!, framework ?? "solid") ?? "",
+    steps: `[
+  {"ref": "Like", "action": "setPressed", "args": [true]},
+  {"ref": "Add reaction", "action": "setOpen", "args": [true]},
+  {"ref": "Star", "action": "press"}
+]`,
+  },
+  "inline-confirm": {
+    Demo: () => <InlineConfirmDemo />,
+    snippet: (_v, framework) => usageFor(getItem("inline-confirm")!, framework ?? "solid") ?? "",
+    steps: `[
+  {"ref": "Revoke API token", "action": "press"},
+  {"ref": "Confirm", "action": "press"}
 ]`,
   },
   "status-glyph": {
