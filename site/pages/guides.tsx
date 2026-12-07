@@ -203,7 +203,7 @@ function ComponentsIndex() {
                 {(c) => (
                   <li>
                     <a class="card" href={`/${c.block ? "blocks" : "components"}/${c.name}`}>
-                      <strong>{c.title}</strong>
+                      <strong data-vt-title={`/${c.block ? "blocks" : "components"}/${c.name}`}>{c.title}</strong>
                       <span class="muted">{c.description}</span>
                     </a>
                   </li>

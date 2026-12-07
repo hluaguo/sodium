@@ -3,6 +3,7 @@ import { createStore } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "@registry/agent-docs"
 import { components, FRAMEWORK_INFO, getItem, resolveDependencies, type Control, type RegistryItem } from "@registry/registry"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
@@ -12,6 +13,7 @@ import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { getCachedDocs, getCachedExample, loadDocs, loadExample, type DocsData, type ExampleComponent } from "../lib/docs-cache"
 import { framework, FrameworkSwitch } from "../lib/framework"
+import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 
 const siteUrl = () => location.origin
@@ -31,6 +33,13 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const [Example, setExample] = createSignal<ExampleComponent | null>(null)
   const docs = () => all()?.[framework()] ?? null
   const [install, setInstall] = createSignal<"prompt" | "manual">("prompt")
+  let installGroup: HTMLDivElement | undefined
+  let installIndicator: HTMLSpanElement | undefined
+  useSegmentedIndicator(
+    () => installGroup,
+    () => installIndicator,
+    () => install(),
+  )
   const index = () => components.findIndex((c) => c.name === props.item.name)
   const prev = () => components[index() - 1]
   const next = () => components[index() + 1]
@@ -66,7 +75,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
         <p class="eyebrow">
           <a href={props.item.block ? "/blocks" : "/components"}>{props.item.block ? "Blocks" : "Components"}</a> <span aria-hidden="true">/</span> {props.item.block?.group ?? props.item.category}
         </p>
-        <h1>{props.item.title}</h1>
+        <h1 data-vt-title={`/${props.item.block ? "blocks" : "components"}/${props.item.name}`}>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
         <Show when={!playgrounds[props.item.name]}>
           <div class="row doc-actions">
@@ -88,11 +97,12 @@ function ComponentDocs(props: { item: RegistryItem }) {
 
       <section id="installation" class="reveal" data-agent-hidden>
         <h2>Installation</h2>
-        <div class="segmented" role="group" aria-label="Install with">
-          <button aria-pressed={install() === "prompt" ? "true" : "false"} onClick={() => setInstall("prompt")}>
+        <div ref={installGroup} class="segmented" role="group" aria-label="Install with">
+          <span class="nav-indicator segmented-indicator" ref={installIndicator} aria-hidden="true" />
+          <button type="button" aria-pressed={install() === "prompt" ? "true" : "false"} onClick={() => setInstall("prompt")}>
             Agent prompt
           </button>
-          <button aria-pressed={install() === "manual" ? "true" : "false"} onClick={() => setInstall("manual")}>
+          <button type="button" aria-pressed={install() === "manual" ? "true" : "false"} onClick={() => setInstall("manual")}>
             Manual
           </button>
         </div>
@@ -362,21 +372,15 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
         </aside>
         </Show>
       </div>
-      <section class="playground-code" aria-label="Code and installation" data-agent-hidden>
+      <Collapsible open={expanded()} onOpenChange={setExpanded} class="playground-code" aria-label="Code and installation" data-agent-hidden>
         <header class="playground-code-toolbar">
           <div class="playground-code-selector">
-            <button
-              type="button"
-              class="playground-code-toggle"
-              aria-expanded={expanded() ? "true" : "false"}
-              aria-controls={snippetId()}
-              onClick={() => setExpanded((open) => !open)}
-            >
+            <CollapsibleTrigger class="playground-code-toggle">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="m6 4 4 4-4 4" />
               </svg>
               Code
-            </button>
+            </CollapsibleTrigger>
             <FrameworkSwitch />
           </div>
           <div class="playground-code-actions">
@@ -389,12 +393,14 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
             />
           </div>
         </header>
-        <pre id={snippetId()} class="playground-snippet" hidden={!expanded()} tabindex={0}><code>{snippet()}</code></pre>
+        <CollapsiblePanel class="playground-snippet-panel">
+          <pre id={snippetId()} class="playground-snippet" tabindex={0}><code>{snippet()}</code></pre>
+        </CollapsiblePanel>
         <footer class="playground-code-links">
           <RegistryLinks name={props.item.name} />
           <a class="playground-install-link" href="#installation">Installation instructions <span aria-hidden="true">↘</span></a>
         </footer>
-      </section>
+      </Collapsible>
       <AgentPanel steps={props.pg.steps} previewKey={`${props.item.name}:${revision()}`} scope={() => demo} />
     </section>
   )

@@ -1,5 +1,4 @@
 /** Assert that changing the code framework never replaces or resets live previews. */
-import { blockCatalog } from "../../site/block-catalog.ts"
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
@@ -199,19 +198,6 @@ try {
   assert.ok(await galleryPart.evaluate((node, previous) => node === previous, galleryNode))
   await galleryNode.dispose()
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Pricing" }).click()
-  await page.getByRole("heading", { name: "Build freely. Ship faster." }).waitFor()
-  assert.equal(await page.locator('.topnav a[href="/pricing"]').getAttribute("aria-current"), "page")
-  assert.ok(await page.getByText("Pricing preview · Paid plans are not available yet.").isVisible())
-  assert.equal(await page.getByText("Coming soon", { exact: true }).count(), 2)
-  assert.equal(await page.locator(".pricing-card a").count(), 1, "Only the free tier should have an action before launch")
-  await page.setViewportSize({ width: 320, height: 720 })
-  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
-  await page.getByRole("link", { name: "Explore free components" }).click()
-  await page.waitForURL(`${base}/components`)
-  await page.locator(".pricing-page").waitFor({ state: "detached" })
-  await page.goto(`${base}/pricing`)
-  await page.getByRole("heading", { name: "Build freely. Ship faster." }).waitFor()
   await page.goto(`${base}/blocks`)
   await page.locator(".block-showcase-item").first().waitFor()
   assert.equal(await page.locator(".block-showcase-item").count(), freeBlocks.length)
@@ -226,22 +212,8 @@ try {
     await page.getByRole("button", { name: new RegExp("^" + group) }).click()
     assert.equal(await page.locator(".block-showcase-item").count(), freeBlocks.filter(item => item.block!.group === group).length)
   }
-  await page.getByRole("button", {name: /^Premium previews/}).click()
-  await page.locator(".blocks-gallery").waitFor()
-  assert.equal(await page.locator(".block-gallery-item").count(), blockCatalog.length)
-  for (const item of blockCatalog) {
-    await page.goto(`${base}/blocks/${item.id}`)
-    await page.getByRole("heading", { name: item.title, exact: true }).waitFor()
-    await page.getByRole("button", { name: "In use", exact: true }).click()
-    const active = page.locator(".block-preview-light")
-    assert.match(await active.getAttribute("src") ?? "", /-active\.png$/)
-    await page.getByRole("button", { name: "Default", exact: true }).click()
-    await page.waitForFunction(() => {
-      const image = document.querySelector<HTMLImageElement>(".block-preview-light")
-      return image?.complete && image.naturalWidth > 0
-    })
-    assert.equal(await page.getByRole("button", { name: "Copy code" }).count(), 0)
-  }
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
   assert.deepEqual(errors, [])
   await page.close()
   console.log(`All ${components.length} live previews remained stable; code, prompts and links changed independently.`)

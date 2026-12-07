@@ -7,19 +7,29 @@ const [path, setPath] = createSignal(location.pathname)
 /** Pages sharing the persistent sidebar/docs split view. */
 const isDocsShell = (pathname: string) => pathname.startsWith("/docs") || pathname.startsWith("/components")
 
+const isDetailPath = (pathname: string) => /^\/(?:components|blocks)\/[\w-]+\/?$/.test(pathname)
+
+function sharedTransitionKey(prev: string, next: string) {
+  const cleanPrev = prev.replace(/\/$/, "")
+  const cleanNext = next.replace(/\/$/, "")
+  if (isDetailPath(cleanPrev) === isDetailPath(cleanNext)) return undefined
+  return isDetailPath(cleanNext) ? cleanNext : cleanPrev
+}
+
 function applyPath(next: string, resetScroll: boolean) {
   const prev = path()
   const sameSplitView = isDocsShell(prev) && isDocsShell(next)
+  const sharedKey = sharedTransitionKey(prev, next)
   const commit = () => {
     setPath(next)
     if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" })
   }
-  // In the docs split view, update only the content pane so the sidebar,
-  // topbar, and sliding nav indicator stay completely steady.
+  // In the docs split view, transition only the content pane (plus any shared
+  // card-title element) so the sidebar, topbar, and sliding indicator stay steady.
   if (sameSplitView) {
-    commit()
+    withViewTransition(commit, "docs-pane", sharedKey)
   } else {
-    withViewTransition(commit)
+    withViewTransition(commit, "page", sharedKey)
   }
 }
 

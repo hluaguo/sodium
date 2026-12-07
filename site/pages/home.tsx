@@ -14,6 +14,7 @@ import { agent } from "../agent"
 import { actStep, clearOverlay, highlightTarget, type Step } from "../lib/agent-cursor"
 import { CopyButton } from "../lib/copy"
 import { framework, FrameworkSwitch } from "../lib/framework"
+import { useSegmentedIndicator } from "../lib/motion"
 
 type ScenarioId = "configure" | "guard" | "secret"
 type StepStatus = "idle" | "run" | "ok" | "fail" | "blocked"
@@ -181,7 +182,15 @@ function AgentDemo() {
   const [runSummary, setRunSummary] = createSignal<string | null>(null)
 
   let cardRef: HTMLDivElement | undefined
+  let tabsEl: HTMLDivElement | undefined
+  let tabsIndicatorEl: HTMLSpanElement | undefined
   let currentRun: AbortController | undefined
+
+  useSegmentedIndicator(
+    () => tabsEl,
+    () => tabsIndicatorEl,
+    () => [tab(), snapshot().length],
+  )
 
   const scenario = createMemo(() => SCENARIOS.find((s) => s.id === scenarioId()) ?? SCENARIOS[0])
 
@@ -456,7 +465,8 @@ function AgentDemo() {
             <span class={["agent-dot", { live: running() }]} aria-hidden="true" />
             <strong>Agent bridge</strong>
           </div>
-          <div class="segmented demo-tabs" role="group" aria-label="Agent view mode">
+          <div ref={tabsEl} class="segmented demo-tabs" role="group" aria-label="Agent view mode">
+            <span class="nav-indicator segmented-indicator" ref={tabsIndicatorEl} aria-hidden="true" />
             <button type="button" aria-pressed={tab() === "task" ? "true" : "false"} onClick={() => setTab("task")}>
               Task
             </button>
@@ -603,7 +613,7 @@ function Gallery() {
               <div class="tile-demo">
                 <Dynamic component={playgrounds[tile.name].Demo} v={defaults} />
               </div>
-              <a class="tile-label" href={`/components/${tile.name}`}>
+              <a class="tile-label" href={`/components/${tile.name}`} data-vt-title={`/components/${tile.name}`}>
                 {item.title}
               </a>
               <a class="tile-go" href={`/components/${tile.name}`} aria-label={`Open ${item.title}`}>

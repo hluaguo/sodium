@@ -5,7 +5,6 @@ import { ComponentPage } from "./pages/component"
 import { AgentsGuide, ComponentsIndex, Installation } from "./pages/guides"
 import { Home } from "./pages/home"
 import { Blocks } from "./pages/blocks"
-import { Pricing } from "./pages/pricing"
 import { slideIndicator } from "./lib/motion"
 import { prefetchComponent } from "./lib/docs-cache"
 
@@ -60,12 +59,16 @@ function Logo() {
 /** A pill under the active link that slides to the next one on navigation. */
 function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLElement | undefined) {
   onSettled(() => {
-    const update = slideIndicator(nav()!, indicator()!)
+    const el = nav()!
+    const update = slideIndicator(el, indicator()!)
     const onResize = () => update(true)
+    const ro = new ResizeObserver(onResize)
+    ro.observe(el)
     const frame = requestAnimationFrame(() => update(true))
     addEventListener("resize", onResize)
     return () => {
       cancelAnimationFrame(frame)
+      ro.disconnect()
       removeEventListener("resize", onResize)
     }
   })
@@ -145,9 +148,6 @@ function TopNav() {
       <a href="/blocks" aria-current={path().startsWith("/blocks") ? "page" : undefined}>
         Blocks
       </a>
-      <a href="/pricing" aria-current={/^\/pricing\/?$/.test(path()) ? "page" : undefined}>
-        Pricing
-      </a>
     </nav>
   )
 }
@@ -156,7 +156,6 @@ function App() {
   const componentName = () => path().match(/^\/components\/([\w-]+)\/?$/)?.[1]
   const isHome = () => path() === "/"
   const isBlocks = () => /^\/blocks(?:\/|$)/.test(path())
-  const isPricing = () => /^\/pricing\/?$/.test(path())
 
   return (
     <div class="shell">
@@ -172,11 +171,10 @@ function App() {
       </header>
 
       <Show
-        when={!isHome() && !isPricing() && !isBlocks()}
+        when={!isHome() && !isBlocks()}
         fallback={
           <main class="main-home">
             <Switch fallback={<Home />}>
-              <Match when={isPricing()}><Pricing /></Match>
               <Match when={isBlocks()}><Blocks /></Match>
             </Switch>
           </main>

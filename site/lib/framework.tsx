@@ -1,5 +1,6 @@
 import { createSignal, For } from "solid-js"
 import { FRAMEWORK_INFO, FRAMEWORKS, type Framework } from "@registry/registry"
+import { useSegmentedIndicator } from "./motion"
 
 /**
  * Which framework the docs show code for. One choice for the whole site,
@@ -27,11 +28,19 @@ function setFramework(next: Framework) {
 }
 
 function FrameworkSwitch(props: { class?: string }) {
+  let groupEl: HTMLDivElement | undefined
+  let indicatorEl: HTMLSpanElement | undefined
+  useSegmentedIndicator(
+    () => groupEl,
+    () => indicatorEl,
+    () => framework(),
+  )
   return (
-    <div class={["segmented", "framework-switch", props.class]} role="group" aria-label="Code framework" data-agent-hidden>
+    <div ref={groupEl} class={["segmented", "framework-switch", props.class]} role="group" aria-label="Code framework" data-agent-hidden>
+      <span class="nav-indicator segmented-indicator" ref={indicatorEl} aria-hidden="true" />
       <For each={FRAMEWORKS}>
         {(fw) => (
-          <button aria-pressed={framework() === fw ? "true" : "false"} onClick={() => setFramework(fw)}>
+          <button type="button" aria-pressed={framework() === fw ? "true" : "false"} onClick={() => setFramework(fw)}>
             {FRAMEWORK_INFO[fw].label}
           </button>
         )}

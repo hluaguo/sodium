@@ -107,6 +107,6 @@ export default defineConfig({
   // ui-sdk: keep core out of pre-bundling so the app and @ui-sdk/solid share one copy.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   // Let Tailscale MagicDNS names (*.ts.net) reach the dev server when run with --host.
-  server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/premium/**"] } },
+  server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
   build: { target: "es2023" },
 })
