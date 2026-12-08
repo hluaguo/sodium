@@ -27,12 +27,24 @@ export function SolidIcon() {
 }
 
 export function FrameworkIcon(props: { framework: Framework }) {
-  return <Show when={props.framework === "react"} fallback={<SolidIcon />}><ReactIcon /></Show>
+  return (
+    <Show when={props.framework === "react"} fallback={<SolidIcon />}>
+      <ReactIcon />
+    </Show>
+  )
 }
 
 export function UiSdkIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <path d="m8 1.5 6.5 3.25L8 8 1.5 4.75Z M1.5 8 8 11.25 14.5 8 M1.5 11.25 8 14.5l6.5-3.25" />
     </svg>
   )
@@ -49,7 +61,15 @@ export function ViteIcon() {
 
 export function ArrowIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="M5 11 11 5M6 5h5v5" />
     </svg>
   )
@@ -57,7 +77,15 @@ export function ArrowIcon() {
 
 export function MarkIcon(props: { mark: AgentMark }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <Show when={props.mark === "ok"} fallback={<path d="M8 4.5v4M8 11h.01" />}>
         <path d="m4 8.5 2.5 2.5 5.5-6" />
       </Show>
@@ -83,7 +111,14 @@ export function StopIcon() {
 
 export function SearchIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <circle cx="8.5" cy="8.5" r="5" />
       <path d="m12.5 12.5 4 4" />
     </svg>
@@ -93,7 +128,14 @@ export function SearchIcon() {
 /** The agent arrow, as the stage cursors draw it. */
 export function CursorIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="M3.5 2.5 13 7.5l-4.5 1-2.25 4.75Z" />
     </svg>
   )
@@ -101,7 +143,15 @@ export function CursorIcon() {
 
 export function ResetIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="M3 8a5 5 0 1 0 1.6-3.7M3 3v2.5h2.5" />
     </svg>
   )
@@ -109,7 +159,14 @@ export function ResetIcon() {
 
 export function FilterIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <path d="M2.5 4h11M4.5 8h7M6.5 12h3" />
     </svg>
   )
@@ -117,7 +174,14 @@ export function FilterIcon() {
 
 export function ClearIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <path d="m4.5 4.5 7 7m0-7-7 7" />
     </svg>
   )
@@ -125,7 +189,15 @@ export function ClearIcon() {
 
 export function ArrowRightIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="M3 8h10M9 4l4 4-4 4" />
     </svg>
   )
@@ -133,7 +205,15 @@ export function ArrowRightIcon() {
 
 export function ArrowLeftIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="M13 8H3m4-4L3 8l4 4" />
     </svg>
   )
@@ -141,7 +221,15 @@ export function ArrowLeftIcon() {
 
 export function CodeIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="m5.5 4.5-3.5 3.5 3.5 3.5m5-7 3.5 3.5-3.5 3.5" />
     </svg>
   )

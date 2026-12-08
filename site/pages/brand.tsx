@@ -1,5 +1,11 @@
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js"
-import { contrastInk, contrastRatio, copyBrandText, formatContrast, weightLabel } from "@registry/shared/lib/sodium-brand-kit"
+import {
+  contrastInk,
+  contrastRatio,
+  copyBrandText,
+  formatContrast,
+  weightLabel,
+} from "@registry/shared/lib/sodium-brand-kit"
 import { CheckIcon, CopyIcon } from "../lib/copy"
 import {
   SODIUM_BRAND_ASSETS,
@@ -23,7 +29,15 @@ const SURFACE_HEX: Record<Surface, string> = {
 
 function DownloadIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 12.5h11" />
     </svg>
   )
@@ -31,7 +45,15 @@ function DownloadIcon() {
 
 function GridIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <rect x="2.5" y="2.5" width="11" height="11" rx="1.5" />
       <path d="M8 2.5v11M2.5 8h11" />
     </svg>
@@ -40,7 +62,15 @@ function GridIcon() {
 
 function ConstructionGrid() {
   return (
-    <svg class="brand-grid" viewBox="0 0 320 180" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+    <svg
+      class="brand-grid"
+      viewBox="0 0 320 180"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1"
+      aria-hidden="true"
+    >
       <rect x="40" y="28" width="240" height="124" stroke-dasharray="3 4" vector-effect="non-scaling-stroke" />
       <line x1="160" y1="0" x2="160" y2="180" vector-effect="non-scaling-stroke" />
       <line x1="0" y1="90" x2="320" y2="90" vector-effect="non-scaling-stroke" />
@@ -124,7 +154,8 @@ export function BrandPage() {
   }
 
   const assetDownloadHref = (asset: BrandAsset) => {
-    if (asset.id === "lockup") return surface() === "dark" ? "/brand/sodium-lockup-dark.svg" : "/brand/sodium-lockup-light.svg"
+    if (asset.id === "lockup")
+      return surface() === "dark" ? "/brand/sodium-lockup-dark.svg" : "/brand/sodium-lockup-light.svg"
     if (asset.id === "signal") return surface() === "dark" ? "/brand/sodium-mark-dark.svg" : "/brand/sodium-mark.svg"
     return asset.href
   }
@@ -142,10 +173,18 @@ export function BrandPage() {
 
         <div class="brand-head-actions">
           <div class="brand-seg" role="group" aria-label="Preview surface">
-            <button type="button" aria-pressed={surface() === "light" ? "true" : "false"} onClick={() => setSurface("light")}>
+            <button
+              type="button"
+              aria-pressed={surface() === "light" ? "true" : "false"}
+              onClick={() => setSurface("light")}
+            >
               Light
             </button>
-            <button type="button" aria-pressed={surface() === "dark" ? "true" : "false"} onClick={() => setSurface("dark")}>
+            <button
+              type="button"
+              aria-pressed={surface() === "dark" ? "true" : "false"}
+              onClick={() => setSurface("dark")}
+            >
               Dark
             </button>
           </div>
@@ -174,9 +213,7 @@ export function BrandPage() {
       <section class="brand-section" aria-labelledby="brand-marks-title">
         <div class="brand-section-head">
           <h2 id="brand-marks-title">Marks &amp; Lockups</h2>
-          <span class="brand-spec-meta">
-            180° symmetric kinetic rails · 2px channel · {surface()} preview
-          </span>
+          <span class="brand-spec-meta">180° symmetric kinetic rails · 2px channel · {surface()} preview</span>
         </div>
 
         <div class="brand-marks-grid">
@@ -336,13 +373,25 @@ export function BrandPage() {
           <div class="brand-inline-controls">
             <span class="brand-spec-meta">Contrast vs {SURFACE_HEX[surface()]}</span>
             <div class="brand-seg" role="group" aria-label="Color format">
-              <button type="button" aria-pressed={format() === "hex" ? "true" : "false"} onClick={() => setFormat("hex")}>
+              <button
+                type="button"
+                aria-pressed={format() === "hex" ? "true" : "false"}
+                onClick={() => setFormat("hex")}
+              >
                 HEX
               </button>
-              <button type="button" aria-pressed={format() === "oklch" ? "true" : "false"} onClick={() => setFormat("oklch")}>
+              <button
+                type="button"
+                aria-pressed={format() === "oklch" ? "true" : "false"}
+                onClick={() => setFormat("oklch")}
+              >
                 OKLCH
               </button>
-              <button type="button" aria-pressed={format() === "token" ? "true" : "false"} onClick={() => setFormat("token")}>
+              <button
+                type="button"
+                aria-pressed={format() === "token" ? "true" : "false"}
+                onClick={() => setFormat("token")}
+              >
                 Token
               </button>
             </div>
@@ -390,15 +439,23 @@ export function BrandPage() {
         <div class="brand-rules">
           <div class="brand-rule">
             <strong>Clearspace</strong>
-            <p>Maintain at least 25% of the mark height in open negative space on all four sides of the doublet rails.</p>
+            <p>
+              Maintain at least 25% of the mark height in open negative space on all four sides of the doublet rails.
+            </p>
           </div>
           <div class="brand-rule">
             <strong>Optical scale</strong>
-            <p>Use the enclosed App Tile at 16px–20px favicons, the unboxed Signal Mark from 20px up, and the Lockup from 96px.</p>
+            <p>
+              Use the enclosed App Tile at 16px–20px favicons, the unboxed Signal Mark from 20px up, and the Lockup from
+              96px.
+            </p>
           </div>
           <div class="brand-rule">
             <strong>589 nm signal discipline</strong>
-            <p>Reserve Sodium D-Line amber strictly for the doublet dot and live status indicators—never for fills, borders, or gradients.</p>
+            <p>
+              Reserve Sodium D-Line amber strictly for the doublet dot and live status indicators—never for fills,
+              borders, or gradients.
+            </p>
           </div>
         </div>
       </section>

@@ -8,7 +8,10 @@ import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../re
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
+  headless: true,
+})
 
 const stage = (page: Page) => page.locator(".stage-demo")
 const kineticTypography = new Set(["rolling-text", "text-scramble", "text-morph"])
@@ -16,41 +19,65 @@ const kineticTypography = new Set(["rolling-text", "text-scramble", "text-morph"
 async function checkBlockLayout(page: Page, name: string) {
   const out = "tests/results/free-blocks"
   await mkdir(out, { recursive: true })
-  const layouts = [[1280, "light"], [390, "dark"], [320, "light"], [1280, "dark"]] as const
+  const layouts = [
+    [1280, "light"],
+    [390, "dark"],
+    [320, "light"],
+    [1280, "dark"],
+  ] as const
   const typographyLayouts = [...layouts, [390, "light"], [320, "dark"]] as const
   for (const [width, theme] of kineticTypography.has(name) ? typographyLayouts : layouts) {
     await page.setViewportSize({ width, height: 900 })
-    await page.evaluate(theme => { document.documentElement.dataset.theme = theme }, theme)
+    await page.evaluate((theme) => {
+      document.documentElement.dataset.theme = theme
+    }, theme)
     await page.waitForFunction(() => document.fonts.status === "loaded")
-    const dimensions = await stage(page).evaluate(el => ({
-      stage: el.clientWidth, content: el.scrollWidth, page: document.documentElement.scrollWidth, viewport: innerWidth,
+    const dimensions = await stage(page).evaluate((el) => ({
+      stage: el.clientWidth,
+      content: el.scrollWidth,
+      page: document.documentElement.scrollWidth,
+      viewport: innerWidth,
     }))
-    assert.ok(dimensions.content <= dimensions.stage + 1, `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`)
+    assert.ok(
+      dimensions.content <= dimensions.stage + 1,
+      `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`,
+    )
     assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
-    await stage(page).screenshot({ path: `${out}/${name}-${width}-${theme}.png`, animations: "disabled", style: ".topbar { position: static !important; }" })
+    await stage(page).screenshot({
+      path: `${out}/${name}-${width}-${theme}.png`,
+      animations: "disabled",
+      style: ".topbar { position: static !important; }",
+    })
   }
-  await page.evaluate(() => { document.documentElement.dataset.theme = "light" })
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "light"
+  })
   await page.emulateMedia({ reducedMotion: "no-preference" })
   const enabled = stage(page).locator('button:not([disabled]):not([aria-disabled="true"])')
-  const controls = kineticTypography.has(name) ? await enabled.all() : (await enabled.count() ? [enabled.first()] : [])
+  const controls = kineticTypography.has(name) ? await enabled.all() : (await enabled.count()) ? [enabled.first()] : []
   for (const control of controls) {
     await control.scrollIntoViewIfNeeded()
     const before = await control.boundingBox()
     await control.hover()
-    const frames = await control.evaluate(async el => {
+    const frames = await control.evaluate(async (el) => {
       const rects: { x: number; y: number; width: number; height: number }[] = []
       for (let i = 0; i < 8; i++) {
-        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
         const r = el.getBoundingClientRect()
         rects.push({ x: r.x, y: r.y, width: r.width, height: r.height })
       }
       return rects
     })
-    if (before) for (const frame of frames) {
-      assert.ok(Math.abs(frame.x - before.x) < 1 && Math.abs(frame.y - before.y) < 1 &&
-        Math.abs(frame.width - before.width) < 1 && Math.abs(frame.height - before.height) < 1,
-        `${name}: hovering moved or resized the hit target`)
-    }
+    if (before)
+      for (const frame of frames) {
+        assert.ok(
+          Math.abs(frame.x - before.x) < 1 &&
+            Math.abs(frame.y - before.y) < 1 &&
+            Math.abs(frame.width - before.width) < 1 &&
+            Math.abs(frame.height - before.height) < 1,
+          `${name}: hovering moved or resized the hit target`,
+        )
+      }
   }
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 1280, height: 900 })
@@ -80,40 +107,75 @@ try {
     await demoPart.waitFor({ state: "attached" })
     assert.equal(await page.locator(".preview-example").count(), 0, "Do not duplicate the live playground")
     const demoNode = await demoPart.elementHandle()
-    const snapshot = await page.evaluate(() => window.sodiumAgent!.snapshot().filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)))
+    const snapshot = await page.evaluate(() =>
+      window.sodiumAgent!.snapshot().filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)),
+    )
     const exposedChrome = await page.evaluate(() => {
       const demo = document.querySelector(".stage-demo")!
-      return window.sodiumAgent!.snapshot().filter(entry => {
-        if (entry.offPage || !entry.ref) return false
-        const element = window.sodiumElementOf?.(entry.ref)
-        return !!element && element !== demo && element.contains(demo)
-      }).map(entry => entry.component)
+      return window
+        .sodiumAgent!.snapshot()
+        .filter((entry) => {
+          if (entry.offPage || !entry.ref) return false
+          const element = window.sodiumElementOf?.(entry.ref)
+          return !!element && element !== demo && element.contains(demo)
+        })
+        .map((entry) => entry.component)
     })
     assert.deepEqual(exposedChrome, [], `${item.name}: docs disclosure leaked into the demo's agent snapshot`)
     assert.equal(await page.locator(".agent-panel").count(), 0, `${item.name}: unexpected Agent inspector`)
-    if (item.agent?.actions.length || item.agent?.reads.length) assert.ok(snapshot.length, `${item.name}: no agent-visible demo`)
+    if (item.agent?.actions.length || item.agent?.reads.length)
+      assert.ok(snapshot.length, `${item.name}: no agent-visible demo`)
     for (const framework of ["solid", "react"] as const) {
       await choose(page, framework)
-      assert.ok(await demoPart.evaluate((node, previous) => node === previous, demoNode), `${item.name}: playground remounted`)
+      assert.ok(
+        await demoPart.evaluate((node, previous) => node === previous, demoNode),
+        `${item.name}: playground remounted`,
+      )
     }
     if (item.name === "brand-kit") {
-      assert.equal(await stage(page).locator("[data-sd-brand-mark-art] svg").count(), 4, "Playground must retain every mark")
+      assert.equal(
+        await stage(page).locator("[data-sd-brand-mark-art] svg").count(),
+        4,
+        "Playground must retain every mark",
+      )
     }
     if (item.block) await checkBlockLayout(page, item.name)
     const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
     if (steps.length) {
       const before = item.block ? await stage(page).innerText() : undefined
-      const beforeState = item.block ? await page.evaluate(() => JSON.stringify(window.sodiumAgent!.snapshot().filter(e => !e.offPage).map(({ref: _ref, ...entry}) => entry))) : undefined
+      const beforeState = item.block
+        ? await page.evaluate(() =>
+            JSON.stringify(
+              window
+                .sodiumAgent!.snapshot()
+                .filter((e) => !e.offPage)
+                .map(({ ref: _ref, ...entry }) => entry),
+            ),
+          )
+        : undefined
       const beforeMarkup = item.category === "Motion" ? await stage(page).innerHTML() : undefined
       const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
       assert.ok(result.ok, `${item.name}: ${result.error?.message}`)
       if (item.block) {
-        const afterState = await page.evaluate(() => JSON.stringify(window.sodiumAgent!.snapshot().filter(e => !e.offPage).map(({ref: _ref, ...entry}) => entry)))
-        assert.ok(await stage(page).innerText() !== before || afterState !== beforeState ||
-          (item.category === "Motion" && await stage(page).innerHTML() !== beforeMarkup),
-          `${item.name}: agent steps should visibly change the demo`)
+        const afterState = await page.evaluate(() =>
+          JSON.stringify(
+            window
+              .sodiumAgent!.snapshot()
+              .filter((e) => !e.offPage)
+              .map(({ ref: _ref, ...entry }) => entry),
+          ),
+        )
+        assert.ok(
+          (await stage(page).innerText()) !== before ||
+            afterState !== beforeState ||
+            (item.category === "Motion" && (await stage(page).innerHTML()) !== beforeMarkup),
+          `${item.name}: agent steps should visibly change the demo`,
+        )
         await page.getByRole("button", { name: "Reset demo", exact: true }).click()
-        await page.waitForFunction(text => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text, before)
+        await page.waitForFunction(
+          (text) => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text,
+          before,
+        )
       }
     }
     // Wave 2's higher-level interactions must change the actual live component,
@@ -137,12 +199,23 @@ try {
       assert.ok(await stage(page).getByText("Release published").isVisible())
     }
     if (item.name === "reorder-list") {
-      assert.deepEqual(await stage(page).locator('[data-slot="reorder-list-item"]').evaluateAll(rows => rows.map(row => row.getAttribute("data-id"))), ["test", "review", "notes", "publish"])
+      assert.deepEqual(
+        await stage(page)
+          .locator('[data-slot="reorder-list-item"]')
+          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id"))),
+        ["test", "review", "notes", "publish"],
+      )
       assert.equal(await stage(page).getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
     }
     if (item.name === "progress-ring") {
-      assert.equal(await stage(page).getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"), "50")
-      assert.equal(await stage(page).getByRole("progressbar", { name: "Connecting" }).getAttribute("aria-valuenow"), null)
+      assert.equal(
+        await stage(page).getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"),
+        "50",
+      )
+      assert.equal(
+        await stage(page).getByRole("progressbar", { name: "Connecting" }).getAttribute("aria-valuenow"),
+        null,
+      )
     }
     if (item.name === "collapsible-stack") {
       assert.equal(await stage(page).locator('[data-slot="collapsible-stack-item"]').count(), 3)
@@ -156,13 +229,17 @@ try {
       assert.ok(await stage(page).getByText("Token revoked").isVisible())
     }
     if (item.name === "hold-to-confirm") {
-      const result = await page.evaluate(() => window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }))
+      const result = await page.evaluate(() =>
+        window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }),
+      )
       assert.equal(result.ok, false, "Agents must not bypass a physical confirmation")
       assert.match(result.error?.message ?? "", /Needs a person/)
       assert.equal(await stage(page).locator('[data-slot="hold-to-confirm"]').getAttribute("data-state"), "idle")
     }
     if (item.name === "animated-number") {
-      const value = await page.evaluate(() => window.sodiumAgent!.snapshot().find(entry => entry.label === "Processed tokens")?.value)
+      const value = await page.evaluate(
+        () => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Processed tokens")?.value,
+      )
       assert.equal(value, 1385)
     }
     if (item.name === "inline-editable-text") {
@@ -173,7 +250,10 @@ try {
       assert.deepEqual(await stage(page).locator("[data-sd-tag]").allTextContents(), ["Design", "Frontend"])
     }
     if (item.name === "upload-progress-card") {
-      assert.equal(await stage(page).locator('[data-slot="upload-progress-card"]').getAttribute("data-status"), "uploading")
+      assert.equal(
+        await stage(page).locator('[data-slot="upload-progress-card"]').getAttribute("data-status"),
+        "uploading",
+      )
       assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
     }
     await demoNode.dispose()
@@ -186,7 +266,9 @@ try {
   await input.fill("Retained value")
   await page.getByRole("button", { name: "Customize", exact: true }).click()
   await page.locator(".inspector").getByRole("textbox", { name: "placeholder" }).fill("Custom placeholder")
-  const ref = await page.evaluate(() => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref)
+  const ref = await page.evaluate(
+    () => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref,
+  )
   await choose(page, "solid")
   assert.equal(await input.inputValue(), "Retained value")
   assert.equal(await input.getAttribute("placeholder"), "Custom placeholder")
@@ -195,7 +277,10 @@ try {
   assert.ok((await page.locator(".viewer-source .code-body").innerText()).includes("createSignal"))
   await choose(page, "react")
   assert.ok((await page.locator(".viewer-source .code-body").innerText()).includes("useState"))
-  assert.equal(await page.evaluate(() => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref), ref)
+  assert.equal(
+    await page.evaluate(() => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref),
+    ref,
+  )
 
   assert.ok(ref, "Project name must have an agent ref")
   const inputNode = await input.elementHandle()
@@ -205,9 +290,13 @@ try {
     assert.ok(await input.evaluate((node, previous) => node === previous, inputNode))
     assert.equal(await input.inputValue(), expected)
     expected = `Updated in ${fw}`
-    const result: Awaited<ReturnType<NonNullable<Window["sodiumAgent"]>["act"]>> = await page.evaluate(({ ref, value }) => window.sodiumAgent!.act({
-      steps: [{ ref, action: "setValue", args: [value] }],
-    }), { ref, value: expected })
+    const result: Awaited<ReturnType<NonNullable<Window["sodiumAgent"]>["act"]>> = await page.evaluate(
+      ({ ref, value }) =>
+        window.sodiumAgent!.act({
+          steps: [{ ref, action: "setValue", args: [value] }],
+        }),
+      { ref, value: expected },
+    )
     assert.ok(result.ok, result.error?.message)
     assert.equal(await input.inputValue(), expected)
   }
@@ -242,7 +331,11 @@ try {
   assert.ok(await page.getByRole("button", { name: "Copy code", exact: true }).isVisible())
   assert.ok(await page.getByRole("button", { name: "Copy prompt", exact: true }).isVisible())
   assert.ok(await stage(page).isVisible())
-  assert.ok(await stage(page).locator('[data-slot="select-trigger"]').evaluate((node, previous) => node === previous, previewNode))
+  assert.ok(
+    await stage(page)
+      .locator('[data-slot="select-trigger"]')
+      .evaluate((node, previous) => node === previous, previewNode),
+  )
   await previewNode.dispose()
   const variant = page.locator(".variant").first()
   const variantToggle = variant.locator(".variant-preview-toggle")
@@ -280,14 +373,17 @@ try {
   await page.getByRole("button", { name: "Live", exact: true }).click()
   await firstExhibitPreview.waitFor()
   assert.equal(await exhibits.count(), freeBlocks.length)
-  for (const group of new Set(freeBlocks.map(item => item.block!.group))) {
+  for (const group of new Set(freeBlocks.map((item) => item.block!.group))) {
     await page.getByRole("button", { name: new RegExp("^" + group) }).click()
-    assert.equal(await page.locator(".block-showcase-item").count(), freeBlocks.filter(item => item.block!.group === group).length)
+    assert.equal(
+      await page.locator(".block-showcase-item").count(),
+      freeBlocks.filter((item) => item.block!.group === group).length,
+    )
   }
   await page.setViewportSize({ width: 320, height: 720 })
   await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
 
-  const primitiveCount = components.filter(item => !item.block).length
+  const primitiveCount = components.filter((item) => !item.block).length
   const buttonCard = page.locator('.cat-card[data-card="button"]')
   const liveButton = buttonCard.locator('[data-slot="button"]').first()
   for (const width of [1280, 320]) {
@@ -296,13 +392,22 @@ try {
     await buttonCard.scrollIntoViewIfNeeded()
     await liveButton.waitFor()
     assert.equal(await page.locator(".cat-card").count(), primitiveCount)
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `Live catalog overflows at ${width}px`)
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      `Live catalog overflows at ${width}px`,
+    )
   }
   await page.getByRole("button", { name: "Index", exact: true }).click()
   await page.locator(".catalog-index-row").first().waitFor()
   assert.equal(await page.locator(".catalog-index-row").count(), primitiveCount)
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Index catalog overflows at 320px")
-  await page.getByRole("group", { name: "Filter by family" }).getByRole("button", { name: "Buttons & actions", exact: true }).click()
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    "Index catalog overflows at 320px",
+  )
+  await page
+    .getByRole("group", { name: "Filter by family" })
+    .getByRole("button", { name: "Buttons & actions", exact: true })
+    .click()
   assert.ok(await page.locator('[data-index-component="button"]').isVisible())
   assert.equal(await page.locator('[data-index-component="input"]').count(), 0)
   await page.getByRole("button", { name: "Live", exact: true }).click()

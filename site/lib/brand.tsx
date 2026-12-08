@@ -228,8 +228,20 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     sample: "Built for people. Operable by agents.",
     specimen: "Aa Bb Cc 11",
     scale: [
-      { role: "Hero", size: "clamp(2rem, 4vw, 3rem)", weight: 600, tracking: "-0.03em", sample: "Spatially continuous minimalism" },
-      { role: "Section", size: "1.5rem", weight: 600, tracking: "-0.025em", sample: "One design across React and Solid" },
+      {
+        role: "Hero",
+        size: "clamp(2rem, 4vw, 3rem)",
+        weight: 600,
+        tracking: "-0.03em",
+        sample: "Spatially continuous minimalism",
+      },
+      {
+        role: "Section",
+        size: "1.5rem",
+        weight: 600,
+        tracking: "-0.025em",
+        sample: "One design across React and Solid",
+      },
       { role: "Wordmark", size: "1.125rem", weight: 600, tracking: "-0.02em", sample: "Sodium" },
     ],
   },
@@ -243,9 +255,27 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     sample: "Copy-in components and blocks for React 19 and Solid 2 on UI SDK.",
     specimen: "Aa Bb Cc 09",
     scale: [
-      { role: "Lead", size: "1.125rem", weight: 400, tracking: "-0.01em", sample: "Keyboard-complete, plain CSS, typed agent bridge." },
-      { role: "Body", size: "0.9375rem", weight: 400, tracking: "0", sample: "Neutral mineral contrast built for quiet interfaces." },
-      { role: "Control", size: "0.875rem", weight: 500, tracking: "-0.005em", sample: "Browse components · Copy prompt" },
+      {
+        role: "Lead",
+        size: "1.125rem",
+        weight: 400,
+        tracking: "-0.01em",
+        sample: "Keyboard-complete, plain CSS, typed agent bridge.",
+      },
+      {
+        role: "Body",
+        size: "0.9375rem",
+        weight: 400,
+        tracking: "0",
+        sample: "Neutral mineral contrast built for quiet interfaces.",
+      },
+      {
+        role: "Control",
+        size: "0.875rem",
+        weight: 500,
+        tracking: "-0.005em",
+        sample: "Browse components · Copy prompt",
+      },
     ],
   },
   {
@@ -259,7 +289,13 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     specimen: "01 22.990 Na",
     scale: [
       { role: "Code", size: "0.875rem", weight: 400, tracking: "0", sample: 'sodiumAgent.act("Mode", "armed")' },
-      { role: "Token", size: "0.75rem", weight: 500, tracking: "0.02em", sample: "--site-signal: oklch(0.675 0.165 67);" },
+      {
+        role: "Token",
+        size: "0.75rem",
+        weight: 500,
+        tracking: "0.02em",
+        sample: "--site-signal: oklch(0.675 0.165 67);",
+      },
     ],
   },
 ]

@@ -29,28 +29,49 @@ type Entry = { href: string; title: string; detail: string; kind: string; keywor
 
 const GUIDES: Entry[] = [
   ...DOC_GUIDES.map(({ href, title, detail, group, keywords }) => ({
-    href, title, detail, kind: "Guide", keywords: ["docs", group, ...keywords],
+    href,
+    title,
+    detail,
+    kind: "Guide",
+    keywords: ["docs", group, ...keywords],
   })),
-  { href: "/components", title: "All components", detail: "Browse the component catalog", kind: "Catalog", keywords: ["catalog", "gallery", "index", "primitives"] },
-  { href: "/blocks", title: "All blocks", detail: "Application screens and motion", kind: "Catalog", keywords: ["templates", "screens", "showcase", "motion"] },
+  {
+    href: "/components",
+    title: "All components",
+    detail: "Browse the component catalog",
+    kind: "Catalog",
+    keywords: ["catalog", "gallery", "index", "primitives"],
+  },
+  {
+    href: "/blocks",
+    title: "All blocks",
+    detail: "Application screens and motion",
+    kind: "Catalog",
+    keywords: ["templates", "screens", "showcase", "motion"],
+  },
 ]
 
 const RESOURCES: Entry[] = [
-  { href: "/brand", title: "Brand kit", detail: "Marks, lockups, typography and color", kind: "Brand", keywords: ["logo", "brand", "svg"] },
+  {
+    href: "/brand",
+    title: "Brand kit",
+    detail: "Marks, lockups, typography and color",
+    kind: "Brand",
+    keywords: ["logo", "brand", "svg"],
+  },
 ]
 
 const hrefOf = (c: (typeof components)[number]) => `/${c.block ? "blocks" : "components"}/${c.name}`
 
 const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
   category,
-  entries: familyItems(category)
-    .map<Entry>((c) => ({
-      href: hrefOf(c),
-      title: c.title,
-      detail: c.description,
-      kind: c.category,
-      keywords: [c.name, c.category, category, "component"],
-    })),
+  entries: familyItems(category).map<Entry>((c) => ({
+    href: hrefOf(c),
+    title: c.title,
+    detail: c.description,
+    kind: c.category,
+    keywords: [c.name, c.category, category, "component"],
+  })),
 }))
 
 const BLOCK_ENTRIES: Entry[] = components
@@ -137,8 +158,16 @@ function SearchPalette() {
       { type: "group", label: "Resources", items: RESOURCES.map(toItem) },
       { type: "group", label: "Quick actions", items: actions },
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),
-      { type: "group", label: "Application blocks", items: BLOCK_ENTRIES.filter(entry => entry.kind !== MOTION_GROUP).map(toItem) },
-      { type: "group", label: MOTION_GROUP, items: BLOCK_ENTRIES.filter(entry => entry.kind === MOTION_GROUP).map(toItem) },
+      {
+        type: "group",
+        label: "Application blocks",
+        items: BLOCK_ENTRIES.filter((entry) => entry.kind !== MOTION_GROUP).map(toItem),
+      },
+      {
+        type: "group",
+        label: MOTION_GROUP,
+        items: BLOCK_ENTRIES.filter((entry) => entry.kind === MOTION_GROUP).map(toItem),
+      },
     ]
   })
 
@@ -184,7 +213,14 @@ function SearchPalette() {
           }}
         >
           <div class="site-search-field">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
               <circle cx="8.5" cy="8.5" r="5" />
               <path d="m12.5 12.5 4 4" />
             </svg>
@@ -196,9 +232,16 @@ function SearchPalette() {
             {(state) => <SearchItems items={state.items} />}
           </CommandList>
           <footer class="site-search-foot" aria-hidden="true">
-            <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
-            <span><kbd>↵</kbd> Open</span>
-            <span><kbd>/</kbd> Quick search</span>
+            <span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd> Navigate
+            </span>
+            <span>
+              <kbd>↵</kbd> Open
+            </span>
+            <span>
+              <kbd>/</kbd> Quick search
+            </span>
           </footer>
         </Command>
       </DialogContent>
@@ -244,7 +287,14 @@ function SearchTrigger(props: { class?: string; compact?: boolean }) {
       aria-label="Search Sodium"
       aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
     >
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <svg
+        viewBox="0 0 20 20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <circle cx="8.5" cy="8.5" r="5" />
         <path d="m12.5 12.5 4 4" />
       </svg>

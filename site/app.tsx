@@ -43,11 +43,30 @@ function ThemeToggle() {
     } catch {}
   }
   return (
-    <button class="icon-btn theme-toggle" onClick={toggle} aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}>
-      <svg data-visible={theme() === "light" ? "true" : "false"} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <button
+      class="icon-btn theme-toggle"
+      onClick={toggle}
+      aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}
+    >
+      <svg
+        data-visible={theme() === "light" ? "true" : "false"}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
         <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z" stroke-linejoin="round" />
       </svg>
-      <svg data-visible={theme() === "dark" ? "true" : "false"} viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <svg
+        data-visible={theme() === "dark" ? "true" : "false"}
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
         <circle cx="8" cy="8" r="3" />
         <path d="M8 1.5v1.5m0 10v1.5M1.5 8H3m10 0h1.5M3.4 3.4l1 1m7.2 7.2 1 1m0-9.2-1 1m-7.2 7.2-1 1" />
       </svg>
@@ -73,11 +92,15 @@ const SECTIONS = [
 function GuideLinkGroups() {
   return (
     <For each={GUIDE_GROUPS}>
-      {group => (
+      {(group) => (
         <div class="guide-link-group" role="group" aria-label={group}>
           <div class="nav-title">{group}</div>
-          <For each={DOC_GUIDES.filter(guide => guide.group === group)}>
-            {guide => <a href={guide.href} aria-current={path().replace(/\/$/, "") === guide.href ? "page" : undefined}>{guide.title}</a>}
+          <For each={DOC_GUIDES.filter((guide) => guide.group === group)}>
+            {(guide) => (
+              <a href={guide.href} aria-current={path().replace(/\/$/, "") === guide.href ? "page" : undefined}>
+                {guide.title}
+              </a>
+            )}
           </For>
         </div>
       )}
@@ -183,7 +206,14 @@ function useScrollState() {
 
 function MenuIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
       <path d="M2.5 5.5h11M2.5 10.5h11" />
     </svg>
   )
@@ -195,7 +225,11 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
     <Drawer open={props.open} onOpenChange={props.onOpenChange}>
       <DrawerContent class="mobile-menu" data-agent-hidden>
         <DrawerTitle class="sr-only">Navigation</DrawerTitle>
-        <nav class="mobile-menu-nav" aria-label="Sections" onClick={(event) => (event.target as Element).closest("a") && props.onOpenChange(false)}>
+        <nav
+          class="mobile-menu-nav"
+          aria-label="Sections"
+          onClick={(event) => (event.target as Element).closest("a") && props.onOpenChange(false)}
+        >
           <div class="mobile-menu-sections">
             <For each={SECTIONS}>
               {(s) => (
@@ -264,22 +298,43 @@ function TopBar() {
  * be explored without leaving the current page. */
 function SidebarGroup(props: { title: string; items: RegistryItem[]; prefix: "components" | "blocks" }) {
   const href = (item: RegistryItem) => `/${props.prefix}/${item.name}`
-  const active = () => props.items.some(item => path().replace(/\/$/, "") === href(item))
+  const active = () => props.items.some((item) => path().replace(/\/$/, "") === href(item))
   const [expanded, setExpanded] = createSignal(() => active())
-  createEffect(() => [path(), active()] as const, ([, isActive]) => { setExpanded(isActive) })
+  createEffect(
+    () => [path(), active()] as const,
+    ([, isActive]) => {
+      setExpanded(isActive)
+    },
+  )
   return (
     <Collapsible class="sidebar-group" open={expanded()} onOpenChange={setExpanded}>
       <CollapsibleTrigger class="sidebar-group-toggle">
         <span>{props.title}</span>
-        <span class="nav-count" aria-hidden="true">{props.items.length}</span>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+        <span class="nav-count" aria-hidden="true">
+          {props.items.length}
+        </span>
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 4 4 4-4 4" />
+        </svg>
       </CollapsibleTrigger>
       <CollapsiblePanel class="sidebar-disclosure">
         <div class="sidebar-group-links">
           <For each={props.items}>
             {(item) => (
-              <a href={href(item)} aria-current={path().replace(/\/$/, "") === href(item) ? "page" : undefined}
-                onPointerEnter={() => prefetchComponent(item.name)} onFocus={() => prefetchComponent(item.name)}>
+              <a
+                href={href(item)}
+                aria-current={path().replace(/\/$/, "") === href(item) ? "page" : undefined}
+                onPointerEnter={() => prefetchComponent(item.name)}
+                onFocus={() => prefetchComponent(item.name)}
+              >
                 {item.title}
               </a>
             )}
@@ -295,8 +350,12 @@ function GuideSidebarLinks() {
     <>
       <GuideLinkGroups />
       <div class="sidebar-collections" role="group" aria-label="Components and blocks">
-        <a href="/components">Components <span class="nav-count">{PRIMITIVES.length}</span></a>
-        <a href="/blocks">Blocks <span class="nav-count">{orderedBlocks.length}</span></a>
+        <a href="/components">
+          Components <span class="nav-count">{PRIMITIVES.length}</span>
+        </a>
+        <a href="/blocks">
+          Blocks <span class="nav-count">{orderedBlocks.length}</span>
+        </a>
       </div>
     </>
   )
@@ -306,8 +365,14 @@ function GuideSidebarLinks() {
 function Sidebar(props: { mode: "docs" | "components" | "blocks" }) {
   let nav: HTMLElement | undefined
   let pill: HTMLSpanElement | undefined
-  useIndicator(() => nav, () => pill)
-  useGlide(() => nav, () => pill)
+  useIndicator(
+    () => nav,
+    () => pill,
+  )
+  useGlide(
+    () => nav,
+    () => pill,
+  )
   const scrollActiveIntoView = () => {
     const current = nav?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!current || !nav) return
@@ -320,27 +385,44 @@ function Sidebar(props: { mode: "docs" | "components" | "blocks" }) {
     scrollActiveIntoView()
     const el = nav!
     const sync = (event: TransitionEvent) => {
-      if (event.propertyName === "height" && pill) slideIndicator(el, pill, el.querySelector("[data-glide]") ? "[data-glide]" : undefined)(true)
+      if (event.propertyName === "height" && pill)
+        slideIndicator(el, pill, el.querySelector("[data-glide]") ? "[data-glide]" : undefined)(true)
     }
     el.addEventListener("transitionend", sync)
     return () => el.removeEventListener("transitionend", sync)
   })
   createEffect(
     () => [path(), props.mode] as const,
-    () => { requestAnimationFrame(scrollActiveIntoView) },
+    () => {
+      requestAnimationFrame(scrollActiveIntoView)
+    },
   )
   return (
     <div class="sidebar-wrap" data-agent-hidden>
-      <nav class="sidebar" aria-label={props.mode === "blocks" ? "Blocks" : props.mode === "components" ? "Components" : "Docs"} ref={nav}>
+      <nav
+        class="sidebar"
+        aria-label={props.mode === "blocks" ? "Blocks" : props.mode === "components" ? "Components" : "Docs"}
+        ref={nav}
+      >
         <span class="nav-indicator sidebar-glide" aria-hidden="true" ref={pill} />
         <Switch fallback={<GuideSidebarLinks />}>
           <Match when={props.mode === "components"}>
-            <a class="sidebar-back-link" href="/components"><ArrowLeftIcon /><span>All components</span></a>
-            <For each={COMPONENT_FAMILIES}>{family => <SidebarGroup title={family} items={familyItems(family)} prefix="components" />}</For>
+            <a class="sidebar-back-link" href="/components">
+              <ArrowLeftIcon />
+              <span>All components</span>
+            </a>
+            <For each={COMPONENT_FAMILIES}>
+              {(family) => <SidebarGroup title={family} items={familyItems(family)} prefix="components" />}
+            </For>
           </Match>
           <Match when={props.mode === "blocks"}>
-            <a class="sidebar-back-link" href="/blocks"><ArrowLeftIcon /><span>All blocks</span></a>
-            <For each={BLOCK_GROUPS}>{group => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}</For>
+            <a class="sidebar-back-link" href="/blocks">
+              <ArrowLeftIcon />
+              <span>All blocks</span>
+            </a>
+            <For each={BLOCK_GROUPS}>
+              {(group) => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}
+            </For>
           </Match>
         </Switch>
       </nav>
@@ -357,9 +439,22 @@ function Footer() {
           <span class="footer-brand-name">Sodium</span>
         </a>
         <p class="footer-note">
-          MIT components and blocks on <a href="https://ui-sdk.dev" class="lib-link"><UiSdkIcon /><span>UI SDK</span></a>, for{" "}
-          <a href="https://react.dev" class="lib-link"><ReactIcon /><span>React</span></a> and{" "}
-          <a href="https://www.solidjs.com" class="lib-link"><SolidIcon /><span>Solid</span></a>.
+          MIT components and blocks on{" "}
+          <a href="https://ui-sdk.dev" class="lib-link">
+            <UiSdkIcon />
+            <span>UI SDK</span>
+          </a>
+          , for{" "}
+          <a href="https://react.dev" class="lib-link">
+            <ReactIcon />
+            <span>React</span>
+          </a>{" "}
+          and{" "}
+          <a href="https://www.solidjs.com" class="lib-link">
+            <SolidIcon />
+            <span>Solid</span>
+          </a>
+          .
         </p>
         <nav class="footer-links" aria-label="Footer">
           <a href="/brand">Brand kit</a>
@@ -373,11 +468,11 @@ function Footer() {
 }
 
 function App() {
-  const activeGuide = createMemo(() => DOC_GUIDES.find(guide => guide.href === path().replace(/\/$/, "")))
+  const activeGuide = createMemo(() => DOC_GUIDES.find((guide) => guide.href === path().replace(/\/$/, "")))
   const defaultTitle = document.title
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   const defaultDescription = description?.content ?? ""
-  createEffect(activeGuide, guide => {
+  createEffect(activeGuide, (guide) => {
     document.title = guide ? `${guide.title} · Sodium` : defaultTitle
     if (description) description.content = guide?.detail ?? defaultDescription
   })
@@ -417,10 +512,12 @@ function App() {
           <main class="main">
             <Switch fallback={<NotFound />}>
               <Match when={activeGuide()}>
-                {guide => <>
-                  <Dynamic component={guide().page} />
-                  <GuidePagination guide={guide()} />
-                </>}
+                {(guide) => (
+                  <>
+                    <Dynamic component={guide().page} />
+                    <GuidePagination guide={guide()} />
+                  </>
+                )}
               </Match>
               <Match when={componentName()}>{(name) => <ComponentPage name={name()} />}</Match>
               <Match when={blockName()}>{(name) => <ComponentPage name={name()} />}</Match>

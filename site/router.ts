@@ -20,7 +20,11 @@ function sharedTransitionKey(prev: string, next: string) {
 function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
   if (!hash) return
   let id: string
-  try { id = decodeURIComponent(hash.slice(1)) } catch { return }
+  try {
+    id = decodeURIComponent(hash.slice(1))
+  } catch {
+    return
+  }
   document.getElementById(id)?.scrollIntoView({ behavior })
 }
 
@@ -63,7 +67,8 @@ function navigate(to: string) {
 window.addEventListener("popstate", () => applyPath(location.pathname, false, location.hash))
 
 document.addEventListener("click", (event) => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+    return
   const link = (event.target as Element | null)?.closest?.("a")
   if (!link || link.target || link.hasAttribute("download")) return
   const url = new URL(link.href, location.href)

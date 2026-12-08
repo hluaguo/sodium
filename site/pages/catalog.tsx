@@ -14,7 +14,11 @@ const FILTERS = ["All", ...COMPONENT_FAMILIES]
 
 const matches = (item: RegistryItem, term: string) => {
   const hay = [item.title, item.name, item.description, item.category].join(" ").toLowerCase()
-  return term.trim().toLowerCase().split(/\s+/).every((word) => hay.includes(word))
+  return term
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => hay.includes(word))
 }
 
 /** One live card. The demo mounts once the card nears the screen. */
@@ -39,8 +43,12 @@ function LiveCard(props: {
     const ro = new ResizeObserver(() => {
       // Reserve the unfiltered bento's space so its controls keep their scale
       // and position while filtering changes the number of visible rows.
-      if (props.item.name === "bento-grid" && !content.style.minHeight
-        && content.querySelector('[data-slot="bento-grid"]') && content.offsetHeight) {
+      if (
+        props.item.name === "bento-grid" &&
+        !content.style.minHeight &&
+        content.querySelector('[data-slot="bento-grid"]') &&
+        content.offsetHeight
+      ) {
         content.style.minHeight = `${content.offsetHeight}px`
       }
       if (props.mounted && !props.item.preview && content.offsetWidth && content.offsetHeight) {
@@ -92,7 +100,9 @@ function LiveCard(props: {
           {props.item.title}
         </span>
         <span class="cat-card-end">
-          <span class="cat-card-open" aria-hidden="true"><ArrowIcon /></span>
+          <span class="cat-card-open" aria-hidden="true">
+            <ArrowIcon />
+          </span>
         </span>
       </a>
     </div>
@@ -108,7 +118,7 @@ function CatalogGrid(props: {
 }) {
   const shape = (item: RegistryItem) => item.preview ?? props.measuredShapes.get(item.name) ?? "standard"
   const placements = createMemo(() => {
-    const specs = props.items.map(item => ({ shape: shape(item), compactTall: item.previewCompactTall }))
+    const specs = props.items.map((item) => ({ shape: shape(item), compactTall: item.previewCompactTall }))
     const desktop = packBento(specs, 6)
     const tablet = packBento(specs, 2)
     return desktop.map((tile, i) => ({
@@ -120,10 +130,18 @@ function CatalogGrid(props: {
   })
   return (
     <div class="catalog-grid">
-      <For each={props.items}>{(item, index) => (
-        <LiveCard item={item} shape={shape(item)} placement={placements()[index()]}
-          onMeasure={props.onMeasure} mounted={props.mounted.has(item.name)} register={props.register} />
-      )}</For>
+      <For each={props.items}>
+        {(item, index) => (
+          <LiveCard
+            item={item}
+            shape={shape(item)}
+            placement={placements()[index()]}
+            onMeasure={props.onMeasure}
+            mounted={props.mounted.has(item.name)}
+            register={props.register}
+          />
+        )}
+      </For>
     </div>
   )
 }
@@ -131,21 +149,30 @@ function CatalogGrid(props: {
 function CatalogIndex(props: { items: RegistryItem[] }) {
   let list: HTMLDivElement | undefined
   let pill: HTMLSpanElement | undefined
-  useGlide(() => list, () => pill)
+  useGlide(
+    () => list,
+    () => pill,
+  )
   return (
     <div class="catalog-index-wrap" ref={list} data-agent-hidden>
       <span class="nav-indicator" ref={pill} aria-hidden="true" />
       <ul class="catalog-index">
-        <For each={props.items}>{item => (
-          <li data-index-component={item.name}>
-            <a class="catalog-index-row" href={`/components/${item.name}`}
-              onPointerEnter={() => prefetchComponent(item.name)} onFocus={() => prefetchComponent(item.name)}>
-              <strong data-vt-title={`/components/${item.name}`}>{item.title}</strong>
-              <span>{item.description}</span>
-              <ArrowIcon />
-            </a>
-          </li>
-        )}</For>
+        <For each={props.items}>
+          {(item) => (
+            <li data-index-component={item.name}>
+              <a
+                class="catalog-index-row"
+                href={`/components/${item.name}`}
+                onPointerEnter={() => prefetchComponent(item.name)}
+                onFocus={() => prefetchComponent(item.name)}
+              >
+                <strong data-vt-title={`/components/${item.name}`}>{item.title}</strong>
+                <span>{item.description}</span>
+                <ArrowIcon />
+              </a>
+            </li>
+          )}
+        </For>
       </ul>
     </div>
   )
@@ -157,14 +184,19 @@ function Catalog() {
   const [query, setQuery] = createSignal("")
   const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set())
   const [measuredShapes, setMeasuredShapes] = createSignal<ReadonlyMap<string, BentoShape>>(new Map())
-  const onMeasure = (name: string, shape: BentoShape) => setMeasuredShapes(previous => {
-    const current = previous.get(name) ?? "standard"
-    const next = promoteBentoShape(current, shape)
-    return current === next ? previous : new Map(previous).set(name, next)
-  })
-  const visibleFamilies = createMemo(() => COMPONENT_FAMILIES.filter(family =>
-    (filter() === "All" || family === filter()) && familyItems(family).some(item => matches(item, query()))))
-  const itemsFor = (family: string) => familyItems(family).filter(item => matches(item, query()))
+  const onMeasure = (name: string, shape: BentoShape) =>
+    setMeasuredShapes((previous) => {
+      const current = previous.get(name) ?? "standard"
+      const next = promoteBentoShape(current, shape)
+      return current === next ? previous : new Map(previous).set(name, next)
+    })
+  const visibleFamilies = createMemo(() =>
+    COMPONENT_FAMILIES.filter(
+      (family) =>
+        (filter() === "All" || family === filter()) && familyItems(family).some((item) => matches(item, query())),
+    ),
+  )
+  const itemsFor = (family: string) => familyItems(family).filter((item) => matches(item, query()))
   const visible = createMemo(() => visibleFamilies().flatMap(itemsFor))
 
   let filters: HTMLDivElement | undefined
@@ -179,7 +211,11 @@ function Catalog() {
     () => filter(),
   )
 
-  useSegmentedIndicator(() => viewGroup, () => viewIndicator, () => view())
+  useSegmentedIndicator(
+    () => viewGroup,
+    () => viewIndicator,
+    () => view(),
+  )
 
   const cards = new Map<string, HTMLElement>()
   let mountIO: IntersectionObserver | undefined
@@ -217,7 +253,12 @@ function Catalog() {
           <span class="nav-indicator showcase-filter-indicator" ref={indicator} aria-hidden="true" />
           <For each={FILTERS}>
             {(cat) => (
-              <button type="button" class="showcase-filter" aria-pressed={filter() === cat ? "true" : "false"} onClick={() => setFilter(cat)}>
+              <button
+                type="button"
+                class="showcase-filter"
+                aria-pressed={filter() === cat ? "true" : "false"}
+                onClick={() => setFilter(cat)}
+              >
                 {cat}
               </button>
             )}
@@ -241,8 +282,12 @@ function Catalog() {
           </div>
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>Live</button>
-            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>Index</button>
+            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
+              Live
+            </button>
+            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
+              Index
+            </button>
           </div>
           <span class="sr-only" role="status" aria-live="polite">
             {visible().length} {visible().length === 1 ? "component" : "components"}
@@ -251,22 +296,34 @@ function Catalog() {
       </div>
 
       <div class="catalog-stage" ref={stage}>
-        <Show when={visible().length} fallback={
-          <p class="showcase-empty" data-agent-hidden>
-            Nothing matches “{query()}”.{" "}
-            <button type="button" onClick={() => setQuery("")}>Clear filter</button>
-          </p>
-        }>
+        <Show
+          when={visible().length}
+          fallback={
+            <p class="showcase-empty" data-agent-hidden>
+              Nothing matches “{query()}”.{" "}
+              <button type="button" onClick={() => setQuery("")}>
+                Clear filter
+              </button>
+            </p>
+          }
+        >
           <div class="catalog-families">
             <For each={visibleFamilies()}>
               {(family) => (
                 <section class="catalog-family">
-                  <Show when={filter() === "All"}><h2 class="showcase-family-title" data-agent-hidden>{family}</h2></Show>
-                  <Show when={view() === "live"} fallback={
-                    <CatalogIndex items={itemsFor(family)} />
-                  }>
-                    <CatalogGrid items={itemsFor(family)} mounted={mounted()} register={register}
-                      measuredShapes={measuredShapes()} onMeasure={onMeasure} />
+                  <Show when={filter() === "All"}>
+                    <h2 class="showcase-family-title" data-agent-hidden>
+                      {family}
+                    </h2>
+                  </Show>
+                  <Show when={view() === "live"} fallback={<CatalogIndex items={itemsFor(family)} />}>
+                    <CatalogGrid
+                      items={itemsFor(family)}
+                      mounted={mounted()}
+                      register={register}
+                      measuredShapes={measuredShapes()}
+                      onMeasure={onMeasure}
+                    />
                   </Show>
                 </section>
               )}

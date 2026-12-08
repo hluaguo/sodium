@@ -44,7 +44,8 @@ function parseArgs(argv: string[]): Args {
     else if (a === "--open" || a === "-o") args.open = true
     else if (a === "--build") args.build = true
     else if (a === "--rate" && argv[i + 1]) args.rate = Math.max(0.05, Math.min(4, Number(argv[++i]) || 1))
-    else if (a === "--theme" && (argv[i + 1] === "dark" || argv[i + 1] === "light")) args.theme = argv[++i] as "light" | "dark"
+    else if (a === "--theme" && (argv[i + 1] === "dark" || argv[i + 1] === "light"))
+      args.theme = argv[++i] as "light" | "dark"
     else if (a === "--frames" && argv[i + 1]) args.frames = Math.max(4, Math.min(30, Number(argv[++i]) || 12))
     else if (a === "--help" || a === "-h") {
       printUsage()
@@ -114,8 +115,6 @@ type AnimRecord = {
 type Step = { ref: string; action: string; args?: unknown[] }
 type FrameInfo = { file: string; timeMs: number }
 
-const COMPOSITOR_PROPS = new Set(["transform", "translate", "scale", "rotate", "opacity", "clip-path", "offset-distance"])
-
 async function readSteps(page: Page): Promise<Step[]> {
   try {
     const raw = await page.locator("#agent-steps").inputValue({ timeout: 2000 })
@@ -133,7 +132,22 @@ async function setPlaybackRate(cdp: CDPSession, rate: number) {
 async function installTelemetry(page: Page) {
   await page.evaluate(() => {
     const w = window as unknown as {
-      __sdAnims?: { phase: string; list: Map<string, { phase: string; target: string; kind: string; name: string; duration: string; delay: string; easing: string; compositorOnly: boolean }> }
+      __sdAnims?: {
+        phase: string
+        list: Map<
+          string,
+          {
+            phase: string
+            target: string
+            kind: string
+            name: string
+            duration: string
+            delay: string
+            easing: string
+            compositorOnly: boolean
+          }
+        >
+      }
     }
     const compositor = new Set(["transform", "translate", "scale", "rotate", "opacity", "clip-path", "offset-distance"])
     const describeTarget = (el: Element | null) => {
@@ -163,12 +177,19 @@ async function installTelemetry(page: Page) {
           ? anim.transitionProperty
           : isCssAnim
             ? anim.animationName
-            : (eff?.getKeyframes().flatMap((k) => Object.keys(k)).filter((k) => !["offset", "computedOffset", "easing", "composite"].includes(k)) ?? ["waapi"]).join(", ")
-        const props = name.split(",").map((s) => s.trim()).filter(Boolean)
-        const compositorOnly = isCssAnim
-          ? true
-          : props.every((p) => compositor.has(p) || p === "all" || p === "waapi")
-        const duration = typeof timing?.duration === "number" ? `${Math.round(timing.duration)}ms` : String(timing?.duration ?? "auto")
+            : (
+                eff
+                  ?.getKeyframes()
+                  .flatMap((k) => Object.keys(k))
+                  .filter((k) => !["offset", "computedOffset", "easing", "composite"].includes(k)) ?? ["waapi"]
+              ).join(", ")
+        const props = name
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+        const compositorOnly = isCssAnim ? true : props.every((p) => compositor.has(p) || p === "all" || p === "waapi")
+        const duration =
+          typeof timing?.duration === "number" ? `${Math.round(timing.duration)}ms` : String(timing?.duration ?? "auto")
         const delay = timing?.delay ? `${Math.round(timing.delay)}ms` : "0ms"
         const easing = timing?.easing ?? "linear"
         const target = describeTarget(targetEl)
@@ -224,14 +245,21 @@ async function runReverse(page: Page, steps: Step[]) {
   }
   // Try reversing simple boolean steps (setOpen/setPressed/setChecked) or Escape
   const last = steps.at(-1)
-  if (last && (last.action === "setOpen" || last.action === "setPressed" || last.action === "setChecked") && typeof last.args?.[0] === "boolean") {
+  if (
+    last &&
+    (last.action === "setOpen" || last.action === "setPressed" || last.action === "setChecked") &&
+    typeof last.args?.[0] === "boolean"
+  ) {
     const flipped = { ...last, args: [!last.args[0]] }
     await page.evaluate((s) => window.sodiumAgent?.act({ steps: [s] }), flipped)
     return `${last.action}(${!last.args[0]})`
   }
   await page.keyboard.press("Escape")
   // Also try clicking a secondary/first button like Cancel or first option to show return motion
-  const cancel = page.locator(".stage-demo").getByRole("button", { name: /cancel|close|reset|collapse|previous/i }).first()
+  const cancel = page
+    .locator(".stage-demo")
+    .getByRole("button", { name: /cancel|close|reset|collapse|previous/i })
+    .first()
   if (await cancel.count()) {
     await cancel.click().catch(() => {})
     return `Click ${(await cancel.innerText()).trim()}`
@@ -310,80 +338,100 @@ async function runLiveMode(base: string, item: RegistryItem, initialRate: number
 
   await page.goto(url, { waitUntil: "domcontentloaded" })
   await page.locator(".stage-demo [data-slot]").first().waitFor({ state: "attached" })
-  await page.evaluate((t) => { document.documentElement.dataset.theme = t }, theme)
+  await page.evaluate((t) => {
+    document.documentElement.dataset.theme = t
+  }, theme)
 
   // Inject unobtrusive floating Motion HUD (hidden from agent bridge)
-  await page.evaluate((opts) => {
-    const hud = document.createElement("div")
-    hud.id = "sd-motion-hud"
-    hud.setAttribute("data-agent-hidden", "")
-    hud.style.cssText = [
-      "position:fixed", "right:16px", "bottom:16px", "z-index:999999",
-      "display:grid", "gap:8px", "padding:12px", "border-radius:14px",
-      "background:var(--sd-surface, #fff)", "color:var(--sd-fg, #181818)",
-      "border:1px solid var(--sd-border, #e5e5e5)", "box-shadow:0 12px 32px rgba(0,0,0,0.16)",
-      "font:500 12px/1.4 var(--sd-font, system-ui, sans-serif)", "min-width:250px",
-    ].join(";")
+  await page.evaluate(
+    (opts) => {
+      const hud = document.createElement("div")
+      hud.id = "sd-motion-hud"
+      hud.setAttribute("data-agent-hidden", "")
+      hud.style.cssText = [
+        "position:fixed",
+        "right:16px",
+        "bottom:16px",
+        "z-index:999999",
+        "display:grid",
+        "gap:8px",
+        "padding:12px",
+        "border-radius:14px",
+        "background:var(--sd-surface, #fff)",
+        "color:var(--sd-fg, #181818)",
+        "border:1px solid var(--sd-border, #e5e5e5)",
+        "box-shadow:0 12px 32px rgba(0,0,0,0.16)",
+        "font:500 12px/1.4 var(--sd-font, system-ui, sans-serif)",
+        "min-width:250px",
+      ].join(";")
 
-    const mkBtn = (label: string, onClick: () => void, active = false) => {
-      const b = document.createElement("button")
-      b.type = "button"
-      b.textContent = label
-      b.style.cssText = `padding:4px 8px;border-radius:8px;border:1px solid var(--sd-border,#ddd);background:${active ? "var(--sd-primary,#181818)" : "var(--sd-muted,#f5f5f5)"};color:${active ? "var(--sd-primary-fg,#fff)" : "var(--sd-fg,#181818)"};font:inherit;cursor:pointer;`
-      b.onclick = onClick
-      return b
-    }
+      const mkBtn = (label: string, onClick: () => void, active = false) => {
+        const b = document.createElement("button")
+        b.type = "button"
+        b.textContent = label
+        b.style.cssText = `padding:4px 8px;border-radius:8px;border:1px solid var(--sd-border,#ddd);background:${active ? "var(--sd-primary,#181818)" : "var(--sd-muted,#f5f5f5)"};color:${active ? "var(--sd-primary-fg,#fff)" : "var(--sd-fg,#181818)"};font:inherit;cursor:pointer;`
+        b.onclick = onClick
+        return b
+      }
 
-    const head = document.createElement("div")
-    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;"
-    head.innerHTML = `<strong>Motion HUD · ${opts.name}</strong><span id="sd-hud-count" style="font-family:var(--sd-font-mono,monospace);color:var(--sd-muted-fg,#666)">0 active</span>`
-    hud.appendChild(head)
+      const head = document.createElement("div")
+      head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;"
+      head.innerHTML = `<strong>Motion HUD · ${opts.name}</strong><span id="sd-hud-count" style="font-family:var(--sd-font-mono,monospace);color:var(--sd-muted-fg,#666)">0 active</span>`
+      hud.appendChild(head)
 
-    const speeds = document.createElement("div")
-    speeds.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;"
-    const rateBtns: HTMLButtonElement[] = []
-    for (const r of [1, 0.5, 0.25, 0.1]) {
-      const b = mkBtn(`${r}×`, () => {
-        ;(window as any).__sdSetRate(r)
-        rateBtns.forEach((btn) => {
-          const isMe = btn === b
-          btn.style.background = isMe ? "var(--sd-primary,#181818)" : "var(--sd-muted,#f5f5f5)"
-          btn.style.color = isMe ? "var(--sd-primary-fg,#fff)" : "var(--sd-fg,#181818)"
-        })
-      }, r === opts.rate)
-      rateBtns.push(b)
-      speeds.appendChild(b)
-    }
-    hud.appendChild(speeds)
+      const speeds = document.createElement("div")
+      speeds.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;"
+      const rateBtns: HTMLButtonElement[] = []
+      for (const r of [1, 0.5, 0.25, 0.1]) {
+        const b = mkBtn(
+          `${r}×`,
+          () => {
+            ;(window as any).__sdSetRate(r)
+            rateBtns.forEach((btn) => {
+              const isMe = btn === b
+              btn.style.background = isMe ? "var(--sd-primary,#181818)" : "var(--sd-muted,#f5f5f5)"
+              btn.style.color = isMe ? "var(--sd-primary-fg,#fff)" : "var(--sd-fg,#181818)"
+            })
+          },
+          r === opts.rate,
+        )
+        rateBtns.push(b)
+        speeds.appendChild(b)
+      }
+      hud.appendChild(speeds)
 
-    const actions = document.createElement("div")
-    actions.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;"
-    actions.appendChild(mkBtn("Play steps", () => (window as any).__sdPlaySteps()))
-    actions.appendChild(mkBtn("Reverse / Reset", () => (window as any).__sdReverseSteps()))
-    const themeBtn = mkBtn("Theme", () => {
-      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
-      document.documentElement.dataset.theme = next
-    })
-    actions.appendChild(themeBtn)
-    const rmBtn = mkBtn("Reduced: off", async () => {
-      const on = await (window as any).__sdToggleReduced()
-      rmBtn.textContent = on ? "Reduced: on" : "Reduced: off"
-    })
-    actions.appendChild(rmBtn)
-    hud.appendChild(actions)
+      const actions = document.createElement("div")
+      actions.style.cssText = "display:flex;gap:4px;flex-wrap:wrap;"
+      actions.appendChild(mkBtn("Play steps", () => (window as any).__sdPlaySteps()))
+      actions.appendChild(mkBtn("Reverse / Reset", () => (window as any).__sdReverseSteps()))
+      const themeBtn = mkBtn("Theme", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+        document.documentElement.dataset.theme = next
+      })
+      actions.appendChild(themeBtn)
+      const rmBtn = mkBtn("Reduced: off", async () => {
+        const on = await (window as any).__sdToggleReduced()
+        rmBtn.textContent = on ? "Reduced: on" : "Reduced: off"
+      })
+      actions.appendChild(rmBtn)
+      hud.appendChild(actions)
 
-    document.body.appendChild(hud)
-    const countEl = hud.querySelector("#sd-hud-count")!
-    const tick = () => {
-      const running = document.getAnimations().filter((a) => a.playState === "running").length
-      countEl.textContent = `${running} active`
+      document.body.appendChild(hud)
+      const countEl = hud.querySelector("#sd-hud-count")!
+      const tick = () => {
+        const running = document.getAnimations().filter((a) => a.playState === "running").length
+        countEl.textContent = `${running} active`
+        requestAnimationFrame(tick)
+      }
       requestAnimationFrame(tick)
-    }
-    requestAnimationFrame(tick)
-  }, { name: item.name, rate: initialRate })
+    },
+    { name: item.name, rate: initialRate },
+  )
 
   console.log(`\nLive Motion Inspector open for "${item.name}" (${url})`)
-  console.log("Use the bottom-right Motion HUD to switch speed (1× / 0.5× / 0.25× / 0.1×), play steps, reverse, or toggle theme/reduced-motion.")
+  console.log(
+    "Use the bottom-right Motion HUD to switch speed (1× / 0.5× / 0.25× / 0.1×), play steps, reverse, or toggle theme/reduced-motion.",
+  )
   console.log("Close the browser window or press Ctrl+C to exit.\n")
 
   await new Promise<void>((resolve) => {
@@ -405,7 +453,8 @@ function buildHtml(data: {
   hasVideo: boolean
   telemetry: AnimRecord[]
 }) {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+  const esc = (s: string) =>
+    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
   const json = JSON.stringify({ enter: data.enterFrames, exit: data.exitFrames })
   const rows = data.telemetry.length
     ? data.telemetry
@@ -496,7 +545,9 @@ function buildHtml(data: {
     </div>
   </header>
 
-  ${data.hasVideo ? `<section class="card">
+  ${
+    data.hasVideo
+      ? `<section class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
       <h2 style="margin:0;">Full Start &rarr; End Recording</h2>
       <div class="controls" id="video-speeds">
@@ -509,7 +560,9 @@ function buildHtml(data: {
     <div class="video-box">
       <video id="video" src="./recording.webm" controls loop autoplay muted playsinline></video>
     </div>
-  </section>` : ""}
+  </section>`
+      : ""
+  }
 
   <section class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -638,11 +691,17 @@ async function main() {
     mkdirSync(outDir, { recursive: true })
 
     const url = `${base}/${item.block ? "blocks" : "components"}/${item.name}`
-    const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+    const browser = await chromium.launch({
+      executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
+      headless: true,
+    })
 
     try {
       // 1. Filmstrips + telemetry + theme matrix
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+      const context = await browser.newContext({
+        viewport: { width: 1280, height: 900 },
+        reducedMotion: "no-preference",
+      })
       const page = await context.newPage()
       const cdp = await context.newCDPSession(page)
       await cdp.send("Animation.enable")
@@ -650,35 +709,55 @@ async function main() {
 
       await page.goto(url, { waitUntil: "domcontentloaded" })
       await page.locator(".stage-demo [data-slot]").first().waitFor({ state: "attached" })
-      await page.evaluate((t) => { document.documentElement.dataset.theme = t }, args.theme)
+      await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t
+      }, args.theme)
       await page.waitForFunction(() => document.fonts.status === "loaded")
       await page.waitForTimeout(150)
 
       // Theme + responsive snapshots first (clean resting state)
-      await page.evaluate(() => { document.documentElement.dataset.theme = "light" })
-      await page.locator(".stage-demo").screenshot({ path: join(outDir, "desktop-light.png"), style: ".topbar { position: static !important; }" })
-      await page.evaluate(() => { document.documentElement.dataset.theme = "dark" })
-      await page.locator(".stage-demo").screenshot({ path: join(outDir, "desktop-dark.png"), style: ".topbar { position: static !important; }" })
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = "light"
+      })
+      await page
+        .locator(".stage-demo")
+        .screenshot({ path: join(outDir, "desktop-light.png"), style: ".topbar { position: static !important; }" })
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = "dark"
+      })
+      await page
+        .locator(".stage-demo")
+        .screenshot({ path: join(outDir, "desktop-dark.png"), style: ".topbar { position: static !important; }" })
       await page.setViewportSize({ width: 390, height: 844 })
-      await page.evaluate(() => { document.documentElement.dataset.theme = "light" })
-      await page.locator(".stage-demo").screenshot({ path: join(outDir, "mobile-light.png"), style: ".topbar { position: static !important; }" })
+      await page.evaluate(() => {
+        document.documentElement.dataset.theme = "light"
+      })
+      await page
+        .locator(".stage-demo")
+        .screenshot({ path: join(outDir, "mobile-light.png"), style: ".topbar { position: static !important; }" })
 
       // Restore primary viewport & theme
       await page.setViewportSize({ width: 1280, height: 900 })
-      await page.evaluate((t) => { document.documentElement.dataset.theme = t }, args.theme)
+      await page.evaluate((t) => {
+        document.documentElement.dataset.theme = t
+      }, args.theme)
       await page.waitForTimeout(100)
 
       const steps = await readSteps(page)
       await installTelemetry(page)
 
       const windowMs = Math.round(650 / Math.max(0.2, args.rate))
-      await page.evaluate(() => { (window as any).__sdAnims.phase = "enter" })
+      await page.evaluate(() => {
+        ;(window as any).__sdAnims.phase = "enter"
+      })
       const enterFrames = await captureFilmstrip(page, outDir, "enter", args.frames, windowMs, async () => {
         await runSteps(page, steps, Math.round(120 / Math.max(0.25, args.rate)))
       })
       await page.waitForTimeout(Math.round(350 / Math.max(0.25, args.rate)))
 
-      await page.evaluate(() => { (window as any).__sdAnims.phase = "exit" })
+      await page.evaluate(() => {
+        ;(window as any).__sdAnims.phase = "exit"
+      })
       let reverseLabel = "Reset"
       const exitFrames = await captureFilmstrip(page, outDir, "exit", args.frames, windowMs, async () => {
         reverseLabel = await runReverse(page, steps)
@@ -703,7 +782,9 @@ async function main() {
       await setPlaybackRate(vCdp, args.rate)
       await vPage.goto(url, { waitUntil: "domcontentloaded" })
       await vPage.locator(".stage-demo [data-slot]").first().waitFor({ state: "attached" })
-      await vPage.evaluate((t) => { document.documentElement.dataset.theme = t }, args.theme)
+      await vPage.evaluate((t) => {
+        document.documentElement.dataset.theme = t
+      }, args.theme)
       await vPage.addStyleTag({
         content: `.topbar, .sidebar, .doc-head, .inspector, .playground-code, .agent-panel, #example, .api-section, .doc > h2, .doc > p, .doc > table, .doc > ul, .site-footer { display: none !important; }
           .shell, .content, .doc, .stage { max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
@@ -727,7 +808,17 @@ async function main() {
       const reportPath = join(outDir, "index.html")
       writeFileSync(
         reportPath,
-        buildHtml({ item, rate: args.rate, theme: args.theme, steps, reverseLabel, enterFrames, exitFrames, hasVideo, telemetry }),
+        buildHtml({
+          item,
+          rate: args.rate,
+          theme: args.theme,
+          steps,
+          reverseLabel,
+          enterFrames,
+          exitFrames,
+          hasVideo,
+          telemetry,
+        }),
       )
 
       console.log(`\n✓ Motion report ready for "${item.name}" (${item.category})`)
@@ -735,7 +826,9 @@ async function main() {
       if (hasVideo) console.log(`  Video:     ${join(outDir, "recording.webm")}`)
       console.log(`  Frames:    ${enterFrames.length} enter + ${exitFrames.length} exit`)
       console.log(`  Telemetry: ${telemetry.length} captured animation/transition records`)
-      console.log(`\nTip: run "pnpm inspect ${item.name} --live" for interactive slow-motion (1× / 0.5× / 0.25× / 0.1×).`)
+      console.log(
+        `\nTip: run "pnpm inspect ${item.name} --live" for interactive slow-motion (1× / 0.5× / 0.25× / 0.1×).`,
+      )
 
       if (args.open) {
         const opener = process.platform === "darwin" ? "open" : process.platform === "win32" ? "cmd" : "xdg-open"

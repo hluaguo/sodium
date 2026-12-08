@@ -68,7 +68,7 @@ export function withViewTransition(update: () => void, kind = "page", sharedKey?
     flush()
     tagSharedElements(sharedKey)
   })
-  transition.finished.finally(() => {
+  void transition.finished.finally(() => {
     if (version !== navigationVersion) return
     clearVtTags()
     if (root.dataset.vt === kind) delete root.dataset.vt
@@ -188,7 +188,11 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
  * then back to the current item (or out of sight) when it leaves. The topnav
  * and the blocks index use it; touch never triggers it.
  */
-export function useGlide(container: () => HTMLElement | undefined, indicator: () => HTMLElement | undefined, item = "a") {
+export function useGlide(
+  container: () => HTMLElement | undefined,
+  indicator: () => HTMLElement | undefined,
+  item = "a",
+) {
   onSettled(() => {
     const el = container()
     const pill = indicator()
@@ -203,7 +207,10 @@ export function useGlide(container: () => HTMLElement | undefined, indicator: ()
         next.setAttribute("data-glide", "")
         slideIndicator(el, pill, "[data-glide]")()
         if (appearing && !prefersReducedMotion()) {
-          pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationMs(getComputedStyle(pill).getPropertyValue("--sd-duration-fast"), 150), easing: "ease-out" })
+          pill.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: durationMs(getComputedStyle(pill).getPropertyValue("--sd-duration-fast"), 150),
+            easing: "ease-out",
+          })
         }
       } else {
         slideIndicator(el, pill)()
@@ -215,7 +222,8 @@ export function useGlide(container: () => HTMLElement | undefined, indicator: ()
     }
     const over = (event: PointerEvent) => event.pointerType === "mouse" && go(itemFrom(event.target))
     const leave = () => go(null)
-    const focusIn = (event: FocusEvent) => (event.target as HTMLElement).matches(":focus-visible") && go(itemFrom(event.target))
+    const focusIn = (event: FocusEvent) =>
+      (event.target as HTMLElement).matches(":focus-visible") && go(itemFrom(event.target))
     const focusOut = (event: FocusEvent) => !el.contains(event.relatedTarget as Node | null) && go(null)
     el.addEventListener("pointerover", over)
     el.addEventListener("pointerleave", leave)

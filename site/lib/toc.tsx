@@ -19,7 +19,9 @@ const slug = (text: string) =>
 function readHeadings(main: HTMLElement): Heading[] {
   const seen = new Set<string>()
   const out: Heading[] = []
-  for (const h of main.querySelectorAll<HTMLHeadingElement>("h2:not([data-slot]):not([data-sodium-block] *):not([data-toc-skip]), .component-api h3")) {
+  for (const h of main.querySelectorAll<HTMLHeadingElement>(
+    "h2:not([data-slot]):not([data-sodium-block] *):not([data-toc-skip]), .component-api h3",
+  )) {
     if (h.closest(".stage-demo, .preview, .block-stage")) continue
     if (h.parentElement?.id === "api" && h.parentElement.querySelector(".api-part h3")) continue
     const text = (h.textContent ?? "").trim()
@@ -51,7 +53,8 @@ function Toc() {
       frame = requestAnimationFrame(() => {
         const next = readHeadings(main)
         const prev = headings()
-        if (next.length !== prev.length || next.some((h, i) => h.id !== prev[i]?.id || h.text !== prev[i]?.text)) setHeadings(next)
+        if (next.length !== prev.length || next.some((h, i) => h.id !== prev[i]?.id || h.text !== prev[i]?.text))
+          setHeadings(next)
         setLongPage(main.scrollHeight > innerHeight * 2)
         spy(next)
       })
@@ -63,7 +66,8 @@ function Toc() {
         const el = document.getElementById(h.id)
         if (el && el.getBoundingClientRect().top <= line) current = h.id
       }
-      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && items.length) current = items[items.length - 1].id
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2 && items.length)
+        current = items[items.length - 1].id
       setActive(current)
       setShowTop(scrollY > 420)
     }
@@ -121,7 +125,12 @@ function Toc() {
   )
 
   return (
-    <aside class="toc" aria-label="On this page" aria-hidden={headings().length < 3 || !longPage() ? "true" : undefined} data-agent-hidden>
+    <aside
+      class="toc"
+      aria-label="On this page"
+      aria-hidden={headings().length < 3 || !longPage() ? "true" : undefined}
+      data-agent-hidden
+    >
       <Show when={headings().length >= 3 && longPage()}>
         <p class="toc-title">On this page</p>
         <div class="toc-body" ref={list}>

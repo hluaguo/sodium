@@ -26,34 +26,34 @@ The server launches a headless browser with a temporary profile on the first ope
 Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It returns one full-resolution JPEG, viewport dimensions, scroll position and audit findings. For a cropped image and an audit of one subtree, pass a CSS, role or live-ref target as `region`. Padding defaults to 24 CSS pixels. Use `scroll_y` for an absolute offset or `scroll_to` to center a target before inspection. A region alone scrolls into view as needed. Use `audit: false` for just the image and metadata.
 
 ```json
-{"region":{"by":"css","value":".stage-demo"},"padding":8,"save_as":"demo-dark"}
+{ "region": { "by": "css", "value": ".stage-demo" }, "padding": 8, "save_as": "demo-dark" }
 ```
 
-| Finding | Observed condition |
-| --- | --- |
-| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge. |
-| `clipped-overflow` | An overflow or masked container cuts off a control or places it outside its horizontal bounds. |
-| `mid-word-break` | A word in a visible control or label occupies multiple rendered lines. |
-| `control-overlap` | Two independent controls share visible hit-target area. |
-| `grid-empty-holes` | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells. |
-| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7. |
+| Finding               | Observed condition                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.         |
+| `clipped-overflow`    | An overflow or masked container cuts off a control or places it outside its horizontal bounds.                                                 |
+| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                         |
+| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                        |
+| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells. |
+| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                    |
 
 Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when a scrollable rail, overlapping controls or a partial last row is intentional. Document overflow is checked on whole-viewport inspections.
 
 ### Control snapshot detail
 
-* `sodium_open` accepts `theme` (`"light"` or `"dark"`), `scroll_y`, viewport dimensions and `reduced_motion`. Its default `snapshot: "auto"` returns full bridge state for up to 15 components. On larger pages it returns counts by kind and the first eight refs and labels. On plain pages it limits the accessibility snapshot to 2,400 characters and sets `ariaTruncated` when needed.
-* Set `snapshot: "summary"`, `"full"` or `"none"` to choose the level explicitly. Inspection accepts the same three modes and defaults to `"none"`. Call `sodium_snapshot` to request complete state or `sodium_query` to find matching controls.
-* `sodium_capture` defaults to `snapshot: "diff"`. It returns the final `componentCount` and a `stateDiff` keyed by live ref, with added entries, removed refs and changed fields. A removed field appears in `removedFields`. An unchanged capture returns `stateDiff: null`. A plain page has `componentCount: null`.
-* Set `snapshot: "none"` to skip bridge snapshots or `"full"` to return `before` and `after`.
-* The default `compact: true` keeps findings, action results and frame metadata, and shrinks the trace without losing what it observed:
-  * Each element is described once in `elements`, keyed by element ID. Events, samples, animations and DOM state changes refer to it by that ID. A broken `aria-labelledby` or `aria-describedby` reference is listed in `brokenRefs`.
-  * A transition event is left out when an animation record covers the same element and property, since that record carries its timing, progress and terminal events. Events remain for transitions no record covers, such as one that started and ended between two samples, and for pseudo-elements.
-  * Remaining lifecycle events that fire together on one element, such as the four `border-*-color` longhands of one transition, become one row with `properties` (or `animationNames`) instead of `property`. A `transitionrun` at the same instant as its `transitionstart` is left out, as are an empty `pseudoElement` and a zero `elapsedTimeMs`.
-  * Animations started together on one element with the same timing become one record with `names`. `properties` is left out when it only restates a transition's names. `easing` is the timing function; non-linear keyframe easing appears in `keyframeEasing`. `preexisting` appears only when true and `finite` only when false. Progress points repeat `status` and `iteration` only when they change.
-  * The first and last geometry samples are whole. Samples in between list only the fields that changed.
-  * The bridge result drops empty lists and keeps `values` only for the components its steps named. Numbers are rounded to three decimals, and empty arrays and zero `discarded*` counters are omitted.
-* Set `compact: false` for the raw trace, for example in trace-processing scripts. Saved captures keep the raw trace, so `sodium_compare` is unaffected.
+- `sodium_open` accepts `theme` (`"light"` or `"dark"`), `scroll_y`, viewport dimensions and `reduced_motion`. Its default `snapshot: "auto"` returns full bridge state for up to 15 components. On larger pages it returns counts by kind and the first eight refs and labels. On plain pages it limits the accessibility snapshot to 2,400 characters and sets `ariaTruncated` when needed.
+- Set `snapshot: "summary"`, `"full"` or `"none"` to choose the level explicitly. Inspection accepts the same three modes and defaults to `"none"`. Call `sodium_snapshot` to request complete state or `sodium_query` to find matching controls.
+- `sodium_capture` defaults to `snapshot: "diff"`. It returns the final `componentCount` and a `stateDiff` keyed by live ref, with added entries, removed refs and changed fields. A removed field appears in `removedFields`. An unchanged capture returns `stateDiff: null`. A plain page has `componentCount: null`.
+- Set `snapshot: "none"` to skip bridge snapshots or `"full"` to return `before` and `after`.
+- The default `compact: true` keeps findings, action results and frame metadata, and shrinks the trace without losing what it observed:
+  - Each element is described once in `elements`, keyed by element ID. Events, samples, animations and DOM state changes refer to it by that ID. A broken `aria-labelledby` or `aria-describedby` reference is listed in `brokenRefs`.
+  - A transition event is left out when an animation record covers the same element and property, since that record carries its timing, progress and terminal events. Events remain for transitions no record covers, such as one that started and ended between two samples, and for pseudo-elements.
+  - Remaining lifecycle events that fire together on one element, such as the four `border-*-color` longhands of one transition, become one row with `properties` (or `animationNames`) instead of `property`. A `transitionrun` at the same instant as its `transitionstart` is left out, as are an empty `pseudoElement` and a zero `elapsedTimeMs`.
+  - Animations started together on one element with the same timing become one record with `names`. `properties` is left out when it only restates a transition's names. `easing` is the timing function; non-linear keyframe easing appears in `keyframeEasing`. `preexisting` appears only when true and `finite` only when false. Progress points repeat `status` and `iteration` only when they change.
+  - The first and last geometry samples are whole. Samples in between list only the fields that changed.
+  - The bridge result drops empty lists and keeps `values` only for the components its steps named. Numbers are rounded to three decimals, and empty arrays and zero `discarded*` counters are omitted.
+- Set `compact: false` for the raw trace, for example in trace-processing scripts. Saved captures keep the raw trace, so `sodium_compare` is unaffected.
 
 ## Inspect a button
 
@@ -64,25 +64,25 @@ Controls made inert by an open modal are left out of the overlap check, since th
 
 ```json
 {
-  "action": {"kind": "hover", "target": {"by": "ref", "value": "c1"}},
+  "action": { "kind": "hover", "target": { "by": "ref", "value": "c1" } },
   "duration_ms": 700,
   "frames": 9,
   "playback_rate": 0.5
 }
 ```
 
-| Input | What the agent can inspect |
-| --- | --- |
-| `hover`, `click`, `focus` | A physical target identified by role and accessible name, live ref, or CSS selector. Set `hold_ms` on a click to inspect its pressed state. |
-| `idle` | Observe autonomous animation and layout shifts without dispatching input. |
-| `move` | Move the pointer to viewport coordinates `x`, `y` to inspect hover exit. |
-| `path` | Move continuously through 2–16 waypoints. Set `duration_ms` for the total traversal time (50–4000 ms). |
-| `drag` | Drag from the target's center by `dx`, `dy` CSS pixels. |
-| `scroll` | Send a wheel delta with `dy` and optional `dx`. Supply a target to scroll a nested surface. |
-| `key` | Send a key or chord such as `Tab`, `Escape` or `Shift+Tab` to the current focus. |
-| `type` | Type text into the focused control. Optional `delay_ms` sets the delay per character. |
-| `act` | Capture one or more ui-sdk steps, e.g. `{"kind":"act","steps":[{"ref":"Save changes","action":"press"}]}`. Bridge errors and partial results accompany the frames. To change state without recording, use `sodium_act`. |
-| `sequence` | Record multiple physical and bridge inputs in one continuous capture. Each step can specify a delay. |
+| Input                     | What the agent can inspect                                                                                                                                                                                              |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hover`, `click`, `focus` | A physical target identified by role and accessible name, live ref, or CSS selector. Set `hold_ms` on a click to inspect its pressed state.                                                                             |
+| `idle`                    | Observe autonomous animation and layout shifts without dispatching input.                                                                                                                                               |
+| `move`                    | Move the pointer to viewport coordinates `x`, `y` to inspect hover exit.                                                                                                                                                |
+| `path`                    | Move continuously through 2–16 waypoints. Set `duration_ms` for the total traversal time (50–4000 ms).                                                                                                                  |
+| `drag`                    | Drag from the target's center by `dx`, `dy` CSS pixels.                                                                                                                                                                 |
+| `scroll`                  | Send a wheel delta with `dy` and optional `dx`. Supply a target to scroll a nested surface.                                                                                                                             |
+| `key`                     | Send a key or chord such as `Tab`, `Escape` or `Shift+Tab` to the current focus.                                                                                                                                        |
+| `type`                    | Type text into the focused control. Optional `delay_ms` sets the delay per character.                                                                                                                                   |
+| `act`                     | Capture one or more ui-sdk steps, e.g. `{"kind":"act","steps":[{"ref":"Save changes","action":"press"}]}`. Bridge errors and partial results accompany the frames. To change state without recording, use `sodium_act`. |
+| `sequence`                | Record multiple physical and bridge inputs in one continuous capture. Each step can specify a delay.                                                                                                                    |
 
 For overlapping motion or multi-step workflows, pass a sequence:
 
@@ -91,10 +91,15 @@ For overlapping motion or multi-step workflows, pass a sequence:
   "action": {
     "kind": "sequence",
     "steps": [
-      {"action": {"kind":"click","target":{"by":"role","role":"button","name":"Rename project","scope":".stage-demo"}}},
-      {"delay_ms":300,"action":{"kind":"key","key":"Control+a"}},
-      {"action":{"kind":"type","text":"Atlas","delay_ms":35}},
-      {"delay_ms":100,"action":{"kind":"key","key":"Escape"}}
+      {
+        "action": {
+          "kind": "click",
+          "target": { "by": "role", "role": "button", "name": "Rename project", "scope": ".stage-demo" }
+        }
+      },
+      { "delay_ms": 300, "action": { "kind": "key", "key": "Control+a" } },
+      { "action": { "kind": "type", "text": "Atlas", "delay_ms": 35 } },
+      { "delay_ms": 100, "action": { "kind": "key", "key": "Escape" } }
     ]
   },
   "watch": "[data-slot='dialog-content']",
@@ -110,8 +115,13 @@ For cursor-following motion, use a timed path. Without a target, points are view
 {
   "action": {
     "kind": "path",
-    "target": {"by":"css","value":".stage-demo [data-tilt-stage]"},
-    "points": [{"x":0.15,"y":0.15},{"x":0.85,"y":0.15},{"x":0.85,"y":0.85},{"x":0.15,"y":0.85}],
+    "target": { "by": "css", "value": ".stage-demo [data-tilt-stage]" },
+    "points": [
+      { "x": 0.15, "y": 0.15 },
+      { "x": 0.85, "y": 0.15 },
+      { "x": 0.85, "y": 0.85 },
+      { "x": 0.15, "y": 0.85 }
+    ],
     "duration_ms": 800
   },
   "region": "target",
@@ -130,7 +140,12 @@ To find a control directly, call `sodium_query` with `{"role":"button","name":"s
 ```json
 {
   "matches": [
-    {"role":"button","name":"Settings","count":1,"target":{"by":"role","role":"button","name":"Settings"}}
+    {
+      "role": "button",
+      "name": "Settings",
+      "count": 1,
+      "target": { "by": "role", "role": "button", "name": "Settings" }
+    }
   ],
   "nextOffset": null
 }
@@ -142,7 +157,7 @@ Use the role and name from the tree in any capture action that accepts a `target
 
 ```json
 {
-  "action": {"kind": "click", "target": {"by": "role", "role": "button", "name": "Settings"}}
+  "action": { "kind": "click", "target": { "by": "role", "role": "button", "name": "Settings" } }
 }
 ```
 
@@ -151,7 +166,7 @@ Use the role and name from the tree in any capture action that accepts a `target
 To reach the state you want to inspect, such as an open dialog or another tab, call `sodium_act` with the same steps an `act` capture takes. It returns the bridge result and a `stateDiff` without an image, and by default waits up to two seconds for the motion it started to settle, so a following `sodium_inspect` shows the end state. `unsettled: true` means motion was still running. Set `settle_motion: false` to return at once, or `snapshot: "none"` or `"full"` as for a capture.
 
 ```json
-{"steps":[{"ref":"Rename project","action":"setOpen","args":[true]}]}
+{ "steps": [{ "ref": "Rename project", "action": "setOpen", "args": [true] }] }
 ```
 
 Pointer input to a control that an open modal has made inert fails within half a second with the modal's name, such as `Target is inert behind the open modal "Rename project". Close it first, e.g. key Escape.`, instead of waiting for the four-second action timeout. Other browser errors keep Playwright's summary and the distinct reasons from its retry log.
@@ -164,7 +179,7 @@ To inspect one component at a larger scale, set `region: "target"` to crop aroun
 
 ```json
 {
-  "action": {"kind":"hover","target":{"by":"role","role":"button","name":"Settings"}},
+  "action": { "kind": "hover", "target": { "by": "role", "role": "button", "name": "Settings" } },
   "region": "target",
   "padding": 24,
   "frames": 9,
@@ -194,7 +209,10 @@ Use `watches` to name up to eight CSS selectors. Each named track samples its ma
 
 ```json
 {
-  "action": {"kind":"click","target":{"by":"role","role":"button","name":"Rename project","scope":".stage-demo"}},
+  "action": {
+    "kind": "click",
+    "target": { "by": "role", "role": "button", "name": "Rename project", "scope": ".stage-demo" }
+  },
   "watches": {
     "panel": "[data-slot='dialog-content']",
     "backdrop": "[data-slot='dialog-backdrop']",
@@ -214,7 +232,7 @@ Set `accessibility: true` to collect `accessibilityTimeline` from Chromium's com
 Set `save_as` on both captures, using the same URL, viewport, input sequence and watches. Saved captures survive `sodium_open`, so you can reload after a source edit or repeat with a different reduced-motion preference.
 
 ```json
-{"baseline":"dialog-before","candidate":"dialog-after","frames":6}
+{ "baseline": "dialog-before", "candidate": "dialog-after", "frames": 6 }
 ```
 
 Call `sodium_compare` with those names. The tool returns measurements and deltas, configuration differences, per-watch geometry/property summaries, observed dialog names and focus changes when accessibility sampling is enabled, and paired images aligned by elapsed time from input dispatch. Each pair identifies the actual recording frame indices and timestamps, including when the requested time is outside a recording's range. Supply `at_ms: [0, 80, 160, 240, 400]` to compare specific elapsed times. Visual pixel changes may include other activity in the captured area. Interpretation depends on the intended interaction.
@@ -222,7 +240,6 @@ Call `sodium_compare` with those names. The tool returns measurements and deltas
 Retrieve an original image from either capture using `sodium_frame` with `{"capture_id":"dialog-before","source":"recording","index":-1}`. Negative indices count back from the end of either the filmstrip or recording. The server retains the 12 most recent named inspections and recordings in memory. A thirteenth name evicts the oldest and reports `evictedCapture`. Reusing a name replaces it. Captures are released when the MCP server exits.
 
 During recording, `layout-shift` reports a layout-shift session score above 0.01, excluding shifts following recent input. `slow-click-commit` marks a delay above 50 ms from a click to the first observed DOM mutation in scope. `view-transition-ghosting` marks an outgoing snapshot that remains visible alongside the incoming view without an exit animation. These measurements describe the capture window. Review findings also point to measured hit-target movement on hover, animated layout properties and spatial animations under reduced motion. Page-wide animation observations can include other moving components. Use the target and timestamp to identify the relevant frames.
-
 
 ## Audit the Sodium catalog locally
 

@@ -12,7 +12,8 @@ import { sleep, tokenMs, type CursorStatus, type StageCursor } from "./stage-cur
 export type AgentMark = "ok" | "fail" | "guard"
 
 /** The call as the Agent panel writes it: `setValue("Name", "Atlas")`. */
-export const callOf = (step: Step) => `${step.action}(${[step.ref, ...(step.args ?? [])].map((a) => JSON.stringify(a)).join(", ")})`
+export const callOf = (step: Step) =>
+  `${step.action}(${[step.ref, ...(step.args ?? [])].map((a) => JSON.stringify(a)).join(", ")})`
 
 /** Cursor labels stay short so neighbouring agents never cover each other's work. */
 const clip = (text: string, max = 28) => (text.length > max ? `${text.slice(0, max - 1)}…` : text)
