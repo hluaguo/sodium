@@ -4128,6 +4128,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "radial-menu",
+    preview: "tall",
     title: "Radial Menu",
     type: "registry:ui",
     category: "Interaction",
@@ -6301,29 +6302,6 @@ export const registry: RegistryItem[] = [
       group: "Motion & Presentation",
       features: ["Contained reader", "Live scroll progress", "Section navigation"],
       steps: [{ ref: "Jump to Contrast", action: "press" }],
-    },
-  }),
-
-  freeBlock({
-    name: "bento-showcase",
-    title: "Bento Showcase",
-    description: "Explore four interactive capabilities in an adaptive grid with density and tile inspection.",
-    category: "Blocks",
-    primitives: ["button", "switch"],
-    helpers: ["flip"],
-    parts: ["BentoShowcase"],
-    usage: "<BentoShowcase initialCount={128} />",
-    props: [{ name: "initialCount", type: "number", description: "Initial throughput metric." }],
-    agent: { actions: ["press", "setChecked"], reads: ["label", "checked"] },
-    block: {
-      group: "Motion & Presentation",
-      features: ["Interactive capability tiles", "Density control", "Tile inspector"],
-      steps: [
-        { ref: "Increase throughput", action: "press" },
-        { ref: "Compact", action: "press" },
-        { ref: "Sync", action: "setChecked", args: [true] },
-        { ref: "Inspect Geometry", action: "press" },
-      ],
     },
   }),
 
