@@ -1,0 +1,187 @@
+@layer sodium {
+  [data-slot="approval-request"] {
+    --sd-approval-color: var(--sd-fg);
+
+    box-sizing: border-box;
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    transition: border-color var(--sd-duration) var(--sd-ease);
+
+    &[data-tier="destructive"] {
+      --sd-approval-color: var(--sd-danger);
+    }
+    &[data-tier="destructive"][data-decision="pending"] {
+      border-color: color-mix(in oklch, var(--sd-danger) 35%, var(--sd-border));
+    }
+  }
+
+  [data-sd-approval-head] {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-approval-icon] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
+    color: var(--sd-approval-color);
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  [data-sd-approval-copy] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+
+    & strong {
+      font-size: var(--sd-text-md);
+      font-weight: 600;
+      line-height: 1.25rem;
+    }
+    & p {
+      margin: 0;
+      color: var(--sd-muted-fg);
+      line-height: 1.5;
+    }
+  }
+
+  [data-sd-approval-detail] {
+    max-height: 10rem;
+    margin: 0;
+    padding: 0.25rem 0 0.25rem 1rem;
+    overflow: auto;
+    border-inline-start: 2px solid var(--sd-border);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    transition: opacity var(--sd-duration) var(--sd-ease);
+  }
+
+  [data-slot="approval-request"][data-decision="denied"] :is([data-sd-approval-detail], [data-sd-approval-items]) {
+    opacity: 0.5;
+  }
+
+  [data-sd-approval-items] {
+    display: grid;
+    gap: 0.25rem;
+    transition: opacity var(--sd-duration) var(--sd-ease);
+  }
+
+  [data-sd-approval-item] {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.5rem;
+    margin-inline: -0.5rem;
+    border-radius: var(--sd-radius-sm);
+    cursor: pointer;
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover {
+      background: var(--sd-muted);
+    }
+    & [data-slot="checkbox"] {
+      margin-top: 0.25rem;
+    }
+    & > span {
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    & small {
+      overflow: hidden;
+      color: var(--sd-muted-fg);
+      font-family: var(--sd-font-mono);
+      font-size: var(--sd-text-xs);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &:has([data-slot="checkbox"][data-unchecked]) > span > span {
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-sd-approval-footer] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: var(--sd-control-md);
+  }
+
+  [data-sd-approval-always] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    cursor: pointer;
+  }
+
+  [data-sd-approval-actions] {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+
+    & [data-slot="hold-to-confirm"] {
+      min-width: 10rem;
+      min-height: var(--sd-control-md);
+      padding-block: 0.25rem;
+    }
+  }
+
+  [data-sd-approval-count] {
+    display: inline-flex;
+    min-width: 0.75rem;
+
+    & [data-slot="animated-number"] {
+      color: inherit;
+    }
+  }
+
+  /* The decision replaces the buttons in place: same height, no jump. */
+  [data-sd-approval-receipt] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--sd-control-md);
+    font-weight: 500;
+    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
+
+    & small {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      font-weight: 400;
+    }
+    & small::before {
+      content: "·";
+      margin-right: 0.5rem;
+    }
+  }
+
+  [data-slot="approval-request"][data-decision="denied"] [data-sd-approval-receipt] {
+    color: var(--sd-muted-fg);
+  }
+}

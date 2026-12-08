@@ -1,0 +1,265 @@
+@layer sodium {
+  /*
+   * A stack: the newest toast in front, older ones peeking out behind it.
+   * Hover or focus the region and it fans out into a list.
+   */
+  [data-slot="toast-region"] {
+    --_gap: 0.5rem;
+    --_peek: 0.75rem;
+    --_dir: -1;
+
+    position: fixed;
+    inset: auto;
+    z-index: 60;
+    width: 22rem;
+    max-width: calc(100vw - 2rem);
+    height: var(--toast-front-height, auto);
+    margin: 1rem;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+
+    &[data-expanded] {
+      height: calc(var(--toast-stack-height) + (var(--toast-count) - 1) * var(--_gap));
+    }
+    &[data-side="bottom"] {
+      bottom: var(--keyboard-inset, 0px);
+    }
+    &[data-side="top"] {
+      --_dir: 1;
+      top: 0;
+    }
+    &[data-align="end"] {
+      inset-inline-end: 0;
+    }
+    &[data-align="start"] {
+      inset-inline-start: 0;
+    }
+    &[data-align="center"] {
+      left: 50%;
+      margin-inline: 0;
+      translate: -50%;
+    }
+  }
+
+  [data-slot="toast-list"] {
+    position: relative;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-slot="toast"] {
+    --_y: calc(var(--toast-index, 0) * var(--_peek) * var(--_dir));
+
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: calc(100 - var(--toast-index, 0));
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    gap: 0.25rem 0.75rem;
+    height: var(--toast-height, auto);
+    padding: 1rem;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    box-shadow: var(--sd-shadow-lg);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+    user-select: none;
+    translate: var(--toast-swipe-x, 0px) calc(var(--_y) + var(--toast-swipe-y, 0px));
+    scale: calc(1 - var(--toast-index, 0) * 0.05);
+    transform-origin: center bottom;
+    transition:
+      translate var(--sd-duration-slow) var(--sd-ease),
+      scale var(--sd-duration-slow) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+
+    [data-side="top"] & {
+      top: 0;
+      bottom: auto;
+      transform-origin: center top;
+    }
+    &:not([data-front], [data-expanded]) {
+      height: var(--toast-front-height);
+
+      & > * {
+        opacity: 0;
+      }
+    }
+    & > * {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    &[data-expanded] {
+      --_y: calc((var(--toast-offset) + var(--toast-index) * var(--_gap)) * var(--_dir));
+      scale: 1;
+    }
+    &[data-starting-style] {
+      transition: none;
+    }
+    &[data-starting-style][data-front] {
+      --_y: calc(100% * var(--_dir) * -1);
+      scale: 0.96;
+      opacity: 0;
+    }
+    &:is([data-starting-style]:not([data-front]), [data-ending-style]) {
+      opacity: 0;
+    }
+    &[data-ending-style] {
+      scale: 0.96;
+      transition-duration: var(--sd-duration-fast);
+      transition-timing-function: var(--sd-ease-in);
+    }
+    &[data-ending-style][data-swipe-direction="right"] {
+      translate: 110% var(--_y);
+    }
+    &[data-ending-style][data-swipe-direction="left"] {
+      translate: -110% var(--_y);
+    }
+    &[data-swiping] {
+      transition: none;
+    }
+
+    &::before {
+      flex: 0 0 auto;
+      align-self: start;
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-top: 0.25rem;
+      border-radius: 999px;
+      content: none;
+    }
+    &:is(
+        [data-type="success"],
+        [data-type="error"],
+        [data-type="warning"],
+        [data-type="info"],
+        [data-type="loading"]
+      )::before {
+      content: "";
+    }
+    &[data-type="success"]::before {
+      background: var(--sd-success);
+    }
+    &[data-type="error"]::before {
+      background: var(--sd-danger);
+    }
+    &[data-type="warning"]::before {
+      background: var(--sd-warning);
+    }
+    &[data-type="info"]::before {
+      background: var(--sd-fg);
+    }
+    &[data-type="loading"]::before {
+      width: 0.75rem;
+      height: 0.75rem;
+      margin-top: 0.25rem;
+      border: 1.5px solid var(--sd-input);
+      border-top-color: var(--sd-fg);
+      background: transparent;
+      animation: sd-spin var(--sd-duration-spin) linear infinite;
+    }
+  }
+
+  [data-slot="toast-title"] {
+    flex: 1 1 60%;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  [data-slot="toast-description"] {
+    flex: 1 1 100%;
+    order: 1;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+
+    [data-slot="toast"]:not(
+        :is(
+          [data-type="success"],
+          [data-type="error"],
+          [data-type="warning"],
+          [data-type="info"],
+          [data-type="loading"]
+        )
+      )
+      & {
+      padding-inline-start: 0;
+    }
+  }
+
+  [data-slot="toast-action"] {
+    height: var(--sd-control-sm);
+    padding-inline: 0.75rem;
+    border: 1px solid var(--sd-input);
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover {
+      background: var(--sd-muted);
+    }
+    &:active {
+      scale: 0.98;
+    }
+  }
+
+  [data-slot="toast-close"] {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      color var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="toast"] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="toast"][data-starting-style][data-front] {
+      --_y: 0px;
+      scale: 1;
+    }
+    [data-slot="toast"]:is([data-starting-style], [data-ending-style]) {
+      scale: 1;
+    }
+    [data-slot="toast"][data-ending-style]:is([data-swipe-direction="right"], [data-swipe-direction="left"]) {
+      translate: 0 var(--_y);
+    }
+    [data-slot="toast"][data-type="loading"]::before {
+      animation: none;
+    }
+  }
+}

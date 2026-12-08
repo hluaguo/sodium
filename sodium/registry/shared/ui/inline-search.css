@@ -1,0 +1,161 @@
+@layer sodium {
+  [data-slot="inline-search"] {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 16rem;
+    max-width: 100%;
+    min-width: 0;
+    height: var(--sd-control-md);
+    border-radius: var(--sd-radius);
+    color: var(--sd-fg);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border: 1px solid var(--sd-input);
+      border-radius: var(--sd-radius);
+      background: var(--sd-surface);
+      transform: scaleX(0.25);
+      transform-origin: right center;
+      opacity: 0;
+      transition:
+        transform var(--sd-duration) var(--sd-ease),
+        opacity var(--sd-duration) var(--sd-ease);
+      pointer-events: none;
+    }
+    &[data-open]::before {
+      transform: none;
+      opacity: 1;
+    }
+    &:focus-within[data-open]::before {
+      border-color: var(--sd-ring);
+    }
+    &[data-open]:has(input:focus-visible) {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+  }
+  [data-slot="inline-search"] [data-sd-search-trigger] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    gap: 0.5rem;
+    height: var(--sd-control-md);
+    min-width: 3.5rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--sd-input);
+    border-radius: var(--sd-radius);
+    color: var(--sd-muted-fg);
+    background: var(--sd-surface);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+    &:active {
+      scale: none;
+    }
+    &:hover {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    & kbd {
+      font: var(--sd-text-xs) var(--sd-font-mono);
+    }
+  }
+  [data-slot="inline-search"][data-open] [data-sd-search-trigger] {
+    transform: translateX(-0.25rem);
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-sd-search-field] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    padding-inline: 0.25rem;
+    box-sizing: border-box;
+    opacity: 1;
+    transform: none;
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+    & [data-slot="input"] {
+      flex: 1;
+      height: 1.75rem;
+      width: 0;
+      min-width: 0;
+      padding: 0 0.25rem;
+      background: transparent;
+      border: 0;
+      outline: none;
+      transition: none;
+    }
+  }
+  [data-slot="inline-search"]:not([data-open]) [data-sd-search-field] {
+    opacity: 0;
+    transform: translateX(-0.25rem);
+    pointer-events: none;
+  }
+  [data-sd-search-count] {
+    flex: none;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-slot="inline-search"] :is([data-sd-search-clear], [data-sd-search-close]) {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    cursor: pointer;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    &:active {
+      scale: none;
+    }
+    &:hover:not([data-disabled]) {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    &[data-disabled] {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  :is([data-sd-search-trigger], [data-sd-search-clear], [data-sd-search-close]):focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="inline-search"]::before,
+    [data-slot="inline-search"] [data-sd-search-trigger],
+    [data-slot="inline-search"] [data-sd-search-field] {
+      transform: none !important;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

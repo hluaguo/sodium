@@ -1,0 +1,562 @@
+@layer sodium {
+  [data-slot="setup-checklist"] {
+    container: sd-setup / inline-size;
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    max-width: 56rem;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+    line-height: 1.5;
+
+    & *,
+    & *::before,
+    & *::after {
+      box-sizing: border-box;
+    }
+  }
+
+  [data-sd-setup-sr] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Header & progress bar ---------- */
+
+  [data-slot="setup-checklist-header"] {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-slot="setup-checklist-heading"] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  [data-slot="setup-checklist-title"] {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="setup-checklist-progress"] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    & [data-slot="animated-number"] {
+      color: var(--sd-fg);
+      font-family: var(--sd-font-mono);
+      font-weight: 500;
+    }
+  }
+
+  [data-sd-setup-header-actions] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  [data-slot="setup-checklist"] [data-slot="button"] {
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      transform var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-slot="setup-checklist"] [data-slot="button"]:active:not([data-disabled], [data-pending]) {
+    scale: none;
+    transform: scale(0.98);
+  }
+
+  [data-sd-setup-track] {
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    overflow: hidden;
+    background: transparent;
+    pointer-events: none;
+
+    & > span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--sd-fg);
+      transform-origin: left center;
+      transition:
+        transform var(--sd-duration-slow) var(--sd-ease),
+        opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+
+  [data-slot="setup-checklist"][data-state="complete"] [data-sd-setup-track] > span {
+    background: var(--sd-success);
+  }
+
+  /* ---------- Split layout ---------- */
+
+  [data-slot="setup-checklist-body"] {
+    display: grid;
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  /* ---------- Step rail ---------- */
+
+  [data-slot="setup-checklist-nav"] {
+    position: relative;
+    min-width: 0;
+    padding: 0.75rem;
+    border-inline-end: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-sd-setup-list] {
+    position: relative;
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Signature compositor-only sliding active-step rail indicator */
+  [data-sd-setup-rail-indicator] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    width: 2px;
+    height: 1.25rem;
+    border-radius: 999px;
+    background: var(--sd-fg);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, var(--sd-rail-y, 0px), 0);
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-ready] {
+      opacity: 1;
+    }
+  }
+
+  [data-sd-setup-step] {
+    min-width: 0;
+  }
+
+  [data-slot="setup-checklist"] [data-slot="button"][data-sd-setup-step-btn] {
+    --_bg: transparent;
+    --_hover: var(--sd-muted);
+
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+    align-items: start;
+    justify-content: start;
+    gap: 0.75rem;
+    width: 100%;
+    height: auto;
+    min-height: 3rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--sd-radius-sm);
+    text-align: left;
+    white-space: normal;
+    line-height: 1.25rem;
+
+    &:active:not([data-disabled]) {
+      transform: none;
+    }
+    &[aria-current="step"] {
+      --_bg: var(--sd-muted);
+    }
+  }
+
+  [data-sd-setup-glyph] {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0;
+    border-radius: 999px;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    border: 0;
+    background: var(--sd-muted);
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  [data-sd-setup-step][data-active] [data-sd-setup-glyph] {
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+  }
+
+  [data-sd-setup-step][data-status="completed"] [data-sd-setup-glyph] {
+    background: color-mix(in oklch, var(--sd-success) 14%, transparent);
+    color: var(--sd-success);
+  }
+
+  [data-sd-setup-step][data-status="skipped"] [data-sd-setup-glyph] {
+    background: transparent;
+    color: var(--sd-muted-fg);
+  }
+
+  [data-sd-setup-step-copy] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  [data-sd-setup-step-name] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    line-height: 1.5rem;
+    color: var(--sd-fg);
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-setup-dirty-dot] {
+    flex: none;
+    width: 0.25rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: var(--sd-warning);
+  }
+
+  [data-sd-setup-step-meta] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-weight: 400;
+    line-height: 1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ---------- Active step stage ---------- */
+
+  [data-slot="setup-checklist-stage"] {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+    padding: 1.5rem;
+  }
+
+  [data-sd-setup-panel] {
+    display: grid;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+
+  [data-sd-setup-stage-head] {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  [data-sd-setup-kicker] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-sd-setup-stage-title] {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-setup-stage-summary] {
+    margin: 0.25rem 0 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------- Fields ---------- */
+
+  [data-slot="setup-checklist-fields"] {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  [data-sd-setup-field] {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  [data-sd-setup-label] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    line-height: 1.25rem;
+    color: var(--sd-fg);
+  }
+
+  [data-sd-setup-select] {
+    min-width: 0;
+
+    & [data-slot="select-trigger"] {
+      width: 100%;
+    }
+  }
+
+  [data-sd-setup-toggle-row] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    cursor: pointer;
+
+    & > span {
+      min-width: 0;
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+      color: var(--sd-fg);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-sd-setup-choices] {
+    display: grid;
+    gap: 0.5rem;
+
+    & [data-slot="radio-group"] {
+      gap: 0.5rem;
+    }
+  }
+
+  [data-sd-setup-choice] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--sd-radius-sm);
+    cursor: pointer;
+
+    &:hover:not([data-selected]) {
+      background: color-mix(in oklch, var(--sd-muted) 60%, transparent);
+    }
+
+    &[data-selected] {
+      background: var(--sd-muted);
+    }
+
+    & > [data-slot="radio"] {
+      margin-top: 0;
+    }
+  }
+
+  [data-sd-setup-choice-copy] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+
+    & > strong {
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+      line-height: 1.25rem;
+      color: var(--sd-fg);
+    }
+    & > span {
+      font-size: var(--sd-text-xs);
+      line-height: 1rem;
+      color: var(--sd-muted-fg);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-sd-setup-error] {
+    margin: 0;
+    color: var(--sd-danger);
+    font-size: var(--sd-text-xs);
+    line-height: 1rem;
+  }
+
+  /* ---------- Footer ---------- */
+
+  [data-slot="setup-checklist-footer"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-sd-setup-footer-group] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* ---------- Completion summary ---------- */
+
+  [data-slot="setup-checklist-complete"] {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.5rem;
+  }
+
+  [data-sd-setup-complete-head] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  [data-sd-setup-complete-icon] {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: 999px;
+    border: 1px solid var(--sd-success);
+    color: var(--sd-success);
+
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  [data-sd-setup-receipt-list] {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-sd-setup-receipt-row] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+
+    & > dt {
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+      color: var(--sd-fg);
+    }
+    & > dd {
+      margin: 0;
+      font-size: var(--sd-text-xs);
+      font-family: var(--sd-font-mono);
+      color: var(--sd-muted-fg);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-sd-setup-complete-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* ---------- Responsive (down to 320px) ---------- */
+
+  @container sd-setup (max-width: 40rem) {
+    [data-slot="setup-checklist-header"] {
+      padding: 1rem;
+    }
+
+    [data-slot="setup-checklist-body"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-slot="setup-checklist-nav"] {
+      border-inline-end: 0;
+      border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+      padding: 0.5rem 0.75rem;
+    }
+
+    [data-slot="setup-checklist-stage"],
+    [data-slot="setup-checklist-complete"] {
+      padding: 1rem;
+    }
+  }
+
+  @container sd-setup (max-width: 24rem) {
+    [data-slot="setup-checklist-header"] {
+      padding: 1rem;
+    }
+
+    [data-sd-setup-header-actions] {
+      width: 100%;
+
+      & > [data-slot="button"] {
+        width: 100%;
+      }
+    }
+  }
+
+  /* ---------- Reduced motion (150ms opacity fade, zero movement/scaling) ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-setup-rail-indicator] {
+      transition: opacity var(--sd-duration-fast) linear;
+    }
+
+    [data-sd-setup-track] > span {
+      transition: opacity var(--sd-duration-fast) linear;
+    }
+
+    [data-slot="setup-checklist"] [data-slot="button"]:active:not([data-disabled], [data-pending]) {
+      transform: none;
+    }
+  }
+}

@@ -1,0 +1,143 @@
+@layer sodium {
+  [data-slot="waterfall"] {
+    --sd-waterfall-columns: minmax(10rem, 0.95fr) minmax(14rem, 1.4fr);
+
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  :is([data-slot="waterfall-row"], [data-slot="waterfall-header-row"]) {
+    display: grid;
+    grid-template-columns: var(--sd-waterfall-columns);
+    align-items: stretch;
+    min-width: 26rem;
+    min-height: 2rem;
+  }
+
+  [data-slot="waterfall-row"] {
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-selected],
+    &:hover {
+      background: var(--sd-muted);
+    }
+    &[hidden] {
+      display: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  [data-slot="waterfall-header-row"] {
+    background: var(--sd-muted);
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+  }
+
+  :is([data-slot="waterfall-column-header"], [data-slot="waterfall-row-header"], [data-slot="waterfall-cell"]) {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  [data-slot="waterfall-row-header"] {
+    padding-inline-start: calc(0.75rem + (var(--waterfall-level, 1) - 1) * 0.75rem);
+  }
+
+  [data-slot="waterfall-indicator"] {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 1rem;
+    width: 1rem;
+    cursor: pointer;
+    transition: rotate var(--sd-duration) var(--sd-ease);
+
+    &::before {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      border-block-start: 1.5px solid currentColor;
+      border-inline-end: 1.5px solid currentColor;
+      rotate: 45deg;
+    }
+    &[data-expanded] {
+      rotate: 90deg;
+    }
+  }
+
+  [data-slot="waterfall-axis"] {
+    position: relative;
+    width: 100%;
+    min-height: 1.25rem;
+  }
+
+  [data-slot="waterfall-tick"] {
+    position: absolute;
+    inset-inline-start: var(--waterfall-tick);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    /* Anchor each label by its own position: 0% starts at the tick, 100% ends
+       at it, so labels never overlap each other or overflow the axis. */
+    translate: calc(-1 * var(--waterfall-tick)) 0;
+  }
+
+  [data-slot="waterfall-mark"] {
+    position: absolute;
+    inset-inline-start: var(--waterfall-mark);
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+
+    &[data-outside] {
+      display: none;
+    }
+  }
+
+  /* The bar track shares the axis header's inset, so bars line up with ticks
+     and the last bar stops short of the rounded edge. */
+  [data-slot="waterfall-bar"] {
+    display: flex;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 1px solid var(--sd-border);
+
+    &::before {
+      content: "";
+      flex: none;
+      margin-inline-start: var(--waterfall-start);
+      width: var(--waterfall-size);
+      min-width: 2px;
+      border-radius: 0.25rem;
+      background: color-mix(in oklch, var(--sd-fg) 48%, var(--sd-bg));
+      transition: background-color var(--sd-duration-fast) var(--sd-ease);
+    }
+    &[data-selected]::before {
+      background: var(--sd-primary);
+    }
+  }
+
+  :is([data-slot="waterfall-row-header"], [data-slot="waterfall-cell"], [data-slot="waterfall-bar"]):focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="waterfall-indicator"] {
+      transition: none;
+    }
+  }
+}

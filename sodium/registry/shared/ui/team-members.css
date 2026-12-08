@@ -1,0 +1,219 @@
+@layer sodium {
+  [data-slot="team-members"] {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: 100%;
+    min-width: 0;
+    max-width: 44rem;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+    container-type: inline-size;
+
+    & * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    & h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    & h3 {
+      margin: 0;
+      padding-top: 1rem;
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+    }
+  }
+
+  [data-tm-head] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    & span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Labels, controls and errors share rows, so the button lines up with the fields. */
+  [data-tm-invite] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9rem auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 0.75rem;
+    row-gap: 0.5rem;
+
+    & > [data-slot="field"],
+    & > [data-tm-pick] {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      gap: 0.5rem;
+    }
+    & > [data-slot="button"] {
+      grid-column: 3;
+      grid-row: 2;
+    }
+    & [data-slot="select-label"] {
+      margin-bottom: 0;
+      line-height: 1.4;
+    }
+    & [data-slot="select-trigger"] {
+      min-width: 0;
+    }
+  }
+
+  [data-tm-body] {
+    position: relative;
+    display: grid;
+  }
+
+  [data-tm-row] {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding-block: 0.75rem;
+
+    & + [data-tm-row] {
+      border-top: 1px solid var(--sd-border);
+    }
+  }
+
+  [data-tm-pending] {
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+  }
+
+  [data-tm-who] {
+    display: grid;
+
+    & strong {
+      overflow: hidden;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & span {
+      overflow: hidden;
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  [data-tm-active] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    white-space: nowrap;
+  }
+
+  [data-tm-controls] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  [data-tm-role] [data-slot="select-trigger"] {
+    width: 8.5rem;
+    min-width: 0;
+  }
+
+  /* The owner keeps the same footprint as a role picker and its remove button. */
+  [data-tm-owner] {
+    width: calc(8.5rem + 0.5rem + var(--sd-control-md));
+    padding-inline: 0.75rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-tm-confirm] {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    width: calc(8.5rem + 0.5rem + var(--sd-control-md));
+  }
+
+  /* Secondary actions show with intent; they stay focusable, and touch screens always show them. */
+  :is([data-tm-remove], [data-tm-intent] > [data-slot="button"]) {
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    [data-tm-row]:is(:hover, :focus-within) & {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      opacity: 1;
+    }
+  }
+
+  :is([data-tm-hidden], [data-tm-announce]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @container (max-width: 38rem) {
+    [data-tm-active] {
+      display: none;
+    }
+    [data-tm-row] {
+      grid-template-columns: 2rem minmax(0, 1fr) auto;
+    }
+  }
+
+  @container (max-width: 30rem) {
+    [data-tm-invite] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+
+      & > [data-slot="field"],
+      & > [data-tm-pick] {
+        grid-row: auto;
+        grid-template-rows: none;
+      }
+      & > [data-slot="button"] {
+        grid-column: 1;
+        grid-row: auto;
+        justify-self: start;
+      }
+    }
+    [data-tm-row] {
+      grid-template-columns: 2rem minmax(0, 1fr);
+      row-gap: 0.5rem;
+    }
+    [data-tm-controls] {
+      grid-column: 2;
+      justify-content: flex-start;
+    }
+    :is([data-tm-owner], [data-tm-confirm]) {
+      width: auto;
+      padding-inline: 0;
+    }
+    [data-tm-confirm] {
+      justify-content: flex-start;
+    }
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="team-members"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+}

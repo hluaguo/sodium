@@ -1,0 +1,135 @@
+@layer sodium {
+  [data-slot="scroll-progress"] {
+    box-sizing: border-box;
+    container-type: inline-size;
+    width: min(100%, 46rem);
+    min-width: 0;
+    display: grid;
+    gap: 0.75rem;
+    padding: var(--sd-block-padding-compact);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+  }
+  [data-slot="scroll-progress"] [data-sd-scroll-progress-bar] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  [data-slot="scroll-progress"] [data-sd-scroll-progress-controls] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  [data-slot="scroll-progress"] [data-sd-scroll-progress-title] {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  [data-slot="scroll-progress"] [data-slot="button"] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-sd-scroll-progress-readout] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--sd-muted-fg);
+    font: var(--sd-text-xs) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-sd-scroll-progress-value] {
+    color: var(--sd-fg);
+    min-width: 4ch;
+    text-align: end;
+  }
+  [data-sd-scroll-progress-index] {
+    font-family: var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-slot="scroll-progress"] [data-sd-scroll-progress-controls] {
+    justify-content: flex-end;
+  }
+  [data-sd-scroll-progress-controls] [data-slot="button"] {
+    font-family: var(--sd-font-mono);
+    min-width: 2rem;
+    padding-inline: 0.5rem;
+    border-radius: 1rem;
+  }
+  [data-sd-scroll-progress-rail] {
+    background: var(--sd-input);
+    height: 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    overflow: hidden;
+  }
+  [data-sd-scroll-progress-rail] > span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--sd-fg);
+    transform-origin: left;
+    transition: transform var(--sd-duration) var(--sd-ease);
+  }
+  [data-slot="scroll-progress"]:not([data-jumping]) [data-sd-scroll-progress-rail] > span {
+    transition: none;
+  }
+  [data-sd-scroll-progress-reader] {
+    position: relative;
+    height: 19rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    background: var(--sd-muted);
+    border-radius: var(--sd-radius-lg);
+  }
+  [data-sd-scroll-progress-reader]:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 2px;
+  }
+  [data-sd-scroll-progress-section] {
+    box-sizing: border-box;
+    min-height: 100%;
+    display: grid;
+    align-content: center;
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+  [data-sd-scroll-progress-section] h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0;
+  }
+  [data-sd-scroll-progress-section] p {
+    max-width: 45ch;
+    margin: 0;
+    line-height: 1.6;
+    color: var(--sd-muted-fg);
+  }
+  [data-sd-scroll-progress-index] {
+    color: var(--sd-muted-fg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-scroll-progress-rail] > span {
+      transition: none;
+    }
+  }
+  @container (max-width: 22rem) {
+    [data-slot="scroll-progress"] [data-sd-scroll-progress-controls] {
+      justify-content: flex-start;
+    }
+    [data-sd-scroll-progress-section] {
+      padding: 1rem;
+      gap: 0.75rem;
+    }
+  }
+}

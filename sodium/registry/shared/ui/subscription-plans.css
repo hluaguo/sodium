@@ -1,0 +1,313 @@
+@layer sodium {
+  [data-slot="subscription-plans"] {
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+    container: sd-plans / inline-size;
+  }
+  [data-slot="subscription-plans"] *,
+  [data-slot="subscription-plans"] *::before,
+  [data-slot="subscription-plans"] *::after {
+    box-sizing: border-box;
+  }
+  [data-slot="subscription-plans-header"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: var(--sd-block-padding);
+  }
+  [data-slot="subscription-plans-title"] {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+  }
+  [data-sd-plans-options] {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--sd-plan-count, 1), minmax(0, 1fr));
+    padding: 0;
+    margin: 0 var(--sd-block-padding) var(--sd-block-padding);
+    border-radius: var(--sd-radius);
+    background: transparent;
+    border: 0;
+    isolation: isolate;
+  }
+  [data-sd-plans-indicator] {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(100% / var(--sd-plan-count, 1));
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+    transform: translateX(calc(var(--sd-plan-index, 0) * 100%));
+    transition: transform var(--sd-duration-spring) var(--sd-ease);
+    pointer-events: none;
+  }
+  [data-slot="subscription-plans-plan"] {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 1rem;
+    cursor: pointer;
+    align-content: start;
+    border-radius: var(--sd-radius);
+  }
+  [data-slot="subscription-plans-plan"]:focus-within {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: -2px;
+  }
+  [data-sd-plans-plan-head] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  [data-sd-plans-plan-name] {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  [data-sd-plans-current] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    margin-inline-start: auto;
+  }
+  [data-sd-plans-plan-summary],
+  [data-sd-plans-billing],
+  [data-sd-plans-price] > span:last-child {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    overflow-wrap: anywhere;
+  }
+  [data-sd-plans-price] {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    margin-block-start: 0.5rem;
+  }
+  [data-sd-plans-price] [data-slot="animated-number"] {
+    font: 600 clamp(1.25rem, 3.5cqi, 2rem)/1.2 var(--sd-font);
+    letter-spacing: -0.05em;
+  }
+  [data-slot="subscription-plans-body"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    border-block-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+  [data-slot="subscription-plans-compare"] {
+    position: relative;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 1rem var(--sd-block-padding);
+  }
+  [data-slot="subscription-plans-compare"]:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: -2px;
+  }
+  [data-slot="subscription-plans-compare"] table {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100%;
+    font-size: var(--sd-text-sm);
+  }
+  [data-slot="subscription-plans-compare"] caption {
+    text-align: start;
+    font-size: var(--sd-text-lg);
+    font-weight: 600;
+    padding-block-end: 0.75rem;
+  }
+  [data-slot="subscription-plans-compare"] :is(th, td) {
+    position: relative;
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+    font-weight: 400;
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    white-space: nowrap;
+  }
+  [data-slot="subscription-plans-compare"] thead th {
+    font-weight: 600;
+  }
+  [data-slot="subscription-plans-compare"] th:first-child {
+    text-align: start;
+    color: var(--sd-muted-fg);
+  }
+  [data-slot="subscription-plans-compare"] [data-selected] {
+    background: var(--sd-muted);
+  }
+  [data-slot="subscription-plans-compare"] td:not([data-included]) {
+    color: var(--sd-muted-fg);
+  }
+  [data-slot="subscription-plans-compare"] svg {
+    width: 1rem;
+    height: 1rem;
+    vertical-align: middle;
+  }
+  [data-slot="subscription-plans-summary"] {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    padding: 1.25rem;
+    min-width: 0;
+    border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+  [data-sd-plans-summary-title] {
+    margin: 0;
+    font-size: var(--sd-text-lg);
+    font-weight: 600;
+  }
+  [data-sd-plans-addons] {
+    display: grid;
+    gap: 0.25rem;
+  }
+  [data-slot="subscription-plans-addon"] {
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    min-width: 0;
+  }
+  [data-slot="subscription-plans-addon"][data-status="available"] {
+    cursor: pointer;
+  }
+  [data-slot="subscription-plans-addon"][data-status="available"]:hover,
+  [data-slot="subscription-plans-addon"][data-checked] {
+    background: var(--sd-muted);
+  }
+  [data-slot="subscription-plans-addon"] [data-slot="checkbox"] {
+    margin-block-start: 0.25rem;
+    flex: none;
+  }
+  [data-sd-plans-addon-main] {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+  }
+  [data-sd-plans-addon-note] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    overflow-wrap: anywhere;
+  }
+  [data-slot="subscription-plans-lines"] {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-block-start: 0.75rem;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+  [data-slot="subscription-plans-lines"] > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  [data-slot="subscription-plans-lines"] dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  [data-sd-plans-line] {
+    color: var(--sd-muted-fg);
+  }
+  [data-sd-plans-total] {
+    font-weight: 600;
+    font-size: var(--sd-text-lg);
+  }
+  [data-sd-plans-total] [data-slot="animated-number"] {
+    font-size: 1.25rem;
+  }
+  [data-sd-plans-delta] {
+    font-size: var(--sd-text-xs);
+    color: var(--sd-muted-fg);
+  }
+  [data-sd-plans-note] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+  }
+  [data-slot="subscription-plans-actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+  [data-sd-plans-confirm] {
+    flex: 1;
+  }
+  [data-slot="subscription-plans-message"] {
+    margin: 0;
+    color: var(--sd-success);
+    font-size: var(--sd-text-xs);
+  }
+  [data-sd-plans-sr] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @container sd-plans (max-width: 46rem) {
+    [data-slot="subscription-plans-body"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    [data-slot="subscription-plans-summary"] {
+      border-inline-start: 0;
+      border-block-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    }
+  }
+  @container sd-plans (max-width: 32rem) {
+    [data-slot="subscription-plans-header"] {
+      padding: var(--sd-block-padding-compact);
+    }
+    [data-sd-plans-options] {
+      grid-template-columns: 1fr;
+      margin: 0 var(--sd-block-padding-compact) var(--sd-block-padding-compact);
+    }
+    [data-sd-plans-indicator] {
+      display: none;
+    }
+    [data-slot="subscription-plans-plan"][data-selected] {
+      background: var(--sd-muted);
+    }
+    [data-slot="subscription-plans-plan"] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 0.25rem 0.5rem;
+    }
+    [data-sd-plans-plan-head],
+    [data-sd-plans-plan-summary] {
+      grid-column: 1;
+    }
+    [data-sd-plans-price] {
+      grid-column: 2;
+      grid-row: 1 / 3;
+      justify-self: end;
+      margin: 0;
+    }
+    [data-sd-plans-billing] {
+      grid-column: 1 / -1;
+    }
+    [data-slot="subscription-plans-compare"],
+    [data-slot="subscription-plans-summary"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-plans-indicator] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

@@ -1,0 +1,244 @@
+@layer sodium {
+  [data-slot="prompt-composer"] {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+  }
+
+  [data-sd-composer-box] {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--sd-input);
+    border-radius: var(--sd-radius-xl);
+    background: var(--sd-surface);
+    transition: border-color var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover {
+      border-color: color-mix(in oklch, var(--sd-fg) 20%, var(--sd-input));
+    }
+    &:focus-within {
+      border-color: var(--sd-ring);
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+
+    & > [data-slot="textarea"] {
+      min-height: 1.5rem;
+      max-height: 12rem;
+      padding: 0.25rem 0.5rem;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      font-size: var(--sd-text-lg);
+      resize: none;
+    }
+    & > [data-slot="textarea"]:focus-visible {
+      outline: none;
+    }
+  }
+
+  [data-sd-composer-footer] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  [data-sd-composer-tools] {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  /* Send and Stop share one button; the glyphs trade places with a turn and a settle. */
+  [data-sd-composer-send] {
+    --_h: var(--sd-control-md);
+
+    width: var(--sd-control-md);
+    padding: 0;
+    border-radius: 999px;
+    overflow: hidden;
+
+    & > svg {
+      position: absolute;
+      inset: 0;
+      width: 1rem;
+      height: 1rem;
+      margin: auto;
+      transition:
+        opacity var(--sd-duration-fast) var(--sd-ease),
+        rotate var(--sd-duration-spring) var(--sd-spring),
+        scale var(--sd-duration-spring) var(--sd-spring);
+    }
+    & [data-sd-send-stop] {
+      opacity: 0;
+      rotate: -90deg;
+      scale: 0.4;
+    }
+    &[data-mode="stop"] [data-sd-send-arrow] {
+      opacity: 0;
+      rotate: 90deg;
+      scale: 0.4;
+    }
+    &[data-mode="stop"] [data-sd-send-stop] {
+      opacity: 1;
+      rotate: 0deg;
+      scale: 1;
+    }
+    &[data-disabled] {
+      opacity: 0.3;
+    }
+  }
+
+  [data-sd-composer-attachments],
+  [data-sd-composer-queue] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-sd-composer-attachments] > li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: 16rem;
+    height: var(--sd-control-sm);
+    position: relative;
+    padding: 0 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-muted);
+    font-size: var(--sd-text-xs);
+    animation: sd-composer-pop var(--sd-duration-spring) var(--sd-spring) both;
+
+    & > svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      color: var(--sd-muted-fg);
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & > span {
+      overflow: hidden;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & > small {
+      flex: none;
+      color: var(--sd-muted-fg);
+      font-family: var(--sd-font-mono);
+    }
+  }
+
+  [data-sd-composer-queue] {
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-inline: 0.75rem;
+
+    & > li {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: var(--sd-control-sm);
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      animation: sd-composer-rise var(--sd-duration) var(--sd-ease) both;
+    }
+    & > li > span {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  [data-sd-composer-attachments] [data-slot="button"],
+  [data-sd-composer-queue] [data-slot="button"] {
+    --_h: 1.5rem;
+    --_fg: var(--sd-muted-fg);
+    --_hover: var(--sd-accent);
+
+    border-radius: 0.25rem;
+    opacity: 0;
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      color var(--sd-duration-fast) var(--sd-ease);
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    &:hover {
+      --_fg: var(--sd-fg);
+    }
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+  [data-sd-composer-attachments] > li:hover [data-slot="button"],
+  [data-sd-composer-queue] > li:hover [data-slot="button"] {
+    opacity: 1;
+  }
+
+  /* An attachment's remove control takes the file glyph's place on intent, so the chip never carries an empty lane. */
+  [data-sd-composer-attachments] > li > [data-slot="button"] {
+    position: absolute;
+    inset-block: 0;
+    left: 0.25rem;
+    margin-block: auto;
+  }
+  [data-sd-composer-attachments] > li:has(> [data-slot="button"]):is(:hover, :focus-within) > svg {
+    opacity: 0;
+  }
+
+  @keyframes sd-composer-pop {
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+  @keyframes sd-composer-rise {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+
+  @media (hover: none) {
+    [data-sd-composer-attachments] [data-slot="button"],
+    [data-sd-composer-queue] [data-slot="button"] {
+      opacity: 1;
+    }
+    [data-sd-composer-attachments] > li:has(> [data-slot="button"]) > svg {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-composer-send][data-mode] > svg:is([data-sd-send-arrow], [data-sd-send-stop]) {
+      rotate: none;
+      scale: none;
+    }
+    @keyframes sd-composer-pop {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes sd-composer-rise {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

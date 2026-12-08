@@ -1,0 +1,142 @@
+@layer sodium {
+  [data-slot="command"] {
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+  }
+
+  [data-slot="command-input"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--sd-control-lg);
+    padding-inline: 1rem;
+    border: 0;
+    border-bottom: 1px solid var(--sd-border);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
+
+    &::placeholder {
+      color: var(--sd-muted-fg);
+    }
+    &:focus-visible {
+      border-bottom-color: var(--sd-ring);
+    }
+  }
+
+  [data-slot="command-list"] {
+    position: relative;
+    isolation: isolate;
+    max-height: 16rem;
+    overflow: auto;
+    padding: 0.5rem;
+  }
+
+  [data-slot="command-list"] > [data-sd-highlight] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-accent);
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: top left;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-visible] {
+      opacity: 1;
+    }
+  }
+
+  [data-slot="command-group-label"] {
+    padding: 0.5rem 0.5rem 0.25rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+  }
+
+  [data-slot="command-item"] {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--sd-control-md);
+    padding: 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      color var(--sd-duration-fast) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-highlighted] {
+      color: var(--sd-accent-fg);
+    }
+    [data-slot="command-list"]:not(:has(> [data-sd-highlight])) &[data-highlighted] {
+      background: var(--sd-accent);
+    }
+    &[data-disabled],
+    &[data-pending] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  [data-slot="command-item-icon"] {
+    display: inline-grid;
+    place-items: center;
+    width: 1rem;
+    color: var(--sd-muted-fg);
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  [data-slot="command-item-text"] mark {
+    background: transparent;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  [data-slot="command-shortcut"] {
+    margin-inline-start: auto;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+  }
+
+  [data-slot="command-separator"] {
+    height: 1px;
+    margin: 0.25rem;
+    background: var(--sd-border);
+  }
+
+  :is([data-slot="command-empty"], [data-slot="command-status"]) {
+    padding: 1rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    text-align: center;
+    animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-slot="command-empty"][hidden],
+  [data-slot="command-status"][hidden] {
+    display: none;
+  }
+  /* The live region stays mounted for announcements; it takes no space while empty. */
+  :is([data-slot="command-empty"], [data-slot="command-status"]):empty {
+    padding: 0;
+  }
+}

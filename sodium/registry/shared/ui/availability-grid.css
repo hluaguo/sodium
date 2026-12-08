@@ -1,0 +1,598 @@
+@property --sd-avail-col {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@layer sodium {
+  [data-slot="availability-grid"] {
+    --_name: 12rem;
+
+    container: sd-avail / inline-size;
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+    line-height: 1.25rem;
+
+    & *,
+    & *::before,
+    & *::after {
+      box-sizing: border-box;
+    }
+  }
+
+  [data-sd-avail-sr] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* ---------- Header and toolbar ---------- */
+
+  [data-slot="availability-grid-header"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1rem 1rem 0.75rem;
+  }
+
+  [data-slot="availability-grid-heading"] {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  [data-slot="availability-grid-title"] {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+  }
+
+  [data-slot="availability-grid-summary"] {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    white-space: nowrap;
+
+    & [data-slot="animated-number"] {
+      color: var(--sd-fg);
+      font-weight: 500;
+    }
+  }
+
+  [data-slot="availability-grid-pager"] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    & > [data-slot="button"][data-size="icon"] {
+      --_h: var(--sd-control-sm);
+
+      border-radius: var(--sd-radius-sm);
+    }
+    & > [data-slot="button"]:first-child {
+      margin-inline-end: 0.25rem;
+    }
+  }
+
+  [data-sd-avail-range] {
+    min-width: 7rem;
+    color: var(--sd-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  [data-slot="availability-grid-toolbar"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 1rem 0.75rem;
+  }
+
+  [data-sd-avail-team] [data-slot="select-trigger"] {
+    min-width: 9rem;
+    height: var(--sd-control-sm);
+    padding-inline: 0.75rem 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+  }
+
+  /* ---------- Table ---------- */
+
+  [data-slot="availability-grid-scroll"] {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    scrollbar-width: thin;
+  }
+
+  [data-slot="availability-grid-table"] {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--sd-text-xs);
+
+    & :is(th, td) {
+      padding: 0;
+      font-weight: inherit;
+      text-align: center;
+      vertical-align: middle;
+      transition: none;
+    }
+    & :is(th, td)[data-focus] {
+      background: color-mix(in oklch, var(--sd-muted) 64%, transparent);
+    }
+    & :is(th, td)[data-week-start] {
+      border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    }
+    & thead th {
+      padding: 0.5rem 0 0.25rem;
+    }
+    & tbody tr > * {
+      padding-block: 0.25rem;
+    }
+    & tbody tr:first-child > * {
+      padding-top: 0.5rem;
+    }
+    & tbody tr:last-child > * {
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  [data-slot="availability-grid-table"] :is(th[scope="row"], [data-sd-avail-corner]) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    width: var(--_name);
+    min-width: calc(var(--_name) - 3rem);
+    max-width: var(--_name);
+    padding-inline: 1rem 0.75rem;
+    border-inline-end: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    background: var(--sd-surface);
+    text-align: start;
+  }
+
+  [data-sd-avail-person] {
+    white-space: nowrap;
+
+    & > [data-slot="avatar"] {
+      vertical-align: middle;
+    }
+  }
+
+  [data-sd-avail-name] {
+    display: inline-grid;
+    max-width: calc(100% - 2.25rem);
+    margin-inline-start: 0.5rem;
+    vertical-align: middle;
+    line-height: 1rem;
+
+    & > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    & > span:first-child {
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+      line-height: 1.25rem;
+    }
+  }
+
+  [data-sd-avail-role] {
+    color: var(--sd-muted-fg);
+  }
+
+  /* Day headers */
+  [data-slot="availability-grid"] [data-slot="toggle"][data-sd-avail-day] {
+    display: inline-grid;
+    justify-items: center;
+    gap: 0.25rem;
+    width: calc(100% - 0.5rem);
+    min-width: 2.5rem;
+    height: auto;
+    padding: 0.25rem 0;
+    font-weight: 400;
+  }
+
+  [data-sd-avail-weekday] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    line-height: 1rem;
+  }
+
+  [data-sd-avail-date] {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+
+  [data-slot="availability-grid-table"] th[data-today] [data-sd-avail-date] {
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+  }
+
+  /* Cells */
+  [data-slot="availability-grid-table"] tbody td {
+    --sd-avail-col: sibling-index();
+  }
+
+  [data-slot="availability-grid"] [data-slot="button"][data-sd-avail-cell] {
+    --_bg: transparent;
+    --_hover: transparent;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    width: calc(100% - 0.5rem);
+    min-width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.25rem;
+    border-radius: var(--sd-radius-sm);
+
+    &:active:not([data-disabled]) {
+      scale: 0.96;
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  [data-sd-avail-meter] {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background: var(--sd-muted);
+    transition: opacity var(--sd-duration) var(--sd-ease);
+  }
+
+  [data-sd-avail-cell]:hover [data-sd-avail-meter] {
+    outline: 1px solid color-mix(in oklch, var(--sd-fg) 24%, transparent);
+    outline-offset: -1px;
+  }
+
+  [data-sd-avail-cell][aria-pressed="true"] [data-sd-avail-meter] {
+    outline: 2px solid var(--sd-fg);
+    outline-offset: -2px;
+  }
+
+  [data-sd-avail-fill] {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in oklch, var(--sd-fg) 48%, var(--sd-muted));
+    transform-origin: bottom;
+    scale: 1 var(--sd-avail-load, 0);
+    transition: scale var(--sd-duration-slow) var(--sd-ease);
+
+    @starting-style {
+      scale: 1 0;
+    }
+  }
+
+  [data-sd-avail-cell][data-status="full"] [data-sd-avail-fill] {
+    background: var(--sd-fg);
+  }
+  [data-sd-avail-cell][data-status="over"] [data-sd-avail-fill] {
+    background: var(--sd-danger);
+  }
+  [data-sd-avail-cell][data-status="off"] [data-sd-avail-meter] {
+    background: transparent;
+    border: 1px solid color-mix(in oklch, var(--sd-fg) 10%, transparent);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 50% 30% auto;
+      height: 2px;
+      border-radius: 1px;
+      background: var(--sd-muted-fg);
+      opacity: 0.6;
+    }
+  }
+  [data-sd-avail-cell][data-status="off"][aria-pressed="true"] [data-sd-avail-meter] {
+    outline: 2px solid var(--sd-fg);
+    outline-offset: -2px;
+  }
+
+  [data-slot="availability-grid-table"] td[data-dim] [data-sd-avail-meter] {
+    opacity: 0.4;
+  }
+
+  [data-slot="availability-grid-empty"] {
+    height: 6rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  /* Totals */
+  [data-slot="availability-grid-table"] tfoot :is(th, td) {
+    padding-block: 0.5rem;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    color: var(--sd-muted-fg);
+    white-space: nowrap;
+  }
+  [data-slot="availability-grid-table"] tfoot td {
+    font-family: var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+
+    &[data-focus] {
+      color: var(--sd-fg);
+      font-weight: 500;
+    }
+  }
+
+  /* ---------- Details ---------- */
+
+  [data-slot="availability-grid-details"] {
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  [data-sd-avail-detail] {
+    padding: 1rem;
+  }
+
+  [data-sd-avail-detail-head] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    & > [data-slot="button"][data-size="icon"] {
+      --_h: var(--sd-control-sm);
+
+      margin-inline-start: auto;
+      border-radius: var(--sd-radius-sm);
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-sd-avail-detail-title] {
+    display: grid;
+    min-width: 0;
+
+    & > strong {
+      font-weight: 600;
+    }
+    & > span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+    }
+  }
+
+  [data-sd-avail-load] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-top: 1rem;
+  }
+
+  [data-sd-avail-status] {
+    font-weight: 500;
+  }
+
+  [data-sd-avail-detail][data-status="over"] [data-sd-avail-status] {
+    color: var(--sd-danger);
+  }
+
+  [data-sd-avail-bar] {
+    position: relative;
+    flex: 1 1 6rem;
+    max-width: 12rem;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--sd-muted);
+
+    & > span {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: color-mix(in oklch, var(--sd-fg) 48%, var(--sd-muted));
+      transform-origin: left;
+      scale: var(--sd-avail-load, 0) 1;
+      transition: scale var(--sd-duration-slow) var(--sd-ease);
+    }
+  }
+
+  [data-sd-avail-detail][data-status="full"] [data-sd-avail-bar] > span {
+    background: var(--sd-fg);
+  }
+  [data-sd-avail-detail][data-status="over"] [data-sd-avail-bar] > span {
+    background: var(--sd-danger);
+  }
+
+  [data-sd-avail-booked],
+  [data-sd-avail-hours] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-sd-avail-note] {
+    max-width: 64ch;
+    margin: 0.75rem 0 0;
+    color: var(--sd-muted-fg);
+  }
+
+  [data-sd-avail-work] {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    & > li {
+      display: flex;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    & > li::before {
+      content: "";
+      flex: none;
+      width: 0.25rem;
+      height: 0.25rem;
+      margin-top: 0.5rem;
+      border-radius: 50%;
+      background: var(--sd-muted-fg);
+    }
+  }
+
+  [data-sd-avail-actions] {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  [data-sd-avail-people] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0.75rem 0 0 -0.75rem;
+    padding: 0;
+    list-style: none;
+
+    & [data-slot="button"] {
+      gap: 0.5rem;
+    }
+  }
+
+  /* ---------- Narrow ---------- */
+
+  @container sd-avail (max-width: 40rem) {
+    [data-slot="availability-grid"] {
+      --_name: 9rem;
+    }
+  }
+
+  @container sd-avail (max-width: 30rem) {
+    [data-slot="availability-grid"] {
+      --_name: 7.5rem;
+    }
+    [data-slot="availability-grid-header"],
+    [data-slot="availability-grid-toolbar"] {
+      padding-inline: 0.75rem;
+    }
+    [data-slot="availability-grid-pager"] {
+      width: 100%;
+
+      & > [data-sd-avail-range] {
+        flex: 1;
+      }
+    }
+    [data-slot="availability-grid-table"] :is(th[scope="row"], [data-sd-avail-corner]) {
+      padding-inline: 0.75rem 0.5rem;
+    }
+    [data-sd-avail-person] > [data-slot="avatar"] {
+      display: none;
+    }
+    [data-sd-avail-name] {
+      max-width: 100%;
+      margin-inline-start: 0;
+    }
+    [data-sd-avail-detail] {
+      padding: 1rem 0.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-avail-fill] {
+      transition: opacity var(--sd-duration-fast) linear;
+    }
+    [data-sd-avail-bar] > span {
+      transition: none;
+    }
+    [data-slot="availability-grid"] [data-slot="button"][data-sd-avail-cell]:active:not([data-disabled]) {
+      scale: none;
+    }
+  }
+}
+
+@layer sodium {
+  [data-sd-avail-day-view] {
+    display: none;
+    min-width: 0;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-day-view] {
+    display: block;
+  }
+  [data-sd-avail-day-view] [data-slot="select-trigger"] {
+    height: var(--sd-control-sm);
+    width: 100%;
+    padding-inline: 0.75rem 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    font-size: var(--sd-text-xs);
+  }
+  [data-sd-avail-compact-hours] {
+    display: none;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-compact-hours] {
+    display: inline;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--sd-text-xs);
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-cell] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-meter] {
+    flex: none;
+    width: 2rem;
+  }
+  @container sd-avail (max-width: 40rem) {
+    [data-sd-avail-day-view] {
+      display: block;
+    }
+  }
+}
+
+@layer sodium {
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-compact-hours] {
+    min-width: 3.75rem;
+    text-align: start;
+  }
+  [data-slot="availability-grid"][data-day-view]
+    [data-sd-avail-cell][data-status="over"]
+    [data-sd-avail-compact-hours] {
+    color: var(--sd-danger);
+  }
+}

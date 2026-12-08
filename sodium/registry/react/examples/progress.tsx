@@ -1,0 +1,20 @@
+import { useEffect, useState } from "react"
+import { Progress } from "@/components/ui/progress"
+
+function Example() {
+  const [value, setValue] = useState(12)
+
+  useEffect(() => {
+    const timer = setInterval(() => setValue((v) => (v >= 100 ? 0 : Math.min(100, v + 7))), 600)
+    return () => clearInterval(timer)
+  }, [])
+
+  return (
+    <div style={{ display: "grid", gap: "1.5rem", width: "min(100%, 20rem)" }}>
+      <Progress label="Uploading assets" value={value} showValue />
+      <Progress label="Waiting for build" value={null} />
+    </div>
+  )
+}
+
+export { Example }

@@ -1,0 +1,88 @@
+@layer sodium {
+  [data-slot="hold-to-confirm"] {
+    --sd-hold-color: var(--sd-danger);
+
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 12rem;
+    min-height: var(--sd-control-lg);
+    padding: 0.5rem 1rem;
+    overflow: hidden;
+    border: 1px solid color-mix(in oklch, var(--sd-hold-color) 45%, var(--sd-border));
+    border-radius: var(--sd-radius);
+    background: var(--sd-surface);
+    color: var(--sd-hold-color);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    touch-action: none;
+    transition:
+      scale var(--sd-duration-fast) var(--sd-ease),
+      border-color var(--sd-duration-fast) var(--sd-ease);
+
+    &[data-variant="neutral"] {
+      --sd-hold-color: var(--sd-fg);
+    }
+    &[data-state="holding"] {
+      scale: 0.98;
+      border-color: var(--sd-hold-color);
+
+      & [data-sd-hold-fill] {
+        scale: 1 1;
+        transition: scale var(--sd-duration-hold) linear;
+      }
+    }
+    &[data-state="confirmed"] {
+      --sd-hold-color: var(--sd-success);
+
+      & [data-sd-hold-fill] {
+        scale: 1 1;
+      }
+    }
+    &[data-state="armed"] {
+      border-color: var(--sd-hold-color);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  [data-sd-hold-fill] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklch, var(--sd-hold-color) 15%, var(--sd-surface));
+    transform-origin: left;
+    scale: 0 1;
+    transition: scale var(--sd-duration) var(--sd-ease);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="hold-to-confirm"][data-state="holding"] {
+      scale: none;
+    }
+
+    /* Keep the fill stationary during hold, cancellation and confirmation.
+       Feedback is a color/opacity change, not a spatial progress sweep. */
+    [data-slot="hold-to-confirm"] [data-sd-hold-fill],
+    [data-slot="hold-to-confirm"]:is([data-state="holding"], [data-state="confirmed"]) [data-sd-hold-fill] {
+      scale: none;
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="hold-to-confirm"]:is([data-state="holding"], [data-state="confirmed"]) [data-sd-hold-fill] {
+      opacity: 1;
+    }
+  }
+}

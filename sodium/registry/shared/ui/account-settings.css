@@ -1,0 +1,248 @@
+@layer sodium {
+  [data-slot="account-settings"] {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: 100%;
+    min-width: 0;
+    max-width: 44rem;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+    container-type: inline-size;
+
+    & * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    & h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    & h3 {
+      margin: 0;
+      font-size: var(--sd-text-md);
+      font-weight: 600;
+    }
+    & h4 {
+      margin: 0.5rem 0 0;
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+    }
+    & :where(p) {
+      margin: 0;
+    }
+  }
+
+  [data-as-section] {
+    display: grid;
+    gap: 1rem;
+
+    & + & {
+      padding-top: var(--sd-block-gap);
+      border-top: 1px solid var(--sd-border);
+    }
+  }
+
+  [data-as-profile] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  [data-as-form] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1rem 0.75rem;
+
+    & [data-slot="select-trigger"] {
+      width: 100%;
+    }
+  }
+
+  [data-as-actions] {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  [data-as-note] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  /* The title labels the switch; the hint describes it. */
+  [data-as-toggle] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem 1rem;
+  }
+
+  /* Beats the switch's own label rule, so title and switch join the grid. */
+  [data-as-toggle] [data-as-label] {
+    display: contents;
+    cursor: pointer;
+  }
+
+  [data-as-title] {
+    grid-area: 1 / 1;
+    font-weight: 500;
+  }
+
+  [data-as-toggle] [data-slot="switch"] {
+    grid-area: 1 / 2 / span 2;
+  }
+
+  [data-as-hint] {
+    grid-area: 2 / 1;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-as-sessions] {
+    position: relative;
+    display: grid;
+    margin-top: -0.75rem;
+  }
+
+  [data-as-session] {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding-block: 0.75rem;
+
+    & + & {
+      border-top: 1px solid var(--sd-border);
+    }
+  }
+
+  [data-as-icon] {
+    width: 1rem;
+    height: 1rem;
+    color: var(--sd-muted-fg);
+  }
+
+  [data-as-device] {
+    display: grid;
+
+    & strong {
+      font-weight: 500;
+    }
+    & span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+    }
+  }
+
+  /* Matches the text inset of the small ghost buttons in the other rows. */
+  [data-as-current] {
+    padding-inline: 0.75rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-as-item="sign-out-others"] {
+    justify-self: start;
+  }
+
+  /* Sign out shows with intent; it stays focusable, and touch screens always show it. */
+  [data-as-signout] {
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    [data-as-session]:is(:hover, :focus-within) & {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      opacity: 1;
+    }
+  }
+
+  [data-as-row] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+
+    & p {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+    }
+    & [data-slot="button"] {
+      flex: none;
+    }
+  }
+
+  /* The buttons share the input's row. */
+  [data-as-confirm] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    gap: 0.5rem;
+
+    & > [data-slot="field"] {
+      display: grid;
+      grid-area: 1 / 1 / span 2 / 2;
+      grid-template-rows: subgrid;
+      gap: 0.5rem;
+    }
+    & > :nth-child(2) {
+      grid-area: 2 / 2;
+    }
+    & > :nth-child(3) {
+      grid-area: 2 / 3;
+    }
+  }
+
+  [data-as-announce] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @container (max-width: 34rem) {
+    [data-as-profile],
+    [data-as-form] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    [data-as-row] {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    [data-as-confirm] {
+      grid-template-columns: auto auto minmax(0, 1fr);
+
+      & > [data-slot="field"] {
+        grid-area: 1 / 1 / 2 / -1;
+        grid-template-rows: none;
+      }
+      & > :nth-child(2) {
+        grid-area: 2 / 1;
+      }
+      & > :nth-child(3) {
+        grid-area: 2 / 2;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="account-settings"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+}

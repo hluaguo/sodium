@@ -1,0 +1,40 @@
+@layer sodium {
+  [data-slot="breadcrumb-trail"] {
+    max-width: 100%;
+    font: var(--sd-text-sm)/1.5 var(--sd-font);
+    & ol {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.25rem 0;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    & [data-sd-breadcrumb-segment] {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 0.25rem;
+      &:not(:first-child)::before {
+        content: "/";
+        color: var(--sd-muted-fg);
+        font-weight: 400;
+      }
+    }
+    & :is([data-slot="button"], [data-slot="menu-trigger"], [aria-current="page"]) {
+      min-width: 0;
+      height: 2rem;
+      padding-inline: 0.25rem;
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      overflow-wrap: anywhere;
+    }
+    & [aria-current="page"] {
+      display: inline-flex;
+      align-items: center;
+      color: var(--sd-fg);
+      font-weight: 500;
+    }
+  }
+}

@@ -1,0 +1,59 @@
+@layer sodium {
+  [data-slot="inline-confirm"] {
+    display: inline-grid;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+  [data-sd-confirm-track] {
+    display: grid;
+    align-items: center;
+    justify-items: start;
+    min-width: 0;
+    isolation: isolate;
+  }
+  [data-sd-confirm-track] > * {
+    grid-area: 1 / 1;
+    max-width: 100%;
+    transform-origin: left center;
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+  }
+  [data-sd-confirm-pair] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  [data-sd-confirm-track] > [inert] {
+    opacity: 0;
+    transform: translateY(0.25rem) scale(0.98);
+    pointer-events: none;
+  }
+  [data-sd-confirm-track] > :not([inert]) {
+    z-index: 1;
+  }
+  [data-slot="inline-confirm"] [data-slot="button"] {
+    transition: none;
+    scale: none;
+  }
+  [data-slot="inline-confirm"] [data-sd-confirm-trigger] {
+    white-space: normal;
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+  }
+  [data-sd-confirm-error] {
+    color: var(--sd-danger);
+    font-size: var(--sd-text-xs);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-confirm-track] > *,
+    [data-sd-confirm-track] > [inert],
+    [data-slot="inline-confirm"] [data-sd-confirm-trigger] {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

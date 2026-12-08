@@ -1,0 +1,87 @@
+@layer sodium {
+  [data-slot="inline-editable-text"] {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+
+    & [data-slot="input"] {
+      box-sizing: border-box;
+      width: 100%;
+      padding-inline: 0.75rem 2rem;
+      border: 1px solid transparent;
+      border-radius: var(--sd-radius);
+      background: transparent;
+      font-size: var(--sd-text-lg);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      transition:
+        border-color var(--sd-duration-fast) var(--sd-ease),
+        background-color var(--sd-duration-fast) var(--sd-ease);
+
+      &:hover:not([data-disabled]) {
+        border-color: var(--sd-border);
+        background: var(--sd-muted);
+      }
+      &:focus {
+        border-color: var(--sd-ring);
+        background: var(--sd-surface);
+        outline: 2px solid var(--sd-ring);
+        outline-offset: 2px;
+      }
+    }
+
+    /* Show edit affordance by intent (hover or focus). */
+    &:is(:hover, :focus-within) [data-sd-inline-pencil] {
+      opacity: 1;
+    }
+  }
+
+  [data-sd-inline-pencil] {
+    position: absolute;
+    top: 50%;
+    right: 0.5rem;
+    width: 1rem;
+    height: 1rem;
+    color: var(--sd-muted-fg);
+    opacity: 0;
+    translate: 0 -50%;
+    pointer-events: none;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  @media (hover: none) {
+    [data-sd-inline-pencil] {
+      opacity: 1;
+    }
+  }
+}
+
+@layer sodium {
+  [data-sd-inline-example] {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  [data-sd-inline-hint] {
+    padding-inline: 0.75rem;
+    font-size: var(--sd-text-xs);
+    color: var(--sd-muted-fg);
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-sd-inline-example]:focus-within [data-sd-inline-hint] {
+    opacity: 1;
+  }
+}
+
+@layer sodium {
+  [data-sd-inline-announcement] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,54 @@
+@layer sodium {
+  [data-slot="animated-number"] {
+    position: relative;
+    display: inline-flex;
+    align-items: baseline;
+    color: var(--sd-fg);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  [data-sd-number-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-sd-number-display] {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  [data-sd-digit] {
+    display: inline-block;
+    width: 0.64em;
+    height: 1.2em;
+    overflow: clip;
+    vertical-align: bottom;
+  }
+
+  [data-sd-digit-track] {
+    display: flex;
+    flex-direction: column;
+    translate: 0 calc(var(--sd-digit, 0) * -1.2em);
+    transition: translate var(--sd-duration-slow) var(--sd-ease);
+
+    & > span {
+      display: grid;
+      place-items: center;
+      flex: none;
+      height: 1.2em;
+      line-height: 1.2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-digit-track] {
+      transition: none;
+    }
+  }
+}

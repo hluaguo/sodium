@@ -1,0 +1,146 @@
+@layer sodium {
+  [data-slot="fuse-undo-button"] {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.5rem;
+  }
+  [data-slot="fuse-undo-button-trigger"] {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--sd-control-lg);
+    min-width: 12rem;
+    padding: 0.5rem 1rem;
+    overflow: hidden;
+    border: 1px solid var(--sd-danger);
+    border-radius: var(--sd-radius);
+    background: var(--sd-surface);
+    color: var(--sd-danger);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    &:hover:not(:disabled, [aria-disabled="true"]) {
+      background: var(--sd-muted);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    &[aria-disabled="true"] {
+      color: var(--sd-success);
+      border-color: var(--sd-success);
+      cursor: default;
+    }
+  }
+  [data-slot="fuse-undo-button-confirmButton"] {
+    min-height: var(--sd-control-md);
+    padding-inline: 1rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    cursor: pointer;
+    opacity: 0;
+    translate: 0 -0.25rem;
+    pointer-events: none;
+    transition:
+      opacity var(--sd-duration) var(--sd-ease),
+      translate var(--sd-duration) var(--sd-ease);
+    &:hover:not(:disabled) {
+      background: var(--sd-muted);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+  }
+  [data-slot="fuse-undo-button"][data-state="armed"] [data-slot="fuse-undo-button-confirmButton"] {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+  [data-sd-fuse-fill] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklch, var(--sd-danger) 15%, var(--sd-surface));
+    opacity: 0;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    animation-duration: var(--sd-duration-fuse);
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
+  /* Keep the countdown at its current frame while the fill fades away.
+     Alternating names restarts it even when the next arm interrupts an exit. */
+  [data-slot="fuse-undo-button"][data-cycle="1"] [data-sd-fuse-fill] {
+    animation-name: sd-fuse-countdown-a;
+  }
+  [data-slot="fuse-undo-button"][data-cycle="2"] [data-sd-fuse-fill] {
+    animation-name: sd-fuse-countdown-b;
+  }
+  [data-slot="fuse-undo-button"][data-state="armed"] [data-sd-fuse-fill] {
+    opacity: 1;
+    animation-play-state: running;
+  }
+  @keyframes sd-fuse-countdown-a {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes sd-fuse-countdown-b {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+  [data-sd-fuse-labels] {
+    display: grid;
+    place-items: center;
+  }
+  [data-sd-fuse-label] {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-slot="fuse-undo-button"][data-state="idle"] [data-sd-fuse-label="idle"],
+  [data-slot="fuse-undo-button"][data-state="armed"] [data-sd-fuse-label="armed"],
+  [data-slot="fuse-undo-button"][data-state="committed"] [data-sd-fuse-label="committed"] {
+    opacity: 1;
+  }
+  [data-sd-fuse-announcement] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="fuse-undo-button"][data-cycle] [data-sd-fuse-fill] {
+      animation: none;
+      transform: none;
+    }
+    [data-slot="fuse-undo-button"][data-state] [data-slot="fuse-undo-button-confirmButton"] {
+      translate: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

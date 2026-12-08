@@ -1,0 +1,36 @@
+@layer sodium {
+  [data-slot="meter"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-slot="meter-label"] {
+    font-weight: 500;
+  }
+
+  [data-slot="meter-value"] {
+    justify-self: end;
+    color: var(--sd-muted-fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="meter-track"] {
+    grid-column: 1 / -1;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 999px;
+    /* A translucent tint, so the track reads on muted surfaces too. */
+    background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
+  }
+
+  [data-slot="meter-indicator"] {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--sd-primary);
+  }
+}

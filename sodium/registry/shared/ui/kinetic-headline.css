@@ -1,0 +1,279 @@
+@layer sodium {
+  [data-slot="kinetic-headline"] {
+    /* Motion timing: an editorial entrance, a quick exit, and a capped per-unit stagger. */
+    --sd-kinetic-enter: var(--sd-duration-scene);
+    --sd-kinetic-exit: var(--sd-duration-fast);
+    --sd-kinetic-stagger: var(--sd-stagger);
+    --sd-kinetic-sign: 1;
+
+    box-sizing: border-box;
+    container-type: inline-size;
+    display: grid;
+    gap: 1.5rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+
+    &[data-direction="backward"] {
+      --sd-kinetic-sign: -1;
+    }
+  }
+
+  [data-sd-kinetic-heading] {
+    margin: 0;
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: clamp(2rem, 1rem + 6cqi, 4.5rem);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+
+    [data-align="center"] > & {
+      text-align: center;
+    }
+  }
+
+  [data-sd-kinetic-lead] {
+    display: block;
+    color: var(--sd-muted-fg);
+    font-weight: 500;
+  }
+
+  /* Every phrase shares one grid cell; invisible sizers reserve the tallest so nothing below moves. */
+  [data-sd-kinetic-stage] {
+    display: grid;
+    min-width: 0;
+
+    & > * {
+      grid-area: 1 / 1;
+      min-width: 0;
+    }
+  }
+
+  [data-sd-kinetic-sizer] {
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  [data-sd-kinetic-line] {
+    display: block;
+  }
+
+  /* A static mask; only the unit inside it moves. The bleed keeps descenders and accents unclipped at rest. */
+  [data-sd-kinetic-mask] {
+    display: inline-block;
+    max-width: 100%;
+    margin-block: -0.12em;
+    padding-block: 0.12em;
+    overflow: clip;
+    vertical-align: top;
+  }
+
+  [data-sd-kinetic-unit] {
+    --_i: min(var(--sd-kinetic-index, 0), 5);
+    display: inline-block;
+    transform-origin: 50% 100%;
+    transition:
+      translate var(--sd-kinetic-enter) var(--sd-ease) calc(var(--_i) * var(--sd-kinetic-stagger)),
+      rotate var(--sd-kinetic-enter) var(--sd-ease) calc(var(--_i) * var(--sd-kinetic-stagger)),
+      opacity calc(var(--sd-kinetic-enter) * 0.5) var(--sd-ease) calc(var(--_i) * var(--sd-kinetic-stagger));
+  }
+
+  [data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    transition:
+      translate var(--sd-kinetic-exit) var(--sd-ease-in) calc(var(--_i) * var(--sd-kinetic-stagger) * 0.5),
+      rotate var(--sd-kinetic-exit) var(--sd-ease-in) calc(var(--_i) * var(--sd-kinetic-stagger) * 0.5),
+      opacity var(--sd-kinetic-exit) var(--sd-ease-in) calc(var(--_i) * var(--sd-kinetic-stagger) * 0.5);
+  }
+
+  [data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    transition: none;
+  }
+
+  /* Rise: units travel through the mask, up on next and down on previous. */
+  [data-slot="kinetic-headline"][data-effect="rise"] {
+    &[data-phase="enter"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      @starting-style {
+        translate: 0 calc(108% * var(--sd-kinetic-sign));
+        opacity: 0;
+      }
+    }
+
+    &[data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      translate: 0 108%;
+      opacity: 0;
+    }
+
+    &[data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      translate: 0 calc(-108% * var(--sd-kinetic-sign));
+      opacity: 0;
+    }
+  }
+
+  /* Flip: units hinge in from their baseline and tip away from their cap height. */
+  [data-slot="kinetic-headline"][data-effect="flip"] {
+    [data-sd-kinetic-mask] {
+      overflow: visible;
+      perspective: 32rem;
+    }
+
+    &[data-phase="enter"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      @starting-style {
+        rotate: x calc(-84deg * var(--sd-kinetic-sign));
+        opacity: 0;
+      }
+    }
+
+    &[data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      rotate: x -84deg;
+      opacity: 0;
+    }
+
+    &[data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      transform-origin: 50% 0;
+      rotate: x calc(84deg * var(--sd-kinetic-sign));
+      opacity: 0;
+    }
+  }
+
+  /* Fade: a short drift with opacity, the quietest of the three. */
+  [data-slot="kinetic-headline"][data-effect="fade"] {
+    &[data-phase="enter"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      @starting-style {
+        translate: 0 calc(0.12em * var(--sd-kinetic-sign));
+        opacity: 0;
+      }
+    }
+
+    &[data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      translate: 0 0.12em;
+      opacity: 0;
+    }
+
+    &[data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      translate: 0 calc(-0.08em * var(--sd-kinetic-sign));
+      opacity: 0;
+    }
+  }
+
+  [data-sd-kinetic-controls] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+
+    [data-align="center"] > & {
+      justify-content: center;
+    }
+  }
+
+  [data-sd-kinetic-counter] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  [data-sd-kinetic-actions] {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  /* Compact monochrome segmented control for the motion picker. */
+  [data-sd-kinetic-effects] {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+  }
+
+  [data-sd-kinetic-indicator] {
+    position: absolute;
+    z-index: -1;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 2.75rem;
+    height: 1.5rem;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    translate: 0 0;
+    transition: translate var(--sd-duration-spring) var(--sd-spring-soft);
+  }
+  [data-slot="kinetic-headline"][data-effect="flip"] [data-sd-kinetic-indicator] {
+    translate: 3rem 0;
+  }
+  [data-slot="kinetic-headline"][data-effect="fade"] [data-sd-kinetic-indicator] {
+    translate: 6rem 0;
+  }
+
+  [data-sd-kinetic-effect] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.5rem;
+    width: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font: inherit;
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    transition: none;
+
+    &:hover,
+    &[data-checked] {
+      color: var(--sd-fg);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Reduce Motion: no travel, hinge or stagger, only a 150ms opacity fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="kinetic-headline"] [data-sd-kinetic-unit],
+    [data-slot="kinetic-headline"][data-effect][data-phase] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      translate: none;
+      rotate: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+
+    [data-slot="kinetic-headline"][data-effect][data-phase] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+      @starting-style {
+        translate: none;
+        rotate: none;
+        opacity: 0;
+      }
+    }
+
+    [data-sd-kinetic-indicator] {
+      transition: none;
+    }
+  }
+}

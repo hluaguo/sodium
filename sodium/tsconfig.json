@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@/components/ui/*": ["./registry/solid/ui/*"],
+      "@registry/*": ["./registry/*"],
+      "@/lib/sodium-*": ["./registry/shared/lib/sodium-*"]
+    }
+  },
+  "exclude": ["registry/react"],
+  "include": [
+    "registry",
+    "scripts",
+    "bench/solid",
+    "tests/parity/solid",
+    "tests/parity/shared.ts",
+    "tests/parity/run.ts",
+    "bench/shared.ts",
+    "bench/task.ts",
+    "bench/run.ts",
+    "bench/vite.config.ts",
+    "tests/parity/vite.config.ts",
+    "tests/registry.test.ts"
+  ],
+  "extends": "./tsconfig.base.json"
+}

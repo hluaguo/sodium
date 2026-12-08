@@ -1,0 +1,81 @@
+@layer sodium {
+  [data-slot="context-usage-meter"] {
+    box-sizing: border-box;
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+
+    & [data-slot="meter-track"] {
+      display: flex;
+      gap: 2px;
+      height: 0.5rem;
+      border-radius: 999px;
+      box-shadow: none;
+    }
+    &[data-warning] [data-sd-context-remaining] {
+      color: var(--sd-danger);
+    }
+  }
+
+  [data-sd-context-total] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    white-space: nowrap;
+  }
+
+  [data-sd-context-segment] {
+    flex: 0 0 var(--sd-context-size);
+    min-width: 0;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--sd-fg);
+  }
+
+  [data-sd-context-segment]:nth-child(3n + 2),
+  [data-sd-context-key]:nth-child(3n + 2) i {
+    background: color-mix(in oklch, var(--sd-fg) 60%, var(--sd-surface));
+  }
+
+  [data-sd-context-segment]:nth-child(3n + 3),
+  [data-sd-context-key]:nth-child(3n + 3) i {
+    background: color-mix(in oklch, var(--sd-fg) 33%, var(--sd-surface));
+  }
+
+  [data-sd-context-legend] {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  [data-sd-context-key] {
+    display: grid;
+    grid-template-columns: 0.5rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+
+    & i {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 2px;
+      background: var(--sd-fg);
+    }
+    & > span {
+      color: var(--sd-fg);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  [data-sd-context-remaining] {
+    padding-top: 0.25rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+  }
+}

@@ -1,0 +1,156 @@
+@layer sodium {
+  [data-slot="interactive-accordion-gallery"] {
+    box-sizing: border-box;
+    container-type: inline-size;
+    width: min(100%, 46rem);
+    min-width: 0;
+    display: grid;
+    gap: 1rem;
+    padding: var(--sd-block-padding-compact);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+  }
+  [data-slot="interactive-accordion-gallery"] [data-sd-interactive-accordion-gallery-bar] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  [data-slot="interactive-accordion-gallery"] [data-sd-interactive-accordion-gallery-controls] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+  [data-slot="interactive-accordion-gallery"] [data-sd-interactive-accordion-gallery-title] {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  [data-slot="interactive-accordion-gallery"] [data-slot="button"] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-sd-gallery-counter],
+  [data-sd-gallery-index] {
+    font-family: var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--sd-muted-fg);
+  }
+  [data-sd-gallery-list] {
+    display: flex;
+    gap: 0.5rem;
+    min-width: 0;
+    overflow: clip;
+    overflow-clip-margin: 0.25rem;
+  }
+  [data-sd-gallery-panel] {
+    position: relative;
+    min-width: 0;
+    flex: 0 0 5rem;
+    display: grid;
+    grid-template: "stack" 1fr / minmax(0, 1fr);
+    box-sizing: border-box;
+  }
+  /* FLIP the frame independently of its contents to keep type and artwork
+     from stretching as a wide panel becomes a narrow strip. */
+  [data-sd-accordion-gallery-frame] {
+    position: relative;
+    grid-area: stack;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--sd-muted);
+    border-radius: var(--sd-radius-lg);
+  }
+  [data-sd-gallery-motion] {
+    transform-origin: top left;
+  }
+  [data-sd-gallery-panel][data-active] {
+    flex: 1 1 0;
+  }
+  [data-slot="interactive-accordion-gallery"] [data-sd-gallery-trigger] {
+    z-index: 2;
+    grid-area: stack;
+    align-self: start;
+    margin: 0.5rem;
+    width: auto;
+    scale: none;
+    min-height: 2.25rem;
+    height: auto;
+    justify-content: flex-start;
+    padding: 0.5rem;
+    color: var(--sd-fg);
+    white-space: normal;
+    text-align: left;
+    line-height: 1.2;
+  }
+  [data-sd-gallery-panel]:not([data-active]) [data-sd-gallery-trigger] {
+    align-self: stretch;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  [data-sd-gallery-content] {
+    min-width: 0;
+    display: grid;
+    align-content: space-between;
+    gap: 0.75rem;
+    padding: 3.5rem 1.25rem 1.25rem;
+    box-sizing: border-box;
+    opacity: 1;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  /* Keep the exiting plate painted while the frame contracts. The inactive
+     region is removed from the accessibility tree and does not affect layout. */
+  [data-sd-gallery-content][aria-hidden="true"] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: var(--_gallery-exit-width, 100%);
+    transform-origin: top left;
+    scale: var(--_gallery-exit-x, 1) var(--_gallery-exit-y, 1);
+    opacity: 0;
+    pointer-events: none;
+    user-select: none;
+  }
+  [data-sd-gallery-content] svg {
+    width: 100%;
+    height: 14rem;
+  }
+  [data-sd-gallery-content] p {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  @container (max-width: 32rem) {
+    [data-sd-gallery-list] {
+      display: grid;
+    }
+    [data-sd-gallery-panel]:not([data-active]) [data-sd-gallery-trigger] {
+      flex-direction: row;
+      justify-content: flex-start;
+    }
+    [data-sd-gallery-content] svg {
+      height: 10rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-gallery-motion] {
+      transform: none;
+    }
+    [data-sd-gallery-content] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-sd-gallery-content][aria-hidden="true"] {
+      scale: none;
+    }
+  }
+}

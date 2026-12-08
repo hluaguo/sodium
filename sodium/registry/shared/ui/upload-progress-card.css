@@ -1,0 +1,67 @@
+@layer sodium {
+  [data-slot="upload-progress-card"] {
+    box-sizing: border-box;
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+
+    &[data-status="complete"] [data-sd-upload-icon] {
+      color: var(--sd-success);
+    }
+    &[data-status="error"] [data-sd-upload-icon] {
+      color: var(--sd-danger);
+    }
+    &[data-status="error"] [data-slot="progress-indicator"] {
+      background: var(--sd-danger);
+    }
+    &[data-status="complete"] [data-slot="progress-indicator"] {
+      background: var(--sd-success);
+    }
+    & [data-slot="progress-track"] {
+      height: 0.25rem;
+    }
+  }
+
+  [data-sd-upload-top] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  [data-sd-upload-icon] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 1.5rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
+    font-size: var(--sd-text-lg);
+    font-weight: 600;
+    transition: color var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-sd-upload-name] {
+    display: grid;
+    flex: 1;
+    gap: 0.25rem;
+    min-width: 0;
+
+    & strong {
+      overflow: hidden;
+      font-size: var(--sd-text-md);
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & small {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+    }
+  }
+}

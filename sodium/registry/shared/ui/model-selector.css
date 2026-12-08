@@ -1,0 +1,65 @@
+@layer sodium {
+  [data-slot="model-selector"] {
+    width: 100%;
+    min-width: 0;
+
+    & [data-slot="select-trigger"] {
+      box-sizing: border-box;
+      min-width: 0;
+      height: var(--sd-control-lg);
+      font-weight: 500;
+    }
+  }
+
+  [data-sd-model-selected] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    & [data-sd-model-mark] {
+      flex: 0 0 1.5rem;
+      height: 1.5rem;
+      font-size: var(--sd-text-xs);
+    }
+  }
+
+  [data-sd-model-content] {
+    min-width: min(18rem, var(--available-width, 90vw));
+
+    & [data-slot="select-item"] {
+      align-items: center;
+      gap: 0.75rem;
+      min-height: 3.5rem;
+      padding: 0.5rem;
+    }
+  }
+
+  [data-sd-model-mark] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 2rem;
+    height: 2rem;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-muted);
+    font-size: var(--sd-text-sm);
+    font-weight: 600;
+  }
+
+  [data-sd-model-info] {
+    display: grid;
+    flex: 1;
+    gap: 0.25rem;
+    min-width: 0;
+
+    & strong {
+      font-size: var(--sd-text-md);
+      font-weight: 500;
+    }
+    & > span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      line-height: 1.4;
+      white-space: normal;
+    }
+  }
+}

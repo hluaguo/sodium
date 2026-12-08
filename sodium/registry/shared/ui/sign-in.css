@@ -1,0 +1,125 @@
+@layer sodium {
+  [data-slot="sign-in"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 24rem;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+
+    & * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    & h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    & p {
+      margin: 0;
+    }
+  }
+
+  /* Commit each view immediately; never cross-fade overlapping form text. */
+  [data-si-scene] {
+    position: relative;
+    overflow: clip;
+    overflow-clip-margin: 0.25rem;
+  }
+
+  [data-si-view="form"] {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  [data-si-form] {
+    display: grid;
+    gap: 1rem;
+  }
+
+  [data-si-label-row] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    & [data-slot="button"] {
+      margin-inline-end: -0.5rem;
+      padding-inline: 0.5rem;
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-si-remember] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-si-form] [data-si-submit],
+  [data-si-alt] [data-slot="button"] {
+    width: 100%;
+  }
+
+  [data-si-or] {
+    margin-block: -0.5rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    text-align: center;
+  }
+
+  [data-si-alt] {
+    display: grid;
+    gap: 0.5rem;
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  [data-si-message] {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    padding-block: 1rem;
+    text-align: center;
+
+    & > :is(svg, [data-slot="avatar"]) {
+      animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+    }
+    & > svg {
+      width: 1.5rem;
+      height: 1.5rem;
+      color: var(--sd-muted-fg);
+    }
+    & p {
+      color: var(--sd-muted-fg);
+      overflow-wrap: anywhere;
+    }
+    & strong {
+      color: var(--sd-fg);
+      font-weight: 500;
+    }
+  }
+
+  [data-si-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="sign-in"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+}

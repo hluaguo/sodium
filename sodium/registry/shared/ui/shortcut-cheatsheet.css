@@ -1,0 +1,170 @@
+@layer sodium {
+  [data-slot="shortcut-cheatsheet"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 40rem;
+    display: grid;
+    gap: 1rem;
+    padding: var(--sd-block-padding);
+    border-radius: var(--sd-block-radius);
+    border: 1px solid var(--sd-border);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+  }
+  [data-slot="shortcut-cheatsheet"] * {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+  [data-slot="shortcut-cheatsheet"] h2 {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  [data-sc-head],
+  [data-sc-tester] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  [data-sc-head] {
+    justify-content: space-between;
+  }
+  [data-sc-head] [data-slot="button"] {
+    padding-inline: 0.25rem;
+  }
+  [data-sc-filters] {
+    display: flex;
+    justify-self: start;
+    max-width: 100%;
+    padding: 0.25rem;
+    background: var(--sd-muted);
+    border-radius: var(--sd-radius);
+    flex-wrap: wrap;
+  }
+  [data-sc-filters] [data-slot="button"] {
+    padding-inline: 0.5rem;
+  }
+  [data-sc-list] {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    overflow: clip;
+    overflow-clip-margin: 4px;
+  }
+  [data-sc-row] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  [data-sc-test][data-slot="button"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-content: stretch;
+    gap: 0.5rem;
+    white-space: normal;
+    height: auto;
+    min-height: var(--sd-control-lg);
+    padding: 0.5rem;
+    text-align: start;
+  }
+  [data-sc-test][data-selected] {
+    background: var(--sd-muted);
+  }
+  [data-sc-keys] {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+    justify-content: end;
+    align-items: center;
+  }
+  [data-slot="shortcut-cheatsheet"] kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    font: var(--sd-text-xs)/1 var(--sd-font-mono);
+  }
+  [data-slot="shortcut-cheatsheet"] kbd > span {
+    display: grid;
+    place-items: center;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    padding: 0.25rem;
+    border-radius: var(--sd-radius-sm);
+    border: 1px solid var(--sd-border);
+    border-bottom-width: 2px;
+    background: var(--sd-surface);
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sc-test]:active kbd > span,
+  [data-sc-result] kbd[data-pressed] > span {
+    scale: 0.9;
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+  }
+  [data-sc-test][data-slot="button"]:active {
+    scale: none;
+  }
+  [data-sc-pin][data-slot="button"] {
+    width: 2rem;
+    height: 2rem;
+  }
+  @media (hover: hover) {
+    [data-sc-pin]:not([aria-pressed="true"]) {
+      opacity: 0;
+    }
+    [data-sc-row]:hover [data-sc-pin],
+    [data-sc-row]:focus-within [data-sc-pin] {
+      opacity: 1;
+    }
+  }
+  [data-sc-tester] {
+    padding-top: 1rem;
+    border-top: 1px solid var(--sd-border);
+    gap: 0.75rem;
+  }
+  [data-sc-tester] [data-slot="button"] {
+    flex: none;
+  }
+  [data-sc-result] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: var(--sd-text-xs);
+    color: var(--sd-muted-fg);
+  }
+  [data-sc-result][data-match] {
+    color: var(--sd-fg);
+  }
+  [data-sc-result][data-match] kbd > span {
+    border-color: var(--sd-muted-fg);
+  }
+  [data-sc-result] [data-sc-keys]:empty {
+    display: none;
+  }
+  [data-sc-muted] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+  }
+  [data-slot="shortcut-cheatsheet"] :is([data-slot="button"], [data-slot="input"]) {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  @media (max-width: 640px) {
+    [data-slot="shortcut-cheatsheet"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="shortcut-cheatsheet"] [data-slot="button"],
+    [data-slot="shortcut-cheatsheet"] kbd > span {
+      scale: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

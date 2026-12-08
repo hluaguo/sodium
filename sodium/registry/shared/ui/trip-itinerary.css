@@ -1,0 +1,746 @@
+@layer sodium {
+  [data-slot="trip-itinerary"] {
+    box-sizing: border-box;
+    container-type: inline-size;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    max-width: 64rem;
+    overflow: clip;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: 400 var(--sd-text-md)/1.5 var(--sd-font);
+  }
+
+  /* Keep block controls on compositor-only transitions (no color/width/height animations). */
+  [data-slot="trip-itinerary"]
+    :is(
+      [data-slot="button"],
+      [data-slot="toggle"],
+      [data-slot="tabs-tab"],
+      [data-slot="select-trigger"],
+      [data-slot="input"]
+    ) {
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-slot="trip-itinerary"] [data-slot="tabs"] {
+    gap: 0;
+    min-width: 0;
+  }
+
+  [data-slot="trip-itinerary"] [data-slot="tabs-indicator"] {
+    transition: translate var(--sd-duration-slow) var(--sd-ease);
+  }
+
+  [data-slot="trip-itinerary"] [data-slot="select-trigger"] {
+    min-width: 0;
+    height: var(--sd-control-sm);
+    padding-inline: 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    font-size: var(--sd-text-xs);
+  }
+
+  /* Header */
+  [data-ti-header] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    padding: 1.25rem var(--sd-block-padding);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-ti-heading] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  [data-ti-symbol] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: transparent;
+    color: var(--sd-fg);
+
+    & > svg {
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+  }
+
+  [data-ti-title-group] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  [data-slot="trip-itinerary-title"] {
+    margin: 0;
+    color: var(--sd-fg);
+    font: 600 1.125rem/1.25 var(--sd-font);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-ti-location] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    line-height: 1.25;
+  }
+
+  [data-ti-stats] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    margin: 0;
+
+    & > div {
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    & dt {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      line-height: 1;
+    }
+
+    & dd {
+      margin: 0;
+      color: var(--sd-fg);
+      font-family: var(--sd-font-mono);
+      font-size: var(--sd-text-sm);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+  }
+
+  /* Day switcher strip */
+  [data-ti-day-bar] {
+    display: flex;
+    align-items: center;
+    padding-inline: var(--sd-block-padding);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  [data-slot="trip-itinerary"] [data-ti-days][data-slot="tabs-list"] {
+    width: max-content;
+    min-width: 100%;
+    gap: 1.5rem;
+    box-shadow: none;
+  }
+
+  [data-slot="trip-itinerary"] [data-ti-days] [data-slot="tabs-tab"] {
+    height: 3rem;
+    padding-inline: 0.25rem;
+    gap: 0.5rem;
+    font-size: var(--sd-text-sm);
+
+    & strong {
+      font-weight: 600;
+    }
+  }
+
+  [data-ti-day-date] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-weight: 400;
+  }
+
+  [data-ti-day-count] {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  [data-slot="trip-itinerary"] [data-ti-days] [data-slot="tabs-tab"][data-selected] [data-ti-day-count] {
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+  }
+
+  /* Animated route & story continuity ribbon */
+  [data-ti-route] {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem var(--sd-block-padding);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    background: transparent;
+  }
+
+  [data-ti-route-head] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    min-width: 0;
+  }
+
+  [data-ti-route-theme] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    line-height: 1.25;
+
+    & > svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-ti-route-counter] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+
+  [data-ti-route-canvas] {
+    position: relative;
+    height: 4rem;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  [data-ti-route-svg] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    color: var(--sd-fg);
+  }
+
+  [data-ti-route-nodes] {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  [data-ti-route-node] {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    translate: -50% -50%;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  [data-ti-route-dot] {
+    display: block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: 1.5px solid var(--sd-fg);
+    border-radius: 999px;
+    background: var(--sd-surface);
+    opacity: 0.55;
+    transform: scale(1);
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-ti-route-node][data-visited] [data-ti-route-dot] {
+    background: var(--sd-fg);
+    opacity: 0.85;
+  }
+
+  [data-ti-route-node][data-active] [data-ti-route-dot] {
+    background: var(--sd-fg);
+    opacity: 1;
+    transform: scale(1.35);
+  }
+
+  /* Single compositor-gliding focus reticle across route coordinates */
+  [data-ti-route-beacon-layer] {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  [data-ti-route-beacon-track] {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform var(--sd-duration-slow) var(--sd-ease);
+    will-change: transform;
+  }
+
+  [data-ti-route-beacon] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    translate: -50% -50%;
+    border: 1.5px solid var(--sd-fg);
+    border-radius: 999px;
+    opacity: 0.45;
+  }
+
+  /* Story progress hairline driven strictly by scaleX */
+  [data-ti-progress-track] {
+    height: 2px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--sd-border);
+    overflow: hidden;
+
+    & > span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--sd-fg);
+      transform-origin: left center;
+      transition: transform var(--sd-duration-slow) var(--sd-ease);
+    }
+  }
+
+  /* Split schedule + detail panel */
+  [data-slot="trip-itinerary"] [data-slot="tabs-panel"] {
+    min-width: 0;
+  }
+
+  [data-ti-layout] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+    min-width: 0;
+  }
+
+  [data-ti-timeline] {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+    padding: var(--sd-block-padding);
+  }
+
+  [data-ti-stops] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  [data-ti-stop-wrap] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  [data-ti-transit] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0 0.25rem 1.75rem;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    line-height: 1;
+
+    & > svg {
+      flex: none;
+      width: 0.75rem;
+      height: 0.75rem;
+    }
+  }
+
+  [data-ti-row] {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    padding-inline-end: 0.25rem;
+    border-radius: var(--sd-radius);
+  }
+
+  [data-ti-row][data-active] {
+    background: var(--sd-muted);
+  }
+
+  [data-ti-select-btn][data-slot="button"] {
+    justify-content: flex-start;
+    height: auto;
+    min-height: 3.25rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    gap: 0.75rem;
+    border-radius: var(--sd-radius);
+    text-align: left;
+    white-space: normal;
+    font-weight: 400;
+
+    &:active {
+      scale: none;
+    }
+  }
+
+  [data-ti-stop-index] {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  [data-ti-row][data-active] [data-ti-stop-index] {
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+  }
+
+  [data-ti-stop-copy] {
+    display: grid;
+    gap: 0.25rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  [data-ti-stop-name] {
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  [data-ti-stop-sub] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    line-height: 1.25;
+  }
+
+  [data-ti-stop-time] {
+    display: grid;
+    justify-items: end;
+    gap: 0.25rem;
+    flex: none;
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+
+    & > strong {
+      color: var(--sd-fg);
+      font-weight: 500;
+    }
+
+    & > span {
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-ti-status-dot] {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--sd-muted-fg);
+  }
+
+  [data-ti-status-dot][data-status="confirmed"] {
+    background: var(--sd-success);
+  }
+
+  /* Secondary reorder controls revealed by intent, always accessible by keyboard/agent */
+  [data-ti-reorder] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    & [data-slot="button"] {
+      --_h: 1.75rem;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: var(--sd-radius-sm);
+    }
+  }
+
+  [data-ti-row]:is(:hover, :focus-within, [data-active]) [data-ti-reorder] {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    [data-ti-reorder] {
+      opacity: 1;
+    }
+  }
+
+  /* Inline add-activity form */
+  [data-ti-add] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 7.5rem auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-ti-add] [data-slot="input"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [data-ti-add-cat] {
+    min-width: 0;
+  }
+
+  /* Active stop story detail column */
+  [data-ti-detail] {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+    padding: var(--sd-block-padding);
+    border-inline-start: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+  }
+
+  [data-ti-detail-body] {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  [data-ti-detail-eyebrow] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+
+  [data-slot="trip-itinerary-stop-title"] {
+    margin: 0;
+    color: var(--sd-fg);
+    font: 600 1.125rem/1.3 var(--sd-font);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="trip-itinerary-stop-note"] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  [data-ti-meta] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin: 0;
+    padding: 1rem 0;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+
+    & dt {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      line-height: 1.25;
+    }
+
+    & dd {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+      margin: 0;
+      color: var(--sd-fg);
+      font-size: var(--sd-text-xs);
+      font-weight: 500;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-ti-meta-mono] {
+    font-family: var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-ti-detail-actions] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  [data-ti-move-day] {
+    min-width: 8rem;
+  }
+
+  [data-ti-detail-actions] [data-slot="toggle"][data-pressed] {
+    border-color: var(--sd-primary);
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+  }
+
+  [data-slot="trip-itinerary-empty"] {
+    margin: 0;
+    padding: 1rem 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  /* Responsive stacking for tablet and 320px narrow containers */
+  @container (max-width: 44rem) {
+    [data-ti-layout] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-ti-detail] {
+      border-inline-start: 0;
+      border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    }
+  }
+
+  @container (max-width: 28rem) {
+    [data-ti-header] {
+      padding: var(--sd-block-padding-compact);
+      gap: 0.75rem;
+    }
+
+    [data-ti-day-bar] {
+      padding-inline: var(--sd-block-padding-compact);
+      scrollbar-width: thin;
+    }
+
+    [data-slot="trip-itinerary"] [data-ti-days][data-slot="tabs-list"] {
+      gap: 0.5rem;
+    }
+
+    [data-slot="trip-itinerary"] [data-ti-days] [data-slot="tabs-tab"] {
+      display: grid;
+      grid-template-columns: auto auto;
+      align-content: center;
+      justify-items: start;
+      gap: 0.25rem;
+      padding-inline: 0.25rem;
+    }
+    [data-ti-day-date] {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+    [data-ti-day-count] {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 1rem;
+      height: 1rem;
+      padding-inline: 0.25rem;
+    }
+
+    [data-ti-route] {
+      padding: 0.75rem var(--sd-block-padding-compact);
+    }
+
+    [data-ti-timeline],
+    [data-ti-detail] {
+      padding: var(--sd-block-padding-compact);
+    }
+
+    [data-ti-add] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-ti-row] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    [data-ti-select-btn][data-slot="button"] {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.25rem 0.75rem;
+    }
+
+    [data-ti-stop-index] {
+      grid-row: 1 / 3;
+    }
+
+    [data-ti-stop-time] {
+      grid-column: 2;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: flex-start;
+    }
+
+    [data-ti-reorder] {
+      opacity: 1;
+      justify-self: end;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="trip-itinerary"] [data-slot="tabs-indicator"],
+    [data-ti-route-beacon-track],
+    [data-ti-progress-track] > span {
+      transition: none;
+    }
+
+    [data-ti-route-dot] {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+
+    [data-ti-route-node][data-active] [data-ti-route-dot] {
+      transform: none;
+    }
+  }
+}

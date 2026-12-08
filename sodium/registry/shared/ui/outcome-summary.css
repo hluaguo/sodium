@@ -1,0 +1,68 @@
+@layer sodium {
+  [data-slot="outcome-summary"] {
+    display: grid;
+    gap: 1.25rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-sd-outcome-section] {
+    display: grid;
+    gap: 0.5rem;
+    animation: sd-item-in var(--sd-duration-slow) var(--sd-ease) both;
+    animation-delay: calc((sibling-index() - 1) * var(--sd-stagger) * 2);
+
+    & ul {
+      display: grid;
+      gap: 0.5rem;
+      margin: 0;
+      padding: 0 0 0 1.75rem;
+      list-style: none;
+    }
+    & li {
+      position: relative;
+      line-height: 1.5;
+    }
+    & li::before {
+      content: "";
+      position: absolute;
+      top: 0.5rem;
+      left: -1rem;
+      width: 0.25rem;
+      height: 0.25rem;
+      border-radius: 50%;
+      background: var(--sd-muted-fg);
+    }
+  }
+
+  [data-sd-outcome-head] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    & h3 {
+      margin: 0;
+      font-size: var(--sd-text-sm);
+      font-weight: 600;
+    }
+  }
+
+  [data-sd-outcome-count] {
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+  }
+
+  [data-sd-outcome-section][data-kind="assumed"] li,
+  [data-sd-outcome-section][data-kind="incomplete"] li {
+    color: var(--sd-muted-fg);
+  }
+
+  [data-sd-outcome-none] {
+    margin: 0;
+    padding-left: 1.75rem;
+    color: var(--sd-muted-fg);
+  }
+}

@@ -1,0 +1,169 @@
+@layer sodium {
+  [data-slot="tool-call"],
+  [data-slot="tool-call-group"] {
+    width: 100%;
+    min-width: 0;
+    font-size: var(--sd-text-sm);
+  }
+
+  /* One row shape for plain rows, expandable rows and group headers. */
+  [data-slot="tool-call"] :is([data-sd-tool-row], [data-slot="collapsible-trigger"]),
+  [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"] {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: calc(100% + 1rem);
+    min-height: 2rem;
+    margin-inline: -0.5rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+  }
+  /* Plain rows reserve the chevron's lane so every meta column lines up. */
+  [data-slot="tool-call"] [data-sd-tool-row] {
+    padding-inline-end: 2rem;
+  }
+  [data-slot="tool-call"] [data-slot="collapsible-trigger"]:hover,
+  [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"]:hover {
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+  }
+  [data-slot="tool-call"] [data-sd-chevron],
+  [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"] [data-sd-chevron] {
+    opacity: 0;
+    rotate: -90deg;
+    transition:
+      rotate var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-slot="tool-call"] [data-slot="collapsible-trigger"]:is(:hover, :focus-visible, [data-open]) [data-sd-chevron],
+  [data-slot="tool-call-group"]
+    > [data-slot="collapsible"]
+    > [data-slot="collapsible-trigger"]:is(:hover, :focus-visible, [data-open])
+    [data-sd-chevron] {
+    opacity: 1;
+  }
+  [data-slot="tool-call"] [data-slot="collapsible-trigger"][data-open] [data-sd-chevron],
+  [data-slot="tool-call-group"]
+    > [data-slot="collapsible"]
+    > [data-slot="collapsible-trigger"][data-open]
+    [data-sd-chevron] {
+    rotate: 0deg;
+  }
+
+  [data-sd-tool-name] {
+    flex: none;
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+  }
+
+  [data-sd-tool-detail] {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-sd-tool-meta] {
+    flex: none;
+    margin-left: auto;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-slot="tool-call"][data-status="error"] [data-sd-tool-meta] {
+    color: var(--sd-danger);
+  }
+  [data-slot="tool-call"][data-status="awaiting"] [data-sd-tool-meta] {
+    color: var(--sd-warning);
+  }
+  [data-slot="tool-call"][data-status="denied"] :is([data-sd-tool-name], [data-sd-tool-detail]) {
+    color: var(--sd-muted-fg);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+  }
+
+  [data-slot="tool-call"] [data-sd-panel-inner] {
+    padding: 0.25rem 0 0.5rem 1.5rem;
+  }
+
+  [data-sd-tool-io] {
+    display: grid;
+    gap: 0.75rem;
+
+    & > div {
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    & span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      font-weight: 500;
+    }
+    & pre {
+      max-height: 12rem;
+      margin: 0;
+      padding: 0.5rem 0.75rem;
+      overflow: auto;
+      border-radius: var(--sd-radius-sm);
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+      font-family: var(--sd-font-mono);
+      font-size: var(--sd-text-xs);
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+  [data-slot="tool-call"][data-status="error"] [data-sd-tool-output] pre {
+    background: color-mix(in oklch, var(--sd-danger) 8%, var(--sd-surface));
+    color: var(--sd-danger);
+  }
+
+  [data-sd-tool-group-label] {
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Calls hang from a rail under the group's glyph and arrive one after another. */
+  [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-panel"] > [data-sd-panel-inner] {
+    display: grid;
+    margin-left: 0.5rem;
+    padding: 0.25rem 0 0.25rem 0.75rem;
+    border-left: 1px solid var(--sd-border);
+
+    & > [data-slot="tool-call"] {
+      animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
+      animation-delay: calc((sibling-index() - 1) * var(--sd-stagger));
+    }
+  }
+
+  @media (hover: none) {
+    [data-slot="tool-call"] [data-sd-chevron],
+    [data-slot="tool-call-group"] [data-sd-chevron] {
+      opacity: 1;
+    }
+  }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="tool-call"] [data-sd-chevron],
+    [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"] [data-sd-chevron] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

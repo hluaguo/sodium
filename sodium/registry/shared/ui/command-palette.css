@@ -1,0 +1,159 @@
+@layer sodium {
+  [data-slot="command-palette"] {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 36rem;
+    overflow: clip;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+
+    & * {
+      box-sizing: border-box;
+    }
+    /* The block is the surface; the Command inside it draws no second box. */
+    & > [data-slot="command"] {
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+  }
+
+  [data-cp-search] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+    border-bottom: 1px solid var(--sd-border);
+
+    & > svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      color: var(--sd-muted-fg);
+    }
+    & [data-slot="command-input"] {
+      height: 3.5rem;
+      padding-inline: 0;
+      border: 0;
+    }
+    &:has([data-slot="command-input"]:focus-visible) {
+      border-bottom-color: var(--sd-ring);
+    }
+  }
+
+  /* Pages update at full opacity inside a fixed frame, so typing and paging never move the content below. */
+  [data-cp-scene] {
+    position: relative;
+    height: 20rem;
+    overflow: clip;
+  }
+
+  [data-cp-pane] {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    & [data-slot="command-list"] {
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+    }
+  }
+
+  [data-cp-path] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.5rem 0;
+    font-size: var(--sd-text-sm);
+
+    & [data-slot="button"] {
+      gap: 0.25rem;
+      padding-inline: 0.5rem;
+      color: var(--sd-muted-fg);
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    & > span {
+      min-width: 0;
+      overflow: hidden;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  [data-cp-chevron] {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: auto;
+    color: var(--sd-muted-fg);
+
+    &:dir(rtl) {
+      scale: -1 1;
+    }
+  }
+
+  [data-cp-path] svg:dir(rtl) {
+    scale: -1 1;
+  }
+
+  [data-cp-footer] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--sd-muted);
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+  }
+
+  [data-cp-status] {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-cp-action] {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+
+    & kbd {
+      display: inline-grid;
+      place-items: center;
+      min-width: 1.5rem;
+      height: 1.5rem;
+      padding-inline: 0.25rem;
+      border: 1px solid var(--sd-border);
+      border-bottom-width: 2px;
+      border-radius: var(--sd-radius-sm);
+      background: var(--sd-surface);
+      font: var(--sd-text-xs)/1 var(--sd-font-mono);
+    }
+  }
+
+  @media (max-width: 640px) {
+    [data-cp-scene] {
+      height: 18rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="command-palette"] [data-slot="button"] {
+      scale: none;
+    }
+  }
+}

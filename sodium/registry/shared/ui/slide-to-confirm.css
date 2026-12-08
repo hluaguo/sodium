@@ -1,0 +1,93 @@
+@layer sodium {
+  [data-slot="slide-to-confirm"] {
+    --sd-slide-size: 2.5rem;
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    width: min(100%, 20rem);
+    min-width: 0;
+    height: 3.25rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    user-select: none;
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    &[data-state="confirmed"] {
+      color: var(--sd-success);
+    }
+    &[data-state="dragging"] :is([data-sd-slide-fill], [data-sd-slide-travel]) {
+      transition: none;
+    }
+  }
+  [data-sd-slide-fill] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in oklch, var(--sd-fg) 12%, var(--sd-muted));
+    transform-origin: left;
+    transform: scaleX(var(--sd-slide-progress));
+    transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
+  }
+  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-fill] {
+    background: color-mix(in oklch, var(--sd-success) 15%, var(--sd-surface));
+  }
+  [data-sd-slide-label] {
+    position: relative;
+    padding-inline: 3rem;
+    text-align: center;
+    pointer-events: none;
+  }
+  [data-sd-slide-travel] {
+    position: absolute;
+    inset: 0.25rem calc(var(--sd-slide-size) + 0.25rem) 0.25rem 0.25rem;
+    transform: translateX(calc(var(--sd-slide-progress) * 100%));
+    transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+  }
+  [data-sd-slide-thumb] {
+    display: grid;
+    place-items: center;
+    flex: 0 0 var(--sd-slide-size);
+    height: var(--sd-slide-size);
+    border-radius: var(--sd-radius);
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  [data-slot="slide-to-confirm"][data-state="dragging"] [data-sd-slide-thumb] {
+    cursor: grabbing;
+  }
+  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-thumb] {
+    background: var(--sd-success);
+    color: var(--sd-bg);
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-slide-fill],
+    [data-sd-slide-travel] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

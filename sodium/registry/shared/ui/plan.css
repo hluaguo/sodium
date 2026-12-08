@@ -1,0 +1,212 @@
+@layer sodium {
+  [data-slot="plan"] {
+    box-sizing: border-box;
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-sd-plan-steps] {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: sd-plan;
+  }
+
+  [data-slot="plan-step"] {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+    counter-increment: sd-plan;
+    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
+    animation-delay: calc((sibling-index() - 1) * var(--sd-stagger));
+
+    /* The rail between markers, and its fill as work completes. */
+    &:not(:last-child)::before,
+    &:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 1.75rem;
+      bottom: 0.25rem;
+      left: calc(0.75rem - 0.5px);
+      width: 1px;
+      background: var(--sd-border);
+    }
+    &:not(:last-child)::after {
+      background: var(--sd-fg);
+      transform-origin: top;
+      scale: 1 0;
+      transition: scale var(--sd-duration-slow) var(--sd-ease);
+    }
+    &[data-status="complete"]:not(:last-child)::after {
+      scale: 1 1;
+    }
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  [data-sd-plan-marker] {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  [data-sd-plan-number] {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--sd-muted);
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+
+    &::before {
+      content: counter(sd-plan);
+    }
+  }
+
+  [data-sd-plan-copy] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+    padding-top: 0.25rem;
+
+    & small {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      line-height: 1.5;
+    }
+  }
+
+  [data-sd-plan-title] {
+    line-height: 1.25rem;
+    transition: color var(--sd-duration) var(--sd-ease);
+  }
+
+  [data-slot="plan"]:not([data-editable]) {
+    & [data-slot="plan-step"][data-status="pending"] [data-sd-plan-title] {
+      color: var(--sd-muted-fg);
+    }
+    & [data-slot="plan-step"][data-status="running"] [data-sd-plan-title] {
+      font-weight: 500;
+    }
+    & [data-slot="plan-step"][data-status="error"] small {
+      color: var(--sd-danger);
+    }
+    & [data-slot="plan-step"][data-status="skipped"] [data-sd-plan-title] {
+      color: var(--sd-muted-fg);
+      text-decoration: line-through;
+      text-decoration-thickness: 1px;
+    }
+  }
+
+  /* Reorder and remove controls appear with intent; they stay in the tab order. */
+  [data-sd-plan-controls] {
+    display: flex;
+    gap: 0.25rem;
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    & button {
+      display: grid;
+      place-items: center;
+      width: var(--sd-control-sm);
+      height: var(--sd-control-sm);
+      padding: 0;
+      border: 0;
+      border-radius: var(--sd-radius-sm);
+      background: transparent;
+      color: var(--sd-muted-fg);
+      cursor: pointer;
+      transition:
+        background-color var(--sd-duration-fast) var(--sd-ease),
+        color var(--sd-duration-fast) var(--sd-ease);
+    }
+    & button:hover {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    & button:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 1px;
+    }
+    & button[aria-disabled="true"] {
+      opacity: 0.35;
+      cursor: default;
+    }
+    & button[aria-disabled="true"]:hover {
+      background: transparent;
+      color: var(--sd-muted-fg);
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+  [data-slot="plan-step"]:is(:hover, :focus-within) [data-sd-plan-controls] {
+    opacity: 1;
+  }
+
+  [data-sd-plan-footer] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--sd-control-sm);
+    padding-top: 0.75rem;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+
+    & > span:first-child {
+      margin-right: auto;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  [data-slot="plan-restore"] {
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    background: transparent;
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    cursor: pointer;
+    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+
+    &:hover {
+      background: var(--sd-muted);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 1px;
+    }
+  }
+
+  @media (hover: none) {
+    [data-sd-plan-controls] {
+      opacity: 1;
+    }
+  }
+
+  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="plan-step"]:not(:last-child)::after {
+      transition: none;
+    }
+  }
+}
