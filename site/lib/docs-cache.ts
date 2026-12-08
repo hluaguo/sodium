@@ -5,6 +5,7 @@ import docsIndex from "virtual:sodium-docs"
 export type FrameworkDocs = {
   usage: { code: string; html: string } | null
   example: { code: string; html: string } | null
+  variants: { name: string; title: string; code: string; html: string }[]
   files: { target: string; lang: string; code: string; html: string }[]
 }
 export type DocsData = Record<Framework, FrameworkDocs>
@@ -14,6 +15,16 @@ const exampleModules = import.meta.glob<{ Example: ExampleComponent }>("../../re
 const exampleLoaders: Record<string, () => Promise<{ Example: ExampleComponent }>> = Object.fromEntries(
   Object.entries(exampleModules).map(([path, load]) => [path.split("/").pop()!.replace(".tsx", ""), load]),
 )
+
+// Variants live at registry/solid/variants/<component>/<variant>.tsx.
+const variantModules = import.meta.glob<{ Example: ExampleComponent }>("../../registry/solid/variants/*/*.tsx")
+const variantLoaders = new Map<string, { name: string; load: () => Promise<{ Example: ExampleComponent }> }[]>()
+for (const [path, load] of Object.entries(variantModules)) {
+  const [component, file] = path.split("/").slice(-2)
+  const list = variantLoaders.get(component) ?? []
+  list.push({ name: file.replace(".tsx", ""), load })
+  variantLoaders.set(component, list)
+}
 
 const docsCache = new Map<string, DocsData>()
 const docsInFlight = new Map<string, Promise<DocsData>>()
@@ -58,6 +69,25 @@ export function loadExample(name: string): Promise<ExampleComponent | null> {
   })
   exampleInFlight.set(name, promise)
   return promise
+}
+
+export type VariantComponents = Record<string, ExampleComponent>
+const variantCache = new Map<string, VariantComponents>()
+
+export function getCachedVariants(name: string): VariantComponents | undefined {
+  return variantCache.get(name)
+}
+
+/** Live Solid components for a component's variants, keyed by variant name. */
+export function loadVariants(name: string): Promise<VariantComponents> {
+  const cached = variantCache.get(name)
+  if (cached) return Promise.resolve(cached)
+  const loaders = variantLoaders.get(name) ?? []
+  return Promise.all(loaders.map(async (v) => [v.name, (await v.load()).Example] as const)).then((entries) => {
+    const components = Object.fromEntries(entries)
+    variantCache.set(name, components)
+    return components
+  })
 }
 
 /** Warms docs & example chunks on pointer/focus intent so clicks resolve instantaneously. */

@@ -6,7 +6,7 @@ import { chromium, type Locator, type Page } from "playwright-core"
 import { preview } from "vite"
 import { getItem } from "../../registry/registry.ts"
 
-const names = ["ai-prompt-bar", "command-palette", "shortcut-cheatsheet", "changelog-feed", "usage-slider-calculator"]
+const names = ["command-palette", "shortcut-cheatsheet", "changelog-feed", "usage-slider-calculator"]
 const output = "tests/results/batch-c"
 await mkdir(output, { recursive: true })
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
@@ -54,44 +54,28 @@ async function assertPresence(locator: Locator) {
 async function checkMotion(page: Page, name: string) {
   const demo = stage(page)
   const button = (label: string) => demo.getByRole("button", { name: label, exact: true })
-  if (name === "ai-prompt-bar") {
-    await button("Explain").click()
-    const send = button("Submit prompt")
-    const box = await send.boundingBox()
-    await send.click()
-    const stop = button("Stop prompt")
-    await stop.waitFor()
-    assert.deepEqual(await stop.boundingBox(), box)
-    await assertPresence(demo.locator("[data-apb-message]"))
-    assert.ok((await animationFrames(demo.locator("[data-apb-dot]"))).some(frame => frame.opacity === "0.5"))
-    await stop.click()
-    await button("Submit prompt").waitFor()
-    assert.deepEqual(await button("Submit prompt").boundingBox(), box)
-    await settle(page)
-    await button("Submit prompt").click()
-    await button("Stop prompt").waitFor()
-    await assertPresence(demo.locator("[data-apb-message]"))
-    await button("Stop prompt").click()
-  } else if (name === "command-palette") {
-    const search = demo.getByRole("textbox", { name: "Search commands" })
+  if (name === "command-palette") {
+    const search = demo.getByRole("combobox", { name: "Search commands" })
+    const option = (label: string) => demo.getByRole("option", { name: label, exact: true })
     const box = await search.boundingBox()
-    await button("Switch theme").click()
+    await option("Switch theme").click()
     await frame(page)
     const pane = demo.locator("[data-cp-scene] > [data-cp-pane]")
-    assert.deepEqual(await search.boundingBox(), box)
+    assert.deepEqual(await search.boundingBox(), box, "Paging keeps the search in place")
     assert.ok((await animationFrames(pane)).some(frame => frame.translate === "16px 0px" || frame.translate === "16px"), "Forward slide")
     assert.ok(await demo.locator("[data-sd-flip-exit][inert][aria-hidden=true]").count(), "Outgoing pane")
     await settle(page)
-    await button("← Back").click()
+    await button("Back").click()
     await frame(page)
     assert.ok((await animationFrames(pane)).some(frame => frame.translate === "-16px 0px" || frame.translate === "-16px"), "Back slide")
     await settle(page)
-    await search.fill("theme")
-    await frame(page)
-    await assertPresence(demo.locator('[data-cp-list] [data-cp-key="command:theme"]:not([data-sd-flip-exit] *)'))
-    assert.ok(await demo.locator("[data-sd-flip-exit]").count())
+    await search.fill("inbox")
+    assert.equal(await demo.getByRole("option").count(), 1, "Search narrows the list")
+    await search.press("Enter")
     await settle(page)
-    await search.fill("")
+    assert.equal(await demo.locator("[data-cp-status]").innerText(), "Ran Open inbox")
+    assert.equal(await demo.locator('[data-slot="command-group-label"]').first().innerText(), "Recent")
+    assert.equal(await search.inputValue(), "", "Running a command clears the search")
   } else if (name === "shortcut-cheatsheet") {
     await button("Editing").click()
     await frame(page)

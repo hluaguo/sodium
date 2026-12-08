@@ -1,0 +1,196 @@
+/* Agent cursors that live inside a stage (site/lib/stage-cursor.ts): the home
+   hero, the vault, and the catalog's agent tour all share them. */
+
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.stage-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  opacity: 0;
+  transition: opacity var(--sd-duration) var(--sd-ease);
+
+  &[data-visible] {
+    opacity: 1;
+  }
+  &[data-visible][data-idle] {
+    opacity: 0.4;
+  }
+
+  & svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    overflow: visible;
+    translate: -0.25rem -0.125rem;
+    transform-origin: 0.25rem 0.125rem;
+  }
+  & path {
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  &[data-tone="solid"] path {
+    fill: var(--sd-fg);
+    stroke: var(--sd-bg);
+  }
+  &[data-tone="line"] path {
+    fill: var(--sd-surface);
+    stroke: var(--sd-fg);
+  }
+  &[data-click] svg {
+    animation: stage-press var(--sd-duration) var(--sd-ease);
+  }
+  &[data-click] .stage-cursor-ripple {
+    animation: stage-ripple var(--sd-duration-slow) var(--sd-ease) both;
+  }
+}
+
+/* Near a right edge, the call reads to the left of the arrow. */
+.stage-cursor[data-flip] .stage-cursor-label {
+  position: absolute;
+  top: 0;
+  right: 1rem;
+}
+
+.stage-cursor-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.5rem;
+  margin: 1rem 0 0 -0.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 999px;
+  font-size: var(--sd-text-xs);
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: var(--sd-shadow-md);
+
+  & b {
+    font-weight: 600;
+  }
+  /* Two classes outrank the docs' inline-code styling. */
+  & .stage-call {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: var(--sd-font-mono);
+    font-size: 0.6875rem;
+    opacity: 0.72;
+  }
+  & .stage-call:empty {
+    display: none;
+  }
+  [data-tone="solid"] > & {
+    background: var(--sd-fg);
+    color: var(--sd-bg);
+  }
+  [data-tone="line"] > & {
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    outline: 1px solid var(--sd-border);
+    outline-offset: -1px;
+  }
+}
+
+.stage-cursor-ripple {
+  position: absolute;
+  top: -0.75rem;
+  left: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1.5px solid var(--sd-fg);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+/* Four corner brackets frame the control an agent is about to touch. */
+.stage-frame {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+  &[data-visible] {
+    opacity: 1;
+  }
+  & > span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 0 solid var(--sd-fg);
+    transition:
+      translate var(--sd-duration-slow) var(--sd-ease),
+      border-color var(--sd-duration-fast) var(--sd-ease);
+  }
+  &[data-tone="line"] > span {
+    border-color: var(--sd-muted-fg);
+  }
+  & > [data-corner="tl"] {
+    border-top-width: 1.5px;
+    border-left-width: 1.5px;
+    border-top-left-radius: 0.25rem;
+  }
+  & > [data-corner="tr"] {
+    margin-left: -0.75rem;
+    border-top-width: 1.5px;
+    border-right-width: 1.5px;
+    border-top-right-radius: 0.25rem;
+  }
+  & > [data-corner="bl"] {
+    margin-top: -0.75rem;
+    border-bottom-width: 1.5px;
+    border-left-width: 1.5px;
+    border-bottom-left-radius: 0.25rem;
+  }
+  & > [data-corner="br"] {
+    margin: -0.75rem 0 0 -0.75rem;
+    border-bottom-width: 1.5px;
+    border-right-width: 1.5px;
+    border-bottom-right-radius: 0.25rem;
+  }
+  &[data-status="ok"] > span {
+    border-color: var(--sd-success);
+  }
+  &[data-status="fail"] > span {
+    border-color: var(--sd-danger);
+  }
+  &[data-status="guard"] > span {
+    border-color: var(--sd-warning);
+  }
+}
+
+@keyframes stage-press {
+  40% {
+    scale: 0.86;
+  }
+}
+@keyframes stage-ripple {
+  from {
+    opacity: 0.5;
+    scale: 0.3;
+  }
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-frame > span {
+    transition: border-color var(--sd-duration-fast) var(--sd-ease);
+  }
+  .stage-cursor[data-click] svg,
+  .stage-cursor[data-click] .stage-cursor-ripple {
+    animation: none;
+  }
+}

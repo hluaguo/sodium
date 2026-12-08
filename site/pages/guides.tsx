@@ -1,8 +1,9 @@
 import { For, Show } from "solid-js"
 import { RULES } from "@registry/agent-docs"
-import { CATEGORIES, components, FRAMEWORK_INFO } from "@registry/registry"
+import { components, FRAMEWORK_INFO, freeBlocks } from "@registry/registry"
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
+import { ArrowRightIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
 const isReact = () => framework() === "react"
@@ -13,15 +14,16 @@ function Installation() {
   return (
     <article class="doc" data-agent-hidden>
       <header class="doc-head">
-        <p class="eyebrow">Getting started</p>
+        <div class="doc-head-bar">
+          <p class="eyebrow">Getting started</p>
+          <FrameworkSwitch />
+        </div>
         <h1>Installation</h1>
         <p class="lede">
           Sodium isn't an npm package. Your agent, or you, copies each component's source into your app, so you own it
           and can change anything.
         </p>
       </header>
-
-      <FrameworkSwitch class="doc-switch" />
 
       <h2>With an agent</h2>
       <p>Paste this into Claude Code, Cursor or any coding agent inside a {label()} project:</p>
@@ -98,6 +100,23 @@ function Installation() {
       <ul>
         <For each={RULES[framework()]}>{(rule) => <li>{rule}</li>}</For>
       </ul>
+
+      <nav class="pager" aria-label="Next steps">
+        <a href="/components">
+          <span class="pager-dir">
+            Explore <ArrowRightIcon />
+          </span>
+          <strong>{components.filter((c) => !c.block).length} Components</strong>
+          <span class="pager-cat">Live interactive primitives</span>
+        </a>
+        <a href="/docs/agents" class="next">
+          <span class="pager-dir">
+            Next guide <ArrowRightIcon />
+          </span>
+          <strong>Agents</strong>
+          <span class="pager-cat">llms.txt &amp; runtime bridge</span>
+        </a>
+      </nav>
     </article>
   )
 }
@@ -106,14 +125,15 @@ function AgentsGuide() {
   return (
     <article class="doc" data-agent-hidden>
       <header class="doc-head">
-        <p class="eyebrow">Getting started</p>
+        <div class="doc-head-bar">
+          <p class="eyebrow">Getting started</p>
+          <FrameworkSwitch />
+        </div>
         <h1>Agents</h1>
         <p class="lede">
           Agents meet Sodium twice: when they build your UI, and when they use it. Sodium is designed for both.
         </p>
       </header>
-
-      <FrameworkSwitch class="doc-switch" />
 
       <h2>Building: docs made for agents</h2>
       <ul class="spaced">
@@ -180,41 +200,25 @@ function AgentsGuide() {
       <p>
         The full bridge reference lives in ui-sdk's docs: <a href="https://ui-sdk.dev/docs/agents">ui-sdk.dev/docs/agents</a>.
       </p>
+
+      <nav class="pager" aria-label="Next steps">
+        <a href="/components">
+          <span class="pager-dir">
+            Explore <ArrowRightIcon />
+          </span>
+          <strong>Components</strong>
+          <span class="pager-cat">Try live playgrounds &amp; bridge console</span>
+        </a>
+        <a href="/blocks" class="next">
+          <span class="pager-dir">
+            Explore <ArrowRightIcon />
+          </span>
+          <strong>{freeBlocks.length} Blocks</strong>
+          <span class="pager-cat">Complete screens operated by agents</span>
+        </a>
+      </nav>
     </article>
   )
 }
 
-function ComponentsIndex() {
-  return (
-    <article class="doc" data-agent-hidden>
-      <header class="doc-head">
-        <p class="eyebrow">Components</p>
-        <h1>Components</h1>
-        <p class="lede">
-          {components.length} components, each a <code>.tsx</code> and a <code>.css</code> file you own. The free block collection builds complete workflows on the same primitives.
-        </p>
-      </header>
-      <For each={CATEGORIES.filter((cat) => components.some((c) => c.category === cat))}>
-        {(cat) => (
-          <section>
-            <h2>{cat}</h2>
-            <ul class="card-grid">
-              <For each={components.filter((c) => c.category === cat)}>
-                {(c) => (
-                  <li>
-                    <a class="card" href={`/${c.block ? "blocks" : "components"}/${c.name}`}>
-                      <strong data-vt-title={`/${c.block ? "blocks" : "components"}/${c.name}`}>{c.title}</strong>
-                      <span class="muted">{c.description}</span>
-                    </a>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </section>
-        )}
-      </For>
-    </article>
-  )
-}
-
-export { AgentsGuide, ComponentsIndex, Installation }
+export { AgentsGuide, Installation }

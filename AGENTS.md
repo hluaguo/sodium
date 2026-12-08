@@ -34,6 +34,13 @@ This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site i
 4. A canonical Solid playground in `site/playgrounds.tsx` whose steps succeed in the Agent panel. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews. Run parity tests to check both implementations.
 5. `pnpm typecheck && pnpm build && pnpm test:registry && pnpm parity <name>` (run `pnpm parity` for all components).
 
+## Adding a variant
+A variant is another complete way to use a component, shown live under "Variants" on its page and listed in its Markdown docs.
+1. `registry/solid/variants/<component>/<variant>.tsx` and `registry/react/variants/<component>/<variant>.tsx`, each exporting `Example` and importing from `@/components/ui/<name>`, with the same markup and behavior.
+2. Add `"<variant>": "Title"` under the component in `registry/variants.ts`, in display order.
+3. Give every control in it a label that's unique on the page, so agent steps can name it.
+4. `pnpm parity <component>` checks the component and all its variants.
+
 ## Docs site
 - Keep the live stage visible and framework-neutral; group code selection, prompts and Markdown/registry downloads in the code panel below it.
 - Wrap docs chrome in `data-agent-hidden` so the agent bridge only sees demos.

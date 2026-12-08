@@ -4,8 +4,9 @@ import { withViewTransition } from "./lib/motion"
 /** A tiny client router: the docs need paths, not a framework. */
 const [path, setPath] = createSignal(location.pathname)
 
-/** Pages sharing the persistent sidebar/docs split view. */
-const isDocsShell = (pathname: string) => pathname.startsWith("/docs") || pathname.startsWith("/components")
+/** Pages sharing the persistent sidebar/docs split view. Catalogs (/components, /blocks) are full-width showcases. */
+const isDocsShell = (pathname: string) =>
+  pathname.startsWith("/docs") || /^\/(?:components|blocks)\/[\w-]+/.test(pathname)
 
 const isDetailPath = (pathname: string) => /^\/(?:components|blocks)\/[\w-]+\/?$/.test(pathname)
 
@@ -54,8 +55,8 @@ document.addEventListener("click", (event) => {
   if (!link || link.target || link.hasAttribute("download")) return
   const url = new URL(link.href, location.href)
   if (url.origin !== location.origin) return
-  // Files for agents (/r/*.json, /llms.txt) open as files.
-  if (/\.(json|md|txt)$/.test(url.pathname)) return
+  // Files for agents and brand downloads (/r/*.json, /llms.txt, /brand/*.svg) open as files.
+  if (/\.(json|md|txt|svg)$/.test(url.pathname)) return
   if (url.pathname === location.pathname && url.hash && !link.getAttribute("href")?.startsWith("/")) return
   event.preventDefault()
   navigate(url.pathname + url.hash)

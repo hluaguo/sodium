@@ -58,8 +58,6 @@ import { frameworks, regions, wait, type Values } from "./lib/playground-data"
 const SegmentedControlDemo = lazy(() => import("@registry/solid/examples/segmented-control").then((m) => ({ default: m.Example })))
 const RatingDemo = lazy(() => import("@registry/solid/examples/rating").then((m) => ({ default: m.Example })))
 const ElasticSliderDemo = lazy(() => import("@registry/solid/examples/elastic-slider").then((m) => ({ default: m.Example })))
-const ScrubValueDemo = lazy(() => import("@registry/solid/examples/scrub-value").then((m) => ({ default: m.Example })))
-const StepperCounterDemo = lazy(() => import("@registry/solid/examples/stepper-counter").then((m) => ({ default: m.Example })))
 const TagInputDemo = lazy(() => import("@registry/solid/examples/tag-input").then((m) => ({ default: m.Example })))
 const TimeInputDemo = lazy(() => import("@registry/solid/examples/time-input").then((m) => ({ default: m.Example })))
 const DateInputDemo = lazy(() => import("@registry/solid/examples/date-input").then((m) => ({ default: m.Example })))
@@ -93,7 +91,6 @@ const ModelSelectorDemo = lazy(() => import("@registry/solid/examples/model-sele
 const EffortSelectorDemo = lazy(() => import("@registry/solid/examples/effort-selector").then((m) => ({ default: m.Example })))
 const MultiSelectTagsDemo = lazy(() => import("@registry/solid/examples/multi-select-tags").then((m) => ({ default: m.Example })))
 const ContextUsageMeterDemo = lazy(() => import("@registry/solid/examples/context-usage-meter").then((m) => ({ default: m.Example })))
-const ActivityStackDemo = lazy(() => import("@registry/solid/examples/activity-stack").then((m) => ({ default: m.Example })))
 const UploadProgressCardDemo = lazy(() => import("@registry/solid/examples/upload-progress-card").then((m) => ({ default: m.Example })))
 const InteractiveMetricCardDemo = lazy(() => import("@registry/solid/examples/interactive-metric-card").then((m) => ({ default: m.Example })))
 const ExpandableNotificationDemo = lazy(() => import("@registry/solid/examples/expandable-notification").then((m) => ({ default: m.Example })))
@@ -197,16 +194,6 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <ElasticSliderDemo ticks={Number(props.v.ticks)} />,
     snippet: (v) => `<ElasticSlider label="Export quality" defaultValue={70} min={0} max={100} unit="%" ticks={${v.ticks}} />`,
     steps: `[{"ref":"Export quality","action":"setValue","args":[85]}]`,
-  },
-  "scrub-value": {
-    Demo: () => <ScrubValueDemo />,
-    snippet: () => `<ScrubValue label="Radius" defaultValue={12} min={0} max={24} step={1} unit="px" />`,
-    steps: `[{"ref":"Tracking","action":"setValue","args":[2]},{"ref":"Radius","action":"setValue","args":[20]},{"ref":"Scale","action":"setValue","args":[110]}]`,
-  },
-  "stepper-counter": {
-    Demo: () => <StepperCounterDemo />,
-    snippet: () => `<StepperCounter label="Seats" defaultValue={3} min={1} max={20} step={1} />`,
-    steps: `[{"ref":"Seats","action":"increment"},{"ref":"Seats","action":"decrement"},{"ref":"Seats","action":"setValue","args":[5]}]`,
   },
   toolbar: {
     Demo: () => <ToolbarDemo />,
@@ -886,13 +873,6 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <ContextUsageMeterDemo capacity={Number(props.v.capacity)} />,
     snippet: (v) => `<ContextUsageMeter capacity={${v.capacity}} segments={[{ label: "System", tokens: 12000 }, { label: "Messages", tokens: 38000 }, { label: "Tool results", tokens: 18000 }]} />`,
     steps: `[]`,
-  },
-  "activity-stack": {
-    Demo: (props) => <ActivityStackDemo count={Number(props.v.count)} />,
-    snippet: (v) => `<ActivityStack items={activities.slice(0, ${v.count})} />`,
-    steps: `[
-  {"ref": "Recent activity", "action": "setOpen", "args": [true]}
-]`,
   },
   "upload-progress-card": {
     Demo: (props) => <UploadProgressCardDemo progress={Number(props.v.progress)} status={props.v.status} />,

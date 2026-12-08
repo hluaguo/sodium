@@ -11,7 +11,6 @@ const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).po
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
 const stage = (page: Page) => page.locator(".stage-demo")
 const cases = [
-  { name: "card-deck", selector: "[data-deck-card]", control: "Next card" },
   { name: "tilt-card", selector: "[data-tilt-plane]", control: "Inspect right" },
   { name: "morph-card", selector: "[data-morph-plane]", control: "Open Orbit" },
   { name: "flip-card", selector: "[data-flip-plane]", control: "Flip plate" },
@@ -93,47 +92,6 @@ try {
       await page.waitForFunction(() => document.activeElement?.textContent === "Open Orbit")
       assert.ok(await returning > 5, "morph-card: close should restore siblings and morph continuously")
       assert.ok(await stage(page).locator("[data-morph-item]").evaluateAll(els => els.every(el => getComputedStyle(el).opacity === "1")))
-    }
-    if (name === "card-deck") {
-      const rect = await stage(page).locator("[data-deck-stage]").boundingBox()
-      assert.ok(rect)
-      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(rect.x + rect.width / 2 - 100, rect.y + rect.height / 2, { steps: 8 })
-      await page.mouse.up()
-      await page.waitForTimeout(400)
-      assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "03 / 04")
-      await stage(page).getByRole("button", { name: "Previous card" }).click()
-      const returning = stage(page).locator("[data-deck-card][data-returning]")
-      await returning.waitFor()
-      const reverseFrames = await returning.evaluate(async el => {
-        const frames = new Set<string>()
-        for (let i = 0; i < 12; i++) {
-          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-          frames.add(getComputedStyle(el).transform)
-        }
-        return frames.size
-      })
-      assert.ok(reverseFrames > 5, "card-deck: previous card must glide back onto the stack")
-      await returning.waitFor({ state: "detached" })
-      assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "02 / 04")
-      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(rect.x + rect.width / 2 + 24, rect.y + rect.height / 2, { steps: 4 })
-      const active = stage(page).locator("[data-deck-card][data-active]")
-      const dragged = await active.evaluate(el => getComputedStyle(el).transform)
-      await page.mouse.up()
-      const snapFrames = await active.evaluate(async el => {
-        const frames = new Set<string>()
-        for (let i = 0; i < 30; i++) {
-          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
-          frames.add(getComputedStyle(el).transform)
-        }
-        return frames.size
-      })
-      assert.ok(snapFrames > 5, "card-deck: incomplete drag should spring back continuously")
-      assert.notEqual(await active.evaluate(el => getComputedStyle(el).transform), dragged)
-      assert.equal(await stage(page).locator("[data-deck-counter]").textContent(), "02 / 04")
     }
     if (name === "flip-card") {
       const returning = page.evaluate(async () => {

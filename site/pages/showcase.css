@@ -1,0 +1,579 @@
+/* Showcase pages (components catalog, blocks): one quiet header, a single-row
+   filter rail, and live work on soft tiles. Motion is transform and opacity only. */
+
+.showcase {
+  --reveal: calc(var(--sd-duration-scene) * 1.5);
+  --reveal-step: calc(var(--sd-duration-fast) * 0.4);
+  width: 100%;
+  max-width: var(--site-wide);
+  margin-inline: auto;
+  padding: 4.5rem 1.5rem 7rem;
+}
+
+/* ---------- Header ---------- */
+
+.showcase-head {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+
+  & > * {
+    animation: site-rise var(--reveal) var(--sd-ease) both;
+    animation-delay: calc((sibling-index() - 1) * var(--reveal-step));
+  }
+}
+
+.showcase .showcase-title {
+  margin: 0;
+  color: var(--sd-fg);
+  font-size: clamp(2.75rem, 6.5vw, 5rem);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.05em;
+
+  & sup {
+    margin-left: 0.625rem;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    vertical-align: top;
+    line-height: 2;
+  }
+}
+
+.showcase-lede {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--sd-muted-fg);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ---------- Toolbar ---------- */
+
+.showcase-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 3rem;
+  animation: site-rise var(--reveal) var(--sd-ease) both;
+  animation-delay: calc(var(--reveal-step) * 3);
+}
+
+.showcase-toolbar-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.showcase-filters-wrap {
+  min-width: 0;
+  margin-left: -0.875rem;
+}
+
+.showcase-filters {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+/* Single-row scrollable rail for long category sets (Blocks). */
+.showcase-filters-rail {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-right: 2rem;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.showcase-filter-indicator {
+  z-index: 0;
+}
+
+.showcase-filter {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sd-muted-fg);
+  font: inherit;
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--sd-duration-fast) var(--sd-ease);
+
+  &:hover,
+  &[aria-pressed="true"] {
+    color: var(--sd-fg);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: -2px;
+  }
+}
+
+.showcase-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.showcase-count {
+  color: var(--sd-muted-fg);
+  font-family: var(--sd-font-mono);
+  font-size: var(--sd-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two views of one list: a small segmented switch. */
+.showcase-view {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--sd-muted);
+
+  & button {
+    position: relative;
+    z-index: 1;
+    height: 1.875rem;
+    padding-inline: 0.875rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: color var(--sd-duration-fast) var(--sd-ease);
+  }
+  & button:hover,
+  & button[aria-pressed="true"] {
+    color: var(--sd-fg);
+  }
+  & button:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: -2px;
+  }
+}
+
+.showcase-view-indicator {
+  z-index: 0;
+  background: var(--sd-surface);
+}
+
+.showcase-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Quiet local filter input — visually distinct from the global ⌘K Search palette. */
+.showcase-filter-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  & > svg {
+    position: absolute;
+    left: 0.75rem;
+    width: 0.9375rem;
+    height: 0.9375rem;
+    color: var(--sd-muted-fg);
+    pointer-events: none;
+  }
+  & input {
+    width: 12.5rem;
+    height: 2.25rem;
+    padding: 0 2rem 0 2.125rem;
+    border: 1px solid var(--hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    outline: none;
+    transition:
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      border-color var(--sd-duration-fast) var(--sd-ease);
+
+    &::placeholder {
+      color: var(--sd-muted-fg);
+    }
+    &:hover {
+      border-color: var(--sd-border);
+    }
+    &:focus-visible {
+      border-color: var(--sd-ring);
+      background: var(--sd-surface);
+    }
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+}
+
+.showcase-clear-btn {
+  position: absolute;
+  right: 0.375rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sd-muted-fg);
+  cursor: pointer;
+  transition:
+    background-color var(--sd-duration-fast) var(--sd-ease),
+    color var(--sd-duration-fast) var(--sd-ease);
+
+  & svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  &:hover {
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+  }
+}
+
+.tour-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding: 0 1rem 0 0.875rem;
+  border: 1px solid var(--sd-fg);
+  border-radius: 999px;
+  background: var(--sd-fg);
+  color: var(--sd-bg);
+  font: inherit;
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--sd-duration-fast) var(--sd-ease),
+    color var(--sd-duration-fast) var(--sd-ease),
+    scale var(--sd-duration-fast) var(--sd-ease);
+
+  & svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  &:active {
+    scale: 0.97;
+  }
+  &.running {
+    background: transparent;
+    color: var(--sd-fg);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tour-status {
+  grid-column: 1 / -1;
+  min-height: 1.25rem;
+  margin: 0;
+  color: var(--sd-muted-fg);
+  font-family: var(--sd-font-mono);
+  font-size: var(--sd-text-xs);
+  text-align: right;
+}
+
+/* ---------- Live cards ---------- */
+
+.catalog-stage {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr));
+  gap: 2rem 1rem;
+}
+
+.cat-card {
+  position: relative;
+  min-width: 0;
+  transition:
+    opacity var(--reveal) var(--sd-ease) calc(var(--k, 0) * var(--reveal-step)),
+    translate var(--reveal) var(--sd-ease) calc(var(--k, 0) * var(--reveal-step));
+}
+.catalog-grid[data-reveal] .cat-card:not([data-in]) {
+  opacity: 0;
+  translate: 0 1.5rem;
+}
+
+.cat-card-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--sd-radius-xl);
+  background: var(--stage);
+  container-type: inline-size;
+  transition: background-color var(--sd-duration-fast) var(--sd-ease);
+
+  .cat-card:hover & {
+    background: color-mix(in oklch, var(--sd-muted) 88%, var(--sd-surface));
+  }
+}
+
+.cat-card-fit {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: 1rem;
+  transform-origin: center;
+}
+
+.cat-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.25rem 0;
+  min-width: 0;
+  color: var(--sd-fg);
+  text-decoration: none;
+
+  &:focus-visible {
+    border-radius: var(--sd-radius-sm);
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 2px;
+  }
+}
+
+.cat-card-title {
+  overflow: hidden;
+  color: var(--sd-fg);
+  font-size: var(--sd-text-sm);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Category label swaps cleanly to "Docs ↗" on hover/focus without moving layout. */
+.cat-card-end {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  margin-left: auto;
+  flex-shrink: 0;
+
+  & > * {
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      translate var(--sd-duration-fast) var(--sd-ease);
+  }
+}
+
+.cat-card-cat {
+  color: var(--sd-muted-fg);
+  font-family: var(--sd-font-mono);
+  font-size: 0.6875rem;
+  white-space: nowrap;
+
+  .cat-card:is(:hover, :focus-within) & {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+}
+
+.cat-card-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--sd-fg);
+  font-size: var(--sd-text-xs);
+  font-weight: 500;
+  opacity: 0;
+  translate: 0 0.25rem;
+
+  & svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+  .cat-card:is(:hover, :focus-within) & {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.cat-card-mark {
+  display: grid;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  animation: site-pop var(--sd-duration-slow) var(--sd-ease) both;
+
+  & svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  &[data-mark="ok"] {
+    color: var(--sd-success);
+  }
+  &[data-mark="guard"] {
+    color: var(--sd-warning);
+  }
+  &[data-mark="fail"] {
+    color: var(--sd-danger);
+  }
+}
+
+.showcase-empty {
+  grid-column: 1 / -1;
+  padding: 4rem 0;
+  color: var(--sd-muted-fg);
+  text-align: center;
+
+  & button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--sd-fg);
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+    cursor: pointer;
+  }
+}
+
+/* ---------- The next page ---------- */
+
+.showcase-next {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-top: 7rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--hairline);
+  color: var(--sd-fg);
+  text-decoration: none;
+
+  & strong {
+    font-family: var(--site-font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 500;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  & strong::after {
+    content: "→";
+    display: inline-block;
+    margin-left: 0.75rem;
+    color: var(--sd-muted-fg);
+    transition:
+      translate var(--sd-duration) var(--sd-ease),
+      color var(--sd-duration-fast) var(--sd-ease);
+  }
+  &:hover strong::after {
+    translate: 0.375rem 0;
+    color: var(--sd-fg);
+  }
+  &:focus-visible {
+    border-radius: var(--sd-radius);
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 0.5rem;
+  }
+}
+
+@media (hover: none) {
+  .cat-card-cat {
+    opacity: 0;
+  }
+  .cat-card-open {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .showcase {
+    padding: 3rem 1rem 5rem;
+  }
+  .showcase-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .showcase-filters-wrap {
+    margin-inline: -1rem;
+  }
+  .showcase-filters {
+    flex-wrap: nowrap;
+    padding-inline: 0.5rem 2rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+  .showcase-tools,
+  .showcase-subbar {
+    width: 100%;
+
+    & .showcase-filter-input {
+      flex: 1;
+    }
+    & input {
+      width: 100%;
+    }
+  }
+  .tour-status {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase {
+    --reveal: var(--sd-duration-fast);
+    --reveal-step: 0ms;
+  }
+  .catalog-grid[data-reveal] .cat-card:not([data-in]) {
+    translate: none;
+  }
+  .cat-card-end > *,
+  .showcase-next strong::after {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease), color var(--sd-duration-fast) var(--sd-ease);
+  }
+  .cat-card:is(:hover, :focus-within) .cat-card-cat,
+  .cat-card-open,
+  .showcase-next:hover strong::after {
+    translate: none;
+  }
+  .tour-btn:active {
+    scale: none;
+  }
+}

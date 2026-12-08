@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#18181b"/><text x="16" y="22" font-family="ui-sans-serif,system-ui,sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#fafafa">Na</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .bg { fill: #191816; }
+    .rail { fill: #FAF9F6; }
+    .dot { fill: #F0A030; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #FAF9F6; }
+      .rail { fill: #191816; }
+      .dot { fill: #D98218; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32" rx="7.5" />
+  <g transform="translate(3.52 3.52) scale(0.78)">
+    <path class="rail" d="M25.6 4A1.9 1.9 0 0 1 25.6 7.8H9.5A1.7 1.7 0 0 0 9.5 11.2H19.8A1.9 1.9 0 0 1 19.8 15H9.5A5.5 5.5 0 0 1 9.5 4H25.6Z" />
+    <path class="rail" d="M6.4 28A1.9 1.9 0 0 1 6.4 24.2H22.5A1.7 1.7 0 0 0 22.5 20.8H12.2A1.9 1.9 0 0 1 12.2 17H22.5A5.5 5.5 0 0 1 22.5 28H6.4Z" />
+    <circle class="dot" cx="25.6" cy="13.1" r="1.9" />
+  </g>
+</svg>

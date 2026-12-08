@@ -171,6 +171,53 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
 }
 
 /**
+ * Glides an indicator onto whichever item the mouse or keyboard focus is on,
+ * then back to the current item (or out of sight) when it leaves. The topnav
+ * and the blocks index use it; touch never triggers it.
+ */
+export function useGlide(container: () => HTMLElement | undefined, indicator: () => HTMLElement | undefined, item = "a") {
+  onSettled(() => {
+    const el = container()
+    const pill = indicator()
+    if (!el || !pill) return
+    let hovered: HTMLElement | null = null
+    const go = (next: HTMLElement | null) => {
+      if (next === hovered) return
+      hovered?.removeAttribute("data-glide")
+      hovered = next
+      const appearing = pill.style.opacity !== "1"
+      if (next) {
+        next.setAttribute("data-glide", "")
+        slideIndicator(el, pill, "[data-glide]")()
+        if (appearing && !prefersReducedMotion()) {
+          pill.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durationMs(getComputedStyle(pill).getPropertyValue("--sd-duration-fast"), 150), easing: "ease-out" })
+        }
+      } else {
+        slideIndicator(el, pill)()
+      }
+    }
+    const itemFrom = (target: EventTarget | null) => {
+      const found = (target as HTMLElement | null)?.closest?.<HTMLElement>(item) ?? null
+      return found && el.contains(found) ? found : null
+    }
+    const over = (event: PointerEvent) => event.pointerType === "mouse" && go(itemFrom(event.target))
+    const leave = () => go(null)
+    const focusIn = (event: FocusEvent) => (event.target as HTMLElement).matches(":focus-visible") && go(itemFrom(event.target))
+    const focusOut = (event: FocusEvent) => !el.contains(event.relatedTarget as Node | null) && go(null)
+    el.addEventListener("pointerover", over)
+    el.addEventListener("pointerleave", leave)
+    el.addEventListener("focusin", focusIn)
+    el.addEventListener("focusout", focusOut)
+    return () => {
+      el.removeEventListener("pointerover", over)
+      el.removeEventListener("pointerleave", leave)
+      el.removeEventListener("focusin", focusIn)
+      el.removeEventListener("focusout", focusOut)
+    }
+  })
+}
+
+/**
  * Attaches `slideIndicator` to a reactive segmented group, keeping resize
  * updates instant (static exemption) and state transitions continuous.
  */

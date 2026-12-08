@@ -29,15 +29,13 @@ async function sample(page: Page, selector: string, trigger: () => Promise<unkno
 }
 
 const cases: { name: string; selector: string; trigger: (page: Page) => Promise<unknown> }[] = [
-  { name: "depth-stack", selector: "[data-sd-depth-card]", trigger: page => scope(page).getByRole("button", { name: "Fan cards" }).click() },
   { name: "scroll-reveal", selector: '[data-slot="scroll-reveal-content"]', trigger: page => scope(page).locator('[data-slot="scroll-reveal-viewport"]').evaluate(el => el.scrollTo({ top: 500, behavior: "smooth" })) },
   { name: "scroll-scene", selector: "[data-sd-scene]", trigger: page => scope(page).locator("[data-sd-scene-scroller]").evaluate(el => el.scrollTo({ top: 500, behavior: "smooth" })) },
   { name: "kinetic-headline", selector: "[data-sd-kinetic-phrase] [data-sd-kinetic-unit]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
   { name: "rolling-text", selector: "[data-sd-rolling-track]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
   { name: "text-scramble", selector: "[data-sd-scramble-track]", trigger: page => scope(page).getByRole("button", { name: "Next phrase" }).click() },
-  { name: "number-ticker", selector: "[data-sd-ticker-track]", trigger: page => scope(page).getByRole("button", { name: "Increase value" }).click() },
   { name: "text-morph", selector: "[data-sd-morph-char]", trigger: page => scope(page).getByRole("button", { name: "Signed" }).click() },
-  { name: "reveal-lines", selector: "[data-sd-reveal-unit]", trigger: page => scope(page).getByRole("button", { name: "Switch passage" }).click() },
+  { name: "status-page", selector: "[data-sp-bars]", trigger: page => scope(page).getByRole("radio", { name: "90 days" }).click() },
 ]
 
 try {

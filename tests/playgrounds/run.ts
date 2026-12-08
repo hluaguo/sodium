@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 const stage = (page: Page) => page.locator(".stage-demo")
 const example = (page: Page) => page.locator(".preview-example")
 const panelRun = (page: Page) => page.getByRole("button", { name: "Run as agent" })
-const kineticTypography = new Set(["rolling-text", "text-scramble", "number-ticker", "text-morph", "reveal-lines"])
+const kineticTypography = new Set(["rolling-text", "text-scramble", "text-morph"])
 
 async function checkBlockLayout(page: Page, name: string) {
   const out = "tests/results/free-blocks"
@@ -233,11 +233,12 @@ try {
   assert.ok(await stage(page).locator('[data-slot="select-trigger"]').evaluate((node, previous) => node === previous, previewNode))
   await previewNode.dispose()
 
-  await page.goto(base)
+  await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".gallery [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
   const galleryNode = await galleryPart.elementHandle()
-  await page.locator(".hero").getByRole("button", { name: "Solid", exact: true }).click()
+  await page.getByRole("button", { name: "Search Sodium" }).click()
+  await page.getByRole("option", { name: /Switch code examples to Solid/ }).click()
   assert.ok(await galleryPart.evaluate((node, previous) => node === previous, galleryNode))
   await galleryNode.dispose()
 

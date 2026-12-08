@@ -24,24 +24,31 @@ async function highlight(code: string, lang: "tsx" | "css" | "bash" | "json") {
 /**
  * Per-component docs data, highlighted at build time so the site ships no
  * highlighter. `virtual:sodium-docs` maps each component to a lazy chunk:
- *   { react: { usage, example, files }, solid: { usage, example, files } }
- * with files as [{ target, lang, code, html }].
+ *   { react: { usage, example, variants, files }, solid: { … } }
+ * with files as [{ target, lang, code, html }] and variants as [{ name, title, code, html }].
  */
 function sodiumDocs(): Plugin {
   const INDEX = "virtual:sodium-docs"
   const PREFIX = `${INDEX}/`
   const registryFile = root("./registry/registry.ts")
+  const variantsFile = root("./registry/variants.ts")
 
   let cachedRegistry: Promise<typeof import("./registry/registry.ts")> | undefined
   const loadRegistry = () => {
     cachedRegistry ??= import(`${registryFile}?t=${Date.now()}`) as Promise<typeof import("./registry/registry.ts")>
     return cachedRegistry
   }
+  let cachedVariants: Promise<typeof import("./registry/variants.ts")> | undefined
+  const loadVariants = () => {
+    cachedVariants ??= import(`${variantsFile}?t=${Date.now()}`) as Promise<typeof import("./registry/variants.ts")>
+    return cachedVariants
+  }
 
   return {
     name: "sodium:docs",
     handleHotUpdate(ctx) {
       if (ctx.file === registryFile) cachedRegistry = undefined
+      if (ctx.file === variantsFile) cachedVariants = undefined
     },
     resolveId(id) {
       if (id === INDEX || id.startsWith(PREFIX)) return `\0${id}`
@@ -49,7 +56,9 @@ function sodiumDocs(): Plugin {
     async load(id) {
       if (!id.startsWith(`\0${INDEX}`)) return
       this.addWatchFile(registryFile)
+      this.addWatchFile(variantsFile)
       const { registry, FRAMEWORKS, filesFor, usageFor } = await loadRegistry()
+      const { variantsFor, variantPath } = await loadVariants()
 
       if (id === `\0${INDEX}`) {
         const entries = registry.map((item) => `${JSON.stringify(item.name)}: () => import(${JSON.stringify(PREFIX + item.name)})`)
@@ -86,7 +95,13 @@ function sodiumDocs(): Plugin {
           const code = await read(examplePath)
           example = { code, html: await highlight(code, "tsx") }
         }
-        data[framework] = { usage, example, files }
+        const variants = await Promise.all(
+          variantsFor(item.name).map(async (variant) => {
+            const code = await read(root(`./registry/${variantPath(framework, item.name, variant.name)}`))
+            return { ...variant, code, html: await highlight(code, "tsx") }
+          }),
+        )
+        data[framework] = { usage, example, variants, files }
       }
 
       return `export default ${JSON.stringify(data)}`
