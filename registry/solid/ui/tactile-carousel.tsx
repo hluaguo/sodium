@@ -3,7 +3,7 @@ import { createSignal, For } from "solid-js"
 import { Carousel, CarouselViewport, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, CarouselIndicatorGroup, CarouselIndicator } from "@ui-sdk/solid/carousel"
 import { buttonAttrs } from "./button"
 import { Toggle } from "./toggle"
-import { formatStackCounter } from "@/lib/sodium-depth-stack"
+import { formatSlideCounter } from "@/lib/sodium-tactile-carousel"
 import "./tactile-carousel.css"
 
 export type TactileCarouselItem = {
@@ -19,7 +19,7 @@ export function TactileCarousel(props: TactileCarouselProps) {
   const [loop, setLoop] = createSignal(true)
   return (
     <section data-slot="tactile-carousel">
-      <header data-tactile-header=""><strong>{props.label ?? "Form sequence"}</strong><span data-tactile-counter="" aria-live="polite">{formatStackCounter(page() - 1, props.items.length)}</span></header>
+      <header data-tactile-header=""><strong>{props.label ?? "Form sequence"}</strong><span data-tactile-counter="" aria-live="polite">{formatSlideCounter(page() - 1, props.items.length)}</span></header>
       <Carousel aria-label={props.label ?? "Form sequence"} align="center" slidesPerPage={1} page={page()} onPageChange={setPage} loop={loop()}>
         <CarouselViewport>
           <CarouselContent>

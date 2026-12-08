@@ -6,7 +6,10 @@ import "../parity.css"
 import { pick } from "../shared"
 import { getItem } from "@registry/registry"
 
-const examples = pick(import.meta.glob<{ Example: () => JSX.Element }>("../../../registry/solid/examples/*.tsx", { eager: true }))
+const examples = pick(
+  import.meta.glob<{ Example: () => JSX.Element }>("../../../registry/solid/examples/*.tsx", { eager: true }),
+  import.meta.glob<{ Example: () => JSX.Element }>("../../../registry/solid/variants/*/*.tsx", { eager: true }),
+)
 ;(window as unknown as { agent: unknown }).agent = createAgent()
 
 render(

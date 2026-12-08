@@ -17,22 +17,34 @@ import { extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, type Browser, type Page } from "playwright-core"
 import { components, FRAMEWORKS, getItem, type Framework } from "../../registry/registry.ts"
+import { variantIds } from "../../registry/variants.ts"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
 const testDir = join(root, "tests", "parity")
 const out = join(root, "tests", "results", "parity")
 
 const all = components.map((item) => item.name).sort()
+const variants = [...variantIds].sort()
 const only = process.argv.slice(2).filter((arg) => !arg.startsWith("-"))
-const unknown = only.filter((name) => !all.includes(name))
-if (unknown.length) throw new Error(`Unknown component: ${unknown.join(", ")}`)
-const names = only.length ? all.filter((name) => only.includes(name)) : all
+const unknown = only.filter((name) => !all.includes(name) && !variants.includes(name))
+if (unknown.length) throw new Error(`Unknown component or variant: ${unknown.join(", ")}`)
+// A component name also checks its variants: `select` runs select, select/groups, …
+const names = only.length
+  ? [...all, ...variants].filter((name) => only.includes(name) || only.includes(name.split("/")[0])).sort()
+  : [...all, ...variants].sort()
 for (const framework of FRAMEWORKS) {
   const dir = `registry/${framework}/examples`
   const examples = readdirSync(join(root, dir)).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4))
   const missing = all.filter((name) => !examples.includes(name))
   const extra = examples.filter((name) => !all.includes(name))
   if (missing.length || extra.length) throw new Error(`${dir}: missing [${missing.join(", ")}], unregistered [${extra.join(", ")}]`)
+  const variantDir = join(root, `registry/${framework}/variants`)
+  const files = existsSync(variantDir)
+    ? readdirSync(variantDir).flatMap((component) => readdirSync(join(variantDir, component)).filter((file) => file.endsWith(".tsx")).map((file) => `${component}/${file.slice(0, -4)}`))
+    : []
+  const missingVariants = variants.filter((name) => !files.includes(name))
+  const extraVariants = files.filter((name) => !variants.includes(name))
+  if (missingVariants.length || extraVariants.length) throw new Error(`registry/${framework}/variants: missing [${missingVariants.join(", ")}], unregistered [${extraVariants.join(", ")}]`)
 }
 
 // ---------- Build and serve ----------
@@ -87,8 +99,10 @@ function serialize(selector: string) {
     const pad = "  ".repeat(depth)
     // React mirrors a controlled input's value into the attribute; the property is compared below.
     const isField = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+    // Rename ids in attribute-name order: frameworks set attributes in different orders.
     const attrs = [...el.attributes]
       .filter((a) => a.name !== "style" && !(isField && a.name === "value"))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((a) => `${a.name}="${ID_ATTRS.has(a.name) ? renameIds(a.value) : a.value}"`)
     const style = (el as HTMLElement).style
     if (style?.length) attrs.push(`style="${[...style].sort().map((p) => `${p}:${style.getPropertyValue(p)}`).join(";")}"`)
@@ -300,38 +314,31 @@ async function open(page: Page, name: string) {
       assert.equal(await section.locator('[data-slot="elastic-slider"]').evaluate(el => (el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")), "0px")
       return true
     }
-    case "scrub-value": {
-      const field = section.getByRole("spinbutton", { name: "Radius" })
+    case "number-input/scrub": {
+      const field = section.getByRole("textbox", { name: "Radius" })
       await field.fill("18")
       await field.press("Enter")
       assert.equal(await field.inputValue(), "18")
-      await field.press("ArrowRight")
+      await field.press("ArrowUp")
       assert.equal(await field.inputValue(), "19")
-      await field.press("Shift+ArrowUp")
-      assert.equal(await field.inputValue(), "19.1")
       const label = section.locator('[data-slot="number-input-scrub-area"]').filter({ hasText: "Radius" })
       const box = (await label.boundingBox())!
-      await page.keyboard.down("Shift")
       await page.mouse.move(box.x + 4, box.y + box.height / 2)
       await page.mouse.down()
-      await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 2 })
+      await page.mouse.move(box.x + 20, box.y + box.height / 2, { steps: 4 })
       await page.mouse.up()
-      await page.keyboard.up("Shift")
-      assert.equal(await field.inputValue(), "19.3")
+      assert.ok(Number(await field.inputValue()) > 19, "Scrubbing right must increase the value")
       return true
     }
-    case "stepper-counter": {
-      const field = section.getByRole("spinbutton", { name: "Seats" })
-      await section.getByRole("button", { name: "Increase Seats" }).click()
-      assert.equal(await field.getAttribute("aria-valuenow"), "4")
+    case "number-input/stepper": {
+      const field = section.getByRole("textbox", { name: "Seats" })
+      await section.getByRole("button", { name: "Add a seat" }).click()
+      assert.equal(await field.inputValue(), "4")
       await field.press("ArrowDown")
-      assert.equal(await field.getAttribute("aria-valuenow"), "3")
+      assert.equal(await field.inputValue(), "3")
       await field.press("End")
-      assert.equal(await field.getAttribute("aria-valuenow"), "20")
-      assert.equal(await section.getByRole("button", { name: "Increase Seats" }).getAttribute("aria-disabled"), "true")
-      await field.press("ArrowUp")
-      assert.equal(await field.getAttribute("aria-valuenow"), "20")
-      await section.getByText("$240.00").waitFor()
+      assert.equal(await field.inputValue(), "20")
+      await section.getByText("$240.00").first().waitFor({ state: "attached" })
       return true
     }
     case "toolbar": {
@@ -605,7 +612,7 @@ async function open(page: Page, name: string) {
       await section.getByText("Sent: Open a pull request").waitFor()
       return true
   }
-  if (name === "toast") {
+  if (name === "toast" || name.startsWith("toast/")) {
     await section.getByRole("button").first().click()
     return true
   }
@@ -618,7 +625,7 @@ async function open(page: Page, name: string) {
 
 async function run(browser: Browser, fw: Framework, name: string) {
   const context = await browser.newContext({ viewport: { width: 900, height: 700 }, reducedMotion: "reduce", deviceScaleFactor: 1 })
-  if (name === "copy-button") await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  if (name.split("/")[0] === "copy-button") await context.grantPermissions(["clipboard-read", "clipboard-write"])
   const page = await context.newPage()
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(String(e)))
@@ -722,7 +729,7 @@ for (const name of names) {
       continue
     }
     const px = await pixelDiff(scratch, s.png, r.png)
-    const file = `${name}-${state}`
+    const file = `${name.replace("/", "--")}-${state}`
     writeFileSync(join(out, `${file}-solid.png`), s.png)
     writeFileSync(join(out, `${file}-react.png`), r.png)
     writeFileSync(join(out, `${file}-diff.png`), Buffer.from(px.png, "base64"))

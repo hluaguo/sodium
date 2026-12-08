@@ -1,0 +1,268 @@
+@layer sodium {
+  [data-slot="status-page"] {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: 100%;
+    min-width: 0;
+    max-width: 44rem;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+    container-type: inline-size;
+
+    & * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    & h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    & :where(h3, p) {
+      margin: 0;
+    }
+    & :where(ol) {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  [data-sp-head] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  /* Color only marks state: green while operational, amber when degraded, red for an outage. */
+  [data-sp-tone] {
+    --sp-tone: var(--sd-success);
+  }
+  [data-sp-tone="degraded"] {
+    --sp-tone: var(--sd-warning);
+  }
+  [data-sp-tone="outage"] {
+    --sp-tone: var(--sd-danger);
+  }
+
+  [data-sp-dot] {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--sp-tone);
+  }
+
+  [data-sp-overall] {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  [data-sp-summary] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+  }
+
+  /* Ongoing incidents line up with the summary text, past its dot. */
+  [data-sp-current] {
+    display: grid;
+    gap: 0.25rem;
+    padding-left: 1rem;
+    font-size: var(--sd-text-sm);
+
+    & h3 {
+      font-size: var(--sd-text-md);
+      font-weight: 500;
+    }
+    & h3 span {
+      color: var(--sd-muted-fg);
+      font-weight: 400;
+      white-space: nowrap;
+    }
+    & [data-sp-updates] {
+      margin-top: 0;
+      padding-left: 0;
+    }
+  }
+
+  [data-sp-services] {
+    display: grid;
+  }
+
+  [data-sp-service] {
+    padding-block: 1rem;
+
+    &:first-child {
+      padding-top: 0;
+    }
+    &:last-child {
+      padding-bottom: 0;
+    }
+    & + & {
+      border-top: 1px solid var(--sd-border);
+    }
+  }
+
+  [data-sp-trigger] {
+    gap: 0.75rem;
+    padding-block: 0 0.75rem;
+  }
+
+  [data-sp-name] {
+    flex: 1;
+  }
+
+  [data-sp-state] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    font-weight: 400;
+  }
+
+  /* Every strip holds the longest range; a shorter one zooms in on its last days. */
+  [data-sp-strip] {
+    height: 2rem;
+    overflow: clip;
+  }
+
+  [data-sp-bars] {
+    display: flex;
+    gap: 2px;
+    height: 100%;
+    transform-origin: 100% 50%;
+    scale: var(--sp-zoom, 1) 1;
+    transition: scale var(--sd-duration-slow) var(--sd-ease);
+
+    & > span {
+      flex: 1 1 0;
+      border-radius: 1px;
+      background: var(--sd-input);
+    }
+    & > [data-level="degraded"] {
+      background: var(--sd-warning);
+    }
+    & > [data-level="outage"] {
+      background: var(--sd-danger);
+    }
+  }
+
+  [data-sp-axis] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    white-space: nowrap;
+
+    & > :last-child {
+      text-align: end;
+    }
+  }
+
+  [data-sp-uptime] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+
+    & [data-slot="animated-number"] {
+      font-weight: 500;
+    }
+  }
+
+  [data-sp-service] [data-slot="collapsible-panel"] {
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+    line-height: 1.5;
+  }
+
+  [data-sp-history] {
+    display: grid;
+    gap: 1rem;
+    padding-top: 1rem;
+  }
+
+  /* The dot hangs in the indent, so wrapped details line up with the title. */
+  [data-sp-incident-head] {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+    padding-left: 1rem;
+
+    & > [data-sp-dot] {
+      position: absolute;
+      top: calc(0.75em - 0.25rem);
+      left: 0;
+    }
+
+    & strong {
+      font-weight: 500;
+    }
+    & > span:last-child {
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  /* A log: time, then the stage leading its update. */
+  [data-sp-updates] {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-left: 1rem;
+
+    & li {
+      display: grid;
+      grid-template-columns: 3rem minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+    & time {
+      color: var(--sd-muted-fg);
+      font-variant-numeric: tabular-nums;
+    }
+    & p {
+      color: var(--sd-muted-fg);
+    }
+    & strong {
+      margin-right: 0.25rem;
+      color: var(--sd-fg);
+      font-weight: 500;
+    }
+  }
+
+  [data-sp-empty] {
+    padding-top: 1rem;
+    color: var(--sd-muted-fg);
+  }
+
+  @container (max-width: 30rem) {
+    [data-sp-bars] {
+      gap: 1px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="status-page"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sp-bars] {
+      transition: none;
+    }
+  }
+}

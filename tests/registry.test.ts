@@ -4,6 +4,7 @@ import { test } from "node:test"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { components, freeBlocks, dependenciesFor, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
+import { VARIANTS, variantPath, variantsFor } from "../registry/variants.ts"
 
 import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
 import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
@@ -78,6 +79,29 @@ for (const framework of FRAMEWORKS) {
     }
   })
 }
+
+test("every variant ships for both frameworks, imports real components and reaches the Markdown docs", () => {
+  for (const [component, variants] of Object.entries(VARIANTS)) {
+    const item = registry.find((entry) => entry.name === component)
+    assert.ok(item?.type === "registry:ui", `variants for unknown component ${component}`)
+    unique(Object.values(variants), `${component} variant titles`)
+    for (const framework of FRAMEWORKS) {
+      const dir = join(root, "registry", framework, "variants", component)
+      const files = readdirSync(dir).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4)).sort()
+      assert.deepEqual(files, Object.keys(variants).sort(), `${framework}/${component}: variant files differ from the registry`)
+      const markdown = publicFile(`r/${framework}/${component}.md`)
+      for (const variant of variantsFor(component)) {
+        const code = source(variantPath(framework, component, variant.name))
+        assert.match(code, /export \{ Example \}|export function Example/, `${framework}/${component}/${variant.name}: must export Example`)
+        assert.match(code, new RegExp(`from "@/components/ui/${component}"`), `${framework}/${component}/${variant.name}: must use ${component}`)
+        for (const [, dep] of code.matchAll(/from\s+"@\/components\/ui\/([\w-]+)"/g)) {
+          assert.ok(components.some((entry) => entry.name === dep), `${framework}/${component}/${variant.name}: imports unknown component ${dep}`)
+        }
+        assert.ok(markdown.includes(`### ${variant.title}`), `${framework}/${component}.md: missing variant ${variant.title}`)
+      }
+    }
+  }
+})
 
 test("free blocks have public source, a complete example and verified agent steps", () => {
   assert.ok(freeBlocks.length > 0)
@@ -161,9 +185,7 @@ test("subscription quote uses net annual savings and monthly equivalent without 
 test("kinetic typography preserves graphemes, deterministically resolves text and keeps shared slots", async () => {
   const { rollingCharacters } = await import("../registry/shared/lib/sodium-rolling-text.ts")
   const { scrambleCharacters } = await import("../registry/shared/lib/sodium-text-scramble.ts")
-  const { tickerSlots } = await import("../registry/shared/lib/sodium-number-ticker.ts")
   const { morphCharacters } = await import("../registry/shared/lib/sodium-text-morph.ts")
-  const { revealUnits } = await import("../registry/shared/lib/sodium-reveal-lines.ts")
 
   const text = "A e\u0301 👩‍💻"
   assert.deepEqual(rollingCharacters(text), ["A", " ", "e\u0301", " ", "👩‍💻"])
@@ -172,18 +194,8 @@ test("kinetic typography preserves graphemes, deterministically resolves text an
   assert.ok(scramble.every(char => char.frames.length === 5))
   assert.equal(scramble.map(char => char.frames.at(-1)).join(""), text)
 
-  const before = tickerSlots(999.99, 2)
-  const after = tickerSlots(1000, 2)
-  assert.equal(after.text, "1,000.00")
-  assert.ok(before.slots.every(slot => after.slots.some(next => next.key === slot.key)))
-  assert.equal(new Set(after.slots.map(slot => slot.key)).size, after.slots.length)
-  assert.equal(tickerSlots(-0.5, 2).slots.map(slot => slot.char).join(""), "-0.50")
-  assert.equal(tickerSlots(NaN).slots.length, 1)
-
   const shared = morphCharacters("letter")
   const reordering = morphCharacters("retell")
   assert.equal(new Set(shared.map(char => char.key)).size, shared.length)
   assert.deepEqual(shared.filter(char => reordering.some(next => next.key === char.key)).map(char => char.text), ["l", "e", "t", "e", "r"])
-  assert.deepEqual(revealUnits("First line\nSecond line", "lines").flatMap(line => line.units.map(unit => unit.index)), [0, 1])
-  assert.deepEqual(revealUnits("First line\nSecond line", "words").flatMap(line => line.units.map(unit => unit.index)), [0, 1, 2, 3])
 })

@@ -61,7 +61,9 @@
     /* A translucent tint, so the track reads on muted surfaces too. */
     background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
 
+    /* The control stays a row, so the track must not grow across it. */
     &[data-orientation="vertical"] {
+      flex: none;
       width: 0.25rem;
       height: 100%;
     }

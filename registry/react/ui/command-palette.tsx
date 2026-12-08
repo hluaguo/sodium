@@ -1,109 +1,101 @@
 "use client"
-import { useState, useRef } from "react"
-import { Input } from "./input"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "./button"
-import { commandIcon, matchCommands, paletteCommands, type PaletteCommand } from "@/lib/sodium-command-palette"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandItemIcon,
+  CommandItemText,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+  createCommandController,
+} from "./command"
+import { findPaletteCommand, paletteCommands, paletteIcon, pushRecent, withRecent, type PaletteCommand, type PaletteEntry, type PaletteGroup } from "@/lib/sodium-command-palette"
 import { flipPresence } from "@/lib/sodium-flip"
 import "./command-palette.css"
 
-function useBlockState<T>(initial: T | (() => T)) {
-  const [value, set] = useState(initial)
-  return [() => value, set] as const
-}
-
-export type { PaletteCommand }
+export type { PaletteCommand, PaletteEntry, PaletteGroup }
 export type CommandPaletteProps = {
-  commands?: readonly PaletteCommand[]
+  commands?: PaletteEntry[]
   onExecute?: (command: PaletteCommand) => void
 }
 
-export function CommandPalette(props: CommandPaletteProps = {}) {
-  const [query, setQuery] = useBlockState("")
-  const [path, setPath] = useBlockState<PaletteCommand[]>([])
-  const [recent, setRecent] = useBlockState<PaletteCommand[]>([])
-  const [active, setActive] = useBlockState(0)
-  const [executed, setExecuted] = useBlockState("")
-  const search = useRef<HTMLInputElement>(null)
+export function CommandPalette({ commands = paletteCommands, onExecute }: CommandPaletteProps = {}) {
+  const [palette] = useState(() => createCommandController())
+  const [pages, setPages] = useState<string[]>([])
+  const [recent, setRecent] = useState<PaletteCommand[]>([])
+  const [highlighted, setHighlighted] = useState<string | null>(null)
+  const [ran, setRan] = useState("")
   const scene = useRef<HTMLDivElement>(null)
-  const list = useRef<HTMLDivElement>(null)
-  const current = () => path().at(-1)
-  const visible = () => matchCommands(current()?.children ?? props.commands ?? paletteCommands, query())
-  const groups = () => [...new Set(visible().map(command => command.group))]
-  const ordered = () => groups().flatMap(group => visible().filter(command => command.group === group))
+  const emptyItems = useMemo(() => withRecent(commands, recent), [commands, recent])
+  const find = (value: string | null | undefined) => (value == null ? undefined : findPaletteCommand(commands, value))
+  const page = find(pages.at(-1))
+  const command = find(highlighted)
+  const action = command ? (command.items ? "Open" : "Run") : ""
 
-  function resetSearch() {
-    setQuery("")
-    setActive(0)
-    search.current?.focus()
+  // The first highlight comes with the list, before any change to report.
+  useEffect(() => { setHighlighted(palette.getValue() ?? null) }, [palette])
+
+  function changePages(next: string[]) {
+    flipPresence(scene.current, "[data-cp-pane]", "data-cp-pane", () => { setPages(next); return true }, next.length < pages.length ? -1 : 1)
   }
-  function changeScene(update: () => void, direction: 1 | -1) {
-    flipPresence(scene.current, "[data-cp-pane]", "data-cp-pane", () => { update(); resetSearch(); return true }, direction)
-  }
-  function changeQuery(value: string) {
-    if (value === query()) return
-    flipPresence(list.current, "[data-cp-key]", "data-cp-key", () => { setQuery(value); setActive(0); return true })
-  }
-  function back() {
-    changeScene(() => setPath(old => old.slice(0, -1)), -1)
-  }
-  function execute(command: PaletteCommand) {
-    if (command.children) {
-      changeScene(() => setPath(old => [...old, command]), 1)
-      return
-    }
-    props.onExecute?.(command)
-    setExecuted(command.label)
-    setRecent(old => [command, ...old.filter(entry => entry.id !== command.id)].slice(0, 3))
-    if (current()) changeScene(() => setPath([]), -1)
-    else if (query()) flipPresence(list.current, "[data-cp-key]", "data-cp-key", () => { resetSearch(); return true })
-    else resetSearch()
-  }
-  function navigate(event: KeyboardEvent) {
-    if (event.isComposing) return
-    if (event.key === "Escape" && current()) {
-      event.preventDefault()
-      back()
-    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault()
-      const count = ordered().length
-      if (count) setActive(old => (Math.min(old, count - 1) + (event.key === "ArrowDown" ? 1 : -1) + count) % count)
-    } else if (event.key === "Enter") {
-      const command = ordered()[Math.min(active(), ordered().length - 1)]
-      if (command) { event.preventDefault(); execute(command) }
-    }
+  function execute(value: string) {
+    const command = find(value)
+    if (!command) return
+    onExecute?.(command)
+    setRan(command.label)
+    setRecent(old => pushRecent(old, command))
+    palette.setQuery("")
+    if (pages.length) palette.setPages([])
   }
 
-  return <section data-slot="command-palette" aria-label="Command palette" onKeyDown={event => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); search.current?.focus() }
-  }}>
-    <header data-cp-head="">
-      <h2>Command palette</h2>
-      <Button variant="ghost" size="sm" aria-label="Focus command search" onClick={() => search.current?.focus()}><kbd>⌘K</kbd></Button>
-    </header>
-    <Input ref={search} aria-label="Search commands" placeholder="Find a command…" value={query()} onValueChange={changeQuery} onKeyDown={event => navigate(event.nativeEvent)} />
-    <div data-cp-scene="" ref={scene}>
-      <div data-cp-list="" data-cp-pane={JSON.stringify(path().map(command => command.id))} ref={list}>
-        {current() && <nav data-cp-path="" aria-label="Command path">
-          <Button variant="ghost" size="sm" onClick={back}>← Back</Button>
-          <span>{path().map(command => command.label).join(" / ")}</span>
-        </nav>}
-        {groups().map(group => <div key={group} data-cp-group="">
-          <h3 data-cp-key={`group:${group}`}>{group}</h3>
-          {visible().filter(command => command.group === group).map(command => <Button key={command.id} variant="ghost" data-cp-command="" data-cp-key={`command:${command.id}`} data-current={ordered()[active()]?.id === command.id ? "" : undefined} aria-label={command.label} onClick={() => execute(command)}>
-              <span data-cp-label=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={commandIcon(command)} /></svg><span>{command.label}</span></span>
-              {command.children ? <span aria-hidden="true">→</span> : command.keys ? <kbd>{command.keys}</kbd> : null}
+  return <section data-slot="command-palette" aria-label="Command palette">
+    <Command controller={palette} items={commands} emptyItems={emptyItems} pages={pages} onPagesChange={changePages} onValueChange={value => setHighlighted(value)} onAction={execute}>
+      <div data-cp-search="">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10.5 10.5 3.5 3.5M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z" /></svg>
+        <CommandInput aria-label="Search commands" placeholder="Find a command…" />
+      </div>
+      <div data-cp-scene="" ref={scene}>
+        <div data-cp-pane={pages.join("/") || "root"}>
+          {page && <nav data-cp-path="" aria-label="Command path">
+            <Button variant="ghost" size="sm" onClick={() => palette.pop()}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10 4-4 4 4 4" /></svg>
+              Back
             </Button>
-          )}
-        </div>)}
-        {!visible().length && <p data-cp-muted="">No matching commands.</p>}
+            <span>{page.label}</span>
+          </nav>}
+          <CommandEmpty>No matching commands.</CommandEmpty>
+          <CommandList>{state => <Entries items={state.items as PaletteEntry[]} />}</CommandList>
+        </div>
       </div>
-    </div>
-    <footer data-cp-footer="">
-      <div data-cp-recent="">
-        <h3>Recent</h3>
-        {recent().length ? <div data-cp-chips="">{recent().map(command => <Button key={command.id} size="sm" variant="secondary" aria-label={`Run again: ${command.label}`} onClick={() => execute(command)}>{command.label}</Button>)}</div> : <p data-cp-muted="" data-cp-empty-recent=""><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 7a6 6 0 1 1 1.5 4M2 3v4h4m2-3v4l2 1" /></svg>No recent commands.</p>}
-      </div>
-      <p role="status" data-cp-status="">{executed() ? `Executed: ${executed()}` : "↑ ↓ Navigate · ↵ Run"}</p>
-    </footer>
+      <footer data-cp-footer="">
+        <p role="status" data-cp-status="">{ran ? `Ran ${ran}` : null}</p>
+        {action && <span data-cp-action="" aria-hidden="true">{action}<kbd>↵</kbd></span>}
+      </footer>
+    </Command>
   </section>
+}
+
+function Entries({ items }: { items: readonly PaletteEntry[] }) {
+  return items.map((entry, index) => "type" in entry
+    ? entry.type === "group"
+      ? <CommandGroup key={`group:${entry.label}`}>
+          <CommandGroupLabel>{entry.label}</CommandGroupLabel>
+          <Entries items={entry.items} />
+        </CommandGroup>
+      : <CommandSeparator key={`separator:${index}`} />
+    : <CommandItem key={entry.value} value={entry.value} label={entry.label} disabled={entry.disabled}>
+        <CommandItemIcon>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paletteIcon(entry)} /></svg>
+        </CommandItemIcon>
+        <CommandItemText>{entry.label}</CommandItemText>
+        {entry.items
+          ? <svg data-cp-chevron="" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+          : entry.keys ? <CommandShortcut>{entry.keys}</CommandShortcut> : null}
+      </CommandItem>)
 }

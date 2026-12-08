@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.react.json",
   "include": [
     "ui",
-    "examples"
+    "examples",
+    "variants"
   ]
 }

@@ -89,8 +89,11 @@ export function installPrompt(name: string, siteUrl: string, framework: Framewor
     .join("\n")
 }
 
+/** A variant's title and complete source, for one framework. */
+export type VariantSource = { title: string; code: string }
+
 /** The Markdown twin of a component page, for agents. */
-export function componentMarkdown(name: string, siteUrl: string, framework: Framework): string {
+export function componentMarkdown(name: string, siteUrl: string, framework: Framework, variants: VariantSource[] = []): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
   const info = FRAMEWORK_INFO[framework]
@@ -106,6 +109,11 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
 
   const usage = usageFor(item, framework)
   if (usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${usage}`), "")
+
+  if (variants.length) {
+    out.push("## Variants", "", "Complete examples of other configurations. Each is a whole file you can adapt.", "")
+    for (const variant of variants) out.push(`### ${variant.title}`, "", fence("tsx", variant.code.trimEnd()), "")
+  }
 
   if (item.props?.length) {
     out.push("## Props", "", "| Prop | Part | Type | Default | Description |", "| --- | --- | --- | --- | --- |")
@@ -195,6 +203,6 @@ export function llmsTxt(siteUrl: string): string {
   ].join("\n")
 }
 
-export function llmsFullTxt(siteUrl: string, framework: Framework): string {
-  return [llmsTxt(siteUrl), ...components.map((i) => componentMarkdown(i.name, siteUrl, framework))].join("\n\n---\n\n")
+export function llmsFullTxt(siteUrl: string, framework: Framework, variants: (name: string) => VariantSource[] = () => []): string {
+  return [llmsTxt(siteUrl), ...components.map((i) => componentMarkdown(i.name, siteUrl, framework, variants(i.name)))].join("\n\n---\n\n")
 }

@@ -1,0 +1,205 @@
+@layer sodium {
+  [data-slot="api-keys"] {
+    position: relative;
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: 100%;
+    min-width: 0;
+    max-width: 44rem;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: var(--sd-text-md)/1.5 var(--sd-font);
+    container-type: inline-size;
+
+    & * {
+      box-sizing: border-box;
+      min-width: 0;
+    }
+    & h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    & p {
+      margin: 0;
+    }
+    & code {
+      font: var(--sd-text-sm)/1.5 var(--sd-font-mono);
+    }
+  }
+
+  [data-ak-head] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    & span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Labels, controls and errors share rows, so the button lines up with the fields. */
+  [data-ak-create] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 11rem auto;
+    grid-template-rows: auto auto auto;
+    column-gap: 0.75rem;
+    row-gap: 0.5rem;
+
+    & > [data-slot="field"],
+    & > [data-ak-scope] {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      gap: 0.5rem;
+    }
+    & > [data-slot="button"] {
+      grid-column: 3;
+      grid-row: 2;
+    }
+    /* Match the field label, so both columns space the same way. */
+    & [data-slot="select-label"] {
+      margin-bottom: 0;
+      line-height: 1.4;
+    }
+  }
+
+  [data-ak-body] {
+    position: relative;
+    display: grid;
+  }
+
+  [data-ak-reveal] {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+    font-size: var(--sd-text-sm);
+
+    & strong {
+      font-weight: 600;
+    }
+  }
+
+  [data-ak-secret-row] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  [data-ak-secret] {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    overflow-wrap: anywhere;
+    user-select: all;
+  }
+
+  [data-ak-row] {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding-block: 0.75rem;
+
+    & + [data-ak-row] {
+      border-top: 1px solid var(--sd-border);
+    }
+    & code {
+      color: var(--sd-muted-fg);
+      overflow-wrap: anywhere;
+    }
+    &[data-revoked] [data-ak-info] {
+      opacity: 0.6;
+    }
+  }
+
+  [data-ak-info] {
+    display: grid;
+    flex: 1;
+    gap: 0.25rem;
+  }
+
+  [data-ak-title] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+
+    & strong {
+      font-weight: 500;
+    }
+    & span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+    }
+  }
+
+  [data-ak-meta],
+  [data-ak-revoked] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+  }
+
+  [data-ak-confirm] {
+    display: flex;
+    gap: 0.25rem;
+  }
+
+  /* Revoke shows with intent; it stays focusable, and touch screens always show it. */
+  [data-ak-revoke] {
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    [data-ak-row]:is(:hover, :focus-within) & {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      opacity: 1;
+    }
+  }
+
+  [data-ak-announce] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @container (max-width: 34rem) {
+    [data-ak-create] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+
+      & > [data-slot="field"],
+      & > [data-ak-scope] {
+        grid-row: auto;
+        grid-template-rows: none;
+      }
+      & > [data-slot="button"] {
+        grid-column: 1;
+        grid-row: auto;
+        justify-self: start;
+      }
+    }
+  }
+
+  @media (max-width: 640px) {
+    [data-slot="api-keys"] {
+      padding: var(--sd-block-padding-compact);
+    }
+  }
+}
