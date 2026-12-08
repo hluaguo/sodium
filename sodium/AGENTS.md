@@ -1,6 +1,6 @@
 # Working on Sodium
 
-This is the public Sodium registry: React 19 and Solid 2 components, application blocks and motion effects on ui-sdk. It is developed as the `sodium/` folder of a private monorepo (next to the docs site and `sodium-mcp/`) and published to the public `sodium` repository. Run this folder's checks from inside it. Read these before changing code.
+This is the public Sodium registry: React 19 and Solid 2 components, application blocks and motion effects on ui-sdk. It is developed as the `sodium/` folder of a private monorepo (next to the docs site and `sodium-mcp/`) and published to the public `sodium` repository. It must work on its own: never import, reference or link to files outside this folder. Run this folder's checks from inside it. Read these before changing code.
 
 ## Solid code: Solid 2, not React, not Solid 1
 
