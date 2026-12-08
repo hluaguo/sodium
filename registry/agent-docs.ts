@@ -11,17 +11,21 @@ import {
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
+  installItems,
   registry,
   resolveDependencies,
-  TARGETS,
+  TOKEN_SYSTEM_INFO,
+  TOKEN_SYSTEMS,
   usageFor,
   type Framework,
+  type TokenSystem,
   type RegistryItem,
 } from "./registry.ts"
 
 const fence = (lang: string, code: string) => "```" + lang + "\n" + code + "\n```"
 
 const NAME_RULE = "Give every control an accessible name (`<label>`, `aria-label`, or a Label part) so people and agents can find it."
+const TOKEN_RULE = "Use one theme per project. Plain CSS uses `theme` and --sd-* custom properties. Tailwind v4 uses `theme-tailwind`, which maps the same properties with CSS-first `@theme inline` and declares `@layer ui-sdk, theme, base, sodium, components, utilities;`."
 const DESIGN_RULE = "Follow Sodium's Spatially Continuous Kinetic Minimalism rules: pure monochrome surfaces with semantic status colors only, flat hierarchy (no nested boxes, resting shadows, or decorative gradients), strict 4px spacing grid, progressive disclosure by intent, compositor-only motion with viewport-scaled tokens, and 150ms fade-only reduced motion."
 
 /** Rules that keep agents writing the right framework's code. */
@@ -29,7 +33,8 @@ export const RULES: Record<Framework, string[]> = {
   react: [
     "This is React 19. Sodium files start with \"use client\", so they work in the Next.js App Router as client components.",
     "Change handlers are ui-sdk's, not DOM events: `onCheckedChange`, `onValueChange`, `onOpenChange`, each called with the new value first.",
-    "Style with Sodium's `variant`/`size` props, `className`, and `data-*` state attributes. No Tailwind or CSS-in-JS needed.",
+    "Style with Sodium's `variant`/`size` props, `className`, and `data-*` state attributes.",
+    TOKEN_RULE,
     NAME_RULE,
     DESIGN_RULE,
   ],
@@ -38,6 +43,7 @@ export const RULES: Record<Framework, string[]> = {
     "Never destructure props; read `props.x` so it stays reactive. Use `omit`/`merge` from solid-js (not splitProps/mergeProps).",
     "Pass values, not accessors: `<Switch checked={on()} />`.",
     "Lists use `<For each={...}>`. Imports: `solid-js` for reactivity, `@solidjs/web` for render/Portal.",
+    TOKEN_RULE,
     NAME_RULE,
     DESIGN_RULE,
   ],
@@ -52,7 +58,7 @@ function importLine(item: RegistryItem) {
 }
 
 /** The copyable prompt is an entry point, not a duplicate of the reference. */
-export function installPrompt(name: string, siteUrl: string, framework: Framework): string {
+export function installPrompt(name: string, siteUrl: string, framework: Framework, tokenSystem: TokenSystem = "css"): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
   const info = FRAMEWORK_INFO[framework]
@@ -60,7 +66,7 @@ export function installPrompt(name: string, siteUrl: string, framework: Framewor
     `Add Sodium ${item.title} to this ${info.label} project.`,
     `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${registryUrl(siteUrl, framework, name, "md")} for its API and examples.`,
     "Install these registry items in order:",
-    ...resolveDependencies(name).map(dep => `- ${registryUrl(siteUrl, framework, dep.name)}`),
+    ...installItems(name, tokenSystem).map(dep => `- ${registryUrl(siteUrl, framework, dep.name)}`),
     "Write each file to its target path; preserve existing files unless I ask you to replace them.",
   ].join("\n")
 }
@@ -85,6 +91,8 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
     `Follow the [shared ${info.label} setup](${siteUrl}/llms.txt) once per project. Fetch these registry items in order and write each file to its target path:`, "",
     ...resolveDependencies(name).map(dep => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name)})`),
     "",
+    `Tailwind v4 projects can install [theme-tailwind](${registryUrl(siteUrl, framework, "theme-tailwind")}) in place of \`theme\`.`,
+    "",
   )
 
   const usage = usageFor(item, framework)
@@ -100,10 +108,8 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
     for (const p of item.props) {
       out.push(`| \`${p.name}\` | ${p.part ?? item.title} | \`${p.type.replaceAll("|", "\\|")}\` | ${p.default ? `\`${p.default}\`` : ""} | ${p.description} |`)
     }
-    const native = framework === "react" ? "`className`, `style` and `children`" : "`class`, `style` and `children`"
-    out.push("", item.block
-      ? "Supply application data and callbacks through these props. The examples use fictional local fixtures; no backend is bundled."
-      : `Every part also takes its element's native props, plus ${native} as values or functions of the part's state.`, "")
+    out.push("")
+    if (item.block) out.push("Supply application data and callbacks through these props. The examples use fictional local fixtures; no backend is bundled.", "")
   }
 
   if (item.attributes?.length) {
@@ -155,12 +161,13 @@ export function llmsTxt(siteUrl: string): string {
     "1. Choose the matching framework and install its packages:",
     ...FRAMEWORKS.map(fw => `   - ${FRAMEWORK_INFO[fw].label}: \`npm install ${FRAMEWORK_INFO[fw].packages.join(" ")}\``),
     "2. Fetch the framework's theme registry item and write every entry of `files` to its `target` path using its `content`. Preserve existing files unless asked to update them.",
-    ...FRAMEWORKS.map(fw => `   - ${FRAMEWORK_INFO[fw].label}: ${registryUrl(siteUrl, fw, "theme")}`),
-    `3. Import \`${TARGETS.styles}/sodium.css\` once before other app CSS.`,
+    ...FRAMEWORKS.flatMap(fw => TOKEN_SYSTEMS.map(system =>
+      `   - ${FRAMEWORK_INFO[fw].label} / ${TOKEN_SYSTEM_INFO[system].label}: ${registryUrl(siteUrl, fw, TOKEN_SYSTEM_INFO[system].themeItem)}`)),
+    `3. Import \`${TOKEN_SYSTEM_INFO.css.stylesheet}\` once for plain CSS or use \`${TOKEN_SYSTEM_INFO.tailwind.stylesheet}\` as your Tailwind v4 CSS entry. The latter already imports tailwindcss and requires your Tailwind v4 build integration.`,
     '4. For Vite, set `optimizeDeps: { exclude: ["@ui-sdk/core"] }` so the app and adapter share one core instance.',
     '5. Resolve `@/` to `src/` (tsconfig paths and bundler alias), or rewrite imports to relative paths.',
     "",
-    "For each component, follow its Markdown install list in order and install missing npm packages from the registry item's `dependencies`. React projects with shadcn configured can use `npx shadcn@latest add <registry-json-url>`.",
+    "For each component, follow its Markdown install list in order and install missing npm packages from the registry item's `dependencies`. For Tailwind v4, substitute `theme-tailwind` wherever a dependency names `theme`. React projects using the plain CSS theme with shadcn configured can use `npx shadcn@latest add <registry-json-url>`.",
     "",
     "- React: `/r/react/<name>.json` and `/r/react/<name>.md`",
     "- Solid: `/r/solid/<name>.json` and `/r/solid/<name>.md`",

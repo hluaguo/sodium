@@ -185,6 +185,17 @@ async function open(page: Page, name: string) {
     return true
   }
   switch (name) {
+    case "stepper":
+      await section.getByRole("button", { name: "Continue to Workspace" }).click()
+      await section.getByRole("button", { name: "Step 1: Account, completed" }).waitFor()
+      assert.equal(await section.getByRole("button", { name: "Step 2: Workspace" }).getAttribute("aria-current"), "step")
+      return true
+    case "radial-menu":
+      await section.getByRole("button", { name: "Quick actions" }).click()
+      await section.getByRole("button", { name: "Share" }).click()
+      await section.getByText("Last action: Share").waitFor()
+      await section.getByRole("button", { name: "Quick actions" }).click()
+      return true
     case "bento-grid": {
       const tiles = section.locator('[data-slot="bento-tile"]')
       // Growing a child horizontally need not resize its allocated grid cell.

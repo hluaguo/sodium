@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url"
 import { components, freeBlocks, dependenciesFor, filesFor, FRAMEWORK_INFO, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
 import { VARIANTS, variantPath, variantsFor } from "../registry/variants.ts"
 import { installPrompt, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
+import { SODIUM_TOKENS } from "../registry/tokens.ts"
 
 import { packBento, type BentoItemSpec } from "../registry/shared/lib/sodium-bento.ts"
 import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
@@ -68,7 +69,40 @@ test("one registry defines both implementations and a single shared stylesheet p
   }
 })
 
+test("both themes emit every manifest token and map each Tailwind token to its CSS value", () => {
+  const css = source("shared/styles/theme.css")
+  const tailwind = source("shared/styles/theme-tailwind.css")
+  const inlineTheme = tailwind.match(/@theme inline\s*\{([^}]+)\}/)?.[1]
+  assert.ok(inlineTheme)
+  for (const { cssVar, value, themeVar } of SODIUM_TOKENS) {
+    const declaration = `${cssVar}: ${value};`
+    assert.ok(css.includes(declaration), cssVar)
+    assert.ok(tailwind.includes(declaration), cssVar)
+    assert.ok(inlineTheme.includes(`${themeVar}: var(${cssVar});`), themeVar)
+  }
+})
+
 for (const framework of FRAMEWORKS) {
+  test(`${framework}: Tailwind v4 theme ships licensed CSS and replaces the transitive theme in prompts`, () => {
+    const theme = json(`r/${framework}/theme-tailwind.json`)
+    assert.equal(theme.type, "registry:style")
+    assert.equal(theme.files.length, 1)
+    const [file] = theme.files
+    assert.equal(file.target, "src/styles/sodium-tailwind.css")
+    for (const fragment of [
+      readFileSync(join(root, "LICENSE"), "utf8").trim(),
+      "@layer ui-sdk, theme, base, sodium, components, utilities;",
+      '@import "tailwindcss";', "@theme inline", "@custom-variant", "@utility",
+    ]) assert.ok(file.content.includes(fragment), fragment)
+
+    const base = "https://sodium.example"
+    for (const item of components) {
+      const plain = installPrompt(item.name, base, framework)
+      const tailwind = installPrompt(item.name, base, framework, "tailwind")
+      assert.equal(tailwind, plain.replace(registryUrl(base, framework, "theme"), registryUrl(base, framework, "theme-tailwind")))
+      assert.ok(!tailwind.includes(registryUrl(base, framework, "theme")), item.name)
+    }
+  })
   test(`${framework}: generated registry contains exactly the public items and installs the selected adapter`, () => {
     const prefix = `r/${framework}`
     const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
@@ -78,8 +112,14 @@ for (const framework of FRAMEWORKS) {
     assert.deepEqual(theme.dependencies, [`@ui-sdk/core@${packages["@ui-sdk/core"]}`])
     assert.ok(theme.files.find((file: { target: string }) => file.target === "src/styles/sodium.css")?.content.includes(license))
     const index = json(`${prefix}/index.json`)
+    const catalog = json(`${prefix}/registry.json`)
+    assert.equal(catalog.homepage, index.homepage)
+    assert.deepEqual(catalog.items, registry.map(item => ({
+      name: item.name, type: item.type, title: item.title, description: item.description,
+      files: filesFor(item, framework).map(({ path, target }) => ({ path: `registry/${path}`, type: item.type, target })),
+    })))
     assert.deepEqual(index.items.map((item: { name: string }) => item.name), registry.map((item) => item.name))
-    const expectedFiles = ["index.json", "llms-full.txt", ...registry.map((item) => `${item.name}.json`), ...components.map((item) => `${item.name}.md`)]
+    const expectedFiles = ["registry.json", "index.json", "llms-full.txt", ...registry.map((item) => `${item.name}.json`), ...components.map((item) => `${item.name}.md`)]
     assert.deepEqual(readdirSync(join(root, "public", prefix)).sort(), expectedFiles.sort())
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)

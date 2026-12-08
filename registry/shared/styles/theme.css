@@ -21,13 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-/*
- * Sodium theme: design tokens for every Sodium component.
- * Import once, at the top of your global stylesheet.
- *
- * Layers: ui-sdk (behavior CSS) < sodium (component styles) < your styles.
- * Anything you write outside a layer wins, so overriding never needs !important.
- */
+/* Generated from registry/tokens.ts by scripts/generate-themes.ts. */
 @import "@ui-sdk/core/layer.css";
 @layer ui-sdk, sodium;
 
@@ -35,7 +29,7 @@ SOFTWARE.
   :root {
     color-scheme: light;
 
-    /* Type: Geist everywhere */
+    /* Typography */
     --sd-font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --sd-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --sd-text-xs: 0.75rem;
@@ -43,22 +37,23 @@ SOFTWARE.
     --sd-text-md: 0.875rem;
     --sd-text-lg: 1rem;
 
-    /* Shape: strict 4px grid and 8px–40px concentric radii */
+    /* Radii */
     --sd-radius-sm: 0.5rem;
     --sd-radius: 0.75rem;
     --sd-radius-lg: 1rem;
     --sd-radius-xl: 1.5rem;
     --sd-radius-2xl: 2.5rem;
+    --sd-block-radius: var(--sd-radius-xl);
+
+    /* Spacing */
     --sd-control-sm: 1.75rem;
     --sd-control-md: 2.25rem;
     --sd-control-lg: 2.75rem;
-    /* Application compositions share the same shell rhythm. */
-    --sd-block-radius: var(--sd-radius-xl);
     --sd-block-padding: 1.5rem;
     --sd-block-padding-compact: 1rem;
     --sd-block-gap: 1.5rem;
 
-    /* Color: neutral monochrome (#181818 primary, #6A6A6A secondary). Semantic accents only where meaningful. */
+    /* Color */
     --sd-bg: oklch(1 0 0);
     --sd-fg: oklch(0.209 0 0);
     --sd-surface: oklch(1 0 0);
@@ -79,35 +74,30 @@ SOFTWARE.
     --sd-ring: oklch(0.524 0 0);
     --sd-overlay: oklch(0.12 0 0 / 0.3);
 
-    /* Elevation: whisper-thin single-layer elevation for floating overlays only */
+    /* Elevation */
     --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.04);
     --sd-shadow-md: 0 4px 12px oklch(0 0 0 / 0.06);
     --sd-shadow-lg: 0 12px 32px oklch(0 0 0 / 0.1);
 
-    /*
-     * Motion: compositor-only (transform + opacity). No filter blur, no layout reflow.
-     * Primary continuity curve: cubic-bezier(0.32, 0.72, 0, 1).
-     * Desktop durations (~2/3 of phone durations) keep interactions crisp and interruptible.
-     */
+    /* Easing */
     --sd-ease: cubic-bezier(0.32, 0.72, 0, 1);
     --sd-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     --sd-ease-in: cubic-bezier(0.4, 0, 1, 1);
     --sd-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-    /* Restrained physical settle (~1.2% peak) strictly for small tactile controls (switches, checkboxes). */
     --sd-spring: linear(
       0, 0.028, 0.105 4%, 0.23 8%, 0.47 15%, 0.71 23%, 0.87 32%, 0.965 42%,
       1.006 52%, 1.012 60%, 1.008 70%, 1.003 82%, 1
     );
-    /* Critically damped gentle settle (zero overshoot) for popups, panels, and selection indicators. */
     --sd-spring-soft: linear(
       0, 0.036, 0.13 5%, 0.29 10%, 0.52 18%, 0.72 26%, 0.855 36%, 0.935 47%,
       0.975 60%, 0.992 74%, 0.998 87%, 1
     );
+
+    /* Timing */
     --sd-duration-fast: 150ms;
     --sd-duration: 220ms;
     --sd-duration-slow: 300ms;
     --sd-duration-spring: 300ms;
-    /* Large presentation changes: a physical settle without slowing controls. */
     --sd-duration-scene: 420ms;
     --sd-duration-hold: 900ms;
     --sd-duration-exit: 70ms;
@@ -169,7 +159,6 @@ SOFTWARE.
     }
   }
 
-  /* Viewport-proportional temporal scaling for mobile and touch devices (~1.5x desktop). */
   @media (max-width: 640px), (pointer: coarse) {
     :root {
       --sd-duration-fast: 200ms;
@@ -218,7 +207,6 @@ SOFTWARE.
     }
   }
 
-  /* Reduced motion: remove movement and scaling, keep a clean ~150ms opacity fade. */
   @media (prefers-reduced-motion: reduce) {
     :root {
       --sd-duration-fast: 150ms;

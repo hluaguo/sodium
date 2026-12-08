@@ -49,6 +49,13 @@ export const TARGETS = {
   styles: "src/styles",
 } as const
 
+export type TokenSystem = "css" | "tailwind"
+export const TOKEN_SYSTEMS: TokenSystem[] = ["css", "tailwind"]
+export const TOKEN_SYSTEM_INFO = {
+  css: { label: "CSS", themeItem: "theme", stylesheet: `${TARGETS.styles}/sodium.css` },
+  tailwind: { label: "Tailwind", themeItem: "theme-tailwind", stylesheet: `${TARGETS.styles}/sodium-tailwind.css` },
+} as const satisfies Record<TokenSystem, { label: string; themeItem: string; stylesheet: string }>
+
 export type Category = "Foundation" | "Action" | "Input" | "Choice" | "Navigation" | "Disclosure" | "Overlay" | "Display" | "Interaction" | "Agent" | "Motion" | "Blocks"
 
 /** Display order of categories in docs and llms.txt. */
@@ -156,7 +163,17 @@ export const registry: RegistryItem[] = [
     type: "registry:style",
     category: "Foundation",
     description: "Design tokens (color, type, radius, motion) and cascade layers every component reads. Light and dark.",
-    sharedFiles: [{ path: "shared/styles/theme.css", target: `${TARGETS.styles}/sodium.css` }],
+    sharedFiles: [{ path: "shared/styles/theme.css", target: TOKEN_SYSTEM_INFO.css.stylesheet }],
+    dependencies: deps,
+    registryDependencies: [],
+  },
+  {
+    name: "theme-tailwind",
+    title: "Theme (Tailwind v4)",
+    type: "registry:style",
+    category: "Foundation",
+    description: "Sodium tokens, state variants and utilities for Tailwind v4.",
+    sharedFiles: [{ path: "shared/styles/theme-tailwind.css", target: TOKEN_SYSTEM_INFO.tailwind.stylesheet }],
     dependencies: deps,
     registryDependencies: [],
   },
@@ -2545,6 +2562,57 @@ export const registry: RegistryItem[] = [
     controls: [],
   },
   {
+    name: "stepper", title: "Stepper", type: "registry:ui", category: "Navigation",
+    description: "Navigate a sequence of steps and track completion independently of the active panel.",
+    ...ui("stepper", [], ["stepper"]), dependencies: deps, registryDependencies: ["theme", "button"],
+    parts: ["Stepper"],
+    usage: `<Stepper label="Workspace setup" steps={[
+  { id: "account", title: "Account", summary: "Confirm your sign-in address." },
+  { id: "workspace", title: "Workspace", content: <strong>Northline Studio</strong> },
+]} />`,
+    props: [
+      { name: "steps", type: "readonly StepperStep[]", description: "Ordered steps with a unique id, title and optional summary and content." },
+      { name: "label", type: "string", default: '"Setup progress"', description: "Accessible name of the navigation." },
+      { name: "value", type: "string", description: "Controlled active step ID." },
+      { name: "defaultValue", type: "string", description: "Initial active ID. Defaults to the first step." },
+      { name: "onValueChange", type: "(id: string) => void", description: "Called when navigation selects a different step." },
+      { name: "completed", type: "readonly string[]", description: "Controlled list of completed step IDs." },
+      { name: "defaultCompleted", type: "readonly string[]", default: "[]", description: "Initially completed steps." },
+      { name: "onCompletedChange", type: "(ids: string[]) => void", description: "Receives the updated IDs when a step is completed." },
+      { name: "onComplete", type: "() => void", description: "Called by the final Complete button." },
+      { name: "orientation", type: '"horizontal" | "vertical"', default: '"horizontal"', description: "Arrangement of the step indicators." },
+      { name: "linear", type: "boolean", default: "false", description: "Require completion before jumping ahead." },
+    ],
+    attributes: [
+      { part: "stepper", attrs: ["data-orientation"] },
+      { part: "button", attrs: ["data-sd-step-trigger", "aria-current", "data-disabled"] },
+      { part: "stepper-panel", attrs: ["data-active", "data-direction", "inert"] },
+    ],
+    agent: { actions: ["press"], reads: ["label", "disabled"], note: "Step buttons select a panel. Continue records completion and advances." },
+    keyboard: [["Arrow keys", "Select the adjacent reachable step."], ["Home / End", "Select the first or last reachable step."], ["Enter / Space", "Activate the focused button."]],
+  },
+  {
+    name: "radial-menu", title: "Radial Menu", type: "registry:ui", category: "Interaction",
+    description: "Expand a central trigger into a circular toolbar of named actions.",
+    ...ui("radial-menu", [], ["radial-menu"]), dependencies: deps, registryDependencies: ["theme", "button"],
+    parts: ["RadialMenu"],
+    usage: `<RadialMenu items={[
+  { id: "note", label: "Note", icon: <span>✎</span> },
+  { id: "pin", label: "Pin", icon: <span>☆</span> },
+]} onSelect={runAction} />`,
+    props: [
+      { name: "items", type: "readonly RadialMenuItem[]", description: "Actions with an ID, accessible label, icon and optional shortcut text." },
+      { name: "label", type: "string", default: '"Quick actions"', description: "Accessible name of the trigger and toolbar." },
+      { name: "radiusPx", type: "number", default: "64", description: "Distance between the trigger and action centers in pixels." },
+      { name: "startAngleDeg", type: "number", default: "-90", description: "Angle in degrees of the first action." },
+      { name: "closeOnSelect", type: "boolean", default: "true", description: "Close the toolbar after activating an action." },
+      { name: "onSelect", type: "(id: string) => void", description: "Receives the selected action ID." },
+    ],
+    attributes: [{ part: "radial-menu", attrs: ["data-state"] }, { part: "button", attrs: ["data-sd-radial-trigger", "data-sd-radial-item"] }],
+    agent: { actions: ["press"], reads: ["label", "disabled"], note: "Open the trigger to discover the individual action buttons." },
+    keyboard: [["Enter / Space", "Open the toolbar or run the focused action."], ["Arrow keys", "Cycle through the actions."], ["Escape", "Close and return focus to the trigger."]],
+  },
+  {
     name: "pagination",
     title: "Pagination",
     type: "registry:ui",
@@ -3109,6 +3177,83 @@ export const registry: RegistryItem[] = [
     block: { group: "Motion & Presentation", features: ["Masked word and line reveals", "Rise, flip and fade effects", "Accessible phrase navigation"], steps: [{"ref": "Editorial headline", "action": "next"}, {"ref": "Editorial headline", "action": "setEffect", "args": ["flip"]}, {"ref": "Editorial headline", "action": "setValue", "args": ["motion"]}] },
   }),
   freeBlock({
+    name: "card-stack", title: "Card Stack", category: "Motion",
+    description: "Browse a layered deck by swiping a card, using the arrow buttons or selecting a card directly.",
+    primitives: ["button"], helpers: ["card-stack"], parts: ["CardStack"],
+    usage: '<CardStack label="Section studies" items={cards} />',
+    props: [
+      { name: "items", type: "readonly CardStackItem[]", description: "Cards with stable IDs, titles, descriptions, optional references and artwork renderers." },
+      { name: "label", type: "string", default: '"Card stack"', description: "Visible title and accessible carousel name." },
+      { name: "onIndexChange", type: "(index: number) => void", description: "Receives the zero-based index after navigation." },
+    ],
+    attributes: [{ part: "card-stack", attrs: ["aria-roledescription"] }, { part: "button", attrs: ["data-deck-dot", "aria-current"] }],
+    agent: { actions: ["press"], reads: ["label", "disabled"] },
+    keyboard: [["Left / Right", "Go to the previous or next card."], ["Home / End", "Go to the first or last card."], ["Enter / Space", "Activate the focused navigation button."]],
+    block: {
+      group: "Motion & Presentation", features: ["Swipe navigation", "Layered artwork", "Direct card selection"],
+      steps: [{ ref: "Next card", action: "press" }, { ref: "Card 3: Rectangular tube", action: "press" }],
+    },
+  }),
+  freeBlock({
+    name: "morph-tray", title: "Morph Tray", category: "Motion",
+    description: "Move between nested action panels and return to the root with a confirmation message.",
+    primitives: ["button"], helpers: ["morph-tray"], parts: ["MorphTray"],
+    usage: "<MorphTray views={views} onComplete={applyAction} />",
+    props: [
+      { name: "views", type: "MorphTrayView[]", description: "Views with IDs and titles. Link rows to another view or supply a confirmation action." },
+      { name: "view", type: "string", description: "Controlled current view ID." },
+      { name: "defaultView", type: "string", description: "Initial view ID. Defaults to the menu view or the first view." },
+      { name: "onViewChange", type: "(id: string) => void", description: "Receives navigation requests." },
+      { name: "onComplete", type: "(actionId: string, detail?: string) => void", description: "Receives the confirmed action and its optional detail." },
+    ],
+    attributes: [{ part: "morph-tray", attrs: ["data-state"] }, { part: "button", attrs: ["data-sd-tray-back", "data-sd-tray-row", "data-sd-tray-confirm"] }],
+    agent: { actions: ["press"], reads: ["label", "disabled"] },
+    keyboard: [["Enter / Space", "Open a row or confirm an action."], ["Escape", "Return to the parent view."]],
+    block: {
+      group: "Motion & Presentation", features: ["Nested action panels", "Back navigation", "Confirmation announcements"],
+      steps: [{ ref: "Workspace access", action: "press" }, { ref: "Editor", action: "press" }, { ref: "Apply editor role", action: "press" }],
+    },
+  }),
+  freeBlock({
+    name: "focus-grid", title: "Focus Grid", category: "Motion",
+    description: "Trace a focus frame around specimen tiles and select one to pin its details.",
+    primitives: ["toggle"], helpers: ["focus-grid"], parts: ["FocusGrid"],
+    usage: '<FocusGrid title="Mineral specimens" items={specimens} />',
+    props: [
+      { name: "items", type: "readonly FocusGridItem[]", description: "Specimens with an ID, label, code, metric, unit and summary." },
+      { name: "title", type: "string", default: '"Specimens"', description: "Visible heading and accessible grid section name." },
+      { name: "value", type: "string | null", description: "Controlled pinned ID. Use null to clear it." },
+      { name: "defaultValue", type: "string", description: "Initially pinned specimen ID." },
+      { name: "onValueChange", type: "(id: string | null) => void", description: "Reports the selected specimen or a cleared selection." },
+    ],
+    attributes: [{ part: "toggle", attrs: ["data-sd-focus-tile", "data-sd-focus-active", "aria-pressed"] }],
+    agent: { actions: ["setPressed"], reads: ["label", "pressed"] },
+    keyboard: [["Tab", "Focus a specimen tile."], ["Enter / Space", "Pin or release the focused specimen."]],
+    block: {
+      group: "Motion & Presentation", features: ["Pointer and keyboard tracking", "Pinned selection", "Live specimen details"],
+      steps: [{ ref: "Pyrite", action: "setPressed", args: [true] }],
+    },
+  }),
+  freeBlock({
+    name: "connection-beam", title: "Connection Beam", category: "Motion",
+    description: "Trace a signal from a source through a hub to a target, with reversible flow and playback controls.",
+    primitives: ["button"], helpers: ["connection-beam"], parts: ["ConnectionBeam"],
+    usage: "<ConnectionBeam sources={sources} hub={hub} targets={targets} />",
+    props: [
+      { name: "sources", type: "readonly ConnectionNode[]", description: "Source nodes with IDs and labels." },
+      { name: "hub", type: "ConnectionNode", description: "Shared routing node." },
+      { name: "targets", type: "readonly ConnectionNode[]", description: "Destination nodes with IDs and labels." },
+      { name: "label", type: "string", default: '"Signal routing"', description: "Visible heading and accessible diagram name." },
+    ],
+    attributes: [{ part: "connection-beam", attrs: ["data-direction", "data-paused"] }, { part: "button", attrs: ["data-sd-beam-node", "aria-pressed"] }],
+    agent: { actions: ["press"], reads: ["label"] },
+    keyboard: [["Tab", "Focus a control or select a route endpoint."], ["Enter / Space", "Select a direction or endpoint, or toggle playback."]],
+    block: {
+      group: "Motion & Presentation", features: ["Selectable signal routes", "Forward and reverse flow", "Pausable playback"],
+      steps: [{ ref: "Webhook", action: "press" }, { ref: "Audit", action: "press" }, { ref: "Reverse", action: "press" }, { ref: "Pause", action: "press" }],
+    },
+  }),
+  freeBlock({
     name: "rolling-text",
     title: "Rolling Text",
     description: "Roll individual graphemes through clipped vertical windows, with replay and phrase navigation.",
@@ -3640,4 +3785,10 @@ export function resolveDependencies(name: string, seen = new Set<string>()): Reg
   if (!item || seen.has(name)) return []
   seen.add(name)
   return [...item.registryDependencies.flatMap((dep) => resolveDependencies(dep, seen)), item]
+}
+
+/** Select the project's theme once for the whole transitive install list. */
+export function installItems(name: string, tokenSystem: TokenSystem = "css") {
+  return resolveDependencies(name).map(item =>
+    item.name === "theme" ? getItem(TOKEN_SYSTEM_INFO[tokenSystem].themeItem)! : item)
 }
