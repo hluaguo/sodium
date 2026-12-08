@@ -254,9 +254,24 @@ async function open(page: Page, name: string) {
     }
     case "floating-dock": {
       const overview = section.getByRole("button", { name: "Overview" })
+      const files = section.getByRole("button", { name: "Files" })
+      const overviewBox = await overview.boundingBox()
+      const filesBox = await files.boundingBox()
+      const overviewLabel = overview.locator("[data-sd-dock-label]")
+      await overview.hover()
+      await overviewLabel.evaluate(async el => {
+        getComputedStyle(el).opacity
+        await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
+      })
+      assert.equal(await overviewLabel.evaluate(el => getComputedStyle(el).opacity), "1")
+      await files.hover()
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
+      assert.equal(await overviewLabel.evaluate(el => getComputedStyle(el).opacity), "0", "Outgoing dock label must not overlap the new label")
+      assert.deepEqual(await overview.boundingBox(), overviewBox)
+      assert.deepEqual(await files.boundingBox(), filesBox)
+      await page.mouse.move(0, 0)
       await overview.focus()
       await page.keyboard.press("ArrowRight")
-      const files = section.getByRole("button", { name: "Files" })
       assert.equal(await files.getAttribute("tabindex"), "0")
       assert.ok(await files.evaluate(el => document.activeElement === el))
       await page.keyboard.press("Enter")
