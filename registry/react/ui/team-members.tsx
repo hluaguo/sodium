@@ -116,7 +116,7 @@ export function TeamMembers({ members: initialMembers = teamMembers, invites: in
                 ? <span data-tm-owner="">Owner</span>
                 : <>
                     <div data-tm-role="">
-                      <Select items={teamRoles} value={roleOf(member)} onValueChange={value => { if (value) changeRole(member, value as InviteRole) }}>
+                      <Select items={teamRoles} value={roleOf(member)} onValueChange={value => { if (value) void changeRole(member, value as InviteRole) }}>
                         <SelectLabel data-tm-hidden="">{`Role for ${member.name}`}</SelectLabel>
                         <SelectTrigger />
                         <SelectContent>

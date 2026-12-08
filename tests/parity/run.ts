@@ -306,7 +306,7 @@ async function open(page: Page, name: string) {
       const overviewLabel = overview.locator("[data-sd-dock-label]")
       await overview.hover()
       await overviewLabel.evaluate(async el => {
-        getComputedStyle(el).opacity
+        void getComputedStyle(el).opacity
         await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
       })
       assert.equal(await overviewLabel.evaluate(el => getComputedStyle(el).opacity), "1")

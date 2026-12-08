@@ -69,7 +69,10 @@ export function InboxTriage(props: InboxTriageProps) {
     const changed = ids.filter((item) => now.has(item) !== value)
     if (!changed.length) return
     const next = new Set(now)
-    for (const item of changed) value ? next.add(item) : next.delete(item)
+    for (const item of changed) {
+      if (value) next.add(item)
+      else next.delete(item)
+    }
     const after = visibleFor(next).map((item) => item.id)
     const activeElement = list?.ownerDocument.activeElement
     const focused = activeElement?.closest<HTMLElement>("[data-slot='inbox-triage-item']")?.dataset.id

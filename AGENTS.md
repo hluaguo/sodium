@@ -12,6 +12,10 @@ This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site i
 - Components are unstyled parts with `data-slot` and state attributes. Sodium's CSS targets those, inside `@layer sodium`.
 - Some parts (Select) render no root element: wrap them in a `<div>` when laying out in grid/flex.
 
+## Checks
+- Oxc does linting and type checking: `pnpm lint` runs oxlint with type-aware rules plus TypeScript diagnostics (via tsgolint), `pnpm typecheck` reports types only, `pnpm lint:fix` applies safe fixes. Rules live in `.oxlintrc.json`.
+- Type checking follows the nearest `tsconfig.json`: the root one for Solid, site, scripts and tests; `registry/react`, `bench/react` and `tests/parity/react` have their own that extend `tsconfig.react.json`. New top-level folders must be added to a tsconfig `include`.
+
 ## Framework wrappers
 - `registry/react/ui/` uses native React 19 TSX, client components, and `@ui-sdk/react` parts. `registry/solid/ui/` uses native Solid 2 TSX and `@ui-sdk/solid` parts. Keep public exports, variants, sizes and state attributes aligned.
 - Both wrappers import the same relative `<name>.css`; the repository resolves both frameworks’ stylesheet imports to `registry/shared/ui/`, and the registry copies the shared CSS alongside each installed wrapper. Do not fork styles by framework.
@@ -33,7 +37,7 @@ This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site i
 2. Add the item to `registry/registry.ts`. Get `agent.actions` from a real `sodiumAgent.snapshot()` in the browser, not from guesses.
 3. `registry/solid/examples/<name>.tsx` and `registry/react/examples/<name>.tsx`, each exporting `Example` and importing from `@/components/ui/<name>`. Keep example content and behavior aligned; use `usageReact` for framework-specific snippets.
 4. Add a canonical Solid playground in `site/playgrounds.tsx` and verify its steps through the agent bridge. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews. Run parity tests to check both implementations.
-5. `pnpm typecheck && pnpm build && pnpm test:registry && pnpm parity <name>` (run `pnpm parity` for all components).
+5. `pnpm lint && pnpm build && pnpm test:registry && pnpm parity <name>` (run `pnpm parity` for all components).
 
 ## Adding a block or motion effect
 1. Use the same framework, CSS and example directories as a component. Keep application data and callbacks in the public API and put demo fixtures in the examples. See the [Deal Pipeline example](registry/solid/examples/deal-pipeline.tsx).

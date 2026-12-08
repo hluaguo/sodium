@@ -32,7 +32,7 @@ test("copy prompts delegate shared setup to llms.txt and retain framework-specif
       const prompt = installPrompt(item.name, base, framework)
       assert.ok(prompt.includes(`${base}/llms.txt`))
       assert.ok(prompt.includes(registryUrl(base, framework, item.name, "md")))
-      const urls = [...prompt.matchAll(/^\- (https?:\/\/\S+\.json)$/gm)].map(match => match[1])
+      const urls = [...prompt.matchAll(/^- (https?:\/\/\S+\.json)$/gm)].map(match => match[1])
       assert.deepEqual(urls, resolveDependencies(item.name).map(dep => registryUrl(base, framework, dep.name)))
       assert.ok(!prompt.includes("optimizeDeps"), `${item.name}: shared Vite setup repeated`)
     }

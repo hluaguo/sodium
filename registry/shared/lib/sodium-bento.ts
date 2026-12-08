@@ -88,7 +88,7 @@ function penalty(item: BentoItemSpec, tile: BentoTilePlacement, tracks: number):
 /** Cheapest sequence of completely filled bands for each suffix of a family. */
 export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks): BentoTilePlacement[] {
   if (tracks === 1) return items.map((_, i) => ({ column: 1, width: 1, row: i + 1, height: 1 }))
-  const costs = new Array<number>(items.length + 1).fill(Infinity)
+  const costs = Array.from({ length: items.length + 1 }, () => Infinity)
   const choices: Band[] = []
   costs[items.length] = 0
   for (let i = items.length - 1; i >= 0; i--) {

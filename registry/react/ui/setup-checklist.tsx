@@ -17,12 +17,10 @@ import {
   setupStepSummary,
   setupValidateStep,
   setupValuesEqual,
-  type SetupChecklistCompletion,
   type SetupChecklistProps,
   type SetupField,
   type SetupStep,
   type SetupStepState,
-  type SetupStepStatus,
   type SetupValues,
 } from "@/lib/sodium-setup-checklist"
 import "./setup-checklist.css"
@@ -119,7 +117,7 @@ export function SetupChecklist(props: SetupChecklistProps) {
   const updateField = (stepId: string, fieldId: string, value: string | boolean) => {
     setDrafts((prev) => ({
       ...prev,
-      [stepId]: { ...(prev[stepId] ?? {}), [fieldId]: value },
+      [stepId]: { ...prev[stepId], [fieldId]: value },
     }))
     setErrors((prev) => {
       if (!prev[stepId]?.[fieldId]) return prev
