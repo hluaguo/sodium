@@ -62,11 +62,20 @@
     transition: transform var(--sd-duration-fast) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
   }
   [data-sd-dock-item]:is(:hover, :focus-visible) [data-sd-dock-label] { opacity: 1; transform: translate(-50%, 0); }
+  /* Hand off the label immediately when intent moves to another item. The
+     last label can still fade out when the pointer leaves the dock. */
+  [data-slot="floating-dock"]:has([data-sd-dock-item]:hover) [data-sd-dock-item]:not(:hover) [data-sd-dock-label],
+  [data-slot="floating-dock"]:not(:has([data-sd-dock-item]:hover)):has([data-sd-dock-item]:focus-visible) [data-sd-dock-item]:not(:focus-visible) [data-sd-dock-label] {
+    opacity: 0;
+    transition-property: none;
+  }
   [data-orientation="vertical"] [data-sd-dock-glyph] { transform: translateX(calc(0.75rem * var(--sd-dock-strength, 0))) scale(calc(1 + 0.3 * var(--sd-dock-strength, 0))); transform-origin: left center; }
   [data-orientation="vertical"] [data-sd-dock-label] { left: calc(100% + 1rem); bottom: 50%; transform: translate(0, 50%); }
+  [data-orientation="vertical"] [data-sd-dock-item]:is(:hover, :focus-visible) [data-sd-dock-label] { transform: translate(0, 50%); }
   @media (prefers-reduced-motion: reduce) {
     [data-sd-dock-glyph], [data-orientation="vertical"] [data-sd-dock-glyph] { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
     [data-sd-dock-label], [data-sd-dock-item]:is(:hover, :focus-visible) [data-sd-dock-label] { transform: translate(-50%, 0); transition: opacity var(--sd-duration-fast) var(--sd-ease); }
-    [data-orientation="vertical"] [data-sd-dock-label] { transform: translate(0, 50%); }
+    [data-orientation="vertical"] [data-sd-dock-label],
+    [data-orientation="vertical"] [data-sd-dock-item]:is(:hover, :focus-visible) [data-sd-dock-label] { transform: translate(0, 50%); }
   }
 }

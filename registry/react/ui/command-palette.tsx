@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Button } from "./button"
 import {
   Command,
@@ -16,7 +16,6 @@ import {
   createCommandController,
 } from "./command"
 import { findPaletteCommand, paletteCommands, paletteIcon, pushRecent, withRecent, type PaletteCommand, type PaletteEntry, type PaletteGroup } from "@/lib/sodium-command-palette"
-import { flipPresence } from "@/lib/sodium-flip"
 import "./command-palette.css"
 
 export type { PaletteCommand, PaletteEntry, PaletteGroup }
@@ -31,7 +30,6 @@ export function CommandPalette({ commands = paletteCommands, onExecute }: Comman
   const [recent, setRecent] = useState<PaletteCommand[]>([])
   const [highlighted, setHighlighted] = useState<string | null>(null)
   const [ran, setRan] = useState("")
-  const scene = useRef<HTMLDivElement>(null)
   const emptyItems = useMemo(() => withRecent(commands, recent), [commands, recent])
   const find = (value: string | null | undefined) => (value == null ? undefined : findPaletteCommand(commands, value))
   const page = find(pages.at(-1))
@@ -41,9 +39,6 @@ export function CommandPalette({ commands = paletteCommands, onExecute }: Comman
   // The first highlight comes with the list, before any change to report.
   useEffect(() => { setHighlighted(palette.getValue() ?? null) }, [palette])
 
-  function changePages(next: string[]) {
-    flipPresence(scene.current, "[data-cp-pane]", "data-cp-pane", () => { setPages(next); return true }, next.length < pages.length ? -1 : 1)
-  }
   function execute(value: string) {
     const command = find(value)
     if (!command) return
@@ -55,12 +50,12 @@ export function CommandPalette({ commands = paletteCommands, onExecute }: Comman
   }
 
   return <section data-slot="command-palette" aria-label="Command palette">
-    <Command controller={palette} items={commands} emptyItems={emptyItems} pages={pages} onPagesChange={changePages} onValueChange={value => setHighlighted(value)} onAction={execute}>
+    <Command controller={palette} items={commands} emptyItems={emptyItems} pages={pages} onPagesChange={setPages} onValueChange={value => setHighlighted(value)} onAction={execute}>
       <div data-cp-search="">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m10.5 10.5 3.5 3.5M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z" /></svg>
         <CommandInput aria-label="Search commands" placeholder="Find a command…" />
       </div>
-      <div data-cp-scene="" ref={scene}>
+      <div data-cp-scene="">
         <div data-cp-pane={pages.join("/") || "root"}>
           {page && <nav data-cp-path="" aria-label="Command path">
             <Button variant="ghost" size="sm" onClick={() => palette.pop()}>

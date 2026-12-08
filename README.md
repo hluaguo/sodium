@@ -30,6 +30,10 @@ The **Blocks & Motion** catalog at `/blocks` includes 58 complete MIT-licensed a
 
 Each composition accepts data and callbacks, shares Sodium’s theme and compositor-only CSS motion, and has a complete interactive example and tested agent actions. The dedicated effects support bounded scroll timelines, 3D depth, and masked typography with accessible controls and reduced-motion fallbacks. Browse live or switch to the searchable compact index. Open any block's page to switch framework, copy the code or installation prompt, or download its public JSON and Markdown entries. The public registry and agent docs include every component and block.
 
+## Sodium MCP
+
+Connect a coding agent to a development page with Browser Use. Inspect live ui-sdk refs and actions, capture pointer, keyboard and scroll interactions, then review timestamped frames alongside focus, component state and animation timing. [Setup and example capture](public/sodium-mcp.md).
+
 ## Develop
 
 ```bash

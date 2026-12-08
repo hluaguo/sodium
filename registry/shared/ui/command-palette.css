@@ -45,7 +45,7 @@
     }
   }
 
-  /* Pages slide inside a fixed frame, so typing and paging never move the content below. */
+  /* Pages update at full opacity inside a fixed frame, so typing and paging never move the content below. */
   [data-cp-scene] {
     position: relative;
     height: 20rem;
