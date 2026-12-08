@@ -8,17 +8,46 @@
     color: var(--sd-fg);
     --sd-ring-color: var(--sd-fg);
   }
-  [data-slot="progress-ring"][data-size="sm"] { width: 3rem; }
-  [data-slot="progress-ring"][data-size="lg"] { width: 6rem; }
-  [data-slot="progress-ring"][data-tone="success"] { --sd-ring-color: var(--sd-success); }
-  [data-slot="progress-ring"][data-tone="warning"] { --sd-ring-color: var(--sd-warning); }
-  [data-slot="progress-ring"][data-tone="danger"] { --sd-ring-color: var(--sd-danger); }
-  [data-slot="progress-ring"] > [data-slot="progress"] { position: relative; display: grid; place-items: center; width: 100%; height: 100%; }
-  [data-slot="progress-ring"] svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  [data-sd-ring-track] { stroke: var(--sd-border); }
-  [data-sd-ring-half="right"] { clip-path: inset(0 0 0 50%) view-box; }
-  [data-sd-ring-half="left"] { clip-path: inset(0 50% 0 0) view-box; }
-  [data-sd-ring-half] path, [data-sd-ring-spinner] {
+  [data-slot="progress-ring"][data-size="sm"] {
+    width: 3rem;
+  }
+  [data-slot="progress-ring"][data-size="lg"] {
+    width: 6rem;
+  }
+  [data-slot="progress-ring"][data-tone="success"] {
+    --sd-ring-color: var(--sd-success);
+  }
+  [data-slot="progress-ring"][data-tone="warning"] {
+    --sd-ring-color: var(--sd-warning);
+  }
+  [data-slot="progress-ring"][data-tone="danger"] {
+    --sd-ring-color: var(--sd-danger);
+  }
+  [data-slot="progress-ring"] > [data-slot="progress"] {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+  }
+  [data-slot="progress-ring"] svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  [data-sd-ring-track] {
+    stroke: var(--sd-border);
+  }
+  [data-sd-ring-half="right"] {
+    clip-path: inset(0 0 0 50%) view-box;
+  }
+  [data-sd-ring-half="left"] {
+    clip-path: inset(0 50% 0 0) view-box;
+  }
+  [data-sd-ring-half] path,
+  [data-sd-ring-spinner] {
     stroke: var(--sd-ring-color);
     stroke-width: 2px;
     vector-effect: non-scaling-stroke;
@@ -28,16 +57,30 @@
     rotate: var(--sd-ring-angle);
     transition: rotate var(--sd-duration-slow) var(--sd-ease);
   }
-  [data-sd-ring-spinner] { display: none; stroke-linecap: round; }
-  [data-slot="progress-ring"] [data-slot="progress"][data-indeterminate] [data-sd-ring-half] { display: none; }
+  [data-sd-ring-spinner] {
+    display: none;
+    stroke-linecap: round;
+  }
+  [data-slot="progress-ring"] [data-slot="progress"][data-indeterminate] [data-sd-ring-half] {
+    display: none;
+  }
   [data-slot="progress-ring"] [data-slot="progress"][data-indeterminate] [data-sd-ring-spinner] {
     display: block;
     animation: sd-spin var(--sd-duration-spin) linear infinite;
   }
-  [data-sd-ring-value] { font: 500 var(--sd-text-xs)/1 var(--sd-font-mono); font-variant-numeric: tabular-nums; }
-  [data-slot="progress-ring"][data-size="lg"] [data-sd-ring-value] { font-size: var(--sd-text-lg); }
+  [data-sd-ring-value] {
+    font: 500 var(--sd-text-xs)/1 var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-slot="progress-ring"][data-size="lg"] [data-sd-ring-value] {
+    font-size: var(--sd-text-lg);
+  }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-ring-half] path { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
-    [data-slot="progress-ring"] [data-slot="progress"][data-indeterminate] [data-sd-ring-spinner] { animation: none; }
+    [data-sd-ring-half] path {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="progress-ring"] [data-slot="progress"][data-indeterminate] [data-sd-ring-spinner] {
+      animation: none;
+    }
   }
 }

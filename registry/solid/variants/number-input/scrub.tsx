@@ -21,7 +21,14 @@ function Example() {
             <NumberInputControl aria-label="Tracking" />
           </NumberInputGroup>
         </NumberInput>
-        <NumberInput value={scale()} onValueChange={(value) => setScale(value)} min={0.5} max={1.5} step={0.05} format={{ style: "percent" }}>
+        <NumberInput
+          value={scale()}
+          onValueChange={(value) => setScale(value)}
+          min={0.5}
+          max={1.5}
+          step={0.05}
+          format={{ style: "percent" }}
+        >
           <NumberInputScrubArea>Scale</NumberInputScrubArea>
           <NumberInputGroup style={{ "grid-template-columns": "minmax(0, 1fr)" }}>
             <NumberInputControl aria-label="Scale" />
@@ -38,7 +45,16 @@ function Example() {
           background: "var(--sd-muted)",
         }}
       >
-        <span style={{ "font-size": "1.25rem", "font-weight": "600", "letter-spacing": `${tracking() ?? 0}px`, scale: String(scale() ?? 1) }}>Typography</span>
+        <span
+          style={{
+            "font-size": "1.25rem",
+            "font-weight": "600",
+            "letter-spacing": `${tracking() ?? 0}px`,
+            scale: String(scale() ?? 1),
+          }}
+        >
+          Typography
+        </span>
       </div>
     </div>
   )

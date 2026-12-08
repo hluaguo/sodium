@@ -41,11 +41,17 @@
       opacity var(--sd-duration-fast) var(--sd-ease);
   }
   [data-slot="tool-call"] [data-slot="collapsible-trigger"]:is(:hover, :focus-visible, [data-open]) [data-sd-chevron],
-  [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"]:is(:hover, :focus-visible, [data-open]) [data-sd-chevron] {
+  [data-slot="tool-call-group"]
+    > [data-slot="collapsible"]
+    > [data-slot="collapsible-trigger"]:is(:hover, :focus-visible, [data-open])
+    [data-sd-chevron] {
     opacity: 1;
   }
   [data-slot="tool-call"] [data-slot="collapsible-trigger"][data-open] [data-sd-chevron],
-  [data-slot="tool-call-group"] > [data-slot="collapsible"] > [data-slot="collapsible-trigger"][data-open] [data-sd-chevron] {
+  [data-slot="tool-call-group"]
+    > [data-slot="collapsible"]
+    > [data-slot="collapsible-trigger"][data-open]
+    [data-sd-chevron] {
     rotate: 0deg;
   }
 

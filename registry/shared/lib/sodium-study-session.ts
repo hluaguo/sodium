@@ -69,7 +69,12 @@ export type StudySessionProps = {
   locale?: string
 }
 
-type Entry = { review: StudyReview; queue: string[]; results: Record<string, StudyRating>; attempts: Record<string, number> }
+type Entry = {
+  review: StudyReview
+  queue: string[]
+  results: Record<string, StudyRating>
+  attempts: Record<string, number>
+}
 
 export type StudyState = {
   /** Card ids in this round, in order. */
@@ -118,7 +123,14 @@ export function studyRequeues(state: StudyState, id: string, rating: StudyRating
 }
 
 /** Answers the card on screen. A miss puts it back a few cards later, so it's relearned in the same session. */
-export function studyRate(state: StudyState, card: StudyCard, rating: StudyRating, interval: number, relearn = 2, gap = 3) {
+export function studyRate(
+  state: StudyState,
+  card: StudyCard,
+  rating: StudyRating,
+  interval: number,
+  relearn = 2,
+  gap = 3,
+) {
   const requeued = studyRequeues(state, card.id, rating, relearn)
   const attempt = (state.attempts[card.id] ?? 0) + 1
   const queue = state.queue.slice(1)
@@ -139,7 +151,14 @@ export function studyUndo(state: StudyState) {
   const last = state.history.at(-1)
   if (!last) return null
   return {
-    state: { ...state, queue: last.queue, results: last.results, attempts: last.attempts, history: state.history.slice(0, -1), ended: false },
+    state: {
+      ...state,
+      queue: last.queue,
+      results: last.results,
+      attempts: last.attempts,
+      history: state.history.slice(0, -1),
+      ended: false,
+    },
     review: last.review,
   }
 }

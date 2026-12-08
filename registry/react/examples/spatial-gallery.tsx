@@ -13,11 +13,40 @@ const items: SpatialGalleryItem[] = [
     ],
     preview: () => (
       <svg viewBox="0 0 320 200" fill="none" aria-hidden="true">
-        <rect x="28" y="32" width="176" height="96" rx="12" fill="currentColor" fillOpacity="0.06" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="72" y="56" width="176" height="96" rx="12" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.5" />
+        <rect
+          x="28"
+          y="32"
+          width="176"
+          height="96"
+          rx="12"
+          fill="currentColor"
+          fillOpacity="0.06"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="72"
+          y="56"
+          width="176"
+          height="96"
+          rx="12"
+          fill="currentColor"
+          fillOpacity="0.1"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
         <rect x="116" y="80" width="176" height="88" rx="12" fill="currentColor" fillOpacity="0.9" />
         <line x1="140" y1="112" x2="220" y2="112" stroke="var(--sd-surface)" strokeWidth="1.5" strokeLinecap="round" />
-        <line x1="140" y1="128" x2="188" y2="128" stroke="var(--sd-surface)" strokeOpacity="0.55" strokeWidth="1.5" strokeLinecap="round" />
+        <line
+          x1="140"
+          y1="128"
+          x2="188"
+          y2="128"
+          stroke="var(--sd-surface)"
+          strokeOpacity="0.55"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
       </svg>
     ),
   },
@@ -33,7 +62,16 @@ const items: SpatialGalleryItem[] = [
     ],
     preview: () => (
       <svg viewBox="0 0 320 200" fill="none" aria-hidden="true">
-        <rect x="36" y="28" width="248" height="144" rx="14" stroke="currentColor" strokeOpacity="0.24" strokeWidth="1.5" />
+        <rect
+          x="36"
+          y="28"
+          width="248"
+          height="144"
+          rx="14"
+          stroke="currentColor"
+          strokeOpacity="0.24"
+          strokeWidth="1.5"
+        />
         <rect x="56" y="48" width="12" height="104" rx="4" fill="currentColor" fillOpacity="0.18" />
         <rect x="80" y="48" width="12" height="104" rx="4" fill="currentColor" fillOpacity="0.32" />
         <rect x="104" y="48" width="12" height="104" rx="4" fill="currentColor" fillOpacity="0.52" />
@@ -63,8 +101,26 @@ const items: SpatialGalleryItem[] = [
         <circle cx="160" cy="100" r="40" stroke="currentColor" strokeOpacity="0.54" strokeWidth="1.5" />
         <circle cx="160" cy="100" r="24" stroke="currentColor" strokeWidth="1.5" />
         <circle cx="160" cy="100" r="10" fill="currentColor" />
-        <line x1="64" y1="100" x2="256" y2="100" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.5" strokeDasharray="3 4" />
-        <line x1="160" y1="20" x2="160" y2="180" stroke="currentColor" strokeOpacity="0.2" strokeWidth="1.5" strokeDasharray="3 4" />
+        <line
+          x1="64"
+          y1="100"
+          x2="256"
+          y2="100"
+          stroke="currentColor"
+          strokeOpacity="0.2"
+          strokeWidth="1.5"
+          strokeDasharray="3 4"
+        />
+        <line
+          x1="160"
+          y1="20"
+          x2="160"
+          y2="180"
+          stroke="currentColor"
+          strokeOpacity="0.2"
+          strokeWidth="1.5"
+          strokeDasharray="3 4"
+        />
       </svg>
     ),
   },
@@ -80,9 +136,42 @@ const items: SpatialGalleryItem[] = [
     ],
     preview: () => (
       <svg viewBox="0 0 320 200" fill="none" aria-hidden="true">
-        <rect x="44" y="140" width="232" height="28" rx="6" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeOpacity="0.28" strokeWidth="1.5" />
-        <rect x="68" y="106" width="184" height="28" rx="6" fill="currentColor" fillOpacity="0.26" stroke="currentColor" strokeOpacity="0.42" strokeWidth="1.5" />
-        <rect x="92" y="72" width="136" height="28" rx="6" fill="currentColor" fillOpacity="0.52" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.5" />
+        <rect
+          x="44"
+          y="140"
+          width="232"
+          height="28"
+          rx="6"
+          fill="currentColor"
+          fillOpacity="0.12"
+          stroke="currentColor"
+          strokeOpacity="0.28"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="68"
+          y="106"
+          width="184"
+          height="28"
+          rx="6"
+          fill="currentColor"
+          fillOpacity="0.26"
+          stroke="currentColor"
+          strokeOpacity="0.42"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="92"
+          y="72"
+          width="136"
+          height="28"
+          rx="6"
+          fill="currentColor"
+          fillOpacity="0.52"
+          stroke="currentColor"
+          strokeOpacity="0.65"
+          strokeWidth="1.5"
+        />
         <rect x="116" y="38" width="88" height="28" rx="6" fill="currentColor" />
       </svg>
     ),
@@ -99,12 +188,51 @@ const items: SpatialGalleryItem[] = [
     ],
     preview: () => (
       <svg viewBox="0 0 320 200" fill="none" aria-hidden="true">
-        <rect x="36" y="32" width="112" height="136" rx="10" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1.5" />
+        <rect
+          x="36"
+          y="32"
+          width="112"
+          height="136"
+          rx="10"
+          fill="currentColor"
+          fillOpacity="0.08"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
         <rect x="164" y="32" width="120" height="60" rx="10" fill="currentColor" />
-        <rect x="164" y="108" width="52" height="60" rx="10" fill="currentColor" fillOpacity="0.22" stroke="currentColor" strokeWidth="1.5" />
-        <rect x="232" y="108" width="52" height="60" rx="10" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeWidth="1.5" />
+        <rect
+          x="164"
+          y="108"
+          width="52"
+          height="60"
+          rx="10"
+          fill="currentColor"
+          fillOpacity="0.22"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="232"
+          y="108"
+          width="52"
+          height="60"
+          rx="10"
+          fill="currentColor"
+          fillOpacity="0.08"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        />
         <line x1="56" y1="60" x2="124" y2="60" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        <line x1="56" y1="76" x2="108" y2="76" stroke="currentColor" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
+        <line
+          x1="56"
+          y1="76"
+          x2="108"
+          y2="76"
+          stroke="currentColor"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
       </svg>
     ),
   },

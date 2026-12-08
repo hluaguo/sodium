@@ -1,5 +1,10 @@
 import { createSignal } from "solid-js"
-import { ReconciliationDesk, type ReconInvoice, type ReconMatch, type ReconTransaction } from "@/components/ui/reconciliation-desk"
+import {
+  ReconciliationDesk,
+  type ReconInvoice,
+  type ReconMatch,
+  type ReconTransaction,
+} from "@/components/ui/reconciliation-desk"
 
 const transactions: ReconTransaction[] = [
   { id: "t1", date: "2026-12-01", description: "Northline Studio payment", amount: 1240, reference: "INV-1042" },
@@ -25,8 +30,13 @@ const initialMatches: ReconMatch[] = [{ transactionId: "t4", invoiceIds: ["i6"],
 export function Example() {
   const [matches, setMatches] = createSignal(initialMatches)
   return (
-    <ReconciliationDesk transactions={transactions} invoices={invoices} matches={matches()} tolerance={5}
+    <ReconciliationDesk
+      transactions={transactions}
+      invoices={invoices}
+      matches={matches()}
+      tolerance={5}
       onConfirm={(match) => setMatches((items) => [...items, match])}
-      onUndo={(match) => setMatches((items) => items.filter((item) => item.transactionId !== match.transactionId))} />
+      onUndo={(match) => setMatches((items) => items.filter((item) => item.transactionId !== match.transactionId))}
+    />
   )
 }

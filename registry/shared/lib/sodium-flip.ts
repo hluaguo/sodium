@@ -53,7 +53,10 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
       const style = win.getComputedStyle(el)
       const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
       const spring = style.getPropertyValue("--sd-spring-soft").trim()
-      const easing = spring && CSS.supports("animation-timing-function", spring) ? spring : style.getPropertyValue("--sd-ease").trim() || "ease-out"
+      const easing =
+        spring && CSS.supports("animation-timing-function", spring)
+          ? spring
+          : style.getPropertyValue("--sd-ease").trim() || "ease-out"
       const rowWrap = Math.abs(x) > 40 && Math.abs(y) > 20
       const keyframes: Keyframe[] = rowWrap
         ? y > 0
@@ -72,7 +75,9 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
         : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }]
       const animation = el.animate(keyframes, { duration, easing: rowWrap ? "cubic-bezier(0.32, 0.72, 0, 1)" : easing })
       running.set(el, animation)
-      const clear = () => { if (running.get(el) === animation) running.delete(el) }
+      const clear = () => {
+        if (running.get(el) === animation) running.delete(el)
+      }
       void animation.finished.then(clear, clear)
     }
     if (active?.isConnected && parent.ownerDocument.activeElement !== active) active.focus({ preventScroll: true })
@@ -95,7 +100,13 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
  * attributes that commit the new layout may be supplied in options.attributes
  * or options.observeAttributes.
  */
-export function flipKeyed(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean, options?: { scale?: boolean; attributes?: string[]; observeAttributes?: string[] }) {
+export function flipKeyed(
+  container: HTMLElement | undefined | null,
+  selector: string,
+  keyAttr: string,
+  mutate: () => boolean,
+  options?: { scale?: boolean; attributes?: string[]; observeAttributes?: string[] },
+) {
   const win = container?.ownerDocument.defaultView
   if (!container || !win) return mutate()
   const motionPreference = win.matchMedia("(prefers-reduced-motion: reduce)")
@@ -139,10 +150,20 @@ export function flipKeyed(container: HTMLElement | undefined | null, selector: s
       const style = win.getComputedStyle(el)
       const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
       const spring = style.getPropertyValue("--sd-spring-soft").trim()
-      const easing = spring && CSS.supports("animation-timing-function", spring) ? spring : style.getPropertyValue("--sd-ease").trim() || "ease-out"
-      const animation = el.animate(options?.scale ? [{ transform: `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})` }, { transform: "none" }] : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }], { duration, easing })
+      const easing =
+        spring && CSS.supports("animation-timing-function", spring)
+          ? spring
+          : style.getPropertyValue("--sd-ease").trim() || "ease-out"
+      const animation = el.animate(
+        options?.scale
+          ? [{ transform: `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})` }, { transform: "none" }]
+          : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }],
+        { duration, easing },
+      )
       running.set(el, animation)
-      const cancelForMotionPreference = () => { if (reduced()) animation.cancel() }
+      const cancelForMotionPreference = () => {
+        if (reduced()) animation.cancel()
+      }
       if (options?.scale) motionPreference.addEventListener("change", cancelForMotionPreference)
       const clear = () => {
         motionPreference.removeEventListener("change", cancelForMotionPreference)
@@ -158,7 +179,11 @@ export function flipKeyed(container: HTMLElement | undefined | null, selector: s
     : extraAttrs.length
       ? [...new Set(extraAttrs)]
       : undefined
-  observer.observe(container, { childList: true, subtree: true, ...(attributeFilter ? { attributes: true, attributeFilter } : {}) })
+  observer.observe(container, {
+    childList: true,
+    subtree: true,
+    ...(attributeFilter ? { attributes: true, attributeFilter } : {}),
+  })
   pending.set(container, cleanup)
   timer = setTimeout(play, 120)
   const changed = mutate()
@@ -188,8 +213,12 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
     if (!box.width || !box.height || !list.width || !list.height) return null
     const x = parent.offsetWidth / list.width
     const y = parent.offsetHeight / list.height
-    return new DOMRect((box.left - list.left) * x + parent.scrollLeft,
-      (box.top - list.top) * y + parent.scrollTop, box.width * x, box.height * y)
+    return new DOMRect(
+      (box.left - list.left) * x + parent.scrollLeft,
+      (box.top - list.top) * y + parent.scrollTop,
+      box.width * x,
+      box.height * y,
+    )
   }
 
   let lastRect = measure()
@@ -214,9 +243,13 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
   })
   if (el.parentElement) ro.observe(el.parentElement)
 
-  const mo = new MutationObserver(records => {
-    if (!lastRect || resizing || el.getAttribute("data-activation-direction") === "none"
-      || records.some(record => record.attributeName === "data-visible" && record.oldValue === null)) {
+  const mo = new MutationObserver((records) => {
+    if (
+      !lastRect ||
+      resizing ||
+      el.getAttribute("data-activation-direction") === "none" ||
+      records.some((record) => record.attributeName === "data-visible" && record.oldValue === null)
+    ) {
       syncStatic()
       return
     }
@@ -226,8 +259,12 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
       // The SDK has already moved the resting box. Apply the current animation
       // transform to its previous destination to recover the interrupted frame.
       const transform = new DOMMatrixReadOnly(win.getComputedStyle(el).transform)
-      from = new DOMRect(from.x + transform.e, from.y + transform.f,
-        from.width * transform.a, from.height * transform.d)
+      from = new DOMRect(
+        from.x + transform.e,
+        from.y + transform.f,
+        from.width * transform.a,
+        from.height * transform.d,
+      )
       activeAnim.cancel()
       activeAnim = undefined
     }
@@ -246,9 +283,10 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
     const style = win.getComputedStyle(el)
     const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
     const spring = style.getPropertyValue("--sd-spring-soft").trim()
-    const easing = spring && CSS.supports("animation-timing-function", spring)
-      ? spring
-      : style.getPropertyValue("--sd-ease").trim() || "cubic-bezier(0.32, 0.72, 0, 1)"
+    const easing =
+      spring && CSS.supports("animation-timing-function", spring)
+        ? spring
+        : style.getPropertyValue("--sd-ease").trim() || "cubic-bezier(0.32, 0.72, 0, 1)"
 
     const horizontal = Math.abs(dx) > 4 && Math.abs(dy) < 4
     const keyframes: Keyframe[] = [{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` }]
@@ -279,7 +317,11 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
     void anim.finished.then(clear, clear)
   })
 
-  mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ["style", "data-visible", "data-activation-direction"] })
+  mo.observe(el, {
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: ["style", "data-visible", "data-activation-direction"],
+  })
 
   return () => {
     cancelAnimationFrame(resizeFrame)
@@ -389,7 +431,8 @@ export function observeHighlight(container: HTMLElement, itemSelector: string): 
   }
 
   const sync = (immediate = false) => {
-    const highlighted = Array.from(container.querySelectorAll<HTMLElement>(`${itemSelector}[data-highlighted]`)).find(isOwn) ?? null
+    const highlighted =
+      Array.from(container.querySelectorAll<HTMLElement>(`${itemSelector}[data-highlighted]`)).find(isOwn) ?? null
     if (highlighted !== lastItem || immediate) {
       position(highlighted, immediate)
     }
@@ -500,18 +543,31 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
  */
 const pendingPresence = new WeakMap<HTMLElement, () => void>()
 
-export function flipPresence(container: HTMLElement | undefined | null, selector: string, keyAttr: string, mutate: () => boolean, direction?: 1 | -1) {
+export function flipPresence(
+  container: HTMLElement | undefined | null,
+  selector: string,
+  keyAttr: string,
+  mutate: () => boolean,
+  direction?: 1 | -1,
+) {
   const win = container?.ownerDocument.defaultView
   if (!container || !win) return mutate()
   const motion = win.matchMedia("(prefers-reduced-motion: reduce)")
-  const items = () => [...container.querySelectorAll<HTMLElement>(selector)].filter(el => !el.closest("[data-sd-flip-exit]"))
+  const items = () =>
+    [...container.querySelectorAll<HTMLElement>(selector)].filter((el) => !el.closest("[data-sd-flip-exit]"))
   pendingPresence.get(container)?.()
   // Interrupt outgoing visual copies on repeated input.
   for (const exit of container.querySelectorAll("[data-sd-flip-exit]")) exit.remove()
   const liveSelector = `${selector}:not([data-sd-flip-exit] *)`
-  const before = new Map(items().map(el => [el.getAttribute(keyAttr), {
-    rect: el.getBoundingClientRect(), copy: el.cloneNode(true) as HTMLElement,
-  }]))
+  const before = new Map(
+    items().map((el) => [
+      el.getAttribute(keyAttr),
+      {
+        rect: el.getBoundingClientRect(),
+        copy: el.cloneNode(true) as HTMLElement,
+      },
+    ]),
+  )
   const cleanup = () => {
     observer.disconnect()
     clearTimeout(timer)
@@ -523,7 +579,7 @@ export function flipPresence(container: HTMLElement | undefined | null, selector
     const reduced = motion.matches
     const root = container.getBoundingClientRect()
     const current = items()
-    const remaining = new Set(current.map(el => el.getAttribute(keyAttr)))
+    const remaining = new Set(current.map((el) => el.getAttribute(keyAttr)))
     const style = win.getComputedStyle(container)
     const duration = durationMs(style.getPropertyValue("--sd-duration"))
     const exitDuration = durationMs(style.getPropertyValue("--sd-duration-fast"))
@@ -533,9 +589,19 @@ export function flipPresence(container: HTMLElement | undefined | null, selector
     for (const el of current) {
       if (before.has(el.getAttribute(keyAttr))) continue
       running.get(el)?.cancel()
-      const animation = el.animate(reduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: enterOffset }, { opacity: 1, translate: "0 0" }], { duration, easing })
+      const animation = el.animate(
+        reduced
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [
+              { opacity: 0, translate: enterOffset },
+              { opacity: 1, translate: "0 0" },
+            ],
+        { duration, easing },
+      )
       running.set(el, animation)
-      const onMotion = () => { if (motion.matches && !reduced) animation.cancel() }
+      const onMotion = () => {
+        if (motion.matches && !reduced) animation.cancel()
+      }
       motion.addEventListener("change", onMotion)
       const clear = () => {
         motion.removeEventListener("change", onMotion)
@@ -552,10 +618,13 @@ export function flipPresence(container: HTMLElement | undefined | null, selector
       exit.setAttribute("aria-hidden", "true")
       exit.inert = true
       Object.assign(exit.style, {
-        position: "absolute", pointerEvents: "none", margin: "0",
+        position: "absolute",
+        pointerEvents: "none",
+        margin: "0",
         left: `${rect.left - root.left + container.scrollLeft}px`,
         top: `${rect.top - root.top + container.scrollTop}px`,
-        width: `${rect.width}px`, height: `${rect.height}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
       })
       // Avoid duplicate document IDs even during the short exit.
       for (const nested of copy.querySelectorAll("[data-sd-flip-exit]")) nested.remove()
@@ -564,11 +633,24 @@ export function flipPresence(container: HTMLElement | undefined | null, selector
       Object.assign(copy.style, { width: "100%", height: "100%", margin: "0", translate: "none", transform: "none" })
       exit.append(copy)
       container.append(exit)
-      const animation = exit.animate(reduced ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, translate: "0 0" }, { opacity: 0, translate: exitOffset }], { duration: exitDuration, easing })
+      const animation = exit.animate(
+        reduced
+          ? [{ opacity: 1 }, { opacity: 0 }]
+          : [
+              { opacity: 1, translate: "0 0" },
+              { opacity: 0, translate: exitOffset },
+            ],
+        { duration: exitDuration, easing },
+      )
       const remove = () => exit.remove()
-      const onMotion = () => { if (motion.matches) animation.cancel() }
+      const onMotion = () => {
+        if (motion.matches) animation.cancel()
+      }
       motion.addEventListener("change", onMotion)
-      const clear = () => { motion.removeEventListener("change", onMotion); remove() }
+      const clear = () => {
+        motion.removeEventListener("change", onMotion)
+        remove()
+      }
       void animation.finished.then(clear, clear)
     }
   }

@@ -10,8 +10,8 @@ export const rollingTextPrimitive = definePrimitive({
   options: { value: "string" },
   controlled: ["value"],
   state: (options: { value?: string }) => ({ value: options.value ?? "" }),
-  sync: options => ({ value: options.value ?? "" }),
+  sync: (options) => ({ value: options.value ?? "" }),
   api: () => ({}),
   agent: { actions: [] },
-  slots: slot => ({ root: slot({}) }),
+  slots: (slot) => ({ root: slot({}) }),
 })

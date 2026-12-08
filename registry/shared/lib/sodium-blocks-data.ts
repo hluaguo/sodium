@@ -44,12 +44,30 @@ export const traceDetails: Record<string, string> = {
 }
 
 export const traceMeta: Record<string, [string, string][]> = {
-  plan: [["Tokens", "1.1K"], ["Outline", "milestones, risks, next actions"]],
-  retrieve: [["Tokens", "4.6K"], ["Matches", "8 documents · 62% cache hit"]],
-  search: [["Tokens", "0.8K"], ["Query", "weekly milestones brief.md"]],
-  read: [["Tokens", "3.8K"], ["Sources", "brief.md, notes.md, plan.md"]],
-  review: [["Target", "weekly-report.md"], ["Diff", "+24 −4 lines"]],
-  compose: [["Tokens", "1.5K"], ["Format", "markdown summary"]],
+  plan: [
+    ["Tokens", "1.1K"],
+    ["Outline", "milestones, risks, next actions"],
+  ],
+  retrieve: [
+    ["Tokens", "4.6K"],
+    ["Matches", "8 documents · 62% cache hit"],
+  ],
+  search: [
+    ["Tokens", "0.8K"],
+    ["Query", "weekly milestones brief.md"],
+  ],
+  read: [
+    ["Tokens", "3.8K"],
+    ["Sources", "brief.md, notes.md, plan.md"],
+  ],
+  review: [
+    ["Target", "weekly-report.md"],
+    ["Diff", "+24 −4 lines"],
+  ],
+  compose: [
+    ["Tokens", "1.5K"],
+    ["Format", "markdown summary"],
+  ],
 }
 
 export const files = [
@@ -66,7 +84,8 @@ export const files = [
 ]
 
 export const fileText: Record<string, string> = {
-  "brief.md": "Project brief\n\nPrepare a concise weekly summary covering completed work, outstanding risks, and the next three actions.",
+  "brief.md":
+    "Project brief\n\nPrepare a concise weekly summary covering completed work, outstanding risks, and the next three actions.",
   "notes.md": "Meeting notes\n\nDesign review complete. Documentation and final checks remain.",
   "plan.md": "Release plan\n\n1. Review draft\n2. Confirm changes\n3. Publish report",
   "report.md": "Weekly report\n\nDraft pending review.",
@@ -249,7 +268,12 @@ export const usage = {
   },
 }
 
-export type Step = { id: string; name: string; kind: "input" | "retrieve" | "transform" | "review" | "output"; instruction: string }
+export type Step = {
+  id: string
+  name: string
+  kind: "input" | "retrieve" | "transform" | "review" | "output"
+  instruction: string
+}
 export const steps: Step[] = [
   { id: "step-1", name: "Receive request", kind: "input", instruction: "Accept the request and project reference." },
   { id: "step-2", name: "Retrieve context", kind: "retrieve", instruction: "Load related project notes." },
@@ -281,8 +305,10 @@ export function validFields(fields: FieldValues) {
   )
 }
 
-export const compact = (value: number) => new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value)
-export const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value)
+export const compact = (value: number) =>
+  new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value)
+export const money = (value: number) =>
+  new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value)
 
 export function downloadFile(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -305,7 +331,9 @@ export function sampleReply(signal: AbortSignal): Promise<string> {
     }
     const timer = setTimeout(() => {
       signal.removeEventListener("abort", stop)
-      resolve("Draft prepared. Review the project milestones, outstanding risks, and next three actions before publishing.")
+      resolve(
+        "Draft prepared. Review the project milestones, outstanding risks, and next three actions before publishing.",
+      )
     }, 1400)
     signal.addEventListener("abort", stop, { once: true })
   })

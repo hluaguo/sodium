@@ -66,9 +66,13 @@ export function weightLabel(weight: number): string {
 
 function parseHex(hex: string): [number, number, number] {
   const clean = hex.trim().replace(/^#/, "")
-  const full = clean.length === 3
-    ? clean.split("").map((ch) => ch + ch).join("")
-    : clean.slice(0, 6)
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((ch) => ch + ch)
+          .join("")
+      : clean.slice(0, 6)
   if (!/^[0-9a-fA-F]{6}$/.test(full)) return [24, 24, 24]
   return [
     Number.parseInt(full.slice(0, 2), 16),
@@ -129,7 +133,11 @@ export function formatBrandTokensCss(
   palette: readonly BrandColor[],
   typography: readonly BrandTypeface[],
 ): string {
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "brand"
+  const slug =
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "brand"
   const lines = [
     `/* ${name} visual identity tokens */`,
     ":root {",

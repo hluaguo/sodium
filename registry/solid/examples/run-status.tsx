@@ -10,5 +10,16 @@ const initial: BackgroundRun[] = [
 
 export function Example() {
   const [runs, setRuns] = createSignal(initial)
-  return <RunStatus runs={runs()} onOpenRun={(id) => setRuns((list) => list.map((run) => run.id === id && run.status === "waiting" ? { ...run, status: "running", detail: undefined } : run))} />
+  return (
+    <RunStatus
+      runs={runs()}
+      onOpenRun={(id) =>
+        setRuns((list) =>
+          list.map((run) =>
+            run.id === id && run.status === "waiting" ? { ...run, status: "running", detail: undefined } : run,
+          ),
+        )
+      }
+    />
+  )
 }

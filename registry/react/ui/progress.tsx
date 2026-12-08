@@ -1,6 +1,12 @@
 "use client"
 import type { ComponentProps } from "react"
-import { Progress as ProgressPrimitive, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "@ui-sdk/react/progress"
+import {
+  Progress as ProgressPrimitive,
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressTrack,
+  ProgressValue,
+} from "@ui-sdk/react/progress"
 import "./progress.css"
 
 type ProgressProps = ComponentProps<typeof ProgressPrimitive> & {

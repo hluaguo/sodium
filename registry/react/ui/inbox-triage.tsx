@@ -8,23 +8,72 @@ import { Input, InputClear, InputGroup } from "./input"
 import { StatusGlyph } from "./status-glyph"
 import { Toggle, ToggleGroup } from "./toggle"
 import {
-  inboxCompleted, inboxCounts, inboxFilters, inboxInitials, inboxMatches, inboxNextActive, inboxParagraphs,
-  inboxPriority, inboxPriorityLabel, inboxSnippet, inboxSort, inboxTime, inboxListKey,
-  type InboxAction, type InboxFilter, type InboxItem, type InboxTriageProps,
+  inboxCompleted,
+  inboxCounts,
+  inboxFilters,
+  inboxInitials,
+  inboxMatches,
+  inboxNextActive,
+  inboxParagraphs,
+  inboxPriority,
+  inboxPriorityLabel,
+  inboxSnippet,
+  inboxSort,
+  inboxTime,
+  inboxListKey,
+  type InboxAction,
+  type InboxFilter,
+  type InboxItem,
+  type InboxTriageProps,
 } from "@/lib/sodium-inbox-triage"
 import "./inbox-triage.css"
 
-export type { InboxAction, InboxCompleteDetails, InboxFilter, InboxItem, InboxPriority, InboxTriageProps } from "@/lib/sodium-inbox-triage"
+export type {
+  InboxAction,
+  InboxCompleteDetails,
+  InboxFilter,
+  InboxItem,
+  InboxPriority,
+  InboxTriageProps,
+} from "@/lib/sodium-inbox-triage"
 
 function useControlled<T>(value: T | undefined, initial: T, onChange: ((value: T) => void) | undefined) {
   const [inner, setInner] = useState<T>(initial)
   const get = value === undefined ? inner : value
-  const set = (next: T) => { if (value === undefined) setInner(() => next); onChange?.(next) }
+  const set = (next: T) => {
+    if (value === undefined) setInner(() => next)
+    onChange?.(next)
+  }
   return [get, set] as const
 }
 
-const check = <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>
-const undo = <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 4 3 6.5 5.5 9" /><path d="M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" /></svg>
+const check = (
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="m3.5 8.5 3 3 6-7" />
+  </svg>
+)
+const undo = (
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5.5 4 3 6.5 5.5 9" />
+    <path d="M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" />
+  </svg>
+)
 
 /**
  * A priority inbox: filter and search messages, check several to finish them
@@ -37,12 +86,27 @@ export function InboxTriage(props: InboxTriageProps) {
   const [query, setQuery] = useState("")
   const [view, setView] = useState<"list" | "detail">("list")
   const [announcement, setAnnouncement] = useState("")
-  const [filter, setFilter] = useControlled<InboxFilter>(props.filter, props.defaultFilter ?? "open", props.onFilterChange)
-  const [active, setActive] = useControlled<string | null>(props.active, props.defaultActive ?? null, props.onActiveChange)
-  const [selected, setSelected] = useControlled<string[]>(props.selected, props.defaultSelected ?? [], props.onSelectedChange)
+  const [filter, setFilter] = useControlled<InboxFilter>(
+    props.filter,
+    props.defaultFilter ?? "open",
+    props.onFilterChange,
+  )
+  const [active, setActive] = useControlled<string | null>(
+    props.active,
+    props.defaultActive ?? null,
+    props.onActiveChange,
+  )
+  const [selected, setSelected] = useControlled<string[]>(
+    props.selected,
+    props.defaultSelected ?? [],
+    props.onSelectedChange,
+  )
   const list = useRef<HTMLUListElement>(null)
 
-  const done = useMemo(() => inboxCompleted(props.items, props.completed, overrides), [props.items, props.completed, overrides])
+  const done = useMemo(
+    () => inboxCompleted(props.items, props.completed, overrides),
+    [props.items, props.completed, overrides],
+  )
   const sorted = useMemo(() => inboxSort(props.items, props.sort), [props.items, props.sort])
   const visibleFor = (completed: Set<string>) => sorted.filter((item) => inboxMatches(item, filter, completed, query))
   const visible = visibleFor(done)
@@ -53,18 +117,23 @@ export function InboxTriage(props: InboxTriageProps) {
   const checkedOpen = checked.filter((value) => !done.has(value))
   const checkedDone = checked.filter((value) => done.has(value))
 
-  const focusRow = (target: string | null, part = "open") => requestAnimationFrame(() => {
-    if (!target || !list.current) return
-    list.current.querySelector<HTMLElement>(`[data-id="${CSS.escape(target)}"] [data-sd-inbox-${part}]`)?.focus()
-  })
+  const focusRow = (target: string | null, part = "open") =>
+    requestAnimationFrame(() => {
+      if (!target || !list.current) return
+      list.current.querySelector<HTMLElement>(`[data-id="${CSS.escape(target)}"] [data-sd-inbox-${part}]`)?.focus()
+    })
 
-  const focusPart = (selector: string) => requestAnimationFrame(() => {
-    list.current?.closest("[data-slot='inbox-triage']")?.querySelector<HTMLElement>(selector)?.focus()
-  })
+  const focusPart = (selector: string) =>
+    requestAnimationFrame(() => {
+      list.current?.closest("[data-slot='inbox-triage']")?.querySelector<HTMLElement>(selector)?.focus()
+    })
 
   function open(target: string, show: boolean) {
     if (target !== current?.id) setActive(target)
-    if (show) { setView("detail"); focusPart("[data-sd-inbox-back]") }
+    if (show) {
+      setView("detail")
+      focusPart("[data-sd-inbox-back]")
+    }
   }
 
   function complete(ids: string[], value: boolean) {
@@ -72,22 +141,31 @@ export function InboxTriage(props: InboxTriageProps) {
     const changed = ids.filter((item) => done.has(item) !== value)
     if (!changed.length) return
     const next = new Set(done)
-    for (const item of changed) value ? next.add(item) : next.delete(item)
+    for (const item of changed) {
+      if (value) next.add(item)
+      else next.delete(item)
+    }
     const after = visibleFor(next).map((item) => item.id)
     const activeElement = list.current?.ownerDocument.activeElement
     const focused = activeElement?.closest<HTMLElement>("[data-slot='inbox-triage-item']")?.dataset.id
 
-    if (props.completed === undefined) setOverrides((old) => ({ ...old, ...Object.fromEntries(changed.map((item) => [item, value])) }))
-    props.onCompletedChange?.(props.items.filter((item) => next.has(item.id)).map((item) => item.id), { ids: changed, reason: value ? "complete" : "reopen" })
+    if (props.completed === undefined)
+      setOverrides((old) => ({ ...old, ...Object.fromEntries(changed.map((item) => [item, value])) }))
+    props.onCompletedChange?.(
+      props.items.filter((item) => next.has(item.id)).map((item) => item.id),
+      { ids: changed, reason: value ? "complete" : "reopen" },
+    )
     if (checked.some((item) => changed.includes(item))) setSelected(selected.filter((item) => !changed.includes(item)))
 
     const shown = current?.id ?? null
     if (shown && !after.includes(shown)) setActive(inboxNextActive(before, after, shown))
     if (focused && !after.includes(focused)) focusRow(inboxNextActive(before, after, focused))
-    else if (activeElement?.closest("[data-slot='inbox-triage-bulk']")) focusPart("[data-slot='inbox-triage-bulk'] [data-slot='checkbox']")
+    else if (activeElement?.closest("[data-slot='inbox-triage-bulk']"))
+      focusPart("[data-slot='inbox-triage-bulk'] [data-slot='checkbox']")
     else if (activeElement?.closest("[data-sd-inbox-preview]")) focusPart("[data-sd-inbox-complete]")
 
-    const subject = changed.length === 1 ? props.items.find((item) => item.id === changed[0])?.subject : `${changed.length} messages`
+    const subject =
+      changed.length === 1 ? props.items.find((item) => item.id === changed[0])?.subject : `${changed.length} messages`
     setAnnouncement(`${value ? "Done" : "Reopened"}: ${subject}`)
   }
 
@@ -119,73 +197,164 @@ export function InboxTriage(props: InboxTriageProps) {
     <section data-slot="inbox-triage" data-sodium-block="" data-view={view} aria-labelledby={`${id}-title`}>
       <header data-slot="inbox-triage-header">
         <div data-slot="inbox-triage-heading">
-          <h2 id={`${id}-title`} data-slot="inbox-triage-title">{props.label ?? "Inbox"}</h2>
-          <span data-slot="inbox-triage-count"><AnimatedNumber value={counts.open} label="Open messages" /> open</span>
+          <h2 id={`${id}-title`} data-slot="inbox-triage-title">
+            {props.label ?? "Inbox"}
+          </h2>
+          <span data-slot="inbox-triage-count">
+            <AnimatedNumber value={counts.open} label="Open messages" /> open
+          </span>
         </div>
         <InputGroup data-sd-inbox-search="">
-          <svg data-sd-inbox-search-icon="" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <circle cx="7" cy="7" r="4.25" /><path d="m10.25 10.25 3 3" />
+          <svg
+            data-sd-inbox-search-icon=""
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <circle cx="7" cy="7" r="4.25" />
+            <path d="m10.25 10.25 3 3" />
           </svg>
-          <Input type="search" size="sm" aria-label="Search messages" placeholder="Search" value={query} onValueChange={setQuery} />
+          <Input
+            type="search"
+            size="sm"
+            aria-label="Search messages"
+            placeholder="Search"
+            value={query}
+            onValueChange={setQuery}
+          />
           <InputClear aria-label="Clear search" />
         </InputGroup>
       </header>
 
-      <ToggleGroup data-sd-inbox-filters="" variant="ghost" size="sm" aria-label="Show messages" deselectable={false} value={[filter]}
-        onValueChange={(value) => { if (value[0]) setFilter(value[0] as InboxFilter) }}>
-        {inboxFilters.map((option) =>
-          <Toggle key={option.value} value={option.value} size="sm">{option.label}<span data-sd-inbox-filter-count="">{counts[option.value]}</span></Toggle>
-        )}
+      <ToggleGroup
+        data-sd-inbox-filters=""
+        variant="ghost"
+        size="sm"
+        aria-label="Show messages"
+        deselectable={false}
+        value={[filter]}
+        onValueChange={(value) => {
+          if (value[0]) setFilter(value[0] as InboxFilter)
+        }}
+      >
+        {inboxFilters.map((option) => (
+          <Toggle key={option.value} value={option.value} size="sm">
+            {option.label}
+            <span data-sd-inbox-filter-count="">{counts[option.value]}</span>
+          </Toggle>
+        ))}
       </ToggleGroup>
 
       <div data-slot="inbox-triage-body">
-        <CheckboxGroup data-sd-inbox-list="" aria-label="Messages" value={checked} allValues={visibleIds} onValueChange={setSelected}>
+        <CheckboxGroup
+          data-sd-inbox-list=""
+          aria-label="Messages"
+          value={checked}
+          allValues={visibleIds}
+          onValueChange={setSelected}
+        >
           <div data-slot="inbox-triage-bulk" data-active={checked.length ? "" : undefined}>
             <Checkbox parent aria-label="Select all shown" disabled={!visible.length} />
-            <span data-sd-inbox-selection="">{checked.length ? `${checked.length} selected` : `${visible.length} ${visible.length === 1 ? "message" : "messages"}`}</span>
-            {checkedDone.length ? <Button size="sm" variant="ghost" onClick={() => complete(checkedDone, false)}>Reopen</Button> : null}
-            {checkedOpen.length ? <Button size="sm" variant="secondary" onClick={() => complete(checkedOpen, true)}>Mark done</Button> : null}
+            <span data-sd-inbox-selection="">
+              {checked.length
+                ? `${checked.length} selected`
+                : `${visible.length} ${visible.length === 1 ? "message" : "messages"}`}
+            </span>
+            {checkedDone.length ? (
+              <Button size="sm" variant="ghost" onClick={() => complete(checkedDone, false)}>
+                Reopen
+              </Button>
+            ) : null}
+            {checkedOpen.length ? (
+              <Button size="sm" variant="secondary" onClick={() => complete(checkedOpen, true)}>
+                Mark done
+              </Button>
+            ) : null}
           </div>
           <ul ref={list} data-slot="inbox-triage-items" onKeyDown={onListKeyDown}>
-            {visible.length ? visible.map((item) => {
-              const isDone = done.has(item.id)
-              const isActive = current?.id === item.id
-              const time = inboxTime(item.receivedAt, props.now, props.locale)
-              return (
-                <li key={item.id} data-slot="inbox-triage-item" data-id={item.id} data-priority={inboxPriority(item)} data-done={isDone ? "" : undefined}
-                  data-active={isActive ? "" : undefined} data-checked={checked.includes(item.id) ? "" : undefined}>
-                  <Checkbox value={item.id} aria-label={`Select: ${item.subject}`} />
-                  <Button data-sd-inbox-open="" variant="ghost" aria-label={item.subject} aria-describedby={`${id}-${item.id}`}
-                    aria-current={isActive ? "true" : undefined} onClick={() => open(item.id, true)}>
-                    <span data-sd-inbox-line="">
-                      <span data-sd-inbox-mark="" aria-hidden="true">
-                        {isDone ? <StatusGlyph status="complete" /> : <span data-sd-inbox-dot="" />}
+            {visible.length ? (
+              visible.map((item) => {
+                const isDone = done.has(item.id)
+                const isActive = current?.id === item.id
+                const time = inboxTime(item.receivedAt, props.now, props.locale)
+                return (
+                  <li
+                    key={item.id}
+                    data-slot="inbox-triage-item"
+                    data-id={item.id}
+                    data-priority={inboxPriority(item)}
+                    data-done={isDone ? "" : undefined}
+                    data-active={isActive ? "" : undefined}
+                    data-checked={checked.includes(item.id) ? "" : undefined}
+                  >
+                    <Checkbox value={item.id} aria-label={`Select: ${item.subject}`} />
+                    <Button
+                      data-sd-inbox-open=""
+                      variant="ghost"
+                      aria-label={item.subject}
+                      aria-describedby={`${id}-${item.id}`}
+                      aria-current={isActive ? "true" : undefined}
+                      onClick={() => open(item.id, true)}
+                    >
+                      <span data-sd-inbox-line="">
+                        <span data-sd-inbox-mark="" aria-hidden="true">
+                          {isDone ? <StatusGlyph status="complete" /> : <span data-sd-inbox-dot="" />}
+                        </span>
+                        <span data-sd-inbox-from="">{item.from}</span>
+                        <time data-sd-inbox-time="" dateTime={time.iso}>
+                          {time.short}
+                        </time>
                       </span>
-                      <span data-sd-inbox-from="">{item.from}</span>
-                      <time data-sd-inbox-time="" dateTime={time.iso}>{time.short}</time>
-                    </span>
-                    <span data-sd-inbox-subject="">{item.subject}</span>
-                    <span data-sd-inbox-snippet="">{inboxSnippet(item)}</span>
-                    <span data-sd-inbox-sr="" id={`${id}-${item.id}`}>
-                      {[item.from, inboxPriorityLabel[inboxPriority(item)], isDone ? "Done" : "", time.long].filter(Boolean).join(", ")}
-                    </span>
-                  </Button>
-                  <Button data-sd-inbox-done="" variant="ghost" size="icon" aria-label={`${isDone ? "Reopen" : "Mark done"}: ${item.subject}`}
-                    onClick={() => complete([item.id], !isDone)}>
-                    {isDone ? undo : check}
-                  </Button>
-                </li>
-              )
-            }) : <li data-slot="inbox-triage-empty">{filter === "open" && !query ? "All caught up" : "No messages"}</li>}
+                      <span data-sd-inbox-subject="">{item.subject}</span>
+                      <span data-sd-inbox-snippet="">{inboxSnippet(item)}</span>
+                      <span data-sd-inbox-sr="" id={`${id}-${item.id}`}>
+                        {[item.from, inboxPriorityLabel[inboxPriority(item)], isDone ? "Done" : "", time.long]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                    </Button>
+                    <Button
+                      data-sd-inbox-done=""
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`${isDone ? "Reopen" : "Mark done"}: ${item.subject}`}
+                      onClick={() => complete([item.id], !isDone)}
+                    >
+                      {isDone ? undo : check}
+                    </Button>
+                  </li>
+                )
+              })
+            ) : (
+              <li data-slot="inbox-triage-empty">{filter === "open" && !query ? "All caught up" : "No messages"}</li>
+            )}
           </ul>
         </CheckboxGroup>
 
         <article data-slot="inbox-triage-preview" aria-label="Message">
           {current && previewTime ? (
-            <div key={current.id} data-sd-inbox-preview="" data-priority={inboxPriority(current)} data-done={previewDone ? "" : undefined}>
+            <div
+              key={current.id}
+              data-sd-inbox-preview=""
+              data-priority={inboxPriority(current)}
+              data-done={previewDone ? "" : undefined}
+            >
               <div data-sd-inbox-preview-bar="">
                 <Button data-sd-inbox-back="" variant="ghost" size="sm" aria-label="Back to messages" onClick={back}>
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M10 3.5 5.5 8l4.5 4.5" />
+                  </svg>
                   Messages
                 </Button>
                 <span data-sd-inbox-priority="">
@@ -203,24 +372,46 @@ export function InboxTriage(props: InboxTriageProps) {
                 <time dateTime={previewTime.iso}>{previewTime.long}</time>
               </div>
               {current.tags?.length ? (
-                <ul data-sd-inbox-tags="" aria-label="Tags">{current.tags.map((tag) => <li key={tag}>{tag}</li>)}</ul>
+                <ul data-sd-inbox-tags="" aria-label="Tags">
+                  {current.tags.map((tag) => (
+                    <li key={tag}>{tag}</li>
+                  ))}
+                </ul>
               ) : null}
               <div data-sd-inbox-preview-body="">
-                {inboxParagraphs(current).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+                {inboxParagraphs(current).map((paragraph, index) => (
+                  <p key={index}>{paragraph}</p>
+                ))}
               </div>
               <div data-sd-inbox-preview-actions="">
-                {(previewDone ? [] : current.actions ?? []).map((action, index) =>
-                  <Button key={action.id} size="sm" variant={action.tone === "danger" ? "danger" : index === 0 ? "primary" : "outline"} onClick={() => run(current, action)}>{action.label}</Button>
-                )}
-                <Button data-sd-inbox-complete="" size="sm" variant={previewDone || !current.actions?.length ? "primary" : "ghost"} onClick={() => complete([current.id], !previewDone)}>
+                {(previewDone ? [] : (current.actions ?? [])).map((action, index) => (
+                  <Button
+                    key={action.id}
+                    size="sm"
+                    variant={action.tone === "danger" ? "danger" : index === 0 ? "primary" : "outline"}
+                    onClick={() => run(current, action)}
+                  >
+                    {action.label}
+                  </Button>
+                ))}
+                <Button
+                  data-sd-inbox-complete=""
+                  size="sm"
+                  variant={previewDone || !current.actions?.length ? "primary" : "ghost"}
+                  onClick={() => complete([current.id], !previewDone)}
+                >
                   {previewDone ? "Reopen" : "Mark done"}
                 </Button>
               </div>
             </div>
-          ) : <p data-slot="inbox-triage-empty">No message selected</p>}
+          ) : (
+            <p data-slot="inbox-triage-empty">No message selected</p>
+          )}
         </article>
       </div>
-      <span data-sd-inbox-sr="" role="status" aria-live="polite">{announcement}</span>
+      <span data-sd-inbox-sr="" role="status" aria-live="polite">
+        {announcement}
+      </span>
     </section>
   )
 }

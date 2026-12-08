@@ -1,5 +1,15 @@
 import { createSignal } from "solid-js"
-import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from "@/components/ui/command"
 
 function Example(props: { placeholder?: string; filter?: "fuzzy" | "contains" | "startsWith" } = {}) {
   const [last, setLast] = createSignal("No command run yet")
@@ -15,19 +25,29 @@ function Example(props: { placeholder?: string; filter?: "fuzzy" | "contains" | 
         <CommandList>
           <CommandGroup>
             <CommandGroupLabel>Project</CommandGroupLabel>
-            <CommandItem value="new-project">New project <CommandShortcut>⌘ N</CommandShortcut></CommandItem>
-            <CommandItem value="search-files">Search files <CommandShortcut>⌘ P</CommandShortcut></CommandItem>
-            <CommandItem value="recent-runs">Recent runs <CommandShortcut>⌘ R</CommandShortcut></CommandItem>
+            <CommandItem value="new-project">
+              New project <CommandShortcut>⌘ N</CommandShortcut>
+            </CommandItem>
+            <CommandItem value="search-files">
+              Search files <CommandShortcut>⌘ P</CommandShortcut>
+            </CommandItem>
+            <CommandItem value="recent-runs">
+              Recent runs <CommandShortcut>⌘ R</CommandShortcut>
+            </CommandItem>
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup>
             <CommandGroupLabel>Workspace</CommandGroupLabel>
             <CommandItem value="settings">Settings</CommandItem>
-            <CommandItem value="archive" disabled>Archive workspace</CommandItem>
+            <CommandItem value="archive" disabled>
+              Archive workspace
+            </CommandItem>
           </CommandGroup>
         </CommandList>
       </Command>
-      <span style={{ color: "var(--sd-muted-fg)", "font-size": "var(--sd-text-xs)" }} aria-live="polite">{last()}</span>
+      <span style={{ color: "var(--sd-muted-fg)", "font-size": "var(--sd-text-xs)" }} aria-live="polite">
+        {last()}
+      </span>
     </div>
   )
 }

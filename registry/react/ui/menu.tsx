@@ -21,7 +21,8 @@ import { observeHighlight } from "@/lib/sodium-flip"
 import { buttonAttrs, type ButtonSize, type ButtonVariant } from "./button"
 import "./menu.css"
 
-const MENU_HIGHLIGHT_ITEMS = ':is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"])'
+const MENU_HIGHLIGHT_ITEMS =
+  ':is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"])'
 
 function attachHighlight(userRef: Ref<HTMLDivElement> | undefined) {
   return (node: HTMLDivElement | null) => {
@@ -50,7 +51,15 @@ function MenuSubContent({ ref, ...props }: ComponentProps<typeof MenuSubContentP
 }
 
 const Check = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="m3.5 8.5 3 3 6-7" />
   </svg>
 )

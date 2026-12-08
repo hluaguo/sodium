@@ -13,7 +13,11 @@
     color: var(--sd-fg);
     font: 400 var(--sd-text-sm)/1.25rem var(--sd-font);
 
-    & *, & *::before, & *::after { box-sizing: border-box; }
+    & *,
+    & *::before,
+    & *::after {
+      box-sizing: border-box;
+    }
   }
 
   [data-sd-recon-sr] {
@@ -40,7 +44,9 @@
     line-height: 1.75rem;
     letter-spacing: -0.02em;
   }
-  [data-slot="reconciliation-desk-progress"] { display: contents; }
+  [data-slot="reconciliation-desk-progress"] {
+    display: contents;
+  }
   [data-sd-recon-progress-text] {
     grid-row: 2;
     color: var(--sd-muted-fg);
@@ -66,7 +72,8 @@
       line-height: 1rem;
     }
   }
-  [data-sd-recon-track], [data-sd-recon-bar] {
+  [data-sd-recon-track],
+  [data-sd-recon-bar] {
     display: block;
     height: 0.25rem;
     overflow: hidden;
@@ -88,7 +95,9 @@
     grid-row: 3;
     grid-column: 1 / -1;
 
-    & > span { background: var(--sd-success); }
+    & > span {
+      background: var(--sd-success);
+    }
   }
 
   /* ---------- Body ---------- */
@@ -141,8 +150,12 @@
       pointer-events: none;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
-    &:hover::before { opacity: 0.6; }
-    &[data-active]::before { opacity: 1; }
+    &:hover::before {
+      opacity: 0.6;
+    }
+    &[data-active]::before {
+      opacity: 1;
+    }
   }
   [data-slot="reconciliation-desk"] [data-slot="button"][data-sd-recon-row] {
     --_bg: transparent;
@@ -164,8 +177,12 @@
     text-align: start;
     white-space: normal;
 
-    &:active:not([data-disabled]) { scale: none; }
-    &:focus-visible { outline-offset: -2px; }
+    &:active:not([data-disabled]) {
+      scale: none;
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
   }
   [data-sd-recon-row-main] {
     display: grid;
@@ -185,12 +202,18 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  [data-sd-recon-row-amount], [data-sd-recon-invoice-amount], [data-sd-recon-detail-amount] {
+  [data-sd-recon-row-amount],
+  [data-sd-recon-invoice-amount],
+  [data-sd-recon-detail-amount] {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  [data-sd-recon-row-amount] { font-weight: 500; }
-  [data-slot="reconciliation-desk-transaction"][data-matched] [data-sd-recon-row-amount] { color: var(--sd-muted-fg); }
+  [data-sd-recon-row-amount] {
+    font-weight: 500;
+  }
+  [data-slot="reconciliation-desk-transaction"][data-matched] [data-sd-recon-row-amount] {
+    color: var(--sd-muted-fg);
+  }
 
   [data-slot="reconciliation-desk-empty"] {
     display: grid;
@@ -221,7 +244,9 @@
     justify-content: space-between;
     gap: 0.5rem 1rem;
 
-    & > div { min-width: 0; }
+    & > div {
+      min-width: 0;
+    }
   }
   [data-sd-recon-detail-title] {
     margin: 0;
@@ -237,7 +262,9 @@
     line-height: 1rem;
     overflow-wrap: anywhere;
   }
-  [data-sd-recon-ref] { font-family: var(--sd-font-mono); }
+  [data-sd-recon-ref] {
+    font-family: var(--sd-font-mono);
+  }
   [data-sd-recon-detail-amount] {
     font-size: 1.5rem;
     font-weight: 600;
@@ -277,9 +304,17 @@
     }
   }
   [data-sd-recon-result] {
-    & dd { color: var(--sd-warning); }
-    &[data-state="balanced"] dd, &[data-state="tolerance"] dd { color: var(--sd-success); }
-    &[data-state="empty"] dd { color: var(--sd-muted-fg); font-weight: 500; }
+    & dd {
+      color: var(--sd-warning);
+    }
+    &[data-state="balanced"] dd,
+    &[data-state="tolerance"] dd {
+      color: var(--sd-success);
+    }
+    &[data-state="empty"] dd {
+      color: var(--sd-muted-fg);
+      font-weight: 500;
+    }
   }
   [data-sd-recon-glyph] {
     display: grid;
@@ -290,10 +325,18 @@
     border: 2px solid currentColor;
     border-radius: 50%;
 
-    & > svg { width: 0.75rem; height: 0.75rem; }
+    & > svg {
+      width: 0.75rem;
+      height: 0.75rem;
+    }
   }
-  [data-sd-recon-measure="invoices"] [data-sd-recon-bar] > span { background: var(--sd-muted-fg); }
-  [data-sd-recon-detail]:is([data-state="balanced"], [data-state="tolerance"]) [data-sd-recon-measure="invoices"] [data-sd-recon-bar] > span {
+  [data-sd-recon-measure="invoices"] [data-sd-recon-bar] > span {
+    background: var(--sd-muted-fg);
+  }
+  [data-sd-recon-detail]:is([data-state="balanced"], [data-state="tolerance"])
+    [data-sd-recon-measure="invoices"]
+    [data-sd-recon-bar]
+    > span {
     background: var(--sd-success);
   }
 
@@ -301,7 +344,8 @@
     display: grid;
     gap: 0;
   }
-  [data-slot="reconciliation-desk"] [data-slot="reconciliation-desk-invoice"], [data-slot="reconciliation-desk-matched"] > li {
+  [data-slot="reconciliation-desk"] [data-slot="reconciliation-desk-invoice"],
+  [data-slot="reconciliation-desk-matched"] > li {
     position: relative;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -310,7 +354,9 @@
     padding: 0.75rem 0.5rem;
     border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
 
-    &:last-child { border-bottom: 0; }
+    &:last-child {
+      border-bottom: 0;
+    }
   }
   [data-slot="reconciliation-desk-invoice"] {
     cursor: pointer;
@@ -325,10 +371,18 @@
       pointer-events: none;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
-    &:hover::before { opacity: 0.5; }
-    &[data-checked]::before { opacity: 1; }
-    & > * { position: relative; }
-    & > [data-slot="checkbox"] { margin-top: 0.25rem; }
+    &:hover::before {
+      opacity: 0.5;
+    }
+    &[data-checked]::before {
+      opacity: 1;
+    }
+    & > * {
+      position: relative;
+    }
+    & > [data-slot="checkbox"] {
+      margin-top: 0.25rem;
+    }
   }
   [data-slot="reconciliation-desk-matched"] {
     display: grid;
@@ -336,7 +390,9 @@
     padding: 0;
     list-style: none;
 
-    & > li { grid-template-columns: minmax(0, 1fr) auto; }
+    & > li {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
   }
   [data-sd-recon-invoice-main] {
     display: grid;
@@ -347,14 +403,19 @@
     font-family: var(--sd-font-mono);
     font-weight: 500;
   }
-  [data-sd-recon-invoice-meta], [data-sd-recon-reasons] {
+  [data-sd-recon-invoice-meta],
+  [data-sd-recon-reasons] {
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-xs);
     line-height: 1rem;
     overflow-wrap: anywhere;
   }
-  [data-slot="reconciliation-desk-invoice"][data-suggested] [data-sd-recon-reasons] { color: var(--sd-fg); }
-  [data-sd-recon-invoice-amount] { font-weight: 500; }
+  [data-slot="reconciliation-desk-invoice"][data-suggested] [data-sd-recon-reasons] {
+    color: var(--sd-fg);
+  }
+  [data-sd-recon-invoice-amount] {
+    font-weight: 500;
+  }
 
   [data-slot="reconciliation-desk-actions"] {
     display: flex;
@@ -366,7 +427,9 @@
   /* ---------- Narrow containers ---------- */
 
   @container sd-recon (max-width: 40rem) {
-    [data-slot="reconciliation-desk-body"] { grid-template-columns: minmax(0, 1fr); }
+    [data-slot="reconciliation-desk-body"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
     [data-slot="reconciliation-desk-detail"] {
       padding-inline-start: 0;
       padding-block-start: 1.5rem;
@@ -375,7 +438,9 @@
     }
   }
   @container sd-recon (max-width: 26rem) {
-    [data-slot="reconciliation-desk-header"] { grid-template-columns: minmax(0, 1fr); }
+    [data-slot="reconciliation-desk-header"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
     [data-sd-recon-unreconciled] {
       grid-row: auto;
       grid-column: 1;
@@ -385,17 +450,32 @@
       justify-content: start;
       gap: 0.5rem;
     }
-    [data-sd-recon-progress-text] { grid-row: auto; }
-    [data-sd-recon-track] { grid-row: auto; }
-    [data-slot="reconciliation-desk-compare"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    [data-sd-recon-result] { grid-column: 1 / -1; }
-    [data-slot="reconciliation-desk-actions"] > [data-slot="button"] { flex: 1 1 auto; }
+    [data-sd-recon-progress-text] {
+      grid-row: auto;
+    }
+    [data-sd-recon-track] {
+      grid-row: auto;
+    }
+    [data-slot="reconciliation-desk-compare"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    [data-sd-recon-result] {
+      grid-column: 1 / -1;
+    }
+    [data-slot="reconciliation-desk-actions"] > [data-slot="button"] {
+      flex: 1 1 auto;
+    }
   }
   @media (max-width: 480px) {
-    [data-slot="reconciliation-desk"] { padding: var(--sd-block-padding-compact); }
+    [data-slot="reconciliation-desk"] {
+      padding: var(--sd-block-padding-compact);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-recon-track] > span, [data-sd-recon-bar] > span { transition: none; }
+    [data-sd-recon-track] > span,
+    [data-sd-recon-bar] > span {
+      transition: none;
+    }
   }
 }

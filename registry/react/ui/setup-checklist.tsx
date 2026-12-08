@@ -17,12 +17,10 @@ import {
   setupStepSummary,
   setupValidateStep,
   setupValuesEqual,
-  type SetupChecklistCompletion,
   type SetupChecklistProps,
   type SetupField,
   type SetupStep,
   type SetupStepState,
-  type SetupStepStatus,
   type SetupValues,
 } from "@/lib/sodium-setup-checklist"
 import "./setup-checklist.css"
@@ -42,12 +40,23 @@ export type {
 function useControlled<T>(value: T | undefined, initial: () => T, onChange: ((value: T) => void) | undefined) {
   const [inner, setInner] = useState<T>(initial)
   const get = value === undefined ? inner : value
-  const set = (next: T) => { if (value === undefined) setInner(() => next); onChange?.(next) }
+  const set = (next: T) => {
+    if (value === undefined) setInner(() => next)
+    onChange?.(next)
+  }
   return [get, set] as const
 }
 
 const checkIcon = (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
     <path d="m3.5 8.5 3 3 6-6.5" />
   </svg>
 )
@@ -114,12 +123,13 @@ export function SetupChecklist(props: SetupChecklistProps) {
 
   const getDraft = (step: SetupStep): SetupValues => drafts[step.id] ?? stepState[step.id]?.values ?? {}
   const getSaved = (step: SetupStep): SetupStepState => stepState[step.id] ?? { status: "pending", values: {} }
-  const isStepDirty = (step: SetupStep): boolean => !setupValuesEqual(getDraft(step), getSaved(step).values, step.fields)
+  const isStepDirty = (step: SetupStep): boolean =>
+    !setupValuesEqual(getDraft(step), getSaved(step).values, step.fields)
 
   const updateField = (stepId: string, fieldId: string, value: string | boolean) => {
     setDrafts((prev) => ({
       ...prev,
-      [stepId]: { ...(prev[stepId] ?? {}), [fieldId]: value },
+      [stepId]: { ...prev[stepId], [fieldId]: value },
     }))
     setErrors((prev) => {
       if (!prev[stepId]?.[fieldId]) return prev
@@ -160,7 +170,9 @@ export function SetupChecklist(props: SetupChecklistProps) {
       }
     }
     if (result && typeof (result as PromiseLike<unknown>).then === "function") {
-      return Promise.resolve(result).then(() => { commit() })
+      return Promise.resolve(result).then(() => {
+        commit()
+      })
     }
     commit()
     return undefined
@@ -201,7 +213,9 @@ export function SetupChecklist(props: SetupChecklistProps) {
       setAnnouncement("Workspace setup complete.")
     }
     if (result && typeof (result as PromiseLike<unknown>).then === "function") {
-      return Promise.resolve(result).then(() => { done() })
+      return Promise.resolve(result).then(() => {
+        done()
+      })
     }
     done()
     return undefined
@@ -215,7 +229,9 @@ export function SetupChecklist(props: SetupChecklistProps) {
       <div key={field.id} data-sd-setup-field="" data-kind={field.kind}>
         {field.kind === "text" ? (
           <>
-            <label data-sd-setup-label="" htmlFor={fieldId}>{field.label}</label>
+            <label data-sd-setup-label="" htmlFor={fieldId}>
+              {field.label}
+            </label>
             <Input
               id={fieldId}
               aria-label={field.label}
@@ -227,17 +243,23 @@ export function SetupChecklist(props: SetupChecklistProps) {
           </>
         ) : field.kind === "select" ? (
           <>
-            <label data-sd-setup-label="" htmlFor={fieldId}>{field.label}</label>
+            <label data-sd-setup-label="" htmlFor={fieldId}>
+              {field.label}
+            </label>
             <div data-sd-setup-select="">
               <Select
                 items={field.options ?? []}
                 value={String(value ?? "")}
-                onValueChange={(next) => { if (next) updateField(step.id, field.id, next) }}
+                onValueChange={(next) => {
+                  if (next) updateField(step.id, field.id, next)
+                }}
               >
                 <SelectTrigger id={fieldId} aria-label={field.label} />
                 <SelectContent>
                   {(field.options ?? []).map((option) => (
-                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -255,15 +277,23 @@ export function SetupChecklist(props: SetupChecklistProps) {
           </label>
         ) : (
           <>
-            <span data-sd-setup-label="" id={`${fieldId}-label`}>{field.label}</span>
+            <span data-sd-setup-label="" id={`${fieldId}-label`}>
+              {field.label}
+            </span>
             <div data-sd-setup-choices="">
               <RadioGroup
                 aria-labelledby={`${fieldId}-label`}
                 value={String(value ?? "")}
-                onValueChange={(next) => { if (next) updateField(step.id, field.id, next) }}
+                onValueChange={(next) => {
+                  if (next) updateField(step.id, field.id, next)
+                }}
               >
                 {(field.options ?? []).map((option) => (
-                  <label key={option.value} data-sd-setup-choice="" data-selected={value === option.value ? "" : undefined}>
+                  <label
+                    key={option.value}
+                    data-sd-setup-choice=""
+                    data-selected={value === option.value ? "" : undefined}
+                  >
                     <Radio value={option.value} />
                     <span data-sd-setup-choice-copy="">
                       <strong>{option.label}</strong>
@@ -275,7 +305,11 @@ export function SetupChecklist(props: SetupChecklistProps) {
             </div>
           </>
         )}
-        {error ? <p data-sd-setup-error="" role="alert">{error}</p> : null}
+        {error ? (
+          <p data-sd-setup-error="" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
     )
   }
@@ -289,7 +323,9 @@ export function SetupChecklist(props: SetupChecklistProps) {
     >
       <header data-slot="setup-checklist-header">
         <div data-slot="setup-checklist-heading">
-          <h2 id={`${id}-title`} data-slot="setup-checklist-title">{props.title ?? "Workspace setup"}</h2>
+          <h2 id={`${id}-title`} data-slot="setup-checklist-title">
+            {props.title ?? "Workspace setup"}
+          </h2>
           <div data-slot="setup-checklist-progress">
             <AnimatedNumber value={progress.completedCount} label="Completed steps" />
             <span>of {progress.total} complete</span>
@@ -331,7 +367,8 @@ export function SetupChecklist(props: SetupChecklistProps) {
             <div>
               <h3 data-sd-setup-stage-title="">Setup complete</h3>
               <p data-sd-setup-stage-summary="">
-                {progress.completedCount} of {progress.total} steps configured. Reopen any step whenever settings change.
+                {progress.completedCount} of {progress.total} steps configured. Reopen any step whenever settings
+                change.
               </p>
             </div>
           </div>
@@ -380,7 +417,11 @@ export function SetupChecklist(props: SetupChecklistProps) {
                       onClick={() => selectStep(step.id)}
                     >
                       <span data-sd-setup-glyph="" aria-hidden="true">
-                        {entry.status === "completed" ? checkIcon : entry.status === "skipped" ? skipIcon : String(index + 1).padStart(2, "0")}
+                        {entry.status === "completed"
+                          ? checkIcon
+                          : entry.status === "skipped"
+                            ? skipIcon
+                            : String(index + 1).padStart(2, "0")}
                       </span>
                       <span data-sd-setup-step-copy="">
                         <span data-sd-setup-step-name="">
@@ -397,88 +438,102 @@ export function SetupChecklist(props: SetupChecklistProps) {
           </nav>
 
           <div data-slot="setup-checklist-stage">
-            {activeStep ? (() => {
-              const step = activeStep
-              const entry = getSaved(step)
-              const dirty = isStepDirty(step)
-              const stepNumber = activeIndex + 1
-              const prevStep = props.steps[activeIndex - 1]
-              const nextStep = props.steps[activeIndex + 1]
-              const isCompleted = entry.status === "completed"
-              return (
-                <form
-                  key={step.id}
-                  data-sd-setup-panel=""
-                  data-direction={direction}
-                  onSubmit={(event) => { event.preventDefault(); void saveStep(step) }}
-                >
-                  <div data-sd-setup-stage-head="">
-                    <span data-sd-setup-kicker="">
-                      <span>Step {stepNumber} of {props.steps.length}</span>
-                      {step.optional ? <span>Optional</span> : null}
-                    </span>
-                    <h3 data-sd-setup-stage-title="">{step.title}</h3>
-                    {step.summary ? <p data-sd-setup-stage-summary="">{step.summary}</p> : null}
-                  </div>
+            {activeStep
+              ? (() => {
+                  const step = activeStep
+                  const entry = getSaved(step)
+                  const dirty = isStepDirty(step)
+                  const stepNumber = activeIndex + 1
+                  const prevStep = props.steps[activeIndex - 1]
+                  const nextStep = props.steps[activeIndex + 1]
+                  const isCompleted = entry.status === "completed"
+                  return (
+                    <form
+                      key={step.id}
+                      data-sd-setup-panel=""
+                      data-direction={direction}
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        void saveStep(step)
+                      }}
+                    >
+                      <div data-sd-setup-stage-head="">
+                        <span data-sd-setup-kicker="">
+                          <span>
+                            Step {stepNumber} of {props.steps.length}
+                          </span>
+                          {step.optional ? <span>Optional</span> : null}
+                        </span>
+                        <h3 data-sd-setup-stage-title="">{step.title}</h3>
+                        {step.summary ? <p data-sd-setup-stage-summary="">{step.summary}</p> : null}
+                      </div>
 
-                  <div data-slot="setup-checklist-fields">
-                    {step.fields.map((field) => renderField(step, field))}
-                  </div>
+                      <div data-slot="setup-checklist-fields">
+                        {step.fields.map((field) => renderField(step, field))}
+                      </div>
 
-                  <div data-slot="setup-checklist-footer">
-                    <div data-sd-setup-footer-group="">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        focusableWhenDisabled
-                        disabled={!prevStep}
-                        onClick={() => { if (prevStep) selectStep(prevStep.id) }}
-                      >
-                        Previous
-                      </Button>
-                      {step.optional && entry.status === "pending" ? (
-                        <Button type="button" size="sm" variant="ghost" onClick={() => skipStep(step)}>
-                          Skip step
-                        </Button>
-                      ) : null}
-                      {entry.status !== "pending" && !dirty ? (
-                        <Button type="button" size="sm" variant="ghost" onClick={() => reopenStep(step)}>
-                          Reopen step
-                        </Button>
-                      ) : null}
-                    </div>
+                      <div data-slot="setup-checklist-footer">
+                        <div data-sd-setup-footer-group="">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            focusableWhenDisabled
+                            disabled={!prevStep}
+                            onClick={() => {
+                              if (prevStep) selectStep(prevStep.id)
+                            }}
+                          >
+                            Previous
+                          </Button>
+                          {step.optional && entry.status === "pending" ? (
+                            <Button type="button" size="sm" variant="ghost" onClick={() => skipStep(step)}>
+                              Skip step
+                            </Button>
+                          ) : null}
+                          {entry.status !== "pending" && !dirty ? (
+                            <Button type="button" size="sm" variant="ghost" onClick={() => reopenStep(step)}>
+                              Reopen step
+                            </Button>
+                          ) : null}
+                        </div>
 
-                    <div data-sd-setup-footer-group="">
-                      {dirty ? (
-                        <Button type="button" size="sm" variant="ghost" onClick={() => resetStepDraft(step)}>
-                          Reset
-                        </Button>
-                      ) : null}
-                      {!isCompleted || dirty ? (
-                        <Button
-                          type="submit"
-                          size="sm"
-                          variant="primary"
-                          onClick={(event) => { event.preventDefault(); return saveStep(step) }}
-                        >
-                          {isCompleted ? "Update step" : nextStep ? "Save and continue" : "Save step"}
-                        </Button>
-                      ) : nextStep ? (
-                        <Button type="button" size="sm" variant="outline" onClick={() => selectStep(nextStep.id)}>
-                          Next step
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                </form>
-              )
-            })() : null}
+                        <div data-sd-setup-footer-group="">
+                          {dirty ? (
+                            <Button type="button" size="sm" variant="ghost" onClick={() => resetStepDraft(step)}>
+                              Reset
+                            </Button>
+                          ) : null}
+                          {!isCompleted || dirty ? (
+                            <Button
+                              type="submit"
+                              size="sm"
+                              variant="primary"
+                              onClick={(event) => {
+                                event.preventDefault()
+                                return saveStep(step)
+                              }}
+                            >
+                              {isCompleted ? "Update step" : nextStep ? "Save and continue" : "Save step"}
+                            </Button>
+                          ) : nextStep ? (
+                            <Button type="button" size="sm" variant="outline" onClick={() => selectStep(nextStep.id)}>
+                              Next step
+                            </Button>
+                          ) : null}
+                        </div>
+                      </div>
+                    </form>
+                  )
+                })()
+              : null}
           </div>
         </div>
       )}
 
-      <span data-sd-setup-sr="" role="status" aria-live="polite">{announcement}</span>
+      <span data-sd-setup-sr="" role="status" aria-live="polite">
+        {announcement}
+      </span>
     </section>
   )
 }

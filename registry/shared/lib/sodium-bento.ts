@@ -3,18 +3,26 @@ export type BentoTracks = 1 | 2 | 6
 export type BentoItemSpec = { shape?: BentoShape; compactTall?: boolean }
 export type BentoTilePlacement = { column: number; width: number; row: number; height: number }
 
-export function inferBentoShape(width: number, height: number, thresholds: {
-  wideWidth?: number
-  tallHeight?: number
-  broadTallWidth?: number
-} = {}): BentoShape {
+export function inferBentoShape(
+  width: number,
+  height: number,
+  thresholds: {
+    wideWidth?: number
+    tallHeight?: number
+    broadTallWidth?: number
+  } = {},
+): BentoShape {
   if (!(width > 0 && height > 0)) return "standard"
-  if (height >= (thresholds.tallHeight ?? 250)) return width >= (thresholds.broadTallWidth ?? 420) ? "broad-tall" : "tall"
+  if (height >= (thresholds.tallHeight ?? 250))
+    return width >= (thresholds.broadTallWidth ?? 420) ? "broad-tall" : "tall"
   return width >= (thresholds.wideWidth ?? 410) ? "wide" : "standard"
 }
 
-export function tracksForWidth(containerWidth: number, maxColumns: 1 | 2 | 3 = 3,
-  breakpoints: { twoColumns?: number; threeColumns?: number } = {}): BentoTracks {
+export function tracksForWidth(
+  containerWidth: number,
+  maxColumns: 1 | 2 | 3 = 3,
+  breakpoints: { twoColumns?: number; threeColumns?: number } = {},
+): BentoTracks {
   if (maxColumns === 3 && containerWidth >= (breakpoints.threeColumns ?? 900)) return 6
   if (maxColumns >= 2 && containerWidth >= (breakpoints.twoColumns ?? 560)) return 2
   return 1
@@ -31,7 +39,7 @@ type Band = BentoTilePlacement[]
 
 function row(widths: number[], height: number): Band {
   let column = 1
-  return widths.map(width => {
+  return widths.map((width) => {
     const tile = { column, width, row: 1, height }
     column += width
     return tile
@@ -54,8 +62,16 @@ function stack(tracks: number, across: number, tallIndex: number): Band {
 }
 
 function bands(tracks: 2 | 6): Band[] {
-  const widths = tracks === 6 ? [[2, 2, 2], [3, 3], [4, 2], [2, 4]] : [[1, 1]]
-  const patterns = widths.map(parts => row(parts, 1))
+  const widths =
+    tracks === 6
+      ? [
+          [2, 2, 2],
+          [3, 3],
+          [4, 2],
+          [2, 4],
+        ]
+      : [[1, 1]]
+  const patterns = widths.map((parts) => row(parts, 1))
   for (const across of tracks === 6 ? [1, 2] : [1]) {
     for (let i = 0; i <= 2 * across; i++) patterns.push(stack(tracks, across, i))
   }
@@ -79,7 +95,7 @@ function penalty(item: BentoItemSpec, tile: BentoTilePlacement, tracks: number):
   } else if (!wantsTall && tile.height === 2) {
     heightCost = 16
   }
-  const width = tile.width / tracks * 6
+  const width = (tile.width / tracks) * 6
   const ideal = shape === "wide" ? 4 : shape === "broad-tall" ? 3 : 2
   const widthCost = (width - ideal) ** 2
   return heightCost + (shape === "wide" && width < ideal ? 2 * widthCost : widthCost)
@@ -88,7 +104,7 @@ function penalty(item: BentoItemSpec, tile: BentoTilePlacement, tracks: number):
 /** Cheapest sequence of completely filled bands for each suffix of a family. */
 export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks): BentoTilePlacement[] {
   if (tracks === 1) return items.map((_, i) => ({ column: 1, width: 1, row: i + 1, height: 1 }))
-  const costs = new Array<number>(items.length + 1).fill(Infinity)
+  const costs = Array.from({ length: items.length + 1 }, () => Infinity)
   const choices: Band[] = []
   costs[items.length] = 0
   for (let i = items.length - 1; i >= 0; i--) {
@@ -96,9 +112,11 @@ export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks):
       const end = i + band.length
       if (end > items.length) continue
       if (tracks === 6 && band.length === 1 && items.length > 1) continue
-      if (tracks === 6 && band.some((tile, j) =>
-        tile.width === 2 && tile.height === 2 && items[i + j].shape !== "tall"
-      )) continue
+      if (
+        tracks === 6 &&
+        band.some((tile, j) => tile.width === 2 && tile.height === 2 && items[i + j].shape !== "tall")
+      )
+        continue
       // Prefer a tablet pair over two full-width rows, even for wide demos.
       let cost = costs[end] + (band.length === 1 ? 24 : 0)
       for (const [j, tile] of band.entries()) cost += penalty(items[i + j], tile, tracks)
@@ -114,7 +132,7 @@ export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks):
   while (tiles.length < items.length) {
     const band = choices[tiles.length]
     for (const tile of band) tiles.push({ ...tile, row: nextRow + tile.row - 1 })
-    nextRow += Math.max(...band.map(tile => tile.row + tile.height - 1))
+    nextRow += Math.max(...band.map((tile) => tile.row + tile.height - 1))
   }
   return tiles
 }

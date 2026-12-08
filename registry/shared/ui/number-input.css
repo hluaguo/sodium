@@ -26,8 +26,7 @@
     border: 1px solid var(--sd-input);
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
-    transition:
-      border-color var(--sd-duration-fast) var(--sd-ease);
+    transition: border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:has(:focus-visible) {
       border-color: var(--sd-ring);

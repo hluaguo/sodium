@@ -11,8 +11,13 @@
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     color: var(--sd-fg);
-    &:focus-within { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
-    &[data-disabled] { opacity: 0.5; }
+    &:focus-within {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+    }
     & > [data-slot="input"] {
       flex: 1 1 5rem;
       width: 0;
@@ -39,9 +44,16 @@
     font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
     opacity: 1;
     scale: 1;
-    transition: scale var(--sd-duration) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
-    @starting-style { scale: 0.94; opacity: 0; }
-    & > span { overflow-wrap: anywhere; }
+    transition:
+      scale var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+    @starting-style {
+      scale: 0.94;
+      opacity: 0;
+    }
+    & > span {
+      overflow-wrap: anywhere;
+    }
   }
 
   [data-slot="tag-input"] :is([data-sd-tag-remove], [data-sd-tag-add]) {
@@ -57,21 +69,40 @@
     color: var(--sd-muted-fg);
     cursor: pointer;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    &:active { scale: none; }
-    &:hover:not([data-disabled]) { color: var(--sd-fg); background: var(--sd-accent); }
-    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 0; }
-    &[data-disabled] { opacity: 0.4; cursor: not-allowed; }
-    & svg { width: 1rem; height: 1rem; }
+    &:active {
+      scale: none;
+    }
+    &:hover:not([data-disabled]) {
+      color: var(--sd-fg);
+      background: var(--sd-accent);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 0;
+    }
+    &[data-disabled] {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {
-    [data-slot="tag-input-chip"]:not(:hover, :focus-within) [data-sd-tag-remove] { opacity: 0; }
+    [data-slot="tag-input-chip"]:not(:hover, :focus-within) [data-sd-tag-remove] {
+      opacity: 0;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     [data-slot="tag-input-chip"] {
       scale: none;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
-      @starting-style { scale: none; opacity: 0; }
+      @starting-style {
+        scale: none;
+        opacity: 0;
+      }
     }
   }
 }

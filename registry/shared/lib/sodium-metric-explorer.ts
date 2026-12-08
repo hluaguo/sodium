@@ -205,7 +205,10 @@ export function formatAxisValue(value: number, metric: MetricSeries): string {
   return String(Number(value.toFixed(metric.fractionDigits ?? 0)))
 }
 
-export function animatedReadoutProps(value: number, metric: MetricSeries): {
+export function animatedReadoutProps(
+  value: number,
+  metric: MetricSeries,
+): {
   value: number
   prefix: string | undefined
   suffix: string | undefined
@@ -215,15 +218,30 @@ export function animatedReadoutProps(value: number, metric: MetricSeries): {
   if (format === "compact") {
     const abs = Math.abs(value)
     if (abs >= 1_000_000) {
-      return { value: value / 1_000_000, prefix: metric.prefix, suffix: `M${metric.suffix ?? ""}`, fractionDigits: metric.fractionDigits ?? 1 }
+      return {
+        value: value / 1_000_000,
+        prefix: metric.prefix,
+        suffix: `M${metric.suffix ?? ""}`,
+        fractionDigits: metric.fractionDigits ?? 1,
+      }
     }
     if (abs >= 1_000) {
-      return { value: value / 1_000, prefix: metric.prefix, suffix: `K${metric.suffix ?? ""}`, fractionDigits: metric.fractionDigits ?? 1 }
+      return {
+        value: value / 1_000,
+        prefix: metric.prefix,
+        suffix: `K${metric.suffix ?? ""}`,
+        fractionDigits: metric.fractionDigits ?? 1,
+      }
     }
     return { value, prefix: metric.prefix, suffix: metric.suffix, fractionDigits: metric.fractionDigits ?? 0 }
   }
   if (format === "currency") {
-    return { value, prefix: metric.prefix || "$", suffix: metric.suffix, fractionDigits: metric.fractionDigits ?? (Math.abs(value) < 100 ? 2 : 0) }
+    return {
+      value,
+      prefix: metric.prefix || "$",
+      suffix: metric.suffix,
+      fractionDigits: metric.fractionDigits ?? (Math.abs(value) < 100 ? 2 : 0),
+    }
   }
   if (format === "percent") {
     return { value, prefix: metric.prefix, suffix: metric.suffix || "%", fractionDigits: metric.fractionDigits ?? 2 }
@@ -286,11 +304,7 @@ export function computeMetricSummary(points: MetricDataPoint[], metric: MetricSe
   const higherIsBetter = metric.higherIsBetter ?? true
   const delta = computeMetricDelta(latest.value, first.value, higherIsBetter)
   const targetMet =
-    metric.target === undefined
-      ? null
-      : higherIsBetter
-        ? latest.value >= metric.target
-        : latest.value <= metric.target
+    metric.target === undefined ? null : higherIsBetter ? latest.value >= metric.target : latest.value <= metric.target
 
   return {
     latest,
@@ -380,9 +394,7 @@ export function buildChartGeometry(
     }
   })
 
-  const linePath = plotted
-    .map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x} ${pt.y}`)
-    .join(" ")
+  const linePath = plotted.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x} ${pt.y}`).join(" ")
 
   const areaPath =
     plotted.length >= 2

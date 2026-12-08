@@ -25,8 +25,7 @@
     font: inherit;
     font-size: var(--sd-text-md);
     outline: none;
-    transition:
-      border-color var(--sd-duration-fast) var(--sd-ease);
+    transition: border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([data-disabled], [data-open]) {
       border-color: color-mix(in oklch, var(--sd-fg) 24%, var(--sd-input));

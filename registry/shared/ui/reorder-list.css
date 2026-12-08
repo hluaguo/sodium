@@ -19,34 +19,66 @@
     background: var(--sd-surface);
     border-radius: var(--sd-radius);
   }
-  [data-slot="reorder-list-item"]:is(:hover, :focus-within) { background: var(--sd-muted); }
-  [data-slot="reorder-list-item"] label { display: flex; align-items: center; gap: 0.75rem; min-width: 0; cursor: pointer; }
+  [data-slot="reorder-list-item"]:is(:hover, :focus-within) {
+    background: var(--sd-muted);
+  }
+  [data-slot="reorder-list-item"] label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    cursor: pointer;
+  }
   [data-slot="reorder-list-item"] [data-slot="checkbox"] {
     transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
-  [data-slot="reorder-list-item"] [data-slot="checkbox-indicator"] path { transition: none; }
+  [data-slot="reorder-list-item"] [data-slot="checkbox-indicator"] path {
+    transition: none;
+  }
   [data-slot="reorder-list-item"] label > span:last-child {
     overflow-wrap: anywhere;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
   }
-  [data-slot="reorder-list-item"][data-checked] label > span:last-child { opacity: 0.65; text-decoration: line-through; }
-  [data-sd-reorder-controls] { display: flex; flex-shrink: 0; }
+  [data-slot="reorder-list-item"][data-checked] label > span:last-child {
+    opacity: 0.65;
+    text-decoration: line-through;
+  }
+  [data-sd-reorder-controls] {
+    display: flex;
+    flex-shrink: 0;
+  }
   [data-sd-reorder-controls] [data-slot="button"] {
     width: 1.75rem;
     height: 1.75rem;
     border-radius: var(--sd-radius-sm);
     color: var(--sd-muted-fg);
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    &:hover:not([data-disabled]) { color: var(--sd-fg); }
-    & svg { width: 1rem; height: 1rem; stroke-width: 1.5; }
+    &:hover:not([data-disabled]) {
+      color: var(--sd-fg);
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+      stroke-width: 1.5;
+    }
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-slot="reorder-list-item"]:not(:hover, :focus-within) [data-sd-reorder-controls] { opacity: 0; }
-    [data-sd-reorder-controls] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-slot="reorder-list-item"]:not(:hover, :focus-within) [data-sd-reorder-controls] {
+      opacity: 0;
+    }
+    [data-sd-reorder-controls] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     [data-sd-reorder-controls] [data-slot="button"]:active:not([data-disabled]),
-    [data-slot="reorder-list-item"] [data-slot="checkbox"] { scale: none; transition: none; }
-    [data-slot="reorder-list-item"] label > span:last-child, [data-sd-reorder-controls] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-slot="reorder-list-item"] [data-slot="checkbox"] {
+      scale: none;
+      transition: none;
+    }
+    [data-slot="reorder-list-item"] label > span:last-child,
+    [data-sd-reorder-controls] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
 }

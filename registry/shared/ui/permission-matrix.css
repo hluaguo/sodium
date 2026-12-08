@@ -35,10 +35,13 @@
 
   /* Ensure block buttons and toggles never animate color/layout on hover */
   [data-slot="permission-matrix"] :is([data-slot="button"], [data-slot="toggle"]) {
-    transition: opacity var(--sd-duration-fast) var(--sd-ease), transform var(--sd-duration-fast) var(--sd-ease);
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      transform var(--sd-duration-fast) var(--sd-ease);
   }
 
-  [data-slot="permission-matrix"] :is([data-slot="button"], [data-slot="toggle"]):active:not([data-disabled], [data-pending]) {
+  [data-slot="permission-matrix"]
+    :is([data-slot="button"], [data-slot="toggle"]):active:not([data-disabled], [data-pending]) {
     scale: none;
     transform: scale(0.98);
   }
@@ -617,7 +620,8 @@
       }
     }
 
-    [data-slot="permission-matrix"] :is([data-slot="button"], [data-slot="toggle"]):active:not([data-disabled], [data-pending]) {
+    [data-slot="permission-matrix"]
+      :is([data-slot="button"], [data-slot="toggle"]):active:not([data-disabled], [data-pending]) {
       transform: none;
     }
 
@@ -632,13 +636,24 @@
   [data-slot="permission-matrix-table"] {
     min-width: calc(var(--_perm-col) + var(--sd-pm-roles) * 7rem);
   }
-  [data-sd-pm-role-lock] svg { width: 100%; height: 100%; display: block; }
-  [data-sd-pm-mark] { border-radius: var(--sd-radius-sm); }
+  [data-sd-pm-role-lock] svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  [data-sd-pm-mark] {
+    border-radius: var(--sd-radius-sm);
+  }
   @container sd-pm (max-width: 42rem) {
-    [data-slot="permission-matrix-table"] { --_perm-col: 12.5rem; }
+    [data-slot="permission-matrix-table"] {
+      --_perm-col: 12.5rem;
+    }
   }
   @container sd-pm (max-width: 28rem) {
-    [data-slot="permission-matrix-table"] { --_perm-col: 9.5rem; min-width: calc(var(--_perm-col) + var(--sd-pm-roles) * 5rem); }
+    [data-slot="permission-matrix-table"] {
+      --_perm-col: 9.5rem;
+      min-width: calc(var(--_perm-col) + var(--sd-pm-roles) * 5rem);
+    }
   }
 }
 
@@ -655,12 +670,24 @@
     background: var(--sd-surface);
     color: var(--sd-muted-fg);
   }
-  [data-sd-pm-cell-lock] svg { width: 0.75rem; height: 0.75rem; }
+  [data-sd-pm-cell-lock] svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
   @container sd-pm (max-width: 20rem) {
-    [data-slot="permission-matrix-table"] { --_perm-col: 7.5rem; min-width: calc(var(--_perm-col) + var(--sd-pm-roles) * 4.5rem); }
-    [data-slot="permission-matrix-table"] thead th { padding-inline: 0.25rem; }
-    [data-sd-pm-role-head] { min-width: 0; }
-    [data-sd-pm-role-name] { overflow-wrap: anywhere; }
+    [data-slot="permission-matrix-table"] {
+      --_perm-col: 7.5rem;
+      min-width: calc(var(--_perm-col) + var(--sd-pm-roles) * 4.5rem);
+    }
+    [data-slot="permission-matrix-table"] thead th {
+      padding-inline: 0.25rem;
+    }
+    [data-sd-pm-role-head] {
+      min-width: 0;
+    }
+    [data-sd-pm-role-name] {
+      overflow-wrap: anywhere;
+    }
   }
 }
 

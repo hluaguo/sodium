@@ -8,6 +8,21 @@ const icons = [
   ["Settings", "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6"],
 ]
 export function Example() {
-  const items: FloatingDockItem[] = icons.map(([label, path]) => ({id: label.toLowerCase(), label, icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d={path}/></svg>}))
-  return <FloatingDock items={items} defaultValue="overview"/>
+  const items: FloatingDockItem[] = icons.map(([label, path]) => ({
+    id: label.toLowerCase(),
+    label,
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d={path} />
+      </svg>
+    ),
+  }))
+  return <FloatingDock items={items} defaultValue="overview" />
 }

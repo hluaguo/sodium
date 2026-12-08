@@ -122,10 +122,7 @@ export function resolveActiveDay(days: readonly TripDay[], dayId?: string): Trip
   return (dayId ? days.find((day) => day.id === dayId) : undefined) ?? days[0]
 }
 
-export function resolveActiveActivity(
-  day: TripDay | undefined,
-  activityId?: string | null,
-): TripActivity | undefined {
+export function resolveActiveActivity(day: TripDay | undefined, activityId?: string | null): TripActivity | undefined {
   if (!day?.activities.length) return undefined
   return (activityId ? day.activities.find((item) => item.id === activityId) : undefined) ?? day.activities[0]
 }
@@ -151,9 +148,14 @@ export function reorderDayActivities(
     const [moved] = next.splice(fromIndex, 1)
     next.splice(toIndex, 0, moved)
     // Keep the schedule's time slots in order as activities move between them.
-    return { ...day, activities: next.map((activity, index) => ({
-      ...activity, time: day.activities[index].time, transit: day.activities[index].transit,
-    })) }
+    return {
+      ...day,
+      activities: next.map((activity, index) => ({
+        ...activity,
+        time: day.activities[index].time,
+        transit: day.activities[index].transit,
+      })),
+    }
   })
 }
 
@@ -184,29 +186,19 @@ export function moveActivityToDay(
   })
 }
 
-export function toggleActivityStatus(
-  days: readonly TripDay[],
-  dayId: string,
-  activityId: string,
-): TripDay[] {
+export function toggleActivityStatus(days: readonly TripDay[], dayId: string, activityId: string): TripDay[] {
   return days.map((day) => {
     if (day.id !== dayId) return { ...day, activities: day.activities.slice() }
     return {
       ...day,
       activities: day.activities.map((item) =>
-        item.id === activityId
-          ? { ...item, status: item.status === "confirmed" ? "flexible" : "confirmed" }
-          : item,
+        item.id === activityId ? { ...item, status: item.status === "confirmed" ? "flexible" : "confirmed" } : item,
       ),
     }
   })
 }
 
-export function removeDayActivity(
-  days: readonly TripDay[],
-  dayId: string,
-  activityId: string,
-): TripDay[] {
+export function removeDayActivity(days: readonly TripDay[], dayId: string, activityId: string): TripDay[] {
   return days.map((day) =>
     day.id === dayId
       ? { ...day, activities: day.activities.filter((item) => item.id !== activityId) }
@@ -263,11 +255,7 @@ export function createTripActivity(
   }
 }
 
-export function appendDayActivity(
-  days: readonly TripDay[],
-  dayId: string,
-  activity: TripActivity,
-): TripDay[] {
+export function appendDayActivity(days: readonly TripDay[], dayId: string, activity: TripActivity): TripDay[] {
   return days.map((day) =>
     day.id === dayId
       ? { ...day, activities: [...day.activities, activity] }

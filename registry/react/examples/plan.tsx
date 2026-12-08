@@ -18,13 +18,17 @@ export function Example() {
     let index = 0
     setRunning(true)
     const tick = () => {
-      setSteps(order.map((step, i) => ({ ...step, status: i < index ? "complete" : i === index ? "running" : "pending" })))
+      setSteps(
+        order.map((step, i) => ({ ...step, status: i < index ? "complete" : i === index ? "running" : "pending" })),
+      )
       if (index++ >= order.length) clearInterval(timer.current)
     }
     tick()
     timer.current = setInterval(tick, 1100)
   }
-  return <div style={{ width: "min(100%, 26rem)", minWidth: 0 }}>
-    <Plan steps={steps} editable={!running} onRun={run} />
-  </div>
+  return (
+    <div style={{ width: "min(100%, 26rem)", minWidth: 0 }}>
+      <Plan steps={steps} editable={!running} onRun={run} />
+    </div>
+  )
 }

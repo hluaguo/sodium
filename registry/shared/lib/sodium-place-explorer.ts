@@ -79,10 +79,7 @@ export type PlaceExplorerBaseProps = {
   onPlaceAction?: (place: PlaceItem) => unknown
 }
 
-export function derivePlaceCategories(
-  places: readonly PlaceItem[],
-  explicit?: readonly string[],
-): string[] {
+export function derivePlaceCategories(places: readonly PlaceItem[], explicit?: readonly string[]): string[] {
   if (explicit?.length) return Array.from(new Set(explicit))
   const seen = new Set<string>()
   const result: string[] = []
@@ -110,13 +107,7 @@ export function filterPlaces(
     if (options.category !== "all" && place.category !== options.category) return false
     if (savedSet && !savedSet.has(place.id)) return false
     if (!needle) return true
-    const haystack = [
-      place.name,
-      place.neighborhood,
-      place.category,
-      place.description,
-      ...(place.tags ?? []),
-    ]
+    const haystack = [place.name, place.neighborhood, place.category, place.description, ...(place.tags ?? [])]
       .join(" ")
       .toLowerCase()
     return haystack.includes(needle)
@@ -132,9 +123,7 @@ export function resolveActivePlace(
 }
 
 export function toggleSavedPlaceId(savedIds: readonly string[], id: string): string[] {
-  return savedIds.includes(id)
-    ? savedIds.filter((entry) => entry !== id)
-    : [...savedIds, id]
+  return savedIds.includes(id) ? savedIds.filter((entry) => entry !== id) : [...savedIds, id]
 }
 
 export function clampMapPercent(value: number): number {
@@ -147,10 +136,7 @@ export function formatPinNumber(index: number): string {
 }
 
 /** Schematic polyline connecting saved visible places on the `600 x 380` SVG base map. */
-export function savedTrailPath(
-  visiblePlaces: readonly PlaceItem[],
-  savedIds: readonly string[],
-): string {
+export function savedTrailPath(visiblePlaces: readonly PlaceItem[], savedIds: readonly string[]): string {
   const saved = visiblePlaces.filter((place) => savedIds.includes(place.id))
   if (saved.length < 2) return ""
   return saved

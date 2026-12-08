@@ -147,15 +147,27 @@ export function KineticHeadline(props: KineticHeadlineProps) {
             <div data-sd-kinetic-actions="">
               <Show when={props.showEffectControl}>
                 <div role="group" aria-label="Motion" data-sd-kinetic-effects="">
-                  <span data-sd-kinetic-indicator="" aria-hidden="true"/>
+                  <span data-sd-kinetic-indicator="" aria-hidden="true" />
                   <For each={kineticEffects}>
-                    {name => <EffectChoice value={name} data-sd-kinetic-effect="">{effectNames[name]}</EffectChoice>}
+                    {(name) => (
+                      <EffectChoice value={name} data-sd-kinetic-effect="">
+                        {effectNames[name]}
+                      </EffectChoice>
+                    )}
                   </For>
                 </div>
               </Show>
               <Show when={(props.interval ?? 0) > 0 && props.phrases.length > 1}>
                 <PlayToggle {...buttonAttrs("ghost", "icon")} aria-label="Autoplay">
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
                     <Show when={body.state.playing} fallback={<path d="M5.5 3.75v8.5L12 8 5.5 3.75Z" />}>
                       <path d="M5.75 3.75v8.5M10.25 3.75v8.5" />
                     </Show>
@@ -163,12 +175,28 @@ export function KineticHeadline(props: KineticHeadlineProps) {
                 </PlayToggle>
               </Show>
               <Previous {...buttonAttrs("outline", "icon")} aria-label="Previous phrase">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="M10 3.5 5.5 8 10 12.5" />
                 </svg>
               </Previous>
               <Next {...buttonAttrs("outline", "icon")} aria-label="Next phrase">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
                   <path d="M6 3.5 10.5 8 6 12.5" />
                 </svg>
               </Next>

@@ -16,13 +16,19 @@ type CopyState = { value: "idle" | "copied" | "error"; disabled: boolean }
 export const copyButtonPrimitive = definePrimitive({
   name: "copy-button",
   options: { text: "string", resetAfter: "number", disabled: "boolean", onCopy: "callback" },
-  state: (options: Pick<CopyButtonProps, "text" | "resetAfter" | "disabled" | "onCopy">): CopyState => ({ value: "idle", disabled: !!options.disabled }),
-  sync: options => ({ disabled: !!options.disabled }),
-  api: context => {
+  state: (options: Pick<CopyButtonProps, "text" | "resetAfter" | "disabled" | "onCopy">): CopyState => ({
+    value: "idle",
+    disabled: !!options.disabled,
+  }),
+  sync: (options) => ({ disabled: !!options.disabled }),
+  api: (context) => {
     let timer: ReturnType<typeof setTimeout> | undefined
     let pending = false
     let alive = true
-    context.onDestroy(() => { alive = false; clearTimeout(timer) })
+    context.onDestroy(() => {
+      alive = false
+      clearTimeout(timer)
+    })
     return {
       async copy() {
         if (pending || context.options().disabled) return
@@ -34,7 +40,8 @@ export const copyButtonPrimitive = definePrimitive({
         } catch {
           if (alive) context.store.set({ value: "error" })
           pending = false
-          if (alive) timer = setTimeout(() => context.store.set({ value: "idle" }), context.options().resetAfter ?? 2000)
+          if (alive)
+            timer = setTimeout(() => context.store.set({ value: "idle" }), context.options().resetAfter ?? 2000)
           return
         }
         pending = false
@@ -46,11 +53,18 @@ export const copyButtonPrimitive = definePrimitive({
     }
   },
   agent: { actions: ["copy"] },
-  slots: slot => ({
+  slots: (slot) => ({
     root: slot<{}, { value: CopyState["value"] }>({
-      attrs: state => ({ type: "button", "data-state": state.value, disabled: state.disabled ? "" : undefined, "data-disabled": state.disabled ? "" : undefined }),
-      state: state => ({ value: state.value }),
-      press: ({ api }) => { void api.copy() },
+      attrs: (state) => ({
+        type: "button",
+        "data-state": state.value,
+        disabled: state.disabled ? "" : undefined,
+        "data-disabled": state.disabled ? "" : undefined,
+      }),
+      state: (state) => ({ value: state.value }),
+      press: ({ api }) => {
+        void api.copy()
+      },
     }),
   }),
 })

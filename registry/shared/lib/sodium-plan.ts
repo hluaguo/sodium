@@ -29,7 +29,10 @@ export const planPrimitive = definePrimitive({
     removed: [],
     editable: !!options.editable,
   }),
-  sync: (options) => ({ ...(options.value === undefined ? {} : { value: options.value }), editable: !!options.editable }),
+  sync: (options) => ({
+    ...(options.value === undefined ? {} : { value: options.value }),
+    editable: !!options.editable,
+  }),
   api: (context) => {
     const change = createChange(context)
     const steps = () => context.options().steps ?? []
@@ -40,13 +43,18 @@ export const planPrimitive = definePrimitive({
       if (options.value !== undefined) return
       const known = ids(options.steps)
       const { value, removed } = context.store.get()
-      const next = [...value.filter((id) => known.includes(id)), ...known.filter((id) => !value.includes(id) && !removed.includes(id))]
+      const next = [
+        ...value.filter((id) => known.includes(id)),
+        ...known.filter((id) => !value.includes(id) && !removed.includes(id)),
+      ]
       if (next.join("\u0000") !== value.join("\u0000")) context.store.set({ value: next })
     })
     const resolve = (ref: string) => {
       const value = order()
       if (value.includes(ref)) return ref
-      const match = steps().find((step) => step.title.toLowerCase() === String(ref).toLowerCase() && value.includes(step.id))
+      const match = steps().find(
+        (step) => step.title.toLowerCase() === String(ref).toLowerCase() && value.includes(step.id),
+      )
       if (match) return match.id
       throw new Error(`No step "${ref}". Steps: ${value.map(title).join(", ")}.`)
     }
@@ -73,7 +81,13 @@ export const planPrimitive = definePrimitive({
       removeStep: (step: string, event?: Event) => {
         editable()
         const id = resolve(step)
-        const done = flip(rows(), () => change("value", order().filter((item) => item !== id), { reason: "remove", event }))
+        const done = flip(rows(), () =>
+          change(
+            "value",
+            order().filter((item) => item !== id),
+            { reason: "remove", event },
+          ),
+        )
         if (done) context.store.set({ removed: [...context.store.get().removed, id] })
         return done
       },
@@ -101,23 +115,37 @@ export const planPrimitive = definePrimitive({
     }),
     moveUp: slot<{ value: string }>({
       props: { value: "string" },
-      attrs: (state, part) => ({ type: "button", "aria-disabled": state.value.indexOf(part.key) <= 0 ? "true" : undefined }),
-      press: ({ api, key }, event) => { api.moveUp(key, event) },
+      attrs: (state, part) => ({
+        type: "button",
+        "aria-disabled": state.value.indexOf(part.key) <= 0 ? "true" : undefined,
+      }),
+      press: ({ api, key }, event) => {
+        api.moveUp(key, event)
+      },
     }),
     moveDown: slot<{ value: string }>({
       props: { value: "string" },
-      attrs: (state, part) => ({ type: "button", "aria-disabled": state.value.indexOf(part.key) >= state.value.length - 1 ? "true" : undefined }),
-      press: ({ api, key }, event) => { api.moveDown(key, event) },
+      attrs: (state, part) => ({
+        type: "button",
+        "aria-disabled": state.value.indexOf(part.key) >= state.value.length - 1 ? "true" : undefined,
+      }),
+      press: ({ api, key }, event) => {
+        api.moveDown(key, event)
+      },
     }),
     remove: slot<{ value: string }>({
       props: { value: "string" },
       attrs: () => ({ type: "button" }),
-      press: ({ api, key }, event) => { api.removeStep(key, event) },
+      press: ({ api, key }, event) => {
+        api.removeStep(key, event)
+      },
     }),
     restore: slot({
       present: (state) => state.editable && state.removed.length > 0,
       attrs: () => ({ type: "button" }),
-      press: ({ api }, event) => { api.restoreSteps(event) },
+      press: ({ api }, event) => {
+        api.restoreSteps(event)
+      },
     }),
   }),
 })

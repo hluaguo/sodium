@@ -34,14 +34,7 @@ import {
 } from "@/lib/sodium-trip-itinerary"
 import "./trip-itinerary.css"
 
-export type {
-  RoutePoint,
-  TripActivity,
-  TripActivityCategory,
-  TripActivityStatus,
-  TripDay,
-  TripItineraryProps,
-}
+export type { RoutePoint, TripActivity, TripActivityCategory, TripActivityStatus, TripDay, TripItineraryProps }
 
 const categorySelectItems = TRIP_ACTIVITY_CATEGORIES.map((entry) => ({
   value: entry.value,
@@ -227,13 +220,9 @@ export function TripItinerary(props: TripItineraryProps) {
   const routePoints = createMemo(() => routeNodePositions(activeDay()?.activities.length ?? 0))
   const routePath = createMemo(() => routeSvgPath(routePoints()))
   const activeRoutePoint = createMemo(() => routePoints()[activeActivityIndex()] ?? { x: 50, y: 50 })
-  const routeProgress = createMemo(() =>
-    routeProgressRatio(activeActivityIndex(), activeDay()?.activities.length ?? 0),
-  )
+  const routeProgress = createMemo(() => routeProgressRatio(activeActivityIndex(), activeDay()?.activities.length ?? 0))
 
-  const daySelectItems = createMemo(() =>
-    days().map((day) => ({ value: day.id, label: `${day.label} · ${day.date}` })),
-  )
+  const daySelectItems = createMemo(() => days().map((day) => ({ value: day.id, label: `${day.label} · ${day.date}` })))
 
   const headerLocation = createMemo(() => {
     const parts = [props.location, props.dateRange].filter(Boolean)
@@ -328,11 +317,7 @@ export function TripItinerary(props: TripItineraryProps) {
   }
 
   return (
-    <section
-      data-sodium-block=""
-      data-slot="trip-itinerary"
-      aria-label={props.label ?? props.title}
-    >
+    <section data-sodium-block="" data-slot="trip-itinerary" aria-label={props.label ?? props.title}>
       <header data-ti-header="">
         <div data-ti-heading="">
           <span data-ti-symbol="" aria-hidden="true">
@@ -383,10 +368,7 @@ export function TripItinerary(props: TripItineraryProps) {
               <span>{activeDay()?.theme ?? activeDay()?.label ?? "Route"}</span>
             </span>
             <span data-ti-route-counter="" aria-live="polite">
-              <Show
-                when={activeDay()?.activities.length}
-                fallback="No stops scheduled"
-              >
+              <Show when={activeDay()?.activities.length} fallback="No stops scheduled">
                 {`Stop ${formatStopNumber(activeActivityIndex())} / ${formatStopNumber((activeDay()?.activities.length ?? 1) - 1)} · ${activeActivity()?.area ?? ""}`}
               </Show>
             </span>
@@ -394,12 +376,7 @@ export function TripItinerary(props: TripItineraryProps) {
 
           <Show when={(activeDay()?.activities.length ?? 0) > 0}>
             <div data-ti-route-canvas="" aria-hidden="true">
-              <svg
-                data-ti-route-svg=""
-                viewBox="0 0 1000 120"
-                preserveAspectRatio="none"
-                fill="none"
-              >
+              <svg data-ti-route-svg="" viewBox="0 0 1000 120" preserveAspectRatio="none" fill="none">
                 <path
                   d={routePath()}
                   stroke="currentColor"
@@ -620,20 +597,14 @@ export function TripItinerary(props: TripItineraryProps) {
                         </Show>
                         <dl data-ti-meta="">
                           <dt>Time</dt>
-                          <dd data-ti-meta-mono="">
-                            {`${item().time} · ${formatDuration(item().durationMinutes)}`}
-                          </dd>
+                          <dd data-ti-meta-mono="">{`${item().time} · ${formatDuration(item().durationMinutes)}`}</dd>
                           <dt>Area</dt>
                           <dd>{item().area}</dd>
                           <dt>Category</dt>
                           <dd>{tripCategoryLabel(item().category)}</dd>
                           <dt>Status</dt>
                           <dd>
-                            <span
-                              data-ti-status-dot=""
-                              data-status={item().status ?? "flexible"}
-                              aria-hidden="true"
-                            />
+                            <span data-ti-status-dot="" data-status={item().status ?? "flexible"} aria-hidden="true" />
                             {tripStatusLabel(item().status)}
                           </dd>
                           <Show when={item().transit}>

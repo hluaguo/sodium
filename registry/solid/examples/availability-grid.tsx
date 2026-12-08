@@ -9,7 +9,18 @@ const people: AvailabilityPerson[] = [
   { id: "ruth", name: "Ruth Abebe", role: "Researcher", group: "Research" },
 ]
 
-const dates = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]
+const dates = [
+  "2026-12-07",
+  "2026-12-08",
+  "2026-12-09",
+  "2026-12-10",
+  "2026-12-11",
+  "2026-12-14",
+  "2026-12-15",
+  "2026-12-16",
+  "2026-12-17",
+  "2026-12-18",
+]
 
 /** Booked hours per working day; "off" for leave. */
 const plan: Record<string, (number | "off")[]> = {
@@ -45,8 +56,18 @@ const entries: AvailabilityEntry[] = Object.entries(plan).flatMap(([person, hour
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function Example() {
-  return <div style={{ width: "min(100%, 60rem)", "min-width": 0 }}>
-    <AvailabilityGrid label="Team availability" people={people} entries={entries} defaultStart="2026-12-07" today="2026-12-07"
-      defaultSelected={{ person: "sofia", date: "2026-12-09" }} actionLabel="Request time" onAction={() => wait(600)} />
-  </div>
+  return (
+    <div style={{ width: "min(100%, 60rem)", "min-width": 0 }}>
+      <AvailabilityGrid
+        label="Team availability"
+        people={people}
+        entries={entries}
+        defaultStart="2026-12-07"
+        today="2026-12-07"
+        defaultSelected={{ person: "sofia", date: "2026-12-09" }}
+        actionLabel="Request time"
+        onAction={() => wait(600)}
+      />
+    </div>
+  )
 }

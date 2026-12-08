@@ -82,7 +82,13 @@ function App() {
 // ---- Agent task app: the same settings form as the Solid side ----
 
 function TaskApp() {
-  const [s, set] = useState<TaskState>({ name: "Apollo", region: "eu-central", deploy: false, notify: false, saved: "" })
+  const [s, set] = useState<TaskState>({
+    name: "Apollo",
+    region: "eu-central",
+    deploy: false,
+    notify: false,
+    saved: "",
+  })
   return (
     <form className="task" aria-label="Project settings" onSubmit={(e) => e.preventDefault()}>
       <label className="field">
@@ -90,7 +96,11 @@ function TaskApp() {
         <Input value={s.name} onValueChange={(v: string) => set((x) => ({ ...x, name: v }))} />
       </label>
       <div>
-        <Select items={REGIONS} value={s.region} onValueChange={(v: unknown) => set((x) => ({ ...x, region: v as string }))}>
+        <Select
+          items={REGIONS}
+          value={s.region}
+          onValueChange={(v: unknown) => set((x) => ({ ...x, region: v as string }))}
+        >
           <SelectLabel>Region</SelectLabel>
           <SelectTrigger />
           <SelectContent>
@@ -120,33 +130,54 @@ createRoot(document.getElementById("app")!).render(mode() === "task" ? <TaskApp 
 
 const update = (fn: () => void) => flushSync(fn)
 
-install("react", {
-  mount(n) {
-    update(() => setState((s) => ({ ...s, rows: Array.from({ length: n }, (_, id) => ({ id, selected: false, enabled: false, name: label(id) })) })))
+install(
+  "react",
+  {
+    mount(n) {
+      update(() =>
+        setState((s) => ({
+          ...s,
+          rows: Array.from({ length: n }, (_, id) => ({ id, selected: false, enabled: false, name: label(id) })),
+        })),
+      )
+    },
+    clear() {
+      update(() => setState((s) => ({ ...s, rows: [], options: [], selectOpen: false })))
+    },
+    toggleOne(i) {
+      update(() =>
+        setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === i ? { ...r, enabled: !r.enabled } : r)) })),
+      )
+    },
+    toggleAll() {
+      update(() => setState((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, enabled: !r.enabled })) })))
+    },
+    editEvery(step) {
+      update(() =>
+        setState((s) => ({
+          ...s,
+          rows: s.rows.map((r) => (r.id % step === 0 ? { ...r, name: `${label(r.id)} edited` } : r)),
+        })),
+      )
+    },
+    mountSelect(n) {
+      update(() =>
+        setState((s) => ({
+          ...s,
+          options: Array.from({ length: n }, (_, i) => ({ value: `o${i}`, label: `Option ${i}` })),
+        })),
+      )
+    },
+    openSelect() {
+      update(() => setState((s) => ({ ...s, selectOpen: true })))
+    },
+    closeSelect() {
+      update(() => setState((s) => ({ ...s, selectOpen: false })))
+    },
+    async agentAct(i) {
+      const result = await agent.act({ steps: [{ ref: `${label(i)} enabled`, action: "setChecked", args: [true] }] })
+      return result.ok
+    },
   },
-  clear() {
-    update(() => setState((s) => ({ ...s, rows: [], options: [], selectOpen: false })))
-  },
-  toggleOne(i) {
-    update(() => setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id === i ? { ...r, enabled: !r.enabled } : r)) })))
-  },
-  toggleAll() {
-    update(() => setState((s) => ({ ...s, rows: s.rows.map((r) => ({ ...r, enabled: !r.enabled })) })))
-  },
-  editEvery(step) {
-    update(() => setState((s) => ({ ...s, rows: s.rows.map((r) => (r.id % step === 0 ? { ...r, name: `${label(r.id)} edited` } : r)) })))
-  },
-  mountSelect(n) {
-    update(() => setState((s) => ({ ...s, options: Array.from({ length: n }, (_, i) => ({ value: `o${i}`, label: `Option ${i}` })) })))
-  },
-  openSelect() {
-    update(() => setState((s) => ({ ...s, selectOpen: true })))
-  },
-  closeSelect() {
-    update(() => setState((s) => ({ ...s, selectOpen: false })))
-  },
-  async agentAct(i) {
-    const result = await agent.act({ steps: [{ ref: `${label(i)} enabled`, action: "setChecked", args: [true] }] })
-    return result.ok
-  },
-}, agent)
+  agent,
+)

@@ -56,7 +56,8 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
   const activePeriodValue = useMemo(() => {
     if (props.period !== undefined && periods.some((p) => p.value === props.period)) return props.period
     if (internalPeriod !== null && periods.some((p) => p.value === internalPeriod)) return internalPeriod
-    if (props.defaultPeriod !== undefined && periods.some((p) => p.value === props.defaultPeriod)) return props.defaultPeriod
+    if (props.defaultPeriod !== undefined && periods.some((p) => p.value === props.defaultPeriod))
+      return props.defaultPeriod
     return periods[0]?.value ?? ""
   }, [periods, props.period, internalPeriod, props.defaultPeriod])
 
@@ -114,7 +115,10 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
 
   const stepDate = (offset: number, moveFocus = false) => {
     if (!grid.cells.length) return
-    const nextIdx = Math.max(0, Math.min(grid.cells.length - 1, (activeDateIndex < 0 ? grid.cells.length - 1 : activeDateIndex) + offset))
+    const nextIdx = Math.max(
+      0,
+      Math.min(grid.cells.length - 1, (activeDateIndex < 0 ? grid.cells.length - 1 : activeDateIndex) + offset),
+    )
     selectDate(grid.cells[nextIdx].date, moveFocus)
   }
 
@@ -186,7 +190,9 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
             <Tabs value={activePeriodValue} onValueChange={handlePeriodChange}>
               <TabsList aria-label="Activity period" variant="segmented">
                 {periods.map((item) => (
-                  <TabsTab key={item.value} value={item.value}>{item.label}</TabsTab>
+                  <TabsTab key={item.value} value={item.value}>
+                    {item.label}
+                  </TabsTab>
                 ))}
               </TabsList>
             </Tabs>
@@ -230,9 +236,7 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
           <span data-ah-stat-label="">Peak day</span>
           <div data-ah-stat-value="">
             <AnimatedNumber value={summary.peakDay?.count ?? 0} label="Peak day count" />
-            {summary.peakDay ? (
-              <span data-ah-stat-meta="">{formatIsoDateShort(summary.peakDay.date)}</span>
-            ) : null}
+            {summary.peakDay ? <span data-ah-stat-meta="">{formatIsoDateShort(summary.peakDay.date)}</span> : null}
           </div>
         </div>
       </div>
@@ -254,16 +258,13 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
 
             <div data-ah-weekdays="" aria-hidden="true">
               {grid.weekdays.map((dayName, idx) => (
-                <span key={dayName} data-ah-weekday="">{idx === 1 || idx === 3 || idx === 5 ? dayName : ""}</span>
+                <span key={dayName} data-ah-weekday="">
+                  {idx === 1 || idx === 3 || idx === 5 ? dayName : ""}
+                </span>
               ))}
             </div>
 
-            <div
-              ref={gridRef}
-              data-ah-grid=""
-              role="grid"
-              aria-label={`${title} calendar`}
-            >
+            <div ref={gridRef} data-ah-grid="" role="grid" aria-label={`${title} calendar`}>
               {flatMatrix.map((cell) =>
                 cell.inRange ? (
                   <button
@@ -325,7 +326,9 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
                   <SelectTrigger aria-label="Inspect date" />
                   <SelectContent>
                     {dateItems.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -339,7 +342,15 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
                   disabled={activeDateIndex <= 0}
                   onClick={() => stepDate(-1)}
                 >
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
                     <path d="m10 4-4 4 4 4" />
                   </svg>
                 </Button>
@@ -350,7 +361,15 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
                   disabled={activeDateIndex < 0 || activeDateIndex >= grid.cells.length - 1}
                   onClick={() => stepDate(1)}
                 >
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
                     <path d="m6 4 4 4-4 4" />
                   </svg>
                 </Button>

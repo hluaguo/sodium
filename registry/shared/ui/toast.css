@@ -136,7 +136,13 @@
       border-radius: 999px;
       content: none;
     }
-    &:is([data-type="success"], [data-type="error"], [data-type="warning"], [data-type="info"], [data-type="loading"])::before {
+    &:is(
+        [data-type="success"],
+        [data-type="error"],
+        [data-type="warning"],
+        [data-type="info"],
+        [data-type="loading"]
+      )::before {
       content: "";
     }
     &[data-type="success"]::before {
@@ -176,7 +182,16 @@
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-sm);
 
-    [data-slot="toast"]:not(:is([data-type="success"], [data-type="error"], [data-type="warning"], [data-type="info"], [data-type="loading"])) & {
+    [data-slot="toast"]:not(
+        :is(
+          [data-type="success"],
+          [data-type="error"],
+          [data-type="warning"],
+          [data-type="info"],
+          [data-type="loading"]
+        )
+      )
+      & {
       padding-inline-start: 0;
     }
   }

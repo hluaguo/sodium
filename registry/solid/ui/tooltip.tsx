@@ -1,5 +1,10 @@
 import { omit, Show } from "solid-js"
-import { Tooltip, TooltipArrow, TooltipContent as TooltipContentPrimitive, TooltipTrigger as TooltipTriggerPrimitive } from "@ui-sdk/solid/tooltip"
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent as TooltipContentPrimitive,
+  TooltipTrigger as TooltipTriggerPrimitive,
+} from "@ui-sdk/solid/tooltip"
 import { buttonAttrs, type ButtonSize, type ButtonVariant } from "./button"
 import "./tooltip.css"
 

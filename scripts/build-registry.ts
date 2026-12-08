@@ -2,7 +2,8 @@
  * Builds the public registry from registry/registry.ts, once per framework:
  *   public/r/<framework>/<name>.json   shadcn-compatible item, with file contents
  *   public/r/<framework>/<name>.md     Markdown docs for agents
- *   public/r/<framework>/index.json    every item
+ *   public/r/<framework>/registry.json shadcn catalog
+ *   public/r/<framework>/index.json    compact index with item URLs
  *   public/r/<framework>/llms-full.txt every doc in one file
  * and public/llms.txt (the index) and public/llms-full.txt (both frameworks).
  *
@@ -14,9 +15,12 @@ import { fileURLToPath } from "node:url"
 import { componentMarkdown, llmsFullTxt, llmsTxt, registryUrl, type VariantSource } from "../registry/agent-docs.ts"
 import { components, dependenciesFor, filesFor, FRAMEWORKS, registry, type Framework } from "../registry/registry.ts"
 import { variantPath, variantsFor } from "../registry/variants.ts"
+import { generateThemes } from "./generate-themes.ts"
 
-const SITE_URL = (process.env.SITE_URL ?? "http://localhost:5173").replace(/\/$/, "")
+const defaultOrigin = process.argv.includes("--production") ? "https://sodium-ui.dev" : "http://localhost:5173"
+const SITE_URL = (process.env.SITE_URL ?? defaultOrigin).replace(/\/$/, "")
 const root = new URL("../", import.meta.url)
+await generateThemes(root)
 const FRAMEWORK_META = { react: "react@19", solid: "solid@2" } as const
 
 const registryDir = fileURLToPath(new URL("public/r/", root))
@@ -52,7 +56,7 @@ for (const framework of FRAMEWORKS) {
     written.add(name)
   }
 
-  const index = []
+  const catalogItems = []
   for (const item of registry) {
     const files = await Promise.all(
       filesFor(item, framework).map(async (file) => ({
@@ -74,14 +78,31 @@ for (const framework of FRAMEWORKS) {
       meta: { framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
     }
     await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
-    if (item.type === "registry:ui") await write(`${item.name}.md`, componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)))
-    index.push({ name: item.name, type: item.type, title: item.title, description: item.description, url: registryUrl(SITE_URL, framework, item.name) })
+    if (item.type === "registry:ui")
+      await write(
+        `${item.name}.md`,
+        componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)),
+      )
+    catalogItems.push({
+      name: item.name,
+      type: item.type,
+      title: item.title,
+      description: item.description,
+      files: files.map(({ path, type, target }) => ({ path, type, target })),
+    })
   }
 
-  await write(
-    "index.json",
-    JSON.stringify({ $schema: "https://ui.shadcn.com/schema/registry.json", name: `sodium-${framework}`, homepage: SITE_URL, items: index }, null, 2) + "\n",
-  )
+  const catalog = {
+    $schema: "https://ui.shadcn.com/schema/registry.json",
+    name: `sodium-${framework}`,
+    homepage: SITE_URL,
+  }
+  await write("registry.json", JSON.stringify({ ...catalog, items: catalogItems }, null, 2) + "\n")
+  const index = catalogItems.map(({ files, ...item }) => ({
+    ...item,
+    url: registryUrl(SITE_URL, framework, item.name),
+  }))
+  await write("index.json", JSON.stringify({ ...catalog, items: index }, null, 2) + "\n")
   await write("llms-full.txt", llmsFullTxt(SITE_URL, framework, variantsOf(framework)))
   await removeStaleEntries(out, written)
 }
@@ -90,7 +111,12 @@ await removeStaleEntries(registryDir, new Set(FRAMEWORKS))
 await writeFile(new URL("public/llms.txt", root), llmsTxt(SITE_URL))
 await writeFile(
   new URL("public/llms-full.txt", root),
-  [llmsTxt(SITE_URL), ...FRAMEWORKS.flatMap((fw) => components.map((i) => componentMarkdown(i.name, SITE_URL, fw, variantsOf(fw)(i.name))))].join("\n\n---\n\n"),
+  [
+    llmsTxt(SITE_URL),
+    ...FRAMEWORKS.flatMap((fw) =>
+      components.map((i) => componentMarkdown(i.name, SITE_URL, fw, variantsOf(fw)(i.name))),
+    ),
+  ].join("\n\n---\n\n"),
 )
 
 console.log(`registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> public/r (${SITE_URL})`)

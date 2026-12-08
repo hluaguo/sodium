@@ -47,7 +47,8 @@ export const diffReviewPrimitive = definePrimitive({
   sync: (options) => (options.value === undefined ? {} : { value: options.value }),
   api: (context) => {
     const change = createChange(context)
-    const hunks = () => (context.options().files ?? []).flatMap((file) => file.hunks.map((hunk, index) => ({ file, hunk, index })))
+    const hunks = () =>
+      (context.options().files ?? []).flatMap((file) => file.hunks.map((hunk, index) => ({ file, hunk, index })))
     const label = (entry: ReturnType<typeof hunks>[number]) => `${entry.file.path} #${entry.index + 1}`
     const resolve = (ref: string) => {
       const all = hunks()
@@ -63,12 +64,19 @@ export const diffReviewPrimitive = definePrimitive({
       return change("value", next, { reason, event })
     }
     return {
-      items: () => hunks().map((entry) => ({ value: entry.hunk.id, label: label(entry), decision: context.store.get().value[entry.hunk.id] ?? "pending" })),
+      items: () =>
+        hunks().map((entry) => ({
+          value: entry.hunk.id,
+          label: label(entry),
+          decision: context.store.get().value[entry.hunk.id] ?? "pending",
+        })),
       keepHunk: (hunk: string, event?: Event) => decide(hunk, "kept", "keep", event),
       discardHunk: (hunk: string, event?: Event) => decide(hunk, "discarded", "discard", event),
       resetHunk: (hunk: string, event?: Event) => decide(hunk, undefined, "reset", event),
       toggle: (hunk: string, decision: HunkDecision, event?: Event) =>
-        context.store.get().value[hunk] === decision ? decide(hunk, undefined, "reset", event) : decide(hunk, decision, decision === "kept" ? "keep" : "discard", event),
+        context.store.get().value[hunk] === decision
+          ? decide(hunk, undefined, "reset", event)
+          : decide(hunk, decision, decision === "kept" ? "keep" : "discard", event),
       keepAll: (event?: Event) => {
         const value = context.store.get().value
         const next = { ...value }
@@ -89,16 +97,22 @@ export const diffReviewPrimitive = definePrimitive({
     keep: slot<{ value: string }>({
       props: { value: "string" },
       attrs: (state, part) => ({ type: "button", "aria-pressed": String(state.value[part.key] === "kept") }),
-      press: ({ api, key }, event) => { api.toggle(key, "kept", event) },
+      press: ({ api, key }, event) => {
+        api.toggle(key, "kept", event)
+      },
     }),
     discard: slot<{ value: string }>({
       props: { value: "string" },
       attrs: (state, part) => ({ type: "button", "aria-pressed": String(state.value[part.key] === "discarded") }),
-      press: ({ api, key }, event) => { api.toggle(key, "discarded", event) },
+      press: ({ api, key }, event) => {
+        api.toggle(key, "discarded", event)
+      },
     }),
     keepAll: slot({
       attrs: () => ({ type: "button" }),
-      press: ({ api }, event) => { api.keepAll(event) },
+      press: ({ api }, event) => {
+        api.keepAll(event)
+      },
     }),
   }),
 })

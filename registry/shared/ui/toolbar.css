@@ -17,7 +17,9 @@
       display: flex;
       gap: 0.25rem;
       flex-wrap: wrap;
-      &[data-orientation="vertical"] { flex-direction: column; }
+      &[data-orientation="vertical"] {
+        flex-direction: column;
+      }
     }
 
     & :is([data-slot="toolbar-button"], [data-slot="toggle"]) {
@@ -36,11 +38,27 @@
       cursor: pointer;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
-      &:hover:not([data-disabled]) { color: var(--sd-fg); background: var(--sd-muted); }
-      &[data-pressed] { background: var(--sd-accent); color: var(--sd-fg); }
-      &[data-disabled] { opacity: 0.5; cursor: not-allowed; }
-      &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 1px; }
-      & svg { width: 1rem; height: 1rem; stroke-width: 1.5; }
+      &:hover:not([data-disabled]) {
+        color: var(--sd-fg);
+        background: var(--sd-muted);
+      }
+      &[data-pressed] {
+        background: var(--sd-accent);
+        color: var(--sd-fg);
+      }
+      &[data-disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--sd-ring);
+        outline-offset: 1px;
+      }
+      & svg {
+        width: 1rem;
+        height: 1rem;
+        stroke-width: 1.5;
+      }
     }
 
     & [data-slot="toolbar-separator"] {

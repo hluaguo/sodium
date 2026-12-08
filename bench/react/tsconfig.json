@@ -1,8 +1,4 @@
 {
   "extends": "../../tsconfig.react.json",
-  "include": [
-    "main.tsx",
-    "../shared.ts",
-    "../task.ts"
-  ]
+  "include": ["main.tsx", "../shared.ts", "../task.ts"]
 }

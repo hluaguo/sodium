@@ -6,8 +6,15 @@ const alphabet = "[]<>/\\+-=:#*"
 export function scrambleCharacters(text: string) {
   return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), ({ segment }, index) => ({
     text: segment,
-    frames: /^\s+$/.test(segment) ? [segment, segment, segment, segment, segment] :
-      [...Array.from({ length: 4 }, (_, frame) => alphabet[(segment.codePointAt(0)! + index * 7 + frame * 5) % alphabet.length]!), segment],
+    frames: /^\s+$/.test(segment)
+      ? [segment, segment, segment, segment, segment]
+      : [
+          ...Array.from(
+            { length: 4 },
+            (_, frame) => alphabet[(segment.codePointAt(0)! + index * 7 + frame * 5) % alphabet.length]!,
+          ),
+          segment,
+        ],
   }))
 }
 
@@ -16,8 +23,8 @@ export const textScramblePrimitive = definePrimitive({
   options: { value: "string" },
   controlled: ["value"],
   state: (options: { value?: string }) => ({ value: options.value ?? "" }),
-  sync: options => ({ value: options.value ?? "" }),
+  sync: (options) => ({ value: options.value ?? "" }),
   api: () => ({}),
   agent: { actions: [] },
-  slots: slot => ({ root: slot({}) }),
+  slots: (slot) => ({ root: slot({}) }),
 })

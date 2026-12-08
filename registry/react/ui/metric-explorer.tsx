@@ -60,7 +60,8 @@ export function MetricExplorer(props: MetricExplorerProps) {
     const list = props.metrics
     if (props.metricId !== undefined && list.some((m) => m.id === props.metricId)) return props.metricId
     if (internalMetricId !== null && list.some((m) => m.id === internalMetricId)) return internalMetricId
-    if (props.defaultMetricId !== undefined && list.some((m) => m.id === props.defaultMetricId)) return props.defaultMetricId
+    if (props.defaultMetricId !== undefined && list.some((m) => m.id === props.defaultMetricId))
+      return props.defaultMetricId
     return list[0]?.id ?? ""
   }, [props.metrics, props.metricId, internalMetricId, props.defaultMetricId])
 
@@ -72,7 +73,8 @@ export function MetricExplorer(props: MetricExplorerProps) {
   const activePeriodValue = useMemo(() => {
     if (props.period !== undefined && periods.some((p) => p.value === props.period)) return props.period
     if (internalPeriod !== null && periods.some((p) => p.value === internalPeriod)) return internalPeriod
-    if (props.defaultPeriod !== undefined && periods.some((p) => p.value === props.defaultPeriod)) return props.defaultPeriod
+    if (props.defaultPeriod !== undefined && periods.some((p) => p.value === props.defaultPeriod))
+      return props.defaultPeriod
     return periods[periods.length - 1]?.value ?? ""
   }, [periods, props.period, internalPeriod, props.defaultPeriod])
 
@@ -247,8 +249,12 @@ export function MetricExplorer(props: MetricExplorerProps) {
             value={[chartMode]}
             onValueChange={handleModeChange}
           >
-            <Toggle value="line" aria-label="Line chart">Line</Toggle>
-            <Toggle value="bar" aria-label="Bar chart">Bars</Toggle>
+            <Toggle value="line" aria-label="Line chart">
+              Line
+            </Toggle>
+            <Toggle value="bar" aria-label="Bar chart">
+              Bars
+            </Toggle>
           </ToggleGroup>
 
           {periods.length > 1 ? (
@@ -263,7 +269,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                 <SelectTrigger aria-label="Time period" />
                 <SelectContent>
                   {periods.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -277,7 +285,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
           <Tabs value={activeMetricId} onValueChange={handleMetricChange}>
             <TabsList aria-label="Metric" variant="underline">
               {props.metrics.map((metric) => (
-                <TabsTab key={metric.id} value={metric.id}>{metric.label}</TabsTab>
+                <TabsTab key={metric.id} value={metric.id}>
+                  {metric.label}
+                </TabsTab>
               ))}
             </TabsList>
           </Tabs>
@@ -360,13 +370,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
               >
                 {geometry.yTicks.map((tick) => (
                   <g key={tick.y}>
-                    <line
-                      data-me-grid-line=""
-                      x1={geometry.plotLeft}
-                      y1={tick.y}
-                      x2={geometry.plotRight}
-                      y2={tick.y}
-                    />
+                    <line data-me-grid-line="" x1={geometry.plotLeft} y1={tick.y} x2={geometry.plotRight} y2={tick.y} />
                     <text
                       data-me-axis-label=""
                       x={geometry.plotLeft - 8}
@@ -388,12 +392,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
                       x2={geometry.plotRight}
                       y2={geometry.targetY}
                     />
-                    <text
-                      data-me-target-label=""
-                      x={geometry.plotRight}
-                      y={geometry.targetY - 6}
-                      textAnchor="end"
-                    >
+                    <text data-me-target-label="" x={geometry.plotRight} y={geometry.targetY - 6} textAnchor="end">
                       {activeMetric.targetLabel ?? `Target ${formatMetricValue(activeMetric.target!, activeMetric)}`}
                     </text>
                   </g>
@@ -430,7 +429,11 @@ export function MetricExplorer(props: MetricExplorerProps) {
                     {activePlotted ? (
                       <circle
                         data-me-active-dot=""
-                        data-status={activePlotted.point.status && activePlotted.point.status !== "normal" ? activePlotted.point.status : undefined}
+                        data-status={
+                          activePlotted.point.status && activePlotted.point.status !== "normal"
+                            ? activePlotted.point.status
+                            : undefined
+                        }
                         cx={activePlotted.x}
                         cy={activePlotted.y}
                         r={4.5}
@@ -465,7 +468,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                     data-me-axis-label=""
                     x={tick.x}
                     y={geometry.height - 6}
-                    textAnchor={tick.index === 0 ? "start" : tick.index === geometry.points.length - 1 ? "end" : "middle"}
+                    textAnchor={
+                      tick.index === 0 ? "start" : tick.index === geometry.points.length - 1 ? "end" : "middle"
+                    }
                   >
                     {tick.label}
                   </text>
@@ -529,7 +534,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                     <SelectTrigger aria-label="Inspect data point" />
                     <SelectContent>
                       {pointSelectItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                        <SelectItem key={item.value} value={item.value}>
+                          {item.label}
+                        </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -543,7 +550,15 @@ export function MetricExplorer(props: MetricExplorerProps) {
                     disabled={activePointIndex <= 0}
                     onClick={() => selectPointByIndex(activePointIndex - 1)}
                   >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="m10 4-4 4 4 4" />
                     </svg>
                   </Button>
@@ -554,7 +569,15 @@ export function MetricExplorer(props: MetricExplorerProps) {
                     disabled={activePointIndex < 0 || activePointIndex >= visiblePoints.length - 1}
                     onClick={() => selectPointByIndex(activePointIndex + 1)}
                   >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="m6 4 4 4-4 4" />
                     </svg>
                   </Button>
@@ -604,7 +627,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                               </td>
                               <td>
                                 {rowDelta ? (
-                                  <span data-me-delta="" data-tone={rowDelta.tone}>{rowDelta.text}</span>
+                                  <span data-me-delta="" data-tone={rowDelta.tone}>
+                                    {rowDelta.text}
+                                  </span>
                                 ) : (
                                   <span data-me-table-mono="">—</span>
                                 )}

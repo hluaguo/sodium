@@ -13,7 +13,11 @@
     color: var(--sd-fg);
     font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
 
-    & *, & *::before, & *::after { box-sizing: border-box; }
+    & *,
+    & *::before,
+    & *::after {
+      box-sizing: border-box;
+    }
     & [data-slot="deal-pipeline-title"] {
       margin: 0;
       font-size: 1.25rem;
@@ -33,8 +37,13 @@
       align-items: center;
       gap: 0.5rem;
     }
-    & [data-slot="input-group"] { width: 10rem; flex: 1 1 10rem; }
-    & [data-slot="input"] { padding-inline-start: 2rem; }
+    & [data-slot="input-group"] {
+      width: 10rem;
+      flex: 1 1 10rem;
+    }
+    & [data-slot="input"] {
+      padding-inline-start: 2rem;
+    }
     & [data-sd-deal-search] {
       width: 1rem;
       height: 1rem;
@@ -55,8 +64,14 @@
       border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
       padding-bottom: 1.5rem;
     }
-    & [data-slot="deal-pipeline-summary"] > div { display: grid; gap: 0.25rem; min-width: 0; }
-    & [data-slot="deal-pipeline-summary"] span { color: var(--sd-muted-fg); }
+    & [data-slot="deal-pipeline-summary"] > div {
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    & [data-slot="deal-pipeline-summary"] span {
+      color: var(--sd-muted-fg);
+    }
     & [data-slot="deal-pipeline-summary"] strong {
       font-weight: 600;
       font-size: clamp(1.25rem, 4cqi, 2rem);
@@ -70,7 +85,9 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1.25rem;
     }
-    & [data-slot="deal-pipeline-stage"] { min-width: 0; }
+    & [data-slot="deal-pipeline-stage"] {
+      min-width: 0;
+    }
     & [data-slot="deal-pipeline-stage-head"] {
       display: grid;
       gap: 0.25rem;
@@ -81,7 +98,10 @@
       align-items: center;
       gap: 0.5rem;
     }
-    & [data-slot="deal-pipeline-stage-title"] { margin: 0; font: 600 var(--sd-text-sm)/1.5 var(--sd-font); }
+    & [data-slot="deal-pipeline-stage-title"] {
+      margin: 0;
+      font: 600 var(--sd-text-sm)/1.5 var(--sd-font);
+    }
     & [data-sd-deal-dot] {
       flex: none;
       width: 0.75rem;
@@ -98,8 +118,15 @@
       background: var(--sd-success);
       border-color: var(--sd-success);
     }
-    & [data-sd-deal-count] { margin-inline-start: auto; color: var(--sd-muted-fg); font-variant-numeric: tabular-nums; }
-    & [data-sd-deal-stage-value] { font-weight: 500; font-variant-numeric: tabular-nums; }
+    & [data-sd-deal-count] {
+      margin-inline-start: auto;
+      color: var(--sd-muted-fg);
+      font-variant-numeric: tabular-nums;
+    }
+    & [data-sd-deal-stage-value] {
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
     & [data-slot="deal-pipeline-track"] {
       display: block;
       height: 0.25rem;
@@ -118,8 +145,12 @@
       transform: scaleX(var(--sd-deal-share));
       transition: transform var(--sd-duration-slow) var(--sd-ease);
     }
-    & [data-stage="proposal"] [data-slot="deal-pipeline-track"] > span { background: var(--sd-fg); }
-    & [data-stage="won"] [data-slot="deal-pipeline-track"] > span { background: var(--sd-success); }
+    & [data-stage="proposal"] [data-slot="deal-pipeline-track"] > span {
+      background: var(--sd-fg);
+    }
+    & [data-stage="won"] [data-slot="deal-pipeline-track"] > span {
+      background: var(--sd-success);
+    }
     & [data-slot="deal-pipeline-cards"] {
       display: grid;
       gap: 0;
@@ -133,18 +164,27 @@
       background: transparent;
       min-width: 0;
     }
-    & [data-slot="deal-pipeline-card"]:last-child { border-bottom: 0; }
+    & [data-slot="deal-pipeline-card"]:last-child {
+      border-bottom: 0;
+    }
     & [data-slot="deal-pipeline-card-name"] {
       display: grid;
       gap: 0.25rem;
       overflow-wrap: anywhere;
     }
-    & [data-slot="deal-pipeline-card-name"] strong { font-weight: 600; line-height: 1.35; }
-    & [data-slot="deal-pipeline-card-name"] span, & [data-sd-deal-due] {
+    & [data-slot="deal-pipeline-card-name"] strong {
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    & [data-slot="deal-pipeline-card-name"] span,
+    & [data-sd-deal-due] {
       font-size: var(--sd-text-xs);
       color: var(--sd-muted-fg);
     }
-    & [data-slot="deal-pipeline-card-value"] { font-weight: 600; font-variant-numeric: tabular-nums; }
+    & [data-slot="deal-pipeline-card-value"] {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
     & [data-slot="deal-pipeline-card-foot"] {
       display: flex;
       align-items: center;
@@ -163,7 +203,9 @@
       font-size: 0.625rem;
       font-weight: 600;
     }
-    & [data-sd-deal-due] { overflow-wrap: anywhere; }
+    & [data-sd-deal-due] {
+      overflow-wrap: anywhere;
+    }
     & [data-sd-deal-action] {
       margin-inline-start: auto;
       padding: 0;
@@ -190,23 +232,49 @@
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    [data-slot="deal-pipeline-card"]:not(:hover, :focus-within) [data-sd-deal-action] { opacity: 0.6; }
+    [data-slot="deal-pipeline-card"]:not(:hover, :focus-within) [data-sd-deal-action] {
+      opacity: 0.6;
+    }
   }
   @container (max-width: 29rem) {
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-board"] { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-toolbar"] { width: 100%; }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-stage-head"] { padding-inline: 0; }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card"] { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.5rem; }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card-foot"] { grid-column: 1 / -1; }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-board"] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-toolbar"] {
+      width: 100%;
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-stage-head"] {
+      padding-inline: 0;
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card"] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0.5rem;
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card-foot"] {
+      grid-column: 1 / -1;
+    }
   }
   @container (max-width: 18rem) {
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] { gap: 0.5rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] > div { grid-template-rows: 2rem auto; }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] span { font-size: var(--sd-text-xs); }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] strong { font-size: 1.125rem; }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] {
+      gap: 0.5rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] > div {
+      grid-template-rows: 2rem auto;
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] span {
+      font-size: var(--sd-text-xs);
+    }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] strong {
+      font-size: 1.125rem;
+    }
   }
   @container (max-width: 15rem) {
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] > div:last-child {
       grid-column: 1 / -1;
       display: flex;
@@ -216,9 +284,13 @@
     }
   }
   @media (max-width: 480px) {
-    [data-slot="deal-pipeline"] { padding: 1rem; }
+    [data-slot="deal-pipeline"] {
+      padding: 1rem;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-track"] > span { transition: none; }
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-track"] > span {
+      transition: none;
+    }
   }
 }

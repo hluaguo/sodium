@@ -2,7 +2,12 @@ import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/co
 
 function Example() {
   return (
-    <Accordion aria-label="Release checklist" multiple defaultValue={["tests", "docs"]} style={{ width: "min(100%, 26rem)" }}>
+    <Accordion
+      aria-label="Release checklist"
+      multiple
+      defaultValue={["tests", "docs"]}
+      style={{ width: "min(100%, 26rem)" }}
+    >
       <AccordionItem value="tests">
         <AccordionTrigger>Tests</AccordionTrigger>
         <AccordionPanel>Unit, parity and motion suites pass on both frameworks.</AccordionPanel>

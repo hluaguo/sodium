@@ -36,10 +36,19 @@ type Framework = (typeof FRAMEWORKS)[number]
 const vite = join(root, "node_modules/.bin/vite")
 for (const app of FRAMEWORKS) {
   console.log(`Building ${app}…`)
-  execFileSync(vite, ["build", "--config", join(benchDir, "vite.config.ts")], { cwd: root, env: { ...process.env, BENCH_APP: app }, stdio: "inherit" })
+  execFileSync(vite, ["build", "--config", join(benchDir, "vite.config.ts")], {
+    cwd: root,
+    env: { ...process.env, BENCH_APP: app },
+    stdio: "inherit",
+  })
 }
 
-const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" }
+const types: Record<string, string> = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+}
 const dist = join(benchDir, "dist")
 const server = createServer((req, res) => {
   const path = join(dist, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname))
@@ -53,7 +62,10 @@ const server = createServer((req, res) => {
 await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
 const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
+  headless: true,
+})
 const chromiumVersion = browser.version()
 
 // ---------- Helpers ----------
@@ -63,7 +75,12 @@ type Metrics = Record<"task" | "script" | "layout" | "style", number>
 async function metrics(cdp: CDPSession): Promise<Metrics> {
   const { metrics } = (await cdp.send("Performance.getMetrics")) as { metrics: { name: string; value: number }[] }
   const get = (name: string) => (metrics.find((m) => m.name === name)?.value ?? 0) * 1000
-  return { task: get("TaskDuration"), script: get("ScriptDuration"), layout: get("LayoutDuration"), style: get("RecalcStyleDuration") }
+  return {
+    task: get("TaskDuration"),
+    script: get("ScriptDuration"),
+    layout: get("LayoutDuration"),
+    style: get("RecalcStyleDuration"),
+  }
 }
 
 async function heap(cdp: CDPSession) {
@@ -95,11 +112,21 @@ async function open(framework: Framework, query = "") {
 type Sample = { paint: number; sync: number } & Metrics
 const samples: Record<Framework, Record<string, Sample[]>> = { solid: {}, react: {} }
 const resources: Record<Framework, Record<string, number[]>> = { solid: {}, react: {} }
-const push = <T,>(store: Record<string, T[]>, key: string, value: T) => (store[key] ??= []).push(value)
+const push = <T>(store: Record<string, T[]>, key: string, value: T) => (store[key] ??= []).push(value)
 
-async function measure(page: Page, cdp: CDPSession, framework: Framework, name: string, op: string, ...args: unknown[]) {
+async function measure(
+  page: Page,
+  cdp: CDPSession,
+  framework: Framework,
+  name: string,
+  op: string,
+  ...args: unknown[]
+) {
   const before = await metrics(cdp)
-  const timing = (await page.evaluate(([op, args]) => (window as any).bench.measure(op, ...(args as unknown[])), [op, args] as const)) as {
+  const timing = (await page.evaluate(([op, args]) => (window as any).bench.measure(op, ...(args as unknown[])), [
+    op,
+    args,
+  ] as const)) as {
     paint: number
     sync: number
   }
@@ -113,7 +140,13 @@ async function measure(page: Page, cdp: CDPSession, framework: Framework, name: 
   })
 }
 
-const verify = (page: Page) => page.evaluate(() => (window as any).bench.verify()) as Promise<{ rows: number; checked: number; edited: number; options: number }>
+const verify = (page: Page) =>
+  page.evaluate(() => (window as any).bench.verify()) as Promise<{
+    rows: number
+    checked: number
+    edited: number
+    options: number
+  }>
 
 function expect(framework: Framework, what: string, actual: number, expected: number) {
   if (actual !== expected) throw new Error(`${framework}: ${what} is ${actual}, expected ${expected}`)
@@ -180,10 +213,14 @@ async function viaBridge(framework: Framework) {
   const start = performance.now()
   const snapshot = await page.evaluate(() => JSON.stringify((window as any).bench.agent.snapshot()))
   const request = JSON.stringify({ steps: TASK_STEPS })
-  const result = await page.evaluate((steps) => (window as any).bench.agent.act({ steps }).then((r: unknown) => JSON.stringify(r)), TASK_STEPS)
+  const result = await page.evaluate(
+    (steps) => (window as any).bench.agent.act({ steps }).then((r: unknown) => JSON.stringify(r)),
+    TASK_STEPS,
+  )
   await page.waitForFunction(() => document.querySelector("[data-saved]")?.textContent?.startsWith("Saved Atlas"))
   const ms = performance.now() - start
-  if (!(await savedText(page))?.includes("ap-south")) throw new Error(`${framework} bridge: wrong result ${await savedText(page)}`)
+  if (!(await savedText(page))?.includes("ap-south"))
+    throw new Error(`${framework} bridge: wrong result ${await savedText(page)}`)
   push(agentSamples, `${framework} · bridge`, { ms, calls: 2, bytes: snapshot.length + request.length + result.length })
   await context.close()
 }
@@ -208,15 +245,22 @@ async function viaBrowser(framework: Framework) {
   }
   const start = performance.now()
   await look()
-  await act({ type: "fill", ref: "Project name", text: "Atlas" }, () => page.getByRole("textbox", { name: "Project name" }).fill("Atlas"))
+  await act({ type: "fill", ref: "Project name", text: "Atlas" }, () =>
+    page.getByRole("textbox", { name: "Project name" }).fill("Atlas"),
+  )
   await act({ type: "click", ref: "Region" }, () => page.getByRole("combobox", { name: "Region" }).click())
   await act({ type: "click", ref: "Asia Pacific" }, () => page.getByRole("option", { name: "Asia Pacific" }).click())
-  await act({ type: "click", ref: "Auto-deploy on push" }, () => page.getByRole("switch", { name: "Auto-deploy on push" }).click())
-  await act({ type: "click", ref: "Email me when a deploy fails" }, () => page.getByRole("checkbox", { name: "Email me when a deploy fails" }).click())
+  await act({ type: "click", ref: "Auto-deploy on push" }, () =>
+    page.getByRole("switch", { name: "Auto-deploy on push" }).click(),
+  )
+  await act({ type: "click", ref: "Email me when a deploy fails" }, () =>
+    page.getByRole("checkbox", { name: "Email me when a deploy fails" }).click(),
+  )
   await act({ type: "click", ref: "Save settings" }, () => page.getByRole("button", { name: "Save settings" }).click())
   await page.waitForFunction(() => document.querySelector("[data-saved]")?.textContent?.startsWith("Saved Atlas"))
   const ms = performance.now() - start
-  if (!(await savedText(page))?.includes("ap-south")) throw new Error(`${framework} browser: wrong result ${await savedText(page)}`)
+  if (!(await savedText(page))?.includes("ap-south"))
+    throw new Error(`${framework} browser: wrong result ${await savedText(page)}`)
   push(agentSamples, `${framework} · browser automation`, { ms, calls, bytes })
   await context.close()
 }
@@ -249,14 +293,25 @@ const median = (values: number[]) => {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 const round = (n: number, digits = 2) => Number(n.toFixed(digits))
-const pkg = (name: string) => JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8")).version as string
+const pkg = (name: string) =>
+  JSON.parse(readFileSync(join(root, "node_modules", name, "package.json"), "utf8")).version as string
 
 const render = Object.keys(samples.solid).map((name) => {
   const pick = (framework: Framework, key: keyof Sample) => round(median(samples[framework][name].map((s) => s[key])))
   return {
     name,
-    solid: { paint: pick("solid", "paint"), sync: pick("solid", "sync"), cpu: pick("solid", "task"), script: pick("solid", "script") },
-    react: { paint: pick("react", "paint"), sync: pick("react", "sync"), cpu: pick("react", "task"), script: pick("react", "script") },
+    solid: {
+      paint: pick("solid", "paint"),
+      sync: pick("solid", "sync"),
+      cpu: pick("solid", "task"),
+      script: pick("solid", "script"),
+    },
+    react: {
+      paint: pick("react", "paint"),
+      sync: pick("react", "sync"),
+      cpu: pick("react", "task"),
+      script: pick("react", "script"),
+    },
   }
 })
 const resourceRows = Object.keys(resources.solid).map((name) => ({
@@ -304,10 +359,22 @@ console.table(
   Object.fromEntries(
     render.map((r) => [
       r.name,
-      { "Solid ms": r.solid.paint, "React ms": r.react.paint, "React/Solid": ratio(r.react.paint, r.solid.paint), "Solid CPU ms": r.solid.cpu, "React CPU ms": r.react.cpu },
+      {
+        "Solid ms": r.solid.paint,
+        "React ms": r.react.paint,
+        "React/Solid": ratio(r.react.paint, r.solid.paint),
+        "Solid CPU ms": r.solid.cpu,
+        "React CPU ms": r.react.cpu,
+      },
     ]),
   ),
 )
-console.table(Object.fromEntries(resourceRows.map((r) => [r.name, { Solid: r.solid, React: r.react, "React/Solid": ratio(r.react, r.solid) }])))
-console.table(Object.fromEntries(agent.map((a) => [a.name, { "Time ms": a.ms, "Tool calls": a.calls, "≈Tokens": a.tokens }])))
+console.table(
+  Object.fromEntries(
+    resourceRows.map((r) => [r.name, { Solid: r.solid, React: r.react, "React/Solid": ratio(r.react, r.solid) }]),
+  ),
+)
+console.table(
+  Object.fromEntries(agent.map((a) => [a.name, { "Time ms": a.ms, "Tool calls": a.calls, "≈Tokens": a.tokens }])),
+)
 console.log("Wrote bench/results/latest.json")

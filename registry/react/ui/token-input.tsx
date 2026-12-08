@@ -12,5 +12,13 @@ export {
   fromText,
 } from "@ui-sdk/react/token-input"
 export type { Token, TokenInputValue, TokenInputValueChangeDetails, TokenCodec } from "@ui-sdk/react/token-input"
-export { TriggerMenu, TriggerMenuContent, TriggerMenuList, TriggerMenuItem, TriggerMenuEmpty, TriggerMenuGroup, TriggerMenuGroupLabel } from "@ui-sdk/react/trigger-menu"
+export {
+  TriggerMenu,
+  TriggerMenuContent,
+  TriggerMenuList,
+  TriggerMenuItem,
+  TriggerMenuEmpty,
+  TriggerMenuGroup,
+  TriggerMenuGroupLabel,
+} from "@ui-sdk/react/trigger-menu"
 export type { TriggerDefinition, TriggerMenuDataItem } from "@ui-sdk/react/trigger-menu"

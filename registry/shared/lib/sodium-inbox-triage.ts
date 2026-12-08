@@ -86,14 +86,20 @@ export const inboxPriority = (item: InboxItem): InboxPriority => item.priority ?
 const time = (value: InboxItem["receivedAt"]) => new Date(value).getTime() || 0
 
 /** Seeded completion: controlled ids win, then local overrides, then each item's `done`. */
-export function inboxCompleted(items: InboxItem[], controlled: string[] | undefined, overrides: Record<string, boolean>) {
+export function inboxCompleted(
+  items: InboxItem[],
+  controlled: string[] | undefined,
+  overrides: Record<string, boolean>,
+) {
   if (controlled) return new Set(controlled)
   return new Set(items.filter((item) => overrides[item.id] ?? !!item.done).map((item) => item.id))
 }
 
 export function inboxSort(items: InboxItem[], sort: "priority" | "none" = "priority") {
   if (sort === "none") return items.slice()
-  return items.slice().sort((a, b) => rank[inboxPriority(a)] - rank[inboxPriority(b)] || time(b.receivedAt) - time(a.receivedAt))
+  return items
+    .slice()
+    .sort((a, b) => rank[inboxPriority(a)] - rank[inboxPriority(b)] || time(b.receivedAt) - time(a.receivedAt))
 }
 
 export function inboxMatches(item: InboxItem, filter: InboxFilter, done: Set<string>, query: string) {
@@ -103,7 +109,9 @@ export function inboxMatches(item: InboxItem, filter: InboxFilter, done: Set<str
   if (filter === "priority" && (isDone || rank[inboxPriority(item)] > 1)) return false
   const q = query.trim().toLowerCase()
   if (!q) return true
-  return [item.from, item.subject, item.snippet ?? "", ...(item.tags ?? [])].some((text) => text.toLowerCase().includes(q))
+  return [item.from, item.subject, item.snippet ?? "", ...(item.tags ?? [])].some((text) =>
+    text.toLowerCase().includes(q),
+  )
 }
 
 export function inboxCounts(items: InboxItem[], done: Set<string>, query: string): Record<InboxFilter, number> {
@@ -133,7 +141,12 @@ export function inboxNextActive(before: string[], after: string[], active: strin
 }
 
 export function inboxInitials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("")
 }
 
 /** Short list time (14:05, Tue, 4 Dec) and a full one for the preview and screen readers. */
@@ -144,12 +157,20 @@ export function inboxTime(value: InboxItem["receivedAt"], now?: string | number 
   const day = (d: Date) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000)
   const age = day(ref) - day(date)
   const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, options).format(date)
-  const short = age === 0
-    ? format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
-    : age > 0 && age < 7
-      ? format({ weekday: "short" })
-      : format({ day: "numeric", month: "short" })
-  const long = format({ weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+  const short =
+    age === 0
+      ? format({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      : age > 0 && age < 7
+        ? format({ weekday: "short" })
+        : format({ day: "numeric", month: "short" })
+  const long = format({
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })
   return { short, long, iso: date.toISOString() }
 }
 
@@ -161,5 +182,5 @@ export function inboxListKey(event: KeyboardEvent, list: HTMLElement | undefined
   const buttons = Array.from(list.querySelectorAll<HTMLElement>("[data-sd-inbox-open]"))
   const index = buttons.indexOf(current as HTMLElement)
   const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: buttons.length - 1 }[event.key]
-  return next === undefined ? null : buttons[Math.max(0, Math.min(buttons.length - 1, next))] ?? null
+  return next === undefined ? null : (buttons[Math.max(0, Math.min(buttons.length - 1, next))] ?? null)
 }

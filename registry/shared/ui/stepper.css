@@ -1,0 +1,214 @@
+@layer sodium {
+  [data-slot="stepper"] {
+    container: sd-stepper / inline-size;
+    display: grid;
+    gap: 2rem;
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--sd-fg);
+    font: 400 var(--sd-text-md)/1.5 var(--sd-font);
+
+    & > nav {
+      min-inline-size: 0;
+      overflow-x: auto;
+      padding: 0.25rem;
+    }
+  }
+
+  [data-slot="stepper-list"] {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-columns: repeat(var(--sd-step-count), minmax(max-content, 1fr));
+    min-inline-size: max-content;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-inline: calc(50% / var(--sd-step-count));
+      top: 1.25rem;
+      height: 1px;
+      background: var(--sd-border);
+    }
+    &::after {
+      background: var(--sd-primary);
+      transform-origin: left center;
+      transform: scaleX(var(--sd-step-progress));
+      transition: transform var(--sd-duration) var(--sd-ease);
+    }
+    &:dir(rtl)::after {
+      transform-origin: right center;
+    }
+  }
+
+  [data-slot="stepper"] [data-sd-step-trigger] {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 100%;
+    height: 100%;
+    gap: 0.5rem;
+    padding: 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--sd-muted-fg);
+    font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
+    transition: none;
+
+    &:hover:not([data-disabled]),
+    &[aria-current] {
+      background: transparent;
+      color: var(--sd-fg);
+    }
+    &:active:not([data-disabled], [data-pending]) {
+      scale: none;
+    }
+  }
+
+  [data-slot="stepper-badge"] {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius);
+    background: var(--sd-surface);
+    font: 500 var(--sd-text-xs)/1 var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+
+    & > * {
+      grid-area: 1 / 1;
+      transition:
+        transform var(--sd-duration) var(--sd-ease),
+        opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & > svg {
+      width: 1rem;
+      height: 1rem;
+      opacity: 0;
+      transform: scale(0.75);
+    }
+    [aria-current="step"] > &,
+    [data-status="completed"] & {
+      background: var(--sd-primary);
+      border-color: var(--sd-primary);
+      color: var(--sd-primary-fg);
+    }
+    [data-status="completed"] & > span {
+      opacity: 0;
+      transform: scale(0.75);
+    }
+    [data-status="completed"] & > svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  [data-slot="stepper-panels"] {
+    display: grid;
+    min-width: 0;
+  }
+  [data-slot="stepper-panel"] {
+    grid-area: 1 / 1;
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    min-width: 0;
+    visibility: hidden;
+    &[data-active] {
+      visibility: visible;
+    }
+    &[data-direction="1"] {
+      --sd-step-offset: 0.5rem;
+    }
+    &[data-direction="-1"] {
+      --sd-step-offset: -0.5rem;
+    }
+    &:is([data-direction="1"], [data-direction="-1"]) {
+      animation: sd-stepper-enter var(--sd-duration) var(--sd-ease);
+    }
+  }
+  @keyframes sd-stepper-enter {
+    from {
+      transform: translateX(var(--sd-step-offset));
+    }
+  }
+  [data-slot="stepper-title"] {
+    margin: 0;
+    font: 600 1.25rem/1.4 var(--sd-font);
+  }
+  [data-slot="stepper-summary"] {
+    margin: 0;
+    color: var(--sd-muted-fg);
+  }
+  [data-slot="stepper-footer"] {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    & > [data-slot="button"] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & > [data-slot="button"]:active:not([data-disabled], [data-pending]) {
+      scale: none;
+    }
+    & > [data-slot="button"]:last-child {
+      min-width: 6rem;
+    }
+  }
+
+  /* The same track connects row centers when the list turns vertical. */
+  [data-slot="stepper"][data-orientation="vertical"] {
+    --sd-step-layout: vertical;
+  }
+  @container sd-stepper (max-width: 26rem) {
+    [data-slot="stepper"] > nav {
+      --sd-step-layout: vertical;
+    }
+  }
+  @container style(--sd-step-layout: vertical) {
+    [data-slot="stepper-list"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: 1fr;
+      min-inline-size: 0;
+      &::before,
+      &::after {
+        inset-inline: 1.25rem auto;
+        inset-block: calc(50% / var(--sd-step-count));
+        width: 1px;
+        height: auto;
+      }
+      &::after,
+      &:dir(rtl)::after {
+        transform-origin: center top;
+        transform: scaleY(var(--sd-step-progress));
+      }
+    }
+    [data-slot="stepper"] [data-sd-step-trigger] {
+      flex-direction: row;
+      text-align: start;
+      white-space: normal;
+      gap: 0.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="stepper-list"]::after {
+      transition: none;
+    }
+    [data-slot="stepper-panel"][data-direction] {
+      animation: none;
+    }
+    [data-slot="stepper-badge"] > :is(span, svg),
+    [data-status="completed"] [data-slot="stepper-badge"] > :is(span, svg) {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

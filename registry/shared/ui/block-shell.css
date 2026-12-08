@@ -279,7 +279,9 @@
     background: var(--sd-primary);
     transform: scaleY(0);
     opacity: 0;
-    transition: transform var(--sd-duration-fast) var(--sd-ease), opacity var(--sd-duration-fast) var(--sd-ease);
+    transition:
+      transform var(--sd-duration-fast) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-block-list] [data-slot="button"][data-current] {
@@ -450,7 +452,6 @@
   }
 
   [data-block-table] tbody tr {
-    
   }
 
   [data-block-table] tbody tr:last-child td {
@@ -974,7 +975,6 @@
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-sm);
     font-weight: 500;
-    
   }
 
   [data-block-tabs] [data-slot="button"]:hover {

@@ -20,7 +20,8 @@ import { observeHighlight } from "@/lib/sodium-flip"
 import { buttonAttrs, type ButtonSize, type ButtonVariant } from "./button"
 import "./menu.css"
 
-const MENU_HIGHLIGHT_ITEMS = ':is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"])'
+const MENU_HIGHLIGHT_ITEMS =
+  ':is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"], [data-slot="menu-trigger"])'
 
 type Look = { variant?: ButtonVariant; size?: ButtonSize }
 
@@ -34,7 +35,10 @@ function MenuTrigger(props: Parameters<typeof MenuTriggerPrimitive>[0] & Look) {
 function MenuContent(props: Parameters<typeof MenuContentPrimitive>[0]) {
   const rest = omit(props, "ref")
   const [el, setEl] = createSignal<HTMLDivElement | undefined>()
-  createEffect(() => el(), (node) => (node ? observeHighlight(node, MENU_HIGHLIGHT_ITEMS) : undefined))
+  createEffect(
+    () => el(),
+    (node) => (node ? observeHighlight(node, MENU_HIGHLIGHT_ITEMS) : undefined),
+  )
   return (
     <MenuContentPrimitive
       sideOffset={8}
@@ -51,7 +55,10 @@ function MenuContent(props: Parameters<typeof MenuContentPrimitive>[0]) {
 function MenuSubContent(props: Parameters<typeof MenuSubContentPrimitive>[0]) {
   const rest = omit(props, "ref")
   const [el, setEl] = createSignal<HTMLDivElement | undefined>()
-  createEffect(() => el(), (node) => (node ? observeHighlight(node, MENU_HIGHLIGHT_ITEMS) : undefined))
+  createEffect(
+    () => el(),
+    (node) => (node ? observeHighlight(node, MENU_HIGHLIGHT_ITEMS) : undefined),
+  )
   return (
     <MenuSubContentPrimitive
       sideOffset={4}
@@ -65,7 +72,15 @@ function MenuSubContent(props: Parameters<typeof MenuSubContentPrimitive>[0]) {
 }
 
 const Check = () => (
-  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <svg
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
     <path d="m3.5 8.5 3 3 6-7" />
   </svg>
 )

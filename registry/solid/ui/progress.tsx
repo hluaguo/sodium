@@ -1,5 +1,11 @@
 import { omit, Show } from "solid-js"
-import { Progress as ProgressPrimitive, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from "@ui-sdk/solid/progress"
+import {
+  Progress as ProgressPrimitive,
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressTrack,
+  ProgressValue,
+} from "@ui-sdk/solid/progress"
 import "./progress.css"
 
 type ProgressProps = Parameters<typeof ProgressPrimitive>[0] & {

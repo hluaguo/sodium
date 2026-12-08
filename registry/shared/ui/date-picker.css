@@ -31,8 +31,7 @@
     color: inherit;
     font: inherit;
     outline: none;
-    transition:
-      border-color var(--sd-duration-fast) var(--sd-ease);
+    transition: border-color var(--sd-duration-fast) var(--sd-ease);
 
     &::placeholder {
       color: var(--sd-muted-fg);
@@ -47,7 +46,12 @@
     }
   }
 
-  :is([data-slot="date-picker-trigger"], [data-slot="date-picker-clear"], [data-slot="calendar-previous"], [data-slot="calendar-next"]) {
+  :is(
+    [data-slot="date-picker-trigger"],
+    [data-slot="date-picker-clear"],
+    [data-slot="calendar-previous"],
+    [data-slot="calendar-next"]
+  ) {
     display: inline-grid;
     flex: 0 0 auto;
     place-items: center;
@@ -72,7 +76,12 @@
     }
   }
 
-  :is([data-slot="date-picker-input"], [data-slot="date-picker-trigger"], [data-slot="calendar-previous"], [data-slot="calendar-next"])[data-disabled] {
+  :is(
+    [data-slot="date-picker-input"],
+    [data-slot="date-picker-trigger"],
+    [data-slot="calendar-previous"],
+    [data-slot="calendar-next"]
+  )[data-disabled] {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -191,7 +200,13 @@
     }
   }
 
-  :is([data-slot="date-picker-trigger"], [data-slot="date-picker-clear"], [data-slot="calendar-previous"], [data-slot="calendar-next"], [data-slot="calendar-day"]):focus-visible {
+  :is(
+    [data-slot="date-picker-trigger"],
+    [data-slot="date-picker-clear"],
+    [data-slot="calendar-previous"],
+    [data-slot="calendar-next"],
+    [data-slot="calendar-day"]
+  ):focus-visible {
     outline: 2px solid var(--sd-ring);
     outline-offset: 1px;
   }

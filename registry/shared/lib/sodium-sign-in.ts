@@ -15,7 +15,7 @@ export function passwordProblem(password: string): string | undefined {
 }
 
 /** The demo's own check: any password of 8 characters or more signs in. */
-export function demoSignIn(credentials: SignInCredentials) {
+export async function demoSignIn(credentials: SignInCredentials) {
   if (credentials.password.length < 8) throw new Error("Incorrect email or password.")
 }
 

@@ -72,7 +72,13 @@ function App() {
 
 /** The agent task: the same settings form as the React side. */
 function TaskApp() {
-  const [s, set] = createStore({ name: "Apollo", region: "eu-central" as string | null, deploy: false, notify: false, saved: "" })
+  const [s, set] = createStore({
+    name: "Apollo",
+    region: "eu-central" as string | null,
+    deploy: false,
+    notify: false,
+    saved: "",
+  })
   return (
     <form class="task" aria-label="Project settings" onSubmit={(e) => e.preventDefault()}>
       <label class="field">
@@ -104,54 +110,58 @@ function TaskApp() {
 
 render(() => (mode() === "task" ? <TaskApp /> : <App />), document.getElementById("app")!)
 
-install("solid", {
-  mount(n) {
-    setState((s) => {
-      s.rows = Array.from({ length: n }, (_, id) => ({ id, selected: false, enabled: false, name: label(id) }))
-    })
-    flush()
+install(
+  "solid",
+  {
+    mount(n) {
+      setState((s) => {
+        s.rows = Array.from({ length: n }, (_, id) => ({ id, selected: false, enabled: false, name: label(id) }))
+      })
+      flush()
+    },
+    clear() {
+      setState((s) => {
+        s.rows = []
+        s.options = []
+        s.selectOpen = false
+      })
+      flush()
+    },
+    toggleOne(i) {
+      setState((s) => void (s.rows[i].enabled = !s.rows[i].enabled))
+      flush()
+    },
+    toggleAll() {
+      setState((s) => {
+        for (const row of s.rows) row.enabled = !row.enabled
+      })
+      flush()
+    },
+    editEvery(step) {
+      setState((s) => {
+        for (let i = 0; i < s.rows.length; i += step) s.rows[i].name = `${label(i)} edited`
+      })
+      flush()
+    },
+    mountSelect(n) {
+      setState((s) => {
+        s.options = Array.from({ length: n }, (_, i) => ({ value: `o${i}`, label: `Option ${i}` }))
+      })
+      flush()
+    },
+    openSelect() {
+      setState((s) => void (s.selectOpen = true))
+      flush()
+    },
+    closeSelect() {
+      setState((s) => void (s.selectOpen = false))
+      flush()
+    },
+    async agentAct(i) {
+      const result = await agent.act({ steps: [{ ref: `${label(i)} enabled`, action: "setChecked", args: [true] }] })
+      flush()
+      return result.ok
+    },
   },
-  clear() {
-    setState((s) => {
-      s.rows = []
-      s.options = []
-      s.selectOpen = false
-    })
-    flush()
-  },
-  toggleOne(i) {
-    setState((s) => void (s.rows[i].enabled = !s.rows[i].enabled))
-    flush()
-  },
-  toggleAll() {
-    setState((s) => {
-      for (const row of s.rows) row.enabled = !row.enabled
-    })
-    flush()
-  },
-  editEvery(step) {
-    setState((s) => {
-      for (let i = 0; i < s.rows.length; i += step) s.rows[i].name = `${label(i)} edited`
-    })
-    flush()
-  },
-  mountSelect(n) {
-    setState((s) => {
-      s.options = Array.from({ length: n }, (_, i) => ({ value: `o${i}`, label: `Option ${i}` }))
-    })
-    flush()
-  },
-  openSelect() {
-    setState((s) => void (s.selectOpen = true))
-    flush()
-  },
-  closeSelect() {
-    setState((s) => void (s.selectOpen = false))
-    flush()
-  },
-  async agentAct(i) {
-    const result = await agent.act({ steps: [{ ref: `${label(i)} enabled`, action: "setChecked", args: [true] }] })
-    flush()
-    return result.ok
-  },
-}, agent)
+  agent,
+)

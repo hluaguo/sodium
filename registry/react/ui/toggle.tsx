@@ -15,7 +15,11 @@ function Toggle({ variant = "ghost", size = "md", ...props }: ComponentProps<typ
 }
 
 /** A row of toggles. Single choice by default, or `multiple`. Arrow keys move between them. */
-function ToggleGroup({ variant = "outline", size = "md", ...props }: ComponentProps<typeof ToggleGroupPrimitive> & Look) {
+function ToggleGroup({
+  variant = "outline",
+  size = "md",
+  ...props
+}: ComponentProps<typeof ToggleGroupPrimitive> & Look) {
   return <ToggleGroupPrimitive data-variant={variant} data-size={size} {...props} />
 }
 

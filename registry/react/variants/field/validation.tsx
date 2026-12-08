@@ -4,7 +4,10 @@ import { Input } from "@/components/ui/input"
 
 function Example() {
   return (
-    <form style={{ display: "grid", gap: "1rem", width: "min(100%, 20rem)" }} onSubmit={(event) => event.preventDefault()}>
+    <form
+      style={{ display: "grid", gap: "1rem", width: "min(100%, 20rem)" }}
+      onSubmit={(event) => event.preventDefault()}
+    >
       <Field name="email">
         <FieldLabel>Work email</FieldLabel>
         <Input type="email" required placeholder="ada@company.com" />

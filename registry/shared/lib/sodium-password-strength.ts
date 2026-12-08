@@ -7,5 +7,5 @@ export const passwordRequirements = [
 ]
 
 export function passwordScore(value: string) {
-  return passwordRequirements.filter(requirement => requirement.test(value)).length
+  return passwordRequirements.filter((requirement) => requirement.test(value)).length
 }

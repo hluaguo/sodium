@@ -6,7 +6,9 @@ function Example(props: { value?: number; label?: string } = {}) {
       <Meter value={props.value ?? 68} max={100}>
         <MeterLabel>{props.label ?? "Context budget"}</MeterLabel>
         <MeterValue />
-        <MeterTrack><MeterIndicator /></MeterTrack>
+        <MeterTrack>
+          <MeterIndicator />
+        </MeterTrack>
       </Meter>
     </div>
   )

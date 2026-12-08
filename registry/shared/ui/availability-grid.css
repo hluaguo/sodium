@@ -590,7 +590,9 @@
     min-width: 3.75rem;
     text-align: start;
   }
-  [data-slot="availability-grid"][data-day-view] [data-sd-avail-cell][data-status="over"] [data-sd-avail-compact-hours] {
+  [data-slot="availability-grid"][data-day-view]
+    [data-sd-avail-cell][data-status="over"]
+    [data-sd-avail-compact-hours] {
     color: var(--sd-danger);
   }
 }

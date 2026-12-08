@@ -19,8 +19,23 @@ const output = `> vitest run src/auth
 
 export function Example(props: { status?: TerminalStatus } = {}) {
   const status = () => props.status ?? "success"
-  return <div style={{ width: "min(100%, 32rem)", "min-width": "0" }}>
-    <Terminal command="pnpm vitest run src/auth" status={status()} duration="2.4s" exitCode={1}
-      output={status() === "error" ? output.replace("✓ cookies.test.ts > clears on sign-out", "✗ cookies.test.ts > clears on sign-out").replace("10 passed (10)", "9 passed | 1 failed (10)") : status() === "running" ? output.split("\n").slice(0, 8).join("\n") : output} />
-  </div>
+  return (
+    <div style={{ width: "min(100%, 32rem)", "min-width": "0" }}>
+      <Terminal
+        command="pnpm vitest run src/auth"
+        status={status()}
+        duration="2.4s"
+        exitCode={1}
+        output={
+          status() === "error"
+            ? output
+                .replace("✓ cookies.test.ts > clears on sign-out", "✗ cookies.test.ts > clears on sign-out")
+                .replace("10 passed (10)", "9 passed | 1 failed (10)")
+            : status() === "running"
+              ? output.split("\n").slice(0, 8).join("\n")
+              : output
+        }
+      />
+    </div>
+  )
 }

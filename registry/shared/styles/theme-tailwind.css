@@ -1,0 +1,367 @@
+/*!
+MIT License
+
+Copyright (c) 2026 Sodium contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+/* Generated from registry/tokens.ts by scripts/generate-themes.ts. */
+@import "@ui-sdk/core/layer.css";
+@layer ui-sdk, theme, base, sodium, components, utilities;
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant open (&[data-open]);
+@custom-variant checked (&[data-checked]);
+@custom-variant pending (&[data-pending]);
+@custom-variant active-slot (&[data-active]);
+@custom-variant starting (&[data-starting-style]);
+@custom-variant ending (&[data-ending-style]);
+
+@theme inline {
+  --font-sd: var(--sd-font);
+  --font-sd-mono: var(--sd-font-mono);
+  --text-sd-xs: var(--sd-text-xs);
+  --text-sd-sm: var(--sd-text-sm);
+  --text-sd-md: var(--sd-text-md);
+  --text-sd-lg: var(--sd-text-lg);
+  --radius-sd-sm: var(--sd-radius-sm);
+  --radius-sd: var(--sd-radius);
+  --radius-sd-lg: var(--sd-radius-lg);
+  --radius-sd-xl: var(--sd-radius-xl);
+  --radius-sd-2xl: var(--sd-radius-2xl);
+  --radius-sd-block: var(--sd-block-radius);
+  --spacing-sd-control-sm: var(--sd-control-sm);
+  --spacing-sd-control-md: var(--sd-control-md);
+  --spacing-sd-control-lg: var(--sd-control-lg);
+  --spacing-sd-block: var(--sd-block-padding);
+  --spacing-sd-block-compact: var(--sd-block-padding-compact);
+  --spacing-sd-block-gap: var(--sd-block-gap);
+  --color-sd-bg: var(--sd-bg);
+  --color-sd-fg: var(--sd-fg);
+  --color-sd-surface: var(--sd-surface);
+  --color-sd-muted: var(--sd-muted);
+  --color-sd-muted-fg: var(--sd-muted-fg);
+  --color-sd-border: var(--sd-border);
+  --color-sd-input: var(--sd-input);
+  --color-sd-primary: var(--sd-primary);
+  --color-sd-primary-fg: var(--sd-primary-fg);
+  --color-sd-secondary: var(--sd-secondary);
+  --color-sd-secondary-fg: var(--sd-secondary-fg);
+  --color-sd-accent: var(--sd-accent);
+  --color-sd-accent-fg: var(--sd-accent-fg);
+  --color-sd-danger: var(--sd-danger);
+  --color-sd-danger-fg: var(--sd-danger-fg);
+  --color-sd-success: var(--sd-success);
+  --color-sd-warning: var(--sd-warning);
+  --color-sd-ring: var(--sd-ring);
+  --color-sd-overlay: var(--sd-overlay);
+  --shadow-sd-sm: var(--sd-shadow-sm);
+  --shadow-sd-md: var(--sd-shadow-md);
+  --shadow-sd-lg: var(--sd-shadow-lg);
+  --ease-sd: var(--sd-ease);
+  --ease-sd-out: var(--sd-ease-out);
+  --ease-sd-in: var(--sd-ease-in);
+  --ease-sd-in-out: var(--sd-ease-in-out);
+  --ease-sd-spring: var(--sd-spring);
+  --ease-sd-spring-soft: var(--sd-spring-soft);
+  --transition-duration-sd-fast: var(--sd-duration-fast);
+  --transition-duration-sd: var(--sd-duration);
+  --transition-duration-sd-slow: var(--sd-duration-slow);
+  --transition-duration-sd-spring: var(--sd-duration-spring);
+  --transition-duration-sd-scene: var(--sd-duration-scene);
+  --transition-duration-sd-hold: var(--sd-duration-hold);
+  --transition-duration-sd-exit: var(--sd-duration-exit);
+  --transition-delay-sd-enter: var(--sd-delay-enter);
+  --transition-duration-sd-spin: var(--sd-duration-spin);
+  --transition-duration-sd-pulse: var(--sd-duration-pulse);
+  --transition-delay-sd-stagger: var(--sd-stagger);
+  --animate-sd-item-in: sd-item-in var(--sd-duration) var(--sd-ease) both;
+  --animate-sd-scene-in: sd-scene-in var(--sd-duration-scene) var(--sd-ease) both;
+  --animate-sd-fade-in: sd-fade-in var(--sd-duration-fast) var(--sd-ease) both;
+  --animate-sd-spin: var(--tw-sd-spin, sd-spin var(--sd-duration-spin) linear infinite);
+}
+
+@utility duration-sd-fast {
+  transition-duration: var(--sd-duration-fast);
+}
+
+@utility duration-sd {
+  transition-duration: var(--sd-duration);
+}
+
+@utility duration-sd-slow {
+  transition-duration: var(--sd-duration-slow);
+}
+
+@utility duration-sd-spring {
+  transition-duration: var(--sd-duration-spring);
+}
+
+@utility duration-sd-scene {
+  transition-duration: var(--sd-duration-scene);
+}
+
+@utility duration-sd-hold {
+  transition-duration: var(--sd-duration-hold);
+}
+
+@utility duration-sd-exit {
+  transition-duration: var(--sd-duration-exit);
+}
+
+@utility delay-sd-enter {
+  transition-delay: var(--sd-delay-enter);
+}
+
+@utility duration-sd-spin {
+  transition-duration: var(--sd-duration-spin);
+}
+
+@utility duration-sd-pulse {
+  transition-duration: var(--sd-duration-pulse);
+}
+
+@utility delay-sd-stagger {
+  transition-delay: var(--sd-stagger);
+}
+
+@layer theme {
+  @media (prefers-reduced-motion: reduce) {
+    :root, :host {
+      --tw-sd-spin: sd-fade-in var(--sd-duration-fast) var(--sd-ease) both;
+    }
+  }
+}
+
+@layer sodium {
+  :root {
+    color-scheme: light;
+
+    /* Typography */
+    --sd-font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --sd-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sd-text-xs: 0.75rem;
+    --sd-text-sm: 0.875rem;
+    --sd-text-md: 0.875rem;
+    --sd-text-lg: 1rem;
+
+    /* Radii */
+    --sd-radius-sm: 0.5rem;
+    --sd-radius: 0.75rem;
+    --sd-radius-lg: 1rem;
+    --sd-radius-xl: 1.5rem;
+    --sd-radius-2xl: 2.5rem;
+    --sd-block-radius: var(--sd-radius-xl);
+
+    /* Spacing */
+    --sd-control-sm: 1.75rem;
+    --sd-control-md: 2.25rem;
+    --sd-control-lg: 2.75rem;
+    --sd-block-padding: 1.5rem;
+    --sd-block-padding-compact: 1rem;
+    --sd-block-gap: 1.5rem;
+
+    /* Color */
+    --sd-bg: oklch(1 0 0);
+    --sd-fg: oklch(0.209 0 0);
+    --sd-surface: oklch(1 0 0);
+    --sd-muted: oklch(0.96 0 0);
+    --sd-muted-fg: oklch(0.524 0 0);
+    --sd-border: oklch(0.91 0 0);
+    --sd-input: oklch(0.86 0 0);
+    --sd-primary: oklch(0.209 0 0);
+    --sd-primary-fg: oklch(0.99 0 0);
+    --sd-secondary: var(--sd-muted);
+    --sd-secondary-fg: oklch(0.209 0 0);
+    --sd-accent: oklch(0.935 0 0);
+    --sd-accent-fg: oklch(0.209 0 0);
+    --sd-danger: oklch(0.577 0.215 27);
+    --sd-danger-fg: oklch(0.99 0 0);
+    --sd-success: oklch(0.62 0.15 152);
+    --sd-warning: oklch(0.72 0.15 75);
+    --sd-ring: oklch(0.524 0 0);
+    --sd-overlay: oklch(0.12 0 0 / 0.3);
+
+    /* Elevation */
+    --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.04);
+    --sd-shadow-md: 0 4px 12px oklch(0 0 0 / 0.06);
+    --sd-shadow-lg: 0 12px 32px oklch(0 0 0 / 0.1);
+
+    /* Easing */
+    --sd-ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --sd-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+    --sd-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --sd-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+    --sd-spring: linear(
+      0, 0.028, 0.105 4%, 0.23 8%, 0.47 15%, 0.71 23%, 0.87 32%, 0.965 42%,
+      1.006 52%, 1.012 60%, 1.008 70%, 1.003 82%, 1
+    );
+    --sd-spring-soft: linear(
+      0, 0.036, 0.13 5%, 0.29 10%, 0.52 18%, 0.72 26%, 0.855 36%, 0.935 47%,
+      0.975 60%, 0.992 74%, 0.998 87%, 1
+    );
+
+    /* Timing */
+    --sd-duration-fast: 150ms;
+    --sd-duration: 220ms;
+    --sd-duration-slow: 300ms;
+    --sd-duration-spring: 300ms;
+    --sd-duration-scene: 420ms;
+    --sd-duration-hold: 900ms;
+    --sd-duration-exit: 70ms;
+    --sd-delay-enter: 100ms;
+    --sd-duration-spin: 750ms;
+    --sd-duration-pulse: 1400ms;
+    --sd-stagger: 25ms;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --sd-bg: oklch(0.145 0 0);
+    --sd-fg: oklch(0.96 0 0);
+    --sd-surface: oklch(0.185 0 0);
+    --sd-muted: oklch(0.22 0 0);
+    --sd-muted-fg: oklch(0.68 0 0);
+    --sd-border: oklch(0.275 0 0);
+    --sd-input: oklch(0.33 0 0);
+    --sd-primary: oklch(0.96 0 0);
+    --sd-primary-fg: oklch(0.16 0 0);
+    --sd-secondary: var(--sd-muted);
+    --sd-secondary-fg: oklch(0.96 0 0);
+    --sd-accent: oklch(0.27 0 0);
+    --sd-accent-fg: oklch(0.96 0 0);
+    --sd-danger: oklch(0.65 0.2 25);
+    --sd-success: oklch(0.68 0.15 152);
+    --sd-warning: oklch(0.76 0.15 75);
+    --sd-ring: oklch(0.68 0 0);
+    --sd-overlay: oklch(0.05 0 0 / 0.5);
+    --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.2);
+    --sd-shadow-md: 0 6px 16px oklch(0 0 0 / 0.32);
+    --sd-shadow-lg: 0 16px 36px oklch(0 0 0 / 0.48);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --sd-bg: oklch(0.145 0 0);
+      --sd-fg: oklch(0.96 0 0);
+      --sd-surface: oklch(0.185 0 0);
+      --sd-muted: oklch(0.22 0 0);
+      --sd-muted-fg: oklch(0.68 0 0);
+      --sd-border: oklch(0.275 0 0);
+      --sd-input: oklch(0.33 0 0);
+      --sd-primary: oklch(0.96 0 0);
+      --sd-primary-fg: oklch(0.16 0 0);
+      --sd-secondary: var(--sd-muted);
+      --sd-secondary-fg: oklch(0.96 0 0);
+      --sd-accent: oklch(0.27 0 0);
+      --sd-accent-fg: oklch(0.96 0 0);
+      --sd-danger: oklch(0.65 0.2 25);
+      --sd-success: oklch(0.68 0.15 152);
+      --sd-warning: oklch(0.76 0.15 75);
+      --sd-ring: oklch(0.68 0 0);
+      --sd-overlay: oklch(0.05 0 0 / 0.5);
+      --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.2);
+      --sd-shadow-md: 0 6px 16px oklch(0 0 0 / 0.32);
+      --sd-shadow-lg: 0 16px 36px oklch(0 0 0 / 0.48);
+    }
+  }
+
+  @media (max-width: 640px), (pointer: coarse) {
+    :root {
+      --sd-duration-fast: 200ms;
+      --sd-duration: 320ms;
+      --sd-duration-slow: 450ms;
+      --sd-duration-spring: 420ms;
+      --sd-duration-scene: 560ms;
+      --sd-duration-exit: 110ms;
+      --sd-delay-enter: 160ms;
+    }
+  }
+
+  /* Opt-in background viewport recession behind bottom sheets/drawers (never html or body). */
+  [data-sd-shell] {
+    transform-origin: center top;
+    transition: scale var(--sd-duration-slow) var(--sd-ease);
+  }
+  @media (max-width: 640px) {
+    body:has(
+      [data-slot="dialog-content"][data-presentation="sheet"]:not([data-ending-style]),
+      [data-slot="drawer-content"][data-side="bottom"]:not([data-ending-style])
+    ) [data-sd-shell] {
+      scale: 0.94;
+    }
+  }
+
+  /* Shared keyframes: compositor-only, zero blur. */
+  @keyframes sd-item-in {
+    from {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+  @keyframes sd-scene-in {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @keyframes sd-fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes sd-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --sd-duration-fast: 150ms;
+      --sd-duration: 150ms;
+      --sd-duration-slow: 150ms;
+      --sd-duration-spring: 150ms;
+      --sd-duration-scene: 150ms;
+      --sd-duration-hold: 150ms;
+      --sd-duration-exit: 150ms;
+      --sd-delay-enter: 0ms;
+      --sd-duration-spin: 150ms;
+      --sd-duration-pulse: 150ms;
+      --sd-stagger: 0ms;
+    }
+
+    [data-sd-shell] {
+      scale: none;
+      transition: none;
+    }
+
+    @keyframes sd-item-in {
+      from { opacity: 0; }
+    }
+    @keyframes sd-scene-in {
+      from { opacity: 0; }
+    }
+
+    [data-slot],
+    [data-slot] * {
+      scroll-behavior: auto;
+    }
+  }
+}

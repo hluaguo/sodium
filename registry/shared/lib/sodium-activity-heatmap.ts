@@ -287,7 +287,9 @@ export function buildHeatmapGrid(
     const firstInRange = weeks[wi].find((cell) => cell.inRange)
     if (!firstInRange) continue
     const monthIndex = new Date(parseIsoDate(firstInRange.date)).getUTCMonth()
-    const hasFirstOfMonth = weeks[wi].some((cell) => cell.inRange && new Date(parseIsoDate(cell.date)).getUTCDate() === 1)
+    const hasFirstOfMonth = weeks[wi].some(
+      (cell) => cell.inRange && new Date(parseIsoDate(cell.date)).getUTCDate() === 1,
+    )
     if ((wi === 0 || (hasFirstOfMonth && monthIndex !== lastMonth)) && wi - lastWeekLabeled >= 3) {
       months.push({ label: SHORT_MONTHS[monthIndex], weekIndex: wi })
       lastMonth = monthIndex

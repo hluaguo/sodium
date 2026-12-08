@@ -11,7 +11,10 @@ function useBlockState<T>(initial: () => T) {
   return [() => value, set] as const
 }
 
-export type EvaluationDashboardProps = { initialCases?: EvalCase[]; onReview?: (id: string, review: "pass" | "fail") => void }
+export type EvaluationDashboardProps = {
+  initialCases?: EvalCase[]
+  onReview?: (id: string, review: "pass" | "fail") => void
+}
 const filters = [
   { value: "all", label: "All cases" },
   { value: "pending", label: "Needs review" },
@@ -36,7 +39,8 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
 
   const visible = () => items().filter((item) => filter() === "all" || item.review === filter())
   const current = () => visible().find((item) => item.id === selected()) ?? visible()[0]
-  const average = (key: "baseline" | "candidate") => (items().length ? items().reduce((sum, row) => sum + row[key], 0) / items().length : 0)
+  const average = (key: "baseline" | "candidate") =>
+    items().length ? items().reduce((sum, row) => sum + row[key], 0) / items().length : 0
   const reviewedCount = () => items().filter((row) => row.review !== "pending").length
   const deltaAverage = () => average("candidate") - average("baseline")
 
@@ -52,13 +56,25 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>Summary evaluation</h2>
-          <span data-block-mono="" data-block-xs="">v1.4 → v1.5</span>
+          <span data-block-mono="" data-block-xs="">
+            v1.4 → v1.5
+          </span>
         </div>
         <div data-block-select="">
-          <Select items={filters} value={filter()} onValueChange={(value) => { if (value) setFilter(value) }}>
+          <Select
+            items={filters}
+            value={filter()}
+            onValueChange={(value) => {
+              if (value) setFilter(value)
+            }}
+          >
             <SelectTrigger aria-label="Case filter" />
             <SelectContent>
-              {filters.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+              {filters.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -67,19 +83,29 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
       <div data-block-kpi-band="">
         <div data-block-kpi="">
           <span data-block-xs="">Baseline score</span>
-          <strong><AnimatedNumber value={average("baseline")} fractionDigits={1} suffix="%" label="Baseline score" /></strong>
+          <strong>
+            <AnimatedNumber value={average("baseline")} fractionDigits={1} suffix="%" label="Baseline score" />
+          </strong>
           <span data-block-xs="">v1.4</span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Candidate score</span>
-          <strong><AnimatedNumber value={average("candidate")} fractionDigits={1} suffix="%" label="Candidate score" /></strong>
-          <span data-block-xs="" data-block-success={deltaAverage() >= 0 ? "" : undefined} data-block-danger={deltaAverage() < 0 ? "" : undefined}>
+          <strong>
+            <AnimatedNumber value={average("candidate")} fractionDigits={1} suffix="%" label="Candidate score" />
+          </strong>
+          <span
+            data-block-xs=""
+            data-block-success={deltaAverage() >= 0 ? "" : undefined}
+            data-block-danger={deltaAverage() < 0 ? "" : undefined}
+          >
             {`${deltaAverage() >= 0 ? "+" : ""}${deltaAverage().toFixed(1)} pts`}
           </span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Reviewed</span>
-          <strong>{reviewedCount()}/{items().length}</strong>
+          <strong>
+            {reviewedCount()}/{items().length}
+          </strong>
           <span data-block-xs="">{items().length - reviewedCount()} pending</span>
         </div>
       </div>
@@ -87,11 +113,28 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
       <div data-block-eval-chart="">
         <div data-block-row="">
           <span data-block-xs="">Score by case</span>
-          <span data-block-xs="" data-block-mono="">v1.4 → v1.5 · 80% target</span>
+          <span data-block-xs="" data-block-mono="">
+            v1.4 → v1.5 · 80% target
+          </span>
         </div>
         {/* Geometry stretches to the full width; strokes and round-capped dots keep their size. */}
-        <svg data-block-eval-svg="" viewBox="0 0 920 112" preserveAspectRatio="none" role="img" aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5">
-          <line x1="24" y1={yForScore(80)} x2="896" y2={yForScore(80)} stroke="var(--sd-border)" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+        <svg
+          data-block-eval-svg=""
+          viewBox="0 0 920 112"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5"
+        >
+          <line
+            x1="24"
+            y1={yForScore(80)}
+            x2="896"
+            y2={yForScore(80)}
+            stroke="var(--sd-border)"
+            strokeWidth="1"
+            strokeDasharray="4 4"
+            vectorEffect="non-scaling-stroke"
+          />
           {items().map((item, idx) => {
             const x = columnX(idx, items().length)
             const yBase = yForScore(item.baseline)
@@ -99,16 +142,62 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
             const toneColor = item.candidate >= item.baseline ? "var(--sd-success)" : "var(--sd-danger)"
             return (
               <g key={item.id} data-block-eval-hit="" onClick={() => setSelected(item.id)}>
-                <line data-block-eval-stem="" x1={x} y1={yBase} x2={x} y2={yCand} stroke={toneColor} strokeWidth="2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                <line x1={x} y1={yBase} x2={x} y2={yBase} stroke="var(--sd-muted-fg)" strokeWidth="9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                <line x1={x} y1={yBase} x2={x} y2={yBase} stroke="var(--sd-surface)" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                <line data-block-eval-dot="" x1={x} y1={yCand} x2={x} y2={yCand} stroke={toneColor} strokeWidth={current()?.id === item.id ? "12" : "10"} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+                <line
+                  data-block-eval-stem=""
+                  x1={x}
+                  y1={yBase}
+                  x2={x}
+                  y2={yCand}
+                  stroke={toneColor}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1={x}
+                  y1={yBase}
+                  x2={x}
+                  y2={yBase}
+                  stroke="var(--sd-muted-fg)"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  x1={x}
+                  y1={yBase}
+                  x2={x}
+                  y2={yBase}
+                  stroke="var(--sd-surface)"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+                <line
+                  data-block-eval-dot=""
+                  x1={x}
+                  y1={yCand}
+                  x2={x}
+                  y2={yCand}
+                  stroke={toneColor}
+                  strokeWidth={current()?.id === item.id ? "12" : "10"}
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
               </g>
             )
           })}
         </svg>
-        <div data-block-eval-labels="" aria-hidden="true" style={{ gridTemplateColumns: `repeat(${items().length}, minmax(0, 1fr))` }}>
-          {items().map((item) => <span key={item.id} data-active={current()?.id === item.id ? "" : undefined}>{item.id}</span>)}
+        <div
+          data-block-eval-labels=""
+          aria-hidden="true"
+          style={{ gridTemplateColumns: `repeat(${items().length}, minmax(0, 1fr))` }}
+        >
+          {items().map((item) => (
+            <span key={item.id} data-active={current()?.id === item.id ? "" : undefined}>
+              {item.id}
+            </span>
+          ))}
         </div>
       </div>
 
@@ -134,9 +223,13 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
                       data-regressed={delta < 0 ? "" : undefined}
                     >
                       <td>
-                        <Button variant="ghost" onClick={() => setSelected(item.id)}>{item.name}</Button>
+                        <Button variant="ghost" onClick={() => setSelected(item.id)}>
+                          {item.name}
+                        </Button>
                       </td>
-                      <td data-block-mono="" data-block-muted="">{item.baseline}%</td>
+                      <td data-block-mono="" data-block-muted="">
+                        {item.baseline}%
+                      </td>
                       <td
                         data-block-mono=""
                         data-block-success={delta > 0 ? "" : undefined}
@@ -146,8 +239,13 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
                       </td>
                       <td>
                         <span data-block-inline="" data-block-xs="">
-                          <span data-block-dot={item.review === "pass" ? "success" : item.review === "fail" ? "danger" : ""} aria-hidden="true" />
-                          <span>{item.review === "pending" ? "Pending" : item.review === "pass" ? "Pass" : "Fail"}</span>
+                          <span
+                            data-block-dot={item.review === "pass" ? "success" : item.review === "fail" ? "danger" : ""}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {item.review === "pending" ? "Pending" : item.review === "pass" ? "Pass" : "Fail"}
+                          </span>
                         </span>
                       </td>
                     </tr>
@@ -155,7 +253,11 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
                 })}
               </tbody>
             </table>
-            {!visible().length ? <div data-block-pane=""><p data-block-muted="">No matching cases.</p></div> : null}
+            {!visible().length ? (
+              <div data-block-pane="">
+                <p data-block-muted="">No matching cases.</p>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -163,7 +265,9 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
           {current() ? (
             <div data-block-inspector="">
               <div data-block-row="">
-                <span data-block-mono="" data-block-xs="">{current()!.id}</span>
+                <span data-block-mono="" data-block-xs="">
+                  {current()!.id}
+                </span>
                 <span
                   data-block-mono=""
                   data-block-xs=""
@@ -181,21 +285,29 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
 
               {current()!.baselineOutput ? (
                 <div data-block-note="">
-                  <span data-block-mono="" data-block-xs="">v1.4</span>
+                  <span data-block-mono="" data-block-xs="">
+                    v1.4
+                  </span>
                   <p data-block-xs="">{current()!.baselineOutput}</p>
                 </div>
               ) : null}
 
               {current()!.candidateOutput ? (
                 <div data-block-note={current()!.candidate >= current()!.baseline ? "success" : "danger"}>
-                  <span data-block-mono="" data-block-xs="">v1.5</span>
+                  <span data-block-mono="" data-block-xs="">
+                    v1.5
+                  </span>
                   <p data-block-xs="">{current()!.candidateOutput}</p>
                 </div>
               ) : null}
 
               <div data-block-actions="">
-                <Button variant="outline" size="sm" onClick={() => review("fail")}>Mark fail</Button>
-                <Button size="sm" onClick={() => review("pass")}>Mark pass</Button>
+                <Button variant="outline" size="sm" onClick={() => review("fail")}>
+                  Mark fail
+                </Button>
+                <Button size="sm" onClick={() => review("pass")}>
+                  Mark pass
+                </Button>
               </div>
             </div>
           ) : (

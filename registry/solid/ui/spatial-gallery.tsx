@@ -100,10 +100,7 @@ export function SpatialGallery(props: SpatialGalleryProps) {
     props.onValueChange?.(next.id, details)
   }
 
-  const handleProjectionChange = (
-    next: string | null,
-    details: ChangeDetails<SegmentedControlValueChangeReason>,
-  ) => {
+  const handleProjectionChange = (next: string | null, details: ChangeDetails<SegmentedControlValueChangeReason>) => {
     if (next !== "depth" && next !== "flat") return
     if (props.projection === undefined) setInternalProjection(next)
     props.onProjectionChange?.(next, details)
@@ -118,11 +115,7 @@ export function SpatialGallery(props: SpatialGalleryProps) {
   }
 
   return (
-    <div
-      data-slot="spatial-gallery"
-      data-sodium-block=""
-      data-projection={projection()}
-    >
+    <div data-slot="spatial-gallery" data-sodium-block="" data-projection={projection()}>
       <div data-sd-gallery-bar="">
         <div data-sd-gallery-index="">
           <span data-sd-gallery-counter="">{formatGalleryCounter(activeIndex(), props.items.length)}</span>
@@ -190,21 +183,13 @@ export function SpatialGallery(props: SpatialGalleryProps) {
                   const isSelected = () => selectedIds().includes(item.id)
                   return (
                     <CarouselItem aria-label={item.title}>
-                      <figure
-                        data-sd-gallery-frame=""
-                        data-selected={isSelected() ? "" : undefined}
-                      >
+                      <figure data-sd-gallery-frame="" data-selected={isSelected() ? "" : undefined}>
                         <div data-sd-gallery-media="">
                           <Show
                             when={item.preview}
                             fallback={
                               <Show when={item.image}>
-                                <img
-                                  src={item.image}
-                                  alt={item.alt ?? item.title}
-                                  loading="lazy"
-                                  draggable={false}
-                                />
+                                <img src={item.image} alt={item.alt ?? item.title} loading="lazy" draggable={false} />
                               </Show>
                             }
                           >

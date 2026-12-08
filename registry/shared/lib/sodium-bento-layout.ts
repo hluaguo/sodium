@@ -1,4 +1,11 @@
-import { inferBentoShape, packBento, promoteBentoShape, tracksForWidth, type BentoItemSpec, type BentoShape } from "./sodium-bento"
+import {
+  inferBentoShape,
+  packBento,
+  promoteBentoShape,
+  tracksForWidth,
+  type BentoItemSpec,
+  type BentoShape,
+} from "./sodium-bento"
 import { flipKeyed } from "./sodium-flip"
 
 /** A fluid wrapper can be wider or narrower than its content. Read its intrinsic
@@ -17,8 +24,8 @@ export function observeBentoContent(body: HTMLElement, observer: ResizeObserver)
   let children = Array.from(body.children)
   observer.observe(body)
   for (const child of children) observer.observe(child)
-  const mutations = new MutationObserver(records => {
-    if (records.some(record => record.target === body && record.type === "childList")) {
+  const mutations = new MutationObserver((records) => {
+    if (records.some((record) => record.target === body && record.type === "childList")) {
       for (const child of children) observer.unobserve(child)
       children = Array.from(body.children)
       for (const child of children) observer.observe(child)
@@ -38,10 +45,13 @@ const measured = new WeakMap<HTMLElement, BentoShape>()
 /** Both renderers retain keyed tiles at their old explicit grid coordinates.
  * Move them to the new coordinates together, after the children commit. */
 export function observeBentoLayout(
-  root: HTMLElement, items: readonly (BentoItemSpec & { id: string })[], columns: 1 | 2 | 3, autoMeasure: boolean,
+  root: HTMLElement,
+  items: readonly (BentoItemSpec & { id: string })[],
+  columns: 1 | 2 | 3,
+  autoMeasure: boolean,
 ) {
   const tiles = Array.from(root.children) as HTMLElement[]
-  const bodies = tiles.map(tile => tile.firstElementChild as HTMLElement)
+  const bodies = tiles.map((tile) => tile.firstElementChild as HTMLElement)
   const automatic = new Set(bodies.filter((_, index) => autoMeasure && !items[index].shape))
   const containerTracks = () => tracksForWidth(root.clientWidth, columns, embeddedBreakpoints)
   const layout = () => {
@@ -51,11 +61,19 @@ export function observeBentoLayout(
       compactTall: item.compactTall,
     }))
     const placements = packBento(specs, tracks)
-    const changes = placements.map((p, i) => ({
-      tile: tiles[i], shape: specs[i].shape, width: String(p.width), height: String(p.height),
-      column: `${p.column} / span ${p.width}`, row: `${p.row} / span ${p.height}`,
-    })).filter(({ tile, shape, column, row }) =>
-      tile.dataset.shape !== shape || tile.style.gridColumn !== column || tile.style.gridRow !== row)
+    const changes = placements
+      .map((p, i) => ({
+        tile: tiles[i],
+        shape: specs[i].shape,
+        width: String(p.width),
+        height: String(p.height),
+        column: `${p.column} / span ${p.width}`,
+        row: `${p.row} / span ${p.height}`,
+      }))
+      .filter(
+        ({ tile, shape, column, row }) =>
+          tile.dataset.shape !== shape || tile.style.gridColumn !== column || tile.style.gridRow !== row,
+      )
     if (!changes.length && root.dataset.tracks === String(tracks)) return
 
     const commit = () => {
@@ -69,12 +87,12 @@ export function observeBentoLayout(
       }
       return true
     }
-    if (tiles.some(tile => tile.style.gridColumn)) {
+    if (tiles.some((tile) => tile.style.gridColumn)) {
       flipKeyed(root, ":scope > [data-bento-id]", "data-bento-id", commit, { attributes: ["style"], scale: true })
     } else commit()
   }
 
-  const observer = new ResizeObserver(entries => {
+  const observer = new ResizeObserver((entries) => {
     const dirty = new Set<HTMLElement>()
     for (const entry of entries) {
       const element = entry.target as HTMLElement
@@ -103,7 +121,7 @@ export function observeBentoLayout(
     if (changed || Number(root.dataset.tracks) !== containerTracks()) layout()
   })
   observer.observe(root)
-  const cleanups = Array.from(automatic, body => observeBentoContent(body, observer))
+  const cleanups = Array.from(automatic, (body) => observeBentoContent(body, observer))
   layout()
   return () => {
     observer.disconnect()

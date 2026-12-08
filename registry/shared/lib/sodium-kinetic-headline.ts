@@ -183,7 +183,10 @@ export const kineticHeadlinePrimitive = definePrimitive({
 
     const replay = () => {
       if (get().phase === "pending") return false
-      if (reduced()) { reducedEnter(); return true }
+      if (reduced()) {
+        reducedEnter()
+        return true
+      }
       replaying = true
       exit(get().direction)
       return true
@@ -271,7 +274,8 @@ export const kineticHeadlinePrimitive = definePrimitive({
 
     return {
       /** Every phrase, for the agent bridge. */
-      items: () => phrases().map((phrase, index) => ({ value: phrase.id, label: kineticLabel(phrase.text), position: index + 1 })),
+      items: () =>
+        phrases().map((phrase, index) => ({ value: phrase.id, label: kineticLabel(phrase.text), position: index + 1 })),
       next: (event?: Event) => step(1, "next", event),
       previous: (event?: Event) => step(-1, "previous", event),
       /** Moves to a phrase by id, text or 1-based position. */
@@ -289,8 +293,8 @@ export const kineticHeadlinePrimitive = definePrimitive({
       replay,
       play,
       pause,
-      hasPrevious: (value: string) => loop() ? phrases().length > 1 : indexOf(value) > 0,
-      hasNext: (value: string) => loop() ? phrases().length > 1 : indexOf(value) < phrases().length - 1,
+      hasPrevious: (value: string) => (loop() ? phrases().length > 1 : indexOf(value) > 0),
+      hasNext: (value: string) => (loop() ? phrases().length > 1 : indexOf(value) < phrases().length - 1),
       canPlay: () => interval() > 0 && phrases().length > 1,
       /** Hover and focus hold autoplay without changing `playing`. */
       hold: (next: boolean) => {
@@ -311,14 +315,20 @@ export const kineticHeadlinePrimitive = definePrimitive({
         const cleanup = () => media?.removeEventListener("change", onMotion)
         if (media?.matches || !context.options().reveal || typeof IntersectionObserver !== "function") return cleanup
         set({ phase: "pending" })
-        const observer = new IntersectionObserver((entries) => {
-          if (!entries.some((entry) => entry.isIntersecting)) return
-          observer.disconnect()
-          set({ phase: "enter" })
-          settle(rest)
-        }, { threshold: 0.4 })
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return
+            observer.disconnect()
+            set({ phase: "enter" })
+            settle(rest)
+          },
+          { threshold: 0.4 },
+        )
         observer.observe(el)
-        return () => { observer.disconnect(); cleanup() }
+        return () => {
+          observer.disconnect()
+          cleanup()
+        }
       },
     }
   },
@@ -336,14 +346,27 @@ export const kineticHeadlinePrimitive = definePrimitive({
       }),
       state: (state, { api }) => {
         const list = api.items()
-        return { ...state, index: Math.max(0, list.findIndex((item) => item.value === state.shown)), count: list.length }
+        return {
+          ...state,
+          index: Math.max(
+            0,
+            list.findIndex((item) => item.value === state.shown),
+          ),
+          count: list.length,
+        }
       },
       bind: (el, { api }) => {
         const stop = api.start(el)
         let hovered = false
         const hold = () => api.hold(hovered || el.contains(document.activeElement))
-        const over = () => { hovered = true; hold() }
-        const out = () => { hovered = false; hold() }
+        const over = () => {
+          hovered = true
+          hold()
+        }
+        const out = () => {
+          hovered = false
+          hold()
+        }
         const blur = () => queueMicrotask(hold)
         el.addEventListener("pointerenter", over)
         el.addEventListener("pointerleave", out)
@@ -360,20 +383,33 @@ export const kineticHeadlinePrimitive = definePrimitive({
     }),
     effectChoice: slot<{ value: string }>({
       props: { value: "string" },
-      attrs: (state, part) => ({ type: "button", "aria-pressed": String(state.effect === part.key), "data-checked": state.effect === part.key ? "" : undefined }),
-      press: ({ api, key }, event) => { api.setEffect(key, event) },
+      attrs: (state, part) => ({
+        type: "button",
+        "aria-pressed": String(state.effect === part.key),
+        "data-checked": state.effect === part.key ? "" : undefined,
+      }),
+      press: ({ api, key }, event) => {
+        api.setEffect(key, event)
+      },
     }),
     previous: slot({
       attrs: (state, { api }) => ({ type: "button", disabled: api.hasPrevious(state.value) ? undefined : "" }),
-      press: ({ api }, event) => { api.previous(event) },
+      press: ({ api }, event) => {
+        api.previous(event)
+      },
     }),
     next: slot({
       attrs: (state, { api }) => ({ type: "button", disabled: api.hasNext(state.value) ? undefined : "" }),
-      press: ({ api }, event) => { api.next(event) },
+      press: ({ api }, event) => {
+        api.next(event)
+      },
     }),
     playToggle: slot({
       attrs: (state) => ({ type: "button", "aria-pressed": String(state.playing) }),
-      press: ({ api, store }) => { if (store.get().playing) api.pause(); else api.play() },
+      press: ({ api, store }) => {
+        if (store.get().playing) api.pause()
+        else api.play()
+      },
     }),
   }),
 })

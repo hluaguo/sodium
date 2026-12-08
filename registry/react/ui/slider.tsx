@@ -1,6 +1,13 @@
 "use client"
 import type { ComponentProps } from "react"
-import { Slider as SliderPrimitive, SliderControl, SliderIndicator, SliderThumb, SliderTrack, SliderValue } from "@ui-sdk/react/slider"
+import {
+  Slider as SliderPrimitive,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+  SliderValue,
+} from "@ui-sdk/react/slider"
 import "./slider.css"
 
 type SliderProps = ComponentProps<typeof SliderPrimitive> & {

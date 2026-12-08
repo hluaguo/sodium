@@ -95,9 +95,7 @@ export function permissionToggleGrant(
 ): PermissionGrants {
   const current = grants[roleId] ?? []
   const exists = current.includes(permissionId)
-  const nextList = exists
-    ? current.filter((id) => id !== permissionId)
-    : [...current, permissionId].sort()
+  const nextList = exists ? current.filter((id) => id !== permissionId) : [...current, permissionId].sort()
   return { ...grants, [roleId]: nextList }
 }
 
@@ -179,7 +177,10 @@ export function permissionCountByRole(changes: PermissionChange[]): Record<strin
   return counts
 }
 
-export function permissionGridKey(event: KeyboardEvent, table: HTMLTableElement | null | undefined): HTMLElement | null {
+export function permissionGridKey(
+  event: KeyboardEvent,
+  table: HTMLTableElement | null | undefined,
+): HTMLElement | null {
   if (!table || event.altKey || event.ctrlKey || event.metaKey) return null
   const active = document.activeElement as HTMLElement | null
   if (!active || !active.hasAttribute("data-sd-pm-cell") || !table.contains(active)) return null
@@ -195,13 +196,32 @@ export function permissionGridKey(event: KeyboardEvent, table: HTMLTableElement 
   let colStep = 0
 
   switch (event.key) {
-    case "ArrowRight": colStep = 1; nextCol++; break
-    case "ArrowLeft": colStep = -1; nextCol--; break
-    case "ArrowDown": rowStep = 1; nextRow++; break
-    case "ArrowUp": rowStep = -1; nextRow--; break
-    case "Home": colStep = 1; nextCol = 0; break
-    case "End": colStep = -1; nextCol = cols - 1; break
-    default: return null
+    case "ArrowRight":
+      colStep = 1
+      nextCol++
+      break
+    case "ArrowLeft":
+      colStep = -1
+      nextCol--
+      break
+    case "ArrowDown":
+      rowStep = 1
+      nextRow++
+      break
+    case "ArrowUp":
+      rowStep = -1
+      nextRow--
+      break
+    case "Home":
+      colStep = 1
+      nextCol = 0
+      break
+    case "End":
+      colStep = -1
+      nextCol = cols - 1
+      break
+    default:
+      return null
   }
 
   while (nextRow >= 0 && nextRow < rows && nextCol >= 0 && nextCol < cols) {
@@ -216,11 +236,16 @@ export function permissionGridKey(event: KeyboardEvent, table: HTMLTableElement 
 /** Staged cells record intent relative to the latest baseline, not a stale full copy. */
 export type PermissionStagedCell = { roleId: string; permissionId: string; granted: boolean }
 
-export function permissionDraft(roles: PermissionRole[], permissions: PermissionItem[], baseline: PermissionGrants, staged: PermissionStagedCell[]): PermissionGrants {
+export function permissionDraft(
+  roles: PermissionRole[],
+  permissions: PermissionItem[],
+  baseline: PermissionGrants,
+  staged: PermissionStagedCell[],
+): PermissionGrants {
   let draft = baseline
   for (const cell of staged) {
-    const role = roles.find(item => item.id === cell.roleId)
-    const permission = permissions.find(item => item.id === cell.permissionId)
+    const role = roles.find((item) => item.id === cell.roleId)
+    const permission = permissions.find((item) => item.id === cell.permissionId)
     if (!role || !permission || permissionIsLocked(role, permission)) continue
     if (permissionHas(draft, role.id, permission.id) !== cell.granted) {
       draft = permissionToggleGrant(draft, role.id, permission.id)
@@ -229,7 +254,13 @@ export function permissionDraft(roles: PermissionRole[], permissions: Permission
   return draft
 }
 
-export function permissionStage(staged: PermissionStagedCell[], baseline: PermissionGrants, roleId: string, permissionId: string, granted: boolean): PermissionStagedCell[] {
-  const rest = staged.filter(cell => cell.roleId !== roleId || cell.permissionId !== permissionId)
+export function permissionStage(
+  staged: PermissionStagedCell[],
+  baseline: PermissionGrants,
+  roleId: string,
+  permissionId: string,
+  granted: boolean,
+): PermissionStagedCell[] {
+  const rest = staged.filter((cell) => cell.roleId !== roleId || cell.permissionId !== permissionId)
   return permissionHas(baseline, roleId, permissionId) === granted ? rest : [...rest, { roleId, permissionId, granted }]
 }

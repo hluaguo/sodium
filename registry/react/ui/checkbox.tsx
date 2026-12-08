@@ -13,10 +13,25 @@ function Checkbox({ children: _, ...props }: CheckboxProps) {
   return (
     <CheckboxPrimitive {...props}>
       <CheckboxIndicator keepMounted aria-hidden="true">
-        <svg data-show="checked" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+        <svg
+          data-show="checked"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
           <path d="m3.5 8.5 3 3 6-7" />
         </svg>
-        <svg data-show="indeterminate" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
+        <svg
+          data-show="indeterminate"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.25"
+          strokeLinecap="round"
+        >
           <path d="M4 8h8" />
         </svg>
       </CheckboxIndicator>

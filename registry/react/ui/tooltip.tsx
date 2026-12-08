@@ -1,6 +1,11 @@
 "use client"
 import type { ComponentProps } from "react"
-import { Tooltip, TooltipArrow, TooltipContent as TooltipContentPrimitive, TooltipTrigger as TooltipTriggerPrimitive } from "@ui-sdk/react/tooltip"
+import {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent as TooltipContentPrimitive,
+  TooltipTrigger as TooltipTriggerPrimitive,
+} from "@ui-sdk/react/tooltip"
 import { buttonAttrs, type ButtonSize, type ButtonVariant } from "./button"
 import "./tooltip.css"
 

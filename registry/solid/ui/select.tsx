@@ -20,7 +20,16 @@ function SelectTrigger(props: Parameters<typeof SelectTriggerPrimitive>[0]) {
   return (
     <SelectTriggerPrimitive {...rest}>
       {props.children ?? <SelectValue />}
-      <svg data-sd-chevron viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg
+        data-sd-chevron
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
         <path d="m5 6.5 3 3 3-3" />
       </svg>
     </SelectTriggerPrimitive>
@@ -31,7 +40,10 @@ function SelectTrigger(props: Parameters<typeof SelectTriggerPrimitive>[0]) {
 function SelectContent(props: Parameters<typeof SelectContentPrimitive>[0]) {
   const rest = omit(props, "ref")
   const [el, setEl] = createSignal<HTMLDivElement | undefined>()
-  createEffect(() => el(), (node) => (node ? observeHighlight(node, '[data-slot="select-item"]') : undefined))
+  createEffect(
+    () => el(),
+    (node) => (node ? observeHighlight(node, '[data-slot="select-item"]') : undefined),
+  )
   return (
     <SelectContentPrimitive
       sideOffset={8}
@@ -51,7 +63,14 @@ function SelectItem(props: Parameters<typeof SelectItemPrimitive>[0]) {
     <SelectItemPrimitive {...rest}>
       {props.children}
       <SelectItemIndicator aria-hidden="true">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
           <path d="m3.5 8.5 3 3 6-7" />
         </svg>
       </SelectItemIndicator>

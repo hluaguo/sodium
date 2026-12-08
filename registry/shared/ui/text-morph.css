@@ -139,11 +139,17 @@
   }
 
   @keyframes sd-morph-in {
-    from { opacity: 0; scale: 0.9; }
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
   }
 
   @keyframes sd-morph-out {
-    to { opacity: 0; scale: 0.9; }
+    to {
+      opacity: 0;
+      scale: 0.9;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -153,6 +159,8 @@
       scale: none;
       animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
     }
-    [data-sd-morph-exits] { display: none; }
+    [data-sd-morph-exits] {
+      display: none;
+    }
   }
 }

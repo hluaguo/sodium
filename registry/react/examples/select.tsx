@@ -1,10 +1,4 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
 
 const regions = [
   { value: "us-east", label: "US East" },

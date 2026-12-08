@@ -116,11 +116,17 @@
     white-space: pre;
   }
 
-  [data-sd-scramble-static] { display: none; }
+  [data-sd-scramble-static] {
+    display: none;
+  }
 
   @keyframes sd-scramble-resolve {
-    from { transform: translateY(0); }
-    to { transform: translateY(-80%); }
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-80%);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

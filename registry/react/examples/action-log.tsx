@@ -10,7 +10,13 @@ const initial: LoggedAction[] = [
 
 export function Example() {
   const [items, setItems] = useState(initial)
-  return <div style={{ width: "min(100%, 30rem)", minWidth: 0 }}>
-    <ActionLog label="Agent actions" items={items} onUndo={(id) => setItems((list) => list.map((item) => item.id === id ? { ...item, undone: true } : item))} />
-  </div>
+  return (
+    <div style={{ width: "min(100%, 30rem)", minWidth: 0 }}>
+      <ActionLog
+        label="Agent actions"
+        items={items}
+        onUndo={(id) => setItems((list) => list.map((item) => (item.id === id ? { ...item, undone: true } : item)))}
+      />
+    </div>
+  )
 }

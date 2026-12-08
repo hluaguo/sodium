@@ -1,8 +1,4 @@
 {
   "extends": "../../tsconfig.react.json",
-  "include": [
-    "ui",
-    "examples",
-    "variants"
-  ]
+  "include": ["ui", "examples", "variants"]
 }

@@ -18,10 +18,20 @@
     font-size: var(--sd-text-sm);
     font-weight: 500;
     user-select: none;
-    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
-    &[data-disabled] { opacity: 0.5; cursor: not-allowed; }
-    &[data-state="confirmed"] { color: var(--sd-success); }
-    &[data-state="dragging"] :is([data-sd-slide-fill], [data-sd-slide-travel]) { transition: none; }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    &[data-state="confirmed"] {
+      color: var(--sd-success);
+    }
+    &[data-state="dragging"] :is([data-sd-slide-fill], [data-sd-slide-travel]) {
+      transition: none;
+    }
   }
   [data-sd-slide-fill] {
     position: absolute;
@@ -32,7 +42,9 @@
     transform: scaleX(var(--sd-slide-progress));
     transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
   }
-  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-fill] { background: color-mix(in oklch, var(--sd-success) 15%, var(--sd-surface)); }
+  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-fill] {
+    background: color-mix(in oklch, var(--sd-success) 15%, var(--sd-surface));
+  }
   [data-sd-slide-label] {
     position: relative;
     padding-inline: 3rem;
@@ -59,11 +71,23 @@
     pointer-events: auto;
     touch-action: none;
     cursor: grab;
-    & svg { width: 1rem; height: 1rem; }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
   }
-  [data-slot="slide-to-confirm"][data-state="dragging"] [data-sd-slide-thumb] { cursor: grabbing; }
-  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-thumb] { background: var(--sd-success); color: var(--sd-bg); cursor: default; }
+  [data-slot="slide-to-confirm"][data-state="dragging"] [data-sd-slide-thumb] {
+    cursor: grabbing;
+  }
+  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-thumb] {
+    background: var(--sd-success);
+    color: var(--sd-bg);
+    cursor: default;
+  }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-slide-fill], [data-sd-slide-travel] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-sd-slide-fill],
+    [data-sd-slide-travel] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
 }
