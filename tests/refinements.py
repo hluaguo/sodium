@@ -12,7 +12,7 @@ from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 BASE = sys.argv[1].rstrip("/") if len(sys.argv) > 1 else "http://127.0.0.1:5173"
 WIDTH = int(sys.argv[2]) if len(sys.argv) > 2 else 1280
 OUT = ROOT / "tests/results/mcp-refinements" / str(WIDTH)
@@ -57,7 +57,7 @@ def no_overlap(report, left, right):
 
 async def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    params = StdioServerParameters(command="uv", args=["run", "--script", str(ROOT / "scripts/sodium-mcp/server.py")])
+    params = StdioServerParameters(command="uv", args=["run", "--script", str(ROOT / "server.py")])
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
 

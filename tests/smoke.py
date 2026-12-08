@@ -18,7 +18,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -161,7 +161,7 @@ async def check_inspection(call):
 
 
 async def check(base):
-    params = StdioServerParameters(command="uv", args=["run", "--script", str(ROOT / "scripts/sodium-mcp/server.py")])
+    params = StdioServerParameters(command="uv", args=["run", "--script", str(ROOT / "server.py")])
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         info = await client.initialize()
         assert info.server_info.name == "sodium-mcp"
