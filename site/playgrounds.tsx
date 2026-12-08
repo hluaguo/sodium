@@ -1,6 +1,14 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { freeBlocks, getItem, usageFor, type Framework } from "@registry/registry"
+// The first catalog family is visible in the initial route snapshot.
+import { Example as CommandDemo } from "@registry/solid/examples/command"
+import { Example as CopyButtonDemo } from "@registry/solid/examples/copy-button"
+import { Example as MagneticActionDemo } from "@registry/solid/examples/magnetic-action"
+import { Example as RadialMenuDemo } from "@registry/solid/examples/radial-menu"
+import { Example as ReactionBarDemo } from "@registry/solid/examples/reaction-bar"
+import { Example as StatefulButtonDemo } from "@registry/solid/examples/stateful-button"
+import { Example as ToolbarDemo } from "@registry/solid/examples/toolbar"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import {
@@ -78,7 +86,6 @@ const PasswordStrengthDemo = lazy(() =>
 const InlineSearchDemo = lazy(() =>
   import("@registry/solid/examples/inline-search").then((m) => ({ default: m.Example })),
 )
-const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
@@ -107,15 +114,8 @@ const AnimatedNumberDemo = lazy(() =>
 const StatusIndicatorDemo = lazy(() =>
   import("@registry/solid/examples/status-indicator").then((m) => ({ default: m.Example })),
 )
-const CopyButtonDemo = lazy(() => import("@registry/solid/examples/copy-button").then((m) => ({ default: m.Example })))
 const FuseUndoButtonDemo = lazy(() =>
   import("@registry/solid/examples/fuse-undo-button").then((m) => ({ default: m.Example })),
-)
-const StatefulButtonDemo = lazy(() =>
-  import("@registry/solid/examples/stateful-button").then((m) => ({ default: m.Example })),
-)
-const MagneticActionDemo = lazy(() =>
-  import("@registry/solid/examples/magnetic-action").then((m) => ({ default: m.Example })),
 )
 const SlideToConfirmDemo = lazy(() =>
   import("@registry/solid/examples/slide-to-confirm").then((m) => ({ default: m.Example })),
@@ -158,9 +158,6 @@ const ProgressRingDemo = lazy(() =>
 const CollapsibleStackDemo = lazy(() =>
   import("@registry/solid/examples/collapsible-stack").then((m) => ({ default: m.Example })),
 )
-const ReactionBarDemo = lazy(() =>
-  import("@registry/solid/examples/reaction-bar").then((m) => ({ default: m.Example })),
-)
 const InlineConfirmDemo = lazy(() =>
   import("@registry/solid/examples/inline-confirm").then((m) => ({ default: m.Example })),
 )
@@ -197,9 +194,7 @@ const OutcomeSummaryDemo = lazy(() =>
 const ActionLogDemo = lazy(() => import("@registry/solid/examples/action-log").then((m) => ({ default: m.Example })))
 const SuggestionsDemo = lazy(() => import("@registry/solid/examples/suggestions").then((m) => ({ default: m.Example })))
 
-const ToolbarDemo = lazy(() => import("@registry/solid/examples/toolbar").then((m) => ({ default: m.Example })))
 const StepperDemo = lazy(() => import("@registry/solid/examples/stepper").then((m) => ({ default: m.Example })))
-const RadialMenuDemo = lazy(() => import("@registry/solid/examples/radial-menu").then((m) => ({ default: m.Example })))
 const PaginationDemo = lazy(() => import("@registry/solid/examples/pagination").then((m) => ({ default: m.Example })))
 const HoverCardDemo = lazy(() => import("@registry/solid/examples/hover-card").then((m) => ({ default: m.Example })))
 const NavigationRailDemo = lazy(() =>

@@ -96,9 +96,7 @@ function LiveCard(props: {
         onFocus={() => prefetchComponent(props.item.name)}
         data-agent-hidden
       >
-        <span class="cat-card-title" data-vt-title={href()}>
-          {props.item.title}
-        </span>
+        <span class="cat-card-title">{props.item.title}</span>
         <span class="cat-card-end">
           <span class="cat-card-open" aria-hidden="true">
             <ArrowIcon />
@@ -166,7 +164,7 @@ function CatalogIndex(props: { items: RegistryItem[] }) {
                 onPointerEnter={() => prefetchComponent(item.name)}
                 onFocus={() => prefetchComponent(item.name)}
               >
-                <strong data-vt-title={`/components/${item.name}`}>{item.title}</strong>
+                <strong>{item.title}</strong>
                 <span>{item.description}</span>
                 <ArrowIcon />
               </a>
@@ -182,7 +180,9 @@ function Catalog() {
   const [filter, setFilter] = createSignal("All")
   const [view, setView] = createSignal<"live" | "index">("live")
   const [query, setQuery] = createSignal("")
-  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set())
+  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
+    new Set(familyItems(COMPONENT_FAMILIES[0]).map((item) => item.name)),
+  )
   const [measuredShapes, setMeasuredShapes] = createSignal<ReadonlyMap<string, BentoShape>>(new Map())
   const onMeasure = (name: string, shape: BentoShape) =>
     setMeasuredShapes((previous) => {

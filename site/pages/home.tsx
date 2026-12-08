@@ -66,12 +66,7 @@ function Home() {
                   <div class="tile-demo">
                     <Dynamic component={playgrounds[name].Demo} v={defaults} />
                   </div>
-                  <a
-                    class="tile-label"
-                    href={`/components/${name}`}
-                    data-vt-title={`/components/${name}`}
-                    data-agent-hidden
-                  >
+                  <a class="tile-label" href={`/components/${name}`} data-agent-hidden>
                     {item.title} <ArrowIcon />
                   </a>
                 </div>
@@ -96,7 +91,7 @@ function Home() {
                   <i />
                   <i />
                 </div>
-                <strong data-vt-title={`/blocks/${item.name}`}>
+                <strong>
                   {item.title} <ArrowIcon />
                 </strong>
                 <span>{item.description}</span>

@@ -28,7 +28,7 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
       ref={(el) => props.register(props.item.name, el)}
     >
       <header class="exhibit-head" data-agent-hidden>
-        <h2 class="exhibit-title" data-toc-skip data-vt-title={href()}>
+        <h2 class="exhibit-title" data-toc-skip>
           {props.item.title}
         </h2>
         <p class="exhibit-desc">{props.item.description}</p>
@@ -93,7 +93,7 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
                         onPointerEnter={() => prefetchComponent(block.name)}
                         onFocus={() => prefetchComponent(block.name)}
                       >
-                        <strong data-vt-title={`/blocks/${block.name}`}>{block.title}</strong>
+                        <strong>{block.title}</strong>
                         <span class="block-index-desc">{block.description}</span>
                         <span class="block-features">
                           <For each={block.block!.features.slice(0, 2)}>{(feature) => <span>{feature}</span>}</For>
@@ -128,7 +128,9 @@ function Blocks() {
         ),
     ),
   )
-  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set())
+  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
+    new Set(orderedBlocks.slice(0, 2).map((item) => item.name)),
+  )
   let filters: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
   let viewGroup: HTMLDivElement | undefined

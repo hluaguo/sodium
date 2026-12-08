@@ -57,26 +57,6 @@ try {
     await stage.scrollIntoViewIfNeeded()
   }
 
-  await open("bento-showcase")
-  for (const target of ["last-child", "first-child"]) {
-    const frames = await sample(stage, "[data-sd-bento-frame]", `[data-sd-bento-density] button:${target}`)
-    assert.ok(distinct(frames) > 5, "Density must animate both ways")
-    assert.ok(Math.abs(frames[0][0].h - frames[1][0].h) < 2, "Density must start from the current tile bounds")
-    assert.ok(frames.at(-1)!.every((frame) => frame.transform === "none"))
-  }
-  for (let i = 0; i < 2; i++) {
-    const frames = await sample(
-      stage,
-      "[data-sd-bento-square], [data-sd-bento-circle]",
-      '[data-sd-bento-frame="Geometry"] button',
-    )
-    assert.ok(distinct(frames) > 5, "Geometry must cross-morph both ways")
-    assert.ok(
-      frames.every((frame) => frame[0].opacity + frame[1].opacity > 0.9),
-      "Geometry must not vanish between shapes",
-    )
-  }
-
   await open("image-compare")
   for (const target of ["last-child", "first-child"]) {
     const frames = await sample(

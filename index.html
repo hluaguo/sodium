@@ -3,6 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const theme = localStorage.getItem("sodium-theme")
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme
+          document.documentElement.style.colorScheme = theme
+        }
+      } catch {}
+    </script>
     <meta name="description" content="Agent-first UI components for React and Solid, built on ui-sdk." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)" />
@@ -15,12 +25,6 @@
     />
     <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
     <title>Sodium</title>
-    <script>
-      try {
-        const t = localStorage.getItem("sodium-theme")
-        if (t === "light" || t === "dark") document.documentElement.dataset.theme = t
-      } catch {}
-    </script>
   </head>
   <body>
     <div id="app"></div>

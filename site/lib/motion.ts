@@ -1,79 +1,8 @@
-import { createEffect, flush, onSettled } from "solid-js"
+import { createEffect, onSettled } from "solid-js"
 
 /** Site-only motion helpers. Components animate with CSS alone. */
 
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { finished: Promise<void> }
-}
-
 export const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
-
-const taggedVtElements = new Set<HTMLElement>()
-let navigationVersion = 0
-
-function clearVtTags() {
-  for (const el of taggedVtElements) {
-    el.style.viewTransitionName = ""
-  }
-  taggedVtElements.clear()
-}
-
-function findVisible(selector: string): HTMLElement | null {
-  for (const el of document.querySelectorAll<HTMLElement>(selector)) {
-    const r = el.getBoundingClientRect()
-    if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight) {
-      return el
-    }
-  }
-  return document.querySelector<HTMLElement>(selector)
-}
-
-function tagSharedElements(key?: string) {
-  if (!key) return
-  const escaped = CSS.escape(key)
-  const titleEl = findVisible(`[data-vt-title="${escaped}"]`)
-  if (titleEl) {
-    titleEl.style.viewTransitionName = "sd-vt-title"
-    taggedVtElements.add(titleEl)
-  }
-  const mediaEl = findVisible(`[data-vt-media="${escaped}"]`)
-  if (mediaEl) {
-    mediaEl.style.viewTransitionName = "sd-vt-media"
-    taggedVtElements.add(mediaEl)
-  }
-}
-
-/**
- * Runs a DOM update inside a view transition, when the browser has them.
- * `kind` lands on <html data-vt> for the transition, so CSS can pick an animation.
- * Optional `sharedKey` temporarily tags matching `[data-vt-title]` / `[data-vt-media]`
- * elements across the old and new views so titles and thumbnails morph continuously.
- */
-export function withViewTransition(update: () => void, kind = "page", sharedKey?: string) {
-  const version = ++navigationVersion
-  const doc = document as ViewTransitionDocument
-  clearVtTags()
-  if (!doc.startViewTransition || prefersReducedMotion()) {
-    delete document.documentElement.dataset.vt
-    update()
-    return
-  }
-  const root = document.documentElement
-  root.dataset.vt = kind
-  tagSharedElements(sharedKey)
-  const transition = doc.startViewTransition(() => {
-    if (version !== navigationVersion) return
-    clearVtTags()
-    update()
-    flush()
-    tagSharedElements(sharedKey)
-  })
-  void transition.finished.finally(() => {
-    if (version !== navigationVersion) return
-    clearVtTags()
-    if (root.dataset.vt === kind) delete root.dataset.vt
-  })
-}
 
 const indicatorAnims = new WeakMap<HTMLElement, Animation>()
 

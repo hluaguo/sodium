@@ -1,21 +1,8 @@
 import { createSignal } from "solid-js"
-import { prefersReducedMotion, withViewTransition } from "./lib/motion"
+import { prefersReducedMotion } from "./lib/motion"
 
 /** A tiny client router: the docs need paths, not a framework. */
 const [path, setPath] = createSignal(location.pathname)
-
-/** Pages sharing the persistent sidebar/docs split view. Catalogs (/components, /blocks) are full-width showcases. */
-const isDocsShell = (pathname: string) =>
-  pathname.startsWith("/docs") || /^\/(?:components|blocks)\/[\w-]+/.test(pathname)
-
-const isDetailPath = (pathname: string) => /^\/(?:components|blocks)\/[\w-]+\/?$/.test(pathname)
-
-function sharedTransitionKey(prev: string, next: string) {
-  const cleanPrev = prev.replace(/\/$/, "")
-  const cleanNext = next.replace(/\/$/, "")
-  if (isDetailPath(cleanPrev) === isDetailPath(cleanNext)) return undefined
-  return isDetailPath(cleanNext) ? cleanNext : cleanPrev
-}
 
 function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
   if (!hash) return
@@ -29,23 +16,13 @@ function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
 }
 
 function applyPath(next: string, resetScroll: boolean, hash = "") {
-  const prev = path()
-  const sameSplitView = isDocsShell(prev) && isDocsShell(next)
-  const commit = () => {
-    if (location.pathname !== next) return
-    setPath(next)
-    if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" })
-    if (hash) {
-      // The destination pane must be mounted before resolving its anchor.
-      requestAnimationFrame(() => {
-        if (location.pathname === next && location.hash === hash) scrollToHash(hash)
-      })
-    }
-  }
-  if (sameSplitView) {
-    commit()
-  } else {
-    withViewTransition(commit, "page", sharedTransitionKey(prev, next))
+  setPath(next)
+  if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" })
+  if (hash) {
+    // The destination pane must be mounted before resolving its anchor.
+    requestAnimationFrame(() => {
+      if (location.pathname === next && location.hash === hash) scrollToHash(hash)
+    })
   }
 }
 

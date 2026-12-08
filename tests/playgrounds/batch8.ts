@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
 import { getItem } from "../../registry/registry.ts"
-const names = ["marquee", "image-compare", "scroll-progress", "bento-showcase", "interactive-accordion-gallery"]
+const names = ["marquee", "image-compare", "scroll-progress", "interactive-accordion-gallery"]
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
 const browser = await chromium.launch({
@@ -113,16 +113,6 @@ try {
         () => document.querySelector(".stage-demo [data-sd-scroll-progress-value]")?.textContent === "100%",
       )
       assert.equal(await stage.locator("[data-sd-scroll-progress-current]").textContent(), "Resolution")
-    }
-    if (name === "bento-showcase") {
-      assert.equal(await stage.locator("[data-sd-bento-metric]").textContent(), "136")
-      assert.equal(await stage.locator('[data-slot="bento-showcase"]').getAttribute("data-density"), "compact")
-      assert.equal(await stage.getByRole("switch", { name: "Sync" }).getAttribute("aria-checked"), "true")
-      assert.equal(await stage.getByRole("button", { name: "Inspect Geometry" }).getAttribute("aria-pressed"), "true")
-      await stage.getByRole("button", { name: "Key ↵" }).click()
-      assert.equal(await stage.locator("[data-sd-bento-key]").textContent(), "Last key · ↵")
-      await stage.getByRole("button", { name: "Change shape" }).click()
-      assert.equal(await stage.locator("[data-sd-bento-art]").getAttribute("data-shape"), "circle")
     }
     if (name === "interactive-accordion-gallery") {
       const orbit = stage.getByRole("button", { name: "Orbit" })

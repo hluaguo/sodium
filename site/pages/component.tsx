@@ -129,7 +129,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
           <a href={props.item.block ? "/blocks" : "/components"}>{props.item.block ? "Blocks" : "Components"}</a>{" "}
           <span aria-hidden="true">/</span> {props.item.block?.group ?? familyOf(props.item)}
         </p>
-        <h1 data-vt-title={`/${props.item.block ? "blocks" : "components"}/${props.item.name}`}>{props.item.title}</h1>
+        <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
       </header>
 

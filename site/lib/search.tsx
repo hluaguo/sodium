@@ -18,6 +18,7 @@ import { navigate } from "../router"
 import { DOC_GUIDES } from "../pages/guides"
 import { prefetchComponent } from "./docs-cache"
 import { framework, setFramework } from "./framework"
+import { toggleSiteTheme } from "./theme"
 
 /**
  * Site search: a single ⌘K palette built from Sodium's own Dialog and Command.
@@ -98,20 +99,6 @@ function openSearch() {
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null
   return !!el?.closest?.("input, textarea, select, [contenteditable=''], [contenteditable='true']")
-}
-
-function toggleSiteTheme() {
-  const current =
-    document.documentElement.dataset.theme === "dark" ||
-    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches)
-      ? "dark"
-      : "light"
-  const next = current === "dark" ? "light" : "dark"
-  document.documentElement.dataset.theme = next
-  try {
-    localStorage.setItem("sodium-theme", next)
-  } catch {}
-  window.dispatchEvent(new CustomEvent("sodium-theme-change", { detail: next }))
 }
 
 function SearchPalette() {

@@ -16,36 +16,26 @@ import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/docs-cache"
 import { SearchPalette, SearchTrigger } from "./lib/search"
+import { readTheme, toggleSiteTheme } from "./lib/theme"
 import { Toc } from "./lib/toc"
 import "./pages/navigation.css"
 
-type Theme = "light" | "dark"
-
-function readTheme(): Theme {
-  const set = document.documentElement.dataset.theme
-  if (set === "light" || set === "dark") return set
-  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-}
-
 function ThemeToggle() {
-  const [theme, setTheme] = createSignal<Theme>(readTheme())
+  const [theme, setTheme] = createSignal(readTheme())
   onSettled(() => {
     const sync = () => setTheme(readTheme())
+    const systemTheme = matchMedia("(prefers-color-scheme: dark)")
+    systemTheme.addEventListener("change", sync)
     addEventListener("sodium-theme-change", sync)
-    return () => removeEventListener("sodium-theme-change", sync)
+    return () => {
+      systemTheme.removeEventListener("change", sync)
+      removeEventListener("sodium-theme-change", sync)
+    }
   })
-  const toggle = () => {
-    const next: Theme = theme() === "dark" ? "light" : "dark"
-    document.documentElement.dataset.theme = next
-    setTheme(next)
-    try {
-      localStorage.setItem("sodium-theme", next)
-    } catch {}
-  }
   return (
     <button
       class="icon-btn theme-toggle"
-      onClick={toggle}
+      onClick={toggleSiteTheme}
       aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}
     >
       <svg
