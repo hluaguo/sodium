@@ -1,17 +1,19 @@
 /**
  * Builds the public registry from registry/registry.ts, once per framework:
- *   public/r/<framework>/<name>.json   shadcn-compatible item, with file contents
- *   public/r/<framework>/<name>.md     Markdown docs for agents
- *   public/r/<framework>/registry.json shadcn catalog
- *   public/r/<framework>/index.json    compact index with item URLs
- *   public/r/<framework>/llms-full.txt every doc in one file
- * and public/llms.txt (the index) and public/llms-full.txt (both frameworks).
+ *   <out>/r/<framework>/<name>.json   shadcn-compatible item, with file contents
+ *   <out>/r/<framework>/<name>.md     Markdown docs for agents
+ *   <out>/r/<framework>/registry.json shadcn catalog
+ *   <out>/r/<framework>/index.json    compact index with item URLs
+ *   <out>/r/<framework>/llms-full.txt every doc in one file
+ * and <out>/llms.txt (the index) and <out>/llms-full.txt (both frameworks).
  *
+ * <out> is `dist/` in this repository; pass `--out <dir>` (relative to the
+ * working directory) to write elsewhere, e.g. a docs site's `public/`.
  * SITE_URL sets the absolute URLs inside prompts and docs.
  */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
-import { join } from "node:path"
-import { fileURLToPath } from "node:url"
+import { join, resolve } from "node:path"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { componentMarkdown, llmsFullTxt, llmsTxt, registryUrl, type VariantSource } from "../registry/agent-docs.ts"
 import { components, dependenciesFor, filesFor, FRAMEWORKS, registry, type Framework } from "../registry/registry.ts"
 import { variantPath, variantsFor } from "../registry/variants.ts"
@@ -21,9 +23,11 @@ const defaultOrigin = process.argv.includes("--production") ? "https://sodium-ui
 const SITE_URL = (process.env.SITE_URL ?? defaultOrigin).replace(/\/$/, "")
 const root = new URL("../", import.meta.url)
 await generateThemes(root)
+const outFlag = process.argv.indexOf("--out")
+const out = outFlag > 0 ? pathToFileURL(resolve(process.argv[outFlag + 1]) + "/") : new URL("dist/", root)
 const FRAMEWORK_META = { react: "react@19", solid: "solid@2" } as const
 
-const registryDir = fileURLToPath(new URL("public/r/", root))
+const registryDir = fileURLToPath(new URL("r/", out))
 
 async function removeStaleEntries(dir: string, keep: ReadonlySet<string>) {
   for (const entry of await readdir(dir)) {
@@ -108,9 +112,9 @@ for (const framework of FRAMEWORKS) {
 }
 await removeStaleEntries(registryDir, new Set(FRAMEWORKS))
 
-await writeFile(new URL("public/llms.txt", root), llmsTxt(SITE_URL))
+await writeFile(new URL("llms.txt", out), llmsTxt(SITE_URL))
 await writeFile(
-  new URL("public/llms-full.txt", root),
+  new URL("llms-full.txt", out),
   [
     llmsTxt(SITE_URL),
     ...FRAMEWORKS.flatMap((fw) =>
@@ -119,4 +123,6 @@ await writeFile(
   ].join("\n\n---\n\n"),
 )
 
-console.log(`registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> public/r (${SITE_URL})`)
+console.log(
+  `registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> ${fileURLToPath(new URL("r", out))} (${SITE_URL})`,
+)

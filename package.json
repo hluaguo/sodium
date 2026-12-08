@@ -5,21 +5,15 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/build-registry.ts && vite",
-    "build": "node scripts/build-registry.ts --production && vite build",
-    "preview": "vite preview",
     "registry": "node scripts/build-registry.ts",
+    "build": "node scripts/build-registry.ts --production",
     "test:registry": "node scripts/build-registry.ts && node --test tests/registry.test.ts",
-    "test:playgrounds": "pnpm build && node tests/playgrounds/run.ts",
-    "test:motion": "pnpm build && node tests/motion/run.ts",
     "typecheck": "oxlint --type-aware --type-check -A all",
     "lint": "oxlint --type-aware --type-check --deny-warnings",
     "lint:fix": "oxlint --type-aware --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "bench": "node bench/run.ts",
-    "mcp": "uv run --script scripts/sodium-mcp/server.py",
-    "inspect": "node scripts/inspect-motion.ts",
     "parity": "node tests/parity/run.ts"
   },
   "dependencies": {
@@ -41,7 +35,6 @@
     "playwright-core": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "shiki": "^4.6.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },

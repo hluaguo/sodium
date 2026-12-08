@@ -6,16 +6,13 @@
     "paths": {
       "@/components/ui/*": ["./registry/solid/ui/*"],
       "@registry/*": ["./registry/*"],
-      "@site/*": ["./site/*"],
       "@/lib/sodium-*": ["./registry/shared/lib/sodium-*"]
     }
   },
   "exclude": ["registry/react"],
   "include": [
     "registry",
-    "site",
     "scripts",
-    "vite.config.ts",
     "bench/solid",
     "tests/parity/solid",
     "tests/parity/shared.ts",
@@ -25,9 +22,7 @@
     "bench/run.ts",
     "bench/vite.config.ts",
     "tests/parity/vite.config.ts",
-    "tests/registry.test.ts",
-    "tests/playgrounds",
-    "tests/motion"
+    "tests/registry.test.ts"
   ],
   "extends": "./tsconfig.base.json"
 }

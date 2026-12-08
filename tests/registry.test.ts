@@ -24,7 +24,7 @@ import { researchBrief, findingSupported } from "../registry/shared/lib/sodium-r
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const source = (path: string) => readFileSync(join(root, "registry", path), "utf8")
-const publicFile = (path: string) => readFileSync(join(root, "public", path), "utf8")
+const publicFile = (path: string) => readFileSync(join(root, "dist", path), "utf8")
 const json = (path: string) => JSON.parse(publicFile(path))
 
 const unique = (values: string[], what: string) =>
@@ -175,7 +175,7 @@ for (const framework of FRAMEWORKS) {
       ...registry.map((item) => `${item.name}.json`),
       ...components.map((item) => `${item.name}.md`),
     ]
-    assert.deepEqual(readdirSync(join(root, "public", prefix)).sort(), expectedFiles.sort())
+    assert.deepEqual(readdirSync(join(root, "dist", prefix)).sort(), expectedFiles.sort())
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
       assert.deepEqual(generated.dependencies, dependenciesFor(item, framework))

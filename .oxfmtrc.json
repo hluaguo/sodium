@@ -5,9 +5,5 @@
   "singleQuote": false,
   "arrowParens": "always",
   "trailingComma": "all",
-  "ignorePatterns": [
-    "pnpm-lock.yaml",
-    // Evaluated by Playwright as a bare function expression; a leading `;` would change that.
-    "scripts/sodium-mcp/observe.js"
-  ]
+  "ignorePatterns": ["pnpm-lock.yaml"]
 }
