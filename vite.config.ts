@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs"
-import { readFile } from "node:fs/promises"
+import { readFile, realpath } from "node:fs/promises"
+import { extname, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
@@ -32,6 +33,12 @@ function sodiumDocs(): Plugin {
   const PREFIX = `${INDEX}/`
   const registryFile = root("./registry/registry.ts")
   const variantsFile = root("./registry/variants.ts")
+  const publicRegistry = root("./public/r")
+  const registryTypes = new Map([
+    [".json", "application/json; charset=utf-8"],
+    [".md", "text/markdown; charset=utf-8"],
+    [".txt", "text/plain; charset=utf-8"],
+  ])
 
   let cachedRegistry: Promise<typeof import("./registry/registry.ts")> | undefined
   const loadRegistry = () => {
@@ -46,6 +53,42 @@ function sodiumDocs(): Plugin {
 
   return {
     name: "sodium:docs",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const path = req.url?.split("?", 1)[0]
+        if (!path?.startsWith("/r/") || (req.method !== "GET" && req.method !== "HEAD")) return next()
+
+        let filename: string
+        try {
+          filename = decodeURIComponent(path.slice(3))
+        } catch {
+          res.writeHead(400).end()
+          return
+        }
+        const contentType = registryTypes.get(extname(filename))
+        if (!contentType) return next()
+
+        const candidate = resolve(publicRegistry, filename)
+        const missing = () => res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" }).end("Not found\n")
+        if (!candidate.startsWith(publicRegistry + sep) || filename.includes("\0")) {
+          missing()
+          return
+        }
+        try {
+          const file = await realpath(candidate)
+          if (!file.startsWith(publicRegistry + sep)) {
+            missing()
+            return
+          }
+          const body = await readFile(file)
+          res.writeHead(200, { "Content-Type": contentType, "Content-Length": body.length, "Cache-Control": "no-cache" })
+          res.end(req.method === "HEAD" ? undefined : body)
+        } catch (error) {
+          if (["ENOENT", "ENOTDIR", "EISDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) missing()
+          else next(error)
+        }
+      })
+    },
     handleHotUpdate(ctx) {
       if (ctx.file === registryFile) cachedRegistry = undefined
       if (ctx.file === variantsFile) cachedVariants = undefined

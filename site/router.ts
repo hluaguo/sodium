@@ -27,8 +27,8 @@ function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
 function applyPath(next: string, resetScroll: boolean, hash = "") {
   const prev = path()
   const sameSplitView = isDocsShell(prev) && isDocsShell(next)
-  const sharedKey = sharedTransitionKey(prev, next)
   const commit = () => {
+    if (location.pathname !== next) return
     setPath(next)
     if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" })
     if (hash) {
@@ -38,12 +38,10 @@ function applyPath(next: string, resetScroll: boolean, hash = "") {
       })
     }
   }
-  // In the docs split view, transition only the content pane (plus any shared
-  // card-title element) so the sidebar, topbar, and sliding indicator stay steady.
   if (sameSplitView) {
-    withViewTransition(commit, "docs-pane", sharedKey)
+    commit()
   } else {
-    withViewTransition(commit, "page", sharedKey)
+    withViewTransition(commit, "page", sharedTransitionKey(prev, next))
   }
 }
 

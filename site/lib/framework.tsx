@@ -1,6 +1,7 @@
 import { createSignal, For } from "solid-js"
 import { FRAMEWORK_INFO, FRAMEWORKS, type Framework } from "@registry/registry"
 import { useSegmentedIndicator } from "./motion"
+import { FrameworkIcon } from "./icons"
 
 /**
  * Which framework the docs show code for. One choice for the whole site,
@@ -41,7 +42,7 @@ function FrameworkSwitch(props: { class?: string }) {
       <For each={FRAMEWORKS}>
         {(fw) => (
           <button type="button" aria-pressed={framework() === fw ? "true" : "false"} onClick={() => setFramework(fw)}>
-            {FRAMEWORK_INFO[fw].label}
+            <FrameworkIcon framework={fw} />{FRAMEWORK_INFO[fw].label}
           </button>
         )}
       </For>

@@ -81,7 +81,7 @@ async def main():
                     (target / f"{name}.jpg").write_bytes(base64.b64decode(images[0].data))
                     entry.update(ok=(data.get("actionResult") or {}).get("ok", True),
                                  action=action["kind"], frames=len(data["recordedFrameTimesMs"]),
-                                 animations=len(data["animations"]), findings=data["findings"])
+                                 animations=len(data.get("animations", [])), findings=data["findings"])
                 except Exception as error:
                     entry.update(ok=False, error=str(error))
                 summary.append(entry)

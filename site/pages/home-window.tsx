@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch"
 import { ThinkingIndicator } from "@/components/ui/thinking-indicator"
 import { agent } from "../agent"
 import { findTarget } from "../lib/agent-cursor"
-import { prefersReducedMotion } from "../lib/motion"
+import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
 import { regions } from "../lib/playground-data"
 import { sleep, StageCursor, tokenMs } from "../lib/stage-cursor"
 
@@ -53,7 +53,10 @@ function HomeWindow() {
   const [note, setNote] = createSignal<string | null>(null)
   const [lines, setLines] = createSignal<Line[]>([])
   const [running, setRunning] = createSignal(false)
-  const [activeScene, setActiveScene] = createSignal<number | null>(null)
+  const [activeScene, setActiveScene] = createSignal(0)
+  let scenes: HTMLDivElement | undefined
+  let indicator: HTMLSpanElement | undefined
+  useSegmentedIndicator(() => scenes, () => indicator, activeScene)
   let stage!: HTMLDivElement
   let app!: HTMLDivElement
   let thread!: HTMLOListElement
@@ -198,7 +201,8 @@ function HomeWindow() {
           </span>
           <button type="button" class="win-stop" aria-label="Stop agent demo" hidden={!running()} onClick={() => stop()}>Stop</button>
         </div>
-        <div class="win-scenes" role="group" aria-label="Agent scenarios">
+        <div class="win-scenes" ref={scenes} role="group" aria-label="Agent scenarios">
+          <span class="nav-indicator" aria-hidden="true" ref={indicator} />
           <For each={SCENARIOS}>
             {(scenario, i) => (
               <button type="button" class="win-scene-btn" aria-pressed={activeScene() === i() ? "true" : "false"} onClick={() => start(i())}>
@@ -209,7 +213,8 @@ function HomeWindow() {
         </div>
         <ol class="win-thread" ref={thread} aria-live="polite">
           <Show when={!lines().length}>
-            <li class="win-hint">Choose a scenario to see a real agent action.</li>
+            <li class="win-ask">{SCENARIOS[activeScene()].ask}</li>
+            <li class="win-hint">Choose a scenario to run it.</li>
           </Show>
           <For each={lines()} keyed={(line) => line.id}>
             {(line) => (

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { navigate } from "../router"
+import { DOC_GUIDES } from "../pages/guides"
 import { prefetchComponent } from "./docs-cache"
 import { framework, setFramework } from "./framework"
 
@@ -27,11 +28,15 @@ import { framework, setFramework } from "./framework"
 type Entry = { href: string; title: string; detail: string; kind: string; keywords: string[] }
 
 const GUIDES: Entry[] = [
-  { href: "/docs", title: "Installation", detail: "Set up Sodium by hand or with an agent", kind: "Guide", keywords: ["setup", "install", "theme", "start"] },
-  { href: "/docs/agents", title: "Agents", detail: "llms.txt, registry JSON and the agent bridge", kind: "Guide", keywords: ["llms", "bridge", "mcp", "snapshot", "act"] },
+  ...DOC_GUIDES.map(({ href, title, detail, group, keywords }) => ({
+    href, title, detail, kind: "Guide", keywords: ["docs", group, ...keywords],
+  })),
   { href: "/components", title: "All components", detail: "Browse the component catalog", kind: "Catalog", keywords: ["catalog", "gallery", "index", "primitives"] },
   { href: "/blocks", title: "All blocks", detail: "Application screens and motion", kind: "Catalog", keywords: ["templates", "screens", "showcase", "motion"] },
-  { href: "/brand", title: "Brand kit", detail: "Marks, lockups, typography and color", kind: "Guide", keywords: ["logo", "brand", "svg"] },
+]
+
+const RESOURCES: Entry[] = [
+  { href: "/brand", title: "Brand kit", detail: "Marks, lockups, typography and color", kind: "Brand", keywords: ["logo", "brand", "svg"] },
 ]
 
 const hrefOf = (c: (typeof components)[number]) => `/${c.block ? "blocks" : "components"}/${c.name}`
@@ -60,7 +65,7 @@ const BLOCK_ENTRIES: Entry[] = components
 
 const toItem = (entry: Entry): CommandDataItem => ({ value: entry.href, label: entry.title, keywords: entry.keywords })
 
-const STATIC_ENTRIES = [...GUIDES, ...COMPONENT_GROUPS.flatMap((g) => g.entries), ...BLOCK_ENTRIES]
+const STATIC_ENTRIES = [...GUIDES, ...RESOURCES, ...COMPONENT_GROUPS.flatMap((g) => g.entries), ...BLOCK_ENTRIES]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
 
 const [open, setOpen] = createSignal(false)
@@ -129,6 +134,7 @@ function SearchPalette() {
     ]
     return [
       { type: "group", label: "Docs", items: GUIDES.map(toItem) },
+      { type: "group", label: "Resources", items: RESOURCES.map(toItem) },
       { type: "group", label: "Quick actions", items: actions },
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),
       { type: "group", label: "Application blocks", items: BLOCK_ENTRIES.filter(entry => entry.kind !== MOTION_GROUP).map(toItem) },

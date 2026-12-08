@@ -21,15 +21,12 @@
   gap: .75rem;
   margin-top: 1.5rem;
 }
-.showcase-filters-wrap {
-  min-width: 0;
-  margin-left: -.5rem;
-}
 .showcase-filters {
   position: relative;
   isolation: isolate;
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: .25rem;
 }
 .showcase-filter {
@@ -37,9 +34,10 @@
   z-index: 1;
   flex: none;
   height: 2rem;
-  padding-inline: .75rem;
+  min-width: 2.25rem;
+  padding-inline: .5rem;
   border: 0;
-  border-radius: var(--sd-radius-sm);
+  border-radius: 999px;
   background: transparent;
   color: var(--sd-muted-fg);
   font: inherit;
@@ -48,6 +46,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
+.showcase-filter[aria-pressed="false"]:hover { background: var(--sd-muted); }
 .showcase-filter:hover,
 .showcase-filter[aria-pressed="true"],
 .showcase-view button:hover,
@@ -59,7 +58,17 @@
   outline: 2px solid var(--sd-ring);
   outline-offset: -2px;
 }
-.showcase-filter-indicator { z-index: 0; }
+.showcase-filters .showcase-filter-indicator {
+  z-index: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--sd-surface);
+  box-shadow: var(--sd-shadow-sm);
+  transition: transform var(--sd-duration-slow) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase-filters .showcase-filter-indicator { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+}
 
 .showcase-subbar {
   display: flex;
@@ -67,18 +76,6 @@
   align-items: center;
   gap: .5rem;
   min-width: 0;
-}
-.showcase-mobile-filter {
-  display: none;
-  min-width: 0;
-  padding: 0 .5rem;
-  height: 2.25rem;
-  border: 1px solid var(--hairline);
-  border-radius: var(--sd-radius-sm);
-  background: transparent;
-  color: var(--sd-fg);
-  font: inherit;
-  font-size: var(--sd-text-sm);
 }
 .showcase-view {
   position: relative;
@@ -139,8 +136,7 @@
 }
 .showcase-filter-input input::placeholder { color: var(--sd-muted-fg); }
 .showcase-filter-input input:hover { border-color: var(--sd-border); }
-.showcase-filter-input input:focus-visible,
-.showcase-mobile-filter:focus-visible {
+.showcase-filter-input input:focus-visible {
   border-color: var(--sd-ring);
   outline: 1px solid var(--sd-ring);
 }
@@ -162,34 +158,6 @@
 .showcase-clear-btn svg { width: .75rem; height: .75rem; }
 .showcase-clear-btn:hover { color: var(--sd-fg); background: var(--sd-muted); }
 
-.tour-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: .5rem;
-  height: 2.25rem;
-  padding: 0 .75rem;
-  border: 1px solid var(--hairline);
-  border-radius: var(--sd-radius-sm);
-  background: transparent;
-  color: var(--sd-muted-fg);
-  font: inherit;
-  font-size: var(--sd-text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tour-btn svg { width: 1rem; height: 1rem; }
-.tour-btn:hover,
-.tour-btn.running { color: var(--sd-fg); }
-.tour-btn:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
-.tour-btn.tour-hidden { visibility: hidden; }
-.tour-status {
-  margin: 0;
-  color: var(--sd-muted-fg);
-  font-size: var(--sd-text-sm);
-  text-align: right;
-}
-
 .catalog-stage { position: relative; margin-top: 1.5rem; }
 .catalog-families {
   display: grid;
@@ -204,43 +172,75 @@
 }
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
-.cat-card { min-width: 0; position: relative; }
+@media (min-width: 680px) {
+  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 17rem; }
+  .cat-card { grid-column: var(--tablet-column); grid-row: var(--tablet-row); }
+}
+@media (min-width: 1080px) {
+  .catalog-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cat-card { grid-column: var(--desktop-column); grid-row: var(--desktop-row); }
+}
+.cat-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--hairline);
+  border-radius: var(--sd-radius-xl);
+  background: var(--sd-surface);
+}
+.cat-card:is(:hover, :focus-within) { border-color: var(--sd-border); }
 .cat-card-stage {
   position: relative;
   display: grid;
+  flex: 1 1 0;
+  min-height: 0;
   place-items: center;
-  height: 12rem;
-  overflow: hidden;
-  border-radius: var(--sd-radius-lg);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding: 1rem;
+  overflow: clip;
+  border-bottom: 1px solid var(--hairline);
   background: var(--stage);
-  container-type: inline-size;
 }
-.cat-card[data-preview-size="compact"] .cat-card-stage { height: 8rem; }
-.cat-card[data-preview-size="rich"] .cat-card-stage { height: 16rem; }
-.cat-card-fit {
+.cat-card-stage-inner {
   display: grid;
   place-items: center;
+  grid-template-columns: minmax(min-content, 1fr);
   width: 100%;
-  padding: .5rem 0;
+  min-width: min-content;
+  max-width: 34rem;
   transform-origin: center;
+}
+/* Measure the full bento composition before LiveCard scales it into its tile. */
+.cat-card[data-card="bento-grid"] .cat-card-stage-inner {
+  align-content: start;
+  width: max-content;
+  max-width: none;
+}
+@media (width < 680px) {
+  .cat-card-stage {
+    flex: auto;
+    min-height: 8rem;
+    grid-template-rows: var(--demo-height, auto);
+    align-content: center;
+  }
 }
 .cat-card-meta {
   display: flex;
   align-items: center;
   gap: .5rem;
   min-width: 0;
-  padding: .5rem .25rem 0;
+  padding: .75rem 1rem;
   color: var(--sd-fg);
   text-decoration: none;
 }
 .cat-card-meta:focus-visible {
   border-radius: var(--sd-radius-sm);
   outline: 2px solid var(--sd-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .cat-card-title {
   color: var(--sd-fg);
@@ -257,17 +257,6 @@
 }
 .cat-card-open svg { width: 1rem; height: 1rem; }
 .cat-card-meta:is(:hover, :focus-visible) .cat-card-open { opacity: 1; }
-.cat-card-mark {
-  display: grid;
-  place-items: center;
-  width: 1rem;
-  height: 1rem;
-}
-.cat-card-mark svg { width: 1rem; height: 1rem; }
-.cat-card-mark[data-mark="ok"] { color: var(--sd-success); }
-.cat-card-mark[data-mark="guard"] { color: var(--sd-warning); }
-.cat-card-mark[data-mark="fail"] { color: var(--sd-danger); }
-
 .catalog-index {
   display: grid;
   margin: 0;
@@ -288,7 +277,12 @@
 .catalog-index-row strong { font-size: var(--sd-text-sm); font-weight: 600; }
 .catalog-index-row span { color: var(--sd-muted-fg); font-size: var(--sd-text-sm); }
 .catalog-index-row svg { width: 1rem; height: 1rem; color: var(--sd-muted-fg); }
-.catalog-index-row:hover { background: var(--sd-muted); }
+.catalog-index-wrap { position: relative; isolation: isolate; }
+.catalog-index-wrap .nav-indicator { z-index: -1; border-radius: var(--sd-radius-sm); }
+@media (prefers-reduced-motion: no-preference) {
+  .cat-card-open svg { transition: transform var(--sd-duration) var(--sd-ease); }
+  .cat-card:is(:hover, :focus-within) .cat-card-open svg { transform: translate(2px, -2px); }
+}
 .catalog-index-row:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
 .showcase-empty {
   grid-column: 1 / -1;
@@ -310,18 +304,12 @@
 @media (max-width: 760px) {
   .showcase { padding: 1.5rem 1rem 3rem; }
   .showcase-toolbar { margin-top: 1rem; }
-  .showcase-filters-wrap { display: none; }
-  .showcase-mobile-filter { display: block; grid-column: 2; width: 100%; }
   .showcase-subbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .showcase-filter-input { grid-row: 1; grid-column: 1; }
   .showcase-filter-input input { width: 100%; }
-  .showcase-view { margin-left: 0; justify-self: start; }
-  .tour-btn { justify-self: end; }
-  .tour-status { text-align: left; }
-  .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .cat-card-stage { padding: 1rem; }
   .catalog-index-row {
     grid-template-columns: minmax(0, 1fr) 1rem;
     gap: .25rem .5rem;
@@ -329,20 +317,6 @@
   }
   .catalog-index-row span { grid-column: 1; grid-row: 2; }
   .catalog-index-row svg { grid-column: 2; grid-row: 1; }
-}
-
-/* The fit element sits in a definite-sized track: large intrinsic previews
-   stay centered rather than pushing their grid track through the tile edge. */
-.cat-card-stage { grid-template-rows: minmax(0, 1fr); }
-.cat-card-fit { width: calc(100% - 1.5rem); }
-@media (min-width: 761px) {
-  .catalog-grid { grid-auto-rows: 3rem; }
-  .cat-card { grid-row: span 4; }
-  .cat-card[data-preview-size="compact"] { grid-row: span 3; }
-  .cat-card[data-preview-size="rich"] { grid-row: span 5; }
-}
-.cat-card-stage { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 760px) {
   .catalog-index-row span, .block-index-desc {
     display: -webkit-box;
     -webkit-box-orient: vertical;

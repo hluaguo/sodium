@@ -9,6 +9,7 @@ type ViewTransitionDocument = Document & {
 export const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 const taggedVtElements = new Set<HTMLElement>()
+let navigationVersion = 0
 
 function clearVtTags() {
   for (const el of taggedVtElements) {
@@ -49,9 +50,11 @@ function tagSharedElements(key?: string) {
  * elements across the old and new views so titles and thumbnails morph continuously.
  */
 export function withViewTransition(update: () => void, kind = "page", sharedKey?: string) {
+  const version = ++navigationVersion
   const doc = document as ViewTransitionDocument
   clearVtTags()
   if (!doc.startViewTransition || prefersReducedMotion()) {
+    delete document.documentElement.dataset.vt
     update()
     return
   }
@@ -59,12 +62,14 @@ export function withViewTransition(update: () => void, kind = "page", sharedKey?
   root.dataset.vt = kind
   tagSharedElements(sharedKey)
   const transition = doc.startViewTransition(() => {
+    if (version !== navigationVersion) return
     clearVtTags()
     update()
     flush()
     tagSharedElements(sharedKey)
   })
   transition.finished.finally(() => {
+    if (version !== navigationVersion) return
     clearVtTags()
     if (root.dataset.vt === kind) delete root.dataset.vt
   })
@@ -100,8 +105,16 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
     indicatorAnims.get(indicator)?.cancel()
     indicatorAnims.delete(indicator)
 
-    const x = active.offsetLeft
-    const y = active.offsetTop
+    let x = active.offsetLeft
+    let y = active.offsetTop
+    // A nested disclosure can introduce another offset parent. Convert its
+    // coordinates to the same scroll space used by direct rail children.
+    if (active.offsetParent !== nav) {
+      const bounds = nav.getBoundingClientRect()
+      const target = active.getBoundingClientRect()
+      x = target.left - bounds.left - nav.clientLeft + nav.scrollLeft
+      y = target.top - bounds.top - nav.clientTop + nav.scrollTop
+    }
     const w = active.offsetWidth
     const h = active.offsetHeight
 
@@ -248,6 +261,61 @@ export function useSegmentedIndicator(
       requestAnimationFrame(() => {
         if (el.isConnected && ind.isConnected) slideIndicator(el, ind, selector)()
       })
+    }
+  })
+}
+
+/** One non-interactive lens per gallery. Only its transform changes as the pointer moves. */
+export function useSpotlight(container: () => HTMLElement | undefined) {
+  onSettled(() => {
+    const root = container()
+    if (!root) return
+    const enabled = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)")
+    const lens = document.createElement("span")
+    lens.className = "card-spotlight"
+    lens.setAttribute("aria-hidden", "true")
+    lens.setAttribute("data-agent-hidden", "")
+    let card: HTMLElement | null = null
+    let frame = 0
+    let x = 0
+    let y = 0
+    const clear = () => {
+      cancelAnimationFrame(frame)
+      frame = 0
+      card = null
+      lens.remove()
+    }
+    const paint = () => {
+      frame = 0
+      if (!card) return
+      const rect = card.getBoundingClientRect()
+      lens.style.setProperty("--spot-x", `${x - rect.left}px`)
+      lens.style.setProperty("--spot-y", `${y - rect.top}px`)
+      if (lens.parentNode !== card) card.append(lens)
+    }
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return
+      card = (event.target as Element).closest<HTMLElement>("[data-spotlight]")
+      if (!card || !root.contains(card)) return clear()
+      x = event.clientX
+      y = event.clientY
+      if (!frame) frame = requestAnimationFrame(paint)
+    }
+    const sync = () => {
+      clear()
+      if (enabled.matches) root.addEventListener("pointermove", move)
+      else root.removeEventListener("pointermove", move)
+    }
+    sync()
+    enabled.addEventListener("change", sync)
+    root.addEventListener("pointerleave", clear)
+    window.addEventListener("scroll", clear, true)
+    return () => {
+      clear()
+      root.removeEventListener("pointerleave", clear)
+      root.removeEventListener("pointermove", move)
+      enabled.removeEventListener("change", sync)
+      window.removeEventListener("scroll", clear, true)
     }
   })
 }

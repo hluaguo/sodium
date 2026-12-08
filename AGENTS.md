@@ -32,8 +32,14 @@ This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site i
 1. `registry/solid/ui/<name>.tsx`, `registry/react/ui/<name>.tsx` and `registry/shared/ui/<name>.css` (wrap matching ui-sdk parts; add `variant`/`size` as `data-*` attributes; import the shared CSS file).
 2. Add the item to `registry/registry.ts`. Get `agent.actions` from a real `sodiumAgent.snapshot()` in the browser, not from guesses.
 3. `registry/solid/examples/<name>.tsx` and `registry/react/examples/<name>.tsx`, each exporting `Example` and importing from `@/components/ui/<name>`. Keep example content and behavior aligned; use `usageReact` for framework-specific snippets.
-4. A canonical Solid playground in `site/playgrounds.tsx` whose steps succeed in the Agent panel. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews. Run parity tests to check both implementations.
+4. Add a canonical Solid playground in `site/playgrounds.tsx` and verify its steps through the agent bridge. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews. Run parity tests to check both implementations.
 5. `pnpm typecheck && pnpm build && pnpm test:registry && pnpm parity <name>` (run `pnpm parity` for all components).
+
+## Adding a block or motion effect
+1. Use the same framework, CSS and example directories as a component. Keep application data and callbacks in the public API and put demo fixtures in the examples. See the [Deal Pipeline example](registry/solid/examples/deal-pipeline.tsx).
+2. Register the item with `freeBlock` in `registry/registry.ts`. List the Sodium components it uses in `primitives` and its shared helper files in `helpers`. Set `category: "Motion"` for a presentation effect.
+3. Set the catalog group, features and agent steps in `block`. Verify those steps against the Solid example through the agent bridge. The catalog and detail page both load that example automatically.
+4. Run the component checks above with the block's registry name.
 
 ## Adding a variant
 A variant is another complete way to use a component, shown live under "Variants" on its page and listed in its Markdown docs.

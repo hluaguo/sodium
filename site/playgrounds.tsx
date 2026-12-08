@@ -95,6 +95,7 @@ const UploadProgressCardDemo = lazy(() => import("@registry/solid/examples/uploa
 const InteractiveMetricCardDemo = lazy(() => import("@registry/solid/examples/interactive-metric-card").then((m) => ({ default: m.Example })))
 const ExpandableNotificationDemo = lazy(() => import("@registry/solid/examples/expandable-notification").then((m) => ({ default: m.Example })))
 
+const BentoGridDemo = lazy(() => import("@registry/solid/examples/bento-grid").then((m) => ({ default: m.Example })))
 const ReorderListDemo = lazy(() => import("@registry/solid/examples/reorder-list").then((m) => ({ default: m.Example })))
 const ProgressRingDemo = lazy(() => import("@registry/solid/examples/progress-ring").then((m) => ({ default: m.Example })))
 const CollapsibleStackDemo = lazy(() => import("@registry/solid/examples/collapsible-stack").then((m) => ({ default: m.Example })))
@@ -894,6 +895,17 @@ export const playgrounds: Record<string, Playground> = {
     snippet: (v) => `<ExpandableNotification title="Report ready" summary="Your weekly summary is available." detail="Includes completed tasks and usage." time="Just now" tone="${v.tone}" />`,
     steps: `[
   {"ref": "Report ready", "action": "setOpen", "args": [true]}
+]`,
+  },
+  "bento-grid": {
+    Demo: (props) => <BentoGridDemo columns={Number(props.v.columns) as 1 | 2 | 3} gap={props.v.gap} />,
+    snippet: (v, framework) => usageFor(getItem("bento-grid")!, framework ?? "solid")!
+      .replace("<BentoGrid ", `<BentoGrid columns={${v.columns}} gap="${v.gap}" `),
+    steps: `[
+  {"ref": "Core", "action": "press"},
+  {"ref": "Signals", "action": "press"},
+  {"ref": "All", "action": "press"},
+  {"ref": "Toggle timeline", "action": "press"}
 ]`,
   },
   "reorder-list": {

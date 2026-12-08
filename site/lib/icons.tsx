@@ -1,7 +1,51 @@
 import { Show } from "solid-js"
+import type { Framework } from "@registry/registry"
 import type { AgentMark } from "./agent-run"
 
 /** Small site icons, drawn on a 16px grid with the uniform 1.5px stroke. */
+
+export function ReactIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <ellipse cx="8" cy="8" rx="7" ry="2.75" />
+      <ellipse cx="8" cy="8" rx="7" ry="2.75" transform="rotate(60 8 8)" />
+      <ellipse cx="8" cy="8" rx="7" ry="2.75" transform="rotate(120 8 8)" />
+      <circle cx="8" cy="8" r="1.25" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+export function SolidIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M3 4.8 4.8 1.9C6.6-.5 11.4.8 15.7 3.7l-1.8 3C10 4.1 5.6 2.7 3 4.8Z" />
+      <path opacity=".65" d="M3.9 8C1.8 6.4 2.6 4.1 5.3 4c2.8-.2 6 1.4 8.4 3l-1.7.6a5 5 0 0 0-4-.7Z" />
+      <path d="m.4 12 1.9-3.1 6-1.9c3.2-.9 6.1 1.7 4.9 4l-1.6 2.7c.3-2.6-2.4-4.4-5.2-3.5Z" />
+      <path opacity=".65" d="m.4 12.5 6.2-2c3.3-.9 5.9 2.6 3.2 4.2-2.5 1.4-6.2.1-9.4-2.2Z" />
+    </svg>
+  )
+}
+
+export function FrameworkIcon(props: { framework: Framework }) {
+  return <Show when={props.framework === "react"} fallback={<SolidIcon />}><ReactIcon /></Show>
+}
+
+export function UiSdkIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+      <path d="m8 1.5 6.5 3.25L8 8 1.5 4.75Z M1.5 8 8 11.25 14.5 8 M1.5 11.25 8 14.5l6.5-3.25" />
+    </svg>
+  )
+}
+
+export function ViteIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M.5 3 5.6 4l-.8 5 2.5-.6-.9 4.6Zm9.8 4.8 2.4-4.2 2.8-.6-7.3 12.2Z" />
+      <path d="m7 1.7 5-.9-2.2 4.5 2.1-.5-4.8 7.8 1.2-5.7-2.3.6Z" />
+    </svg>
+  )
+}
 
 export function ArrowIcon() {
   return (

@@ -1,51 +1,52 @@
-/* Named collections, with a compact index by default and an optional live
-   view. A block is already a surface; do not wrap it in another card. */
-.blocks-showcase { --site-wide: 76rem; }
-
-.block-index {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: 1.5rem;
-  margin: 1.5rem -.75rem 0;
-}
-.block-index-family .showcase-family-title { padding-inline: .75rem; margin-bottom: .5rem; }
-.block-index-glide {
-  z-index: -1;
-  border-radius: var(--sd-radius-sm);
-}
+.block-index { display: grid; gap: 2rem; margin-top: 1.5rem; }
 .block-index-list {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: .75rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.block-index-row {
+.block-index-card {
   display: grid;
-  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) 1rem;
-  align-items: center;
-  gap: 1rem;
-  min-height: 2.5rem;
-  padding: .5rem .75rem;
-  border-radius: var(--sd-radius-sm);
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: .75rem;
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--sd-radius-xl);
+  background: var(--sd-surface);
   color: var(--sd-fg);
   text-decoration: none;
 }
-.block-index-row strong { font-size: var(--sd-text-sm); font-weight: 600; }
-.block-index-row:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
-.block-index-desc { color: var(--sd-muted-fg); font-size: var(--sd-text-sm); }
-.block-index-go {
-  display: grid;
-  place-items: center;
+.block-index-card:hover { border-color: var(--sd-border); }
+.block-index-card:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
+.block-index-card strong { font: 600 1.125rem/1.25 var(--site-font-display); letter-spacing: -.02em; }
+.block-index-desc { grid-column: 1 / -1; color: var(--sd-muted-fg); font-size: var(--sd-text-sm); }
+.block-index-go { grid-area: 1 / 2; color: var(--sd-muted-fg); }
+.block-index-go svg { display: block; width: 1rem; height: 1rem; }
+.block-features { display: flex; flex-wrap: wrap; gap: .25rem; grid-column: 1 / -1; padding-top: .5rem; }
+.block-features > span {
+  padding: .25rem .5rem;
+  border-radius: .5rem;
+  background: var(--sd-muted);
   color: var(--sd-muted-fg);
+  font-size: var(--sd-text-xs);
 }
-.block-index-go svg { width: 1rem; height: 1rem; }
-
+@media (prefers-reduced-motion: no-preference) {
+  .block-index-go svg { transition: transform var(--sd-duration) var(--sd-ease); }
+  .block-index-card:hover .block-index-go svg { transform: translate(2px, -2px); }
+}
+@media (max-width: 760px) {
+  .block-index-card { padding: 1rem; gap: .5rem; }
+}
 /* Live blocks use one header and the interactive surface itself. */
 .exhibit-families {
   display: grid;
   gap: 4rem;
-  margin-top: 2rem;
+  margin-top: 1.5rem;
 }
 .exhibits {
   display: grid;
@@ -54,14 +55,20 @@
 .exhibit {
   position: relative;
   display: grid;
-  gap: 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: var(--sd-radius-xl);
+  background: var(--stage);
   min-width: 0;
 }
 .exhibit-head {
+  padding: 1rem;
+  border-radius: var(--sd-radius-xl) var(--sd-radius-xl) 0 0;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--sd-surface);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas: "title actions" "desc actions";
-  align-items: end;
+  align-items: center;
   gap: .5rem 1rem;
 }
 .exhibit .exhibit-title {
@@ -75,14 +82,6 @@
   font-weight: 600;
   letter-spacing: -.025em;
 }
-.exhibit-title a { color: inherit; text-decoration: none; }
-.exhibit-title a:hover { text-decoration: underline; text-underline-offset: .25rem; }
-.exhibit-title a:focus-visible { border-radius: .25rem; outline: 2px solid var(--sd-ring); outline-offset: .25rem; }
-.exhibit-mark { display: grid; place-items: center; width: 1rem; height: 1rem; }
-.exhibit-mark svg { width: 1rem; height: 1rem; }
-.exhibit-mark[data-mark="ok"] { color: var(--sd-success); }
-.exhibit-mark[data-mark="guard"] { color: var(--sd-warning); }
-.exhibit-mark[data-mark="fail"] { color: var(--sd-danger); }
 .exhibit-desc {
   grid-area: desc;
   max-width: 40rem;
@@ -97,8 +96,7 @@
   align-items: center;
   gap: .25rem;
 }
-.exhibit-action,
-.exhibit-run {
+.exhibit-action {
   display: inline-flex;
   align-items: center;
   gap: .5rem;
@@ -111,36 +109,28 @@
   font: inherit;
   font-size: var(--sd-text-sm);
   font-weight: 500;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
-.exhibit-action svg, .exhibit-run svg { width: 1rem; height: 1rem; }
+.exhibit-action svg { width: 1rem; height: 1rem; }
 .exhibit-action:hover { color: var(--sd-fg); background: var(--sd-muted); }
-.exhibit-run { border-color: var(--sd-border); color: var(--sd-fg); }
-.exhibit-run:hover { border-color: var(--sd-fg); }
-.exhibit-run.running { background: var(--sd-fg); color: var(--sd-bg); }
-.exhibit-action:focus-visible, .exhibit-run:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
-.exhibit-stage { position: relative; min-width: 0; }
+.exhibit-action:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .exhibit-reset { opacity: 0; }
+  .exhibit:is(:hover, :focus-within) .exhibit-reset { opacity: 1; }
+}
+.exhibit-stage { min-width: 0; padding: 1.5rem; }
 .exhibit-demo {
   display: grid;
   place-items: center;
   min-width: 0;
-  min-height: 12rem;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 16rem;
 }
 .exhibit-demo > * { min-width: 0; max-width: 100%; }
-.exhibit-status { margin: 0; color: var(--sd-muted-fg); font-size: var(--sd-text-sm); text-align: center; }
-
 @media (max-width: 760px) {
-  .block-index { gap: 1.5rem; margin-inline: -.5rem; }
-  .block-index-family .showcase-family-title { padding-inline: .5rem; }
-  .block-index-row {
-    grid-template-columns: minmax(0, 1fr) 1rem;
-    gap: .25rem .5rem;
-    padding-inline: .5rem;
-  }
-  .block-index-desc { grid-column: 1; grid-row: 2; }
-  .block-index-go { grid-column: 2; grid-row: 1; }
   .exhibit-families, .exhibits { gap: 2.5rem; }
   .exhibit-head { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "desc" "actions"; }
-  .exhibit-actions { justify-self: end; }
+  .exhibit-stage { padding: .75rem; }
 }

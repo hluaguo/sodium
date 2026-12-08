@@ -12,7 +12,7 @@ const families: Record<string, string[]> = {
   "Disclosure & overlays": ["accordion", "collapsible", "resizable", "dialog", "popover", "tooltip", "hover-card", "drawer", "disclosure-pill"],
   "Status & progress": ["status-glyph", "status-indicator", "thinking-indicator", "run-status", "progress", "progress-ring", "meter", "context-usage-meter", "upload-progress-card"],
   "Notifications": ["toast", "expandable-notification", "collapsible-stack"],
-  "Data & display": ["separator", "avatar", "waterfall", "timeline", "interactive-metric-card", "reorder-list"],
+  "Data & display": ["separator", "avatar", "waterfall", "timeline", "interactive-metric-card", "reorder-list", "bento-grid"],
   "Agent interfaces": ["reasoning", "tool-call", "plan", "prompt-composer", "diff-review", "message", "conversation", "citation", "question-card", "terminal", "outcome-summary", "action-log", "suggestions"],
 }
 

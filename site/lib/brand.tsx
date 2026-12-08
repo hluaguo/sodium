@@ -240,7 +240,7 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     token: "--site-font-sans",
     stack: '"Inter", ui-sans-serif, system-ui, sans-serif',
     weights: [400, 500, 600],
-    sample: "Copy-in components and blocks for React 19 and Solid 2 on ui-sdk.",
+    sample: "Copy-in components and blocks for React 19 and Solid 2 on UI SDK.",
     specimen: "Aa Bb Cc 09",
     scale: [
       { role: "Lead", size: "1.125rem", weight: 400, tracking: "-0.01em", sample: "Keyboard-complete, plain CSS, typed agent bridge." },

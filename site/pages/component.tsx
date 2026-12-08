@@ -6,9 +6,9 @@ import { getItem, resolveDependencies, type Control, type RegistryItem } from "@
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { AgentPanel, createAgentRunner } from "../lib/agent-panel"
+import { agent } from "../agent"
 import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import {
@@ -23,7 +23,7 @@ import {
 } from "../lib/docs-cache"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { COMPONENT_FAMILIES, familyItems, familyOf, orderedBlocks } from "../lib/discovery"
-import { ArrowLeftIcon, ArrowRightIcon, CodeIcon, CursorIcon, ResetIcon, StopIcon } from "../lib/icons"
+import { ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import "./component-docs.css"
@@ -300,101 +300,92 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
     setValues((draft) => { draft[name] = value })
     setChanged(true)
   }
-  const [customize, setCustomize] = createSignal(false)
-  const customizeId = () => `customize-${props.item.name}`
   const [revision, setRevision] = createSignal(0)
   let demo: HTMLDivElement | undefined
-  const runner = createAgentRunner(() => demo)
   const hasControls = () => Boolean(props.item.controls?.length)
-  const canRun = () => JSON.parse(props.pg.steps).length > 0
+
+  onSettled(() => {
+    const stage = demo
+    if (!stage) return
+    let root = stage.firstElementChild
+    let ready = !!stage.querySelector("[data-slot]")
+    // Composite actions can update rendered content without publishing a value change.
+    const observer = new MutationObserver(() => {
+      const nextRoot = stage.firstElementChild
+      const nextReady = !!stage.querySelector("[data-slot]")
+      if (ready && nextReady && root === nextRoot) setChanged(true)
+      root = nextRoot
+      ready = nextReady
+    })
+    observer.observe(stage, {
+      childList: true, subtree: true, characterData: true, attributes: true,
+      attributeFilter: ["aria-pressed", "aria-checked", "aria-expanded", "aria-selected", "data-state", "data-status"],
+    })
+    const unsubscribe = agent.subscribe(() => setChanged(true))
+    return () => {
+      observer.disconnect()
+      unsubscribe()
+    }
+  })
 
   const resetDemo = () => {
-    runner.reset()
-    for (const control of props.item.controls ?? []) set(control.name, control.default)
+    setValues((draft) => {
+      for (const control of props.item.controls ?? []) draft[control.name] = control.default
+    })
     setRevision((n) => n + 1)
     setChanged(false)
   }
 
+  const ResetButton = () => (
+    <button
+      type="button"
+      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !changed() }]}
+      disabled={!changed()}
+      aria-label="Reset demo"
+      onClick={resetDemo}
+    >
+      <ResetIcon />
+      <span>Reset</span>
+    </button>
+  )
+
   return (
     <section class="playground" aria-label={`${props.item.title} playground`}>
-      <div class="demo-disclosure">
-        <div class={["frame", { "frame-block": !!props.item.block, "frame-solo": !props.item.block }]}>
-          <div class="demo-toolbar" data-agent-hidden>
-            <div class="demo-toolbar-start">
-              <Show when={hasControls()}>
-                <button
-                  type="button"
-                  class="demo-customize-toggle doc-disclosure-toggle"
-                  aria-expanded={customize() ? "true" : "false"}
-                  aria-controls={customizeId()}
-                  onClick={() => setCustomize(value => !value)}
-                >
-                  <Chevron />
-                  Customize
-                </button>
-              </Show>
-            </div>
-            <div class="demo-toolbar-end">
-              <span class="demo-run-result" role="status" aria-live="polite">
-                <Show when={runner.result()}>{(r) => (
-                  <span class={["agent-status", { ok: r().ok }]} title={r().ok ? "Agent completed" : "Agent call failed"}>
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <Show when={r().ok} fallback={<path d="m5 5 6 6m0-6-6 6" />}><path d="m3.5 8.5 3 3 6-7" /></Show>
-                    </svg>
-                    <span class="demo-run-result-text">{r().ok ? "Completed" : "Failed"}</span>
-                  </span>
-                )}</Show>
-              </span>
-              <button type="button" class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !changed() }]} disabled={!changed()} aria-label="Reset demo" onClick={resetDemo}>
-                <ResetIcon />
-                <span>Reset</span>
-              </button>
-              <Show when={canRun()}>
-                <button
-                  type="button"
-                  class={["stage-pill-btn", "demo-run-agent", { busy: runner.running() }]}
-                  onClick={() => {
-                    if (runner.running()) runner.stop()
-                    else {
-                      setChanged(true)
-                      void runner.run(props.pg.steps)
-                    }
-                  }}
-                  aria-pressed={runner.running() ? "true" : "false"}
-                  aria-label={runner.running() ? "Stop agent demo" : "Watch an agent use it"}
-                >
-                  <Show when={runner.running()} fallback={<CursorIcon />}><StopIcon /></Show>
-                  <span>{runner.running() ? "Stop" : "Run agent"}</span>
-                </button>
-              </Show>
-            </div>
-          </div>
-          <div class="stage">
-            <div
-              class="stage-demo"
-              data-sodium-block={props.item.block ? "" : undefined}
-              ref={demo}
-              onPointerDown={event => {
-                if ((event.target as Element).closest("button, input, textarea, select, [role=button], [role=slider], [role=option], [role=tab], [role=radio], [role=checkbox], [role=switch], [data-slot=resize-handle]")) setChanged(true)
-              }}
-              onInput={() => setChanged(true)}
-              onKeyDown={event => {
-                if (["Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Delete", "Backspace"].includes(event.key)) setChanged(true)
-              }}
-            >
-              <For each={[revision()]}>
-                {() => (
-                  <Loading fallback={<div class="skeleton" />}>
-                    <Dynamic component={props.pg.Demo} v={values} />
-                  </Loading>
-                )}
-              </For>
-            </div>
+      <div class={["frame", { "frame-block": !!props.item.block, "frame-solo": !props.item.block }]}>
+        <div class="stage">
+          <div
+            class="stage-demo"
+            data-sodium-block={props.item.block ? "" : undefined}
+            ref={demo}
+            onPointerDown={event => {
+              if ((event.target as Element).closest("button, input, textarea, select, [role=button], [role=slider], [role=option], [role=tab], [role=radio], [role=checkbox], [role=switch], [data-slot=resize-handle]")) setChanged(true)
+            }}
+            onInput={() => setChanged(true)}
+            onKeyDown={event => {
+              if (["Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Delete", "Backspace"].includes(event.key)) setChanged(true)
+            }}
+          >
+            <For each={[revision()]}>
+              {() => (
+                <Loading fallback={<div class="skeleton" />}>
+                  <Dynamic component={props.pg.Demo} v={values} />
+                </Loading>
+              )}
+            </For>
           </div>
         </div>
-        <Show when={hasControls()}>
-          <Collapsible open={customize()} onOpenChange={setCustomize} data-agent-hidden>
-            <CollapsiblePanel id={customizeId()} keepMounted class="customize-panel">
+        <Show when={hasControls()} fallback={
+          <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden><ResetButton /></div>
+        }>
+          <Collapsible data-agent-hidden>
+            <div class="demo-toolbar" data-agent-hidden>
+              <CollapsibleTrigger class="demo-customize-toggle doc-disclosure-toggle">
+                <Chevron />
+                Customize
+              </CollapsibleTrigger>
+              <ResetButton />
+            </div>
+            <CollapsiblePanel keepMounted class="customize-panel">
               <aside class="inspector" aria-label="Controls">
                 <div class="inspector-controls">
                   <For each={props.item.controls ?? []}>
@@ -407,7 +398,7 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
         </Show>
       </div>
       <CodeInstallPanel item={props.item} docs={props.docs} snippet={() => props.pg.snippet(values, framework())} />
-      <AgentPanel steps={props.pg.steps} previewKey={`${props.item.name}:${revision()}`} scope={() => demo} runner={runner} onChange={() => setChanged(true)} />
+      <input type="hidden" id="agent-steps" value={props.pg.steps} data-agent-hidden />
     </section>
   )
 }
@@ -514,7 +505,6 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
           </div>
         </Show>
       </CollapsiblePanel>
-      <footer class="playground-code-links"><RegistryLinks name={props.item.name} /></footer>
     </Collapsible>
   )
 }
@@ -536,6 +526,7 @@ function VariantView(props: { variant: Variant; Example?: ExampleComponent; sour
       <CollapsibleTrigger class="variant-preview-toggle">
         <Chevron />
         <span>{props.variant.title}</span>
+        <span class="variant-intent" aria-hidden="true">Preview</span>
       </CollapsibleTrigger>
       <CollapsiblePanel class="variant-preview-panel">
         <div class="variant-details">
@@ -559,20 +550,6 @@ function VariantView(props: { variant: Variant; Example?: ExampleComponent; sour
   )
 }
 
-/** Downloads and Markdown follow the code selection, not the live demo. */
-function RegistryLinks(props: { name: string }) {
-  return (
-    <>
-      <a class="chip-link" href={`/r/${framework()}/${props.name}.md`} target="_blank">
-        Markdown
-      </a>
-      <a class="chip-link" href={`/r/${framework()}/${props.name}.json`} target="_blank">
-        Registry JSON
-      </a>
-    </>
-  )
-}
-
 function ControlField(props: { control: Control; value: any; onChange: (value: any) => void }) {
   const control = () => props.control
   return (
@@ -584,10 +561,8 @@ function ControlField(props: { control: Control; value: any; onChange: (value: a
             value={props.value}
             onValueChange={(v) => v != null && props.onChange(v)}
           >
-            <SelectTrigger aria-label={c().name} class="control-row control-select">
-              <span class="control-label">{c().name}</span>
-              <SelectValue class="control-value" />
-            </SelectTrigger>
+            <SelectLabel class="control-label">{c().name}</SelectLabel>
+            <SelectTrigger aria-label={c().name} />
             <SelectContent>
               <For each={c().options}>{(o) => <SelectItem value={o}>{o}</SelectItem>}</For>
             </SelectContent>
@@ -595,13 +570,16 @@ function ControlField(props: { control: Control; value: any; onChange: (value: a
         )}
       </Show>
       <Show when={control().kind === "boolean"}>
-        <label class="control-row control-switch">
+        <label>
           <span class="control-label">{control().name}</span>
-          <Switch size="sm" checked={props.value} onCheckedChange={(v) => props.onChange(v)} />
+          <span class="control-switch">
+            <span aria-hidden="true">{props.value ? "On" : "Off"}</span>
+            <Switch size="sm" aria-label={control().name} checked={props.value} onCheckedChange={props.onChange} />
+          </span>
         </label>
       </Show>
       <Show when={control().kind === "text"}>
-        <label class="control-row control-text">
+        <label>
           <span class="control-label">{control().name}</span>
           <Input size="sm" value={props.value} onValueChange={(v) => props.onChange(v)} />
         </label>
