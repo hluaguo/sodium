@@ -11,11 +11,6 @@ export type FrameworkDocs = {
 export type DocsData = Record<Framework, FrameworkDocs>
 export type ExampleComponent = () => JSX.Element
 
-const exampleModules = import.meta.glob<{ Example: ExampleComponent }>("../../registry/solid/examples/*.tsx")
-const exampleLoaders: Record<string, () => Promise<{ Example: ExampleComponent }>> = Object.fromEntries(
-  Object.entries(exampleModules).map(([path, load]) => [path.split("/").pop()!.replace(".tsx", ""), load]),
-)
-
 // Variants live at registry/solid/variants/<component>/<variant>.tsx.
 const variantModules = import.meta.glob<{ Example: ExampleComponent }>("../../registry/solid/variants/*/*.tsx")
 const variantLoaders = new Map<string, { name: string; load: () => Promise<{ Example: ExampleComponent }> }[]>()
@@ -28,15 +23,9 @@ for (const [path, load] of Object.entries(variantModules)) {
 
 const docsCache = new Map<string, DocsData>()
 const docsInFlight = new Map<string, Promise<DocsData>>()
-const exampleCache = new Map<string, ExampleComponent>()
-const exampleInFlight = new Map<string, Promise<ExampleComponent | null>>()
 
 export function getCachedDocs(name: string): DocsData | undefined {
   return docsCache.get(name)
-}
-
-export function getCachedExample(name: string): ExampleComponent | undefined {
-  return exampleCache.get(name)
 }
 
 export function loadDocs(name: string): Promise<DocsData | null> {
@@ -52,22 +41,6 @@ export function loadDocs(name: string): Promise<DocsData | null> {
     return m.default
   })
   docsInFlight.set(name, promise)
-  return promise
-}
-
-export function loadExample(name: string): Promise<ExampleComponent | null> {
-  const cached = exampleCache.get(name)
-  if (cached) return Promise.resolve(cached)
-  const pending = exampleInFlight.get(name)
-  if (pending) return pending
-  const loader = exampleLoaders[name]
-  if (!loader) return Promise.resolve(null)
-  const promise = loader().then((m) => {
-    exampleCache.set(name, m.Example)
-    exampleInFlight.delete(name)
-    return m.Example
-  })
-  exampleInFlight.set(name, promise)
   return promise
 }
 
@@ -90,8 +63,7 @@ export function loadVariants(name: string): Promise<VariantComponents> {
   })
 }
 
-/** Warms docs & example chunks on pointer/focus intent so clicks resolve instantaneously. */
+/** Warms code and reference docs on pointer/focus intent so clicks resolve instantaneously. */
 export function prefetchComponent(name: string) {
   void loadDocs(name)
-  void loadExample(name)
 }

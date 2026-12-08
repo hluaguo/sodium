@@ -19,8 +19,9 @@ const slug = (text: string) =>
 function readHeadings(main: HTMLElement): Heading[] {
   const seen = new Set<string>()
   const out: Heading[] = []
-  for (const h of main.querySelectorAll<HTMLHeadingElement>("h2:not([data-slot]):not([data-sodium-block] *):not([data-toc-skip])")) {
+  for (const h of main.querySelectorAll<HTMLHeadingElement>("h2:not([data-slot]):not([data-sodium-block] *):not([data-toc-skip]), .component-api h3")) {
     if (h.closest(".stage-demo, .preview, .block-stage")) continue
+    if (h.parentElement?.id === "api" && h.parentElement.querySelector(".api-part h3")) continue
     const text = (h.textContent ?? "").trim()
     if (!text) continue
     const host = h.closest<HTMLElement>("section[id]")
@@ -37,6 +38,7 @@ function Toc() {
   const [headings, setHeadings] = createSignal<Heading[]>([])
   const [active, setActive] = createSignal<string | null>(null)
   const [showTop, setShowTop] = createSignal(false)
+  const [longPage, setLongPage] = createSignal(false)
   let list: HTMLDivElement | undefined
   let marker: HTMLSpanElement | undefined
 
@@ -50,12 +52,12 @@ function Toc() {
         const next = readHeadings(main)
         const prev = headings()
         if (next.length !== prev.length || next.some((h, i) => h.id !== prev[i]?.id || h.text !== prev[i]?.text)) setHeadings(next)
-        spy()
+        setLongPage(main.scrollHeight > innerHeight * 2)
+        spy(next)
       })
     }
-    const spy = () => {
-      const items = headings()
-      let current: string | null = items[0]?.id ?? null
+    const spy = (items = headings()) => {
+      let current: string | null = null
       const line = 140
       for (const h of items) {
         const el = document.getElementById(h.id)
@@ -68,19 +70,22 @@ function Toc() {
     let scrollFrame = 0
     const onScroll = () => {
       cancelAnimationFrame(scrollFrame)
-      scrollFrame = requestAnimationFrame(spy)
+      scrollFrame = requestAnimationFrame(() => spy())
     }
     const mo = new MutationObserver(rescan)
     mo.observe(main, { childList: true, subtree: true })
+    const ro = new ResizeObserver(rescan)
+    ro.observe(main)
     addEventListener("scroll", onScroll, { passive: true })
-    addEventListener("resize", onScroll)
+    addEventListener("resize", rescan)
     rescan()
     return () => {
       mo.disconnect()
+      ro.disconnect()
       cancelAnimationFrame(frame)
       cancelAnimationFrame(scrollFrame)
       removeEventListener("scroll", onScroll)
-      removeEventListener("resize", onScroll)
+      removeEventListener("resize", rescan)
     }
   })
 
@@ -93,7 +98,7 @@ function Toc() {
   )
 
   createEffect(
-    () => [active(), headings()] as const,
+    () => [active(), headings(), longPage()] as const,
     ([id]) => {
       requestAnimationFrame(() => {
         if (!list || !marker) return
@@ -116,8 +121,8 @@ function Toc() {
   )
 
   return (
-    <aside class="toc" aria-label="On this page" data-agent-hidden>
-      <Show when={headings().length > 1}>
+    <aside class="toc" aria-label="On this page" aria-hidden={headings().length < 3 || !longPage() ? "true" : undefined} data-agent-hidden>
+      <Show when={headings().length >= 3 && longPage()}>
         <p class="toc-title">On this page</p>
         <div class="toc-body" ref={list}>
           <span class="toc-marker" ref={marker} aria-hidden="true" />

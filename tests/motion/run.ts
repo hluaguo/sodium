@@ -112,8 +112,40 @@ try {
     return [active.x - marker.x, active.y - marker.y, active.width - marker.width, active.height - marker.height]
   })
   assert.ok(final.every(delta => Math.abs(delta) < 1.5), "Interrupted indicator must settle on the final category")
-  assert.deepEqual(errors, [])
   console.log(`✓ catalog indicator: ${frames} distinct frames, transform-only continuity`)
+
+  // The home showcase is opt-in, single-shot and interruptible. In reduced
+  // motion it uses the same live bridge without an automatic spatial intro.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto(`${base}/`)
+  await page.locator(".home-window").waitFor()
+  await page.waitForFunction(() => document.fonts.status === "loaded")
+  const homeState = () => page.evaluate(() => {
+    const controls = window.sodiumAgent!.snapshot()
+    return {
+      region: controls.find(e => e.label === "Region")?.value,
+      previews: controls.find(e => e.label === "Preview deploys")?.checked,
+      key: controls.find(e => e.label === "API key")?.value,
+    }
+  })
+  await page.waitForTimeout(700)
+  assert.deepEqual(await homeState(), { region: "eu-central", previews: false, key: "[redacted]" })
+  assert.equal(await page.locator(".win-call").count(), 0, "No agent calls before an explicit run")
+  const configure = page.getByRole("button", { name: "Configure", exact: true })
+  const before = await configure.boundingBox()
+  await configure.click()
+  await page.getByText("Settings saved.", { exact: true }).waitFor()
+  assert.deepEqual(await homeState(), { region: "ap-south", previews: true, key: "[redacted]" })
+  const after = await configure.boundingBox()
+  assert.ok(before && after && Math.abs(before.x - after.x) < 1 && Math.abs(before.y - after.y) < 1, "Scenario controls must stay anchored")
+  await page.getByRole("button", { name: "Approval", exact: true }).click()
+  await page.getByText("Requires confirmation", { exact: true }).waitFor()
+  await page.getByRole("button", { name: "Secret", exact: true }).click()
+  await page.getByText("API key: hidden", { exact: true }).waitFor()
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.deepEqual(errors, [])
+  console.log("✓ homepage: opt-in agent run, confirmation guard, redaction, stable mobile targets and reduced motion")
 } finally {
   await browser.close()
   await new Promise<void>(resolve => server.httpServer.close(() => resolve()))

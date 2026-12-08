@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
-import { CATEGORIES, components, type RegistryItem } from "@registry/registry"
-import { flip } from "@registry/shared/lib/sodium-flip"
+import { type RegistryItem } from "@registry/registry"
+import { COMPONENT_FAMILIES, familyItems } from "../lib/discovery"
 import { parseSteps, runSteps, type AgentMark } from "../lib/agent-run"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon, MarkIcon, PlayIcon, StopIcon } from "../lib/icons"
@@ -17,8 +17,9 @@ import "./showcase.css"
  * each runs the card's own steps through the agent bridge.
  */
 
-const primitives = components.filter((c) => !c.block)
-const FILTERS = ["All", ...CATEGORIES.filter((cat) => primitives.some((c) => c.category === cat))]
+const FILTERS = ["All", ...COMPONENT_FAMILIES]
+const COMPACT = new Set(["button", "stateful-button", "copy-button", "magnetic-action", "toggle", "checkbox", "switch", "segmented-control", "rating", "select", "input", "slider", "status-glyph", "status-indicator", "thinking-indicator", "progress", "meter", "avatar", "separator", "animated-number", "hold-to-confirm", "slide-to-confirm", "fuse-undo-button", "inline-confirm", "date-input", "time-input", "number-input", "password-input", "model-selector", "effort-selector", "disclosure-pill", "tooltip", "popover", "dialog", "alert-dialog", "hover-card", "drawer", "toast", "menu", "inline-editable-text", "inline-search", "pagination", "breadcrumb-trail"])
+const RICH = new Set(["command", "waterfall", "timeline", "interactive-metric-card", "resizable", "tree", "terminal", "conversation", "diff-review", "approval-request", "question-card", "prompt-composer", "plan", "outcome-summary", "action-log", "tool-call", "reasoning", "reorder-list", "collapsible-stack", "upload-progress-card"])
 
 /** Steps the tour can run in place, without opening a popup over the page. */
 const TOUR_ACTIONS = new Set(["setValue", "setChecked", "setPressed", "press", "increment", "decrement", "expand", "collapse", "setPage", "toggleVisible"])
@@ -51,8 +52,8 @@ function LiveCard(props: { item: RegistryItem; mounted: boolean; mark?: AgentMar
       fit.style.scale = ""
       const w = fit.scrollWidth
       const h = fit.scrollHeight
-      const k = Math.min(1, (stage.clientWidth - 32) / Math.max(1, w), (stage.clientHeight - 32) / Math.max(1, h))
-      fit.style.scale = k < 0.995 ? String(Math.max(0.6, k)) : ""
+      const k = Math.min(1, (stage.clientWidth - 24) / Math.max(1, w), (stage.clientHeight - 24) / Math.max(1, h))
+      fit.style.scale = k < 0.995 ? String(Math.max(0.5, k)) : ""
     }
     const ro = new ResizeObserver(() => requestAnimationFrame(measure))
     ro.observe(stage)
@@ -61,7 +62,7 @@ function LiveCard(props: { item: RegistryItem; mounted: boolean; mark?: AgentMar
   })
 
   return (
-    <div class="cat-card" data-card={props.item.name} data-agent-mark={props.mark} ref={(el) => props.register(props.item.name, el)}>
+    <div class="cat-card" data-preview-size={COMPACT.has(props.item.name) ? "compact" : RICH.has(props.item.name) ? "rich" : "standard"} data-card={props.item.name} data-agent-mark={props.mark} ref={(el) => props.register(props.item.name, el)}>
       <div class="cat-card-stage" ref={stage}>
         <div class="cat-card-fit" ref={fit}>
           <Show when={props.mounted}>
@@ -94,10 +95,7 @@ function LiveCard(props: { item: RegistryItem; mounted: boolean; mark?: AgentMar
           )}
         </Show>
         <span class="cat-card-end">
-          <span class="cat-card-cat">{props.item.category}</span>
-          <span class="cat-card-open" aria-hidden="true">
-            Docs <ArrowIcon />
-          </span>
+          <span class="cat-card-open" aria-hidden="true"><ArrowIcon /></span>
         </span>
       </a>
     </div>
@@ -106,18 +104,24 @@ function LiveCard(props: { item: RegistryItem; mounted: boolean; mark?: AgentMar
 
 function Catalog() {
   const [filter, setFilter] = createSignal("All")
+  const [view, setView] = createSignal<"live" | "index">(() => matchMedia("(max-width: 760px)").matches ? "index" : "live")
   const [query, setQuery] = createSignal("")
   const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set())
   const [marks, setMarks] = createSignal<Readonly<Record<string, AgentMark>>>({})
   const [touring, setTouring] = createSignal(false)
   const [status, setStatus] = createSignal("")
 
-  const visible = createMemo(() => primitives.filter((c) => (filter() === "All" || c.category === filter()) && matches(c, query())))
+  const visibleFamilies = createMemo(() => COMPONENT_FAMILIES.filter(family =>
+    (filter() === "All" || family === filter()) && familyItems(family).some(item => matches(item, query()))))
+  const itemsFor = (family: string) => familyItems(family).filter(item => matches(item, query()))
+  const visible = createMemo(() => visibleFamilies().flatMap(itemsFor))
 
   let filters: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
   let grid: HTMLDivElement | undefined
   let stage: HTMLDivElement | undefined
+  let viewGroup: HTMLDivElement | undefined
+  let viewIndicator: HTMLSpanElement | undefined
   let overlay: HTMLDivElement | undefined
   let tourButton: HTMLButtonElement | undefined
   useSegmentedIndicator(
@@ -126,15 +130,17 @@ function Catalog() {
     () => filter(),
   )
 
+  useSegmentedIndicator(() => viewGroup, () => viewIndicator, () => view())
+
   const cards = new Map<string, HTMLElement>()
   let mountIO: IntersectionObserver | undefined
-  let revealIO: IntersectionObserver | undefined
   const names = new WeakMap<Element, string>()
   const register = (name: string, el: HTMLElement) => {
+    const previous = cards.get(name)
+    if (previous && previous !== el) mountIO?.unobserve(previous)
     cards.set(name, el)
     names.set(el, name)
     mountIO?.observe(el)
-    if (!el.hasAttribute("data-in")) revealIO?.observe(el)
   }
 
   onSettled(() => {
@@ -147,43 +153,25 @@ function Catalog() {
       },
       { rootMargin: "600px 0px" },
     )
-    revealIO = new IntersectionObserver(
-      (entries) => {
-        const arriving = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
-        arriving.forEach((e, k) => {
-          const el = e.target as HTMLElement
-          el.style.setProperty("--k", String(Math.min(k, 8)))
-          el.setAttribute("data-in", "")
-          revealIO?.unobserve(el)
-        })
-      },
-      { rootMargin: "0px 0px -6% 0px" },
-    )
-    grid?.setAttribute("data-reveal", "")
-    for (const el of cards.values()) {
-      mountIO.observe(el)
-      if (!el.hasAttribute("data-in")) revealIO.observe(el)
-    }
+    for (const el of cards.values()) mountIO.observe(el)
     return () => {
       mountIO?.disconnect()
-      revealIO?.disconnect()
       stopTour()
     }
   })
 
-  const rows = () =>
-    grid
-      ? [...grid.children].filter((n): n is HTMLElement => n instanceof HTMLElement && n.hasAttribute("data-card")).map((el) => ({ el, key: names.get(el) ?? "" }))
-      : []
   const reflow = (update: () => void) => {
-    const current = rows()
-    if (!current.length) return update()
-    flip(current, () => {
-      update()
-      return true
-    })
+    stopTour()
+    setStatus("")
+    // Filtering changes membership, not order. Commit immediately: inverse
+    // motion on retained rows can sweep them through newly inserted siblings.
+    update()
+  }
+  const switchView = (next: "live" | "index") => {
+    if (next === view()) return
+    stopTour()
+    setStatus("")
+    setView(next)
   }
 
   // ---------- Agent tour ----------
@@ -203,23 +191,29 @@ function Catalog() {
   }
 
   async function startTour() {
-    if (touring()) return stopTour()
-    if (!stage || !overlay || !grid) return
+    if (touring()) {
+      stopTour()
+      setStatus("Stopped.")
+      return
+    }
+    if (!stage || !overlay || !grid || view() !== "live") return
+    const liveGrid = grid
     const signal = (run = new AbortController()).signal
     setTouring(true)
     setMarks({})
-    const view = { top: 72, bottom: innerHeight - 8 }
+    setStatus("Agents running…")
+    const viewport = { top: 72, bottom: innerHeight - 8 }
     const queue = visible()
       .filter(tourable)
       .map((item) => ({ item, el: cards.get(item.name) }))
       .filter((c): c is { item: RegistryItem; el: HTMLElement } => {
-        if (!c.el) return false
+        if (!c.el?.isConnected) return false
         const r = c.el.getBoundingClientRect()
-        return r.top >= view.top - 40 && r.bottom <= view.bottom + 40 && r.height > 0
+        return r.top >= viewport.top - 40 && r.bottom <= viewport.bottom + 40 && r.height > 0
       })
     if (!queue.length) {
-      setStatus("Scroll to some cards first.")
-      setTouring(false)
+      setStatus("No runnable previews in view.")
+      stopTour()
       return
     }
     const at = new Map(queue.map((c) => [c, c.el.getBoundingClientRect()]))
@@ -240,34 +234,39 @@ function Catalog() {
     })
 
     let done = 0
-    let refused = 0
+    let held = 0
+    let failed = 0
     const take = () => queue.shift()
     const worker = async (cursor: StageCursor, delay: number) => {
       await sleep(delay, signal)
       for (let next = take(); next; next = take()) {
-        const mark = await runSteps(cursor, next.el, stepsOf(next.item), signal, (call) => setStatus(`${cursor.name} · ${call}`))
+        const mark = await runSteps(cursor, next.el, stepsOf(next.item), signal)
         const name = next.item.name
         setMarks((prev) => ({ ...prev, [name]: mark }))
         if (mark === "ok") done++
-        else refused++
+        else if (mark === "guard") held++
+        else failed++
       }
       cursor.hide()
     }
 
     const takeOver = (event: Event) => {
-      if (!(event.target as Element).closest?.("[data-agent-hidden]")) stopTour("You took over.")
+      if (!(event.target as Element).closest?.("[data-agent-hidden]")) {
+        stopTour("You took over.")
+        setStatus("You took over.")
+      }
     }
-    grid.addEventListener("pointerdown", takeOver, { capture: true })
-    grid.addEventListener("keydown", takeOver, { capture: true })
+    liveGrid.addEventListener("pointerdown", takeOver, { capture: true })
+    liveGrid.addEventListener("keydown", takeOver, { capture: true })
     try {
       const gap = prefersReducedMotion() ? 0 : tokenMs(stage, "--sd-duration-fast", 150)
       await Promise.all(cursors.map((c, i) => worker(c, i * gap)))
-      setStatus(`${done} ${done === 1 ? "component" : "components"} operated through the bridge${refused ? `, ${refused} held for a person` : ""}.`)
+      setStatus(`${done} ${done === 1 ? "component" : "components"} operated through the bridge${held ? `, ${held} held for a person` : ""}${failed ? `, ${failed} refused` : ""}.`)
     } catch {
-      setStatus(signal.aborted ? stopNote : "")
+      if (run?.signal === signal || (signal.aborted && touring())) setStatus(signal.aborted ? stopNote : "")
     } finally {
-      grid.removeEventListener("pointerdown", takeOver, { capture: true })
-      grid.removeEventListener("keydown", takeOver, { capture: true })
+      liveGrid.removeEventListener("pointerdown", takeOver, { capture: true })
+      liveGrid.removeEventListener("keydown", takeOver, { capture: true })
       if (run?.signal === signal) stopTour()
     }
   }
@@ -275,18 +274,12 @@ function Catalog() {
   return (
     <article class="showcase catalog">
       <header class="showcase-head" data-agent-hidden>
-        <p class="eyebrow">Primitives &amp; Micro-interactions</p>
-        <h1 class="showcase-title">
-          Components<sup>{primitives.length}</sup>
-        </h1>
-        <p class="showcase-lede">
-          Every card is a live component you can try right here. Click any title to open its playground, React &amp; Solid source, and agent prompt.
-        </p>
+        <h1 class="showcase-title">Components</h1>
       </header>
 
-      <div class="showcase-toolbar" data-agent-hidden>
+      <div class="showcase-toolbar showcase-toolbar-stacked" data-agent-hidden>
         <div class="showcase-filters-wrap">
-          <div class="showcase-filters" ref={filters} role="group" aria-label="Filter by category">
+          <div class="showcase-filters" ref={filters} role="group" aria-label="Filter by family">
             <span class="nav-indicator showcase-filter-indicator" ref={indicator} aria-hidden="true" />
             <For each={FILTERS}>
               {(cat) => (
@@ -297,13 +290,16 @@ function Catalog() {
             </For>
           </div>
         </div>
-        <div class="showcase-tools">
-          <label class="showcase-filter-input">
+        <div class="showcase-subbar">
+          <select class="showcase-mobile-filter" aria-label="Component family" value={filter()} onChange={e => reflow(() => setFilter(e.currentTarget.value))}>
+            <For each={FILTERS}>{family => <option value={family}>{family === "All" ? "All families" : family}</option>}</For>
+          </select>
+          <div class="showcase-filter-input">
             <FilterIcon />
             <input
               type="search"
               aria-label="Filter components"
-              placeholder="Filter list…"
+              placeholder="Filter…"
               value={query()}
               onInput={(event) => reflow(() => setQuery(event.currentTarget.value))}
             />
@@ -312,43 +308,61 @@ function Catalog() {
                 <ClearIcon />
               </button>
             </Show>
-          </label>
-          <button type="button" ref={tourButton} class={["tour-btn", { running: touring() }]} onClick={startTour} aria-pressed={touring() ? "true" : "false"}>
-            <Show when={touring()} fallback={<PlayIcon />}>
-              <StopIcon />
-            </Show>
+          </div>
+          <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
+            <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
+            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => switchView("live")}>Live</button>
+            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => switchView("index")}>Index</button>
+          </div>
+          <button type="button" ref={tourButton} class={["tour-btn", { running: touring(), "tour-hidden": view() !== "live" }]} onClick={startTour} aria-pressed={touring() ? "true" : "false"}>
+            <Show when={touring()} fallback={<PlayIcon />}><StopIcon /></Show>
             <span>{touring() ? "Stop agents" : "Watch agents"}</span>
           </button>
         </div>
-        <p class="tour-status" role="status" aria-live="polite">
+        <p class={["tour-status", { "sr-only": !status() || touring() }]} role="status" aria-live="polite">
           {status() || (query() ? `${visible().length} ${visible().length === 1 ? "component" : "components"}` : "")}
         </p>
       </div>
 
       <div class="catalog-stage" ref={stage}>
-        <div class="catalog-grid" ref={grid}>
-          <For
-            each={visible()}
-            fallback={
-              <p class="showcase-empty" data-agent-hidden>
-                Nothing matches “{query()}”.{" "}
-                <button type="button" onClick={() => reflow(() => setQuery(""))}>
-                  Clear filter
-                </button>
-              </p>
-            }
-          >
-            {(item) => <LiveCard item={item} mounted={mounted().has(item.name)} mark={marks()[item.name]} register={register} />}
-          </For>
-        </div>
+        <Show when={visible().length} fallback={
+          <p class="showcase-empty" data-agent-hidden>
+            Nothing matches “{query()}”.{" "}
+            <button type="button" onClick={() => reflow(() => setQuery(""))}>Clear filter</button>
+          </p>
+        }>
+          <div class="catalog-families" ref={grid}>
+            <For each={visibleFamilies()}>
+              {(family) => (
+                <section class="catalog-family">
+                  <Show when={filter() === "All"}><h2 class="showcase-family-title" data-agent-hidden>{family}</h2></Show>
+                  <Show when={view() === "live"} fallback={
+                    <ul class="catalog-index" data-agent-hidden>
+                      <For each={itemsFor(family)}>{item => (
+                        <li data-index-component={item.name}>
+                          <a class="catalog-index-row" href={`/components/${item.name}`}
+                            onPointerEnter={() => prefetchComponent(item.name)} onFocus={() => prefetchComponent(item.name)}>
+                            <strong data-vt-title={`/components/${item.name}`}>{item.title}</strong>
+                            <span>{item.description}</span>
+                            <ArrowIcon />
+                          </a>
+                        </li>
+                      )}</For>
+                    </ul>
+                  }>
+                    <div class="catalog-grid">
+                      <For each={itemsFor(family)}>{item => (
+                        <LiveCard item={item} mounted={mounted().has(item.name)} mark={marks()[item.name]} register={register} />
+                      )}</For>
+                    </div>
+                  </Show>
+                </section>
+              )}
+            </For>
+          </div>
+        </Show>
         <div class="stage-overlay" ref={overlay} aria-hidden="true" />
       </div>
-
-      <a class="showcase-next" href="/blocks" data-agent-hidden>
-        <span class="eyebrow">Next step</span>
-        <strong>Blocks</strong>
-        <span class="muted">Complete application screens and motion studies built from these primitives.</span>
-      </a>
     </article>
   )
 }

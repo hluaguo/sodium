@@ -1,5 +1,5 @@
 /* Agent cursors that live inside a stage (site/lib/stage-cursor.ts): the home
-   hero, the vault, and the catalog's agent tour all share them. */
+   demo and the catalog's agent tour share them. */
 
 .stage-overlay {
   position: absolute;
@@ -19,9 +19,6 @@
 
   &[data-visible] {
     opacity: 1;
-  }
-  &[data-visible][data-idle] {
-    opacity: 0.4;
   }
 
   & svg {

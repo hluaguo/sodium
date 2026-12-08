@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, onSettled } from "solid-js"
-import { CATEGORIES, components, FRAMEWORK_INFO } from "@registry/registry"
+import { components, FRAMEWORK_INFO } from "@registry/registry"
+import { COMPONENT_FAMILIES, familyItems, MOTION_GROUP } from "./discovery"
 import {
   Command,
   CommandEmpty,
@@ -28,23 +29,22 @@ type Entry = { href: string; title: string; detail: string; kind: string; keywor
 const GUIDES: Entry[] = [
   { href: "/docs", title: "Installation", detail: "Set up Sodium by hand or with an agent", kind: "Guide", keywords: ["setup", "install", "theme", "start"] },
   { href: "/docs/agents", title: "Agents", detail: "llms.txt, registry JSON and the agent bridge", kind: "Guide", keywords: ["llms", "bridge", "mcp", "snapshot", "act"] },
-  { href: "/components", title: "All components", detail: `${components.filter((c) => !c.block).length} interactive components`, kind: "Catalog", keywords: ["catalog", "gallery", "index", "primitives"] },
-  { href: "/blocks", title: "All blocks", detail: `${components.filter((c) => c.block).length} application blocks and motion pieces`, kind: "Catalog", keywords: ["templates", "screens", "showcase", "motion"] },
+  { href: "/components", title: "All components", detail: "Browse the component catalog", kind: "Catalog", keywords: ["catalog", "gallery", "index", "primitives"] },
+  { href: "/blocks", title: "All blocks", detail: "Application screens and motion", kind: "Catalog", keywords: ["templates", "screens", "showcase", "motion"] },
   { href: "/brand", title: "Brand kit", detail: "Marks, lockups, typography and color", kind: "Guide", keywords: ["logo", "brand", "svg"] },
 ]
 
 const hrefOf = (c: (typeof components)[number]) => `/${c.block ? "blocks" : "components"}/${c.name}`
 
-const COMPONENT_GROUPS = CATEGORIES.filter((cat) => components.some((c) => !c.block && c.category === cat)).map((category) => ({
+const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
   category,
-  entries: components
-    .filter((c) => !c.block && c.category === category)
+  entries: familyItems(category)
     .map<Entry>((c) => ({
       href: hrefOf(c),
       title: c.title,
       detail: c.description,
       kind: c.category,
-      keywords: [c.name, c.category, "component"],
+      keywords: [c.name, c.category, category, "component"],
     })),
 }))
 
@@ -131,7 +131,8 @@ function SearchPalette() {
       { type: "group", label: "Docs", items: GUIDES.map(toItem) },
       { type: "group", label: "Quick actions", items: actions },
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),
-      { type: "group", label: "Blocks", items: BLOCK_ENTRIES.map(toItem) },
+      { type: "group", label: "Application blocks", items: BLOCK_ENTRIES.filter(entry => entry.kind !== MOTION_GROUP).map(toItem) },
+      { type: "group", label: MOTION_GROUP, items: BLOCK_ENTRIES.filter(entry => entry.kind === MOTION_GROUP).map(toItem) },
     ]
   })
 
@@ -181,7 +182,7 @@ function SearchPalette() {
               <circle cx="8.5" cy="8.5" r="5" />
               <path d="m12.5 12.5 4 4" />
             </svg>
-            <CommandInput aria-label="Search pages, components and blocks" placeholder="Jump to component, block, guide, or action…" />
+            <CommandInput aria-label="Search pages, components and blocks" placeholder="Search Sodium…" />
             <kbd class="site-search-esc">esc</kbd>
           </div>
           <CommandEmpty class="site-search-empty">Nothing matches your search.</CommandEmpty>

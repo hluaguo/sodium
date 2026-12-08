@@ -1,0 +1,408 @@
+/* The live stage, source viewer and advanced inspector form a single, compact
+   workspace. Keep the stage mounted while documentation controls change. */
+.component-doc .playground {
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.component-doc .doc-head .lede {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.component-doc .demo-disclosure {
+  min-width: 0;
+}
+.component-doc .frame {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: var(--sd-radius-xl);
+}
+.component-doc .frame:not(.frame-block) .stage {
+  min-height: 12rem;
+  padding: 2rem 1.5rem 2.5rem;
+}
+.component-doc .frame-block {
+  gap: 0.75rem;
+  border-radius: 0;
+}
+.component-doc .frame-block .stage {
+  padding: 0;
+}
+.component-doc .stage-demo {
+  min-width: 0;
+}
+.component-doc .demo-toolbar,
+.component-doc .demo-toolbar-start,
+.component-doc .demo-toolbar-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.component-doc .demo-toolbar {
+  justify-content: space-between;
+  padding: 0.75rem 1rem 0;
+}
+.component-doc .frame-block .demo-toolbar {
+  padding: 0;
+}
+.component-doc .demo-toolbar-end {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+}
+.component-doc .stage-pill-btn {
+  gap: 0.25rem;
+}
+.component-doc .demo-run-agent {
+  min-width: 7rem;
+  justify-content: center;
+}
+.component-doc .demo-toolbar .demo-customize-toggle {
+  min-height: 2rem;
+  font-size: var(--sd-text-xs);
+}
+.component-doc .demo-run-result {
+  min-width: 0;
+  font-size: var(--sd-text-xs);
+}
+.component-doc .demo-run-result .agent-status {
+  padding: 0;
+  background: transparent;
+}
+.component-doc .customize-panel,
+.component-doc .variant-preview-panel {
+  height: var(--collapsible-panel-height);
+  overflow: hidden;
+  transition: height var(--sd-duration) var(--sd-ease);
+}
+.component-doc :is(.customize-panel, .variant-preview-panel)[data-starting-style],
+.component-doc :is(.customize-panel, .variant-preview-panel)[data-ending-style] {
+  height: 0;
+}
+.component-doc :is(.customize-panel, .variant-preview-panel)[data-ending-style] {
+  transition-duration: var(--sd-duration-fast);
+}
+.component-doc .inspector {
+  padding: 0.75rem 0 0;
+  background: transparent;
+  border: 0;
+}
+.component-doc .inspector-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+.component-doc .playground-code,
+.component-doc .agent-panel {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.component-doc .playground-code {
+  min-width: 0;
+}
+.component-doc .playground-code-toolbar {
+  padding: 0;
+  border: 0;
+}
+.component-doc .playground-code-toggle {
+  min-height: 2rem;
+}
+.component-doc .playground-code-links {
+  padding: 0.5rem 0 0;
+}
+.component-doc .playground-code-links .chip-link {
+  padding-inline: 0.5rem;
+}
+.component-doc .playground-snippet-panel {
+  background: transparent;
+}
+.component-doc .component-code-content,
+.component-doc .component-install {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 0;
+}
+.component-doc .component-source-selector {
+  justify-self: start;
+}
+.component-doc .playground-snippet {
+  border: 0;
+  border-radius: var(--sd-radius);
+}
+.component-doc .component-install p {
+  margin: 0;
+}
+.component-doc .component-install .source-tabs {
+  margin-top: 0;
+}
+.component-doc .viewer-source .code-copy {
+  display: none; /* The toolbar copies the selected source. */
+}
+.component-doc .viewer-source pre {
+  max-height: 24rem;
+}
+.component-doc .agent-panel-head {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.component-doc .agent-panel:has(.agent-panel-toggle[data-open]) .agent-panel-head {
+  border: 0;
+  padding-bottom: 0.75rem;
+}
+.component-doc .agent-panel-body {
+  border-radius: var(--sd-radius-lg);
+  background: var(--stage);
+}
+.component-doc .agent-kind,
+.component-doc .agent-state {
+  overflow-wrap: anywhere;
+}
+.component-doc .agent-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.component-doc .agent-actions {
+  min-width: 0;
+}
+.component-doc .agent-action-btn {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.component-doc .variants {
+  gap: 0.25rem;
+}
+.component-doc .variant-preview-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-fg);
+  background: transparent;
+  font: inherit;
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.component-doc .variant-preview-toggle:is(:hover, [data-open]) {
+  background: var(--sd-muted);
+}
+.component-doc .variant-preview-toggle:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 2px;
+}
+.component-doc .variant-preview-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  color: var(--sd-muted-fg);
+  transition: rotate var(--sd-duration) var(--sd-ease);
+}
+.component-doc .variant-preview-toggle[data-open] svg {
+  rotate: 90deg;
+}
+.component-doc .variant-details {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.5rem 0 0.75rem;
+}
+.component-doc .preview-variant {
+  min-height: 7rem;
+  padding: 1.5rem 1rem;
+  border-radius: var(--sd-radius-lg);
+}
+.component-doc .variant-code-toggle {
+  margin-top: 0;
+}
+.component-doc :is(#variants, #api) > h2:not([data-slot]) {
+  margin: 2.5rem 0 1rem;
+  font-size: 1.25rem;
+}
+.component-doc .api-part + .api-part {
+  margin-top: 1.5rem;
+}
+.component-doc .api-part h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.component-doc .api-part > p {
+  margin-block: 0.75rem;
+}
+.component-doc .agent-api {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.5rem;
+  font-size: var(--sd-text-sm);
+}
+.component-doc .agent-api dt {
+  color: var(--sd-muted-fg);
+}
+.component-doc .agent-api dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.component-doc .pager {
+  margin-top: 2.5rem;
+}
+@media (max-width: 640px) {
+  .component-doc .frame:not(.frame-block) .stage {
+    min-height: 10rem;
+    padding: 1.5rem 1rem 2rem;
+  }
+  .component-doc .demo-toolbar {
+    padding: 0.5rem 0.5rem 0;
+  }
+  .component-doc .inspector-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .component-doc .playground-code-selector {
+    gap: 0.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .component-doc :is(.customize-panel, .variant-preview-panel) {
+    transition: none;
+  }
+  .component-doc :is(.customize-panel, .variant-preview-panel) > * {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  .component-doc :is(.customize-panel, .variant-preview-panel):is([data-starting-style], [data-ending-style]) > * {
+    opacity: 0;
+  }
+  .component-doc .variant-preview-toggle svg,
+  .component-doc .playground-code-toggle svg,
+  .component-doc .agent-panel-toggle svg {
+    transition: none;
+  }
+}
+.component-doc .doc-disclosure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
+  color: var(--sd-fg);
+  font: inherit;
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.component-doc .doc-disclosure-toggle:hover {
+  background: var(--sd-muted);
+}
+.component-doc .doc-disclosure-toggle:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 2px;
+}
+.component-doc .doc-disclosure-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--sd-muted-fg);
+  transition: rotate var(--sd-duration) var(--sd-ease);
+}
+.component-doc .doc-disclosure-toggle:is([data-open], [aria-expanded="true"]) svg {
+  rotate: 90deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .component-doc .doc-disclosure-toggle svg {
+    transition: none;
+  }
+}
+/* Keep the toolbar on one track even when a result or Reset appears. */
+.component-doc .demo-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.component-doc .demo-toolbar-start,
+.component-doc .demo-toolbar-end {
+  flex-wrap: nowrap;
+}
+.component-doc .demo-reset {
+  flex: none;
+  min-width: 4.5rem;
+  justify-content: center;
+}
+.component-doc .demo-reset.is-hidden {
+  visibility: hidden;
+}
+.component-doc .demo-run-result {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 5rem;
+}
+.component-doc .demo-run-result .agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.component-doc .demo-run-result .agent-status svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.component-doc .variant-preview-toggle,
+.component-doc .doc-disclosure-toggle {
+  justify-content: flex-start;
+}
+.component-doc .component-source-selector {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .component-doc .demo-toolbar,
+  .component-doc .demo-toolbar-start,
+  .component-doc .demo-toolbar-end {
+    gap: 0.25rem;
+  }
+  .component-doc .demo-reset {
+    inline-size: 2rem;
+    min-width: 2rem;
+    padding-inline: 0;
+  }
+  .component-doc .demo-reset span {
+    display: none;
+  }
+  .component-doc .demo-run-result {
+    min-width: 1rem;
+  }
+  .component-doc .demo-run-result-text {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .component-doc .demo-run-agent {
+    min-width: 6.25rem;
+    padding-inline: 0.5rem;
+  }
+  .component-doc .demo-customize-toggle {
+    gap: 0.25rem;
+    padding-inline: 0.25rem;
+  }
+}
+@media (max-width: 400px) {
+  .component-doc .playground-code-selector .framework-switch button {
+    padding-inline: 0.5rem;
+  }
+  .component-doc .playground-code-selector :is(.playground-code-toggle, .doc-disclosure-toggle) {
+    gap: 0.25rem;
+    padding-inline: 0.25rem;
+  }
+}

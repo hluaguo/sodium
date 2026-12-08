@@ -64,9 +64,6 @@ export class StageCursor {
   private readonly bend: number
   private readonly stage: HTMLElement
   readonly name: string
-  /** Reads the call to the left of the arrow near the stage's right edge. Off when a layout fixes the side. */
-  autoFlip = true
-
   constructor(stage: HTMLElement, overlay: HTMLElement, name: string, tone: CursorTone, bend = 1) {
     this.stage = stage
     this.name = name
@@ -108,18 +105,6 @@ export class StageCursor {
 
   hide() {
     delete this.root.dataset.visible
-    delete this.frame.dataset.visible
-    this.target = null
-  }
-
-  /** Dims the cursor and says why, like while a person uses the stage. */
-  idle(text: string | null) {
-    if (text === null) {
-      delete this.root.dataset.idle
-      return
-    }
-    this.root.dataset.idle = ""
-    this.setCall(text, false)
     delete this.frame.dataset.visible
     this.target = null
   }
@@ -186,10 +171,9 @@ export class StageCursor {
     const tx = Math.round(b.x + Math.min(b.w * 0.62, b.w - 10))
     const ty = Math.round(b.y + b.h * 0.6)
     this.setCall(text, true)
-    if (this.autoFlip) this.root.toggleAttribute("data-flip", tx > this.stage.offsetWidth - 288)
+    this.root.toggleAttribute("data-flip", tx > this.stage.offsetWidth - 288)
     this.frameTarget(el)
     this.show()
-    delete this.root.dataset.idle
 
     if (prefersReducedMotion()) {
       this.place(tx, ty)
@@ -250,25 +234,6 @@ export class StageCursor {
     await sleep(prefersReducedMotion() ? 0 : tokenMs(this.root, "--sd-duration-fast", 150) * 0.8, signal)
   }
 
-  /** Carries the cursor and its frame sideways together, like riding a door that slides open. */
-  ride(dx: number, duration: number, easing: string) {
-    this.freeze()
-    const keyframes = [{ transform: "translateX(0)" }, { transform: `translateX(${dx}px)` }]
-    const options: KeyframeAnimationOptions = { duration, easing, fill: "forwards" }
-    if (prefersReducedMotion()) {
-      this.hide()
-      return Promise.resolve()
-    }
-    return Promise.all([this.root.animate(keyframes, options).finished, this.frame.animate(keyframes, options).finished]).then(
-      () => undefined,
-      () => undefined,
-    )
-  }
-
-  get position() {
-    return { x: this.x, y: this.y }
-  }
-
   destroy() {
     cancelAnimationFrame(this.typing)
     this.travel?.cancel()
@@ -277,4 +242,4 @@ export class StageCursor {
   }
 }
 
-export { boxIn, sleep, tokenMs }
+export { sleep, tokenMs }

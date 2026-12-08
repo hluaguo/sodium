@@ -190,8 +190,11 @@ h3:not([data-sodium-block] *) {
   view-transition-name: docs-toc;
 }
 
+::view-transition-group(root),
 ::view-transition-group(site-topbar),
-::view-transition-group(site-sidebar) {
+::view-transition-group(site-sidebar),
+::view-transition-group(docs-main),
+::view-transition-group(docs-toc) {
   animation: none;
 }
 ::view-transition-old(site-topbar),
@@ -218,10 +221,6 @@ h3:not([data-sodium-block] *) {
 ::view-transition-new(docs-main),
 ::view-transition-new(docs-toc) {
   animation: page-in var(--sd-duration-slow) var(--sd-ease) both;
-}
-::view-transition-group(docs-main),
-::view-transition-group(docs-toc) {
-  animation-duration: var(--sd-duration-slow);
 }
 :root[data-vt="docs-pane"]::view-transition-old(root),
 :root[data-vt="docs-pane"]::view-transition-new(root) {
@@ -2273,113 +2272,6 @@ table.keys td:first-child {
 
 /* ---------- Home (layout and hero live in pages/home.css) ---------- */
 
-/* ---------- Gallery: live components in clean monochrome tiles ---------- */
-
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 15rem;
-  grid-auto-flow: dense;
-  gap: 1rem;
-  margin-top: 1rem;
-}
-
-.tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-width: 0;
-  padding: 2.5rem 1.5rem 3.5rem;
-  border-radius: var(--tile-radius);
-  background: var(--stage);
-  transition: background-color var(--sd-duration-fast) var(--sd-ease);
-
-  &.tall {
-    grid-row: span 2;
-  }
-  &.wide {
-    grid-column: span 2;
-  }
-  &:hover {
-    background: var(--sd-muted);
-  }
-}
-
-.tile-demo {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  max-width: 20rem;
-}
-
-.tile-label {
-  position: absolute;
-  bottom: 1rem;
-  left: 1.25rem;
-  padding: 0.25rem 0;
-  color: var(--sd-muted-fg);
-  font-size: var(--sd-text-xs);
-  font-weight: 500;
-  text-decoration: none;
-  transition: color var(--sd-duration-fast) var(--sd-ease);
-
-  &:hover {
-    color: var(--sd-fg);
-  }
-}
-
-/* Show secondary navigation arrow by intent on hover/focus. */
-.tile-go {
-  position: absolute;
-  right: 1rem;
-  bottom: 1rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 999px;
-  background: var(--sd-surface);
-  color: var(--sd-fg);
-  opacity: 0;
-  transition:
-    opacity var(--sd-duration-fast) var(--sd-ease),
-    background-color var(--sd-duration-fast) var(--sd-ease),
-    color var(--sd-duration-fast) var(--sd-ease);
-
-  & svg {
-    width: 1rem;
-    height: 1rem;
-  }
-  .tile:hover &,
-  .tile:focus-within &,
-  &:focus-visible {
-    opacity: 1;
-  }
-  &:hover {
-    background: var(--sd-primary);
-    color: var(--sd-primary-fg);
-  }
-}
-
-.tile-more {
-  align-content: center;
-  justify-items: start;
-  gap: 0.25rem;
-  padding: 2rem;
-  color: inherit;
-  text-align: left;
-  text-decoration: none;
-
-  & strong {
-    font-size: 1.25rem;
-    font-weight: 600;
-    letter-spacing: -0.02em;
-  }
-  & .tile-go {
-    opacity: 1;
-  }
-}
-
 /* ---------- Agent panel: who made the last change ---------- */
 
 .demo-source {
@@ -2463,9 +2355,6 @@ table.keys td:first-child {
   .playground {
     grid-template-columns: minmax(0, 1fr);
   }
-  .gallery {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .frame {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
@@ -2513,12 +2402,6 @@ table.keys td:first-child {
 }
 
 @media (max-width: 640px) {
-  .gallery {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tile.wide {
-    grid-column: auto;
-  }
   .agent-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2618,3 +2501,10 @@ table.keys td:first-child {
   .pager { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   .pager a.next { align-items: flex-start; text-align: left; }
 }
+
+/* Guides are reference material, not a showcase. */
+.guide .doc-head-bar { align-items: center; }
+.doc.guide h1:not([data-slot]) { margin: 0; }
+.doc.guide h2:not([data-slot]) { margin-top: 2.5rem; }
+.guide h2[id] { scroll-margin-top: calc(var(--topbar-h) + 1rem); }
+.guide .doc-head > p { margin: 1rem 0 0; color: var(--sd-muted-fg); }

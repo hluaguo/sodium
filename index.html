@@ -17,22 +17,7 @@
         const t = localStorage.getItem("sodium-theme")
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t
       } catch {}
-      // The home page opens behind a vault; paint it dark from the first frame.
-      try {
-        if (
-          location.pathname === "/" &&
-          new URLSearchParams(location.search).get("intro") !== "0" &&
-          document.visibilityState === "visible" &&
-          !matchMedia("(prefers-reduced-motion: reduce)").matches
-        )
-          document.documentElement.dataset.intro = "boot"
-      } catch {}
     </script>
-    <style>
-      html[data-intro="boot"] { background: oklch(0.145 0.005 78); }
-      html[data-intro="boot"] body { visibility: hidden; animation: sd-intro-boot 0s 2.5s forwards; }
-      @keyframes sd-intro-boot { to { visibility: visible; } }
-    </style>
   </head>
   <body>
     <div id="app"></div>

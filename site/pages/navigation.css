@@ -1,0 +1,58 @@
+/* Navigation is local to the active collection; a collapsed family consumes
+   just one row. Only its actual current link carries a resting highlight. */
+.sidebar .sidebar-group-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .5rem .75rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: none;
+  color: var(--sd-muted-fg);
+  text-align: left;
+  font: inherit;
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.sidebar .sidebar-group-toggle:hover,
+.sidebar .sidebar-group-toggle[aria-expanded="true"] {
+  color: var(--sd-fg);
+}
+.sidebar .sidebar-group-toggle:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: -2px;
+}
+.sidebar-group-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  transition: rotate var(--sd-duration-fast) var(--sd-ease);
+}
+.sidebar-group-toggle[aria-expanded="true"] svg {
+  rotate: 90deg;
+}
+.sidebar-group-links:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  margin-left: .75rem;
+  margin-bottom: .5rem;
+}
+.sidebar .sidebar-group-links a {
+  padding-block: .5rem;
+}
+.sidebar a[aria-current="page"] {
+  background: var(--sd-muted);
+}
+.mobile-menu-nav {
+  padding-bottom: 1.5rem;
+}
+.mobile-menu-meta {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-group-toggle svg { transition: none; }
+}

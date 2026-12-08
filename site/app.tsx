@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Match, onSettled, Show, Switch } from "solid-js"
-import { CATEGORIES, components, freeBlocks } from "@registry/registry"
+import { type RegistryItem } from "@registry/registry"
+import { BLOCK_GROUPS, COMPONENT_FAMILIES, blockItems, familyItems } from "./lib/discovery"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { path } from "./router"
 import { ComponentPage } from "./pages/component"
@@ -9,11 +10,12 @@ import { Home } from "./pages/home"
 import { Blocks } from "./pages/blocks"
 import { BrandPage } from "./pages/brand"
 import { SodiumMark } from "./lib/brand"
-import { ArrowLeftIcon, ArrowRightIcon } from "./lib/icons"
+import { ArrowLeftIcon } from "./lib/icons"
 import { slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/docs-cache"
 import { SearchPalette, SearchTrigger } from "./lib/search"
 import { Toc } from "./lib/toc"
+import "./pages/navigation.css"
 
 type Theme = "light" | "dark"
 
@@ -173,16 +175,8 @@ function MenuIcon() {
   )
 }
 
-const PRIMITIVES = components.filter((c) => !c.block)
-const COMPONENT_CATEGORIES = CATEGORIES.filter((cat) => PRIMITIVES.some((c) => c.category === cat))
-const BLOCK_GROUPS = (() => {
-  const raw = [...new Set(freeBlocks.map((b) => b.block!.group))]
-  return [...raw.filter((g) => g === "Motion & Presentation"), ...raw.filter((g) => g !== "Motion & Presentation")]
-})()
-
-/** Small screens: sections, utilities, and contextual docs links in a bottom sheet. */
+/** Small screens: destination links and utilities in a short bottom sheet. */
 function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const isBlockMode = () => /^\/blocks\/[\w-]+/.test(path())
   return (
     <Drawer open={props.open} onOpenChange={props.onOpenChange}>
       <DrawerContent class="mobile-menu" data-agent-hidden>
@@ -206,9 +200,6 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
               Brand kit
             </a>
           </div>
-          <Show when={isBlockMode()} fallback={<ComponentSidebarLinks />}>
-            <BlockSidebarLinks />
-          </Show>
         </nav>
       </DrawerContent>
     </Drawer>
@@ -252,102 +243,48 @@ function TopBar() {
   )
 }
 
-function ComponentSidebarLinks() {
-  const active = (href: string) => path() === href
+/** A route-local family stays open; other families start collapsed and can
+ * be explored without leaving the current page. */
+function SidebarGroup(props: { title: string; items: RegistryItem[]; prefix: "components" | "blocks" }) {
+  const href = (item: RegistryItem) => `/${props.prefix}/${item.name}`
+  const active = () => props.items.some(item => path().replace(/\/$/, "") === href(item))
+  const [expanded, setExpanded] = createSignal(() => active())
+  const id = () => `sidebar-${props.prefix}-${props.title.toLowerCase().replace(/[^a-z]+/g, "-")}`
+  createEffect(() => [path(), active()] as const, ([, isActive]) => { setExpanded(isActive) })
+  return (
+    <div class="sidebar-group">
+      <button class="sidebar-group-toggle" type="button" aria-expanded={expanded() ? "true" : "false"} aria-controls={id()} onClick={() => setExpanded(v => !v)}>
+        <span>{props.title}</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
+      </button>
+      <div class="sidebar-group-links" id={id()} hidden={!expanded()}>
+        <Show when={expanded()}>
+          <For each={props.items}>
+            {(item) => (
+              <a href={href(item)} aria-current={path().replace(/\/$/, "") === href(item) ? "page" : undefined}
+                onPointerEnter={() => prefetchComponent(item.name)} onFocus={() => prefetchComponent(item.name)}>
+                {item.title}
+              </a>
+            )}
+          </For>
+        </Show>
+      </div>
+    </div>
+  )
+}
+
+function GuideSidebarLinks() {
   return (
     <>
-      <p class="nav-title">Getting started</p>
-      <a href="/docs" aria-current={active("/docs") || active("/docs/") ? "page" : undefined}>
-        Installation
-      </a>
-      <a href="/docs/agents" aria-current={active("/docs/agents") ? "page" : undefined}>
-        Agents
-      </a>
-      <a href="/brand" aria-current={active("/brand") ? "page" : undefined}>
-        Brand kit
-      </a>
-      <For each={COMPONENT_CATEGORIES}>
-        {(cat) => {
-          const items = PRIMITIVES.filter((c) => c.category === cat)
-          return (
-            <>
-              <p class="nav-title">
-                <span>{cat}</span>
-                <span class="nav-count">{items.length}</span>
-              </p>
-              <For each={items}>
-                {(c) => (
-                  <a
-                    href={`/components/${c.name}`}
-                    aria-current={active(`/components/${c.name}`) ? "page" : undefined}
-                    onPointerEnter={() => prefetchComponent(c.name)}
-                    onFocus={() => prefetchComponent(c.name)}
-                  >
-                    {c.title}
-                  </a>
-                )}
-              </For>
-            </>
-          )
-        }}
-      </For>
-      <a class="sidebar-cross-link" href="/blocks">
-        <span>Explore {freeBlocks.length} blocks</span>
-        <ArrowRightIcon />
-      </a>
+      <a href="/docs" aria-current={path().replace(/\/$/, "") === "/docs" ? "page" : undefined}>Installation</a>
+      <a href="/brand">Brand kit</a>
     </>
   )
 }
 
-function BlockSidebarLinks() {
-  const active = (href: string) => path() === href
-  return (
-    <>
-      <a class="sidebar-back-link" href="/blocks">
-        <ArrowLeftIcon />
-        <span>All blocks</span>
-      </a>
-      <For each={BLOCK_GROUPS}>
-        {(grp) => {
-          const items = freeBlocks.filter((b) => b.block!.group === grp)
-          return (
-            <>
-              <p class="nav-title">
-                <span>{grp}</span>
-                <span class="nav-count">{items.length}</span>
-              </p>
-              <For each={items}>
-                {(b) => (
-                  <a
-                    href={`/blocks/${b.name}`}
-                    aria-current={active(`/blocks/${b.name}`) ? "page" : undefined}
-                    onPointerEnter={() => prefetchComponent(b.name)}
-                    onFocus={() => prefetchComponent(b.name)}
-                  >
-                    {b.title}
-                  </a>
-                )}
-              </For>
-            </>
-          )
-        }}
-      </For>
-      <a class="sidebar-cross-link" href="/components">
-        <span>Browse {PRIMITIVES.length} components</span>
-        <ArrowRightIcon />
-      </a>
-    </>
-  )
-}
-
-/** Contextual docs sidebar — never duplicates TopBar search. */
-function Sidebar(props: { mode: "docs" | "blocks" }) {
+/** Keep only the relevant collection or guide navigation on screen. */
+function Sidebar(props: { mode: "docs" | "components" | "blocks" }) {
   let nav: HTMLElement | undefined
-  let indicator: HTMLElement | undefined
-  useIndicator(
-    () => nav,
-    () => indicator,
-  )
   const scrollActiveIntoView = () => {
     const current = nav?.querySelector<HTMLElement>('[aria-current="page"]')
     if (!current || !nav) return
@@ -359,17 +296,21 @@ function Sidebar(props: { mode: "docs" | "blocks" }) {
   onSettled(scrollActiveIntoView)
   createEffect(
     () => [path(), props.mode] as const,
-    () => {
-      requestAnimationFrame(scrollActiveIntoView)
-    },
+    () => { requestAnimationFrame(scrollActiveIntoView) },
   )
   return (
     <div class="sidebar-wrap" data-agent-hidden>
-      <nav class="sidebar" aria-label={props.mode === "blocks" ? "Blocks" : "Docs"} ref={nav}>
-        <span class="nav-indicator" ref={indicator} aria-hidden="true" />
-        <Show when={props.mode === "blocks"} fallback={<ComponentSidebarLinks />}>
-          <BlockSidebarLinks />
-        </Show>
+      <nav class="sidebar" aria-label={props.mode === "blocks" ? "Blocks" : props.mode === "components" ? "Components" : "Docs"} ref={nav}>
+        <Switch fallback={<GuideSidebarLinks />}>
+          <Match when={props.mode === "components"}>
+            <a class="sidebar-back-link" href="/components"><ArrowLeftIcon /><span>All components</span></a>
+            <For each={COMPONENT_FAMILIES}>{family => <SidebarGroup title={family} items={familyItems(family)} prefix="components" />}</For>
+          </Match>
+          <Match when={props.mode === "blocks"}>
+            <a class="sidebar-back-link" href="/blocks"><ArrowLeftIcon /><span>All blocks</span></a>
+            <For each={BLOCK_GROUPS}>{group => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}</For>
+          </Match>
+        </Switch>
       </nav>
     </div>
   )
@@ -388,7 +329,6 @@ function Footer() {
           <a href="https://www.solidjs.com">Solid</a>.
         </p>
         <nav class="footer-links" aria-label="Footer">
-          <For each={SECTIONS}>{(s) => <a href={s.href}>{s.label}</a>}</For>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -432,7 +372,7 @@ function App() {
         }
       >
         <div class={["layout", { "layout-block": Boolean(blockName()) }]}>
-          <Sidebar mode={blockName() ? "blocks" : "docs"} />
+          <Sidebar mode={blockName() ? "blocks" : componentName() ? "components" : "docs"} />
           <main class="main">
             <Switch fallback={<NotFound />}>
               <Match when={path() === "/docs" || path() === "/docs/"}>

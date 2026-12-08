@@ -1,7 +1,8 @@
 import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
-import { freeBlocks, type RegistryItem } from "@registry/registry"
-import { flip } from "@registry/shared/lib/sodium-flip"
+import { type RegistryItem } from "@registry/registry"
+import { BLOCK_GROUPS, orderedBlocks } from "../lib/discovery"
+import { prefetchComponent } from "../lib/docs-cache"
 import { playgrounds } from "../playgrounds"
 import { parseSteps, runSteps, type AgentMark } from "../lib/agent-run"
 import { ArrowIcon, ClearIcon, CursorIcon, FilterIcon, MarkIcon, ResetIcon, StopIcon } from "../lib/icons"
@@ -11,17 +12,15 @@ import "./showcase.css"
 import "./blocks.css"
 
 /**
- * The blocks showcase: every block as a numbered exhibit, mounted live as it
- * nears the screen. "Run agent" sends a cursor through the block's steps over
+ * The blocks showcase: a compact index with an optional live view. Blocks mount as they
+ * near the screen. "Run agent" sends a cursor through the block's steps over
  * the live bridge; touching any control hands control back immediately.
  */
 
-const groups = [...new Set(freeBlocks.map((block) => block.block!.group))]
-const GROUPS = ["All", ...groups.filter((g) => g === "Motion & Presentation"), ...groups.filter((g) => g !== "Motion & Presentation")]
-const order = new Map(freeBlocks.map((block, i) => [block.name, i]))
+const GROUPS = ["All", ...BLOCK_GROUPS]
 const [group, setGroup] = createSignal("All")
 const [query, setQuery] = createSignal("")
-const [view, setView] = createSignal<"live" | "index">("live")
+const [view, setView] = createSignal<"live" | "index">("index")
 const matches = (content: string, term: string) =>
   term
     .trim()
@@ -29,10 +28,9 @@ const matches = (content: string, term: string) =>
     .split(/\s+/)
     .every((word) => content.toLowerCase().includes(word))
 
-const numberOf = (item: RegistryItem) => String((order.get(item.name) ?? 0) + 1).padStart(2, "0")
-
 function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name: string, el: HTMLElement) => void }) {
   const [reset, setReset] = createSignal(0)
+  const [dirty, setDirty] = createSignal(false)
   const [running, setRunning] = createSignal(false)
   const [status, setStatus] = createSignal("")
   const [mark, setMark] = createSignal<AgentMark>()
@@ -57,11 +55,17 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
   onSettled(() => () => stop())
 
   async function start() {
-    if (running()) return stop()
+    if (running()) {
+      stop()
+      setStatus("Stopped.")
+      return
+    }
     const steps = parseSteps(playgrounds[props.item.name]?.steps)
     if (!stage || !overlay || !steps.length) return
     const signal = (run = new AbortController()).signal
     setRunning(true)
+    setDirty(true)
+    setStatus("Agent running…")
     setMark(undefined)
 
     const s = stage.getBoundingClientRect()
@@ -71,16 +75,16 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
     cursor.place(b ? (b.left + b.width / 2 - s.left) / k : s.width / 2, b ? (b.top + b.height / 2 - s.top) / k : -24)
 
     const takeOver = (event: Event) => {
-      if (!(event.target as Element).closest?.("[data-agent-hidden]")) stop("You took over.")
+      if (!(event.target as Element).closest?.("[data-agent-hidden]")) {
+        stop("You took over.")
+        setStatus("You took over.")
+      }
     }
     stage.addEventListener("pointerdown", takeOver, { capture: true })
     stage.addEventListener("keydown", takeOver, { capture: true })
     let calls = 0
     try {
-      const result = await runSteps(cursor, stage, steps, signal, (call) => {
-        calls++
-        setStatus(call)
-      })
+      const result = await runSteps(cursor, stage, steps, signal, () => calls++)
       setMark(result)
       setStatus(
         result === "ok"
@@ -90,7 +94,7 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
             : "The bridge refused the call.",
       )
     } catch {
-      setStatus(signal.aborted ? stopNote : "")
+      if (run?.signal === signal) setStatus(signal.aborted ? stopNote : "")
     } finally {
       stage.removeEventListener("pointerdown", takeOver, { capture: true })
       stage.removeEventListener("keydown", takeOver, { capture: true })
@@ -101,12 +105,8 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
   return (
     <section class="exhibit block-showcase-item" data-block-key={props.item.name} ref={(el) => props.register(props.item.name, el)}>
       <header class="exhibit-head" data-agent-hidden>
-        <p class="exhibit-eyebrow">
-          <span>{numberOf(props.item)}</span>
-          <span>{props.item.block!.group}</span>
-        </p>
         <h2 class="exhibit-title" data-toc-skip>
-          <a href={href()} data-vt-title={href()}>
+          <a href={href()} data-vt-title={href()} onPointerEnter={() => prefetchComponent(props.item.name)} onFocus={() => prefetchComponent(props.item.name)}>
             {props.item.title}
           </a>
           <Show when={mark()}>
@@ -119,14 +119,16 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
         </h2>
         <p class="exhibit-desc">{props.item.description}</p>
         <div class="exhibit-actions">
-          <button type="button" class="exhibit-action exhibit-secondary" onClick={() => setReset((n) => n + 1)} aria-label={`Reset ${props.item.title}`}>
+          <button type="button" class="exhibit-action exhibit-secondary" style={{ visibility: dirty() ? "visible" : "hidden" }} onClick={() => {
+            stop()
+            setReset(n => n + 1)
+            setDirty(false)
+            setMark(undefined)
+            setStatus("")
+          }} aria-label={`Reset ${props.item.title}`}>
             <ResetIcon />
             <span>Reset</span>
           </button>
-          <a class="exhibit-action exhibit-secondary" href={href()}>
-            <span>Inspect</span>
-            <ArrowIcon />
-          </a>
           <button
             type="button"
             ref={runButton}
@@ -142,7 +144,19 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
           </button>
         </div>
       </header>
-      <div class="exhibit-stage" ref={stage}>
+      <div class="exhibit-stage" ref={stage}
+        onInput={() => setDirty(true)}
+        onChange={() => setDirty(true)}
+        onClick={e => {
+          if ((e.target as Element).closest("button, input, select, textarea, [role=button], [role=option], [role=radio], [role=checkbox], [role=switch], [role=tab], [role=slider]")) setDirty(true)
+        }}
+        onPointerUp={e => {
+          if ((e.target as Element).closest("[role=slider], [data-slot=resize-handle]")) setDirty(true)
+        }}
+        onKeyDown={e => {
+          if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "].includes(e.key) && (e.target as Element).closest("[role], button, input")) setDirty(true)
+        }}>
+
         <div class="exhibit-demo" data-sodium-block>
           <Show when={props.mounted}>
             <For each={[reset()]}>
@@ -156,7 +170,7 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
         </div>
         <div class="stage-overlay" ref={overlay} aria-hidden="true" />
       </div>
-      <p class="exhibit-status" role="status" aria-live="polite" data-agent-hidden>
+      <p class={["exhibit-status", { "sr-only": !status() }]} role="status" aria-live="polite" data-agent-hidden>
         {status()}
       </p>
     </section>
@@ -164,40 +178,43 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
 }
 
 /** The same blocks as a scannable list; one highlight glides smoothly to the row under the pointer. */
-function BlockIndex(props: { items: RegistryItem[]; list: (el: HTMLOListElement) => void }) {
+function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
   let wrap: HTMLDivElement | undefined
   let pill: HTMLSpanElement | undefined
-  useGlide(
-    () => wrap,
-    () => pill,
-  )
+  useGlide(() => wrap, () => pill)
   return (
     <div class="block-index" ref={wrap} data-agent-hidden>
       <span class="nav-indicator block-index-glide" ref={pill} aria-hidden="true" />
-      <ol class="block-index-list" ref={props.list}>
-        <For each={props.items}>
-          {(block, i) => (
-            <li data-block-key={block.name} style={{ "--i": String(Math.min(i(), 12)) }}>
-              <a class="block-index-row block-index-card" href={`/blocks/${block.name}`}>
-                <span class="block-index-num">{numberOf(block)}</span>
-                <strong data-vt-title={`/blocks/${block.name}`}>{block.title}</strong>
-                <span class="block-index-desc">{block.description}</span>
-                <span class="block-index-group">{block.block!.group}</span>
-                <span class="block-index-go">
-                  <ArrowIcon />
-                </span>
-              </a>
-            </li>
-          )}
-        </For>
-      </ol>
+      <For each={BLOCK_GROUPS}>
+        {category => (
+          <Show when={props.items.some(block => block.block!.group === category)}>
+            <section class="block-index-family">
+              <Show when={props.grouped}><h2 class="showcase-family-title">{category}</h2></Show>
+              <ul class="block-index-list">
+                <For each={props.items.filter(block => block.block!.group === category)}>
+                  {block => (
+                    <li data-block-key={block.name}>
+                      <a class="block-index-row block-index-card" href={`/blocks/${block.name}`}
+                        onPointerEnter={() => prefetchComponent(block.name)} onFocus={() => prefetchComponent(block.name)}>
+                        <strong data-vt-title={`/blocks/${block.name}`}>{block.title}</strong>
+                        <span class="block-index-desc">{block.description}</span>
+                        <span class="block-index-go" aria-hidden="true"><ArrowIcon /></span>
+                      </a>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </section>
+          </Show>
+        )}
+      </For>
     </div>
   )
 }
 
 function Blocks() {
   const filtered = createMemo(() =>
-    freeBlocks.filter(
+    orderedBlocks.filter(
       (block) =>
         (group() === "All" || block.block!.group === group()) &&
         matches([block.title, block.name, block.description, block.block!.group, ...block.block!.features].join(" "), query()),
@@ -208,8 +225,6 @@ function Blocks() {
   let indicator: HTMLSpanElement | undefined
   let viewGroup: HTMLDivElement | undefined
   let viewIndicator: HTMLSpanElement | undefined
-  let exhibits: HTMLDivElement | undefined
-  let indexList: HTMLOListElement | undefined
   useSegmentedIndicator(
     () => filters,
     () => indicator,
@@ -224,12 +239,10 @@ function Blocks() {
   const names = new WeakMap<Element, string>()
   const known = new Set<HTMLElement>()
   let mountIO: IntersectionObserver | undefined
-  let revealIO: IntersectionObserver | undefined
   const register = (name: string, el: HTMLElement) => {
     names.set(el, name)
-    known.add(el)
-    mountIO?.observe(el)
-    revealIO?.observe(el)
+    if (mountIO) mountIO.observe(el)
+    else known.add(el)
   }
   onSettled(() => {
     mountIO = new IntersectionObserver(
@@ -241,54 +254,20 @@ function Blocks() {
       },
       { rootMargin: "100% 0px" },
     )
-    revealIO = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (!e.isIntersecting) continue
-          e.target.setAttribute("data-in", "")
-          revealIO?.unobserve(e.target)
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px" },
-    )
     for (const el of known) {
       if (!el.isConnected) continue
       mountIO.observe(el)
-      revealIO.observe(el)
     }
     known.clear()
     return () => {
       mountIO?.disconnect()
-      revealIO?.disconnect()
     }
   })
-
-  const rows = () => {
-    const container = view() === "index" ? indexList : exhibits
-    if (!container) return []
-    return [...container.children]
-      .filter((node): node is HTMLElement => node instanceof HTMLElement && node.hasAttribute("data-block-key"))
-      .map((el) => ({ el, key: el.getAttribute("data-block-key") ?? "" }))
-  }
-  const reflow = (update: () => void) => {
-    const current = rows()
-    if (!current.length) return update()
-    flip(current, () => {
-      update()
-      return true
-    })
-  }
 
   return (
     <article class="showcase blocks-showcase">
       <header class="showcase-head" data-agent-hidden>
-        <p class="eyebrow">Application Screens &amp; Motion</p>
-        <h1 class="showcase-title">
-          Blocks<sup>{freeBlocks.length}</sup>
-        </h1>
-        <p class="showcase-lede">
-          Complete interfaces and motion studies, live on the page. Copy any block into React or Solid and watch an agent drive it through the same bridge.
-        </p>
+        <h1 class="showcase-title">Blocks</h1>
       </header>
 
       <div class="showcase-toolbar showcase-toolbar-stacked" data-agent-hidden>
@@ -301,7 +280,7 @@ function Blocks() {
                   type="button"
                   class="showcase-filter"
                   aria-pressed={group() === item ? "true" : "false"}
-                  onClick={() => group() !== item && reflow(() => setGroup(item))}
+                  onClick={() => group() !== item && setGroup(item)}
                 >
                   {item}
                 </button>
@@ -310,32 +289,31 @@ function Blocks() {
           </div>
         </div>
         <div class="showcase-subbar">
-          <label class="showcase-filter-input">
+          <select class="showcase-mobile-filter" aria-label="Block group" value={group()} onChange={e => setGroup(e.currentTarget.value)}>
+            <For each={GROUPS}>{category => <option value={category}>{category === "All" ? "All groups" : category}</option>}</For>
+          </select>
+          <div class="showcase-filter-input">
             <FilterIcon />
             <input
               type="search"
               aria-label="Search blocks"
-              placeholder="Filter blocks…"
+              placeholder="Filter…"
               value={query()}
-              onInput={(event) => reflow(() => setQuery(event.currentTarget.value))}
+              onInput={(event) => setQuery(event.currentTarget.value)}
             />
             <Show when={query()}>
-              <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => reflow(() => setQuery(""))}>
+              <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
                 <ClearIcon />
               </button>
             </Show>
-          </label>
-          <span class="showcase-count" role="status" aria-live="polite">
+          </div>
+          <span class="sr-only" role="status" aria-live="polite">
             {filtered().length} {filtered().length === 1 ? "block" : "blocks"}
           </span>
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
-              Live
-            </button>
-            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
-              Index
-            </button>
+            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>Index</button>
+            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>Live</button>
           </div>
         </div>
       </div>
@@ -345,24 +323,28 @@ function Blocks() {
         fallback={
           <p class="showcase-empty" data-agent-hidden>
             Nothing matches “{query()}”.{" "}
-            <button type="button" onClick={() => reflow(() => setQuery(""))}>
+            <button type="button" onClick={() => setQuery("")}>
               Clear filter
             </button>
           </p>
         }
       >
-        <Show when={view() === "live"} fallback={<BlockIndex items={filtered()} list={(el) => (indexList = el)} />}>
-          <div class="exhibits" ref={exhibits} data-reveal>
-            <For each={filtered()}>{(block) => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}</For>
+        <Show when={view() === "live"} fallback={<BlockIndex items={filtered()} grouped={group() === "All"} />}>
+          <div class="exhibit-families">
+            <For each={BLOCK_GROUPS}>{category => (
+              <Show when={filtered().some(block => block.block!.group === category)}>
+                <section class="exhibit-family">
+                  <Show when={group() === "All"}><h2 class="showcase-family-title" data-agent-hidden>{category}</h2></Show>
+                  <div class="exhibits">
+                    <For each={filtered().filter(block => block.block!.group === category)}>{block => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}</For>
+                  </div>
+                </section>
+              </Show>
+            )}</For>
           </div>
         </Show>
       </Show>
 
-      <a class="showcase-next" href="/docs/agents" data-agent-hidden>
-        <span class="eyebrow">Next step</span>
-        <strong>Agents</strong>
-        <span class="muted">How agents read llms.txt, install from the registry, and operate every block.</span>
-      </a>
     </article>
   )
 }
