@@ -166,7 +166,7 @@ async def check(base):
         info = await client.initialize()
         assert info.server_info.name == "sodium-mcp"
         assert {t.name for t in (await client.list_tools()).tools} == {
-            "sodium_open", "sodium_inspect", "sodium_snapshot", "sodium_query", "sodium_capture", "sodium_frame", "sodium_compare"}
+            "sodium_open", "sodium_inspect", "sodium_snapshot", "sodium_query", "sodium_capture", "sodium_act", "sodium_frame", "sodium_compare"}
 
         async def call(tool_name, **kwargs):
             response = await client.call_tool(tool_name, kwargs)
@@ -238,7 +238,7 @@ async def check(base):
         assert set(tracks) == {"panel", "backdrop"}
         assert tracks["panel"][0]["matchCount"] == 0 and tracks["panel"][-1]["matchCount"] == 0
         assert any(point.get("filter") is not None and point.get("borderRadius") for point in tracks["panel"])
-        assert any(e.get("element", {}).get("slot") == "dialog-trigger" for e in edited["domStateChanges"])
+        assert any(edited["elements"][e["element"]].get("slot") == "dialog-trigger" for e in edited["domStateChanges"])
         timeline = edited["accessibilityTimeline"]
         assert timeline["samplesTaken"] >= 2 and not timeline["errors"]
         assert any(node["role"] == "dialog" for sample in timeline["changes"] for node in sample["added"])
@@ -269,6 +269,27 @@ async def check(base):
         assert partial_report["actionResult"]["failedStep"] == 1 and len(partial_report["actionResult"]["steps"]) == 2
         assert any(e.get("open") for e in partial_report["stateDiff"]["changed"])
 
+        # Bridge steps without a recording, then an inert background control fails fast with the modal's name.
+        await call("sodium_open", url=base.rstrip("/") + "/components/dialog")
+        opened, images = await call("sodium_act", steps=[{"ref": "Rename project", "action": "setOpen", "args": [True]}])
+        assert not images and opened["actionResult"]["ok"] and "values" not in opened["actionResult"]
+        assert any(e.get("label") == "New name" for e in opened["stateDiff"]["added"]), opened
+        modal, _ = await call("sodium_inspect")
+        assert modal["auditSummary"]["byIssue"].get("control-overlap") is None, modal["findings"]
+        blocked = await client.call_tool("sodium_capture", {"action": {"kind": "click", "target": {
+            "by": "role", "role": "button", "name": "Rename project", "scope": ".stage-demo"}}, "duration_ms": 100})
+        message = json.loads(blocked.content[0].text)["actionResult"]["error"]
+        assert blocked.is_error and message.startswith('Target is inert behind the open modal "Rename project"'), message
+        bridge_click = await capture({"kind": "act", "steps": [{"ref": "Rename project", "action": "setOpen", "args": [False]}]})
+        covered = {(a["element"], n) for a in bridge_click["animations"] for n in a.get("names", [a.get("name")])}
+        assert covered and all(isinstance(a["element"], str) and a["element"] in bridge_click["elements"]
+                               for a in bridge_click["animations"])
+        assert not any(e["type"].startswith("transition") and (e["element"], p) in covered
+                       for e in bridge_click.get("events", []) for p in [e.get("property"), *e.get("properties", [])])
+        raw = await capture({"kind": "act", "steps": [{"ref": "Rename project", "action": "setOpen", "args": [True]}]},
+                            compact=False)
+        assert any(e["type"] == "transitionstart" for e in raw["events"])
+
         await call("sodium_open", url=base.rstrip("/") + "/components/magnetic-action")
         magnetic = {"by": "css", "value": '.stage-demo [data-slot="magnetic-action"]:first-child'}
         sweep = await capture({"kind": "sequence", "steps": [
@@ -281,7 +302,7 @@ async def check(base):
         assert len(pointer) >= 12 and any(p["inRegion"] for p in pointer)
         assert pointer[-1]["x"] == pointer[-1]["y"] == 5 and not pointer[-1]["inRegion"]
         assert len({s.get("transform") for s in sweep["samples"]}) > 3
-        assert not sweep.get("unfinishedAnimations") and not sweep["discardedPointerEvents"]
+        assert not sweep.get("unfinishedAnimations") and not sweep.get("discardedPointerEvents")
         assert all(p["nearestFrameIndex"] < len(sweep["recordedFrameTimesMs"]) for p in pointer)
         absolute = await capture({"kind": "path", "points": [{"x": 20, "y": 20}, {"x": 100, "y": 60}],
                                   "duration_ms": 100}, duration_ms=100)
@@ -386,10 +407,11 @@ async def check(base):
                     assert {f["issue"] for f in review["findings"]} == {
                         "Hover moved the hit target", "Review animated layout properties",
                         "Spatial animation observed with reduced motion enabled"}
-                    assert all(a["name"] != "ambient" for a in review["animations"])
-                    for phase in ("transitionrun", "transitionstart", "transitionend"):
-                        assert any(e["type"] == phase and e["property"] == "transform" for e in review["events"]), review["events"]
-                    transition = next(a for a in review["animations"] if a["name"] == "transform")
+                    assert all(a.get("name") != "ambient" for a in review["animations"])
+                    assert not any(e["type"].startswith("transition") and "transform" in [e.get("property"), *e.get("properties", [])]
+                                   for e in review.get("events", [])), review["events"]
+                    transition = next(a for a in review["animations"] if "transform" in [a.get("name"), *a.get("names", [])])
+                    assert any(e["type"] == "finish" for e in transition["terminalEvents"]), transition
                     assert transition["status"] == "finished" and transition["endedMs"] > transition["ms"]
                     assert any(0 < p["progress"] < 1 for p in transition["progress"] if p["progress"] is not None)
                     recorded = review["recordedFrameTimesMs"]
@@ -403,8 +425,8 @@ async def check(base):
                     assert penultimate["index"] == len(recorded) - 2 and penultimate["ms"] == recorded[-2]
                     exit_capture = await capture({"kind": "move", "x": 5, "y": 5}, region=save["matches"][0]["target"])
                     assert any(e["type"] == "pointerout" for e in exit_capture["events"])
-                    assert all(a["name"] != "ambient" for a in exit_capture["animations"])
-                    assert any(s["transform"] == "none" for s in exit_capture["samples"])
+                    assert all(a.get("name") != "ambient" for a in exit_capture["animations"])
+                    assert any(s.get("transform") == "none" for s in exit_capture["samples"])
                     clipped = await capture({"kind": "move", "x": 5, "y": 5},
                                             region={"by": "css", "value": "aside"}, padding=0)
                     assert clipped["captureRegion"]["width"] == 200
@@ -436,7 +458,7 @@ async def check(base):
                 finally:
                     http.shutdown()
                     thread.join()
-        print("Verified all seven MCP tools, compact state diffs, layout audits, motion findings, and named captures over stdio.")
+        print("Verified all eight MCP tools, compact state diffs, layout audits, motion findings, and named captures over stdio.")
 
 
 asyncio.run(check(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5173"))

@@ -9,6 +9,7 @@ import io
 import json
 import math
 import os
+import re
 import time
 from collections import Counter
 from contextlib import asynccontextmanager
@@ -99,7 +100,8 @@ async def lifespan(_server):
 
 mcp = MCPServer(name="sodium-mcp", title="Sodium MCP", version="0.1.0", lifespan=lifespan,
                 instructions="Open the development URL, then use sodium_inspect for a screenshot and layout audit. "
-                "Query by role/name or bridge ref. Record inputs with sodium_capture and compare named iterations.")
+                "Query by role/name or bridge ref. Set up ui-sdk state with sodium_act, record inputs with sodium_capture "
+                "and compare named iterations.")
 
 
 def result(value, image=None, *, failed=False):
@@ -414,9 +416,33 @@ async def resolve(page: Page, target: Target) -> ElementHandle:
     return handle.as_element()
 
 
+BLOCKED = """el => {
+  const modal = document.querySelector(':modal')
+  if (!el.closest('[inert]') && (!modal || modal.contains(el))) return null
+  const open = modal || [...document.querySelectorAll('[aria-modal="true"]')]
+    .find(d => !d.closest('[inert]') && d.checkVisibility())
+  if (!open) return 'Target is inside an inert subtree.'
+  const named = (open.getAttribute('aria-labelledby') || '').split(/\\s+/)
+    .map(id => id && document.getElementById(id)?.textContent?.trim()).filter(Boolean).join(' ')
+  const name = open.getAttribute('aria-label') || named || open.getAttribute('data-slot') || open.localName
+  return 'Target is inert behind the open modal ' + JSON.stringify(name) + '. Close it first, e.g. key Escape.'
+}"""
+
+
+async def ensure_reachable(target):
+    # Playwright would retry an inert target until its timeout. A modal that is closing frees it quickly.
+    deadline = time.monotonic() + 0.5
+    while (reason := await target.evaluate(BLOCKED)) and time.monotonic() < deadline:
+        await asyncio.sleep(0.05)
+    if reason:
+        raise ValueError(reason)
+
+
 async def interact(page, action, target):
     if isinstance(action, Idle):
         return
+    if isinstance(action, (Pointer, Click, Drag)):
+        await ensure_reachable(target)
     if isinstance(action, Pointer):
         if action.kind == "hover":
             await target.hover()
@@ -514,7 +540,7 @@ async def run_sequence(page, action: SequenceAction, epoch_ms):
         except TimeoutError:
             row.update(ok=False, error="Sequence exceeded its 12 second input window.")
         except (BrowserError, ValueError) as exc:
-            row.update(ok=False, error=str(exc))
+            row.update(ok=False, error=concise_error(exc))
         finally:
             if target:
                 await target.dispose()
@@ -801,6 +827,233 @@ def motion_findings(trace, action, watch):
     return findings
 
 
+ELEMENT_FIELDS = ("element", "focusedElement", "relatedElement")
+LIFECYCLE_NAMES = {"property": "properties", "animationName": "animationNames"}
+
+
+def element_table(report):
+    """Describe each element once and refer to it by id from events, samples and animations."""
+    table = {}
+
+    def intern(row):
+        for field in ELEMENT_FIELDS:
+            element = row.get(field)
+            if not isinstance(element, dict):
+                continue
+            if element["elementId"] not in table:
+                entry = {k: v for k, v in element.items() if k != "elementId" and v not in (None, [], "")}
+                for relation in ("labelledBy", "describedBy"):
+                    if relation in entry:
+                        broken = [ref["id"] for ref in entry[relation] if not ref["exists"]]
+                        entry[relation] = [ref["id"] for ref in entry[relation]]
+                        if broken:
+                            entry.setdefault("brokenRefs", []).extend(broken)
+                table[element["elementId"]] = entry
+            row[field] = element["elementId"]
+
+    for name in ("events", "samples", "animations", "domStateChanges"):
+        for row in report.get(name, []):
+            intern(row)
+    for track in report.get("elementTracks", []):
+        for row in track["samples"]:
+            intern(row)
+    return table
+
+
+def merged_events(events):
+    """Fold per-longhand lifecycle events that fire together on one element into one row."""
+    started = {(e.get("element"), e.get("property"), e.get("pseudoElement"), e["ms"])
+               for e in events if e["type"] == "transitionstart"}
+    rows, groups = [], {}
+    for event in events:
+        kind = event["type"]
+        if not kind.startswith(("transition", "animation")):
+            rows.append(event)
+            continue
+        if kind == "transitionrun" and (event.get("element"), event.get("property"),
+                                        event.get("pseudoElement"), event["ms"]) in started:
+            continue  # An undelayed transition runs and starts in the same instant.
+        event = {k: v for k, v in event.items() if not (k == "pseudoElement" and v == "")
+                 and not (k == "elapsedTimeMs" and v == 0)}
+        key = (kind, event.get("element"), event["ms"], event.get("pseudoElement"), event.get("elapsedTimeMs"))
+        row = groups.get(key)
+        if row is None:
+            groups[key] = event
+            rows.append(event)
+            continue
+        for single, plural in LIFECYCLE_NAMES.items():
+            if single in event:
+                if single in row:
+                    row[plural] = [row.pop(single)]
+                names = row.setdefault(plural, [])
+                if event[single] not in names:
+                    names.append(event[single])
+    return rows
+
+
+def merged_animations(animations):
+    """Animations started together on one element with identical timing share one progress curve."""
+    rows, groups = [], {}
+    for animation in animations:
+        # Longhands of one transition are discovered in the same frame, a fraction of a millisecond apart.
+        key = (animation.get("element"), animation["durationMs"], animation["delayMs"],
+               tuple(animation["easing"]), animation["preexisting"], animation["finite"], animation.get("status"),
+               tuple(event["type"] for event in animation["terminalEvents"]))
+        row = next((row for row in groups.get(key, ()) if abs(row["ms"] - animation["ms"]) < 2
+                    and abs((row.get("endedMs") or 0) - (animation.get("endedMs") or 0)) < 2), None)
+        if row is None:
+            row = dict(animation)
+            groups.setdefault(key, []).append(row)
+            rows.append(row)
+            continue
+        if "name" in row:
+            row["names"] = [row.pop("name")]
+        if animation["name"] not in row["names"]:
+            row["names"].append(animation["name"])
+        row["properties"] = [*row["properties"], *(p for p in animation["properties"] if p not in row["properties"])]
+    for row in rows:
+        names = row.get("names", [row.get("name")])
+        # A CSS transition's name is its property. Keep properties only when they add information.
+        if sorted(re.sub(r"-([a-z])", lambda m: m[1].upper(), str(n)) for n in names) == sorted(row["properties"]):
+            del row["properties"]
+        timing, *keyframes = row["easing"]
+        row["easing"] = timing
+        if keyframes := [e for e in keyframes if e != "linear"]:
+            row["keyframeEasing"] = keyframes
+        for flag, default in (("preexisting", False), ("finite", True)):
+            if row[flag] == default:
+                del row[flag]
+        previous = {}
+        for point in row["progress"]:
+            for field in ("status", "iteration"):
+                if field in previous and previous[field] == point[field]:
+                    del point[field]
+                else:
+                    previous[field] = point[field]
+        for event in row["terminalEvents"]:
+            if event.get("currentTimeMs") is None:
+                event.pop("currentTimeMs", None)
+    return rows
+
+
+def rounded(value):
+    if isinstance(value, float):
+        return round(value, 3)
+    if isinstance(value, dict):
+        return {k: rounded(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [rounded(v) for v in value]
+    return value
+
+
+def delta_samples(samples):
+    """Keep the first and last samples whole and the rest as changed fields."""
+    rows = []
+    for i, sample in enumerate(samples):
+        previous = samples[i - 1] if i else None
+        if previous is None or i == len(samples) - 1 or previous.keys() != sample.keys():
+            rows.append(sample)
+        else:
+            rows.append({k: v for k, v in sample.items() if k == "ms" or previous[k] != v})
+    return rows
+
+
+def tidy_act(outcome):
+    """Drop empty bridge lists and keep values only for components the steps named."""
+    if not isinstance(outcome, dict):
+        return outcome
+    if "steps" in outcome and all("kind" in step for step in outcome["steps"]):
+        return {**outcome, "steps": [{**step, "result": tidy_act(step["result"])} if "result" in step else step
+                                     for step in outcome["steps"]]}
+    outcome = {k: v for k, v in outcome.items() if v != []}
+    if isinstance(outcome.get("values"), dict):
+        acted = {step.get("ref") for step in outcome.get("steps", [])}
+        values = {k: v for k, v in outcome["values"].items() if k.split(" ", 1)[0] in acted}
+        if values:
+            outcome["values"] = values
+        else:
+            del outcome["values"]
+    return outcome
+
+
+def compact_capture(report):
+    report = rounded(json.loads(json.dumps(report)))
+    elements = element_table(report)
+    if "events" in report:
+        # A tracked CSS transition already carries its timing, progress and terminal events. Keep lifecycle
+        # events only for transitions no animation record covers, such as one that ran between two samples.
+        covered = {(a.get("element"), a["name"]) for a in report.get("animations", [])}
+        report["events"] = merged_events([e for e in report["events"] if not (
+            e["type"].startswith("transition") and not e.get("pseudoElement")
+            and (e.get("element"), e.get("property")) in covered)])
+    if "animations" in report:
+        report["animations"] = merged_animations(report["animations"])
+    if "samples" in report:
+        report["samples"] = delta_samples(report["samples"])
+    report["actionResult"] = tidy_act(report.get("actionResult"))
+    report = {key: value for key, value in report.items()
+              if key in ("findings", "actionResult") or value != [] and not (key.startswith("discarded") and value == 0)}
+    if elements:
+        report["elements"] = elements
+    return report
+
+
+def concise_error(exc):
+    """Keep Playwright's summary and the distinct reasons from its retry log."""
+    text = str(exc)
+    head, _, log = text.partition("Call log:")
+    reasons = []
+    for line in log.splitlines():
+        line = line.strip().lstrip("-").strip()
+        if re.search(r"element (is|was) |intercepts pointer events|not attached|outside of the viewport", line) \
+                and line not in reasons:
+            reasons.append(line)
+    head = head.strip()
+    return f"{head} ({'; '.join(reasons)})" if reasons else head
+
+
+async def settle(page, timeout_s=2):
+    """Wait for finite animations that are running now, such as a popup entrance."""
+    try:
+        await page.wait_for_function("""() => !document.getAnimations().some(a =>
+            Number.isFinite(a.effect?.getComputedTiming().endTime) && (a.pending || a.playState === 'running'))""",
+                                     timeout=timeout_s * 1000, polling=25)
+        return True
+    except BrowserError:
+        return False
+
+
+@mcp.tool()
+async def sodium_act(steps: Annotated[list[Step], Field(min_length=1, max_length=30)],
+                     settle_motion: bool = True,
+                     snapshot: Literal["diff", "full", "none"] = "diff") -> CallToolResult:
+    """Run ui-sdk bridge steps without recording, e.g. to open a dialog or pick a tab before sodium_inspect.
+    Steps are {ref, action, args}; ref is a live ref, label, row text or kind. Returns the bridge result
+    and stateDiff. settle_motion waits up to 2s for the resulting animations. Use sodium_capture to see motion."""
+    async with lock:
+        page = session.current()
+        if not await page.evaluate("() => typeof window.sodiumAgent?.act === 'function'"):
+            return result({"error": "This page has no window.sodiumAgent bridge. Use sodium_capture with physical input."},
+                          failed=True)
+        before = await state(page) if snapshot != "none" else None
+        initial_url = page.url
+        outcome = await page.evaluate("""steps => window.sodiumAgent.act({steps}, {signal: AbortSignal.timeout(10000)})""",
+                                      [s.model_dump() for s in steps])
+        report = {"actionResult": tidy_act(outcome)}
+        if settle_motion and not await settle(page):
+            report["unsettled"] = True
+        if snapshot != "none":
+            after = await state(page)
+            if snapshot == "full":
+                report["after"] = after
+            else:
+                report["componentCount"] = len(after["components"]) if after["components"] is not None else None
+                report["stateDiff"] = state_delta(before, after) or None
+        if page.url != initial_url:
+            report["url"] = page.url
+        return result(report, failed=isinstance(outcome, dict) and outcome.get("ok") is False)
+
+
 @mcp.tool()
 async def sodium_capture(action: Action, watch: str | None = None,
                          duration_ms: Annotated[int, Field(ge=100, le=4000)] = 480,
@@ -901,7 +1154,7 @@ async def sodium_capture(action: Action, watch: str | None = None,
                 outcome = task.result()
                 failed = isinstance(outcome, dict) and outcome.get("ok") is False
             except Exception as exc:
-                outcome, failed = {"error": str(exc)}, True
+                outcome, failed = {"error": concise_error(exc)}, True
             # A navigation destroys the old observer; keep the frames and new document state.
             try:
                 telemetry = await observer.evaluate("stop => stop()")
@@ -963,8 +1216,7 @@ async def sodium_capture(action: Action, watch: str | None = None,
             config["theme"] = await page.evaluate("() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'")
             retain_capture(save_as, CaptureRecord(report, recording, strip_frames, config))
             if compact:
-                report = {key: value for key, value in report.items()
-                          if key in ("findings", "actionResult") or value != []}
+                report = compact_capture(report)
             return result(report, filmstrip(strip_frames, telemetry.get("pointerTrace", []) if show_cursor else (), crop), failed=failed)
         finally:
             if task and not task.done():

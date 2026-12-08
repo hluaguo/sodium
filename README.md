@@ -38,14 +38,22 @@ Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It retur
 | `grid-empty-holes` | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells. |
 | `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7. |
 
-`auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when a scrollable rail, overlapping controls or a partial last row is intentional. Document overflow is checked on whole-viewport inspections.
+Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when a scrollable rail, overlapping controls or a partial last row is intentional. Document overflow is checked on whole-viewport inspections.
 
 ### Control snapshot detail
 
 * `sodium_open` accepts `theme` (`"light"` or `"dark"`), `scroll_y`, viewport dimensions and `reduced_motion`. Its default `snapshot: "auto"` returns full bridge state for up to 15 components. On larger pages it returns counts by kind and the first eight refs and labels. On plain pages it limits the accessibility snapshot to 2,400 characters and sets `ariaTruncated` when needed.
 * Set `snapshot: "summary"`, `"full"` or `"none"` to choose the level explicitly. Inspection accepts the same three modes and defaults to `"none"`. Call `sodium_snapshot` to request complete state or `sodium_query` to find matching controls.
 * `sodium_capture` defaults to `snapshot: "diff"`. It returns the final `componentCount` and a `stateDiff` keyed by live ref, with added entries, removed refs and changed fields. A removed field appears in `removedFields`. An unchanged capture returns `stateDiff: null`. A plain page has `componentCount: null`.
-* Set `snapshot: "none"` to skip bridge snapshots or `"full"` to return `before` and `after`. The default `compact: true` omits empty top-level trace arrays while retaining findings, action results and frame metadata. Set `compact: false` to include empty arrays for trace-processing scripts. Geometry samples retain the initial state, changes and final state.
+* Set `snapshot: "none"` to skip bridge snapshots or `"full"` to return `before` and `after`.
+* The default `compact: true` keeps findings, action results and frame metadata, and shrinks the trace without losing what it observed:
+  * Each element is described once in `elements`, keyed by element ID. Events, samples, animations and DOM state changes refer to it by that ID. A broken `aria-labelledby` or `aria-describedby` reference is listed in `brokenRefs`.
+  * A transition event is left out when an animation record covers the same element and property, since that record carries its timing, progress and terminal events. Events remain for transitions no record covers, such as one that started and ended between two samples, and for pseudo-elements.
+  * Remaining lifecycle events that fire together on one element, such as the four `border-*-color` longhands of one transition, become one row with `properties` (or `animationNames`) instead of `property`. A `transitionrun` at the same instant as its `transitionstart` is left out, as are an empty `pseudoElement` and a zero `elapsedTimeMs`.
+  * Animations started together on one element with the same timing become one record with `names`. `properties` is left out when it only restates a transition's names. `easing` is the timing function; non-linear keyframe easing appears in `keyframeEasing`. `preexisting` appears only when true and `finite` only when false. Progress points repeat `status` and `iteration` only when they change.
+  * The first and last geometry samples are whole. Samples in between list only the fields that changed.
+  * The bridge result drops empty lists and keeps `values` only for the components its steps named. Numbers are rounded to three decimals, and empty arrays and zero `discarded*` counters are omitted.
+* Set `compact: false` for the raw trace, for example in trace-processing scripts. Saved captures keep the raw trace, so `sodium_compare` is unaffected.
 
 ## Inspect a button
 
@@ -73,7 +81,7 @@ Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It retur
 | `scroll` | Send a wheel delta with `dy` and optional `dx`. Supply a target to scroll a nested surface. |
 | `key` | Send a key or chord such as `Tab`, `Escape` or `Shift+Tab` to the current focus. |
 | `type` | Type text into the focused control. Optional `delay_ms` sets the delay per character. |
-| `act` | Capture one or more ui-sdk steps, e.g. `{"kind":"act","steps":[{"ref":"Save changes","action":"press"}]}`. Bridge errors and partial results accompany the frames. |
+| `act` | Capture one or more ui-sdk steps, e.g. `{"kind":"act","steps":[{"ref":"Save changes","action":"press"}]}`. Bridge errors and partial results accompany the frames. To change state without recording, use `sodium_act`. |
 | `sequence` | Record multiple physical and bridge inputs in one continuous capture. Each step can specify a delay. |
 
 For overlapping motion or multi-step workflows, pass a sequence:
@@ -137,6 +145,16 @@ Use the role and name from the tree in any capture action that accepts a `target
   "action": {"kind": "click", "target": {"by": "role", "role": "button", "name": "Settings"}}
 }
 ```
+
+### Set up state without recording
+
+To reach the state you want to inspect, such as an open dialog or another tab, call `sodium_act` with the same steps an `act` capture takes. It returns the bridge result and a `stateDiff` without an image, and by default waits up to two seconds for the motion it started to settle, so a following `sodium_inspect` shows the end state. `unsettled: true` means motion was still running. Set `settle_motion: false` to return at once, or `snapshot: "none"` or `"full"` as for a capture.
+
+```json
+{"steps":[{"ref":"Rename project","action":"setOpen","args":[true]}]}
+```
+
+Pointer input to a control that an open modal has made inert fails within half a second with the modal's name, such as `Target is inert behind the open modal "Rename project". Close it first, e.g. key Escape.`, instead of waiting for the four-second action timeout. Other browser errors keep Playwright's summary and the distinct reasons from its retry log.
 
 On a ui-sdk page, use `sodium_snapshot` to refresh refs and `sodium_query` to find components or choices by label, kind or list ref. For your own React or Solid app, expose your development bridge as `window.sodiumAgent` and ui-sdk's `elementOf` from `@ui-sdk/core/observe` as `window.sodiumElementOf` to enable ref-based pointer input. The Sodium docs provide both.
 

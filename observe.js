@@ -425,6 +425,7 @@
       return el.checkVisibility({opacityProperty: true, visibilityProperty: true}) && hasArea(rect(el))
     }
     const interactive = []
+    const modal = document.querySelector(":modal")
     const overflow = document.documentElement.scrollWidth - innerWidth
     const offenders = []
     for (const el of elements) {
@@ -445,7 +446,8 @@
       const visible = intersect(ancestorClip(el), box)
       if (!hasArea(visible)) continue
       if (el.matches(controls)) {
-        interactive.push({el, box: visible})
+        // An inert control behind an open modal cannot receive the pointer, so it shares no hit target.
+        if (!el.closest("[inert]") && (!modal || modal.contains(el))) interactive.push({el, box: visible})
         if (el.matches('a,button,label,[role="button"],[role="tab"],[role="radio"]')) checkWords(el)
       } else if (el.matches("label")) checkWords(el)
       if (el !== document.body && el !== document.documentElement &&
