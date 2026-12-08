@@ -12,7 +12,10 @@ export const holdToConfirmPrimitive = definePrimitive({
   api: (context) => {
     let virtualTimer: ReturnType<typeof setTimeout> | undefined
     let holding = false
-    const clearVirtual = () => { clearTimeout(virtualTimer); virtualTimer = undefined }
+    const clearVirtual = () => {
+      clearTimeout(virtualTimer)
+      virtualTimer = undefined
+    }
     const cancel = () => {
       clearVirtual()
       holding = false
@@ -21,11 +24,16 @@ export const holdToConfirmPrimitive = definePrimitive({
     const confirm = () => {
       clearVirtual()
       holding = false
-      if (context.options().disabled) { cancel(); return }
+      if (context.options().disabled) {
+        cancel()
+        return
+      }
       context.store.set({ value: "confirmed" })
       context.options().onConfirm?.()
     }
-    context.onOptions(options => { if (options.disabled) cancel() })
+    context.onOptions((options) => {
+      if (options.disabled) cancel()
+    })
     context.onDestroy(clearVirtual)
     return {
       start(event: Event) {
@@ -35,7 +43,9 @@ export const holdToConfirmPrimitive = definePrimitive({
         context.store.set({ value: "holding" })
         return true
       },
-      finish() { if (holding) confirm() },
+      finish() {
+        if (holding) confirm()
+      },
       cancel,
       disabled: () => !!context.options().disabled,
       // A screen reader can emit a trusted virtual click rather than a sustained key.
@@ -55,22 +65,27 @@ export const holdToConfirmPrimitive = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, { value: HoldState["value"] }>({
       attrs: (state) => ({
-        type: "button", disabled: state.disabled ? "" : undefined,
-        "data-state": state.value, "data-disabled": state.disabled ? "" : undefined,
+        type: "button",
+        disabled: state.disabled ? "" : undefined,
+        "data-state": state.value,
+        "data-disabled": state.disabled ? "" : undefined,
       }),
       state: (state) => ({ value: state.value }),
       press: { none: "Requires a sustained hold or trusted virtual activation." },
-      bind: (el, { api }) => bindHold(el, {
-        delay: HOLD_MS,
-        disabled: api.disabled,
-        onPress: ({ event }) => api.start(event),
-        onHold: () => api.finish(),
-        onEnd: () => api.cancel(),
-      }),
+      bind: (el, { api }) =>
+        bindHold(el, {
+          delay: HOLD_MS,
+          disabled: api.disabled,
+          onPress: ({ event }) => api.start(event),
+          onHold: () => api.finish(),
+          onEnd: () => api.cancel(),
+        }),
       on: {
         click: (event, { api }) => api.activate(event),
         blur: (_event, { api }) => api.cancel(),
-        keydown: (event, { api }) => { if ((event as KeyboardEvent).key === "Escape") api.cancel() },
+        keydown: (event, { api }) => {
+          if ((event as KeyboardEvent).key === "Escape") api.cancel()
+        },
       },
     }),
   }),

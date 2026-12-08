@@ -16,7 +16,9 @@ function Example() {
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Apollo?</AlertDialogTitle>
-          <AlertDialogDescription>Its deployments and domains are removed for everyone. This can't be undone.</AlertDialogDescription>
+          <AlertDialogDescription>
+            Its deployments and domains are removed for everyone. This can't be undone.
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose>Cancel</AlertDialogClose>

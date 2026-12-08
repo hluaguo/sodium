@@ -23,7 +23,15 @@ function ComboboxInput(props: ComponentProps<typeof ComboboxInputPrimitive>) {
     <div data-sd-combobox-field="">
       <ComboboxInputPrimitive {...props} />
       <ComboboxTrigger aria-label="Show options">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
           <path d="m5 6.5 3 3 3-3" />
         </svg>
       </ComboboxTrigger>
@@ -66,7 +74,14 @@ function ComboboxItem({ children, ...props }: ComponentProps<typeof ComboboxItem
         <>
           {typeof children === "function" ? children(state) : children}
           <ComboboxItemIndicator aria-hidden="true">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="m3.5 8.5 3 3 6-7" />
             </svg>
           </ComboboxItemIndicator>
@@ -76,5 +91,14 @@ function ComboboxItem({ children, ...props }: ComponentProps<typeof ComboboxItem
   )
 }
 
-export { Combobox, ComboboxContent, ComboboxGroup, ComboboxGroupLabel, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxSeparator }
+export {
+  Combobox,
+  ComboboxContent,
+  ComboboxGroup,
+  ComboboxGroupLabel,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxSeparator,
+}
 export type { ComboboxContentProps }

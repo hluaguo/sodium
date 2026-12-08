@@ -42,8 +42,18 @@ export const TOKEN_GROUPS = [
   {
     name: "Typography",
     tokens: [
-      mapped("--sd-font", '"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif', "--font-sd", "font-sd"),
-      mapped("--sd-font-mono", '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace', "--font-sd-mono", "font-sd-mono"),
+      mapped(
+        "--sd-font",
+        '"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        "--font-sd",
+        "font-sd",
+      ),
+      mapped(
+        "--sd-font-mono",
+        '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+        "--font-sd-mono",
+        "font-sd-mono",
+      ),
       mapped("--sd-text-xs", "0.75rem", "--text-sd-xs", "text-sd-xs"),
       mapped("--sd-text-sm", "0.875rem", "--text-sd-sm", "text-sd-sm"),
       mapped("--sd-text-md", "0.875rem", "--text-sd-md", "text-sd-md"),
@@ -85,7 +95,13 @@ export const TOKEN_GROUPS = [
       mapped("--sd-primary", "oklch(0.209 0 0)", "--color-sd-primary", "bg-sd-primary", "oklch(0.96 0 0)"),
       mapped("--sd-primary-fg", "oklch(0.99 0 0)", "--color-sd-primary-fg", "text-sd-primary-fg", "oklch(0.16 0 0)"),
       mapped("--sd-secondary", "var(--sd-muted)", "--color-sd-secondary", "bg-sd-secondary", "var(--sd-muted)"),
-      mapped("--sd-secondary-fg", "oklch(0.209 0 0)", "--color-sd-secondary-fg", "text-sd-secondary-fg", "oklch(0.96 0 0)"),
+      mapped(
+        "--sd-secondary-fg",
+        "oklch(0.209 0 0)",
+        "--color-sd-secondary-fg",
+        "text-sd-secondary-fg",
+        "oklch(0.96 0 0)",
+      ),
       mapped("--sd-accent", "oklch(0.935 0 0)", "--color-sd-accent", "bg-sd-accent", "oklch(0.27 0 0)"),
       mapped("--sd-accent-fg", "oklch(0.209 0 0)", "--color-sd-accent-fg", "text-sd-accent-fg", "oklch(0.96 0 0)"),
       mapped("--sd-danger", "oklch(0.577 0.215 27)", "--color-sd-danger", "bg-sd-danger", "oklch(0.65 0.2 25)"),
@@ -99,9 +115,27 @@ export const TOKEN_GROUPS = [
   {
     name: "Elevation",
     tokens: [
-      mapped("--sd-shadow-sm", "0 1px 2px oklch(0 0 0 / 0.04)", "--shadow-sd-sm", "shadow-sd-sm", "0 1px 2px oklch(0 0 0 / 0.2)"),
-      mapped("--sd-shadow-md", "0 4px 12px oklch(0 0 0 / 0.06)", "--shadow-sd-md", "shadow-sd-md", "0 6px 16px oklch(0 0 0 / 0.32)"),
-      mapped("--sd-shadow-lg", "0 12px 32px oklch(0 0 0 / 0.1)", "--shadow-sd-lg", "shadow-sd-lg", "0 16px 36px oklch(0 0 0 / 0.48)"),
+      mapped(
+        "--sd-shadow-sm",
+        "0 1px 2px oklch(0 0 0 / 0.04)",
+        "--shadow-sd-sm",
+        "shadow-sd-sm",
+        "0 1px 2px oklch(0 0 0 / 0.2)",
+      ),
+      mapped(
+        "--sd-shadow-md",
+        "0 4px 12px oklch(0 0 0 / 0.06)",
+        "--shadow-sd-md",
+        "shadow-sd-md",
+        "0 6px 16px oklch(0 0 0 / 0.32)",
+      ),
+      mapped(
+        "--sd-shadow-lg",
+        "0 12px 32px oklch(0 0 0 / 0.1)",
+        "--shadow-sd-lg",
+        "shadow-sd-lg",
+        "0 16px 36px oklch(0 0 0 / 0.48)",
+      ),
     ],
   },
   {
@@ -111,14 +145,24 @@ export const TOKEN_GROUPS = [
       mapped("--sd-ease-out", "cubic-bezier(0.32, 0.72, 0, 1)", "--ease-sd-out", "ease-sd-out"),
       mapped("--sd-ease-in", "cubic-bezier(0.4, 0, 1, 1)", "--ease-sd-in", "ease-sd-in"),
       mapped("--sd-ease-in-out", "cubic-bezier(0.4, 0, 0.2, 1)", "--ease-sd-in-out", "ease-sd-in-out"),
-      mapped("--sd-spring", `linear(
+      mapped(
+        "--sd-spring",
+        `linear(
       0, 0.028, 0.105 4%, 0.23 8%, 0.47 15%, 0.71 23%, 0.87 32%, 0.965 42%,
       1.006 52%, 1.012 60%, 1.008 70%, 1.003 82%, 1
-    )`, "--ease-sd-spring", "ease-sd-spring"),
-      mapped("--sd-spring-soft", `linear(
+    )`,
+        "--ease-sd-spring",
+        "ease-sd-spring",
+      ),
+      mapped(
+        "--sd-spring-soft",
+        `linear(
       0, 0.036, 0.13 5%, 0.29 10%, 0.52 18%, 0.72 26%, 0.855 36%, 0.935 47%,
       0.975 60%, 0.992 74%, 0.998 87%, 1
-    )`, "--ease-sd-spring-soft", "ease-sd-spring-soft"),
+    )`,
+        "--ease-sd-spring-soft",
+        "ease-sd-spring-soft",
+      ),
     ],
   },
   {
@@ -192,25 +236,37 @@ const reducedMotionRules = `    [data-sd-shell] {
       scroll-behavior: auto;
     }`
 
-export const SODIUM_TOKENS = TOKEN_GROUPS.flatMap(group => group.tokens)
+export const SODIUM_TOKENS = TOKEN_GROUPS.flatMap((group) => group.tokens)
 
 const fadeIn = "sd-fade-in var(--sd-duration-fast) var(--sd-ease) both"
 
 export const TAILWIND_THEME_MAPPINGS = [
-  ...SODIUM_TOKENS.map(token => ({
+  ...SODIUM_TOKENS.map((token) => ({
     themeVar: token.themeVar,
     value: `var(${token.cssVar})`,
     utility: token.utility,
   })),
-  { themeVar: "--animate-sd-item-in", value: "sd-item-in var(--sd-duration) var(--sd-ease) both", utility: "animate-sd-item-in" },
-  { themeVar: "--animate-sd-scene-in", value: "sd-scene-in var(--sd-duration-scene) var(--sd-ease) both", utility: "animate-sd-scene-in" },
+  {
+    themeVar: "--animate-sd-item-in",
+    value: "sd-item-in var(--sd-duration) var(--sd-ease) both",
+    utility: "animate-sd-item-in",
+  },
+  {
+    themeVar: "--animate-sd-scene-in",
+    value: "sd-scene-in var(--sd-duration-scene) var(--sd-ease) both",
+    utility: "animate-sd-scene-in",
+  },
   { themeVar: "--animate-sd-fade-in", value: fadeIn, utility: "animate-sd-fade-in" },
-  { themeVar: "--animate-sd-spin", value: "var(--tw-sd-spin, sd-spin var(--sd-duration-spin) linear infinite)", utility: "animate-sd-spin" },
+  {
+    themeVar: "--animate-sd-spin",
+    value: "var(--tw-sd-spin, sd-spin var(--sd-duration-spin) linear infinite)",
+    utility: "animate-sd-spin",
+  },
 ]
 
-export const TAILWIND_UTILITIES = SODIUM_TOKENS.flatMap(token => token.property
-  ? [{ name: token.utility, property: token.property, value: `var(${token.cssVar})` }]
-  : [])
+export const TAILWIND_UTILITIES = SODIUM_TOKENS.flatMap((token) =>
+  token.property ? [{ name: token.utility, property: token.property, value: `var(${token.cssVar})` }] : [],
+)
 
 export const TAILWIND_VARIANTS = {
   dark: '&:where([data-theme="dark"], [data-theme="dark"] *)',
@@ -223,16 +279,16 @@ export const TAILWIND_VARIANTS = {
 }
 
 function declarations(tokens: SodiumToken[], mode: "value" | "dark" | "mobile" | "reducedMotion", indent: string) {
-  return tokens.flatMap(token => {
-    const value = token[mode]
-    return value === undefined ? [] : [`${indent}${token.cssVar}: ${value};`]
-  }).join("\n")
+  return tokens
+    .flatMap((token) => {
+      const value = token[mode]
+      return value === undefined ? [] : [`${indent}${token.cssVar}: ${value};`]
+    })
+    .join("\n")
 }
 
 function sodiumLayer() {
-  const groups = TOKEN_GROUPS.map(group =>
-    `    /* ${group.name} */\n${declarations(group.tokens, "value", "    ")}`,
-  )
+  const groups = TOKEN_GROUPS.map((group) => `    /* ${group.name} */\n${declarations(group.tokens, "value", "    ")}`)
   return `@layer sodium {
   :root {
     color-scheme: light;
@@ -287,12 +343,10 @@ ${sodiumLayer()}`
 }
 
 export function renderTailwindTheme(licenseText: string): string {
-  const variants = Object.entries(TAILWIND_VARIANTS).map(([name, selector]) =>
-    `@custom-variant ${name} (${selector});`,
-  )
+  const variants = Object.entries(TAILWIND_VARIANTS).map(([name, selector]) => `@custom-variant ${name} (${selector});`)
   const mappings = TAILWIND_THEME_MAPPINGS.map(({ themeVar, value }) => `  ${themeVar}: ${value};`)
-  const utilities = TAILWIND_UTILITIES.map(({ name, property, value }) =>
-    `@utility ${name} {\n  ${property}: ${value};\n}`,
+  const utilities = TAILWIND_UTILITIES.map(
+    ({ name, property, value }) => `@utility ${name} {\n  ${property}: ${value};\n}`,
   )
   return `${header(licenseText)}
 @layer ui-sdk, theme, base, sodium, components, utilities;

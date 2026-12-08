@@ -6,7 +6,11 @@ import "./citation.css"
 export type CitationSource = { title: string; url: string; description?: string }
 
 export function sourceHost(url: string) {
-  try { return new URL(url).hostname.replace(/^www\./, "") } catch { return url }
+  try {
+    return new URL(url).hostname.replace(/^www\./, "")
+  } catch {
+    return url
+  }
 }
 
 export type CitationProps = { sources: CitationSource[] }
@@ -18,22 +22,25 @@ export type CitationProps = { sources: CitationSource[] }
 export function Citation(props: CitationProps) {
   const host = sourceHost(props.sources[0]?.url ?? "")
   const more = props.sources.length - 1
-  return <Popover openOnHover delay={150} closeDelay={120}>
-    <PopoverTrigger data-sd-citation="" aria-label={`Source: ${host}${more > 0 ? ` and ${more} more` : ""}`}>
-      <span>{host}</span>
-      {more > 0 ? <span data-sd-citation-more="">+{more}</span> : null}
-    </PopoverTrigger>
-    <PopoverContent data-sd-citation-content="">
-      <ol data-sd-citation-list="">
-        {props.sources.map((source) =>
-          <li key={source.url}>
-            <a href={source.url} target="_blank" rel="noreferrer">
-              <span data-sd-citation-host="">{sourceHost(source.url)}</span>
-              <strong>{source.title}</strong>
-              {source.description ? <span data-sd-citation-description="">{source.description}</span> : null}
-            </a>
-          </li>)}
-      </ol>
-    </PopoverContent>
-  </Popover>
+  return (
+    <Popover openOnHover delay={150} closeDelay={120}>
+      <PopoverTrigger data-sd-citation="" aria-label={`Source: ${host}${more > 0 ? ` and ${more} more` : ""}`}>
+        <span>{host}</span>
+        {more > 0 ? <span data-sd-citation-more="">+{more}</span> : null}
+      </PopoverTrigger>
+      <PopoverContent data-sd-citation-content="">
+        <ol data-sd-citation-list="">
+          {props.sources.map((source) => (
+            <li key={source.url}>
+              <a href={source.url} target="_blank" rel="noreferrer">
+                <span data-sd-citation-host="">{sourceHost(source.url)}</span>
+                <strong>{source.title}</strong>
+                {source.description ? <span data-sd-citation-description="">{source.description}</span> : null}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </PopoverContent>
+    </Popover>
+  )
 }

@@ -40,7 +40,14 @@ function DialogContent({ showClose = true, children, ...props }: DialogContentPr
             {typeof children === "function" ? children(state) : children}
             {showClose && (
               <DialogClosePrimitive data-sd-dialog-x="" aria-label="Close">
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <svg
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
                   <path d="m4.5 4.5 7 7m0-7-7 7" />
                 </svg>
               </DialogClosePrimitive>

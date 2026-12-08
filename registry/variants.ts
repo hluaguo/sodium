@@ -15,10 +15,26 @@ import type { Framework } from "./registry.ts"
 export type Variant = { name: string; title: string }
 
 export const VARIANTS: Record<string, Record<string, string>> = {
-  button: { variants: "Styles", sizes: "Sizes", "with-icon": "With icon", "icon-only": "Icon only", "as-link": "As a link", disabled: "Disabled" },
+  button: {
+    variants: "Styles",
+    sizes: "Sizes",
+    "with-icon": "With icon",
+    "icon-only": "Icon only",
+    "as-link": "As a link",
+    disabled: "Disabled",
+  },
   input: { sizes: "Sizes", "with-button": "With a button", disabled: "Read-only and disabled" },
-  field: { validation: "Validation", "server-error": "Error from your code", "field-set": "Field set", disabled: "Disabled" },
-  textarea: { "character-count": "Character count", "fixed-height": "Fixed height", disabled: "Read-only and disabled" },
+  field: {
+    validation: "Validation",
+    "server-error": "Error from your code",
+    "field-set": "Field set",
+    disabled: "Disabled",
+  },
+  textarea: {
+    "character-count": "Character count",
+    "fixed-height": "Fixed height",
+    disabled: "Read-only and disabled",
+  },
   checkbox: { states: "States", description: "With description", horizontal: "Horizontal group" },
   switch: { sizes: "Sizes", settings: "Settings list", disabled: "Disabled" },
   radio: { horizontal: "Horizontal", description: "With descriptions", disabled: "Disabled option" },
@@ -44,4 +60,6 @@ export function variantPath(framework: Framework, component: string, variant: st
 }
 
 /** Every variant as `<component>/<variant>`, the id parity tests and the docs use. */
-export const variantIds = Object.entries(VARIANTS).flatMap(([component, variants]) => Object.keys(variants).map((variant) => `${component}/${variant}`))
+export const variantIds = Object.entries(VARIANTS).flatMap(([component, variants]) =>
+  Object.keys(variants).map((variant) => `${component}/${variant}`),
+)

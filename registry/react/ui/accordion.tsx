@@ -17,7 +17,16 @@ function AccordionTrigger({ children, ...props }: ComponentProps<typeof Accordio
         {(state) => (
           <>
             {typeof children === "function" ? children(state) : children}
-            <svg data-sd-chevron="" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              data-sd-chevron=""
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
             </svg>
           </>

@@ -129,7 +129,11 @@
     }
   }
 
-  :is([data-slot="file-input-trigger"], [data-slot="file-input-item"], [data-slot="file-input-item-remove"]):focus-visible {
+  :is(
+    [data-slot="file-input-trigger"],
+    [data-slot="file-input-item"],
+    [data-slot="file-input-item-remove"]
+  ):focus-visible {
     outline: 2px solid var(--sd-ring);
     outline-offset: 2px;
   }

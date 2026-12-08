@@ -1,4 +1,9 @@
-import { PermissionMatrix, type PermissionRole, type PermissionItem, type PermissionGrants } from "@/components/ui/permission-matrix"
+import {
+  PermissionMatrix,
+  type PermissionRole,
+  type PermissionItem,
+  type PermissionGrants,
+} from "@/components/ui/permission-matrix"
 
 const roles: PermissionRole[] = [
   { id: "owner", name: "Owner", members: 2, locked: true },
@@ -6,7 +11,13 @@ const roles: PermissionRole[] = [
   { id: "reviewer", name: "Reviewer", members: 4 },
 ]
 const permissions: PermissionItem[] = [
-  { id: "read", label: "View projects", group: "Projects", description: "Read project details and activity", lockedRoles: ["editor", "reviewer"] },
+  {
+    id: "read",
+    label: "View projects",
+    group: "Projects",
+    description: "Read project details and activity",
+    lockedRoles: ["editor", "reviewer"],
+  },
   { id: "edit", label: "Edit projects", group: "Projects", description: "Update project content" },
   { id: "archive", label: "Archive projects", group: "Projects", sensitive: true },
   { id: "invite", label: "Invite members", group: "Team", description: "Send workspace invitations" },
@@ -15,11 +26,13 @@ const permissions: PermissionItem[] = [
   { id: "plan", label: "Change plan", group: "Billing", sensitive: true },
 ]
 const grants: PermissionGrants = {
-  owner: permissions.map(permission => permission.id),
+  owner: permissions.map((permission) => permission.id),
   editor: ["read", "edit", "invite"],
   reviewer: ["read"],
 }
 
 export function Example() {
-  return <PermissionMatrix title="Workspace permissions" roles={roles} permissions={permissions} defaultGrants={grants} />
+  return (
+    <PermissionMatrix title="Workspace permissions" roles={roles} permissions={permissions} defaultGrants={grants} />
+  )
 }

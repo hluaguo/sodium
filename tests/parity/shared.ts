@@ -4,7 +4,12 @@
  */
 export function pick<T>(examples: Record<string, T>, variants: Record<string, T> = {}) {
   const only = new URLSearchParams(location.search).get("only")
-  const name = (path: string, segments: number) => path.replace(/\.tsx$/, "").split("/").slice(-segments).join("/")
+  const name = (path: string, segments: number) =>
+    path
+      .replace(/\.tsx$/, "")
+      .split("/")
+      .slice(-segments)
+      .join("/")
   return [
     ...Object.entries(examples).map(([path, mod]) => ({ name: name(path, 1), mod })),
     ...Object.entries(variants).map(([path, mod]) => ({ name: name(path, 2), mod })),

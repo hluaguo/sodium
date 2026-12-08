@@ -78,16 +78,30 @@ for (const framework of FRAMEWORKS) {
       meta: { framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
     }
     await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
-    if (item.type === "registry:ui") await write(`${item.name}.md`, componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)))
+    if (item.type === "registry:ui")
+      await write(
+        `${item.name}.md`,
+        componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)),
+      )
     catalogItems.push({
-      name: item.name, type: item.type, title: item.title, description: item.description,
+      name: item.name,
+      type: item.type,
+      title: item.title,
+      description: item.description,
       files: files.map(({ path, type, target }) => ({ path, type, target })),
     })
   }
 
-  const catalog = { $schema: "https://ui.shadcn.com/schema/registry.json", name: `sodium-${framework}`, homepage: SITE_URL }
+  const catalog = {
+    $schema: "https://ui.shadcn.com/schema/registry.json",
+    name: `sodium-${framework}`,
+    homepage: SITE_URL,
+  }
   await write("registry.json", JSON.stringify({ ...catalog, items: catalogItems }, null, 2) + "\n")
-  const index = catalogItems.map(({ files, ...item }) => ({ ...item, url: registryUrl(SITE_URL, framework, item.name) }))
+  const index = catalogItems.map(({ files, ...item }) => ({
+    ...item,
+    url: registryUrl(SITE_URL, framework, item.name),
+  }))
   await write("index.json", JSON.stringify({ ...catalog, items: index }, null, 2) + "\n")
   await write("llms-full.txt", llmsFullTxt(SITE_URL, framework, variantsOf(framework)))
   await removeStaleEntries(out, written)
@@ -97,7 +111,12 @@ await removeStaleEntries(registryDir, new Set(FRAMEWORKS))
 await writeFile(new URL("public/llms.txt", root), llmsTxt(SITE_URL))
 await writeFile(
   new URL("public/llms-full.txt", root),
-  [llmsTxt(SITE_URL), ...FRAMEWORKS.flatMap((fw) => components.map((i) => componentMarkdown(i.name, SITE_URL, fw, variantsOf(fw)(i.name))))].join("\n\n---\n\n"),
+  [
+    llmsTxt(SITE_URL),
+    ...FRAMEWORKS.flatMap((fw) =>
+      components.map((i) => componentMarkdown(i.name, SITE_URL, fw, variantsOf(fw)(i.name))),
+    ),
+  ].join("\n\n---\n\n"),
 )
 
 console.log(`registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> public/r (${SITE_URL})`)

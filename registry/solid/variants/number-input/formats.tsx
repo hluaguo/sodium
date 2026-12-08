@@ -1,4 +1,11 @@
-import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement, NumberInputScrubArea } from "@/components/ui/number-input"
+import {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+  NumberInputScrubArea,
+} from "@/components/ui/number-input"
 
 function Example() {
   return (

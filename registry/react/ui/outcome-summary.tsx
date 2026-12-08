@@ -21,17 +21,34 @@ const sections: { key: "verified" | "assumed" | "incomplete"; title: string; gly
 
 /** How sure an agent is about its result: what it checked, what it assumed, what it couldn't do. */
 export function OutcomeSummary(props: OutcomeSummaryProps) {
-  return <section data-slot="outcome-summary" aria-label={props.label ?? "Outcome"}>
-    {sections.map((section) => {
-      const items = props[section.key] ?? []
-      return <div key={section.key} data-sd-outcome-section="" data-kind={section.key} data-empty={items.length ? undefined : ""}>
-        <div data-sd-outcome-head="">
-          <StatusGlyph status={section.glyph} />
-          <h3>{section.title}</h3>
-          <span data-sd-outcome-count="">{items.length}</span>
-        </div>
-        {items.length ? <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul> : <p data-sd-outcome-none="">None</p>}
-      </div>
-    })}
-  </section>
+  return (
+    <section data-slot="outcome-summary" aria-label={props.label ?? "Outcome"}>
+      {sections.map((section) => {
+        const items = props[section.key] ?? []
+        return (
+          <div
+            key={section.key}
+            data-sd-outcome-section=""
+            data-kind={section.key}
+            data-empty={items.length ? undefined : ""}
+          >
+            <div data-sd-outcome-head="">
+              <StatusGlyph status={section.glyph} />
+              <h3>{section.title}</h3>
+              <span data-sd-outcome-count="">{items.length}</span>
+            </div>
+            {items.length ? (
+              <ul>
+                {items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            ) : (
+              <p data-sd-outcome-none="">None</p>
+            )}
+          </div>
+        )
+      })}
+    </section>
+  )
 }

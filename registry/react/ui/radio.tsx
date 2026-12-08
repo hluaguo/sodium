@@ -13,7 +13,10 @@ function Radio({ children: _, ...props }: ComponentProps<typeof RadioPrimitive>)
 }
 
 /** Holds the radios. Arrow keys move between them in either direction. */
-function RadioGroup({ orientation = "vertical", ...props }: ComponentProps<typeof RadioGroupPrimitive> & { orientation?: "vertical" | "horizontal" }) {
+function RadioGroup({
+  orientation = "vertical",
+  ...props
+}: ComponentProps<typeof RadioGroupPrimitive> & { orientation?: "vertical" | "horizontal" }) {
   return <RadioGroupPrimitive data-orientation={orientation} {...props} />
 }
 

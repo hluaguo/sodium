@@ -316,7 +316,9 @@
     border-radius: var(--sd-radius-sm);
     color: var(--sd-muted-fg);
     opacity: 0;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease), scale var(--sd-duration-fast) var(--sd-ease);
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
 
     &:hover {
       color: var(--sd-fg);

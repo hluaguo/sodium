@@ -16,7 +16,13 @@ function Example() {
         <SelectLabel>Languages</SelectLabel>
         <SelectTrigger>
           <SelectValue>
-            {(state) => (state.placeholder ? "Select languages" : state.labels.length > 2 ? `${state.labels[0]} and ${state.labels.length - 1} more` : state.label)}
+            {(state) =>
+              state.placeholder
+                ? "Select languages"
+                : state.labels.length > 2
+                  ? `${state.labels[0]} and ${state.labels.length - 1} more`
+                  : state.label
+            }
           </SelectValue>
         </SelectTrigger>
         <SelectContent>

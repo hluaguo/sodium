@@ -34,15 +34,15 @@ export type MorphTrayProps = {
 /** Keep the actual route through shared views. For a direct entry, follow its declared parents. */
 export function trayPath(views: MorphTrayView[], requested?: string, previous: string[] = []): string[] {
   if (!views.length) return previous.length ? [] : previous
-  const root = views.find(view => view.id === "menu") ?? views[0]
-  const target = views.find(view => view.id === requested) ?? root
+  const root = views.find((view) => view.id === "menu") ?? views[0]
+  const target = views.find((view) => view.id === requested) ?? root
 
-  if (previous[0] === root.id && previous.every(id => views.some(view => view.id === id))) {
+  if (previous[0] === root.id && previous.every((id) => views.some((view) => view.id === id))) {
     const index = previous.indexOf(target.id)
     if (index === previous.length - 1) return previous
     if (index >= 0) return previous.slice(0, index + 1)
-    const current = views.find(view => view.id === previous.at(-1))
-    if (current?.items?.some(item => item.view === target.id)) return [...previous, target.id]
+    const current = views.find((view) => view.id === previous.at(-1))
+    if (current?.items?.some((item) => item.view === target.id)) return [...previous, target.id]
   }
 
   const path: string[] = []
@@ -50,7 +50,7 @@ export function trayPath(views: MorphTrayView[], requested?: string, previous: s
   while (next && next.id !== root.id && !path.includes(next.id)) {
     path.unshift(next.id)
     const parent: string | undefined = next.parent
-    next = views.find(view => view.id === parent)
+    next = views.find((view) => view.id === parent)
   }
   return [root.id, ...path]
 }

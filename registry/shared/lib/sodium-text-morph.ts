@@ -17,7 +17,7 @@ export function prepareMorphExit(stage: HTMLElement | undefined | null, next: st
   overlay?.replaceChildren()
   const reduced = stage.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches
   if (overlay && !reduced) {
-    const keys = new Set(morphCharacters(next).map(char => char.key))
+    const keys = new Set(morphCharacters(next).map((char) => char.key))
     const bounds = overlay.getBoundingClientRect()
     for (const char of stage.querySelectorAll<HTMLElement>("[data-sd-morph-char]")) {
       if (keys.has(char.dataset.sdMorphChar ?? "")) continue
@@ -38,8 +38,8 @@ export const textMorphPrimitive = definePrimitive({
   options: { value: "string" },
   controlled: ["value"],
   state: (options: { value?: string }) => ({ value: options.value ?? "" }),
-  sync: options => ({ value: options.value ?? "" }),
+  sync: (options) => ({ value: options.value ?? "" }),
   api: () => ({}),
   agent: { actions: [] },
-  slots: slot => ({ root: slot({}) }),
+  slots: (slot) => ({ root: slot({}) }),
 })

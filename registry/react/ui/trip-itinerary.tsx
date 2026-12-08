@@ -35,14 +35,7 @@ import {
 } from "@/lib/sodium-trip-itinerary"
 import "./trip-itinerary.css"
 
-export type {
-  RoutePoint,
-  TripActivity,
-  TripActivityCategory,
-  TripActivityStatus,
-  TripDay,
-  TripItineraryProps,
-}
+export type { RoutePoint, TripActivity, TripActivityCategory, TripActivityStatus, TripDay, TripItineraryProps }
 
 const categorySelectItems = TRIP_ACTIVITY_CATEGORIES.map((entry) => ({
   value: entry.value,
@@ -202,8 +195,7 @@ export function TripItinerary(props: TripItineraryProps) {
   const activeDay = resolveActiveDay(days, requestedDayId)
   const activeDayId = activeDay?.id ?? ""
 
-  const requestedActivityId =
-    props.selectedActivityId !== undefined ? props.selectedActivityId : internalActivityId
+  const requestedActivityId = props.selectedActivityId !== undefined ? props.selectedActivityId : internalActivityId
   const activeActivity = resolveActiveActivity(activeDay, requestedActivityId)
   const activeActivityIndex = (() => {
     if (!activeDay || !activeActivity) return 0
@@ -313,11 +305,7 @@ export function TripItinerary(props: TripItineraryProps) {
   }
 
   return (
-    <section
-      data-sodium-block=""
-      data-slot="trip-itinerary"
-      aria-label={props.label ?? props.title}
-    >
+    <section data-sodium-block="" data-slot="trip-itinerary" aria-label={props.label ?? props.title}>
       <header data-ti-header="">
         <div data-ti-heading="">
           <span data-ti-symbol="" aria-hidden="true">
@@ -372,12 +360,7 @@ export function TripItinerary(props: TripItineraryProps) {
 
           {(activeDay?.activities.length ?? 0) > 0 && (
             <div data-ti-route-canvas="" aria-hidden="true">
-              <svg
-                data-ti-route-svg=""
-                viewBox="0 0 1000 120"
-                preserveAspectRatio="none"
-                fill="none"
-              >
+              <svg data-ti-route-svg="" viewBox="0 0 1000 120" preserveAspectRatio="none" fill="none">
                 <path
                   d={routePath}
                   stroke="currentColor"
@@ -581,9 +564,7 @@ export function TripItinerary(props: TripItineraryProps) {
                       {`${day.label} · Stop ${formatStopNumber(activeActivityIndex)} of ${formatStopNumber(Math.max(0, day.activities.length - 1))}`}
                     </span>
                     <h4 data-slot="trip-itinerary-stop-title">{activeActivity.title}</h4>
-                    {activeActivity.note && (
-                      <p data-slot="trip-itinerary-stop-note">{activeActivity.note}</p>
-                    )}
+                    {activeActivity.note && <p data-slot="trip-itinerary-stop-note">{activeActivity.note}</p>}
                     <dl data-ti-meta="">
                       <dt>Time</dt>
                       <dd data-ti-meta-mono="">

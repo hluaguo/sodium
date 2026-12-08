@@ -1,6 +1,12 @@
 import { useState } from "react"
 import { AnimatedNumber } from "@/components/ui/animated-number"
-import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from "@/components/ui/number-input"
+import {
+  NumberInput,
+  NumberInputControl,
+  NumberInputDecrement,
+  NumberInputGroup,
+  NumberInputIncrement,
+} from "@/components/ui/number-input"
 
 const PRICE = 12
 
@@ -13,7 +19,13 @@ function Example() {
         <span id="seats-label" style={{ fontWeight: "500" }}>
           Seats
         </span>
-        <NumberInput value={seats} onValueChange={(value) => setSeats(value)} min={1} max={20} style={{ width: "8rem" }}>
+        <NumberInput
+          value={seats}
+          onValueChange={(value) => setSeats(value)}
+          min={1}
+          max={20}
+          style={{ width: "8rem" }}
+        >
           <NumberInputGroup>
             <NumberInputDecrement aria-label="Remove a seat">−</NumberInputDecrement>
             <NumberInputControl aria-labelledby="seats-label" />

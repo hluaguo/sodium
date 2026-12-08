@@ -16,12 +16,20 @@ import "./alert-dialog.css"
 
 type Look = { variant?: ButtonVariant; size?: ButtonSize }
 
-function AlertDialogTrigger({ variant = "outline", size, ...props }: ComponentProps<typeof AlertDialogTriggerPrimitive> & Look) {
+function AlertDialogTrigger({
+  variant = "outline",
+  size,
+  ...props
+}: ComponentProps<typeof AlertDialogTriggerPrimitive> & Look) {
   return <AlertDialogTriggerPrimitive {...buttonAttrs(variant, size)} {...props} />
 }
 
 /** Closes the dialog. `value="confirm"` makes `confirm()` resolve true. */
-function AlertDialogClose({ variant = "outline", size, ...props }: ComponentProps<typeof AlertDialogClosePrimitive> & Look) {
+function AlertDialogClose({
+  variant = "outline",
+  size,
+  ...props
+}: ComponentProps<typeof AlertDialogClosePrimitive> & Look) {
   return <AlertDialogClosePrimitive {...buttonAttrs(variant, size)} {...props} />
 }
 

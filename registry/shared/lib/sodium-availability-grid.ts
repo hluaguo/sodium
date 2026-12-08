@@ -136,15 +136,38 @@ export function availabilityIndex(entries: AvailabilityEntry[]) {
   return index
 }
 
-export function availabilityCell(person: AvailabilityPerson, date: string, index: Map<string, AvailabilityEntry>, fallback = 8): AvailabilityCell {
+export function availabilityCell(
+  person: AvailabilityPerson,
+  date: string,
+  index: Map<string, AvailabilityEntry>,
+  fallback = 8,
+): AvailabilityCell {
   const entry = index.get(`${person.id}|${date}`)
   const capacity = Math.max(0, person.capacity ?? fallback)
   const off = !!entry?.off || capacity === 0
   const booked = off ? 0 : Math.max(0, entry?.booked ?? 0)
   const free = off ? 0 : Math.max(0, capacity - booked)
   const load = off || !capacity ? 0 : Math.min(1, booked / capacity)
-  const status: AvailabilityStatus = off ? "off" : booked > capacity ? "over" : booked === capacity ? "full" : booked > 0 ? "partial" : "free"
-  return { person, date, capacity: off ? 0 : capacity, booked, free, load, status, note: entry?.note, work: entry?.work ?? [] }
+  const status: AvailabilityStatus = off
+    ? "off"
+    : booked > capacity
+      ? "over"
+      : booked === capacity
+        ? "full"
+        : booked > 0
+          ? "partial"
+          : "free"
+  return {
+    person,
+    date,
+    capacity: off ? 0 : capacity,
+    booked,
+    free,
+    load,
+    status,
+    note: entry?.note,
+    work: entry?.work ?? [],
+  }
 }
 
 export function availabilityGroups(people: AvailabilityPerson[]) {
@@ -158,15 +181,21 @@ export function availabilityHours(hours: number, locale?: string) {
 export function availabilityDescribe(cell: AvailabilityCell, locale?: string) {
   const h = (value: number) => availabilityHours(value, locale)
   switch (cell.status) {
-    case "off": return cell.note ? `Off, ${cell.note}` : "Off"
-    case "free": return `${h(cell.free)} free`
-    case "partial": return `${h(cell.free)} free, ${h(cell.booked)} of ${h(cell.capacity)} booked`
-    case "full": return "Fully booked"
-    case "over": return `Over by ${h(cell.booked - cell.capacity)}`
+    case "off":
+      return cell.note ? `Off, ${cell.note}` : "Off"
+    case "free":
+      return `${h(cell.free)} free`
+    case "partial":
+      return `${h(cell.free)} free, ${h(cell.booked)} of ${h(cell.capacity)} booked`
+    case "full":
+      return "Fully booked"
+    case "over":
+      return `Over by ${h(cell.booked - cell.capacity)}`
   }
 }
 
-const formatter = (locale: string | undefined, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options })
+const formatter = (locale: string | undefined, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options })
 
 export function availabilityDay(day: string, locale?: string) {
   const date = new Date(availabilityParse(day))
@@ -185,7 +214,12 @@ export function availabilityRange(first: string, last: string, locale?: string) 
 }
 
 export function availabilityInitials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("")
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("")
 }
 
 /** Arrow, Home and End movement between grid cells; returns the cell button to focus. */
@@ -198,13 +232,26 @@ export function availabilityGridKey(event: KeyboardEvent, table: HTMLElement | u
   const rows = table.querySelectorAll("[data-slot='availability-grid-row']").length
   const cols = table.querySelectorAll("thead th[data-date]").length
   switch (event.key) {
-    case "ArrowRight": col++; break
-    case "ArrowLeft": col--; break
-    case "ArrowDown": row++; break
-    case "ArrowUp": row--; break
-    case "Home": col = 0; break
-    case "End": col = cols - 1; break
-    default: return null
+    case "ArrowRight":
+      col++
+      break
+    case "ArrowLeft":
+      col--
+      break
+    case "ArrowDown":
+      row++
+      break
+    case "ArrowUp":
+      row--
+      break
+    case "Home":
+      col = 0
+      break
+    case "End":
+      col = cols - 1
+      break
+    default:
+      return null
   }
   row = Math.max(0, Math.min(rows - 1, row))
   col = Math.max(0, Math.min(cols - 1, col))

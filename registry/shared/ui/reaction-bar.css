@@ -1,5 +1,10 @@
 @layer sodium {
-  [data-slot="reaction-bar"] { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+  [data-slot="reaction-bar"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
   [data-slot="reaction-bar"] [data-slot="toggle"][data-variant="outline"] {
     border-radius: var(--sd-radius);
     height: 2rem;
@@ -9,27 +14,83 @@
     color: var(--sd-muted-fg);
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
     scale: none;
-    &:hover:not([data-disabled]) { background: var(--sd-muted); color: var(--sd-fg); }
-    &[data-pressed] { background: var(--sd-primary); color: var(--sd-primary-fg); border-color: var(--sd-primary); }
-    &[data-pressed]:hover:not([data-disabled]) { background: var(--sd-primary); color: var(--sd-primary-fg); }
-    &:active:not([data-disabled]) { scale: none; }
-    @starting-style { opacity: 0; }
+    &:hover:not([data-disabled]) {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    &[data-pressed] {
+      background: var(--sd-primary);
+      color: var(--sd-primary-fg);
+      border-color: var(--sd-primary);
+    }
+    &[data-pressed]:hover:not([data-disabled]) {
+      background: var(--sd-primary);
+      color: var(--sd-primary-fg);
+    }
+    &:active:not([data-disabled]) {
+      scale: none;
+    }
+    @starting-style {
+      opacity: 0;
+    }
   }
   [data-sd-reaction-content] {
-    display: flex; align-items: center; gap: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
     scale: 1;
     transition: scale var(--sd-duration-spring) var(--sd-spring);
-    @starting-style { scale: 0.9; }
+    @starting-style {
+      scale: 0.9;
+    }
   }
-  [data-sd-reaction-count] { font-family: var(--sd-font-mono); font-variant-numeric: tabular-nums; min-width: 1rem; text-align: center; }
-  [data-slot="reaction-bar"] [data-slot="toggle"][data-pressed] [data-sd-reaction-content] { animation: sd-reaction-bump var(--sd-duration-spring) var(--sd-spring); }
-  [data-slot="reaction-bar"] [data-slot="toggle"]:not([data-pressed]) [data-sd-reaction-content] { animation: sd-reaction-settle var(--sd-duration) var(--sd-ease); }
-  [data-slot="reaction-bar"] [data-slot="toggle"]:active [data-sd-reaction-content] { animation: none; scale: 0.9; }
-  [data-slot="reaction-bar"] [data-slot="popover-trigger"] { width: 2rem; height: 2rem; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
-  [data-sd-reaction-tray][data-slot="popover-content"] { flex-direction: row; flex-wrap: wrap; gap: 0.25rem; padding: 0.5rem; max-width: min(16rem, calc(100vw - 1rem)); }
-  [data-sd-reaction-tray] [data-slot="button"] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
-  @keyframes sd-reaction-bump { from { scale: 0.86; } to { scale: 1; } }
-  @keyframes sd-reaction-settle { from { scale: 0.94; } to { scale: 1; } }
+  [data-sd-reaction-count] {
+    font-family: var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+    min-width: 1rem;
+    text-align: center;
+  }
+  [data-slot="reaction-bar"] [data-slot="toggle"][data-pressed] [data-sd-reaction-content] {
+    animation: sd-reaction-bump var(--sd-duration-spring) var(--sd-spring);
+  }
+  [data-slot="reaction-bar"] [data-slot="toggle"]:not([data-pressed]) [data-sd-reaction-content] {
+    animation: sd-reaction-settle var(--sd-duration) var(--sd-ease);
+  }
+  [data-slot="reaction-bar"] [data-slot="toggle"]:active [data-sd-reaction-content] {
+    animation: none;
+    scale: 0.9;
+  }
+  [data-slot="reaction-bar"] [data-slot="popover-trigger"] {
+    width: 2rem;
+    height: 2rem;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-reaction-tray][data-slot="popover-content"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    max-width: min(16rem, calc(100vw - 1rem));
+  }
+  [data-sd-reaction-tray] [data-slot="button"] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  @keyframes sd-reaction-bump {
+    from {
+      scale: 0.86;
+    }
+    to {
+      scale: 1;
+    }
+  }
+  @keyframes sd-reaction-settle {
+    from {
+      scale: 0.94;
+    }
+    to {
+      scale: 1;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     [data-slot="reaction-bar"] [data-slot="toggle"][aria-pressed] [data-sd-reaction-content] {
       animation: none;

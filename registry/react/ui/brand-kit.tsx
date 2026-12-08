@@ -174,19 +174,13 @@ export function BrandKit(props: BrandKitProps) {
     props.onSectionChange?.(next)
   }
 
-  const handleSurfaceChange = (
-    next: string | null,
-    details: ChangeDetails<SegmentedControlValueChangeReason>,
-  ) => {
+  const handleSurfaceChange = (next: string | null, details: ChangeDetails<SegmentedControlValueChangeReason>) => {
     if (next !== "light" && next !== "dark") return
     if (props.surface === undefined) setInternalSurface(next)
     props.onSurfaceChange?.(next, details)
   }
 
-  const handleFormatChange = (
-    next: string | null,
-    details: ChangeDetails<SegmentedControlValueChangeReason>,
-  ) => {
+  const handleFormatChange = (next: string | null, details: ChangeDetails<SegmentedControlValueChangeReason>) => {
     if (next !== "hex" && next !== "oklch" && next !== "token") return
     if (props.colorFormat === undefined) setInternalFormat(next)
     props.onColorFormatChange?.(next, details)
@@ -286,7 +280,9 @@ export function BrandKit(props: BrandKitProps) {
                   <div data-sd-brand-mark-foot="">
                     <div data-sd-brand-mark-meta="">
                       <strong>{mark.name}</strong>
-                      <small>{mark.usage} · {mark.spec}</small>
+                      <small>
+                        {mark.usage} · {mark.spec}
+                      </small>
                     </div>
                     <Button
                       variant="ghost"
@@ -315,9 +311,7 @@ export function BrandKit(props: BrandKitProps) {
 
         <TabsPanel value="palette">
           <div data-sd-brand-toolbar="">
-            <span data-sd-brand-hint="">
-              Contrast vs {BRAND_SURFACE_HEX[surface]}
-            </span>
+            <span data-sd-brand-hint="">Contrast vs {BRAND_SURFACE_HEX[surface]}</span>
             <SegmentedControl
               aria-label="Color format"
               data-sd-brand-segmented=""
@@ -396,7 +390,9 @@ export function BrandKit(props: BrandKitProps) {
                     ))}
                   </SegmentedControl>
                 ) : (
-                  <span data-sd-brand-hint="">{activeTypeface.name} · {activeTypeface.role}</span>
+                  <span data-sd-brand-hint="">
+                    {activeTypeface.name} · {activeTypeface.role}
+                  </span>
                 )}
 
                 <SegmentedControl
@@ -428,7 +424,9 @@ export function BrandKit(props: BrandKitProps) {
                   <p data-sd-brand-sample="">{activeTypeface.sample}</p>
                 </div>
                 <div data-sd-brand-specimen-meta="">
-                  <span>{activeTypeface.name} · {weightLabel(activeWeight)} {activeWeight}</span>
+                  <span>
+                    {activeTypeface.name} · {weightLabel(activeWeight)} {activeWeight}
+                  </span>
                   <span>0123456789</span>
                 </div>
               </div>

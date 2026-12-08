@@ -52,12 +52,23 @@ export function findingSupported(finding: ResearchFinding, sources: ResearchSour
  * What the brief would hold right now: kept findings that still have a
  * usable source, and the included sources they cite, in source order.
  */
-export function researchBrief(sources: ResearchSource[], findings: ResearchFinding[], review: ResearchReview): ResearchBrief {
-  const kept = findings.filter((finding) => review.verdicts[finding.id] === "kept" && findingSupported(finding, sources, review))
+export function researchBrief(
+  sources: ResearchSource[],
+  findings: ResearchFinding[],
+  review: ResearchReview,
+): ResearchBrief {
+  const kept = findings.filter(
+    (finding) => review.verdicts[finding.id] === "kept" && findingSupported(finding, sources, review),
+  )
   const cited = new Set(kept.flatMap((finding) => finding.sources))
   return {
     findings: kept,
-    sources: sources.filter((source) => cited.has(source.id) && (source.status === undefined || source.status === "read") && !review.excluded.includes(source.id)),
+    sources: sources.filter(
+      (source) =>
+        cited.has(source.id) &&
+        (source.status === undefined || source.status === "read") &&
+        !review.excluded.includes(source.id),
+    ),
   }
 }
 
@@ -75,7 +86,15 @@ export function researchStats(sources: ResearchSource[], findings: ResearchFindi
     else pending++
   }
   const brief = researchBrief(sources, findings, review)
-  return { kept, dropped, pending, unsupported, ready: brief.findings.length, sources: brief.sources.length, included: sources.length - review.excluded.length }
+  return {
+    kept,
+    dropped,
+    pending,
+    unsupported,
+    ready: brief.findings.length,
+    sources: brief.sources.length,
+    included: sources.length - review.excluded.length,
+  }
 }
 
 /**
@@ -86,8 +105,12 @@ export function researchStats(sources: ResearchSource[], findings: ResearchFindi
 export const researchWorkbenchPrimitive = definePrimitive({
   name: "research-workbench",
   options: {
-    sources: "value", findings: "value", value: "value", defaultValue: "value",
-    onValueChange: "callback", onSubmit: "callback",
+    sources: "value",
+    findings: "value",
+    value: "value",
+    defaultValue: "value",
+    onValueChange: "callback",
+    onSubmit: "callback",
   },
   controlled: ["value"],
   state: (options: ResearchWorkbenchOptions): ResearchWorkbenchState => ({
@@ -106,21 +129,33 @@ export const researchWorkbenchPrimitive = definePrimitive({
     }
     const resolveSource = (ref: string | number) => {
       const all = sources()
-      const text = String(ref).trim().replace(/^\[|\]$/g, "").replace(/^source\s+(\d+)(:.*)?$/i, "$1")
-      const match = all.find((source) => source.id === text)
-        ?? all.find((source) => source.title.toLowerCase() === text.toLowerCase())
-        ?? (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
+      const text = String(ref)
+        .trim()
+        .replace(/^\[|\]$/g, "")
+        .replace(/^source\s+(\d+)(:.*)?$/i, "$1")
+      const match =
+        all.find((source) => source.id === text) ??
+        all.find((source) => source.title.toLowerCase() === text.toLowerCase()) ??
+        (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
       if (match) return match
-      throw new Error(`No source "${ref}". Sources: ${all.map((source, index) => `Source ${index + 1}: ${source.title}`).join("; ")}.`)
+      throw new Error(
+        `No source "${ref}". Sources: ${all.map((source, index) => `Source ${index + 1}: ${source.title}`).join("; ")}.`,
+      )
     }
     const resolveFinding = (ref: string | number) => {
       const all = findings()
-      const text = String(ref).trim().replace(/^#/, "").replace(/^finding\s+(\d+)(:.*)?$/is, "$1")
-      const match = all.find((finding) => finding.id === text)
-        ?? all.find((finding) => finding.text.toLowerCase() === text.toLowerCase())
-        ?? (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
+      const text = String(ref)
+        .trim()
+        .replace(/^#/, "")
+        .replace(/^finding\s+(\d+)(:.*)?$/is, "$1")
+      const match =
+        all.find((finding) => finding.id === text) ??
+        all.find((finding) => finding.text.toLowerCase() === text.toLowerCase()) ??
+        (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
       if (match) return match
-      throw new Error(`No finding "${ref}". Findings: ${all.map((finding, index) => `Finding ${index + 1} (${finding.id})`).join(", ")}.`)
+      throw new Error(
+        `No finding "${ref}". Findings: ${all.map((finding, index) => `Finding ${index + 1} (${finding.id})`).join(", ")}.`,
+      )
     }
     const setExcluded = (ref: string | number, excluded: boolean, event?: Event) => {
       open()
@@ -128,19 +163,29 @@ export const researchWorkbenchPrimitive = definePrimitive({
       const current = review()
       if (current.excluded.includes(id) === excluded) return false
       const next = excluded ? [...current.excluded, id] : current.excluded.filter((item) => item !== id)
-      return change("value", { ...current, excluded: next }, { reason: excluded ? "exclude-source" : "include-source", event })
+      return change(
+        "value",
+        { ...current, excluded: next },
+        { reason: excluded ? "exclude-source" : "include-source", event },
+      )
     }
     const decide = (ref: string | number, verdict: FindingVerdict | undefined, event?: Event) => {
       open()
       const finding = resolveFinding(ref)
       const current = review()
       if (verdict === "kept" && !findingSupported(finding, sources(), current)) {
-        throw new Error(`Finding "${finding.id}" has no included source. Include one of: ${finding.sources.map((id) => sources().find((source) => source.id === id)?.title ?? id).join("; ")}.`)
+        throw new Error(
+          `Finding "${finding.id}" has no included source. Include one of: ${finding.sources.map((id) => sources().find((source) => source.id === id)?.title ?? id).join("; ")}.`,
+        )
       }
       const verdicts = { ...current.verdicts }
       if (verdict) verdicts[finding.id] = verdict
       else delete verdicts[finding.id]
-      return change("value", { ...current, verdicts }, { reason: verdict === "kept" ? "keep" : verdict === "dropped" ? "drop" : "reset", event })
+      return change(
+        "value",
+        { ...current, verdicts },
+        { reason: verdict === "kept" ? "keep" : verdict === "dropped" ? "drop" : "reset", event },
+      )
     }
     return {
       /** Sources and findings with their review state, for agents. */
@@ -148,12 +193,18 @@ export const researchWorkbenchPrimitive = definePrimitive({
         const current = review()
         return [
           ...sources().map((source, index) => ({
-            value: source.id, label: `Source ${index + 1}: ${source.title}`, kind: "source",
-            included: !current.excluded.includes(source.id), status: source.status ?? "read",
+            value: source.id,
+            label: `Source ${index + 1}: ${source.title}`,
+            kind: "source",
+            included: !current.excluded.includes(source.id),
+            status: source.status ?? "read",
           })),
           ...findings().map((finding, index) => ({
-            value: finding.id, label: `Finding ${index + 1}: ${finding.text}`, kind: "finding",
-            verdict: current.verdicts[finding.id] ?? "pending", supported: findingSupported(finding, sources(), current),
+            value: finding.id,
+            label: `Finding ${index + 1}: ${finding.text}`,
+            kind: "finding",
+            verdict: current.verdicts[finding.id] ?? "pending",
+            supported: findingSupported(finding, sources(), current),
           })),
         ]
       },
@@ -176,7 +227,8 @@ export const researchWorkbenchPrimitive = definePrimitive({
       /** Leave a source (by id, title or number) out of the brief. */
       excludeSource: (source: string | number, event?: Event) => setExcluded(source, true, event),
       includeSource: (source: string | number, event?: Event) => setExcluded(source, false, event),
-      toggleSource: (source: string, event?: Event) => setExcluded(source, !review().excluded.includes(resolveSource(source).id), event),
+      toggleSource: (source: string, event?: Event) =>
+        setExcluded(source, !review().excluded.includes(resolveSource(source).id), event),
       /** Keep a finding (by id, text or number). It needs an included source. */
       keepFinding: (finding: string | number, event?: Event) => decide(finding, "kept", event),
       dropFinding: (finding: string | number, event?: Event) => decide(finding, "dropped", event),
@@ -188,7 +240,8 @@ export const researchWorkbenchPrimitive = definePrimitive({
         open()
         const current = review()
         const verdicts = { ...current.verdicts }
-        for (const finding of findings()) if (!verdicts[finding.id] && findingSupported(finding, sources(), current)) verdicts[finding.id] = "kept"
+        for (const finding of findings())
+          if (!verdicts[finding.id] && findingSupported(finding, sources(), current)) verdicts[finding.id] = "kept"
         if (Object.keys(verdicts).length === Object.keys(current.verdicts).length) return false
         return change("value", { ...current, verdicts }, { reason: "keep-supported", event })
       },
@@ -196,7 +249,8 @@ export const researchWorkbenchPrimitive = definePrimitive({
       submit: (event?: Event) => {
         open()
         const brief = researchBrief(sources(), findings(), review())
-        if (!brief.findings.length) throw new Error("Keep at least one finding with an included source before compiling the brief.")
+        if (!brief.findings.length)
+          throw new Error("Keep at least one finding with an included source before compiling the brief.")
         if (dispatch(context, "onSubmit", brief, { reason: "submit", event })) return false
         context.store.set({ submitted: true })
         return true
@@ -216,7 +270,16 @@ export const researchWorkbenchPrimitive = definePrimitive({
     }
   },
   agent: {
-    actions: ["excludeSource", "includeSource", "keepFinding", "dropFinding", "resetFinding", "keepSupported", "submit", "reopen"],
+    actions: [
+      "excludeSource",
+      "includeSource",
+      "keepFinding",
+      "dropFinding",
+      "resetFinding",
+      "keepSupported",
+      "submit",
+      "reopen",
+    ],
     items: (api) => api.items(),
   },
   slots: (slot) => ({
@@ -234,7 +297,9 @@ export const researchWorkbenchPrimitive = definePrimitive({
         pointerenter: (_event, { api, key }) => api.point("source", key),
         pointerleave: (_event, { api }) => api.point("source", null),
         focusin: (_event, { api, key }) => api.point("source", key),
-        focusout: (event, { api, el }) => { if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.point("source", null) },
+        focusout: (event, { api, el }) => {
+          if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.point("source", null)
+        },
       },
     }),
     sourceToggle: slot<{ value: string }>({
@@ -244,7 +309,9 @@ export const researchWorkbenchPrimitive = definePrimitive({
         "aria-pressed": String(!state.value.excluded.includes(part.key)),
         "aria-disabled": state.submitted ? "true" : undefined,
       }),
-      press: ({ api, key, store }, event) => { if (!store.get().submitted) api.toggleSource(key, event) },
+      press: ({ api, key, store }, event) => {
+        if (!store.get().submitted) api.toggleSource(key, event)
+      },
     }),
     finding: slot<{ value: string }>({
       props: { value: "string" },
@@ -257,7 +324,9 @@ export const researchWorkbenchPrimitive = definePrimitive({
         pointerenter: (_event, { api, key }) => api.point("finding", key),
         pointerleave: (_event, { api }) => api.point("finding", null),
         focusin: (_event, { api, key }) => api.point("finding", key),
-        focusout: (event, { api, el }) => { if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.point("finding", null) },
+        focusout: (event, { api, el }) => {
+          if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.point("finding", null)
+        },
       },
     }),
     keep: slot<{ value: string }>({
@@ -265,7 +334,10 @@ export const researchWorkbenchPrimitive = definePrimitive({
       attrs: (state, part) => ({
         type: "button",
         "aria-pressed": String(state.value.verdicts[part.key] === "kept"),
-        "aria-disabled": state.submitted || (!part.api.supported(part.key, state.value) && state.value.verdicts[part.key] !== "kept") ? "true" : undefined,
+        "aria-disabled":
+          state.submitted || (!part.api.supported(part.key, state.value) && state.value.verdicts[part.key] !== "kept")
+            ? "true"
+            : undefined,
       }),
       press: ({ api, key, store }, event) => {
         const { submitted, value } = store.get()
@@ -280,17 +352,28 @@ export const researchWorkbenchPrimitive = definePrimitive({
         "aria-pressed": String(state.value.verdicts[part.key] === "dropped"),
         "aria-disabled": state.submitted ? "true" : undefined,
       }),
-      press: ({ api, key, store }, event) => { if (!store.get().submitted) api.toggleFinding(key, "dropped", event) },
+      press: ({ api, key, store }, event) => {
+        if (!store.get().submitted) api.toggleFinding(key, "dropped", event)
+      },
     }),
     submit: slot({
       present: (state) => !state.submitted,
-      attrs: (state, part) => ({ type: "button", "aria-disabled": researchBrief(part.api.sources(), part.api.findings(), state.value).findings.length ? undefined : "true" }),
-      press: ({ api }, event) => { if (api.brief().findings.length) api.submit(event) },
+      attrs: (state, part) => ({
+        type: "button",
+        "aria-disabled": researchBrief(part.api.sources(), part.api.findings(), state.value).findings.length
+          ? undefined
+          : "true",
+      }),
+      press: ({ api }, event) => {
+        if (api.brief().findings.length) api.submit(event)
+      },
     }),
     reopen: slot({
       present: (state) => state.submitted,
       attrs: () => ({ type: "button" }),
-      press: ({ api }) => { api.reopen() },
+      press: ({ api }) => {
+        api.reopen()
+      },
     }),
   }),
 })

@@ -8,5 +8,9 @@ const alerts = [
 ]
 
 export function Example() {
-  return <div style={{ width: "min(100%, 24rem)" }}><CollapsibleStack items={alerts} label="Workspace alerts" /></div>
+  return (
+    <div style={{ width: "min(100%, 24rem)" }}>
+      <CollapsibleStack items={alerts} label="Workspace alerts" />
+    </div>
+  )
 }

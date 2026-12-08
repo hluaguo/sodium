@@ -22,11 +22,23 @@ export type CustomerDirectoryProps = {
 export const customerStatusLabels = { active: "Active", trial: "Trial", "at-risk": "At risk" } as const
 export function customerSearch(customers: readonly Customer[], query: string, followUpOnly: boolean) {
   const q = query.trim().toLowerCase()
-  return customers.filter((customer) => (!followUpOnly || customer.followUp)
-    && (!q || [customer.name, customer.contact, customer.email, customer.owner].some((part) => part.toLowerCase().includes(q))))
+  return customers.filter(
+    (customer) =>
+      (!followUpOnly || customer.followUp) &&
+      (!q ||
+        [customer.name, customer.contact, customer.email, customer.owner].some((part) =>
+          part.toLowerCase().includes(q),
+        )),
+  )
 }
 export function customerInitials(name: string) {
-  return name.trim().split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("")
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => /[\p{L}\p{N}]/u.test(word))
+    .slice(0, 2)
+    .map((word) => word[0]?.toUpperCase())
+    .join("")
 }
 export function customerMoney(amount: number, currency = "USD") {
   return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount)

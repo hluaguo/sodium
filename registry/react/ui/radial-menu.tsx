@@ -18,7 +18,7 @@ export function RadialMenu(props: RadialMenuProps) {
   const [expanded, setExpanded] = useState(false)
   const [focused, setFocused] = useState<string>()
   const open = expanded && props.items.length > 0
-  const active = props.items.find(item => item.id === focused)?.id ?? props.items[0]?.id
+  const active = props.items.find((item) => item.id === focused)?.id ?? props.items[0]?.id
   const radius = Math.max(0, props.radiusPx ?? 64)
   const toolbarId = useId()
   const toolbar = useRef<HTMLDivElement>(null)
@@ -50,31 +50,75 @@ export function RadialMenu(props: RadialMenuProps) {
   }
 
   return (
-    <div data-slot="radial-menu" data-state={open ? "open" : "closed"}
-      style={{ "--sd-radial-radius": `${radius}px` } as CSSProperties} onKeyDown={navigate}>
-      <Button ref={trigger} data-sd-radial-trigger="" size="icon" aria-label={props.label ?? "Quick actions"}
-        aria-expanded={open} aria-controls={toolbarId} disabled={!props.items.length}
-        onClick={() => { if (open) close(); else setExpanded(true) }}>
-        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+    <div
+      data-slot="radial-menu"
+      data-state={open ? "open" : "closed"}
+      style={{ "--sd-radial-radius": `${radius}px` } as CSSProperties}
+      onKeyDown={navigate}
+    >
+      <Button
+        ref={trigger}
+        data-sd-radial-trigger=""
+        size="icon"
+        aria-label={props.label ?? "Quick actions"}
+        aria-expanded={open}
+        aria-controls={toolbarId}
+        disabled={!props.items.length}
+        onClick={() => {
+          if (open) close()
+          else setExpanded(true)
+        }}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        >
           <path d="M8 3v10M3 8h10" />
         </svg>
       </Button>
-      <div ref={toolbar} id={toolbarId} role="toolbar" aria-label={props.label ?? "Quick actions"} aria-hidden={open ? undefined : "true"}>
+      <div
+        ref={toolbar}
+        id={toolbarId}
+        role="toolbar"
+        aria-label={props.label ?? "Quick actions"}
+        aria-hidden={open ? undefined : "true"}
+      >
         {props.items.map((item, index) => {
           const offset = radialOffset(index, props.items.length, radius, props.startAngleDeg ?? -90)
           return (
-            <Button key={item.id} data-sd-radial-item="" size="icon" variant="outline" aria-label={item.label}
-              inert={!open} aria-hidden={open ? undefined : "true"} tabIndex={open && active === item.id ? 0 : -1}
-              style={{ "--sd-radial-x": `${offset.x}px`, "--sd-radial-y": `${offset.y}px`, "--sd-radial-i": String(index) } as CSSProperties}
+            <Button
+              key={item.id}
+              data-sd-radial-item=""
+              size="icon"
+              variant="outline"
+              aria-label={item.label}
+              inert={!open}
+              aria-hidden={open ? undefined : "true"}
+              tabIndex={open && active === item.id ? 0 : -1}
+              style={
+                {
+                  "--sd-radial-x": `${offset.x}px`,
+                  "--sd-radial-y": `${offset.y}px`,
+                  "--sd-radial-i": String(index),
+                } as CSSProperties
+              }
               onFocus={() => setFocused(item.id)}
               onClick={() => {
                 if (!open) return
                 if (props.closeOnSelect !== false) close()
                 props.onSelect?.(item.id)
-              }}>
-              <span data-sd-radial-icon="" aria-hidden="true">{item.icon}</span>
+              }}
+            >
+              <span data-sd-radial-icon="" aria-hidden="true">
+                {item.icon}
+              </span>
               <span data-sd-radial-label="" aria-hidden="true">
-                {item.label}{item.shortcut && <kbd>{item.shortcut}</kbd>}
+                {item.label}
+                {item.shortcut && <kbd>{item.shortcut}</kbd>}
               </span>
             </Button>
           )

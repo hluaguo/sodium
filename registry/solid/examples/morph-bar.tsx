@@ -7,5 +7,9 @@ const items = [
   { id: "plan", label: "Release plan", detail: "MD" },
 ]
 export function Example() {
-  return <div style={{width: "min(100%, 36rem)"}}><MorphBar items={items} defaultSelected={["brief", "notes", "research"]}/></div>
+  return (
+    <div style={{ width: "min(100%, 36rem)" }}>
+      <MorphBar items={items} defaultSelected={["brief", "notes", "research"]} />
+    </div>
+  )
 }

@@ -39,31 +39,69 @@ export function TagInput(props: TagInputProps) {
   }
   const remove = (tag: string) => {
     if (props.disabled) return
-    update(tags().filter(value => value !== tag))
+    update(tags().filter((value) => value !== tag))
     focusInput()
   }
-  return <div ref={root} data-slot="tag-input" role="group" aria-label={props.label ?? "Tags"} data-disabled={props.disabled ? "" : undefined}>
-    {tags().map(tag =>
-      <span key={tag} data-sd-tag-key={tag} data-slot="tag-input-chip">
-        <span>{tag}</span>
-        <Button aria-label={`Remove ${tag}`} data-sd-tag-remove="" disabled={props.disabled} onClick={() => remove(tag)}>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
-        </Button>
-      </span>
-    )}
-    <Input aria-label={props.label ?? "Tags"} value={draft} onValueChange={setDraft} placeholder={full() ? "Limit reached" : props.placeholder ?? "Add tag…"} disabled={props.disabled} readOnly={full()}
-      onKeyDown={event => {
-        if (event.nativeEvent.isComposing) return
-        if (event.key === "Enter" || event.key === ",") {
-          event.preventDefault()
-          add()
-        } else if (event.key === "Backspace" && !draft && tags().length) {
-          event.preventDefault()
-          remove(tags().at(-1)!)
-        }
-      }} />
-    <Button data-sd-tag-add="" aria-label="Add tag" disabled={props.disabled || !canAdd()} onClick={add}>
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
-    </Button>
-  </div>
+  return (
+    <div
+      ref={root}
+      data-slot="tag-input"
+      role="group"
+      aria-label={props.label ?? "Tags"}
+      data-disabled={props.disabled ? "" : undefined}
+    >
+      {tags().map((tag) => (
+        <span key={tag} data-sd-tag-key={tag} data-slot="tag-input-chip">
+          <span>{tag}</span>
+          <Button
+            aria-label={`Remove ${tag}`}
+            data-sd-tag-remove=""
+            disabled={props.disabled}
+            onClick={() => remove(tag)}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="m4.5 4.5 7 7m0-7-7 7" />
+            </svg>
+          </Button>
+        </span>
+      ))}
+      <Input
+        aria-label={props.label ?? "Tags"}
+        value={draft}
+        onValueChange={setDraft}
+        placeholder={full() ? "Limit reached" : (props.placeholder ?? "Add tag…")}
+        disabled={props.disabled}
+        readOnly={full()}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key === "Enter" || event.key === ",") {
+            event.preventDefault()
+            add()
+          } else if (event.key === "Backspace" && !draft && tags().length) {
+            event.preventDefault()
+            remove(tags().at(-1)!)
+          }
+        }}
+      />
+      <Button data-sd-tag-add="" aria-label="Add tag" disabled={props.disabled || !canAdd()} onClick={add}>
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M8 3v10M3 8h10" />
+        </svg>
+      </Button>
+    </div>
+  )
 }

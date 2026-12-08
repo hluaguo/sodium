@@ -1,6 +1,13 @@
 import { createSignal, For, onSettled } from "solid-js"
 import { TokenInput, TokenInputEditor, TriggerMenu, toLabel, type TokenInputValue } from "@/components/ui/token-input"
-import { FileInput, FileInputDropzone, FileInputTrigger, FileInputList, FileInputItem, FileInputItemRemove } from "@/components/ui/file-input"
+import {
+  FileInput,
+  FileInputDropzone,
+  FileInputTrigger,
+  FileInputList,
+  FileInputItem,
+  FileInputItemRemove,
+} from "@/components/ui/file-input"
 import { ModelSelector } from "@/components/ui/model-selector"
 import { EffortSelector, type Effort } from "@/components/ui/effort-selector"
 import { StatusIndicator } from "@/components/ui/status-indicator"
@@ -14,7 +21,10 @@ export type AgentComposerProps = {
   onSend?: (request: AgentRequest, signal: AbortSignal) => Promise<string>
 }
 
-const initial: TokenInputValue = ["Summarize the latest milestones from ", { type: "file", value: "brief.md", label: "brief.md" }]
+const initial: TokenInputValue = [
+  "Summarize the latest milestones from ",
+  { type: "file", value: "brief.md", label: "brief.md" },
+]
 
 export function AgentComposer(props: AgentComposerProps = {}) {
   const [prompt, setPrompt] = createSignal<TokenInputValue>(() => props.initialPrompt ?? initial)
@@ -71,7 +81,15 @@ export function AgentComposer(props: AgentComposerProps = {}) {
         <h2>New request</h2>
         <StatusIndicator
           status={status()}
-          label={status() === "running" ? "Running" : status() === "success" ? "Complete" : status() === "error" ? "Failed" : "Ready"}
+          label={
+            status() === "running"
+              ? "Running"
+              : status() === "success"
+                ? "Complete"
+                : status() === "error"
+                  ? "Failed"
+                  : "Ready"
+          }
         />
       </header>
 
@@ -92,7 +110,11 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                   <p>{reply()}</p>
                 </div>
               ) : null}
-              {error() ? <p role="status" data-block-muted="">{error()}</p> : null}
+              {error() ? (
+                <p role="status" data-block-muted="">
+                  {error()}
+                </p>
+              ) : null}
             </div>
           ) : (
             <div data-block-starters="">
@@ -100,7 +122,9 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                 {(starter) => (
                   <button type="button" data-block-starter="" onClick={() => applyStarter(starter.text, starter.file)}>
                     <span>{starter.label}</span>
-                    <span data-block-mono="" data-block-xs="">@{starter.file}</span>
+                    <span data-block-mono="" data-block-xs="">
+                      @{starter.file}
+                    </span>
                   </button>
                 )}
               </For>
@@ -137,13 +161,36 @@ export function AgentComposer(props: AgentComposerProps = {}) {
               <div data-block-dock-left="">
                 <FileInputDropzone>
                   <FileInputTrigger aria-label="Attach files" title="Attach files" data-block-attach="">
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 11 4.5-4.5a1.5 1.5 0 0 0-2-2L3.5 9.5a3 3 0 0 0 4 4l5-5a4.5 4.5 0 0 0-6.5-6.2L2 6.5"/></svg>
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m6 11 4.5-4.5a1.5 1.5 0 0 0-2-2L3.5 9.5a3 3 0 0 0 4 4l5-5a4.5 4.5 0 0 0-6.5-6.2L2 6.5" />
+                    </svg>
                   </FileInputTrigger>
                 </FileInputDropzone>
                 <div data-block-select="">
-                  <ModelSelector models={models} value={model()} disabled={status() === "running"} onValueChange={(v) => { if (v) setModel(v) }} />
+                  <ModelSelector
+                    models={models}
+                    value={model()}
+                    disabled={status() === "running"}
+                    onValueChange={(v) => {
+                      if (v) setModel(v)
+                    }}
+                  />
                 </div>
-                <EffortSelector value={effort()} disabled={status() === "running"} onValueChange={(v) => { if (v) setEffort(v) }} />
+                <EffortSelector
+                  value={effort()}
+                  disabled={status() === "running"}
+                  onValueChange={(v) => {
+                    if (v) setEffort(v)
+                  }}
+                />
               </div>
               <div data-block-actions="">
                 {sent() || reply() || error() || toLabel(prompt()).trim() || attachments().length ? (
@@ -164,9 +211,15 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                     Clear request
                   </Button>
                 ) : null}
-                <Button size="sm" variant={status() === "running" ? "outline" : "primary"}
+                <Button
+                  size="sm"
+                  variant={status() === "running" ? "outline" : "primary"}
                   disabled={status() !== "running" && !toLabel(prompt()).trim()}
-                  onClick={() => { if (status() === "running") stop(); else void send() }}>
+                  onClick={() => {
+                    if (status() === "running") stop()
+                    else void send()
+                  }}
+                >
                   {status() === "running" ? "Stop run" : status() === "error" ? "Retry run" : "Send request"}
                 </Button>
               </div>

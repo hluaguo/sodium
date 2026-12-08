@@ -6,7 +6,9 @@ const models: ModelOption[] = [
 ]
 
 export function Example(props: { disabled?: boolean } = {}) {
-  return <div style={{ width: "min(100%, 20rem)", minWidth: 0 }}>
-    <ModelSelector models={models} defaultValue="atlas" disabled={props.disabled} />
-  </div>
+  return (
+    <div style={{ width: "min(100%, 20rem)", minWidth: 0 }}>
+      <ModelSelector models={models} defaultValue="atlas" disabled={props.disabled} />
+    </div>
+  )
 }

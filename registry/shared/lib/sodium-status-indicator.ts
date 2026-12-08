@@ -16,5 +16,9 @@ export const statusIndicatorPrimitive = definePrimitive({
 })
 
 export const statusLabels: Record<Status, string> = {
-  idle: "Idle", running: "In progress", success: "Completed", warning: "Needs attention", error: "Failed",
+  idle: "Idle",
+  running: "In progress",
+  success: "Completed",
+  warning: "Needs attention",
+  error: "Failed",
 }

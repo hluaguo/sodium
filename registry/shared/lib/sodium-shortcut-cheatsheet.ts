@@ -11,7 +11,15 @@ export const shortcuts: readonly Shortcut[] = [
   { id: "send", label: "Send request", category: "Agent", keys: ["⌘", "↵"] },
 ]
 export function keycaps(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): string[] {
-  const modifiers = [event.metaKey || event.ctrlKey ? "⌘" : "", event.altKey ? "⌥" : "", event.shiftKey ? "⇧" : ""].filter(Boolean)
+  const modifiers = [
+    event.metaKey || event.ctrlKey ? "⌘" : "",
+    event.altKey ? "⌥" : "",
+    event.shiftKey ? "⇧" : "",
+  ].filter(Boolean)
   if (["Meta", "Control", "Alt", "Shift"].includes(event.key)) return modifiers
-  return [...modifiers, ({ Enter: "↵", " ": "Space", Escape: "Esc" } as Record<string, string>)[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)]
+  return [
+    ...modifiers,
+    ({ Enter: "↵", " ": "Space", Escape: "Esc" } as Record<string, string>)[event.key] ??
+      (event.key.length === 1 ? event.key.toUpperCase() : event.key),
+  ]
 }

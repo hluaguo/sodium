@@ -41,7 +41,14 @@ function DialogContent(props: DialogContentProps) {
         {props.children}
         <Show when={props.showClose ?? true}>
           <DialogClosePrimitive data-sd-dialog-x aria-label="Close">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
               <path d="m4.5 4.5 7 7m0-7-7 7" />
             </svg>
           </DialogClosePrimitive>
@@ -61,14 +68,5 @@ function DialogFooter(props: JSX.HTMLAttributes<HTMLDivElement>) {
   return <div data-sd-dialog-footer {...props} />
 }
 
-export {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-}
+export { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger }
 export type { DialogContentProps }

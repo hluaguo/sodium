@@ -226,7 +226,13 @@ function orbit(options: { rings?: number } = {}): ScrollSceneArtwork {
       depth: depths[index]!,
       shapes: [
         { type: "circle", cx: CX, cy: CY, r, tone: index === 0 ? "dash" : index === count - 1 ? "line" : "faint" },
-        { type: "circle", cx: round(CX + Math.cos(angle) * r), cy: round(CY + Math.sin(angle) * r), r: 6, tone: index === 0 ? "tint" : "solid" },
+        {
+          type: "circle",
+          cx: round(CX + Math.cos(angle) * r),
+          cy: round(CY + Math.sin(angle) * r),
+          r: 6,
+          tone: index === 0 ? "tint" : "solid",
+        },
       ],
     })
   }

@@ -38,12 +38,12 @@ export function stepDirection(from: number, to: number): 1 | -1 | 0 {
 }
 
 export function nextStepId(steps: readonly StepperStep[], id: string) {
-  const index = steps.findIndex(step => step.id === id)
+  const index = steps.findIndex((step) => step.id === id)
   return index < 0 ? undefined : steps[index + 1]?.id
 }
 
 export function prevStepId(steps: readonly StepperStep[], id: string) {
-  const index = steps.findIndex(step => step.id === id)
+  const index = steps.findIndex((step) => step.id === id)
   return steps[index - 1]?.id
 }
 
@@ -55,7 +55,12 @@ export function stepKeyIndex(key: string, index: number, last: number) {
   return undefined
 }
 
-export function lastReachableStep(steps: readonly StepperStep[], completed: readonly string[], linear: boolean, active: number) {
-  const firstIncomplete = linear ? steps.findIndex(step => !completed.includes(step.id)) : -1
+export function lastReachableStep(
+  steps: readonly StepperStep[],
+  completed: readonly string[],
+  linear: boolean,
+  active: number,
+) {
+  const firstIncomplete = linear ? steps.findIndex((step) => !completed.includes(step.id)) : -1
   return firstIncomplete < 0 ? steps.length - 1 : Math.max(active, firstIncomplete)
 }

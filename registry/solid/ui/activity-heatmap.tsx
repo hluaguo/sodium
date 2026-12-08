@@ -57,7 +57,8 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
     if (props.period !== undefined && list.some((p) => p.value === props.period)) return props.period
     const picked = internalPeriod()
     if (picked !== null && list.some((p) => p.value === picked)) return picked
-    if (props.defaultPeriod !== undefined && list.some((p) => p.value === props.defaultPeriod)) return props.defaultPeriod
+    if (props.defaultPeriod !== undefined && list.some((p) => p.value === props.defaultPeriod))
+      return props.defaultPeriod
     return list[0]?.value ?? ""
   })
 
@@ -204,7 +205,13 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
             <Show when={summary().deltaPercent !== null}>
               <span
                 data-ah-delta=""
-                data-trend={(summary().deltaPercent ?? 0) > 0 ? "positive" : (summary().deltaPercent ?? 0) < 0 ? "negative" : "neutral"}
+                data-trend={
+                  (summary().deltaPercent ?? 0) > 0
+                    ? "positive"
+                    : (summary().deltaPercent ?? 0) < 0
+                      ? "negative"
+                      : "neutral"
+                }
               >
                 {formatSignedPercent(summary().deltaPercent ?? 0)}
               </span>
@@ -260,12 +267,7 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
               </For>
             </div>
 
-            <div
-              ref={gridRef}
-              data-ah-grid=""
-              role="grid"
-              aria-label={`${title()} calendar`}
-            >
+            <div ref={gridRef} data-ah-grid="" role="grid" aria-label={`${title()} calendar`}>
               <For each={flatMatrix()}>
                 {(cell) => (
                   <Show when={cell.inRange} fallback={<span data-ah-spacer="" aria-hidden="true" />}>
@@ -324,9 +326,7 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
                   >
                     <SelectTrigger aria-label="Inspect date" />
                     <SelectContent>
-                      <For each={dateItems()}>
-                        {(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}
-                      </For>
+                      <For each={dateItems()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
                     </SelectContent>
                   </Select>
                 </div>
@@ -339,7 +339,15 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
                     disabled={activeDateIndex() <= 0}
                     onClick={() => stepDate(-1)}
                   >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="m10 4-4 4 4 4" />
                     </svg>
                   </Button>
@@ -350,7 +358,15 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
                     disabled={activeDateIndex() < 0 || activeDateIndex() >= grid().cells.length - 1}
                     onClick={() => stepDate(1)}
                   >
-                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="m6 4 4 4-4 4" />
                     </svg>
                   </Button>
@@ -370,9 +386,7 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
               </div>
             </div>
 
-            <Show when={selected().record?.summary}>
-              {(copy) => <p data-ah-summary="">{copy()}</p>}
-            </Show>
+            <Show when={selected().record?.summary}>{(copy) => <p data-ah-summary="">{copy()}</p>}</Show>
 
             <Show
               when={selected().record?.details?.length}

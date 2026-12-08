@@ -13,13 +13,19 @@
     --sd-segment-height: var(--sd-control-md);
     font-family: var(--sd-font);
 
-    &[data-size="sm"] { --sd-segment-height: var(--sd-control-sm); }
-    &[data-size="lg"] { --sd-segment-height: var(--sd-control-lg); }
+    &[data-size="sm"] {
+      --sd-segment-height: var(--sd-control-sm);
+    }
+    &[data-size="lg"] {
+      --sd-segment-height: var(--sd-control-lg);
+    }
     &[data-orientation="vertical"] {
       grid-auto-flow: row;
       grid-auto-rows: 1fr;
     }
-    &[data-disabled] { opacity: 0.5; }
+    &[data-disabled] {
+      opacity: 0.5;
+    }
   }
 
   [data-sd-segmented] > [data-slot="segmented-control-indicator"] {
@@ -32,11 +38,17 @@
     border-radius: var(--sd-radius-sm);
     background: var(--sd-surface);
     pointer-events: none;
-    transition: translate var(--sd-duration-spring) var(--sd-spring-soft), opacity var(--sd-duration-fast) var(--sd-ease);
+    transition:
+      translate var(--sd-duration-spring) var(--sd-spring-soft),
+      opacity var(--sd-duration-fast) var(--sd-ease);
 
     /* The first measured position starts a box without a previous translate. */
-    &:not([data-visible]) { display: none; }
-    &[data-activation-direction="none"] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    &:not([data-visible]) {
+      display: none;
+    }
+    &[data-activation-direction="none"] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
 
   [data-sd-segmented] > [data-slot="segmented-control-item"] {
@@ -57,10 +69,23 @@
     font-size: var(--sd-text-sm);
     font-weight: 500;
     cursor: pointer;
-    &:is([data-checked], :hover:not([data-disabled])) { color: var(--sd-fg); }
-    &:focus-visible { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
-    &[data-disabled] { opacity: 0.5; cursor: not-allowed; }
-    & svg { width: 1rem; height: 1rem; stroke-width: 1.5; flex: none; }
+    &:is([data-checked], :hover:not([data-disabled])) {
+      color: var(--sd-fg);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+      stroke-width: 1.5;
+      flex: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

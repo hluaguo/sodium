@@ -26,7 +26,10 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
   const quotaPct = () => Math.round((current().tokens / current().quota) * 100)
 
   function exportUsage() {
-    const csv = ["model,tokens,cost", ...current().breakdown.map((row) => [row.label, row.tokens, row.cost.toFixed(2)].join(","))].join("\n")
+    const csv = [
+      "model,tokens,cost",
+      ...current().breakdown.map((row) => [row.label, row.tokens, row.cost.toFixed(2)].join(",")),
+    ].join("\n")
     if (props.onExport) props.onExport(csv)
     else downloadFile("usage-" + period() + "-days.csv", csv, "text/csv")
   }
@@ -37,31 +40,49 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
         <h2>Usage overview</h2>
         <div data-block-actions="">
           <div data-block-select="">
-            <Select items={periods} value={period()} onValueChange={(value) => { if (value === "7" || value === "30") setPeriod(value) }}>
+            <Select
+              items={periods}
+              value={period()}
+              onValueChange={(value) => {
+                if (value === "7" || value === "30") setPeriod(value)
+              }}
+            >
               <SelectTrigger aria-label="Usage period" />
               <SelectContent>
-                {periods.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                {periods.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
-          <Button variant="outline" size="sm" onClick={exportUsage}>Export CSV</Button>
+          <Button variant="outline" size="sm" onClick={exportUsage}>
+            Export CSV
+          </Button>
         </div>
       </header>
 
       <div data-block-kpi-band="">
         <div data-block-kpi="">
           <span data-block-xs="">Tokens</span>
-          <strong><AnimatedNumber value={current().tokens} label="Total tokens" /></strong>
+          <strong>
+            <AnimatedNumber value={current().tokens} label="Total tokens" />
+          </strong>
           <span data-block-xs="">{`${quotaPct()}% of ${compact(current().quota)} cap`}</span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Cost</span>
-          <strong><AnimatedNumber value={current().cost} prefix="$" fractionDigits={2} label="Total cost" /></strong>
+          <strong>
+            <AnimatedNumber value={current().cost} prefix="$" fractionDigits={2} label="Total cost" />
+          </strong>
           <span data-block-xs="">{`${money(current().cost / current().runs)} / run`}</span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Runs</span>
-          <strong><AnimatedNumber value={current().runs} label="Total runs" /></strong>
+          <strong>
+            <AnimatedNumber value={current().runs} label="Total runs" />
+          </strong>
           <span data-block-xs="">{`${period()} days`}</span>
         </div>
       </div>
@@ -76,12 +97,18 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
             <div data-block-chart-plot="" role="img" aria-label={"Relative token usage over " + period() + " days"}>
               {current().series.map((point, idx) => (
                 <div key={idx} data-block-chart-col="" data-peak={idx === current().peakIndex ? "" : undefined}>
-                  <span data-block-chart-bar="" style={{ "--block-bar": point + "%" } as CSSProperties} aria-hidden="true" />
+                  <span
+                    data-block-chart-bar=""
+                    style={{ "--block-bar": point + "%" } as CSSProperties}
+                    aria-hidden="true"
+                  />
                 </div>
               ))}
             </div>
             <div data-block-chart-ticks="" aria-hidden="true">
-              {current().ticks.map((tick) => <span key={tick}>{tick}</span>)}
+              {current().ticks.map((tick) => (
+                <span key={tick}>{tick}</span>
+              ))}
             </div>
           </div>
         </div>

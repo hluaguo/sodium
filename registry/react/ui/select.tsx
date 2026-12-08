@@ -22,7 +22,16 @@ function SelectTrigger({ children, ...props }: ComponentProps<typeof SelectTrigg
       {(state) => (
         <>
           {(typeof children === "function" ? children(state) : children) ?? <SelectValue />}
-          <svg data-sd-chevron="" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg
+            data-sd-chevron=""
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="m5 6.5 3 3 3-3" />
           </svg>
         </>
@@ -55,7 +64,14 @@ function SelectItem({ children, ...props }: ComponentProps<typeof SelectItemPrim
         <>
           {typeof children === "function" ? children(state) : children}
           <SelectItemIndicator aria-hidden="true">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="m3.5 8.5 3 3 6-7" />
             </svg>
           </SelectItemIndicator>

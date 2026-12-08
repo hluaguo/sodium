@@ -8,7 +8,9 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    &[data-disabled] { opacity: 0.5; }
+    &[data-disabled] {
+      opacity: 0.5;
+    }
   }
   [data-sd-elastic-head] {
     display: flex;
@@ -32,7 +34,10 @@
     padding-inline: 0.5rem;
     cursor: pointer;
     touch-action: none;
-    &[data-disabled], &[data-readonly] { cursor: default; }
+    &[data-disabled],
+    &[data-readonly] {
+      cursor: default;
+    }
   }
   [data-slot="elastic-slider"] [data-slot="slider-track"] {
     position: relative;
@@ -48,7 +53,9 @@
     pointer-events: none;
     transform: translateX(var(--sd-elastic-shift)) scaleX(var(--sd-elastic-scale));
     transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
-    [data-slot="elastic-slider"][data-dragging] & { transition: none; }
+    [data-slot="elastic-slider"][data-dragging] & {
+      transition: none;
+    }
   }
   [data-slot="elastic-slider"] [data-slot="slider-indicator"] {
     position: absolute;
@@ -70,9 +77,17 @@
     background: var(--sd-surface);
     scale: none;
     transition: none;
-    &:dir(rtl) { translate: 50% -50%; }
-    &:is(:focus-visible, :has(:focus-visible)) { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
-    &[data-dragging] { border-color: var(--sd-fg); scale: none; }
+    &:dir(rtl) {
+      translate: 50% -50%;
+    }
+    &:is(:focus-visible, :has(:focus-visible)) {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[data-dragging] {
+      border-color: var(--sd-fg);
+      scale: none;
+    }
   }
   [data-sd-elastic-ticks] {
     display: flex;
@@ -81,10 +96,21 @@
     margin-inline: 0.5rem;
     pointer-events: none;
     color: var(--sd-muted-fg);
-    & i { width: 1px; height: 0.25rem; background: currentColor; opacity: 0.45; }
-    & i[data-major] { height: 0.5rem; opacity: 0.8; }
+    & i {
+      width: 1px;
+      height: 0.25rem;
+      background: currentColor;
+      opacity: 0.45;
+    }
+    & i[data-major] {
+      height: 0.5rem;
+      opacity: 0.8;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-elastic-rail] { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-sd-elastic-rail] {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
 }

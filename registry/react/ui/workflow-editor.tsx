@@ -12,7 +12,11 @@ function useBlockState<T>(initial: () => T) {
   return [() => value, set] as const
 }
 
-export type WorkflowEditorProps = { initialSteps?: Step[]; onSave?: (steps: Step[]) => void; onPreview?: (steps: Step[]) => void }
+export type WorkflowEditorProps = {
+  initialSteps?: Step[]
+  onSave?: (steps: Step[]) => void
+  onPreview?: (steps: Step[]) => void
+}
 const kinds = [
   { value: "input", label: "Input" },
   { value: "retrieve", label: "Retrieve" },
@@ -81,8 +85,12 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
           <span data-block-mono="" data-block-xs="">{`${items().length} steps`}</span>
         </div>
         <div data-block-actions="">
-          <Button variant="outline" size="sm" onClick={() => validate("preview")}>Preview workflow</Button>
-          <Button size="sm" onClick={() => validate("save")}>Save workflow</Button>
+          <Button variant="outline" size="sm" onClick={() => validate("preview")}>
+            Preview workflow
+          </Button>
+          <Button size="sm" onClick={() => validate("save")}>
+            Save workflow
+          </Button>
         </div>
       </header>
 
@@ -90,7 +98,9 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
         <div data-block-pane="rail-start">
           <div data-block-row="">
             <h3>Steps</h3>
-            <Button variant="outline" size="sm" onClick={add}>Add step</Button>
+            <Button variant="outline" size="sm" onClick={add}>
+              Add step
+            </Button>
           </div>
           <div data-block-list="" data-block-step-list="">
             {items().map((item, idx) => (
@@ -105,7 +115,9 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
                   <span data-block-step-number="">{idx + 1}</span>
                   <strong>{item.name || "Untitled step"}</strong>
                 </span>
-                <span data-block-mono="" data-block-xs="">{item.kind}</span>
+                <span data-block-mono="" data-block-xs="">
+                  {item.kind}
+                </span>
               </Button>
             ))}
           </div>
@@ -117,17 +129,51 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
               <div data-block-row="">
                 <h3>Step settings</h3>
                 <div data-block-actions="">
-                  <Button size="sm" variant="outline" aria-label="Move step up" disabled={index() <= 0} onClick={() => reorder(-1)}>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Move step up"
+                    disabled={index() <= 0}
+                    onClick={() => reorder(-1)}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7" />
                     </svg>
                   </Button>
-                  <Button size="sm" variant="outline" aria-label="Move step down" disabled={index() >= items().length - 1} onClick={() => reorder(1)}>
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label="Move step down"
+                    disabled={index() >= items().length - 1}
+                    onClick={() => reorder(1)}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="M8 3.5v9M4.5 9L8 12.5 11.5 9" />
                     </svg>
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={remove}>Remove step</Button>
+                  <Button size="sm" variant="ghost" onClick={remove}>
+                    Remove step
+                  </Button>
                 </div>
               </div>
 
@@ -138,10 +184,20 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
                 </div>
                 <div data-block-field="">
                   <label>Step type</label>
-                  <Select items={kinds} value={current()!.kind} onValueChange={(value) => { if (value) edit({ kind: value as Step["kind"] }) }}>
+                  <Select
+                    items={kinds}
+                    value={current()!.kind}
+                    onValueChange={(value) => {
+                      if (value) edit({ kind: value as Step["kind"] })
+                    }}
+                  >
                     <SelectTrigger aria-label="Step type" />
                     <SelectContent>
-                      {kinds.map((kind) => <SelectItem key={kind.value} value={kind.value}>{kind.label}</SelectItem>)}
+                      {kinds.map((kind) => (
+                        <SelectItem key={kind.value} value={kind.value}>
+                          {kind.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -149,7 +205,12 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
 
               <div data-block-field="">
                 <label>Instruction</label>
-                <Textarea aria-label="Step instruction" value={current()!.instruction} onValueChange={(instruction) => edit({ instruction })} rows={4} />
+                <Textarea
+                  aria-label="Step instruction"
+                  value={current()!.instruction}
+                  onValueChange={(instruction) => edit({ instruction })}
+                  rows={4}
+                />
               </div>
 
               <p data-block-xs="" data-block-mono="">
@@ -158,7 +219,11 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
 
               {message() ? (
                 <div data-block-note={error() ? "danger" : "success"}>
-                  <p role="status" data-block-danger={error() ? "" : undefined} data-block-success={!error() ? "" : undefined}>
+                  <p
+                    role="status"
+                    data-block-danger={error() ? "" : undefined}
+                    data-block-success={!error() ? "" : undefined}
+                  >
                     {message()}
                   </p>
                 </div>

@@ -60,20 +60,20 @@ export function MetricExplorer(props: MetricExplorerProps) {
     if (props.metricId !== undefined && list.some((m) => m.id === props.metricId)) return props.metricId
     const picked = internalMetricId()
     if (picked !== null && list.some((m) => m.id === picked)) return picked
-    if (props.defaultMetricId !== undefined && list.some((m) => m.id === props.defaultMetricId)) return props.defaultMetricId
+    if (props.defaultMetricId !== undefined && list.some((m) => m.id === props.defaultMetricId))
+      return props.defaultMetricId
     return list[0]?.id ?? ""
   })
 
-  const activeMetric = createMemo(
-    () => props.metrics.find((m) => m.id === activeMetricId()) ?? props.metrics[0],
-  )
+  const activeMetric = createMemo(() => props.metrics.find((m) => m.id === activeMetricId()) ?? props.metrics[0])
 
   const activePeriodValue = createMemo(() => {
     const list = periods()
     if (props.period !== undefined && list.some((p) => p.value === props.period)) return props.period
     const picked = internalPeriod()
     if (picked !== null && list.some((p) => p.value === picked)) return picked
-    if (props.defaultPeriod !== undefined && list.some((p) => p.value === props.defaultPeriod)) return props.defaultPeriod
+    if (props.defaultPeriod !== undefined && list.some((p) => p.value === props.defaultPeriod))
+      return props.defaultPeriod
     return list[list.length - 1]?.value ?? ""
   })
 
@@ -116,8 +116,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
   const activePointIndex = createMemo(() => {
     const pts = visiblePoints()
     if (!pts.length) return -1
-    const findKey = (key: string | null | undefined) =>
-      key ? pts.findIndex((pt) => metricPointKey(pt) === key) : -1
+    const findKey = (key: string | null | undefined) => (key ? pts.findIndex((pt) => metricPointKey(pt) === key) : -1)
 
     const controlledIdx = findKey(props.selectedPointId)
     if (controlledIdx >= 0) return controlledIdx
@@ -276,8 +275,12 @@ export function MetricExplorer(props: MetricExplorerProps) {
             value={[chartMode()]}
             onValueChange={handleModeChange}
           >
-            <Toggle value="line" aria-label="Line chart">Line</Toggle>
-            <Toggle value="bar" aria-label="Bar chart">Bars</Toggle>
+            <Toggle value="line" aria-label="Line chart">
+              Line
+            </Toggle>
+            <Toggle value="bar" aria-label="Bar chart">
+              Bars
+            </Toggle>
           </ToggleGroup>
 
           <Show when={periods().length > 1}>
@@ -291,9 +294,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
               >
                 <SelectTrigger aria-label="Time period" />
                 <SelectContent>
-                  <For each={periods()}>
-                    {(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}
-                  </For>
+                  <For each={periods()}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
                 </SelectContent>
               </Select>
             </div>
@@ -305,9 +306,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
         <div data-me-metric-bar="">
           <Tabs value={activeMetricId()} onValueChange={handleMetricChange}>
             <TabsList aria-label="Metric" variant="underline">
-              <For each={props.metrics}>
-                {(metric) => <TabsTab value={metric.id}>{metric.label}</TabsTab>}
-              </For>
+              <For each={props.metrics}>{(metric) => <TabsTab value={metric.id}>{metric.label}</TabsTab>}</For>
             </TabsList>
           </Tabs>
         </div>
@@ -319,9 +318,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
             <div data-me-readout="">
               <div data-me-headline="">
                 <span data-me-headline-label="">
-                  {activePoint()
-                    ? `${metric().label} · ${activePoint()!.label}`
-                    : metric().label}
+                  {activePoint() ? `${metric().label} · ${activePoint()!.label}` : metric().label}
                 </span>
                 <div data-me-headline-row="">
                   <div data-me-value="">
@@ -448,7 +445,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                             <rect
                               data-me-bar=""
                               data-active={pt.index === activePointIndex() ? "" : undefined}
-                              data-status={pt.point.status && pt.point.status !== "normal" ? pt.point.status : undefined}
+                              data-status={
+                                pt.point.status && pt.point.status !== "normal" ? pt.point.status : undefined
+                              }
                               x={pt.barX}
                               y={pt.barY}
                               width={pt.barWidth}
@@ -487,14 +486,10 @@ export function MetricExplorer(props: MetricExplorerProps) {
                       </Show>
                       <For each={geometry().points}>
                         {(pt) => (
-                          <Show when={pt.point.status && pt.point.status !== "normal" && pt.index !== activePointIndex()}>
-                            <circle
-                              data-me-marker=""
-                              data-status={pt.point.status}
-                              cx={pt.x}
-                              cy={pt.y}
-                              r={3}
-                            />
+                          <Show
+                            when={pt.point.status && pt.point.status !== "normal" && pt.index !== activePointIndex()}
+                          >
+                            <circle data-me-marker="" data-status={pt.point.status} cx={pt.x} cy={pt.y} r={3} />
                           </Show>
                         )}
                       </For>
@@ -502,7 +497,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                         {(pt) => (
                           <circle
                             data-me-active-dot=""
-                            data-status={pt().point.status && pt().point.status !== "normal" ? pt().point.status : undefined}
+                            data-status={
+                              pt().point.status && pt().point.status !== "normal" ? pt().point.status : undefined
+                            }
                             cx={pt().x}
                             cy={pt().y}
                             r={4.5}
@@ -518,7 +515,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                         data-me-axis-label=""
                         x={tick.x}
                         y={geometry().height - 6}
-                        text-anchor={tick.index === 0 ? "start" : tick.index === geometry().points.length - 1 ? "end" : "middle"}
+                        text-anchor={
+                          tick.index === 0 ? "start" : tick.index === geometry().points.length - 1 ? "end" : "middle"
+                        }
                       >
                         {tick.label}
                       </text>
@@ -557,9 +556,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
                       <strong>{point().label}</strong>
                       <span data-me-point-val="">{formatMetricValue(point().value, metric())}</span>
                       <Show when={compareBaseline() && point().baseline !== undefined}>
-                        <span data-me-point-sub="">
-                          {`baseline ${formatMetricValue(point().baseline!, metric())}`}
-                        </span>
+                        <span data-me-point-sub="">{`baseline ${formatMetricValue(point().baseline!, metric())}`}</span>
                       </Show>
                     </div>
                     <Show when={point().note}>
@@ -600,7 +597,15 @@ export function MetricExplorer(props: MetricExplorerProps) {
                         disabled={activePointIndex() <= 0}
                         onClick={() => selectPointByIndex(activePointIndex() - 1)}
                       >
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
                           <path d="m10 4-4 4 4 4" />
                         </svg>
                       </Button>
@@ -611,7 +616,15 @@ export function MetricExplorer(props: MetricExplorerProps) {
                         disabled={activePointIndex() < 0 || activePointIndex() >= visiblePoints().length - 1}
                         onClick={() => selectPointByIndex(activePointIndex() + 1)}
                       >
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
                           <path d="m6 4 4 4-4 4" />
                         </svg>
                       </Button>
@@ -662,7 +675,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
                                 <td>
                                   <Show when={rowDelta()} fallback={<span data-me-table-mono="">—</span>}>
                                     {(d) => (
-                                      <span data-me-delta="" data-tone={d().tone}>{d().text}</span>
+                                      <span data-me-delta="" data-tone={d().tone}>
+                                        {d().text}
+                                      </span>
                                     )}
                                   </Show>
                                 </td>

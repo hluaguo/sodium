@@ -8,9 +8,13 @@ export function Example() {
   const [paused, setPaused] = useState(false)
   useEffect(() => {
     const timer = setInterval(() => {
-      if (!paused && (mode === "timer" || mode === "expanded")) setSeconds(value => value + 1)
+      if (!paused && (mode === "timer" || mode === "expanded")) setSeconds((value) => value + 1)
     }, 1000)
     return () => clearInterval(timer)
   }, [mode, paused])
-  return <div style={{width: "min(100%, 36rem)"}}><DynamicIsland mode={mode} onModeChange={setMode} seconds={seconds} paused={paused} onPausedChange={setPaused}/></div>
+  return (
+    <div style={{ width: "min(100%, 36rem)" }}>
+      <DynamicIsland mode={mode} onModeChange={setMode} seconds={seconds} paused={paused} onPausedChange={setPaused} />
+    </div>
+  )
 }

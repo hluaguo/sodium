@@ -6,7 +6,10 @@ import { StatusIndicator } from "@/components/ui/status-indicator"
 import { requests, type Request, type Decision } from "@/lib/sodium-blocks-data"
 import "./block-shell.css"
 
-export type ApprovalInboxProps = { initialRequests?: Request[]; onDecision?: (id: string, decision: "approved" | "rejected") => void }
+export type ApprovalInboxProps = {
+  initialRequests?: Request[]
+  onDecision?: (id: string, decision: "approved" | "rejected") => void
+}
 const filters = [
   { value: "all", label: "All requests" },
   { value: "pending", label: "Pending" },
@@ -47,14 +50,25 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
         </div>
         <div data-block-actions="">
           <div data-block-select="">
-            <Select items={filters} value={filter()} onValueChange={(value) => { if (value) setFilter(value) }}>
+            <Select
+              items={filters}
+              value={filter()}
+              onValueChange={(value) => {
+                if (value) setFilter(value)
+              }}
+            >
               <SelectTrigger aria-label="Request filter" />
               <SelectContent>
                 <For each={filters}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
               </SelectContent>
             </Select>
           </div>
-          <Input aria-label="Search requests" placeholder="Search requests" value={query()} onValueChange={(value) => setQuery(value)} />
+          <Input
+            aria-label="Search requests"
+            placeholder="Search requests"
+            value={query()}
+            onValueChange={(value) => setQuery(value)}
+          />
         </div>
       </header>
 
@@ -71,21 +85,29 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
                 >
                   <span data-block-compact="">
                     <strong>{item.title}</strong>
-                    <span data-block-xs="">{item.actor} · {item.time}</span>
+                    <span data-block-xs="">
+                      {item.actor} · {item.time}
+                    </span>
                   </span>
                   <StatusIndicator status={tone(item.state)} label={item.state} />
                 </Button>
               )}
             </For>
           </div>
-          {!visible().length ? <div data-block-pane=""><p data-block-muted="">No matching requests.</p></div> : null}
+          {!visible().length ? (
+            <div data-block-pane="">
+              <p data-block-muted="">No matching requests.</p>
+            </div>
+          ) : null}
         </div>
 
         <aside data-block-pane="rail">
           {current() ? (
             <div data-block-inspector="">
               <div data-block-row="">
-                <span data-block-mono="" data-block-xs="">{current()!.id}</span>
+                <span data-block-mono="" data-block-xs="">
+                  {current()!.id}
+                </span>
                 <StatusIndicator status={tone(current()!.state)} label={current()!.state} />
               </div>
 
@@ -97,7 +119,9 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
               <dl data-block-props="">
                 <div data-block-prop="">
                   <dt>Requested by</dt>
-                  <dd>{current()!.actor} · {current()!.time}</dd>
+                  <dd>
+                    {current()!.actor} · {current()!.time}
+                  </dd>
                 </div>
                 {current()!.target ? (
                   <div data-block-prop="">
@@ -120,7 +144,9 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
 
               {current()!.state === "pending" ? (
                 <div data-block-actions="">
-                  <Button variant="outline" size="sm" onClick={() => decide("rejected")}>Reject request</Button>
+                  <Button variant="outline" size="sm" onClick={() => decide("rejected")}>
+                    Reject request
+                  </Button>
                   <Button
                     size="sm"
                     data-agent-confirm="Approve the selected request and its described consequences."
@@ -130,7 +156,9 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
                   </Button>
                 </div>
               ) : (
-                <p role="status" data-block-muted="">Decision recorded.</p>
+                <p role="status" data-block-muted="">
+                  Decision recorded.
+                </p>
               )}
             </div>
           ) : (

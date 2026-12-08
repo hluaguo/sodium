@@ -219,8 +219,12 @@
     translate: 0 0;
     transition: translate var(--sd-duration-spring) var(--sd-spring-soft);
   }
-  [data-slot="kinetic-headline"][data-effect="flip"] [data-sd-kinetic-indicator] { translate: 3rem 0; }
-  [data-slot="kinetic-headline"][data-effect="fade"] [data-sd-kinetic-indicator] { translate: 6rem 0; }
+  [data-slot="kinetic-headline"][data-effect="flip"] [data-sd-kinetic-indicator] {
+    translate: 3rem 0;
+  }
+  [data-slot="kinetic-headline"][data-effect="fade"] [data-sd-kinetic-indicator] {
+    translate: 6rem 0;
+  }
 
   [data-sd-kinetic-effect] {
     display: inline-flex;

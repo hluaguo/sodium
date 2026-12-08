@@ -33,27 +33,73 @@ export function DynamicIsland(props: DynamicIslandProps) {
     props.onPausedChange?.(next)
   }
   return (
-    <section data-slot="dynamic-island" data-sodium-block="" data-state={mode} data-paused={paused ? "" : undefined} aria-label="Live status">
+    <section
+      data-slot="dynamic-island"
+      data-sodium-block=""
+      data-state={mode}
+      data-paused={paused ? "" : undefined}
+      aria-label="Live status"
+    >
       {props.showModes !== false && (
         <div data-sd-island-modes="" role="group" aria-label="Status mode">
-          {islandModes.map(entry => <Toggle key={entry} size="sm" pressed={mode === entry} onPressedChange={() => changeMode(entry)}>{entry[0].toUpperCase() + entry.slice(1)}</Toggle>)}
+          {islandModes.map((entry) => (
+            <Toggle key={entry} size="sm" pressed={mode === entry} onPressedChange={() => changeMode(entry)}>
+              {entry[0].toUpperCase() + entry.slice(1)}
+            </Toggle>
+          ))}
         </div>
       )}
       <div data-sd-island-stage="">
         <div data-sd-island-shell="">
           <div data-sd-island-surface="" aria-hidden="true">
-            <i data-piece="center"/><i data-piece="top"/><i data-piece="bottom"/><i data-piece="left"/><i data-piece="right"/>
-            <i data-piece="top-left"/><i data-piece="top-right"/><i data-piece="bottom-left"/><i data-piece="bottom-right"/>
+            <i data-piece="center" />
+            <i data-piece="top" />
+            <i data-piece="bottom" />
+            <i data-piece="left" />
+            <i data-piece="right" />
+            <i data-piece="top-left" />
+            <i data-piece="top-right" />
+            <i data-piece="bottom-left" />
+            <i data-piece="bottom-right" />
           </div>
           <div data-sd-island-content="">
             <div data-sd-island-readout="">
-              <span data-sd-island-indicator="" aria-hidden="true"><i/><i/><i/></span>
-              <span data-sd-island-label="">{mode === "idle" ? "Standby" : mode === "activity" ? (props.activityLabel ?? "Syncing") : paused ? "Paused" : "Session"}</span>
-              {(mode === "timer" || mode === "expanded") && <span data-sd-island-time="">{formatIslandTime(props.seconds ?? 0)}</span>}
+              <span data-sd-island-indicator="" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span data-sd-island-label="">
+                {mode === "idle"
+                  ? "Standby"
+                  : mode === "activity"
+                    ? (props.activityLabel ?? "Syncing")
+                    : paused
+                      ? "Paused"
+                      : "Session"}
+              </span>
+              {(mode === "timer" || mode === "expanded") && (
+                <span data-sd-island-time="">{formatIslandTime(props.seconds ?? 0)}</span>
+              )}
             </div>
-            <div data-sd-island-actions="" inert={mode !== "expanded"} aria-hidden={mode === "expanded" ? undefined : "true"}>
-              <Button size="sm" variant="secondary" onClick={() => changePaused(!paused)}>{paused ? "Resume" : "Pause"}</Button>
-              <Button size="sm" variant="secondary" onClick={() => { changeMode("idle"); props.onDismiss?.() }}>Dismiss</Button>
+            <div
+              data-sd-island-actions=""
+              inert={mode !== "expanded"}
+              aria-hidden={mode === "expanded" ? undefined : "true"}
+            >
+              <Button size="sm" variant="secondary" onClick={() => changePaused(!paused)}>
+                {paused ? "Resume" : "Pause"}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  changeMode("idle")
+                  props.onDismiss?.()
+                }}
+              >
+                Dismiss
+              </Button>
             </div>
           </div>
         </div>

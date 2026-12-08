@@ -33,18 +33,21 @@ function assign<T>(ref: Ref<T>, node: T | null) {
  * own part, so `Command` with `items` finds it instead of rendering a second one.
  */
 function Command({ ref, ...props }: ComponentProps<typeof CommandPrimitive>) {
-  const attach = useCallback((node: HTMLDivElement | null) => {
-    assign(ref as Ref<HTMLDivElement>, node)
-    const list = node?.querySelector<HTMLElement>('[data-slot="command-list"]')
-    if (!list) return
-    const stopHighlight = observeHighlight(list, '[data-slot="command-item"]')
-    const stopFlip = observeFilterFlip(list, '[data-slot="command-item"]')
-    return () => {
-      stopHighlight()
-      stopFlip()
-      assign(ref as Ref<HTMLDivElement>, null)
-    }
-  }, [ref])
+  const attach = useCallback(
+    (node: HTMLDivElement | null) => {
+      assign(ref as Ref<HTMLDivElement>, node)
+      const list = node?.querySelector<HTMLElement>('[data-slot="command-list"]')
+      if (!list) return
+      const stopHighlight = observeHighlight(list, '[data-slot="command-item"]')
+      const stopFlip = observeFilterFlip(list, '[data-slot="command-item"]')
+      return () => {
+        stopHighlight()
+        stopFlip()
+        assign(ref as Ref<HTMLDivElement>, null)
+      }
+    },
+    [ref],
+  )
   return <CommandPrimitive ref={attach} {...props} />
 }
 

@@ -17,10 +17,28 @@
     color: var(--sd-fg);
     font: var(--sd-text-sm)/1.5 var(--sd-font);
   }
-  [data-sd-morph-heading] { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
-  [data-sd-morph-heading] strong { font-size: 1.125rem; font-weight: 600; }
-  [data-sd-morph-heading] span, [data-sd-morph-detail], [data-sd-morph-result] { color: var(--sd-muted-fg); font: var(--sd-text-xs)/1.5 var(--sd-font-mono); font-variant-numeric: tabular-nums; }
-  [data-sd-morph-list] { display: grid; gap: 0.25rem; min-width: 0; }
+  [data-sd-morph-heading] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  [data-sd-morph-heading] strong {
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  [data-sd-morph-heading] span,
+  [data-sd-morph-detail],
+  [data-sd-morph-result] {
+    color: var(--sd-muted-fg);
+    font: var(--sd-text-xs)/1.5 var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-sd-morph-list] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
   [data-slot="morph-bar"] [data-sd-morph-row] {
     width: 100%;
     justify-content: start;
@@ -34,15 +52,55 @@
     transition: none;
     scale: none;
   }
-  [data-sd-morph-row][data-pressed] { background: var(--sd-muted); color: var(--sd-fg); }
-  [data-sd-morph-row-label] { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  [data-sd-morph-check] { width: 1rem; height: 1rem; display: grid; place-items: center; flex-shrink: 0; border: 1px solid var(--sd-input); border-radius: 0.25rem; }
-  [data-sd-morph-check] svg { width: 1rem; height: 1rem; opacity: 0; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
-  [data-sd-morph-row][data-pressed] [data-sd-morph-check] { background: var(--sd-primary); color: var(--sd-primary-fg); border-color: var(--sd-primary); }
-  [data-sd-morph-row][data-pressed] [data-sd-morph-check] svg { opacity: 1; }
-  [data-sd-morph-stage] { min-width: 0; display: grid; justify-items: center; align-items: end; margin-top: 0.25rem; }
-  [data-sd-morph-shell] { position: relative; isolation: isolate; width: min(100%, 24rem); }
-  [data-sd-morph-content] { display: grid; justify-items: center; min-width: 0; }
+  [data-sd-morph-row][data-pressed] {
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+  }
+  [data-sd-morph-row-label] {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  [data-sd-morph-check] {
+    width: 1rem;
+    height: 1rem;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border: 1px solid var(--sd-input);
+    border-radius: 0.25rem;
+  }
+  [data-sd-morph-check] svg {
+    width: 1rem;
+    height: 1rem;
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-morph-row][data-pressed] [data-sd-morph-check] {
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+    border-color: var(--sd-primary);
+  }
+  [data-sd-morph-row][data-pressed] [data-sd-morph-check] svg {
+    opacity: 1;
+  }
+  [data-sd-morph-stage] {
+    min-width: 0;
+    display: grid;
+    justify-items: center;
+    align-items: end;
+    margin-top: 0.25rem;
+  }
+  [data-sd-morph-shell] {
+    position: relative;
+    isolation: isolate;
+    width: min(100%, 24rem);
+  }
+  [data-sd-morph-content] {
+    display: grid;
+    justify-items: center;
+    min-width: 0;
+  }
   [data-sd-morph-panel] {
     position: relative;
     box-sizing: border-box;
@@ -54,7 +112,9 @@
     opacity: 1;
     transform: none;
     transform-origin: center top;
-    transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
   }
   /* The full-size panel includes the shared summary row; its rounded
      surface fades as a unit rather than stretching the corner geometry. */
@@ -77,9 +137,20 @@
     pointer-events: none;
     z-index: -1;
   }
-  [data-sd-morph-actions] { display: flex; justify-content: center; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
-  [data-sd-morph-composer] { display: grid; gap: 0.75rem; }
-  [data-sd-morph-composer] strong { font-weight: 500; }
+  [data-sd-morph-actions] {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+  }
+  [data-sd-morph-composer] {
+    display: grid;
+    gap: 0.75rem;
+  }
+  [data-sd-morph-composer] strong {
+    font-weight: 500;
+  }
   [data-slot="morph-bar"] [data-sd-morph-summary] {
     position: relative;
     isolation: isolate;
@@ -103,19 +174,45 @@
     transition: opacity var(--sd-duration) var(--sd-ease);
     pointer-events: none;
   }
-  [data-state="summary"] [data-sd-morph-summary]::before { opacity: 1; }
-  [data-state="summary"] [data-sd-morph-summary]:hover::before { background: var(--sd-muted); }
-  [data-sd-morph-summary] svg { transition: rotate var(--sd-duration) var(--sd-ease); }
-  [data-sd-morph-summary][aria-expanded="true"] svg { rotate: 180deg; }
-  [data-slot="morph-bar"] :is([data-slot="button"], [data-slot="input"]) { transition: none; scale: none; }
-  [data-slot="morph-bar"] [data-slot="input"] { box-sizing: border-box; }
-  [data-sd-morph-result] { margin: 0; text-align: center; }
-  [data-sd-morph-result]:empty { display: none; }
+  [data-state="summary"] [data-sd-morph-summary]::before {
+    opacity: 1;
+  }
+  [data-state="summary"] [data-sd-morph-summary]:hover::before {
+    background: var(--sd-muted);
+  }
+  [data-sd-morph-summary] svg {
+    transition: rotate var(--sd-duration) var(--sd-ease);
+  }
+  [data-sd-morph-summary][aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+  [data-slot="morph-bar"] :is([data-slot="button"], [data-slot="input"]) {
+    transition: none;
+    scale: none;
+  }
+  [data-slot="morph-bar"] [data-slot="input"] {
+    box-sizing: border-box;
+  }
+  [data-sd-morph-result] {
+    margin: 0;
+    text-align: center;
+  }
+  [data-sd-morph-result]:empty {
+    display: none;
+  }
   @container (max-width: 24rem) {
-    [data-sd-morph-detail] { display: none; }
+    [data-sd-morph-detail] {
+      display: none;
+    }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-morph-panel], [data-sd-morph-panel][inert] { transform: none; transition: opacity var(--sd-duration-fast) var(--sd-ease); }
-    [data-sd-morph-summary] svg { transition: none; }
+    [data-sd-morph-panel],
+    [data-sd-morph-panel][inert] {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-sd-morph-summary] svg {
+      transition: none;
+    }
   }
 }

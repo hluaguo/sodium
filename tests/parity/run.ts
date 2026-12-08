@@ -34,17 +34,27 @@ const names = only.length
   : [...all, ...variants].sort()
 for (const framework of FRAMEWORKS) {
   const dir = `registry/${framework}/examples`
-  const examples = readdirSync(join(root, dir)).filter((file) => file.endsWith(".tsx")).map((file) => file.slice(0, -4))
+  const examples = readdirSync(join(root, dir))
+    .filter((file) => file.endsWith(".tsx"))
+    .map((file) => file.slice(0, -4))
   const missing = all.filter((name) => !examples.includes(name))
   const extra = examples.filter((name) => !all.includes(name))
-  if (missing.length || extra.length) throw new Error(`${dir}: missing [${missing.join(", ")}], unregistered [${extra.join(", ")}]`)
+  if (missing.length || extra.length)
+    throw new Error(`${dir}: missing [${missing.join(", ")}], unregistered [${extra.join(", ")}]`)
   const variantDir = join(root, `registry/${framework}/variants`)
   const files = existsSync(variantDir)
-    ? readdirSync(variantDir).flatMap((component) => readdirSync(join(variantDir, component)).filter((file) => file.endsWith(".tsx")).map((file) => `${component}/${file.slice(0, -4)}`))
+    ? readdirSync(variantDir).flatMap((component) =>
+        readdirSync(join(variantDir, component))
+          .filter((file) => file.endsWith(".tsx"))
+          .map((file) => `${component}/${file.slice(0, -4)}`),
+      )
     : []
   const missingVariants = variants.filter((name) => !files.includes(name))
   const extraVariants = files.filter((name) => !variants.includes(name))
-  if (missingVariants.length || extraVariants.length) throw new Error(`registry/${framework}/variants: missing [${missingVariants.join(", ")}], unregistered [${extraVariants.join(", ")}]`)
+  if (missingVariants.length || extraVariants.length)
+    throw new Error(
+      `registry/${framework}/variants: missing [${missingVariants.join(", ")}], unregistered [${extraVariants.join(", ")}]`,
+    )
 }
 
 // ---------- Build and serve ----------
@@ -58,7 +68,12 @@ for (const fw of FRAMEWORKS) {
   })
 }
 
-const types: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" }
+const types: Record<string, string> = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+}
 const dist = join(testDir, "dist")
 const server = createServer((req, res) => {
   const path = join(dist, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname))
@@ -82,7 +97,20 @@ type Capture = { dom: string; agent: string; png: Buffer; errors: string[] }
 /** A framework-neutral serialization: no comments, merged text, sorted attributes, ids renamed by first use. */
 function serialize(selector: string) {
   const ids = new Map<string, string>()
-  const ID_ATTRS = new Set(["id", "for", "aria-controls", "aria-labelledby", "aria-describedby", "aria-owns", "aria-activedescendant", "aria-details", "aria-errormessage", "popovertarget", "form", "list"])
+  const ID_ATTRS = new Set([
+    "id",
+    "for",
+    "aria-controls",
+    "aria-labelledby",
+    "aria-describedby",
+    "aria-owns",
+    "aria-activedescendant",
+    "aria-details",
+    "aria-errormessage",
+    "popovertarget",
+    "form",
+    "list",
+  ])
   const SKIP = new Set(["SCRIPT", "STYLE", "LINK", "NOSCRIPT"])
   const renameIds = (value: string) =>
     value
@@ -105,7 +133,13 @@ function serialize(selector: string) {
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((a) => `${a.name}="${ID_ATTRS.has(a.name) ? renameIds(a.value) : a.value}"`)
     const style = (el as HTMLElement).style
-    if (style?.length) attrs.push(`style="${[...style].sort().map((p) => `${p}:${style.getPropertyValue(p)}`).join(";")}"`)
+    if (style?.length)
+      attrs.push(
+        `style="${[...style]
+          .sort()
+          .map((p) => `${p}:${style.getPropertyValue(p)}`)
+          .join(";")}"`,
+      )
     if (isField) attrs.push(`.value="${el.value}"`)
     lines.push(`${pad}<${el.tagName.toLowerCase()}${attrs.length ? " " + attrs.sort().join(" ") : ""}>`)
     let text = ""
@@ -134,7 +168,11 @@ function agentView() {
     Array.isArray(v)
       ? v.map(strip)
       : v && typeof v === "object"
-        ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "ref" && k !== "id").map(([k, x]) => [k, strip(x)]))
+        ? Object.fromEntries(
+            Object.entries(v)
+              .filter(([k]) => k !== "ref" && k !== "id")
+              .map(([k, x]) => [k, strip(x)]),
+          )
         : v
   const agent = (window as unknown as { agent: { snapshot(): unknown } }).agent
   return JSON.stringify(strip(agent.snapshot()), null, 1)
@@ -147,18 +185,23 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
   // transition. ui-sdk switches measured disclosure dimensions back to auto
   // on transition completion; waiting for the event keeps the DOM and pixels
   // in the same frame without weakening exact parity comparisons.
-  if (settle) await page.evaluate(async () => {
-    const pending = document.getAnimations().filter(animation =>
-      animation.timeline instanceof DocumentTimeline &&
-      animation.playState === "running" &&
-      Number.isFinite(animation.effect?.getComputedTiming().endTime)
-    )
-    if (pending.length) await Promise.race([
-      Promise.allSettled(pending.map(animation => animation.finished)),
-      new Promise(resolve => setTimeout(resolve, 250)),
-    ])
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  })
+  if (settle)
+    await page.evaluate(async () => {
+      const pending = document
+        .getAnimations()
+        .filter(
+          (animation) =>
+            animation.timeline instanceof DocumentTimeline &&
+            animation.playState === "running" &&
+            Number.isFinite(animation.effect?.getComputedTiming().endTime),
+        )
+      if (pending.length)
+        await Promise.race([
+          Promise.allSettled(pending.map((animation) => animation.finished)),
+          new Promise((resolve) => setTimeout(resolve, 250)),
+        ])
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    })
   return {
     dom: await page.evaluate(serialize, scope),
     agent: await page.evaluate(agentView),
@@ -173,7 +216,15 @@ async function open(page: Page, name: string) {
   const block = getItem(name)?.block
   if (block?.steps.length) {
     const result = await page.evaluate(async (steps) => {
-      const agent = (window as unknown as { agent: { act(input: { steps: {ref: string; action: string; args?: unknown[]}[] }): Promise<{ ok: boolean; error?: { message: string } }> } }).agent
+      const agent = (
+        window as unknown as {
+          agent: {
+            act(input: {
+              steps: { ref: string; action: string; args?: unknown[] }[]
+            }): Promise<{ ok: boolean; error?: { message: string } }>
+          }
+        }
+      ).agent
       return agent.act({ steps })
     }, block.steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
@@ -188,7 +239,10 @@ async function open(page: Page, name: string) {
     case "stepper":
       await section.getByRole("button", { name: "Continue to Workspace" }).click()
       await section.getByRole("button", { name: "Step 1: Account, completed" }).waitFor()
-      assert.equal(await section.getByRole("button", { name: "Step 2: Workspace" }).getAttribute("aria-current"), "step")
+      assert.equal(
+        await section.getByRole("button", { name: "Step 2: Workspace" }).getAttribute("aria-current"),
+        "step",
+      )
       return true
     case "radial-menu":
       await section.getByRole("button", { name: "Quick actions" }).click()
@@ -200,10 +254,19 @@ async function open(page: Page, name: string) {
       const tiles = section.locator('[data-slot="bento-tile"]')
       // Growing a child horizontally need not resize its allocated grid cell.
       const workers = section.locator('[data-bento-id="workers"]')
-      await workers.locator('[data-slot="bento-tile-body"] > div').evaluate(el => { el.style.width = "480px" })
+      await workers.locator('[data-slot="bento-tile-body"] > div').evaluate((el) => {
+        el.style.width = "480px"
+      })
       await section.locator('[data-bento-id="workers"][data-shape="wide"]').waitFor()
-      await workers.locator('[data-slot="bento-tile-body"] > div').evaluate(el => { el.style.removeProperty("width") })
-      for (const [filter, count] of [["All", 6], ["Core", 4], ["Signals", 3], ["All", 6]] as const) {
+      await workers.locator('[data-slot="bento-tile-body"] > div').evaluate((el) => {
+        el.style.removeProperty("width")
+      })
+      for (const [filter, count] of [
+        ["All", 6],
+        ["Core", 4],
+        ["Signals", 3],
+        ["All", 6],
+      ] as const) {
         await section.getByRole("button", { name: filter, exact: true }).click()
         assert.equal(await tiles.count(), count)
       }
@@ -254,17 +317,23 @@ async function open(page: Page, name: string) {
       await page.emulateMedia({ reducedMotion: "no-preference" })
       const box = (await button.boundingBox())!
       await button.hover({ position: { x: 4, y: 4 } })
-      const frames = await button.evaluate(async el => {
+      const frames = await button.evaluate(async (el) => {
         const result = []
         for (let i = 0; i < 8; i++) {
-          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+          await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
           const rect = el.getBoundingClientRect()
           result.push({ x: rect.x, y: rect.y, width: rect.width, height: rect.height })
         }
         return result
       })
-      assert.ok(frames.every(frame => JSON.stringify(frame) === JSON.stringify(box)), "Magnetic plate must not move the hit target")
-      assert.notEqual(await button.locator("[data-sd-magnetic-surface]").evaluate(el => getComputedStyle(el).transform), "none")
+      assert.ok(
+        frames.every((frame) => JSON.stringify(frame) === JSON.stringify(box)),
+        "Magnetic plate must not move the hit target",
+      )
+      assert.notEqual(
+        await button.locator("[data-sd-magnetic-surface]").evaluate((el) => getComputedStyle(el).transform),
+        "none",
+      )
       await button.click()
       await section.getByText("Saved", { exact: true }).waitFor()
       await page.mouse.move(0, 0)
@@ -276,7 +345,8 @@ async function open(page: Page, name: string) {
       const thumb = rail.locator("[data-sd-slide-thumb]")
       const box = (await rail.boundingBox())!
       const start = (await thumb.boundingBox())!
-      const x = start.x + start.width / 2, y = start.y + start.height / 2
+      const x = start.x + start.width / 2,
+        y = start.y + start.height / 2
       await page.mouse.move(x, y)
       await page.mouse.down()
       await page.mouse.move(x + box.width / 4, y, { steps: 8 })
@@ -305,21 +375,25 @@ async function open(page: Page, name: string) {
       const filesBox = await files.boundingBox()
       const overviewLabel = overview.locator("[data-sd-dock-label]")
       await overview.hover()
-      await overviewLabel.evaluate(async el => {
+      await overviewLabel.evaluate(async (el) => {
         void getComputedStyle(el).opacity
-        await Promise.allSettled(el.getAnimations().map(animation => animation.finished))
+        await Promise.allSettled(el.getAnimations().map((animation) => animation.finished))
       })
-      assert.equal(await overviewLabel.evaluate(el => getComputedStyle(el).opacity), "1")
+      assert.equal(await overviewLabel.evaluate((el) => getComputedStyle(el).opacity), "1")
       await files.hover()
-      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
-      assert.equal(await overviewLabel.evaluate(el => getComputedStyle(el).opacity), "0", "Outgoing dock label must not overlap the new label")
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+      assert.equal(
+        await overviewLabel.evaluate((el) => getComputedStyle(el).opacity),
+        "0",
+        "Outgoing dock label must not overlap the new label",
+      )
       assert.deepEqual(await overview.boundingBox(), overviewBox)
       assert.deepEqual(await files.boundingBox(), filesBox)
       await page.mouse.move(0, 0)
       await overview.focus()
       await page.keyboard.press("ArrowRight")
       assert.equal(await files.getAttribute("tabindex"), "0")
-      assert.ok(await files.evaluate(el => document.activeElement === el))
+      assert.ok(await files.evaluate((el) => document.activeElement === el))
       await page.keyboard.press("Enter")
       assert.equal(await files.getAttribute("aria-pressed"), "true")
       return true
@@ -356,9 +430,19 @@ async function open(page: Page, name: string) {
       await page.mouse.down()
       await page.mouse.move(box.x + box.width + 48, box.y + box.height / 2, { steps: 3 })
       await section.getByText("100%", { exact: true }).waitFor()
-      assert.equal(await section.locator('[data-slot="elastic-slider"]').evaluate(el => Number.parseFloat((el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")) > 0), true)
+      assert.equal(
+        await section
+          .locator('[data-slot="elastic-slider"]')
+          .evaluate((el) => Number.parseFloat((el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")) > 0),
+        true,
+      )
       await page.mouse.up()
-      assert.equal(await section.locator('[data-slot="elastic-slider"]').evaluate(el => (el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")), "0px")
+      assert.equal(
+        await section
+          .locator('[data-slot="elastic-slider"]')
+          .evaluate((el) => (el as HTMLElement).style.getPropertyValue("--sd-elastic-shift")),
+        "0px",
+      )
       return true
     }
     case "number-input/scrub": {
@@ -426,7 +510,10 @@ async function open(page: Page, name: string) {
     }
     case "progress-ring":
       await section.getByRole("button", { name: "+15%" }).click()
-      assert.equal(await section.getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"), "50")
+      assert.equal(
+        await section.getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"),
+        "50",
+      )
       return true
     case "collapsible-stack":
       await section.getByRole("button", { name: "Expand" }).click()
@@ -492,7 +579,7 @@ async function open(page: Page, name: string) {
     case "multi-select-tags":
       await section.locator('[data-slot="select-trigger"]').click()
       await page.getByRole("option", { name: "Frontend" }).click()
-      await section.locator('[data-sd-tag]').filter({ hasText: "Frontend" }).waitFor()
+      await section.locator("[data-sd-tag]").filter({ hasText: "Frontend" }).waitFor()
       return true
     case "upload-progress-card":
       await section.getByRole("button", { name: "Cancel upload" }).click()
@@ -511,7 +598,9 @@ async function open(page: Page, name: string) {
       return true
     }
     case "file-input":
-      await section.locator('input[type="file"]').setInputFiles([{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Sample notes") }])
+      await section
+        .locator('input[type="file"]')
+        .setInputFiles([{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Sample notes") }])
       return true
     case "waterfall":
       await section.locator('[data-slot="waterfall-indicator"]').first().click()
@@ -594,10 +683,16 @@ async function open(page: Page, name: string) {
       const row = page.locator('[data-slot="calendar-week"]').first()
       await row.waitFor({ state: "visible" })
       const cells = await row.locator('[data-slot="calendar-day"]').evaluateAll((days) =>
-        days.map((day) => { const rect = day.getBoundingClientRect(); return { x: rect.x, y: rect.y } }),
+        days.map((day) => {
+          const rect = day.getBoundingClientRect()
+          return { x: rect.x, y: rect.y }
+        }),
       )
       assert.equal(cells.length, 7)
-      assert.ok(cells.every((cell) => cell.y === cells[0].y), "Calendar cells must occupy one week row")
+      assert.ok(
+        cells.every((cell) => cell.y === cells[0].y),
+        "Calendar cells must occupy one week row",
+      )
       assert.equal(new Set(cells.map((cell) => cell.x)).size, 7)
       return true
     }
@@ -613,7 +708,11 @@ async function open(page: Page, name: string) {
       await section.getByRole("button", { name: "Remove: Note the change in the changelog" }).click()
       await page.waitForTimeout(400)
       const titles = await section.locator("[data-sd-plan-title]").allTextContents()
-      assert.deepEqual(titles, ["Refresh the token before it expires", "Reproduce the expired-session bug", "Add a regression test"])
+      assert.deepEqual(titles, [
+        "Refresh the token before it expires",
+        "Reproduce the expired-session bug",
+        "Add a regression test",
+      ])
       await section.getByRole("button", { name: "Restore 1" }).waitFor()
       return true
     }
@@ -632,14 +731,18 @@ async function open(page: Page, name: string) {
     }
     case "diff-review":
       await section.getByRole("button", { name: "Discard: src/auth/session.test.ts #1" }).click()
-      await section.getByText("1 files, 5 additions, 2 deletions, 1 pending", { exact: false }).waitFor({ state: "attached" })
+      await section
+        .getByText("1 files, 5 additions, 2 deletions, 1 pending", { exact: false })
+        .waitFor({ state: "attached" })
       return true
     case "message":
       await section.getByRole("button", { name: "Previous version" }).click()
       await section.getByText("Version 1 of 2").waitFor({ state: "attached" })
       return true
     case "conversation":
-      await section.locator("[data-sd-conversation-viewport]").evaluate((el) => { el.scrollTop = 0 })
+      await section.locator("[data-sd-conversation-viewport]").evaluate((el) => {
+        el.scrollTop = 0
+      })
       await section.locator('[data-slot="conversation"]:not([data-pinned])').waitFor()
       return true
     case "question-card":
@@ -662,8 +765,10 @@ async function open(page: Page, name: string) {
   if (name === "toast" || name.startsWith("toast/")) {
     await section.getByRole("button").first().click()
     if (name === "toast") {
-      await page.locator('[data-ui-sdk-announcer][aria-live="polite"]')
-        .filter({ hasText: "Deployed Apollo. Live at apollo.sodium.dev" }).waitFor({ state: "attached" })
+      await page
+        .locator('[data-ui-sdk-announcer][aria-live="polite"]')
+        .filter({ hasText: "Deployed Apollo. Live at apollo.sodium.dev" })
+        .waitFor({ state: "attached" })
     }
     return true
   }
@@ -675,13 +780,20 @@ async function open(page: Page, name: string) {
 }
 
 async function run(browser: Browser, fw: Framework, name: string) {
-  const context = await browser.newContext({ viewport: { width: 900, height: 700 }, reducedMotion: "reduce", deviceScaleFactor: 1 })
+  const context = await browser.newContext({
+    viewport: { width: 900, height: 700 },
+    reducedMotion: "reduce",
+    deviceScaleFactor: 1,
+  })
   if (name.split("/")[0] === "copy-button") await context.grantPermissions(["clipboard-read", "clipboard-write"])
   const page = await context.newPage()
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(String(e)))
   // 404s are expected: the favicon, and the avatar example's missing image.
-  page.on("console", (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()))
+  page.on(
+    "console",
+    (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()),
+  )
   // Freeze timers for examples that tick on their own.
   if (name === "progress") {
     const time = new Date("2026-01-01T00:00:00Z")
@@ -694,7 +806,11 @@ async function run(browser: Browser, fw: Framework, name: string) {
   const opened = (await open(page, name)) ? await capture(page, "body", errors, name !== "progress") : null
   if (name === "password-input" || name === "otp-input" || name === "password-strength") {
     assert.ok(opened?.agent.includes('"value": "[redacted]"'), `${fw}/${name}: sensitive value must be redacted`)
-    assert.ok(!opened?.agent.includes(name === "password-input" ? "sample-only" : name === "password-strength" ? "Sample-only1!" : "123456"))
+    assert.ok(
+      !opened?.agent.includes(
+        name === "password-input" ? "sample-only" : name === "password-strength" ? "Sample-only1!" : "123456",
+      ),
+    )
   }
   await context.close()
   return { closed, opened }
@@ -726,7 +842,11 @@ async function pixelDiff(page: Page, a: Buffer, b: Buffer) {
       const diff = new ImageData(w, h)
       let count = 0
       for (let i = 0; i < da.data.length; i += 4) {
-        const d = Math.max(Math.abs(da.data[i] - db.data[i]), Math.abs(da.data[i + 1] - db.data[i + 1]), Math.abs(da.data[i + 2] - db.data[i + 2]))
+        const d = Math.max(
+          Math.abs(da.data[i] - db.data[i]),
+          Math.abs(da.data[i + 1] - db.data[i + 1]),
+          Math.abs(da.data[i + 2] - db.data[i + 2]),
+        )
         const hit = d > 24
         if (hit) count++
         diff.data[i] = hit ? 255 : da.data[i] * 0.2 + 204
@@ -762,7 +882,10 @@ function firstDiff(a: string, b: string, context = 3) {
 
 // ---------- Run ----------
 
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium", headless: true })
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
+  headless: true,
+})
 const scratch = await browser.newPage()
 const rows: { example: string; state: string; dom: string; agent: string; pixels: string; errors: string }[] = []
 const details: string[] = []

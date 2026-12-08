@@ -1,11 +1,17 @@
 /** Pure display and selection helpers for the OrderTracker composition. */
 export const orderStages = ["processing", "shipped", "out-for-delivery", "delivered"] as const
-export type OrderStage = typeof orderStages[number]
+export type OrderStage = (typeof orderStages)[number]
 export const orderStageLabel: Record<OrderStage, string> = {
-  processing: "Preparing", shipped: "Shipped", "out-for-delivery": "Out for delivery", delivered: "Delivered",
+  processing: "Preparing",
+  shipped: "Shipped",
+  "out-for-delivery": "Out for delivery",
+  delivered: "Delivered",
 }
 export const orderStageHeadline: Record<OrderStage, string> = {
-  processing: "Preparing your parcel", shipped: "On the way", "out-for-delivery": "Arriving today", delivered: "Delivered",
+  processing: "Preparing your parcel",
+  shipped: "On the way",
+  "out-for-delivery": "Arriving today",
+  delivered: "Delivered",
 }
 
 export type OrderItem = {
@@ -62,5 +68,5 @@ export function orderItemCount(shipment: OrderShipment) {
   return shipment.items.reduce((count, item) => count + Math.max(0, item.quantity), 0)
 }
 export function orderSelected(shipments: OrderShipment[], preferred?: string) {
-  return shipments.find(shipment => shipment.id === preferred) ?? shipments[0]
+  return shipments.find((shipment) => shipment.id === preferred) ?? shipments[0]
 }

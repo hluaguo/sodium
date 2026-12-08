@@ -5,13 +5,32 @@ import { Button } from "./button"
 import { Checkbox, CheckboxGroup } from "./checkbox"
 import { Toggle, ToggleGroup } from "./toggle"
 import {
-  reconCandidates, reconDate, reconDifference, reconDifferenceLabel, reconMoney, reconMoneyParts, reconOpenInvoices,
-  reconState, reconSuggest, reconTotal, reconWithin,
-  type ReconFilter, type ReconMatch, type ReconTransaction, type ReconciliationDeskProps,
+  reconCandidates,
+  reconDate,
+  reconDifference,
+  reconDifferenceLabel,
+  reconMoney,
+  reconMoneyParts,
+  reconOpenInvoices,
+  reconState,
+  reconSuggest,
+  reconTotal,
+  reconWithin,
+  type ReconFilter,
+  type ReconMatch,
+  type ReconTransaction,
+  type ReconciliationDeskProps,
 } from "@/lib/sodium-reconciliation"
 import "./reconciliation-desk.css"
 
-export type { ReconCandidate, ReconFilter, ReconInvoice, ReconMatch, ReconTransaction, ReconciliationDeskProps } from "@/lib/sodium-reconciliation"
+export type {
+  ReconCandidate,
+  ReconFilter,
+  ReconInvoice,
+  ReconMatch,
+  ReconTransaction,
+  ReconciliationDeskProps,
+} from "@/lib/sodium-reconciliation"
 
 const isThenable = (value: unknown): value is PromiseLike<unknown> =>
   !!value && typeof (value as PromiseLike<unknown>).then === "function"
@@ -40,11 +59,13 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
   const current = visible.find((item) => item.id === active) ?? visible[0]
   const currentMatch = current && matchFor(current.id)
   const openInvoices = useMemo(() => reconOpenInvoices(props.invoices, matches), [props.invoices, matches])
-  const candidates = useMemo(() => current && !currentMatch ? reconCandidates(current, openInvoices, props.tolerance) : [],
-    [current, currentMatch, openInvoices, props.tolerance])
+  const candidates = useMemo(
+    () => (current && !currentMatch ? reconCandidates(current, openInvoices, props.tolerance) : []),
+    [current, currentMatch, openInvoices, props.tolerance],
+  )
   const reasons = new Map(candidates.map((item) => [item.invoice.id, item.reasons]))
   const suggested = current ? reconSuggest(current, candidates, props.tolerance) : []
-  const picked = current ? picks[current.id] ?? suggested : []
+  const picked = current ? (picks[current.id] ?? suggested) : []
   const compared = currentMatch?.invoiceIds ?? picked
   const selectedTotal = reconTotal(props.invoices, compared)
   const difference = current ? reconDifference(current, props.invoices, compared) : 0
@@ -80,12 +101,18 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
     const index = queue.findIndex((item) => item.id === transaction.id)
     const next = queue[index + 1] ?? queue[index - 1]
     const all = matches
-    return settle(props.onConfirm?.(match), () => {
-      commit([...all.filter((item) => item.transactionId !== transaction.id), match])
-      setActive(next?.id ?? null)
-      setAnnouncement(`Matched ${transaction.description} to ${match.invoiceIds.length === 1 ? "1 invoice" : `${match.invoiceIds.length} invoices`}.`)
-      focus(next ? "[data-sd-recon-confirm]" : "[data-sd-recon-row][aria-current]")
-    }, `Could not match ${transaction.description}.`)
+    return settle(
+      props.onConfirm?.(match),
+      () => {
+        commit([...all.filter((item) => item.transactionId !== transaction.id), match])
+        setActive(next?.id ?? null)
+        setAnnouncement(
+          `Matched ${transaction.description} to ${match.invoiceIds.length === 1 ? "1 invoice" : `${match.invoiceIds.length} invoices`}.`,
+        )
+        focus(next ? "[data-sd-recon-confirm]" : "[data-sd-recon-row][aria-current]")
+      },
+      `Could not match ${transaction.description}.`,
+    )
   }
 
   function undo(transaction: ReconTransaction) {
@@ -93,14 +120,18 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
     if (!match) return
     const all = matches
     const saved = picks
-    return settle(props.onUndo?.(match), () => {
-      commit(all.filter((item) => item !== match))
-      setPicks({ ...saved, [transaction.id]: [...match.invoiceIds] })
-      setFilter("open")
-      setActive(transaction.id)
-      setAnnouncement(`Undid match for ${transaction.description}.`)
-      focus("[data-sd-recon-confirm]")
-    }, `Could not undo ${transaction.description}.`)
+    return settle(
+      props.onUndo?.(match),
+      () => {
+        commit(all.filter((item) => item !== match))
+        setPicks({ ...saved, [transaction.id]: [...match.invoiceIds] })
+        setFilter("open")
+        setActive(transaction.id)
+        setAnnouncement(`Undid match for ${transaction.description}.`)
+        focus("[data-sd-recon-confirm]")
+      },
+      `Could not undo ${transaction.description}.`,
+    )
   }
 
   const invoiceNumber = (value: string) => props.invoices.find((invoice) => invoice.id === value)?.number ?? value
@@ -108,36 +139,79 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
   return (
     <section ref={root} data-slot="reconciliation-desk" data-sodium-block="" aria-labelledby={`${id}-title`}>
       <header data-slot="reconciliation-desk-header">
-        <h2 id={`${id}-title`} data-slot="reconciliation-desk-title">{props.label ?? "Reconciliation"}</h2>
+        <h2 id={`${id}-title`} data-slot="reconciliation-desk-title">
+          {props.label ?? "Reconciliation"}
+        </h2>
         <div data-slot="reconciliation-desk-progress">
-          <span data-sd-recon-progress-text="">{matchedTransactions.length} of {props.transactions.length} matched</span>
+          <span data-sd-recon-progress-text="">
+            {matchedTransactions.length} of {props.transactions.length} matched
+          </span>
           <span data-sd-recon-unreconciled="">
-            <AnimatedNumber value={unreconciled} fractionDigits={2} locale={props.locale} prefix={parts.prefix} suffix={parts.suffix} label="Unreconciled amount" />
+            <AnimatedNumber
+              value={unreconciled}
+              fractionDigits={2}
+              locale={props.locale}
+              prefix={parts.prefix}
+              suffix={parts.suffix}
+              label="Unreconciled amount"
+            />
             <span>unreconciled</span>
           </span>
           <span data-sd-recon-track="" aria-hidden="true">
-            <span style={share(props.transactions.length ? matchedTransactions.length / props.transactions.length : 0)} />
+            <span
+              style={share(props.transactions.length ? matchedTransactions.length / props.transactions.length : 0)}
+            />
           </span>
         </div>
       </header>
 
       <div data-slot="reconciliation-desk-body">
         <div data-slot="reconciliation-desk-queue">
-          <ToggleGroup data-sd-recon-filters="" variant="ghost" size="sm" aria-label="Show transactions" deselectable={false} value={[filter]}
-            onValueChange={(value) => { if (value[0]) { setFilter(value[0] as ReconFilter); setActive(null) } }}>
-            <Toggle value="open" size="sm">To match<span data-sd-recon-count="">{openTransactions.length}</span></Toggle>
-            <Toggle value="matched" size="sm">Matched<span data-sd-recon-count="">{matchedTransactions.length}</span></Toggle>
+          <ToggleGroup
+            data-sd-recon-filters=""
+            variant="ghost"
+            size="sm"
+            aria-label="Show transactions"
+            deselectable={false}
+            value={[filter]}
+            onValueChange={(value) => {
+              if (value[0]) {
+                setFilter(value[0] as ReconFilter)
+                setActive(null)
+              }
+            }}
+          >
+            <Toggle value="open" size="sm">
+              To match<span data-sd-recon-count="">{openTransactions.length}</span>
+            </Toggle>
+            <Toggle value="matched" size="sm">
+              Matched<span data-sd-recon-count="">{matchedTransactions.length}</span>
+            </Toggle>
           </ToggleGroup>
           <ul data-slot="reconciliation-desk-transactions" aria-label="Transactions">
-            {visible.length === 0
-              ? <li data-slot="reconciliation-desk-empty">{filter === "open" ? "Everything is matched" : "No matches yet"}</li>
-              : visible.map((item) => {
+            {visible.length === 0 ? (
+              <li data-slot="reconciliation-desk-empty">
+                {filter === "open" ? "Everything is matched" : "No matches yet"}
+              </li>
+            ) : (
+              visible.map((item) => {
                 const isActive = current?.id === item.id
                 const match = matchFor(item.id)
                 return (
-                  <li key={item.id} data-slot="reconciliation-desk-transaction" data-matched={match ? "" : undefined} data-active={isActive ? "" : undefined}>
-                    <Button data-sd-recon-row="" variant="ghost" aria-label={item.description} aria-describedby={`${id}-${item.id}`}
-                      aria-current={isActive ? "true" : undefined} onClick={() => setActive(item.id)}>
+                  <li
+                    key={item.id}
+                    data-slot="reconciliation-desk-transaction"
+                    data-matched={match ? "" : undefined}
+                    data-active={isActive ? "" : undefined}
+                  >
+                    <Button
+                      data-sd-recon-row=""
+                      variant="ghost"
+                      aria-label={item.description}
+                      aria-describedby={`${id}-${item.id}`}
+                      aria-current={isActive ? "true" : undefined}
+                      onClick={() => setActive(item.id)}
+                    >
                       <span data-sd-recon-row-main="">
                         <span data-sd-recon-row-name="">{item.description}</span>
                         <span data-sd-recon-row-meta="">
@@ -146,106 +220,202 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
                         </span>
                       </span>
                       <span data-sd-recon-row-amount="">{money(item.amount)}</span>
-                      <span data-sd-recon-sr="" id={`${id}-${item.id}`}>{`${money(item.amount)}, ${reconDate(item.date, props.locale)}${match ? ", matched" : ""}`}</span>
+                      <span
+                        data-sd-recon-sr=""
+                        id={`${id}-${item.id}`}
+                      >{`${money(item.amount)}, ${reconDate(item.date, props.locale)}${match ? ", matched" : ""}`}</span>
                     </Button>
                   </li>
                 )
-              })}
+              })
+            )}
           </ul>
         </div>
 
         <div data-slot="reconciliation-desk-detail">
-          {!current
-            ? <p data-slot="reconciliation-desk-empty">{filter === "open" ? "Every transaction is matched." : "Confirmed matches appear here."}</p>
-            : (
-              <article key={current.id} data-sd-recon-detail="" data-state={state} aria-labelledby={`${id}-detail`}>
-                <div data-slot="reconciliation-desk-transaction-head">
-                  <div>
-                    <h3 id={`${id}-detail`} data-sd-recon-detail-title="">{current.description}</h3>
-                    <p data-sd-recon-detail-meta="">
-                      {reconDate(current.date, props.locale)}
-                      {current.reference && <> · <span data-sd-recon-ref="">{current.reference}</span></>}
-                    </p>
-                  </div>
-                  <strong data-sd-recon-detail-amount="">{money(current.amount)}</strong>
+          {!current ? (
+            <p data-slot="reconciliation-desk-empty">
+              {filter === "open" ? "Every transaction is matched." : "Confirmed matches appear here."}
+            </p>
+          ) : (
+            <article key={current.id} data-sd-recon-detail="" data-state={state} aria-labelledby={`${id}-detail`}>
+              <div data-slot="reconciliation-desk-transaction-head">
+                <div>
+                  <h3 id={`${id}-detail`} data-sd-recon-detail-title="">
+                    {current.description}
+                  </h3>
+                  <p data-sd-recon-detail-meta="">
+                    {reconDate(current.date, props.locale)}
+                    {current.reference && (
+                      <>
+                        {" "}
+                        · <span data-sd-recon-ref="">{current.reference}</span>
+                      </>
+                    )}
+                  </p>
                 </div>
+                <strong data-sd-recon-detail-amount="">{money(current.amount)}</strong>
+              </div>
 
-                <dl data-slot="reconciliation-desk-compare" aria-label="Comparison">
-                  <div data-sd-recon-measure="transaction">
-                    <dt>Received</dt>
-                    <dd>{money(current.amount)}</dd>
-                    <span data-sd-recon-bar="" aria-hidden="true"><span style={share(Math.abs(current.amount) / scale)} /></span>
-                  </div>
-                  <div data-sd-recon-measure="invoices">
-                    <dt>{compared.length === 1 ? "1 invoice" : `${compared.length} invoices`}</dt>
-                    <dd><AnimatedNumber value={selectedTotal} fractionDigits={2} locale={props.locale} prefix={parts.prefix} suffix={parts.suffix} label="Invoice total" /></dd>
-                    <span data-sd-recon-bar="" aria-hidden="true"><span style={share(Math.abs(selectedTotal) / scale)} /></span>
-                  </div>
-                  <div data-sd-recon-result="" data-state={state}>
-                    <dt>Difference</dt>
-                    <dd aria-live="polite">
-                      <span data-sd-recon-glyph="" aria-hidden="true">
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                          {state === "balanced" || state === "tolerance" ? <path d="m3.5 8.5 3 3 6-7" /> : <path d="M4 8h8" />}
-                        </svg>
-                      </span>
-                      {state === "empty" ? "Choose invoices" : reconDifferenceLabel(difference, props.currency, props.locale)}
-                    </dd>
-                  </div>
-                </dl>
+              <dl data-slot="reconciliation-desk-compare" aria-label="Comparison">
+                <div data-sd-recon-measure="transaction">
+                  <dt>Received</dt>
+                  <dd>{money(current.amount)}</dd>
+                  <span data-sd-recon-bar="" aria-hidden="true">
+                    <span style={share(Math.abs(current.amount) / scale)} />
+                  </span>
+                </div>
+                <div data-sd-recon-measure="invoices">
+                  <dt>{compared.length === 1 ? "1 invoice" : `${compared.length} invoices`}</dt>
+                  <dd>
+                    <AnimatedNumber
+                      value={selectedTotal}
+                      fractionDigits={2}
+                      locale={props.locale}
+                      prefix={parts.prefix}
+                      suffix={parts.suffix}
+                      label="Invoice total"
+                    />
+                  </dd>
+                  <span data-sd-recon-bar="" aria-hidden="true">
+                    <span style={share(Math.abs(selectedTotal) / scale)} />
+                  </span>
+                </div>
+                <div data-sd-recon-result="" data-state={state}>
+                  <dt>Difference</dt>
+                  <dd aria-live="polite">
+                    <span data-sd-recon-glyph="" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        {state === "balanced" || state === "tolerance" ? (
+                          <path d="m3.5 8.5 3 3 6-7" />
+                        ) : (
+                          <path d="M4 8h8" />
+                        )}
+                      </svg>
+                    </span>
+                    {state === "empty"
+                      ? "Choose invoices"
+                      : reconDifferenceLabel(difference, props.currency, props.locale)}
+                  </dd>
+                </div>
+              </dl>
 
-                {!currentMatch ? (
-                  <>
-                    <CheckboxGroup data-sd-recon-invoices="" aria-label="Open invoices" value={[...picked]}
-                      onValueChange={(value) => setPicks({ ...picks, [current.id]: value })}>
-                      {candidates.length === 0
-                        ? <p data-slot="reconciliation-desk-empty">No open invoices</p>
-                        : candidates.map(({ invoice }) => (
-                          <label key={invoice.id} data-slot="reconciliation-desk-invoice" data-checked={picked.includes(invoice.id) ? "" : undefined}
-                            data-suggested={suggested.includes(invoice.id) ? "" : undefined}>
-                            <Checkbox value={invoice.id} aria-label={invoice.number} aria-describedby={`${id}-inv-${invoice.id}`} />
-                            <span data-sd-recon-invoice-main="">
-                              <span data-sd-recon-invoice-number="">{invoice.number}</span>
-                              <span data-sd-recon-invoice-meta="" id={`${id}-inv-${invoice.id}`}>
-                                {invoice.customer} · {reconDate(invoice.issued, props.locale)}<span data-sd-recon-sr="">, {money(invoice.amount)}</span>
-                              </span>
-                              {!!reasons.get(invoice.id)?.length && <span data-sd-recon-reasons="">{reasons.get(invoice.id)!.join(" · ")}</span>}
+              {!currentMatch ? (
+                <>
+                  <CheckboxGroup
+                    data-sd-recon-invoices=""
+                    aria-label="Open invoices"
+                    value={[...picked]}
+                    onValueChange={(value) => setPicks({ ...picks, [current.id]: value })}
+                  >
+                    {candidates.length === 0 ? (
+                      <p data-slot="reconciliation-desk-empty">No open invoices</p>
+                    ) : (
+                      candidates.map(({ invoice }) => (
+                        <label
+                          key={invoice.id}
+                          data-slot="reconciliation-desk-invoice"
+                          data-checked={picked.includes(invoice.id) ? "" : undefined}
+                          data-suggested={suggested.includes(invoice.id) ? "" : undefined}
+                        >
+                          <Checkbox
+                            value={invoice.id}
+                            aria-label={invoice.number}
+                            aria-describedby={`${id}-inv-${invoice.id}`}
+                          />
+                          <span data-sd-recon-invoice-main="">
+                            <span data-sd-recon-invoice-number="">{invoice.number}</span>
+                            <span data-sd-recon-invoice-meta="" id={`${id}-inv-${invoice.id}`}>
+                              {invoice.customer} · {reconDate(invoice.issued, props.locale)}
+                              <span data-sd-recon-sr="">, {money(invoice.amount)}</span>
                             </span>
-                            <span data-sd-recon-invoice-amount="" aria-hidden="true">{money(invoice.amount)}</span>
-                          </label>
-                        ))}
-                    </CheckboxGroup>
-                    <div data-slot="reconciliation-desk-actions">
-                      <Button size="sm" variant="ghost" disabled={!picked.length} onClick={() => setPicks({ ...picks, [current.id]: [] })}>Clear selection</Button>
-                      <Button data-sd-recon-confirm="" size="sm" disabled={!canConfirm} pendingAnnouncement="Confirming match" onClick={confirm}>Confirm match</Button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <ul data-slot="reconciliation-desk-matched" aria-label="Matched invoices">
-                      {currentMatch.invoiceIds.flatMap((value) => props.invoices.filter((invoice) => invoice.id === value)).map((invoice) => (
+                            {!!reasons.get(invoice.id)?.length && (
+                              <span data-sd-recon-reasons="">{reasons.get(invoice.id)!.join(" · ")}</span>
+                            )}
+                          </span>
+                          <span data-sd-recon-invoice-amount="" aria-hidden="true">
+                            {money(invoice.amount)}
+                          </span>
+                        </label>
+                      ))
+                    )}
+                  </CheckboxGroup>
+                  <div data-slot="reconciliation-desk-actions">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      disabled={!picked.length}
+                      onClick={() => setPicks({ ...picks, [current.id]: [] })}
+                    >
+                      Clear selection
+                    </Button>
+                    <Button
+                      data-sd-recon-confirm=""
+                      size="sm"
+                      disabled={!canConfirm}
+                      pendingAnnouncement="Confirming match"
+                      onClick={confirm}
+                    >
+                      Confirm match
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <ul data-slot="reconciliation-desk-matched" aria-label="Matched invoices">
+                    {currentMatch.invoiceIds
+                      .flatMap((value) => props.invoices.filter((invoice) => invoice.id === value))
+                      .map((invoice) => (
                         <li key={invoice.id}>
                           <span data-sd-recon-invoice-main="">
                             <span data-sd-recon-invoice-number="">{invoice.number}</span>
-                            <span data-sd-recon-invoice-meta="">{invoice.customer} · {reconDate(invoice.issued, props.locale)}</span>
+                            <span data-sd-recon-invoice-meta="">
+                              {invoice.customer} · {reconDate(invoice.issued, props.locale)}
+                            </span>
                           </span>
                           <span data-sd-recon-invoice-amount="">{money(invoice.amount)}</span>
                         </li>
                       ))}
-                    </ul>
-                    <div data-slot="reconciliation-desk-actions">
-                      <Button data-sd-recon-undo="" size="sm" variant="outline" pendingAnnouncement="Undoing match" onClick={() => undo(current)}>
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5.5 4 3 6.5 5.5 9" /><path d="M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" /></svg>
-                        Undo match
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </article>
-            )}
+                  </ul>
+                  <div data-slot="reconciliation-desk-actions">
+                    <Button
+                      data-sd-recon-undo=""
+                      size="sm"
+                      variant="outline"
+                      pendingAnnouncement="Undoing match"
+                      onClick={() => undo(current)}
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5.5 4 3 6.5 5.5 9" />
+                        <path d="M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7" />
+                      </svg>
+                      Undo match
+                    </Button>
+                  </div>
+                </>
+              )}
+            </article>
+          )}
         </div>
       </div>
-      <span data-sd-recon-sr="" role="status" aria-live="polite">{announcement}</span>
+      <span data-sd-recon-sr="" role="status" aria-live="polite">
+        {announcement}
+      </span>
     </section>
   )
 }

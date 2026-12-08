@@ -192,7 +192,11 @@ export function setupProgress(steps: SetupStep[], state: Record<string, SetupSte
   }
 }
 
-export function setupNextStepId(steps: SetupStep[], state: Record<string, SetupStepState>, currentId: string): string | null {
+export function setupNextStepId(
+  steps: SetupStep[],
+  state: Record<string, SetupStepState>,
+  currentId: string,
+): string | null {
   const index = steps.findIndex((step) => step.id === currentId)
   for (let i = index + 1; i < steps.length; i += 1) {
     if ((state[steps[i].id]?.status ?? "pending") === "pending") return steps[i].id
@@ -203,7 +207,10 @@ export function setupNextStepId(steps: SetupStep[], state: Record<string, SetupS
   return null
 }
 
-export function setupCompletionPayload(steps: SetupStep[], state: Record<string, SetupStepState>): SetupChecklistCompletion {
+export function setupCompletionPayload(
+  steps: SetupStep[],
+  state: Record<string, SetupStepState>,
+): SetupChecklistCompletion {
   const completedIds: string[] = []
   const skippedIds: string[] = []
   const valuesByStep: Record<string, SetupValues> = {}
@@ -217,7 +224,11 @@ export function setupCompletionPayload(steps: SetupStep[], state: Record<string,
   return { completedIds, skippedIds, valuesByStep }
 }
 
-export function setupRailOffset(list: HTMLElement | null | undefined, stepId: string, indicatorHeight = 20): number | null {
+export function setupRailOffset(
+  list: HTMLElement | null | undefined,
+  stepId: string,
+  indicatorHeight = 20,
+): number | null {
   if (!list || !stepId) return null
   const items = list.querySelectorAll<HTMLElement>("[data-sd-setup-step]")
   for (const item of items) {

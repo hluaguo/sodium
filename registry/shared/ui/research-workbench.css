@@ -332,7 +332,9 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease), scale var(--sd-duration-fast) var(--sd-ease);
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      scale var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([aria-disabled="true"]) {
       background: var(--sd-muted);
@@ -364,11 +366,13 @@
     color: var(--sd-fg);
   }
   /* Once compiled, only the decisions remain. */
-  [data-submitted] :is([data-slot="research-workbench-keep"], [data-slot="research-workbench-drop"]):is([aria-pressed="false"]) {
+  [data-submitted]
+    :is([data-slot="research-workbench-keep"], [data-slot="research-workbench-drop"]):is([aria-pressed="false"]) {
     opacity: 0;
     pointer-events: none;
   }
-  [data-submitted] :is([data-slot="research-workbench-keep"], [data-slot="research-workbench-drop"])[aria-pressed="true"] {
+  [data-submitted]
+    :is([data-slot="research-workbench-keep"], [data-slot="research-workbench-drop"])[aria-pressed="true"] {
     opacity: 1;
     pointer-events: none;
   }

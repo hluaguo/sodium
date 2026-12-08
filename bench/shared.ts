@@ -62,7 +62,9 @@ export function install(framework: "solid" | "react", ops: BenchOps, agent: Brid
       return {
         rows: document.querySelectorAll("[data-row]").length,
         checked: document.querySelectorAll('[data-slot="switch"][data-checked]').length,
-        edited: [...document.querySelectorAll<HTMLInputElement>('[data-slot="input"]')].filter((el) => el.value.endsWith("edited")).length,
+        edited: [...document.querySelectorAll<HTMLInputElement>('[data-slot="input"]')].filter((el) =>
+          el.value.endsWith("edited"),
+        ).length,
         options: document.querySelectorAll('[data-slot="select-item"]').length,
       }
     },

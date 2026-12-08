@@ -7,7 +7,12 @@ function Example(props: { disabled?: boolean; placeholder?: string } = {}) {
       <PasswordInput name="password" autoComplete="off" disabled={props.disabled} data-agent-secret="">
         <PasswordInputControl aria-label="Password" placeholder={props.placeholder ?? "Enter password"} />
         <PasswordInputToggle aria-label="Show password">
-          <span data-sd-password-show="" aria-hidden="true">Show</span><span data-sd-password-hide="" aria-hidden="true">Hide</span>
+          <span data-sd-password-show="" aria-hidden="true">
+            Show
+          </span>
+          <span data-sd-password-hide="" aria-hidden="true">
+            Hide
+          </span>
         </PasswordInputToggle>
       </PasswordInput>
       <span style={{ fontSize: "var(--sd-text-xs)", color: "var(--sd-muted-fg)" }}>Your password stays private.</span>

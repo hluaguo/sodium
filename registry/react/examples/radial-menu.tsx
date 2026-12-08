@@ -15,13 +15,26 @@ export function Example() {
   const items: RadialMenuItem[] = actions.map(([label, path]) => ({
     id: label.toLowerCase(),
     label,
-    icon: <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>,
+    icon: (
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d={path} />
+      </svg>
+    ),
   }))
 
   return (
     <div data-sd-radial-example="">
-      <RadialMenu items={items} onSelect={id => setSelected(items.find(item => item.id === id)?.label ?? id)} />
-      <p data-sd-radial-status="" role="status">{selected ? `Last action: ${selected}` : "No action selected"}</p>
+      <RadialMenu items={items} onSelect={(id) => setSelected(items.find((item) => item.id === id)?.label ?? id)} />
+      <p data-sd-radial-status="" role="status">
+        {selected ? `Last action: ${selected}` : "No action selected"}
+      </p>
     </div>
   )
 }

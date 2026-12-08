@@ -13,7 +13,9 @@ function Example() {
       </AccordionItem>
       <AccordionItem value="styling">
         <AccordionTrigger>How do I restyle them?</AccordionTrigger>
-        <AccordionPanel>Override the --sd-* tokens, or write CSS against data-slot attributes. Yours wins.</AccordionPanel>
+        <AccordionPanel>
+          Override the --sd-* tokens, or write CSS against data-slot attributes. Yours wins.
+        </AccordionPanel>
       </AccordionItem>
     </Accordion>
   )

@@ -8,8 +8,14 @@ export function Example() {
     { id: "notes", label: "Write release notes" },
     { id: "publish", label: "Publish release" },
   ])
-  return <div style={{ width: "min(100%, 24rem)", display: "grid", gap: "0.75rem" }}>
-    <ReorderList label="Release checklist" items={items()} onItemsChange={setItems} />
-    <span role="status" style={{ color: "var(--sd-muted-fg)", "font-size": "var(--sd-text-xs)" }}>{items().map(item => item.label).join(" → ")}</span>
-  </div>
+  return (
+    <div style={{ width: "min(100%, 24rem)", display: "grid", gap: "0.75rem" }}>
+      <ReorderList label="Release checklist" items={items()} onItemsChange={setItems} />
+      <span role="status" style={{ color: "var(--sd-muted-fg)", "font-size": "var(--sd-text-xs)" }}>
+        {items()
+          .map((item) => item.label)
+          .join(" → ")}
+      </span>
+    </div>
+  )
 }

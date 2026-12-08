@@ -34,7 +34,11 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
 
   function edit(key: keyof FieldValues, value: string) {
     const id = current()?.id
-    setItems((old) => old.map((record) => (record.id === id ? { ...record, validated: false, fields: { ...record.fields, [key]: value } } : record)))
+    setItems((old) =>
+      old.map((record) =>
+        record.id === id ? { ...record, validated: false, fields: { ...record.fields, [key]: value } } : record,
+      ),
+    )
     setError("")
   }
 
@@ -80,7 +84,11 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
   function exportRecord() {
     const record = current()
     if (record?.validated) {
-      downloadFile(record.name.replace(/\.[^.]+$/, "") + ".json", JSON.stringify(record.fields, null, 2), "application/json")
+      downloadFile(
+        record.name.replace(/\.[^.]+$/, "") + ".json",
+        JSON.stringify(record.fields, null, 2),
+        "application/json",
+      )
     }
   }
 
@@ -113,7 +121,10 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
               variant="ghost"
               aria-label={"Select " + item.name}
               data-current={current()?.id === item.id ? "" : undefined}
-              onClick={() => { setSelected(item.id); setError("") }}
+              onClick={() => {
+                setSelected(item.id)
+                setError("")
+              }}
             >
               <span data-block-dot={item.validated ? "success" : "warning"} aria-hidden="true" />
               <span>{item.name}</span>
@@ -124,7 +135,11 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
 
       <div data-block-split="">
         <div data-block-pane="rail-start">
-          {current() ? <pre data-block-pre="">{current()!.text}</pre> : <p data-block-muted="">No document selected.</p>}
+          {current() ? (
+            <pre data-block-pre="">{current()!.text}</pre>
+          ) : (
+            <p data-block-muted="">No document selected.</p>
+          )}
         </div>
 
         <div data-block-pane="">
@@ -135,7 +150,11 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
                   {(field) => (
                     <div data-block-field="">
                       <label>{field.label}</label>
-                      <Input aria-label={field.label} value={current()!.fields[field.key]} onValueChange={(value) => edit(field.key, value)} />
+                      <Input
+                        aria-label={field.label}
+                        value={current()!.fields[field.key]}
+                        onValueChange={(value) => edit(field.key, value)}
+                      />
                     </div>
                   )}
                 </For>
@@ -145,20 +164,28 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
                 {(field) => (
                   <div data-block-field="">
                     <label>{field.label}</label>
-                    <Input aria-label={field.label} value={current()!.fields[field.key]} onValueChange={(value) => edit(field.key, value)} />
+                    <Input
+                      aria-label={field.label}
+                      value={current()!.fields[field.key]}
+                      onValueChange={(value) => edit(field.key, value)}
+                    />
                   </div>
                 )}
               </For>
 
               {error() ? (
                 <div data-block-note="danger">
-                  <p role="alert" data-block-danger="">{error()}</p>
+                  <p role="alert" data-block-danger="">
+                    {error()}
+                  </p>
                 </div>
               ) : null}
 
               {current()!.validated ? (
                 <div data-block-note="success">
-                  <p role="status" data-block-success="">Document validated.</p>
+                  <p role="status" data-block-success="">
+                    Document validated.
+                  </p>
                 </div>
               ) : null}
 

@@ -21,7 +21,14 @@ function InputClear(props: Parameters<typeof InputClearPrimitive>[0]) {
   return (
     <InputClearPrimitive aria-label="Clear" {...props}>
       {props.children ?? (
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
           <path d="m4.5 4.5 7 7m0-7-7 7" />
         </svg>
       )}

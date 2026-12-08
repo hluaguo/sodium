@@ -1,4 +1,8 @@
-import { HoverCard as HoverCardPrimitive, HoverCardTrigger, HoverCardContent as HoverCardContentPrimitive } from "@ui-sdk/solid/hover-card"
+import {
+  HoverCard as HoverCardPrimitive,
+  HoverCardTrigger,
+  HoverCardContent as HoverCardContentPrimitive,
+} from "@ui-sdk/solid/hover-card"
 import "./hover-card.css"
 
 function HoverCard(props: Parameters<typeof HoverCardPrimitive>[0]) {

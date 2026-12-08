@@ -77,7 +77,13 @@ function SceneShape(props: { shape: ScrollSceneShape }) {
       ) : props.shape.type === "circle" ? (
         <circle cx={props.shape.cx} cy={props.shape.cy} r={props.shape.r} data-tone={props.shape.tone} />
       ) : props.shape.type === "line" ? (
-        <line x1={props.shape.x1} y1={props.shape.y1} x2={props.shape.x2} y2={props.shape.y2} data-tone={props.shape.tone} />
+        <line
+          x1={props.shape.x1}
+          y1={props.shape.y1}
+          x2={props.shape.x2}
+          y2={props.shape.y2}
+          data-tone={props.shape.tone}
+        />
       ) : (
         <path d={props.shape.d} data-tone={props.shape.tone} />
       )}
@@ -231,7 +237,13 @@ export function ScrollScene(props: ScrollSceneProps) {
         <span />
       </div>
 
-      <div data-sd-scene-scroller="" ref={scroller} role="region" aria-label={props.label ?? "Scroll scene"} tabindex="0">
+      <div
+        data-sd-scene-scroller=""
+        ref={scroller}
+        role="region"
+        aria-label={props.label ?? "Scroll scene"}
+        tabindex="0"
+      >
         <div data-sd-scene-stage="" ref={stage} aria-hidden="true">
           <div data-sd-scene-space="">
             <For each={props.steps}>
@@ -243,9 +255,7 @@ export function ScrollScene(props: ScrollSceneProps) {
                 >
                   <Show
                     when={step.art}
-                    fallback={
-                      <Show when={step.artwork}>{(artwork) => <ScenePlanes artwork={artwork()} />}</Show>
-                    }
+                    fallback={<Show when={step.artwork}>{(artwork) => <ScenePlanes artwork={artwork()} />}</Show>}
                   >
                     <div data-sd-scene-plane="" style={{ "--_depth": "0" }}>
                       {step.art?.()}

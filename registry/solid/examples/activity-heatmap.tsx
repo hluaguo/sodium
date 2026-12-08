@@ -8,25 +8,74 @@ function buildReleaseActivity(): ActivityHeatmapDay[] {
       count: 19,
       summary: "Peak deployment day across core API, edge workers, and search indexers.",
       details: [
-        { id: "d1", label: "api-gateway v4.18.0", category: "production", value: "99.98% ok", time: "16:40", tone: "success" },
-        { id: "d2", label: "edge-router config sync", category: "global", value: "12 regions", time: "14:15", tone: "neutral" },
-        { id: "d3", label: "indexer queue backfill", category: "workers", value: "1 retry", time: "11:05", tone: "warning" },
+        {
+          id: "d1",
+          label: "api-gateway v4.18.0",
+          category: "production",
+          value: "99.98% ok",
+          time: "16:40",
+          tone: "success",
+        },
+        {
+          id: "d2",
+          label: "edge-router config sync",
+          category: "global",
+          value: "12 regions",
+          time: "14:15",
+          tone: "neutral",
+        },
+        {
+          id: "d3",
+          label: "indexer queue backfill",
+          category: "workers",
+          value: "1 retry",
+          time: "11:05",
+          tone: "warning",
+        },
       ],
     },
     "2026-11-26": {
       count: 14,
       summary: "Scheduled release train with database migration verification.",
       details: [
-        { id: "d4", label: "billing-ledger schema v12", category: "database", value: "0ms lock", time: "15:20", tone: "success" },
-        { id: "d5", label: "web-app bundle refresh", category: "frontend", value: "−18 KB", time: "10:30", tone: "neutral" },
+        {
+          id: "d4",
+          label: "billing-ledger schema v12",
+          category: "database",
+          value: "0ms lock",
+          time: "15:20",
+          tone: "success",
+        },
+        {
+          id: "d5",
+          label: "web-app bundle refresh",
+          category: "frontend",
+          value: "−18 KB",
+          time: "10:30",
+          tone: "neutral",
+        },
       ],
     },
     "2026-11-30": {
       count: 11,
       summary: "End-of-month maintenance rollouts and automated canary checks.",
       details: [
-        { id: "d6", label: "auth-service token rotation", category: "security", value: "verified", time: "17:10", tone: "success" },
-        { id: "d7", label: "webhook dispatcher v2.9", category: "workers", value: "42ms p95", time: "13:05", tone: "neutral" },
+        {
+          id: "d6",
+          label: "auth-service token rotation",
+          category: "security",
+          value: "verified",
+          time: "17:10",
+          tone: "success",
+        },
+        {
+          id: "d7",
+          label: "webhook dispatcher v2.9",
+          category: "workers",
+          value: "42ms p95",
+          time: "13:05",
+          tone: "neutral",
+        },
       ],
     },
   }
@@ -45,13 +94,16 @@ function buildReleaseActivity(): ActivityHeatmapDay[] {
     const wave = (offset * 17 + dow * 11) % 19
     const isWeekend = dow === 0 || dow === 6
     const recentBoost = offset < 90 ? 2 : 0
-    const count = offset < 6
-      ? 5 + (offset % 5)
-      : isWeekend
-        ? (wave > 14 ? 2 + (wave % 3) : 0)
-        : wave < 3
-          ? 0
-          : 2 + ((wave + recentBoost) % 12)
+    const count =
+      offset < 6
+        ? 5 + (offset % 5)
+        : isWeekend
+          ? wave > 14
+            ? 2 + (wave % 3)
+            : 0
+          : wave < 3
+            ? 0
+            : 2 + ((wave + recentBoost) % 12)
     days.push({ date: iso, count })
   }
   return days

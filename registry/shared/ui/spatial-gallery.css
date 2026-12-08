@@ -197,9 +197,7 @@
   }
 
   [data-slot="spatial-gallery"][data-projection="depth"] [data-sd-gallery-frame] {
-    transform:
-      translate3d(calc(var(--_p) * -0.5rem), 0, calc(var(--_abs) * -3rem))
-      rotateY(calc(var(--_p) * -20deg))
+    transform: translate3d(calc(var(--_p) * -0.5rem), 0, calc(var(--_abs) * -3rem)) rotateY(calc(var(--_p) * -20deg))
       scale(calc(1 - var(--_abs) * 0.1));
     opacity: calc(1 - var(--_abs) * 0.34);
   }

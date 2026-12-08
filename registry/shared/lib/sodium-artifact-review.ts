@@ -34,7 +34,13 @@ type ArtifactReviewOptions = {
   onCheckedChange?: (checked: string[], details: ChangeDetails<"check" | "uncheck">) => void
   onDecision?: (decision: ArtifactDecision, details: ArtifactDecisionDetails) => void
 }
-type ArtifactReviewState = { version: string; checked: string[]; changes: boolean; decision: ArtifactDecision | null; decided: string | null }
+type ArtifactReviewState = {
+  version: string
+  checked: string[]
+  changes: boolean
+  decision: ArtifactDecision | null
+  decided: string | null
+}
 
 const words = (text: string) => text.match(/\s+|[^\s]+/g) ?? []
 
@@ -44,10 +50,11 @@ export function diffWords(before: string, after: string): ArtifactSegment[] {
   const b = words(after)
   if (before === after) return before ? [{ type: "same", text: before }] : []
   // A very large edited block should never stall the interface building a quadratic table.
-  if (a.length * b.length > 4_000_000) return [
-    ...(before ? [{ type: "del" as const, text: before }] : []),
-    ...(after ? [{ type: "add" as const, text: after }] : []),
-  ]
+  if (a.length * b.length > 4_000_000)
+    return [
+      ...(before ? [{ type: "del" as const, text: before }] : []),
+      ...(after ? [{ type: "add" as const, text: after }] : []),
+    ]
   // Longest common subsequence table, from the end so the walk reads forwards.
   const table = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1))
   for (let i = a.length - 1; i >= 0; i--) {
@@ -64,8 +71,11 @@ export function diffWords(before: string, after: string): ArtifactSegment[] {
   let i = 0
   let j = 0
   while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { push("same", a[i]!); i++; j++ }
-    else if (table[i + 1]![j]! >= table[i]![j + 1]!) push("del", a[i++]!)
+    if (a[i] === b[j]) {
+      push("same", a[i]!)
+      i++
+      j++
+    } else if (table[i + 1]![j]! >= table[i]![j + 1]!) push("del", a[i++]!)
     else push("add", b[j++]!)
   }
   while (i < a.length) push("del", a[i++]!)
@@ -83,11 +93,22 @@ export function diffWords(before: string, after: string): ArtifactSegment[] {
   }
   for (let k = 0; k < out.length; k++) {
     const seg = out[k]!
-    const between = seg.type === "same" && !seg.text.trim() && k > 0 && k < out.length - 1 && out[k - 1]!.type !== "same" && out[k + 1]!.type !== "same"
+    const between =
+      seg.type === "same" &&
+      !seg.text.trim() &&
+      k > 0 &&
+      k < out.length - 1 &&
+      out[k - 1]!.type !== "same" &&
+      out[k + 1]!.type !== "same"
     if (seg.type === "del") del += seg.text
     else if (seg.type === "add") add += seg.text
-    else if (between) { del += seg.text; add += seg.text }
-    else { flush(); runs.push({ ...seg }) }
+    else if (between) {
+      del += seg.text
+      add += seg.text
+    } else {
+      flush()
+      runs.push({ ...seg })
+    }
   }
   flush()
   return runs
@@ -99,22 +120,37 @@ export function diffWords(before: string, after: string): ArtifactSegment[] {
  */
 export function compareVersions(base: ArtifactVersion | undefined, next: ArtifactVersion): ArtifactRow[] {
   const kind = (block: ArtifactBlock) => block.kind ?? "paragraph"
-  if (!base) return next.blocks.map((block) => ({ id: block.id, kind: kind(block), change: "same", segments: [{ type: "same", text: block.text }] }))
+  if (!base)
+    return next.blocks.map((block) => ({
+      id: block.id,
+      kind: kind(block),
+      change: "same",
+      segments: [{ type: "same", text: block.text }],
+    }))
   const nextIds = new Set(next.blocks.map((block) => block.id))
   const removedAfter = new Map<string | null, ArtifactBlock[]>()
   let anchor: string | null = null
   for (const block of base.blocks) {
-    if (nextIds.has(block.id)) { anchor = block.id; continue }
+    if (nextIds.has(block.id)) {
+      anchor = block.id
+      continue
+    }
     removedAfter.set(anchor, [...(removedAfter.get(anchor) ?? []), block])
   }
-  const removed = (id: string | null): ArtifactRow[] => (removedAfter.get(id) ?? []).map((block) => ({
-    id: block.id, kind: kind(block), change: "removed", segments: [{ type: "del", text: block.text }],
-  }))
+  const removed = (id: string | null): ArtifactRow[] =>
+    (removedAfter.get(id) ?? []).map((block) => ({
+      id: block.id,
+      kind: kind(block),
+      change: "removed",
+      segments: [{ type: "del", text: block.text }],
+    }))
   const rows = removed(null)
   for (const block of next.blocks) {
     const before = base.blocks.find((item) => item.id === block.id)
-    if (!before) rows.push({ id: block.id, kind: kind(block), change: "added", segments: [{ type: "add", text: block.text }] })
-    else if (before.text === block.text) rows.push({ id: block.id, kind: kind(block), change: "same", segments: [{ type: "same", text: block.text }] })
+    if (!before)
+      rows.push({ id: block.id, kind: kind(block), change: "added", segments: [{ type: "add", text: block.text }] })
+    else if (before.text === block.text)
+      rows.push({ id: block.id, kind: kind(block), change: "same", segments: [{ type: "same", text: block.text }] })
     else rows.push({ id: block.id, kind: kind(block), change: "changed", segments: diffWords(before.text, block.text) })
     rows.push(...removed(block.id))
   }
@@ -145,9 +181,14 @@ export function comparisonStats(rows: ArtifactRow[]) {
 export const artifactReviewPrimitive = definePrimitive({
   name: "artifact-review",
   options: {
-    versions: "value", checklist: "value",
-    version: "string", defaultVersion: "string", onVersionChange: "callback",
-    checked: "value", defaultChecked: "value", onCheckedChange: "callback",
+    versions: "value",
+    checklist: "value",
+    version: "string",
+    defaultVersion: "string",
+    onVersionChange: "callback",
+    checked: "value",
+    defaultChecked: "value",
+    onCheckedChange: "callback",
     onDecision: "callback",
   },
   controlled: ["version", "checked"],
@@ -172,21 +213,24 @@ export const artifactReviewPrimitive = definePrimitive({
     }
     const open = () => {
       const decision = context.store.get().decision
-      if (decision) throw new Error(`The review is ${decision === "approved" ? "approved" : "sent back"}. Reopen it first.`)
+      if (decision)
+        throw new Error(`The review is ${decision === "approved" ? "approved" : "sent back"}. Reopen it first.`)
     }
     const resolveVersion = (ref: string | number) => {
       const all = versions()
       const text = String(ref).trim().toLowerCase()
-      const match = all.find((version) => version.id.toLowerCase() === text || version.label.toLowerCase() === text)
-        ?? (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
+      const match =
+        all.find((version) => version.id.toLowerCase() === text || version.label.toLowerCase() === text) ??
+        (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
       if (match) return match
       throw new Error(`No version "${ref}". Versions: ${all.map((version) => version.label).join(", ")}.`)
     }
     const resolveCheck = (ref: string | number) => {
       const all = checklist()
       const text = String(ref).trim().toLowerCase()
-      const match = all.find((item) => item.id.toLowerCase() === text || item.label.toLowerCase() === text)
-        ?? (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
+      const match =
+        all.find((item) => item.id.toLowerCase() === text || item.label.toLowerCase() === text) ??
+        (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
       if (match) return match
       throw new Error(`No checklist item "${ref}". Items: ${all.map((item) => item.label).join("; ")}.`)
     }
@@ -196,7 +240,9 @@ export const artifactReviewPrimitive = definePrimitive({
       const checked = context.store.get().checked
       if (checked.includes(id) === on) return false
       const order = checklist().map((item) => item.id)
-      const next = on ? order.filter((item) => item === id || checked.includes(item)) : checked.filter((item) => item !== id)
+      const next = on
+        ? order.filter((item) => item === id || checked.includes(item))
+        : checked.filter((item) => item !== id)
       return change("checked", next, { reason: on ? "check" : "uncheck", event })
     }
     const openItems = () => checklist().filter((item) => !context.store.get().checked.includes(item.id))
@@ -227,8 +273,18 @@ export const artifactReviewPrimitive = definePrimitive({
       items: () => {
         const { version, checked } = context.store.get()
         return [
-          ...versions().map((item) => ({ value: item.id, label: item.label, kind: "version", selected: item.id === version })),
-          ...checklist().map((item) => ({ value: item.id, label: item.label, kind: "check", checked: checked.includes(item.id) })),
+          ...versions().map((item) => ({
+            value: item.id,
+            label: item.label,
+            kind: "version",
+            selected: item.id === version,
+          })),
+          ...checklist().map((item) => ({
+            value: item.id,
+            label: item.label,
+            kind: "check",
+            checked: checked.includes(item.id),
+          })),
         ]
       },
       /** Show a version (by id, label or number) compared with the one before it. */
@@ -247,7 +303,8 @@ export const artifactReviewPrimitive = definePrimitive({
       /** Tick a checklist item (by id, label or number). */
       checkItem: (item: string | number, event?: Event) => setCheck(item, true, event),
       uncheckItem: (item: string | number, event?: Event) => setCheck(item, false, event),
-      toggleItem: (item: string, event?: Event) => setCheck(item, !context.store.get().checked.includes(resolveCheck(item).id), event),
+      toggleItem: (item: string, event?: Event) =>
+        setCheck(item, !context.store.get().checked.includes(resolveCheck(item).id), event),
       openItems,
       /** Approve the selected version. Every checklist item must be checked. */
       approve: (event?: Event) => decide("approved", event),
@@ -266,18 +323,40 @@ export const artifactReviewPrimitive = definePrimitive({
     items: (api) => api.items(),
   },
   slots: (slot) => ({
-    root: slot<{}, { version: string; checked: string[]; changes: boolean; decision: ArtifactDecision | null; decided: string | null }>({
-      attrs: (state) => ({ "data-decision": state.decision ?? undefined, "data-changes": state.changes ? "" : undefined }),
-      state: (state) => ({ version: state.version, checked: state.checked, changes: state.changes, decision: state.decision, decided: state.decided }),
+    root: slot<
+      {},
+      {
+        version: string
+        checked: string[]
+        changes: boolean
+        decision: ArtifactDecision | null
+        decided: string | null
+      }
+    >({
+      attrs: (state) => ({
+        "data-decision": state.decision ?? undefined,
+        "data-changes": state.changes ? "" : undefined,
+      }),
+      state: (state) => ({
+        version: state.version,
+        checked: state.checked,
+        changes: state.changes,
+        decision: state.decision,
+        decided: state.decided,
+      }),
     }),
     version: slot<{ value: string }>({
       props: { value: "string" },
       attrs: (state, part) => ({ type: "button", "aria-pressed": String(state.version === part.key) }),
-      press: ({ api, key }, event) => { api.selectVersion(key, event) },
+      press: ({ api, key }, event) => {
+        api.selectVersion(key, event)
+      },
     }),
     changes: slot({
       attrs: (state) => ({ type: "button", "aria-pressed": String(state.changes) }),
-      press: ({ api }) => { api.toggleChanges() },
+      press: ({ api }) => {
+        api.toggleChanges()
+      },
     }),
     check: slot<{ value: string }>({
       props: { value: "string" },
@@ -288,22 +367,33 @@ export const artifactReviewPrimitive = definePrimitive({
         "aria-checked": String(state.checked.includes(part.key)),
         "aria-disabled": state.decision ? "true" : undefined,
       }),
-      press: ({ api, key, store }, event) => { if (!store.get().decision) api.toggleItem(key, event) },
+      press: ({ api, key, store }, event) => {
+        if (!store.get().decision) api.toggleItem(key, event)
+      },
     }),
     approve: slot({
       present: (state) => !state.decision,
-      attrs: (state, part) => ({ type: "button", "aria-disabled": part.api.checklist().some((item) => !state.checked.includes(item.id)) ? "true" : undefined }),
-      press: ({ api }, event) => { if (!api.openItems().length) api.approve(event) },
+      attrs: (state, part) => ({
+        type: "button",
+        "aria-disabled": part.api.checklist().some((item) => !state.checked.includes(item.id)) ? "true" : undefined,
+      }),
+      press: ({ api }, event) => {
+        if (!api.openItems().length) api.approve(event)
+      },
     }),
     requestChanges: slot({
       present: (state) => !state.decision,
       attrs: () => ({ type: "button" }),
-      press: ({ api }, event) => { api.requestChanges(event) },
+      press: ({ api }, event) => {
+        api.requestChanges(event)
+      },
     }),
     reopen: slot({
       present: (state) => !!state.decision,
       attrs: () => ({ type: "button" }),
-      press: ({ api }) => { api.reopen() },
+      press: ({ api }) => {
+        api.reopen()
+      },
     }),
   }),
 })

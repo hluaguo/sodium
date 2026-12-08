@@ -18,7 +18,9 @@ export type MeetingPlannerProps = {
 
 export function meetingDate(date: string, options: Intl.DateTimeFormatOptions): string {
   const value = new Date(date + "T00:00:00Z")
-  return Number.isNaN(value.getTime()) ? date : new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(value)
+  return Number.isNaN(value.getTime())
+    ? date
+    : new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(value)
 }
 
 export function meetingWeekLabel(week: MeetingWeek | undefined): string {
@@ -36,8 +38,15 @@ export function meetingDayLabel(date: string): string {
 }
 
 export function meetingInitials(name: string): string {
-  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0].toUpperCase()).join("")
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("")
 }
 
 export const availableSlots = (day: MeetingDay) => day.slots.filter((slot) => !slot.unavailable).length
-export const defaultMeetingDay = (week: MeetingWeek | undefined) => week?.days.find((day) => availableSlots(day) > 0) ?? week?.days[0]
+export const defaultMeetingDay = (week: MeetingWeek | undefined) =>
+  week?.days.find((day) => availableSlots(day) > 0) ?? week?.days[0]

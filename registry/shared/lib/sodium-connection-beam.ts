@@ -38,7 +38,7 @@ export function layoutConnectionDiagram(
     const routes = nodes.map((node, index): ConnectionRoute => {
       const port = {
         x: side === "source" ? 0 : width,
-        y: height * (index + 0.5) / nodes.length,
+        y: (height * (index + 0.5)) / nodes.length,
       }
       const from = side === "source" ? port : center
       const to = side === "source" ? center : port
@@ -51,7 +51,7 @@ export function layoutConnectionDiagram(
   return {
     hub: { ...hub, ...center },
     columns,
-    routes: columns.flatMap(column => column.routes),
+    routes: columns.flatMap((column) => column.routes),
     rows: Math.max(1, sources.length, targets.length),
   }
 }

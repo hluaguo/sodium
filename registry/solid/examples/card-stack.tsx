@@ -2,7 +2,9 @@ import { CardStack, type CardStackItem } from "@/components/ui/card-stack"
 
 const items: CardStackItem[] = [
   {
-    id: "channel", reference: "C 80 × 40", title: "Steel channel",
+    id: "channel",
+    reference: "C 80 × 40",
+    title: "Steel channel",
     description: "Cold-formed steel with parallel flanges.",
     artwork: () => (
       <svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
@@ -14,7 +16,9 @@ const items: CardStackItem[] = [
     ),
   },
   {
-    id: "angle", reference: "L 50 × 50", title: "Equal angle",
+    id: "angle",
+    reference: "L 50 × 50",
+    title: "Equal angle",
     description: "Two equal legs meet at a square heel.",
     artwork: () => (
       <svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
@@ -26,7 +30,9 @@ const items: CardStackItem[] = [
     ),
   },
   {
-    id: "tube", reference: "RHS 60 × 40", title: "Rectangular tube",
+    id: "tube",
+    reference: "RHS 60 × 40",
+    title: "Rectangular tube",
     description: "A hollow steel section with a uniform wall.",
     artwork: () => (
       <svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
@@ -38,7 +44,9 @@ const items: CardStackItem[] = [
     ),
   },
   {
-    id: "tee", reference: "T 60 × 60", title: "Tee section",
+    id: "tee",
+    reference: "T 60 × 60",
+    title: "Tee section",
     description: "A central web supports the flat flange.",
     artwork: () => (
       <svg viewBox="0 0 220 120" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">

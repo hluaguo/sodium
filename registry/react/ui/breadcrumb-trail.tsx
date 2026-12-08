@@ -16,7 +16,13 @@ function BreadcrumbTrail(props: BreadcrumbTrailProps) {
   const current = props.segments.at(-1)?.value
   const segment = (item: BreadcrumbSegment) => (
     <li key={item.value} data-sd-breadcrumb-segment="">
-      {current === item.value ? <span aria-current="page">{item.label}</span> : <Button variant="ghost" onClick={() => props.onSelect?.(item.value)}>{item.label}</Button>}
+      {current === item.value ? (
+        <span aria-current="page">{item.label}</span>
+      ) : (
+        <Button variant="ghost" onClick={() => props.onSelect?.(item.value)}>
+          {item.label}
+        </Button>
+      )}
     </li>
   )
   return (
@@ -26,9 +32,15 @@ function BreadcrumbTrail(props: BreadcrumbTrailProps) {
         {range.hidden.length > 0 && (
           <li data-sd-breadcrumb-segment="">
             <Menu onAction={(value) => props.onSelect?.(value)}>
-              <MenuTrigger variant="ghost" aria-label="Show hidden path segments">…</MenuTrigger>
+              <MenuTrigger variant="ghost" aria-label="Show hidden path segments">
+                …
+              </MenuTrigger>
               <MenuContent>
-                {range.hidden.map(item => <MenuItem key={item.value} value={item.value}>{item.label}</MenuItem>)}
+                {range.hidden.map((item) => (
+                  <MenuItem key={item.value} value={item.value}>
+                    {item.label}
+                  </MenuItem>
+                ))}
               </MenuContent>
             </Menu>
           </li>

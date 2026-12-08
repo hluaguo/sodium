@@ -1,8 +1,15 @@
 "use client"
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import {
-  lastReachableStep, nextStepId, prevStepId, stepDirection, stepKeyIndex, stepProgressRatio, stepStatus,
-  type StepperOptions, type StepperStep as Step,
+  lastReachableStep,
+  nextStepId,
+  prevStepId,
+  stepDirection,
+  stepKeyIndex,
+  stepProgressRatio,
+  stepStatus,
+  type StepperOptions,
+  type StepperStep as Step,
 } from "@/lib/sodium-stepper"
 import { Button } from "./button"
 import "./stepper.css"
@@ -16,11 +23,20 @@ export function Stepper(props: StepperProps) {
   const [value, setValue] = useState(() => props.defaultValue ?? steps[0]?.id)
   const [localCompleted, setCompleted] = useState<readonly string[]>(props.defaultCompleted ?? [])
   const completed = props.completed ?? localCompleted
-  const index = Math.max(0, steps.findIndex(step => step.id === (props.value ?? value)))
+  const index = Math.max(
+    0,
+    steps.findIndex((step) => step.id === (props.value ?? value)),
+  )
   const active = steps[index]
   const [motion, setMotion] = useState({ id: active?.id, direction: 0 })
   if (active?.id !== motion.id) {
-    setMotion({ id: active?.id, direction: stepDirection(steps.findIndex(step => step.id === motion.id), index) })
+    setMotion({
+      id: active?.id,
+      direction: stepDirection(
+        steps.findIndex((step) => step.id === motion.id),
+        index,
+      ),
+    })
   }
   const last = lastReachableStep(steps, completed, !!props.linear, index)
   const list = useRef<HTMLOListElement>(null)
@@ -56,18 +72,41 @@ export function Stepper(props: StepperProps) {
   return (
     <div data-slot="stepper" data-orientation={orientation}>
       <nav aria-label={label}>
-        <ol ref={list} data-slot="stepper-list" style={{
-          "--sd-step-count": steps.length, "--sd-step-progress": stepProgressRatio(index, steps.length),
-        } as CSSProperties}>
+        <ol
+          ref={list}
+          data-slot="stepper-list"
+          style={
+            {
+              "--sd-step-count": steps.length,
+              "--sd-step-progress": stepProgressRatio(index, steps.length),
+            } as CSSProperties
+          }
+        >
           {steps.map((step, i) => (
             <li key={step.id} data-status={stepStatus(step.id, active.id, completed)}>
-              <Button variant="ghost" data-sd-step-trigger="" disabled={i > last}
+              <Button
+                variant="ghost"
+                data-sd-step-trigger=""
+                disabled={i > last}
                 aria-label={`Step ${i + 1}: ${step.title}${completed.includes(step.id) ? ", completed" : ""}`}
-                aria-current={i === index ? "step" : undefined} aria-controls={`${prefix}-panel-${i}`}
-                tabIndex={i === index ? 0 : -1} onClick={() => select(step.id)} onKeyDown={event => navigate(event, i)}>
+                aria-current={i === index ? "step" : undefined}
+                aria-controls={`${prefix}-panel-${i}`}
+                tabIndex={i === index ? 0 : -1}
+                onClick={() => select(step.id)}
+                onKeyDown={(event) => navigate(event, i)}
+              >
                 <span data-slot="stepper-badge" aria-hidden="true">
                   <span>{String(i + 1).padStart(2, "0")}</span>
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m3.5 8 3 3 6-6" /></svg>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m3.5 8 3 3 6-6" />
+                  </svg>
                 </span>
                 <span data-slot="stepper-label">{step.title}</span>
               </Button>
@@ -77,19 +116,33 @@ export function Stepper(props: StepperProps) {
       </nav>
       <div data-slot="stepper-panels">
         {steps.map((step, i) => (
-          <section key={step.id} id={`${prefix}-panel-${i}`} aria-labelledby={`${prefix}-title-${i}`}
-            data-slot="stepper-panel" data-active={i === index ? "" : undefined}
+          <section
+            key={step.id}
+            id={`${prefix}-panel-${i}`}
+            aria-labelledby={`${prefix}-title-${i}`}
+            data-slot="stepper-panel"
+            data-active={i === index ? "" : undefined}
             data-direction={i === index ? motion.direction : undefined}
-            inert={i !== index} data-agent-hidden={i !== index ? "" : undefined}>
-            <h2 data-slot="stepper-title" id={`${prefix}-title-${i}`}>{step.title}</h2>
+            inert={i !== index}
+            data-agent-hidden={i !== index ? "" : undefined}
+          >
+            <h2 data-slot="stepper-title" id={`${prefix}-title-${i}`}>
+              {step.title}
+            </h2>
             {step.summary && <p data-slot="stepper-summary">{step.summary}</p>}
             {step.content}
           </section>
         ))}
       </div>
       <div data-slot="stepper-footer">
-        <Button variant="outline" disabled={index === 0} aria-label={`Back to ${steps[index - 1]?.title ?? "previous step"}`}
-          onClick={() => select(prevStepId(steps, active.id))}>Back</Button>
+        <Button
+          variant="outline"
+          disabled={index === 0}
+          aria-label={`Back to ${steps[index - 1]?.title ?? "previous step"}`}
+          onClick={() => select(prevStepId(steps, active.id))}
+        >
+          Back
+        </Button>
         <Button aria-label={final ? `Complete ${label}` : `Continue to ${steps[index + 1].title}`} onClick={advance}>
           {final ? "Complete" : "Continue"}
         </Button>

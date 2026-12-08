@@ -28,7 +28,11 @@ function TabsList(props: TabsListProps) {
   )
   return (
     <TabsListPrimitive data-variant={props.variant ?? "segmented"} {...rest}>
-      <TabsIndicator ref={(el) => { indicatorEl = el }} />
+      <TabsIndicator
+        ref={(el) => {
+          indicatorEl = el
+        }}
+      />
       {props.children}
     </TabsListPrimitive>
   )

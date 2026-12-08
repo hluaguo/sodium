@@ -12,9 +12,17 @@
     flex-wrap: wrap;
     --sd-rating-hit: 2rem;
     --sd-rating-icon: 1.5rem;
-    &[data-size="sm"] { --sd-rating-hit: 1.5rem; --sd-rating-icon: 1rem; }
-    &[data-size="lg"] { --sd-rating-hit: 2.75rem; --sd-rating-icon: 2rem; }
-    &[data-disabled] { opacity: 0.5; }
+    &[data-size="sm"] {
+      --sd-rating-hit: 1.5rem;
+      --sd-rating-icon: 1rem;
+    }
+    &[data-size="lg"] {
+      --sd-rating-hit: 2.75rem;
+      --sd-rating-icon: 2rem;
+    }
+    &[data-disabled] {
+      opacity: 0.5;
+    }
   }
 
   [data-sd-rating-layout] [data-slot="rating-item"] {
@@ -26,7 +34,10 @@
     flex: none;
     border-radius: var(--sd-radius-sm);
     color: var(--sd-fg);
-    &:has(:focus-visible) { outline: 2px solid var(--sd-ring); outline-offset: -2px; }
+    &:has(:focus-visible) {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
   }
 
   [data-sd-rating-glyph] {
@@ -36,15 +47,23 @@
     height: var(--sd-rating-icon);
     pointer-events: none;
     transition: scale var(--sd-duration-spring) var(--sd-spring);
-    & > svg { color: var(--sd-muted-fg); }
-    & svg { display: block; width: var(--sd-rating-icon); height: var(--sd-rating-icon); }
+    & > svg {
+      color: var(--sd-muted-fg);
+    }
+    & svg {
+      display: block;
+      width: var(--sd-rating-icon);
+      height: var(--sd-rating-icon);
+    }
   }
 
   [data-sd-rating-fill] {
     position: absolute;
     inset: 0;
     clip-path: inset(0 calc((1 - var(--rating-fill, 0)) * 100%) 0 0);
-    &:dir(rtl) { clip-path: inset(0 0 0 calc((1 - var(--rating-fill, 0)) * 100%)); }
+    &:dir(rtl) {
+      clip-path: inset(0 0 0 calc((1 - var(--rating-fill, 0)) * 100%));
+    }
   }
 
   [data-slot="rating-item"][data-highlighted]:not([data-readonly], [data-disabled]):hover [data-sd-rating-glyph] {
@@ -59,7 +78,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="rating-item"][data-highlighted]:not([data-readonly], [data-disabled]):hover [data-sd-rating-glyph] { scale: none; }
-    [data-sd-rating-glyph] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-slot="rating-item"][data-highlighted]:not([data-readonly], [data-disabled]):hover [data-sd-rating-glyph] {
+      scale: none;
+    }
+    [data-sd-rating-glyph] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
   }
 }

@@ -8,11 +8,8 @@
   @keyframes sd-reveal-enter {
     from {
       opacity: 0;
-      transform:
-        translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
-        rotateX(calc(var(--_rx) * var(--_tilt)))
-        rotateY(calc(var(--_ry) * var(--_tilt)))
-        scale(var(--_scale));
+      transform: translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
+        rotateX(calc(var(--_rx) * var(--_tilt))) rotateY(calc(var(--_ry) * var(--_tilt))) scale(var(--_scale));
     }
     to {
       opacity: 1;
@@ -23,11 +20,8 @@
   @keyframes sd-reveal-replay-a {
     from {
       opacity: 0;
-      transform:
-        translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
-        rotateX(calc(var(--_rx) * var(--_tilt)))
-        rotateY(calc(var(--_ry) * var(--_tilt)))
-        scale(var(--_scale));
+      transform: translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
+        rotateX(calc(var(--_rx) * var(--_tilt))) rotateY(calc(var(--_ry) * var(--_tilt))) scale(var(--_scale));
     }
     to {
       opacity: 1;
@@ -38,11 +32,8 @@
   @keyframes sd-reveal-replay-b {
     from {
       opacity: 0;
-      transform:
-        translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
-        rotateX(calc(var(--_rx) * var(--_tilt)))
-        rotateY(calc(var(--_ry) * var(--_tilt)))
-        scale(var(--_scale));
+      transform: translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
+        rotateX(calc(var(--_rx) * var(--_tilt))) rotateY(calc(var(--_ry) * var(--_tilt))) scale(var(--_scale));
     }
     to {
       opacity: 1;
@@ -630,8 +621,11 @@
   }
 
   /* ---------- Deterministic CSS Replay (Active Chapter or Standalone) ---------- */
-  [data-slot="scroll-reveal"][data-replay="a"] [data-slot="scroll-reveal-group"][data-active] [data-slot="scroll-reveal-content"],
-  [data-slot="scroll-reveal"][data-replay="a"]:not(:has([data-slot="scroll-reveal-group"][data-active])) [data-slot="scroll-reveal-content"] {
+  [data-slot="scroll-reveal"][data-replay="a"]
+    [data-slot="scroll-reveal-group"][data-active]
+    [data-slot="scroll-reveal-content"],
+  [data-slot="scroll-reveal"][data-replay="a"]:not(:has([data-slot="scroll-reveal-group"][data-active]))
+    [data-slot="scroll-reveal-content"] {
     animation-name: sd-reveal-replay-a;
     animation-duration: var(--sd-duration-scene);
     animation-timing-function: var(--sd-ease);
@@ -641,8 +635,11 @@
     animation-range: normal;
   }
 
-  [data-slot="scroll-reveal"][data-replay="b"] [data-slot="scroll-reveal-group"][data-active] [data-slot="scroll-reveal-content"],
-  [data-slot="scroll-reveal"][data-replay="b"]:not(:has([data-slot="scroll-reveal-group"][data-active])) [data-slot="scroll-reveal-content"] {
+  [data-slot="scroll-reveal"][data-replay="b"]
+    [data-slot="scroll-reveal-group"][data-active]
+    [data-slot="scroll-reveal-content"],
+  [data-slot="scroll-reveal"][data-replay="b"]:not(:has([data-slot="scroll-reveal-group"][data-active]))
+    [data-slot="scroll-reveal-content"] {
     animation-name: sd-reveal-replay-b;
     animation-duration: var(--sd-duration-scene);
     animation-timing-function: var(--sd-ease);
@@ -702,8 +699,11 @@
       transform: none;
     }
 
-    [data-slot="scroll-reveal"][data-replay="a"] [data-slot="scroll-reveal-group"][data-active] [data-slot="scroll-reveal-content"],
-    [data-slot="scroll-reveal"][data-replay="a"]:not(:has([data-slot="scroll-reveal-group"][data-active])) [data-slot="scroll-reveal-content"] {
+    [data-slot="scroll-reveal"][data-replay="a"]
+      [data-slot="scroll-reveal-group"][data-active]
+      [data-slot="scroll-reveal-content"],
+    [data-slot="scroll-reveal"][data-replay="a"]:not(:has([data-slot="scroll-reveal-group"][data-active]))
+      [data-slot="scroll-reveal-content"] {
       animation-name: sd-reveal-reduced-a;
       animation-duration: var(--sd-duration-fast);
       animation-timing-function: var(--sd-ease);
@@ -714,8 +714,11 @@
       transform: none;
     }
 
-    [data-slot="scroll-reveal"][data-replay="b"] [data-slot="scroll-reveal-group"][data-active] [data-slot="scroll-reveal-content"],
-    [data-slot="scroll-reveal"][data-replay="b"]:not(:has([data-slot="scroll-reveal-group"][data-active])) [data-slot="scroll-reveal-content"] {
+    [data-slot="scroll-reveal"][data-replay="b"]
+      [data-slot="scroll-reveal-group"][data-active]
+      [data-slot="scroll-reveal-content"],
+    [data-slot="scroll-reveal"][data-replay="b"]:not(:has([data-slot="scroll-reveal-group"][data-active]))
+      [data-slot="scroll-reveal-content"] {
       animation-name: sd-reveal-reduced-b;
       animation-duration: var(--sd-duration-fast);
       animation-timing-function: var(--sd-ease);

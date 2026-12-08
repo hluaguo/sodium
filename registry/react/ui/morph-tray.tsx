@@ -8,7 +8,15 @@ export type { MorphTrayProps, MorphTrayView, MorphTrayItem, MorphTrayAction } fr
 
 function Chevron(props: { back?: boolean }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d={props.back ? "m10 4-4 4 4 4" : "m6 4 4 4-4 4"} />
     </svg>
   )
@@ -21,7 +29,7 @@ export function MorphTray(props: MorphTrayProps) {
   const title = useRef<HTMLHeadingElement>(null)
   const path = trayPath(props.views, props.view ?? local, history)
   if (path !== history) setHistory(path)
-  const active = props.views.find(view => view.id === path.at(-1))
+  const active = props.views.find((view) => view.id === path.at(-1))
   const parent = path.at(-2)
 
   function navigate(id: string, message = "") {
@@ -38,36 +46,67 @@ export function MorphTray(props: MorphTrayProps) {
 
   if (!active) return null
   return (
-    <section data-slot="morph-tray" data-sodium-block="" data-state={active.id} aria-label={props.views.find(view => view.id === path[0])?.title}
-      onKeyDown={event => {
+    <section
+      data-slot="morph-tray"
+      data-sodium-block=""
+      data-state={active.id}
+      aria-label={props.views.find((view) => view.id === path[0])?.title}
+      onKeyDown={(event) => {
         if (event.key === "Escape" && parent && !event.defaultPrevented) {
           event.preventDefault()
           event.stopPropagation()
           navigate(parent)
         }
-      }}>
+      }}
+    >
       <header data-sd-tray-header="">
-        <h2 data-slot="morph-tray-title" tabIndex={-1} ref={title}>{active.title}</h2>
-        {parent && <Button data-sd-tray-back="" variant="ghost" size="sm" onClick={() => navigate(parent)}><Chevron back />Back</Button>}
+        <h2 data-slot="morph-tray-title" tabIndex={-1} ref={title}>
+          {active.title}
+        </h2>
+        {parent && (
+          <Button data-sd-tray-back="" variant="ghost" size="sm" onClick={() => navigate(parent)}>
+            <Chevron back />
+            Back
+          </Button>
+        )}
       </header>
       <div data-sd-tray-stage="">
-        {props.views.map(view => (
-          <div key={view.id} data-sd-tray-panel={view.id} data-ancestor={path.includes(view.id) ? "" : undefined}
-            inert={view.id !== active.id} aria-hidden={view.id !== active.id ? "true" : undefined}>
+        {props.views.map((view) => (
+          <div
+            key={view.id}
+            data-sd-tray-panel={view.id}
+            data-ancestor={path.includes(view.id) ? "" : undefined}
+            inert={view.id !== active.id}
+            aria-hidden={view.id !== active.id ? "true" : undefined}
+          >
             {view.description && <p data-sd-tray-description="">{view.description}</p>}
-            {view.items?.map(item => (
-              <Button key={item.view} data-sd-tray-row="" variant="ghost"
-                disabled={!props.views.some(next => next.id === item.view)}
-                onClick={() => navigate(item.view)}>
-                <span>{item.label}</span><Chevron />
+            {view.items?.map((item) => (
+              <Button
+                key={item.view}
+                data-sd-tray-row=""
+                variant="ghost"
+                disabled={!props.views.some((next) => next.id === item.view)}
+                onClick={() => navigate(item.view)}
+              >
+                <span>{item.label}</span>
+                <Chevron />
               </Button>
             ))}
-            {view.confirmAction && <Button data-sd-tray-confirm="" variant={view.tone === "danger" ? "danger" : "primary"}
-              onClick={() => complete(view.confirmAction!)}>{view.confirmAction.label}</Button>}
+            {view.confirmAction && (
+              <Button
+                data-sd-tray-confirm=""
+                variant={view.tone === "danger" ? "danger" : "primary"}
+                onClick={() => complete(view.confirmAction!)}
+              >
+                {view.confirmAction.label}
+              </Button>
+            )}
           </div>
         ))}
       </div>
-      <p data-sd-tray-status="" role="status">{parent ? "" : status}</p>
+      <p data-sd-tray-status="" role="status">
+        {parent ? "" : status}
+      </p>
     </section>
   )
 }

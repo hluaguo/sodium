@@ -6,15 +6,45 @@ import { slideToConfirmPrimitive, type SlideToConfirmProps } from "@/lib/sodium-
 export type { SlideToConfirmProps }
 const { Root } = createParts(slideToConfirmPrimitive, { root: "div" })
 export function SlideToConfirm(props: SlideToConfirmProps) {
-  return <Root disabled={props.disabled} threshold={props.threshold} resetKey={props.resetKey} onConfirm={props.onConfirm} onReset={props.onReset} aria-label={props.label ?? "Slide to confirm"}>
-    {(state) => <>
-      <span data-sd-slide-fill="" aria-hidden="true" style={{ "--sd-slide-progress": String(state.value / 100) } as JSX.CSSProperties} />
-      <span data-sd-slide-label="" aria-hidden="true">{state.confirmed ? props.confirmedLabel ?? "Confirmed" : props.label ?? "Slide to confirm"}</span>
-      <span data-sd-slide-travel="" aria-hidden="true" style={{ "--sd-slide-progress": String(state.value / 100) } as JSX.CSSProperties}>
-        <span data-sd-slide-thumb="">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d={state.confirmed ? "m5 12 4 4L19 6" : "M5 12h14m-6-6 6 6-6 6"} /></svg>
-        </span>
-      </span>
-    </>}
-  </Root>
+  return (
+    <Root
+      disabled={props.disabled}
+      threshold={props.threshold}
+      resetKey={props.resetKey}
+      onConfirm={props.onConfirm}
+      onReset={props.onReset}
+      aria-label={props.label ?? "Slide to confirm"}
+    >
+      {(state) => (
+        <>
+          <span
+            data-sd-slide-fill=""
+            aria-hidden="true"
+            style={{ "--sd-slide-progress": String(state.value / 100) } as JSX.CSSProperties}
+          />
+          <span data-sd-slide-label="" aria-hidden="true">
+            {state.confirmed ? (props.confirmedLabel ?? "Confirmed") : (props.label ?? "Slide to confirm")}
+          </span>
+          <span
+            data-sd-slide-travel=""
+            aria-hidden="true"
+            style={{ "--sd-slide-progress": String(state.value / 100) } as JSX.CSSProperties}
+          >
+            <span data-sd-slide-thumb="">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d={state.confirmed ? "m5 12 4 4L19 6" : "M5 12h14m-6-6 6 6-6 6"} />
+              </svg>
+            </span>
+          </span>
+        </>
+      )}
+    </Root>
+  )
 }

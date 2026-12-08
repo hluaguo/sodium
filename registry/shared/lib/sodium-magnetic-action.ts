@@ -7,15 +7,21 @@ export const magneticActionPrimitive = definePrimitive({
   name: "magnetic-action",
   options: { disabled: "boolean", strength: "number", onAction: "callback" },
   state: (options: MagneticOptions) => ({ disabled: !!options.disabled }),
-  sync: options => ({ disabled: !!options.disabled }),
-  api: context => ({
-    press() { if (!context.options().disabled) context.options().onAction?.() },
+  sync: (options) => ({ disabled: !!options.disabled }),
+  api: (context) => ({
+    press() {
+      if (!context.options().disabled) context.options().onAction?.()
+    },
     strength: () => Math.min(0.35, Math.max(0, context.options().strength ?? 0.2)),
   }),
   agent: { actions: [] },
-  slots: slot => ({
+  slots: (slot) => ({
     root: slot({
-      attrs: state => ({ type: "button", disabled: state.disabled ? "" : undefined, "data-disabled": state.disabled ? "" : undefined }),
+      attrs: (state) => ({
+        type: "button",
+        disabled: state.disabled ? "" : undefined,
+        "data-disabled": state.disabled ? "" : undefined,
+      }),
       press: ({ api }) => api.press(),
       bind: (el, { api, store }) => {
         const reset = () => {
@@ -24,7 +30,14 @@ export const magneticActionPrimitive = definePrimitive({
           delete el.dataset.tracking
         }
         const move = (event: PointerEvent) => {
-          if (store.get().disabled || event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) { reset(); return }
+          if (
+            store.get().disabled ||
+            event.pointerType !== "mouse" ||
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            reset()
+            return
+          }
           const rect = el.getBoundingClientRect()
           const strength = api.strength()
           const clamp = (value: number) => Math.max(-8, Math.min(8, value))
@@ -36,7 +49,9 @@ export const magneticActionPrimitive = definePrimitive({
         el.addEventListener("pointerleave", reset)
         el.addEventListener("pointercancel", reset)
         el.addEventListener("blur", reset)
-        const dispose = store.subscribe(() => { if (store.get().disabled) reset() })
+        const dispose = store.subscribe(() => {
+          if (store.get().disabled) reset()
+        })
         return () => {
           dispose()
           reset()

@@ -1,5 +1,9 @@
 "use client"
-import { HoverCard as HoverCardPrimitive, HoverCardTrigger, HoverCardContent as HoverCardContentPrimitive } from "@ui-sdk/react/hover-card"
+import {
+  HoverCard as HoverCardPrimitive,
+  HoverCardTrigger,
+  HoverCardContent as HoverCardContentPrimitive,
+} from "@ui-sdk/react/hover-card"
 import "./hover-card.css"
 
 function HoverCard(props: Parameters<typeof HoverCardPrimitive>[0]) {

@@ -1,6 +1,15 @@
 "use client"
 import { useState } from "react"
-import { Waterfall, WaterfallHeaderRow, WaterfallColumnHeader, WaterfallAxis, WaterfallRow, WaterfallRowHeader, WaterfallBar, WaterfallIndicator } from "@/components/ui/waterfall"
+import {
+  Waterfall,
+  WaterfallHeaderRow,
+  WaterfallColumnHeader,
+  WaterfallAxis,
+  WaterfallRow,
+  WaterfallRowHeader,
+  WaterfallBar,
+  WaterfallIndicator,
+} from "@/components/ui/waterfall"
 import { StatusIndicator } from "@/components/ui/status-indicator"
 import { Button } from "@/components/ui/button"
 import { trace, traceDetails, traceMeta } from "@/lib/sodium-blocks-data"
@@ -31,7 +40,9 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>Weekly report run</h2>
-          <span data-block-mono="" data-block-xs="">RUN-0248</span>
+          <span data-block-mono="" data-block-xs="">
+            RUN-0248
+          </span>
         </div>
         <StatusIndicator
           status={status() === "waiting" ? "warning" : status() === "complete" ? "success" : "error"}
@@ -60,12 +71,16 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
             aria-label="Execution trace"
             items={trace}
             value={selected()}
-            onValueChange={(value) => { if (value) setSelected(value) }}
+            onValueChange={(value) => {
+              if (value) setSelected(value)
+            }}
             defaultExpanded={["retrieve"]}
           >
             <WaterfallHeaderRow>
               <WaterfallColumnHeader>Step</WaterfallColumnHeader>
-              <WaterfallColumnHeader><WaterfallAxis maxTicks={4} /></WaterfallColumnHeader>
+              <WaterfallColumnHeader>
+                <WaterfallAxis maxTicks={4} />
+              </WaterfallColumnHeader>
             </WaterfallHeaderRow>
             {rows.map((row) => (
               <WaterfallRow key={row.value} value={row.value}>
@@ -83,7 +98,9 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
           <div data-block-inspector="">
             <div data-block-row="">
               <h3>{detail()?.label ?? "Step details"}</h3>
-              <span data-block-mono="" data-block-xs="">{detail()?.duration ?? 0} ms</span>
+              <span data-block-mono="" data-block-xs="">
+                {detail()?.duration ?? 0} ms
+              </span>
             </div>
 
             <p data-block-muted="">{traceDetails[selected()]}</p>
@@ -103,8 +120,14 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
                   <p data-block-muted="">The next step requires your approval.</p>
                 </div>
                 <div data-block-actions="">
-                  <Button variant="outline" size="sm" onClick={() => decide("rejected")}>Reject run</Button>
-                  <Button size="sm" data-agent-confirm="Approve the proposed report changes after reviewing them." onClick={() => decide("approved")}>
+                  <Button variant="outline" size="sm" onClick={() => decide("rejected")}>
+                    Reject run
+                  </Button>
+                  <Button
+                    size="sm"
+                    data-agent-confirm="Approve the proposed report changes after reviewing them."
+                    onClick={() => decide("approved")}
+                  >
                     Approve run
                   </Button>
                 </div>
@@ -113,7 +136,15 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
 
             {status() === "failed" ? (
               <div data-block-actions="">
-                <Button variant="outline" size="sm" onClick={() => { props.onRetry?.(); setStatus("waiting"); setSelected("review") }}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    props.onRetry?.()
+                    setStatus("waiting")
+                    setSelected("review")
+                  }}
+                >
                   Retry run
                 </Button>
               </div>
@@ -121,7 +152,9 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
 
             {status() === "complete" ? (
               <div data-block-note="success">
-                <p data-block-success="" role="status">Report approved and completed.</p>
+                <p data-block-success="" role="status">
+                  Report approved and completed.
+                </p>
               </div>
             ) : null}
           </div>

@@ -300,7 +300,9 @@
       opacity var(--sd-duration-fast) var(--sd-ease),
       scale var(--sd-duration-fast) var(--sd-ease);
   }
-  [data-display="swatch"] > [data-slot="product-configurator-choice"]:hover:not([data-unavailable], [aria-checked="true"]) > [data-sd-configurator-ring] {
+  [data-display="swatch"]
+    > [data-slot="product-configurator-choice"]:hover:not([data-unavailable], [aria-checked="true"])
+    > [data-sd-configurator-ring] {
     opacity: 0.32;
     scale: 1;
   }

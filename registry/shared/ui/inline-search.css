@@ -22,12 +22,22 @@
       transform: scaleX(0.25);
       transform-origin: right center;
       opacity: 0;
-      transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
+      transition:
+        transform var(--sd-duration) var(--sd-ease),
+        opacity var(--sd-duration) var(--sd-ease);
       pointer-events: none;
     }
-    &[data-open]::before { transform: none; opacity: 1; }
-    &:focus-within[data-open]::before { border-color: var(--sd-ring); }
-    &[data-open]:has(input:focus-visible) { outline: 2px solid var(--sd-ring); outline-offset: 2px; }
+    &[data-open]::before {
+      transform: none;
+      opacity: 1;
+    }
+    &:focus-within[data-open]::before {
+      border-color: var(--sd-ring);
+    }
+    &[data-open]:has(input:focus-visible) {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
   }
   [data-slot="inline-search"] [data-sd-search-trigger] {
     display: flex;
@@ -44,11 +54,23 @@
     background: var(--sd-surface);
     font: inherit;
     cursor: pointer;
-    transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
-    &:active { scale: none; }
-    &:hover { background: var(--sd-muted); color: var(--sd-fg); }
-    & svg { width: 1rem; height: 1rem; }
-    & kbd { font: var(--sd-text-xs) var(--sd-font-mono); }
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+    &:active {
+      scale: none;
+    }
+    &:hover {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    & kbd {
+      font: var(--sd-text-xs) var(--sd-font-mono);
+    }
   }
   [data-slot="inline-search"][data-open] [data-sd-search-trigger] {
     transform: translateX(-0.25rem);
@@ -67,7 +89,9 @@
     box-sizing: border-box;
     opacity: 1;
     transform: none;
-    transition: transform var(--sd-duration) var(--sd-ease), opacity var(--sd-duration) var(--sd-ease);
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
     & [data-slot="input"] {
       flex: 1;
       height: 1.75rem;
@@ -106,10 +130,21 @@
     color: var(--sd-muted-fg);
     cursor: pointer;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    &:active { scale: none; }
-    &:hover:not([data-disabled]) { background: var(--sd-muted); color: var(--sd-fg); }
-    &[data-disabled] { opacity: 0.4; cursor: not-allowed; }
-    & svg { width: 1rem; height: 1rem; }
+    &:active {
+      scale: none;
+    }
+    &:hover:not([data-disabled]) {
+      background: var(--sd-muted);
+      color: var(--sd-fg);
+    }
+    &[data-disabled] {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
   }
   :is([data-sd-search-trigger], [data-sd-search-clear], [data-sd-search-close]):focus-visible {
     outline: 2px solid var(--sd-ring);

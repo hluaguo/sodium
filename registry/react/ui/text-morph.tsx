@@ -17,7 +17,10 @@ export function TextMorph(props: TextMorphProps) {
   const select = (next: number) => {
     if (next === index) return
     prepareMorphExit(stage.current, props.phrases[next] ?? "")
-    flipKeyed(stage.current, "[data-sd-morph-char]", "data-sd-morph-char", () => { setIndex(next); return true })
+    flipKeyed(stage.current, "[data-sd-morph-char]", "data-sd-morph-char", () => {
+      setIndex(next)
+      return true
+    })
   }
 
   return (
@@ -25,20 +28,37 @@ export function TextMorph(props: TextMorphProps) {
       <header data-sd-text-morph-header="">
         <div data-sd-text-morph-title="">
           <strong>{props.label ?? "Text morph"}</strong>
-          <span data-sd-text-morph-index="" aria-hidden="true">{String(props.phrases.length ? (index % props.phrases.length) + 1 : 0).padStart(2, "0")} / {String(props.phrases.length).padStart(2, "0")}</span>
+          <span data-sd-text-morph-index="" aria-hidden="true">
+            {String(props.phrases.length ? (index % props.phrases.length) + 1 : 0).padStart(2, "0")} /{" "}
+            {String(props.phrases.length).padStart(2, "0")}
+          </span>
         </div>
       </header>
       <div data-sd-text-morph-stage="">
-        <span data-sd-text-morph-readable="" aria-live="polite" aria-atomic="true">{text}</span>
+        <span data-sd-text-morph-readable="" aria-live="polite" aria-atomic="true">
+          {text}
+        </span>
         <span ref={stage} data-sd-text-morph-visual="" aria-hidden="true">
-          {chars.map(char => <span key={char.key} data-sd-morph-char={char.key}>{char.text}</span>)}
+          {chars.map((char) => (
+            <span key={char.key} data-sd-morph-char={char.key}>
+              {char.text}
+            </span>
+          ))}
         </span>
         <span data-sd-morph-exits="" aria-hidden="true" />
       </div>
       <div data-sd-text-morph-actions="" role="group" aria-label="Morph phrase">
-        {props.phrases.map((phrase, i) =>
-          <Button key={i} variant={i === index ? "secondary" : "ghost"} size="sm" aria-pressed={i === index ? "true" : "false"} onClick={() => select(i)}>{phrase}</Button>
-        )}
+        {props.phrases.map((phrase, i) => (
+          <Button
+            key={i}
+            variant={i === index ? "secondary" : "ghost"}
+            size="sm"
+            aria-pressed={i === index ? "true" : "false"}
+            onClick={() => select(i)}
+          >
+            {phrase}
+          </Button>
+        ))}
       </div>
     </Root>
   )

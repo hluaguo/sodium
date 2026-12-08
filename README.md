@@ -2,11 +2,11 @@
 
 Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
 
-| Collection | React example | Solid example |
-| --- | --- | --- |
-| Components for forms, navigation, overlays, and agent interfaces | [Dialog](registry/react/examples/dialog.tsx) | [Dialog](registry/solid/examples/dialog.tsx) |
+| Collection                                                                         | React example                                              | Solid example                                              |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Components for forms, navigation, overlays, and agent interfaces                   | [Dialog](registry/react/examples/dialog.tsx)               | [Dialog](registry/solid/examples/dialog.tsx)               |
 | Application blocks for workflows such as sales, scheduling, and account management | [Deal Pipeline](registry/react/examples/deal-pipeline.tsx) | [Deal Pipeline](registry/solid/examples/deal-pipeline.tsx) |
-| Motion effects with keyboard controls and reduced-motion support | [Image Compare](registry/react/examples/image-compare.tsx) | [Image Compare](registry/solid/examples/image-compare.tsx) |
+| Motion effects with keyboard controls and reduced-motion support                   | [Image Compare](registry/react/examples/image-compare.tsx) | [Image Compare](registry/solid/examples/image-compare.tsx) |
 
 ## Run the catalog
 
@@ -29,13 +29,13 @@ For example, a Deal Pipeline install includes its button, input, shared helpers,
 
 ## Contribute
 
-| What you’re changing | Where to work |
-| --- | --- |
-| Component or block implementation | [React source](registry/react/ui/) · [Solid source](registry/solid/ui/) |
-| Shared styles, tokens, or logic | [Component CSS](registry/shared/ui/) · [Theme](registry/shared/styles/theme.css) · [Shared helpers](registry/shared/lib/) |
-| Runnable example or variant | [React examples](registry/react/examples/) · [Solid examples](registry/solid/examples/) · [Variant catalog](registry/variants.ts) |
-| Install files, dependencies, or component API docs | [Registry manifest](registry/registry.ts) · [Markdown generator](registry/agent-docs.ts) |
-| Interactive docs | [Site](site/) · [Playgrounds](site/playgrounds.tsx) |
+| What you’re changing                               | Where to work                                                                                                                     |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Component or block implementation                  | [React source](registry/react/ui/) · [Solid source](registry/solid/ui/)                                                           |
+| Shared styles, tokens, or logic                    | [Component CSS](registry/shared/ui/) · [Theme](registry/shared/styles/theme.css) · [Shared helpers](registry/shared/lib/)         |
+| Runnable example or variant                        | [React examples](registry/react/examples/) · [Solid examples](registry/solid/examples/) · [Variant catalog](registry/variants.ts) |
+| Install files, dependencies, or component API docs | [Registry manifest](registry/registry.ts) · [Markdown generator](registry/agent-docs.ts)                                          |
+| Interactive docs                                   | [Site](site/) · [Playgrounds](site/playgrounds.tsx)                                                                               |
 
 Keep the React and Solid APIs and examples aligned. A block’s example supplies its live playground. Each framework wrapper imports a relative stylesheet that the registry installs next to it. See the [contribution instructions](AGENTS.md) and [design and motion spec](DESIGN.md).
 

@@ -233,9 +233,7 @@ export const mediaQueuePrimitive = definePrimitive({
     const max = durationOf(options.tracks, activeTrackId)
     const currentTime = clampTime(options.currentTime ?? options.defaultCurrentTime ?? 0, max)
     const playing =
-      options.playing !== undefined
-        ? options.playing
-        : activeTrackId !== null && Boolean(options.defaultPlaying)
+      options.playing !== undefined ? options.playing : activeTrackId !== null && Boolean(options.defaultPlaying)
     return {
       activeTrackId,
       playing,
@@ -555,8 +553,7 @@ export const mediaQueuePrimitive = definePrimitive({
       attrs: (state) => {
         const index = state.activeTrackId ? state.order.indexOf(state.activeTrackId) : -1
         const canNext =
-          state.order.length > 0 &&
-          (index < state.order.length - 1 || (state.loop && state.order.length > 1))
+          state.order.length > 0 && (index < state.order.length - 1 || (state.loop && state.order.length > 1))
         return {
           type: "button",
           "aria-disabled": canNext ? undefined : "true",

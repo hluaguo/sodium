@@ -5,7 +5,12 @@
  * they scroll up, nothing moves under them; `onPinnedChange(false)` lets the
  * UI offer a way back, and `scrollToBottom()` takes them there.
  */
-export function stickToBottom(viewport: HTMLElement, content: HTMLElement, onPinnedChange: (pinned: boolean) => void, threshold = 48) {
+export function stickToBottom(
+  viewport: HTMLElement,
+  content: HTMLElement,
+  onPinnedChange: (pinned: boolean) => void,
+  threshold = 48,
+) {
   let pinned = true
   let following = false
   const distance = () => viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
@@ -22,7 +27,9 @@ export function stickToBottom(viewport: HTMLElement, content: HTMLElement, onPin
     set(distance() <= threshold)
   }
   // A reader's own input always wins over a programmatic scroll in flight.
-  const interrupt = () => { following = false }
+  const interrupt = () => {
+    following = false
+  }
   const resize = new ResizeObserver(() => {
     if (pinned) viewport.scrollTop = viewport.scrollHeight
   })

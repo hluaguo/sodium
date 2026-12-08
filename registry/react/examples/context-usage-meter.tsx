@@ -6,7 +6,9 @@ const segments = [
 ]
 
 export function Example(props: { capacity?: number } = {}) {
-  return <div style={{ width: "min(100%, 20rem)", minWidth: 0 }}>
-    <ContextUsageMeter capacity={props.capacity ?? 128000} segments={segments} />
-  </div>
+  return (
+    <div style={{ width: "min(100%, 20rem)", minWidth: 0 }}>
+      <ContextUsageMeter capacity={props.capacity ?? 128000} segments={segments} />
+    </div>
+  )
 }

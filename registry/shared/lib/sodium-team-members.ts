@@ -21,21 +21,26 @@ export const teamInvites: TeamInvite[] = [
 ]
 
 export function roleLabel(role: TeamRole) {
-  return role === "owner" ? "Owner" : teamRoles.find(option => option.value === role)?.label ?? role
+  return role === "owner" ? "Owner" : (teamRoles.find((option) => option.value === role)?.label ?? role)
 }
 
 export function initials(name: string) {
   const words = name.trim().split(/\s+/).filter(Boolean)
-  return ((words[0]?.[0] ?? "") + (words.length > 1 ? words.at(-1)![0] : words[0]?.[1] ?? "")).toUpperCase()
+  return ((words[0]?.[0] ?? "") + (words.length > 1 ? words.at(-1)![0] : (words[0]?.[1] ?? ""))).toUpperCase()
 }
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export function inviteProblem(email: string, members: readonly TeamMember[], invites: readonly TeamInvite[], seats: number): string | undefined {
+export function inviteProblem(
+  email: string,
+  members: readonly TeamMember[],
+  invites: readonly TeamInvite[],
+  seats: number,
+): string | undefined {
   const address = email.trim().toLowerCase()
   if (!emailPattern.test(address)) return "Enter a valid email address."
-  if (members.some(member => member.email.toLowerCase() === address)) return "They're already on the team."
-  if (invites.some(invite => invite.email.toLowerCase() === address)) return "They already have an invite."
+  if (members.some((member) => member.email.toLowerCase() === address)) return "They're already on the team."
+  if (invites.some((invite) => invite.email.toLowerCase() === address)) return "They already have an invite."
   if (members.length + invites.length >= seats) return "Every seat is taken. Remove someone or add seats."
   return undefined
 }

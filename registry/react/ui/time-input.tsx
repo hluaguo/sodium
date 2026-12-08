@@ -6,7 +6,6 @@ import "./time-input.css"
 export type TimeInputProps = ComponentProps<typeof Primitive> & { size?: "sm" | "md" | "lg" }
 
 export function TimeInput({ size = "md", ...props }: TimeInputProps) {
-  
   return <Primitive data-size={size} {...props} />
 }
 

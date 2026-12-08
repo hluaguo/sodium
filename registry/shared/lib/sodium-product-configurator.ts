@@ -161,10 +161,13 @@ export function normalizeConfiguration(
     for (const option of order) {
       const current = option.choices.find((choice) => choice.value === selections[option.id])
       if (current && !unavailableReason(current, selections, options)) continue
-      const fallback = option.choices.find((choice) => !unavailableReason(choice, selections, options)) ?? option.choices[0]
+      const fallback =
+        option.choices.find((choice) => !unavailableReason(choice, selections, options)) ?? option.choices[0]
       if (!fallback) continue
       if (current && current.value !== fallback.value && pass === 0) {
-        adjusted.push(`${option.label} changed to ${fallback.label}; ${current.label} is ${unavailableReason(current, selections, options)?.toLowerCase()}.`)
+        adjusted.push(
+          `${option.label} changed to ${fallback.label}; ${current.label} is ${unavailableReason(current, selections, options)?.toLowerCase()}.`,
+        )
       }
       selections[option.id] = fallback.value
     }
@@ -174,7 +177,11 @@ export function normalizeConfiguration(
   const max = Math.max(1, quantityLimit(options, selections, maxQuantity))
   const quantity = Math.min(max, Math.max(1, Math.round(config?.quantity ?? 1)))
   return {
-    value: { selections, addOns: addOns.filter((item) => known.has(item.id) && chosen.has(item.id)).map((item) => item.id), quantity },
+    value: {
+      selections,
+      addOns: addOns.filter((item) => known.has(item.id) && chosen.has(item.id)).map((item) => item.id),
+      quantity,
+    },
     adjusted,
   }
 }
@@ -215,9 +222,19 @@ export function quoteProduct(
     if (!choice) continue
     if (choice.price) {
       unitPrice += choice.price
-      lines.push({ id: `option:${option.id}`, kind: "option", label: `${option.label}: ${choice.label}`, amount: choice.price })
+      lines.push({
+        id: `option:${option.id}`,
+        kind: "option",
+        label: `${option.label}: ${choice.label}`,
+        amount: choice.price,
+      })
     }
-    if (choice.stock !== undefined && choice.stock > 0 && choice.stock <= LOW_STOCK && (!lowStock || choice.stock < lowStock.stock)) {
+    if (
+      choice.stock !== undefined &&
+      choice.stock > 0 &&
+      choice.stock <= LOW_STOCK &&
+      (!lowStock || choice.stock < lowStock.stock)
+    ) {
       lowStock = { option: option.label, choice: choice.label, stock: choice.stock }
     }
   }
@@ -231,18 +248,42 @@ export function quoteProduct(
   const subtotal = unitPrice * value.quantity
   const discountPercent = tier?.percent ?? 0
   const discount = Math.round(subtotal * discountPercent) / 100
-  if (discount) lines.push({ id: "discount", kind: "discount", label: `${discountPercent}% off ${tier!.minQuantity}+`, amount: -discount })
+  if (discount)
+    lines.push({
+      id: "discount",
+      kind: "discount",
+      label: `${discountPercent}% off ${tier!.minQuantity}+`,
+      amount: -discount,
+    })
   const max = Math.max(1, quantityLimit(options, value.selections, maxQuantity))
   const nextDiscount = sorted.find((item) => item.minQuantity > value.quantity && item.minQuantity <= max) ?? null
-  return { unitPrice, quantity: value.quantity, subtotal, discount, discountPercent, total: subtotal - discount, lines, maxQuantity: max, lowStock, nextDiscount }
+  return {
+    unitPrice,
+    quantity: value.quantity,
+    subtotal,
+    discount,
+    discountPercent,
+    total: subtotal - discount,
+    lines,
+    maxQuantity: max,
+    lowStock,
+    nextDiscount,
+  }
 }
 
 /** Prefix, suffix and fraction digits of a currency, to render prices digit by digit. */
-export function currencyParts(currency = "USD", locale?: string): { prefix: string; suffix: string; fractionDigits: number } {
+export function currencyParts(
+  currency = "USD",
+  locale?: string,
+): { prefix: string; suffix: string; fractionDigits: number } {
   const format = new Intl.NumberFormat(locale, { style: "currency", currency })
   const parts = format.formatToParts(1)
   const index = parts.findIndex((part) => part.type === "integer")
-  const text = (list: Intl.NumberFormatPart[]) => list.filter((part) => part.type === "currency" || part.type === "literal").map((part) => part.value).join("")
+  const text = (list: Intl.NumberFormatPart[]) =>
+    list
+      .filter((part) => part.type === "currency" || part.type === "literal")
+      .map((part) => part.value)
+      .join("")
   return {
     prefix: text(parts.slice(0, Math.max(0, index))),
     suffix: text(parts.slice(index + 1).filter((part) => part.type !== "decimal" && part.type !== "fraction")),
@@ -279,19 +320,35 @@ const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"
 export const productConfiguratorPrimitive = definePrimitive({
   name: "product-configurator",
   options: {
-    basePrice: "number", options: "value", addOns: "value", discounts: "value", maxQuantity: "number",
-    value: "value", defaultValue: "value", onValueChange: "callback", onAction: "action",
+    basePrice: "number",
+    options: "value",
+    addOns: "value",
+    discounts: "value",
+    maxQuantity: "number",
+    value: "value",
+    defaultValue: "value",
+    onValueChange: "callback",
+    onAction: "action",
   },
   controlled: ["value"],
   state: (options: ProductConfiguratorOptions): ProductConfiguratorState => ({
-    value: normalizeConfiguration(options.options ?? [], options.addOns ?? [], options.value ?? options.defaultValue, options.maxQuantity).value,
+    value: normalizeConfiguration(
+      options.options ?? [],
+      options.addOns ?? [],
+      options.value ?? options.defaultValue,
+      options.maxQuantity,
+    ).value,
     status: "idle",
     message: "",
     notice: "",
   }),
-  sync: (options) => (options.value === undefined
-    ? {}
-    : { value: normalizeConfiguration(options.options ?? [], options.addOns ?? [], options.value, options.maxQuantity).value }),
+  sync: (options) =>
+    options.value === undefined
+      ? {}
+      : {
+          value: normalizeConfiguration(options.options ?? [], options.addOns ?? [], options.value, options.maxQuantity)
+            .value,
+        },
   api: (context) => {
     const change = createChange(context)
     const productOptions = () => context.options().options ?? []
@@ -303,14 +360,17 @@ export const productConfiguratorPrimitive = definePrimitive({
     const resolveOption = (ref: string | number) => {
       const all = productOptions()
       const text = normalizeText(ref)
-      const match = all.find((item) => item.id.toLowerCase() === text || item.label.toLowerCase() === text)
-        ?? (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
+      const match =
+        all.find((item) => item.id.toLowerCase() === text || item.label.toLowerCase() === text) ??
+        (/^\d+$/.test(text) ? all[Number(text) - 1] : undefined)
       if (match) return match
       throw new Error(`No option "${ref}". Options: ${all.map((item) => item.label).join(", ")}.`)
     }
     const resolveChoice = (option: ProductOption, ref: string | number) => {
       const text = normalizeText(ref)
-      const match = option.choices.find((item) => item.value.toLowerCase() === text || item.label.toLowerCase() === text)
+      const match = option.choices.find(
+        (item) => item.value.toLowerCase() === text || item.label.toLowerCase() === text,
+      )
       if (match) return match
       throw new Error(`No ${option.label} "${ref}". Choices: ${option.choices.map((item) => item.label).join(", ")}.`)
     }
@@ -321,13 +381,27 @@ export const productConfiguratorPrimitive = definePrimitive({
       if (match) return match
       throw new Error(`No add-on "${ref}". Add-ons: ${all.map((item) => item.label).join(", ") || "none"}.`)
     }
-    const commit = (next: Partial<ProductConfiguration>, reason: ProductConfiguratorReason, event?: Event, changedOption?: string) => {
-      const { value: normalized, adjusted } = normalizeConfiguration(productOptions(), addOnList(), { ...value(), ...next }, max(), changedOption)
+    const commit = (
+      next: Partial<ProductConfiguration>,
+      reason: ProductConfiguratorReason,
+      event?: Event,
+      changedOption?: string,
+    ) => {
+      const { value: normalized, adjusted } = normalizeConfiguration(
+        productOptions(),
+        addOnList(),
+        { ...value(), ...next },
+        max(),
+        changedOption,
+      )
       if (JSON.stringify(normalized) === JSON.stringify(value())) return false
       const notice = adjusted.join(" ")
       const done = change("value", normalized, { reason, event, adjusted })
       if (done || context.options().value !== undefined) {
-        context.store.set({ notice, ...(context.store.get().status === "pending" ? {} : { status: "idle", message: "" }) })
+        context.store.set({
+          notice,
+          ...(context.store.get().status === "pending" ? {} : { status: "idle", message: "" }),
+        })
       }
       return done
     }
@@ -335,7 +409,15 @@ export const productConfiguratorPrimitive = definePrimitive({
       if (!Number.isFinite(quantity)) throw new Error(`Quantity must be a number, not "${quantity}".`)
       return commit({ quantity: Math.round(quantity) }, "quantity", event)
     }
-    const quote = () => quoteProduct(context.options().basePrice ?? 0, productOptions(), addOnList(), context.options().discounts ?? [], value(), max())
+    const quote = () =>
+      quoteProduct(
+        context.options().basePrice ?? 0,
+        productOptions(),
+        addOnList(),
+        context.options().discounts ?? [],
+        value(),
+        max(),
+      )
 
     return {
       quote,
@@ -344,16 +426,24 @@ export const productConfiguratorPrimitive = definePrimitive({
       items: () => {
         const { selections, addOns, quantity } = value()
         return [
-          ...productOptions().flatMap((option) => option.choices.map((choice) => ({
-            value: choice.value,
-            label: `${option.label}: ${choice.label}`,
-            kind: "choice",
-            option: option.label,
-            selected: selections[option.id] === choice.value,
-            unavailable: unavailableReason(choice, selections, productOptions()) ?? undefined,
-            price: choice.price ?? 0,
-          }))),
-          ...addOnList().map((addOn) => ({ value: addOn.id, label: addOn.label, kind: "add-on", checked: addOns.includes(addOn.id), price: addOn.price })),
+          ...productOptions().flatMap((option) =>
+            option.choices.map((choice) => ({
+              value: choice.value,
+              label: `${option.label}: ${choice.label}`,
+              kind: "choice",
+              option: option.label,
+              selected: selections[option.id] === choice.value,
+              unavailable: unavailableReason(choice, selections, productOptions()) ?? undefined,
+              price: choice.price ?? 0,
+            })),
+          ),
+          ...addOnList().map((addOn) => ({
+            value: addOn.id,
+            label: addOn.label,
+            kind: "add-on",
+            checked: addOns.includes(addOn.id),
+            price: addOn.price,
+          })),
           { value: "quantity", label: "Quantity", kind: "quantity", quantity, max: quote().maxQuantity },
         ]
       },
@@ -375,18 +465,27 @@ export const productConfiguratorPrimitive = definePrimitive({
       },
       toggleAddOn: (addOn: string, event?: Event) => {
         const { id } = resolveAddOn(addOn)
-        return commit({ addOns: value().addOns.includes(id) ? value().addOns.filter((item) => item !== id) : [...value().addOns, id] }, "add-on", event)
+        return commit(
+          {
+            addOns: value().addOns.includes(id)
+              ? value().addOns.filter((item) => item !== id)
+              : [...value().addOns, id],
+          },
+          "add-on",
+          event,
+        )
       },
       /** Set how many to order, clamped to stock and the maximum. */
       setQuantity,
       increment: (event?: Event) => setQuantity(value().quantity + 1, event),
       decrement: (event?: Event) => setQuantity(value().quantity - 1, event),
       /** Go back to the starting configuration. */
-      reset: (event?: Event) => commit(
-        normalizeConfiguration(productOptions(), addOnList(), context.options().defaultValue, max()).value,
-        "reset",
-        event,
-      ),
+      reset: (event?: Event) =>
+        commit(
+          normalizeConfiguration(productOptions(), addOnList(), context.options().defaultValue, max()).value,
+          "reset",
+          event,
+        ),
       /** Run the primary action, like adding the configuration to a cart. */
       submit: (event?: Event) => {
         if (context.store.get().status === "pending") return false
@@ -418,20 +517,28 @@ export const productConfiguratorPrimitive = definePrimitive({
         if (!(ARROWS as readonly string[]).includes(event.key)) return
         const target = productOptions().find((item) => item.id === option)
         if (!target) return
-        const parts = elements<{ value: string }>(context, "choice").filter((part) => parseChoiceKey(part.key)[0] === option)
+        const parts = elements<{ value: string }>(context, "choice").filter(
+          (part) => parseChoiceKey(part.key)[0] === option,
+        )
         const enabled = parts.filter((part) => {
           const choice = target.choices.find((item) => item.value === parseChoiceKey(part.key)[1])
-          return choice && !unavailableReason(choice, { ...value().selections, [option]: choice.value }, productOptions())
+          return (
+            choice && !unavailableReason(choice, { ...value().selections, [option]: choice.value }, productOptions())
+          )
         })
         if (!enabled.length) return
         event.preventDefault()
         const from = enabled.findIndex((part) => part.el === event.target)
         const rtl = getComputedStyle(event.currentTarget as Element).direction === "rtl"
         const forward = event.key === "ArrowDown" || event.key === (rtl ? "ArrowLeft" : "ArrowRight")
-        const index = event.key === "Home" ? 0
-          : event.key === "End" ? enabled.length - 1
-            : forward ? (from + 1) % enabled.length
-              : (from - 1 + enabled.length) % enabled.length
+        const index =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? enabled.length - 1
+              : forward
+                ? (from + 1) % enabled.length
+                : (from - 1 + enabled.length) % enabled.length
         const next = enabled[index]!
         next.el.focus()
         const [, choice] = parseChoiceKey(next.key)
@@ -446,9 +553,18 @@ export const productConfiguratorPrimitive = definePrimitive({
     items: (api) => api.items(),
   },
   slots: (slot) => ({
-    root: slot<{}, { value: ProductConfiguration; quote: ProductQuote; status: ProductActionStatus; message: string; notice: string }>({
+    root: slot<
+      {},
+      { value: ProductConfiguration; quote: ProductQuote; status: ProductActionStatus; message: string; notice: string }
+    >({
       attrs: (state) => ({ "data-status": state.status === "idle" ? undefined : state.status }),
-      state: (state, part) => ({ value: state.value, quote: part.api.quote(), status: state.status, message: state.message, notice: state.notice }),
+      state: (state, part) => ({
+        value: state.value,
+        quote: part.api.quote(),
+        status: state.status,
+        message: state.message,
+        notice: state.notice,
+      }),
     }),
     stage: slot({
       attrs: () => ({}),
@@ -479,8 +595,14 @@ export const productConfiguratorPrimitive = definePrimitive({
         const option = options.find((item) => item.id === optionId)
         const choice = option?.choices.find((item) => item.value === choiceValue)
         const selected = state.value.selections[optionId] === choiceValue
-        const unavailable = choice ? unavailableReason(choice, { ...state.value.selections, [optionId]: choiceValue }, options) : "Unknown"
-        const stop = selected || (!state.value.selections[optionId] && option?.choices.find((item) => !unavailableReason(item, state.value.selections, options))?.value === choiceValue)
+        const unavailable = choice
+          ? unavailableReason(choice, { ...state.value.selections, [optionId]: choiceValue }, options)
+          : "Unknown"
+        const stop =
+          selected ||
+          (!state.value.selections[optionId] &&
+            option?.choices.find((item) => !unavailableReason(item, state.value.selections, options))?.value ===
+              choiceValue)
         return {
           type: "button",
           "aria-checked": String(selected),
@@ -491,7 +613,11 @@ export const productConfiguratorPrimitive = definePrimitive({
       },
       press: ({ api, key }, event) => {
         const [option, choice] = parseChoiceKey(key)
-        try { api.choose(option, choice, event) } catch { /* unavailable choices explain themselves */ }
+        try {
+          api.choose(option, choice, event)
+        } catch {
+          /* unavailable choices explain themselves */
+        }
       },
     }),
     addOn: slot<{ value: string }>({
@@ -499,15 +625,24 @@ export const productConfiguratorPrimitive = definePrimitive({
       role: "checkbox",
       focus: "native",
       attrs: (state, part) => ({ type: "button", "aria-checked": String(state.value.addOns.includes(part.key)) }),
-      press: ({ api, key }, event) => { api.toggleAddOn(key, event) },
+      press: ({ api, key }, event) => {
+        api.toggleAddOn(key, event)
+      },
     }),
     decrement: slot({
       attrs: (state) => ({ type: "button", "aria-disabled": state.value.quantity <= 1 ? "true" : undefined }),
-      press: ({ api, store }, event) => { if (store.get().value.quantity > 1) api.decrement(event) },
+      press: ({ api, store }, event) => {
+        if (store.get().value.quantity > 1) api.decrement(event)
+      },
     }),
     increment: slot({
-      attrs: (state, part) => ({ type: "button", "aria-disabled": state.value.quantity >= part.api.quote().maxQuantity ? "true" : undefined }),
-      press: ({ api }, event) => { if (api.quote().quantity < api.quote().maxQuantity) api.increment(event) },
+      attrs: (state, part) => ({
+        type: "button",
+        "aria-disabled": state.value.quantity >= part.api.quote().maxQuantity ? "true" : undefined,
+      }),
+      press: ({ api }, event) => {
+        if (api.quote().quantity < api.quote().maxQuantity) api.increment(event)
+      },
     }),
     submit: slot({
       attrs: (state) => ({
@@ -516,7 +651,9 @@ export const productConfiguratorPrimitive = definePrimitive({
         "aria-busy": state.status === "pending" ? "true" : undefined,
         "data-pending": state.status === "pending" ? "" : undefined,
       }),
-      press: ({ api }, event) => { api.submit(event) },
+      press: ({ api }, event) => {
+        api.submit(event)
+      },
     }),
   }),
 })

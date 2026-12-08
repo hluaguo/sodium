@@ -146,13 +146,28 @@
     }
   }
 
-  :is([data-sd-study-segment], [data-sd-study-stat], [data-sd-study-revisit] li, [data-sd-study-rate])[data-rating="missed"] {
+  :is(
+    [data-sd-study-segment],
+    [data-sd-study-stat],
+    [data-sd-study-revisit] li,
+    [data-sd-study-rate]
+  )[data-rating="missed"] {
     --_tone: var(--sd-danger);
   }
-  :is([data-sd-study-segment], [data-sd-study-stat], [data-sd-study-revisit] li, [data-sd-study-rate])[data-rating="unsure"] {
+  :is(
+    [data-sd-study-segment],
+    [data-sd-study-stat],
+    [data-sd-study-revisit] li,
+    [data-sd-study-rate]
+  )[data-rating="unsure"] {
     --_tone: var(--sd-warning);
   }
-  :is([data-sd-study-segment], [data-sd-study-stat], [data-sd-study-revisit] li, [data-sd-study-rate])[data-rating="knew"] {
+  :is(
+    [data-sd-study-segment],
+    [data-sd-study-stat],
+    [data-sd-study-revisit] li,
+    [data-sd-study-rate]
+  )[data-rating="knew"] {
     --_tone: var(--sd-success);
   }
 
