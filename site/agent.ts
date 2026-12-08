@@ -1,3 +1,4 @@
+import { elementOf } from "@ui-sdk/core/observe"
 import { createAgent, registerTools } from "@ui-sdk/solid/agent"
 
 /**
@@ -10,11 +11,13 @@ const agent = createAgent()
 declare global {
   interface Window {
     sodiumAgent?: typeof agent
+    sodiumElementOf?: typeof elementOf
   }
 }
 
 // Agents driving this site in a browser can call these from the console.
 window.sodiumAgent = agent
+window.sodiumElementOf = elementOf
 
 // Browsers with WebMCP get snapshot/act/query as tools. Everything here is a
 // demo with no real data, so every step is allowed. A real app should ask.
