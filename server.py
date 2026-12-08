@@ -10,6 +10,7 @@ import json
 import math
 import os
 import time
+from collections import Counter
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,6 +25,7 @@ from playwright.async_api import ElementHandle, Error as BrowserError, Page, asy
 from pydantic import BaseModel, Field
 
 OBSERVER = Path(__file__).with_name("observe.js").read_text()
+MAX_SAVED_CAPTURES = 12
 lock = asyncio.Lock()
 
 
@@ -46,11 +48,8 @@ class CaptureRecord:
 class Session:
     owner: LocalBrowser | None = None
     page: Page | None = None
-    frames: list[tuple[int, bytes]]
 
     def __init__(self):
-        self.frames = []
-        self.recording = []
         self.latest: CaptureRecord | None = None
         self.saved: dict[str, CaptureRecord] = {}
         self.driver = None
@@ -78,8 +77,6 @@ class Session:
             if self.owner:
                 await asyncio.to_thread(self.owner.stop)
             self.driver = self.browser = self.owner = self.page = None
-            self.frames.clear()
-            self.recording.clear()
             self.latest = None
             self.saved.clear()
 
@@ -101,13 +98,12 @@ async def lifespan(_server):
 
 
 mcp = MCPServer(name="sodium-mcp", title="Sodium MCP", version="0.1.0", lifespan=lifespan,
-                instructions="Open the development URL and capture interactions by role and accessible name or CSS selector. "
-                "On pages with a ui-sdk bridge, the snapshot also lists component refs and actions. "
-                "Inspect the filmstrip and measured events, adjust the source, and repeat with the same viewport and inputs.")
+                instructions="Open the development URL, then use sodium_inspect for a screenshot and layout audit. "
+                "Query by role/name or bridge ref. Record inputs with sodium_capture and compare named iterations.")
 
 
 def result(value, image=None, *, failed=False):
-    content = [TextContent(type="text", text=json.dumps(value, ensure_ascii=False))]
+    content = [TextContent(type="text", text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))]
     if image:
         content.append(ImageContent(type="image", mime_type="image/jpeg", data=base64.b64encode(image).decode()))
     return CallToolResult(content=content, is_error=failed)
@@ -117,37 +113,80 @@ async def state(page):
     return await page.evaluate("() => ({url: location.href, components: window.sodiumAgent?.snapshot() ?? null})")
 
 
-async def snapshot(page: Page):
+async def page_snapshot(page: Page, mode="full"):
+    if mode == "none":
+        return {"url": page.url}
     view = await state(page)
-    if view["components"] is None:
-        view["ariaSnapshot"] = await page.aria_snapshot()
+    entries = view["components"]
+    if entries is None:
+        tree = await page.aria_snapshot()
+        if mode != "full" and len(tree) > 2400:
+            prefix = tree[:2399]
+            tree = (prefix.rsplit("\n", 1)[0] if "\n" in prefix else prefix) + "…"
+            view["ariaTruncated"] = True
+        view["ariaSnapshot"] = tree
+    elif mode == "summary" or (mode == "auto" and len(entries) > 15):
+        del view["components"]
+        view.update(componentCount=len(entries), byKind=dict(Counter(e.get("component", "unknown") for e in entries)),
+                    sample=[{k: e[k] for k in ("ref", "component", "label") if k in e} for e in entries[:8]],
+                    hint="Use sodium_query for matching controls and their actions.")
     return view
+
+
+async def scroll_page(page, y):
+    await page.evaluate("y => window.scrollTo({top: y, behavior: 'instant'})", y)
+
+
+def state_delta(before, after):
+    previous = {e["ref"]: e for e in before["components"] or []}
+    current = {e["ref"]: e for e in after["components"] or []}
+    added, changed = [], []
+    for ref, entry in current.items():
+        old = previous.get(ref)
+        if old is None:
+            added.append(entry)
+        elif old != entry:
+            fields = {k: v for k, v in entry.items() if k not in old or old[k] != v}
+            removed_fields = [k for k in old if k not in entry]
+            if removed_fields:
+                fields["removedFields"] = removed_fields
+            changed.append({"ref": ref, **fields})
+    delta = {"added": added, "removed": [ref for ref in previous if ref not in current], "changed": changed}
+    return {k: v for k, v in delta.items() if v}
 
 
 @mcp.tool()
 async def sodium_open(url: str, width: Annotated[int, Field(ge=320, le=1920)] = 1280,
                       height: Annotated[int, Field(ge=240, le=1200)] = 800,
-                      reduced_motion: bool = False) -> CallToolResult:
-    """Open an HTTP(S) page in a fresh Browser Use context. Returns a ui-sdk or accessibility snapshot."""
+                      reduced_motion: bool = False, theme: Literal["light", "dark"] | None = None,
+                      scroll_y: Annotated[int, Field(ge=0)] = 0,
+                      snapshot: Literal["auto", "summary", "full", "none"] = "auto") -> CallToolResult:
+    """Open an HTTP(S) page in a fresh Browser Use context. Set theme and scroll_y before inspection. Auto summarizes pages with over 15 refs."""
     if urlsplit(url).scheme not in ("https", "http"):
         raise ValueError("Provide an http or https development URL.")
     async with lock:
         browser = await session.connect()
         ctx = await browser.new_context(viewport={"width": width, "height": height},
+                                        **({"color_scheme": theme} if theme else {}),
                                         reduced_motion="reduce" if reduced_motion else "no-preference")
         try:
             page = await ctx.new_page()
             page.set_default_timeout(4000)
             await page.goto(url, wait_until="load", timeout=20000)
-            response = await snapshot(page)
+            if theme:
+                await page.evaluate("""theme => {
+                  if (document.documentElement.hasAttribute('data-theme') || window.sodiumAgent)
+                    document.documentElement.dataset.theme = theme
+                }""", theme)
+            if scroll_y:
+                await scroll_page(page, scroll_y)
+            response = await page_snapshot(page, snapshot)
         except BaseException:
             await ctx.close()
             raise
         if session.page:
             await session.page.context.close()
         session.page = page
-        session.frames = []
-        session.recording = []
         session.latest = None
         return result(response)
 
@@ -156,7 +195,7 @@ async def sodium_open(url: str, width: Annotated[int, Field(ge=320, le=1920)] = 
 async def sodium_snapshot() -> CallToolResult:
     """Read live ui-sdk components, or ariaSnapshot on plain pages. Use its roles and names for capture targets."""
     async with lock:
-        return result(await snapshot(session.current()))
+        return result(await page_snapshot(session.current()))
 
 
 async def role_root(page: Page, scope: str | None):
@@ -264,6 +303,10 @@ class RoleTarget(BaseModel, extra="forbid"):
 Target = Annotated[ValueTarget | RoleTarget, Field(discriminator="by")]
 
 
+class Idle(BaseModel, extra="forbid"):
+    kind: Literal["idle"]
+
+
 class Pointer(BaseModel, extra="forbid"):
     kind: Literal["hover", "focus"]
     target: Target
@@ -330,7 +373,7 @@ class Act(BaseModel, extra="forbid"):
     steps: Annotated[list[Step], Field(min_length=1, max_length=30)]
 
 
-InputAction = Annotated[Pointer | Click | Drag | Key | TypeText | Scroll | Move | PointerPath | Act, Field(discriminator="kind")]
+InputAction = Annotated[Idle | Pointer | Click | Drag | Key | TypeText | Scroll | Move | PointerPath | Act, Field(discriminator="kind")]
 
 
 class InputStep(BaseModel, extra="forbid"):
@@ -343,7 +386,7 @@ class SequenceAction(BaseModel, extra="forbid"):
     steps: Annotated[list[InputStep], Field(min_length=1, max_length=12)]
 
 
-Action = Annotated[Pointer | Click | Drag | Key | TypeText | Scroll | Move | PointerPath | Act | SequenceAction, Field(discriminator="kind")]
+Action = Annotated[Idle | Pointer | Click | Drag | Key | TypeText | Scroll | Move | PointerPath | Act | SequenceAction, Field(discriminator="kind")]
 
 
 async def resolve(page: Page, target: Target) -> ElementHandle:
@@ -372,6 +415,8 @@ async def resolve(page: Page, target: Target) -> ElementHandle:
 
 
 async def interact(page, action, target):
+    if isinstance(action, Idle):
+        return
     if isinstance(action, Pointer):
         if action.kind == "hover":
             await target.hover()
@@ -482,7 +527,7 @@ async def run_sequence(page, action: SequenceAction, epoch_ms):
 def filmstrip(frames, pointer_trace=(), crop=None):
     cols = min(len(frames), 3)
     first = Image.open(io.BytesIO(frames[0][1]))
-    width = max(160, min(first.width, 384))
+    width = min(first.width, 720 if len(frames) <= 5 else 384)
     height = round(width * first.height / first.width)
     sheet = Image.new("RGB", (cols * width, ((len(frames) + cols - 1) // cols) * (height + 22)), "#181818")
     draw = ImageDraw.Draw(sheet)
@@ -686,7 +731,23 @@ async def visible_region(component):
     }""")
 
 
+async def viewport_crop(page, component, padding):
+    box = await visible_region(component)
+    viewport = page.viewport_size
+    if box is None or not box["width"] or not box["height"] or viewport is None:
+        raise ValueError("Capture region must have visible bounds.")
+    left = max(0, math.floor(box["x"] - padding))
+    top = max(0, math.floor(box["y"] - padding))
+    right = min(viewport["width"], math.ceil(box["x"] + box["width"] + padding))
+    bottom = min(viewport["height"], math.ceil(box["y"] + box["height"] + padding))
+    if right <= left or bottom <= top:
+        raise ValueError("Capture region is outside the viewport.")
+    return left, top, right, bottom
+
+
 def filmstrip_indices(recording, limit):
+    if limit == 1:
+        return [len(recording) - 1]
     if len(recording) <= limit:
         return list(range(len(recording)))
     # Include first and last delivered frames, distributing the rest across actual elapsed time.
@@ -721,7 +782,7 @@ def visual_motion(recording):
 
 
 def motion_findings(trace, action, watch):
-    findings = []
+    findings = trace.pop("interactionFindings", [])
     if (isinstance(action, Pointer) and action.kind == "hover" and not watch
             and trace.get("maxObservedTravelPx", 0) > 1
             and not any(event["type"] == "scroll" for event in trace["events"])):
@@ -743,7 +804,7 @@ def motion_findings(trace, action, watch):
 @mcp.tool()
 async def sodium_capture(action: Action, watch: str | None = None,
                          duration_ms: Annotated[int, Field(ge=100, le=4000)] = 480,
-                         frames: Annotated[int, Field(ge=3, le=12)] = 7,
+                         frames: Annotated[int, Field(ge=1, le=12)] = 7,
                          playback_rate: Annotated[float, Field(ge=0.1, le=1)] = 1,
                          region: Target | Literal["target"] | None = None,
                          padding: Annotated[int, Field(ge=0, le=240)] = 24,
@@ -751,21 +812,14 @@ async def sodium_capture(action: Action, watch: str | None = None,
                          show_cursor: bool = False,
                          watches: Annotated[dict[str, str], Field(max_length=8)] | None = None,
                          accessibility: bool = False,
+                         compact: bool = True, snapshot: Literal["diff", "full", "none"] = "diff",
                          save_as: Annotated[str, Field(min_length=1, max_length=80)] | None = None) -> CallToolResult:
-    """Record one physical input, bridge action, or timed sequence of inputs. Returns a JPEG filmstrip, before/after bridge state,
-    input events, animation properties/timing, and sampled geometry. Optional watch is a CSS selector
-    for the moving part (may appear during capture). Lower playback_rate slows browser animations;
-    duration_ms is the minimum recording window (after the last input for a path or sequence). wait_for_end extends it for newly started finite
-    animations up to 4 seconds. The filmstrip samples compositor frames; all received frames are
-    available via sodium_frame(source="recording"). Set region to "target" or a separate CSS, role,
-    or ui-sdk ref target to isolate a mounted component. Frames use a fixed viewport crop around
-    its initial bounds with padding in CSS pixels. Motion events and animations focus on its subtree.
-    A sequence resolves each target as it is reached, and reports step timing and failures.
-    Path actions move the cursor through waypoints at a timed cadence. show_cursor overlays observed
-    pointer positions on the filmstrip only; original frames and pixel comparison stay unmodified.
-    watches maps up to eight names to CSS selectors for simultaneous visual and geometry observations.
-    accessibility adds Chromium accessibility-tree state deltas and timestamped DOM attribute changes.
-    save_as retains a named recording across page opens for sodium_compare and sodium_frame."""
+    """Record idle motion, an input, or a timed sequence. Returns a JPEG filmstrip, findings and changed refs.
+    Set region to "target" or a CSS/role/ref target to crop. watch and watches track CSS selectors.
+    accessibility adds Chromium AX deltas. wait_for_end follows new finite animations for up to 4s.
+    frames (1–12) samples the recording; one selects the final frame. playback_rate slows CSS motion.
+    show_cursor marks the filmstrip. save_as keeps a named recording. For complete telemetry and
+    both bridge snapshots, use compact=false and snapshot="full". snapshot="none" skips bridge snapshots."""
     async with lock:
         if save_as == "latest":
             return result({"error": "'latest' refers to the current recording. Choose another save_as name."}, failed=True)
@@ -799,26 +853,18 @@ async def sodium_capture(action: Action, watch: str | None = None,
                     if target is None:
                         await component.scroll_into_view_if_needed()
                         await page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-                    box = await visible_region(component)
-                    viewport = page.viewport_size
-                    if box is None or not box["width"] or not box["height"] or viewport is None:
-                        raise ValueError("Capture region must have visible bounds.")
-                    left = max(0, math.floor(box["x"] - padding))
-                    top = max(0, math.floor(box["y"] - padding))
-                    right = min(viewport["width"], math.ceil(box["x"] + box["width"] + padding))
-                    bottom = min(viewport["height"], math.ceil(box["y"] + box["height"] + padding))
-                    if right <= left or bottom <= top:
-                        raise ValueError("Capture region is outside the viewport.")
-                    crop = (left, top, right, bottom)
+                    crop = await viewport_crop(page, component, padding)
                 except (BrowserError, ValueError) as exc:
                     return result({"error": str(exc)}, failed=True)
             cdp = await page.context.new_cdp_session(page)
             if playback_rate != 1:
                 await cdp.send("Animation.enable")
                 await cdp.send("Animation.setPlaybackRate", {"playbackRate": playback_rate})
-            before = await state(page)
+            initial_url = page.url
+            before = await state(page) if snapshot != "none" else None
             observer = await page.evaluate_handle(OBSERVER, {"target": target, "watch": watch, "watches": watches or {},
-                                                           "accessibility": accessibility, "region": component})
+                                                           "accessibility": accessibility, "region": component,
+                                                           "bridgeSnapshots": snapshot != "none"})
             epoch_ms = await observer.evaluate("stop => stop.epochMs")
             if accessibility:
                 ax_recorder = AccessibilityRecorder(cdp, epoch_ms)
@@ -864,11 +910,10 @@ async def sodium_capture(action: Action, watch: str | None = None,
                 if "context was destroyed" not in str(exc) and "navigation" not in str(exc).lower():
                     raise
                 telemetry = {"note": "Navigation replaced the recorded document."}
-            after = await state(page)
+            after = await state(page) if snapshot != "none" else None
             recording = cropped_frames(sorted(recorder.frames, key=lambda frame: frame[0]), crop)
             indices = filmstrip_indices(recording, frames)
-            session.recording = recording
-            session.frames = [recording[i] for i in indices]
+            strip_frames = [recording[i] for i in indices]
             for event in telemetry.get("events", []):
                 if event["type"].startswith(("transition", "animation")):
                     event["nearestFrameIndex"] = min(range(len(recording)), key=lambda i: abs(recording[i][0] - event["ms"]))
@@ -893,8 +938,8 @@ async def sodium_capture(action: Action, watch: str | None = None,
                         if ms is not None:
                             step[boundary + "FrameIndex"] = min(range(len(recording)), key=lambda i: abs(recording[i][0] - ms))
             unfinished = telemetry.get("unfinishedAnimations", [])
-            report = {"before": before, "after": after, "actionResult": outcome,
-                      "playbackRate": playback_rate, "frameTimesMs": [t for t, _ in session.frames],
+            report = {"actionResult": outcome,
+                      "playbackRate": playback_rate, "frameTimesMs": [t for t, _ in strip_frames],
                       "recordedFrameTimesMs": [t for t, _ in recording], "filmstripFrameIndices": indices,
                       "discardedFrames": recorder.dropped, "frameClock": "chromium-screencast",
                       "unfinishedAnimations": unfinished,
@@ -902,22 +947,25 @@ async def sodium_capture(action: Action, watch: str | None = None,
                       "findings": motion_findings(telemetry, action, watch), **telemetry}
             if crop:
                 report["captureRegion"] = {"x": crop[0], "y": crop[1], "width": crop[2] - crop[0], "height": crop[3] - crop[1]}
-            config = {"url": before["url"], "viewport": page.viewport_size, "action": action.model_dump(),
+            if snapshot == "full":
+                report.update(before=before, after=after)
+            elif snapshot == "diff":
+                report["componentCount"] = len(after["components"]) if after["components"] is not None else None
+                report["stateDiff"] = state_delta(before, after) or None
+                if page.url != initial_url:
+                    report["url"] = page.url
+            config = {"url": initial_url, "viewport": page.viewport_size, "action": action.model_dump(),
                       "region": region.model_dump() if isinstance(region, (ValueTarget, RoleTarget)) else region,
                       "captureRegion": report.get("captureRegion"), "padding": padding, "watch": watch,
                       "watches": watches or {}, "playbackRate": playback_rate, "durationMs": duration_ms,
                       "waitForEnd": wait_for_end, "accessibility": accessibility,
                       "reducedMotion": report.get("reducedMotion")}
-            report["captureId"] = save_as or "latest"
-            session.latest = CaptureRecord(report, recording, session.frames, config)
-            if save_as is not None:
-                session.saved.pop(save_as, None)
-                if len(session.saved) >= 4:
-                    evicted = next(iter(session.saved))
-                    del session.saved[evicted]
-                    report["evictedCapture"] = evicted
-                session.saved[save_as] = session.latest
-            return result(report, filmstrip(session.frames, telemetry.get("pointerTrace", []) if show_cursor else (), crop), failed=failed)
+            config["theme"] = await page.evaluate("() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'")
+            retain_capture(save_as, CaptureRecord(report, recording, strip_frames, config))
+            if compact:
+                report = {key: value for key, value in report.items()
+                          if key in ("findings", "actionResult") or value != []}
+            return result(report, filmstrip(strip_frames, telemetry.get("pointerTrace", []) if show_cursor else (), crop), failed=failed)
         finally:
             if task and not task.done():
                 task.cancel()
@@ -946,6 +994,79 @@ async def sodium_capture(action: Action, watch: str | None = None,
                 await component.dispose()
 
 
+def retain_capture(name, record):
+    record.report["captureId"] = name or "latest"
+    session.latest = record
+    if name is not None:
+        session.saved.pop(name, None)
+        if len(session.saved) >= MAX_SAVED_CAPTURES:
+            oldest = next(iter(session.saved))
+            del session.saved[oldest]
+            record.report["evictedCapture"] = oldest
+        session.saved[name] = record
+
+
+@mcp.tool()
+async def sodium_inspect(region: Target | None = None, padding: Annotated[int, Field(ge=0, le=240)] = 24,
+                         scroll_y: Annotated[int, Field(ge=0)] | None = None,
+                         scroll_to: Target | None = None, audit: bool = True,
+                         save_as: Annotated[str, Field(min_length=1, max_length=80)] | None = None,
+                         snapshot: Literal["none", "summary", "full"] = "none") -> CallToolResult:
+    """Inspect the open page in one full-resolution screenshot. Optionally scroll, crop and audit a region.
+    Findings identify overflow, clipped controls, word breaks, overlaps, grid holes and scaled-down demos.
+    save_as keeps the image for sodium_compare or sodium_frame."""
+    async with lock:
+        if save_as == "latest":
+            raise ValueError("'latest' is reserved. Choose another save_as name.")
+        if scroll_to is not None and scroll_y is not None:
+            raise ValueError("Specify either scroll_to or scroll_y.")
+        page = session.current()
+        component = destination = cdp = None
+        try:
+            if scroll_to is not None:
+                destination = await resolve(page, scroll_to)
+                await destination.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+            elif scroll_y is not None:
+                await scroll_page(page, scroll_y)
+            if region is not None:
+                component = await resolve(page, region)
+                if scroll_y is None and scroll_to is None:
+                    await component.scroll_into_view_if_needed()
+            viewport = page.viewport_size
+            left, top, right, bottom = (await viewport_crop(page, component, padding) if component
+                                        else (0, 0, viewport["width"], viewport["height"]))
+            scroll = await page.evaluate("() => ({x: scrollX, y: scrollY})")
+            report = {**await page_snapshot(page, snapshot), "viewport": viewport, "scroll": scroll}
+            if audit:
+                report.update(await page.evaluate(OBSERVER, {"audit": True, "region": component}))
+            else:
+                report.update(auditSummary={"audited": False}, findings=[])
+            cdp = await page.context.new_cdp_session(page)
+            shot = await cdp.send("Page.captureScreenshot", {
+                "format": "jpeg", "quality": 95, "captureBeyondViewport": False,
+                "clip": {"x": left + scroll["x"], "y": top + scroll["y"],
+                         "width": right-left, "height": bottom-top, "scale": 1}})
+            raw = base64.b64decode(shot["data"])
+            if region:
+                report["captureRegion"] = {"x": left, "y": top, "width": right-left, "height": bottom-top}
+            config = {"url": page.url, "viewport": viewport, "scroll": scroll,
+                      "region": region.model_dump() if region else None, "captureRegion": report.get("captureRegion"),
+                      **await page.evaluate("""() => ({
+                        theme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+                        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches
+                      })""")}
+            still = [(0, raw)]
+            retain_capture(save_as, CaptureRecord(report, still, still, config))
+            return result(report, raw)
+        finally:
+            if cdp:
+                await cdp.detach()
+            if destination:
+                await destination.dispose()
+            if component:
+                await component.dispose()
+
+
 def capture_by_name(name):
     capture = session.latest if name == "latest" else session.saved.get(name)
     if capture is None:
@@ -956,7 +1077,7 @@ def capture_by_name(name):
 def capture_measurements(capture):
     report = capture.report
     start = report.get("actionStartedMs")
-    changed = [point["ms"] - start for point in report["visualMotion"]["changes"]
+    changed = [point["ms"] - start for point in report.get("visualMotion", {}).get("changes", [])
                if start is not None and point["ms"] >= start]
     animations = [a for a in report.get("animations", []) if not a["preexisting"]]
     return {
@@ -1035,6 +1156,8 @@ def comparison_image(baseline, candidate, count, at_ms=None):
     requested = at_ms if at_ms is not None else [
         min(values[0] for values in times), *[end * i / (count - 2) for i in range(count - 1)]
     ]
+    if at_ms is None and all(len(values) == 1 for values in times):
+        requested = [0]
     width = 384
     sizes = [Image.open(io.BytesIO(capture.recording[0][1])).size for capture in captures]
     height = min(420, max(round(width * h / w) for w, h in sizes))
@@ -1082,7 +1205,8 @@ async def sodium_compare(baseline: str, candidate: str = "latest",
             metrics[key] = {"baseline": a, "candidate": b,
                             "delta": round(b - a, 3) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None}
         differences = {key: {"baseline": value, "candidate": after.config.get(key)}
-                       for key, value in before.config.items() if value != after.config.get(key)}
+                       for key in sorted(before.config.keys() | after.config.keys())
+                       if (value := before.config.get(key)) != after.config.get(key)}
         image, pairs = comparison_image(before, after, frames, at_ms)
         report = {"baseline": baseline, "candidate": candidate, "configurationDifferences": differences,
                   "measurements": metrics, "baselineElements": track_measurements(before),
@@ -1094,14 +1218,19 @@ async def sodium_compare(baseline: str, candidate: str = "latest",
 
 
 @mcp.tool()
-async def sodium_frame(index: Annotated[int, Field(ge=0)], source: Literal["filmstrip", "recording"] = "filmstrip",
-                       capture: str = "latest") -> CallToolResult:
-    """Inspect a full-resolution JPEG by zero-based index from latest or a named capture."""
+async def sodium_frame(index: Annotated[int, Field(ge=-120)] = -1, source: Literal["filmstrip", "recording"] = "filmstrip",
+                       capture: str = "latest", capture_id: str | None = None) -> CallToolResult:
+    """Inspect a full-resolution JPEG by index (-1 is last) from latest or a named capture_id."""
     async with lock:
+        if capture_id is not None:
+            if capture != "latest" and capture != capture_id:
+                raise ValueError("Specify one capture name.")
+            capture = capture_id
         stored = capture_by_name(capture)
         frames = stored.recording if source == "recording" else stored.frames
-        if index >= len(frames):
+        if not -len(frames) <= index < len(frames):
             raise ValueError(f"Frame {index} unavailable. The current {source} contains {len(frames)} frames.")
+        index %= len(frames)
         ms, raw = frames[index]
         return result({"index": index, "ms": ms, "capture": capture}, raw)
 

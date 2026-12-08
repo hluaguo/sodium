@@ -21,13 +21,152 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 
 
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+async def check_inspection(call):
+
+    def picture(images):
+        assert len(images) == 1 and images[0].mime_type == "image/jpeg"
+        return Image.open(io.BytesIO(base64.b64decode(images[0].data)))
+
+    with TemporaryDirectory() as directory:
+        fixtures = Path(directory)
+        fixtures.joinpath("clean.html").write_text("""<!doctype html><style>
+          * {box-sizing:border-box} body {margin:0; min-height:1600px}
+          main {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+          .wide {grid-column:span 2} .transparent {opacity:0;position:absolute;top:0}
+          #swatch {margin-top:700px;width:120px;height:60px;background:white}
+          @media(prefers-color-scheme:dark) {#swatch {background:#222}}
+          </style><main><button class="wide">Continue</button><button>Cancel</button><button>Help</button></main>
+          <div class="transparent"><button>Invisible overlap</button></div><div id="swatch"></div>""")
+        fixtures.joinpath("broken.html").write_text("""<!doctype html><style>
+          body {margin:0} #wide {width:110vw} #rail {width:80px;overflow:hidden}
+          #rail button {width:150px} #wrap {width:48px;word-break:break-all}
+          #overlap {position:relative;height:40px} #overlap button {position:absolute;top:0}
+          #tiles {display:grid;grid-template-columns:repeat(3,70px);gap:4px}
+          #tiny {transform:scale(.55);transform-origin:top left}
+          </style><div id="wide">Wide</div><div id="rail"><button>Agent interfaces</button></div>
+          <button id="wrap">Unbreakable</button><div id="overlap"><button>One</button><button>Two</button></div>
+          <div id="tiles"><div>A</div><div style="grid-column:3">B</div><div>C</div></div>
+          <div id="tiny"><button>Preview</button></div>""")
+        fixtures.joinpath("bridge.html").write_text("""<!doctype html><button id="edit">Edit</button><script>
+          let entries = Array.from({length:location.hash === "#small" ? 3 : 96}, (_,i) => ({ref:"c"+i, label:"Control "+i, component:"button",
+            actions:["press","focus"], checked:false, description:"A registered control in the dense catalog fixture"}))
+          window.sodiumAgent = {snapshot() {
+            if (location.hash === "#no-snapshot") throw Error("unexpected bridge snapshot")
+            return entries
+          }}
+          document.querySelector("button").onclick = () => {
+            entries[0] = {ref:"c0", label:"Updated", component:"button", actions:["press","focus"], checked:null}
+            entries.splice(1,1)
+            entries.push({ref:"new", label:"New", component:"button"})
+          }
+          window.sodiumElementOf = () => document.querySelector("button")
+          </script>""")
+        fixtures.joinpath("plain.html").write_text("<button>Long named action</button>" * 400)
+        fixtures.joinpath("motion.html").write_text("""<!doctype html><style>
+          #content {height:260px;background:#ccc}
+          ::view-transition-old(root) {animation:none}
+          ::view-transition-new(root) {animation-duration:.4s}
+          </style><button onclick="setTimeout(() => spacer.style.height='180px',700)">Shift</button>
+          <button onclick="document.startViewTransition(() => content.textContent='Next')">Transition</button>
+          <button onclick="document.querySelector('style').textContent += '::view-transition-old(root){animation:revert}'; document.startViewTransition(() => content.textContent='Back')">Crossfade</button>
+          <div id="spacer"></div><div id="content">Content</div>""")
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=directory)) as http:
+            thread = Thread(target=http.serve_forever, daemon=True)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{http.server_port}/"
+                lean, _ = await call("sodium_open", url=url+"clean.html", width=480, height=320,
+                                     theme="dark", scroll_y=500, snapshot="none")
+                assert lean == {"url": url+"clean.html"}
+                report, images = await call("sodium_inspect", save_as="clean")
+                assert report["scroll"]["y"] == 500 and report["viewport"] == {"width":480,"height":320}
+                assert picture(images).size == (480,320)
+                target = {"by":"css", "value":"#swatch"}
+                crop, images = await call("sodium_inspect", region=target, scroll_to=target, padding=0)
+                im = picture(images)
+                assert im.size == (120,60) and im.getpixel((60,30)) == (34,34,34), (im.size, im.getpixel((60,30)))
+                clean, _ = await call("sodium_inspect", scroll_y=0)
+                assert clean["findings"] == [] and clean["auditSummary"]["total"] == 0, clean
+                await call("sodium_open", url=url+"broken.html", width=480, height=320)
+                broken, _ = await call("sodium_inspect", save_as="broken")
+                found = {f["issue"]: f for f in broken["findings"]}
+                assert set(found) == {"horizontal-overflow","clipped-overflow","mid-word-break",
+                                      "control-overlap","grid-empty-holes","scaled-down-content"}, broken
+                assert found["horizontal-overflow"]["offenders"] == ["#wide"]
+                assert found["grid-empty-holes"]["emptyCells"] == 3
+                assert found["clipped-overflow"]["label"] == "Agent interfaces"
+                compare, _ = await call("sodium_compare", baseline="clean", candidate="broken")
+                assert len(compare["framePairs"]) == 1 and compare["configurationDifferences"]["theme"]
+
+                auto, _ = await call("sodium_open", url=url+"bridge.html")
+                assert auto["componentCount"] == 96 and auto["byKind"] == {"button":96} and len(auto["sample"]) == 8
+                full, _ = await call("sodium_snapshot")
+                assert len(json.dumps(auto)) < .2 * len(json.dumps(full))
+                idle = {"action":{"kind":"idle"}, "frames":1, "duration_ms":100}
+                trace, images = await call("sodium_capture", **idle)
+                assert len(trace["frameTimesMs"]) == 1 and not trace["stateDiff"] and trace["componentCount"] == 96
+                assert picture(images).width == 720 and trace["actionResult"] is None and trace["findings"] == []
+                assert not {"before","after","events","animations","changes","elementTracks","domStateChanges",
+                            "unfinishedAnimations","pointerTrace"}.intersection(trace)
+                verbose, _ = await call("sodium_capture", **idle, snapshot="full", compact=False)
+                assert verbose["before"] == verbose["after"] == full and verbose["elementTracks"] == []
+                assert len(json.dumps(trace)) < .1 * len(json.dumps(verbose))
+                edited, _ = await call("sodium_capture", action={"kind":"click","target":{"by":"css","value":"#edit"}})
+                assert edited["stateDiff"] == {"changed":[{"ref":"c0","checked":None,"label":"Updated",
+                                                          "removedFields":["description"]}],
+                                              "removed":["c1"], "added":[{"ref":"new","label":"New","component":"button"}]}
+                small, _ = await call("sodium_open", url=url+"bridge.html#small")
+                assert len(small["components"]) == 3
+                small_summary, _ = await call("sodium_inspect", snapshot="summary")
+                assert small_summary["componentCount"] == 3
+                small_full, _ = await call("sodium_inspect", snapshot="full", region={"by":"ref","value":"c0"})
+                assert small_full["components"] == small["components"]
+                await call("sodium_open", url=url+"bridge.html#no-snapshot", snapshot="none")
+                bare, _ = await call("sodium_capture", **idle, region={"by":"ref","value":"c0"}, snapshot="none")
+                assert not {"stateDiff","componentCount","before","after"}.intersection(bare)
+                for i in range(12):
+                    snap, _ = await call("sodium_inspect", audit=False, save_as=f"still-{i}")
+                    assert snap["captureId"] == f"still-{i}" and not snap["auditSummary"]["audited"]
+                assert snap["evictedCapture"] == "broken"
+                await call("sodium_open", url=url+"plain.html")
+                for i in range(12):
+                    frame, _ = await call("sodium_frame", capture_id=f"still-{i}")
+                    assert frame["index"] == 0
+                cmp, _ = await call("sodium_compare", baseline="still-0", candidate="still-11")
+                assert len(cmp["savedCaptures"]) == 12
+                capped, _ = await call("sodium_open", url=url+"plain.html", snapshot="summary")
+                assert capped["ariaTruncated"] and len(capped["ariaSnapshot"]) <= 2400
+                full, _ = await call("sodium_snapshot")
+                assert len(full["ariaSnapshot"]) > 2400
+                await call("sodium_open", url=url+"motion.html")
+                async def click(name, duration):
+                    motion, _ = await call("sodium_capture", duration_ms=duration, frames=1,
+                                           action={"kind":"click","target":{"by":"role","role":"button","name":name}})
+                    return {f["issue"]: f for f in motion["findings"]}
+                shifted = await click("Shift", 1200)
+                assert shifted["layout-shift"]["score"] > .01 and shifted["slow-click-commit"]["latencyMs"] > 50, shifted
+                transition = await click("Transition", 650)
+                assert "view-transition-ghosting" in transition, transition
+                crossfade = await click("Crossfade", 650)
+                assert "view-transition-ghosting" not in crossfade, crossfade
+            finally:
+                http.shutdown()
+                thread.join()
+
+
 async def check(base):
     params = StdioServerParameters(command="uv", args=["run", "--script", str(ROOT / "scripts/sodium-mcp/server.py")])
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         info = await client.initialize()
         assert info.server_info.name == "sodium-mcp"
         assert {t.name for t in (await client.list_tools()).tools} == {
-            "sodium_open", "sodium_snapshot", "sodium_query", "sodium_capture", "sodium_frame", "sodium_compare"}
+            "sodium_open", "sodium_inspect", "sodium_snapshot", "sodium_query", "sodium_capture", "sodium_frame", "sodium_compare"}
 
         async def call(tool_name, **kwargs):
             response = await client.call_tool(tool_name, kwargs)
@@ -42,6 +181,8 @@ async def check(base):
             assert report["frameTimesMs"] == [report["recordedFrameTimesMs"][i] for i in report["filmstripFrameIndices"]]
             assert report["frameClock"] == "chromium-screencast"
             return report
+
+        await check_inspection(call)
 
         url = base.rstrip("/") + "/components/button"
         await call("sodium_open", url=url)
@@ -59,7 +200,7 @@ async def check(base):
         assert Image.open(io.BytesIO(base64.b64decode(cropped[0].data))).size == (crop["width"], crop["height"])
         click = await capture({"kind": "click", "target": target}, duration_ms=250)
         assert any(e["type"] == "click" for e in click["events"])
-        assert any(e.get("pending") for e in click["after"]["components"]), click["after"]
+        assert any(e.get("pending") for e in click["stateDiff"]["changed"]), click["stateDiff"]
         frame, images = await call("sodium_frame", index=2)
         assert frame["ms"] == click["frameTimesMs"][2]
         assert base64.b64decode(images[0].data).startswith(b'\xff\xd8')
@@ -126,7 +267,7 @@ async def check(base):
         assert failed_sequence.is_error
         partial_report = json.loads(failed_sequence.content[0].text)
         assert partial_report["actionResult"]["failedStep"] == 1 and len(partial_report["actionResult"]["steps"]) == 2
-        assert any(e.get("open") for e in partial_report["after"]["components"] if e.get("component") == "dialog")
+        assert any(e.get("open") for e in partial_report["stateDiff"]["changed"])
 
         await call("sodium_open", url=base.rstrip("/") + "/components/magnetic-action")
         magnetic = {"by": "css", "value": '.stage-demo [data-slot="magnetic-action"]:first-child'}
@@ -140,7 +281,7 @@ async def check(base):
         assert len(pointer) >= 12 and any(p["inRegion"] for p in pointer)
         assert pointer[-1]["x"] == pointer[-1]["y"] == 5 and not pointer[-1]["inRegion"]
         assert len({s.get("transform") for s in sweep["samples"]}) > 3
-        assert not sweep["unfinishedAnimations"] and not sweep["discardedPointerEvents"]
+        assert not sweep.get("unfinishedAnimations") and not sweep["discardedPointerEvents"]
         assert all(p["nearestFrameIndex"] < len(sweep["recordedFrameTimesMs"]) for p in pointer)
         absolute = await capture({"kind": "path", "points": [{"x": 20, "y": 20}, {"x": 100, "y": 60}],
                                   "duration_ms": 100}, duration_ms=100)
@@ -156,7 +297,7 @@ async def check(base):
         report = await capture({"kind": "act", "steps": [{"ref": switch["ref"], "action": "setChecked", "args": [value]}]})
         assert report["reducedMotion"] is True
         assert report["actionResult"]["ok"]
-        assert any(e.get("ref") == switch["ref"] and e.get("checked") == value for e in report["after"]["components"])
+        assert any(e.get("ref") == switch["ref"] and e.get("checked") == value for e in report["stateDiff"]["changed"])
         failed = await client.call_tool("sodium_capture", {"action": {"kind": "act", "steps": [
             {"ref": switch["ref"], "action": "invalidAction"}]}, "frames": 3})
         assert failed.is_error
@@ -164,22 +305,20 @@ async def check(base):
         await call("sodium_open", url=base.rstrip("/") + "/components/slider")
         drag = await capture({"kind": "drag", "target": {"by": "css", "value": ".stage-demo [data-slot=slider-thumb]"},
                               "dx": 50, "dy": 0})
-        assert drag["before"]["components"] != drag["after"]["components"]
+        assert drag["stateDiff"]["changed"]
         keyboard = await capture({"kind": "key", "key": "ArrowLeft"})
         assert any(e["type"] == "keydown" for e in keyboard["events"])
         await call("sodium_open", url=base.rstrip("/") + "/blocks/project-board")
         label = "Complete Finalize signup flow"
-        repeated, _ = await call("sodium_query", role="checkbox", name=label, exact=True)
-        assert repeated["matches"][0]["count"] == 2
         scoped, _ = await call("sodium_query", role="checkbox", name=label, scope=".stage-demo")
         scoped_target = scoped["matches"][0]["target"]
         assert scoped_target["scope"] == ".stage-demo"
-        scoped_click = await capture({"kind": "click", "target": scoped_target}, region="target")
+        scoped_click = await capture({"kind": "click", "target": scoped_target}, region="target", snapshot="full")
         checkbox = next(e for e in scoped_click["after"]["components"] if e.get("label") == label)
         assert checkbox["checked"]
         assert any(c["ref"] == checkbox["ref"] and c["value"] is True for c in scoped_click["changes"])
         ref_click = await capture({"kind": "click", "target": {"by": "ref", "value": checkbox["ref"]}})
-        assert not next(e for e in ref_click["after"]["components"] if e.get("label") == label)["checked"]
+        assert not next(e for e in ref_click["stateDiff"]["changed"] if e["ref"] == checkbox["ref"])["checked"]
         # A deliberately moving hit target exercises the review findings independently of Sodium's styles.
         with TemporaryDirectory() as directory:
             Path(directory, "index.html").write_text("""<!doctype html><style>
@@ -197,7 +336,7 @@ async def check(base):
               <a href="#settings" aria-labelledby="settings-label"
                  onclick="document.getElementById('settings-label').textContent='Preferences'; moveMarker()">⚙</a>
               <span id="js-marker" style="display:inline-block;width:20px;height:20px;background:#181818"></span>
-              <button>Edit</button><button>Edit</button>
+              <div id="editor"><button>Edit</button></div><button>Edit</button>
               <img alt="Account photo" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
               <footer></footer><script>
                 function moveMarker() {
@@ -217,11 +356,11 @@ async def check(base):
                   document.querySelector('footer').appendChild(link);
                 }
               </script>""")
-            with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory=directory)) as http:
+            with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=directory)) as http:
                 thread = Thread(target=http.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    opened, _ = await call("sodium_open", url=f"http://127.0.0.1:{http.server_port}", reduced_motion=True)
+                    opened, _ = await call("sodium_open", url=f"http://127.0.0.1:{http.server_port}", reduced_motion=True, snapshot="full")
                     initial, _ = await call("sodium_snapshot")
                     assert opened == initial and initial["components"] is None
                     tree = initial["ariaSnapshot"]
@@ -230,6 +369,8 @@ async def check(base):
                     buttons, _ = await call("sodium_query", role="button")
                     assert {r["name"]: r["count"] for r in buttons["matches"]} == {"Save": 1, "Save draft": 1, "Edit": 2}
                     assert next(r for r in buttons["matches"] if r["name"] == "Edit")["target"] is None
+                    scoped, _ = await call("sodium_query", role="button", name="Edit", scope="#editor")
+                    assert scoped["matches"][0]["target"]["scope"] == "#editor"
                     for bad_scope in ("button", ".missing"):
                         invalid = await client.call_tool("sodium_query", {"role": "link", "scope": bad_scope})
                         assert invalid.is_error and "Expected one CSS scope" in invalid.content[0].text
@@ -240,7 +381,7 @@ async def check(base):
                     wrong_case, _ = await call("sodium_query", role="button", name="save", exact=True)
                     assert wrong_case["matches"] == []
                     review = await capture({"kind": "hover", "target": save["matches"][0]["target"]}, region="target", duration_ms=100)
-                    assert review["before"]["components"] is None
+                    assert review["componentCount"] is None
                     assert review["maxObservedTravelPx"] >= 7
                     assert {f["issue"] for f in review["findings"]} == {
                         "Hover moved the hit target", "Review animated layout properties",
@@ -255,9 +396,11 @@ async def check(base):
                     assert len(recorded) > len(review["frameTimesMs"])
                     assert review["visualMotion"]["firstChangeMs"] < review["visualMotion"]["lastChangeMs"]
                     assert all(recorded[e["nearestFrameIndex"]] is not None for e in review["events"] if "nearestFrameIndex" in e)
-                    assert not review["unfinishedAnimations"]
-                    final_frame, _ = await call("sodium_frame", index=len(recorded) - 1, source="recording")
+                    assert not review.get("unfinishedAnimations")
+                    final_frame, _ = await call("sodium_frame", index=-1, source="recording")
                     assert final_frame["ms"] == recorded[-1]
+                    penultimate, _ = await call("sodium_frame", index=-2, source="recording")
+                    assert penultimate["index"] == len(recorded) - 2 and penultimate["ms"] == recorded[-2]
                     exit_capture = await capture({"kind": "move", "x": 5, "y": 5}, region=save["matches"][0]["target"])
                     assert any(e["type"] == "pointerout" for e in exit_capture["events"])
                     assert all(a["name"] != "ambient" for a in exit_capture["animations"])
@@ -269,8 +412,8 @@ async def check(base):
                     assert len(links["matches"]) == 1
                     click = await capture({"kind": "click", "target": links["matches"][0]["target"]},
                                           region={"by": "css", "value": "#js-marker"}, padding=40)
-                    assert click["after"]["url"].endswith("#settings")
-                    assert not click["animations"], click["animations"]
+                    assert click["url"].endswith("#settings")
+                    assert not click.get("animations")
                     assert len(click["visualMotion"]["changes"]) >= 3
                     assert click["samples"][-1]["transform"] == "matrix(1, 0, 0, 1, 24, 0)"
                     updated, _ = await call("sodium_snapshot")
@@ -293,7 +436,7 @@ async def check(base):
                 finally:
                     http.shutdown()
                     thread.join()
-        print("Verified browser inputs, ui-sdk state, image retrieval, and motion findings over MCP stdio.")
+        print("Verified all seven MCP tools, compact state diffs, layout audits, motion findings, and named captures over stdio.")
 
 
 asyncio.run(check(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5173"))

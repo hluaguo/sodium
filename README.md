@@ -1,6 +1,6 @@
 # Sodium MCP
 
-Sodium MCP gives a coding agent a local Browser Use Chromium session for inspecting a running UI. Each capture includes a timestamped filmstrip, full-size frames on demand, and the ui-sdk state on both sides of the interaction.
+Sodium MCP gives a coding agent a local Browser Use Chromium session for inspecting a running UI. Inspect the current viewport in one screenshot or record an interaction with a timestamped filmstrip, motion findings and a compact ui-sdk state diff.
 
 ## Connect
 
@@ -21,6 +21,32 @@ Register this stdio server with your MCP client. Replace the path with the absol
 
 The server launches a headless browser with a temporary profile on the first open and releases it when the client disconnects. It uses a fine mouse pointer with hover support at every viewport width, including on hosts without a pointing device. The local session requires no model API key. Each successful `sodium_open` starts a fresh context. Subsequent calls share the page, pointer position and focus until the next open.
 
+## Inspect layout
+
+Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It returns one full-resolution JPEG, viewport dimensions, scroll position and audit findings. For a cropped image and an audit of one subtree, pass a CSS, role or live-ref target as `region`. Padding defaults to 24 CSS pixels. Use `scroll_y` for an absolute offset or `scroll_to` to center a target before inspection. A region alone scrolls into view as needed. Use `audit: false` for just the image and metadata.
+
+```json
+{"region":{"by":"css","value":".stage-demo"},"padding":8,"save_as":"demo-dark"}
+```
+
+| Finding | Observed condition |
+| --- | --- |
+| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge. |
+| `clipped-overflow` | An overflow or masked container cuts off a control or places it outside its horizontal bounds. |
+| `mid-word-break` | A word in a visible control or label occupies multiple rendered lines. |
+| `control-overlap` | Two independent controls share visible hit-target area. |
+| `grid-empty-holes` | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells. |
+| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7. |
+
+`auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when a scrollable rail, overlapping controls or a partial last row is intentional. Document overflow is checked on whole-viewport inspections.
+
+### Control snapshot detail
+
+* `sodium_open` accepts `theme` (`"light"` or `"dark"`), `scroll_y`, viewport dimensions and `reduced_motion`. Its default `snapshot: "auto"` returns full bridge state for up to 15 components. On larger pages it returns counts by kind and the first eight refs and labels. On plain pages it limits the accessibility snapshot to 2,400 characters and sets `ariaTruncated` when needed.
+* Set `snapshot: "summary"`, `"full"` or `"none"` to choose the level explicitly. Inspection accepts the same three modes and defaults to `"none"`. Call `sodium_snapshot` to request complete state or `sodium_query` to find matching controls.
+* `sodium_capture` defaults to `snapshot: "diff"`. It returns the final `componentCount` and a `stateDiff` keyed by live ref, with added entries, removed refs and changed fields. A removed field appears in `removedFields`. An unchanged capture returns `stateDiff: null`. A plain page has `componentCount: null`.
+* Set `snapshot: "none"` to skip bridge snapshots or `"full"` to return `before` and `after`. The default `compact: true` omits empty top-level trace arrays while retaining findings, action results and frame metadata. Set `compact: false` to include empty arrays for trace-processing scripts. Geometry samples retain the initial state, changes and final state.
+
 ## Inspect a button
 
 1. Call `sodium_open` with `{"url":"http://localhost:5173/components/button"}`. Find **Save changes** in the returned snapshot. Each component lists the actions it supports.
@@ -40,6 +66,7 @@ The server launches a headless browser with a temporary profile on the first ope
 | Input | What the agent can inspect |
 | --- | --- |
 | `hover`, `click`, `focus` | A physical target identified by role and accessible name, live ref, or CSS selector. Set `hold_ms` on a click to inspect its pressed state. |
+| `idle` | Observe autonomous animation and layout shifts without dispatching input. |
 | `move` | Move the pointer to viewport coordinates `x`, `y` to inspect hover exit. |
 | `path` | Move continuously through 2–16 waypoints. Set `duration_ms` for the total traversal time (50–4000 ms). |
 | `drag` | Drag from the target's center by `dx`, `dy` CSS pixels. |
@@ -127,9 +154,9 @@ To inspect one component at a larger scale, set `region: "target"` to crop aroun
 }
 ```
 
-The crop stays at the same viewport coordinates throughout the capture, so movement remains visible. Initial bounds are intersected with enclosing overflow clips. `padding` adds 0–240 CSS pixels around those bounds (default 24). The region must exist and be visible before the action. Choose a larger surrounding region or omit it when an open popup may extend beyond the crop. The report includes `captureRegion` with its viewport coordinates and dimensions, and `sodium_frame` returns the cropped frame at its original resolution. Events, bridge change notifications and animation telemetry are scoped to that element and its descendants, with enclosing scroll events retained. Before/after bridge snapshots retain page context. Use the same region with a pointer move to inspect hover exit.
+The crop stays at the same viewport coordinates throughout the capture, so movement remains visible. Initial bounds are intersected with enclosing overflow clips. `padding` adds 0–240 CSS pixels around those bounds (default 24). The region must exist and be visible before the action. Choose a larger surrounding region or omit it when an open popup may extend beyond the crop. The report includes `captureRegion` with its viewport coordinates and dimensions, and `sodium_frame` returns the cropped frame at its original resolution. Events, bridge change notifications and animation telemetry are scoped to that element and its descendants, with enclosing scroll events retained. Bridge state diffs and full snapshots cover the page. Use the same region with a pointer move to inspect hover exit.
 
-The recorder subscribes to Chromium's compositor screencast before the interaction. Every delivered image has a browser timestamp on the same time axis as the DOM events and geometry samples. `frames` controls the maximum number of thumbnails in the filmstrip. `recordedFrameTimesMs` lists the retained frames and `filmstripFrameIndices` maps each thumbnail to its recording index. Use `sodium_frame` with `{"index":12,"source":"recording"}` to examine any retained frame at original resolution.
+The recorder subscribes to Chromium's compositor screencast before the interaction. Every delivered image has a browser timestamp on the same time axis as the DOM events and geometry samples. `frames` controls the maximum number of thumbnails in the filmstrip (1–12). One thumbnail shows the last delivered frame. `recordedFrameTimesMs` lists the retained frames and `filmstripFrameIndices` maps each thumbnail to its recording index. Use `sodium_frame` with `{"index":12,"source":"recording"}` to examine any retained frame at original resolution.
 
 The capture traces CSS transition run, start, end and cancellation events, CSS animation start, iteration, end and cancellation, and Web Animations API progress and play state. CSS lifecycle events include the elapsed animation time and the nearest recorded frame index. Each observed animation also records its own `terminalEvents` (finish, cancel or remove) with nearest frame indices, including when an exiting component is detached from the document. `actionStartedMs` marks input dispatch, and each animation includes sampled progress during transit and its observed terminal state. `preexisting` distinguishes motion already running before the action.
 
@@ -174,9 +201,9 @@ Set `save_as` on both captures, using the same URL, viewport, input sequence and
 
 Call `sodium_compare` with those names. The tool returns measurements and deltas, configuration differences, per-watch geometry/property summaries, observed dialog names and focus changes when accessibility sampling is enabled, and paired images aligned by elapsed time from input dispatch. Each pair identifies the actual recording frame indices and timestamps, including when the requested time is outside a recording's range. Supply `at_ms: [0, 80, 160, 240, 400]` to compare specific elapsed times. Visual pixel changes may include other activity in the captured area. Interpretation depends on the intended interaction.
 
-Retrieve an original image from either capture using `sodium_frame` with `{"capture":"dialog-before","source":"recording","index":10}`. The server retains the four most recent named captures in memory. A fifth name evicts the oldest and reports `evictedCapture`. Reusing a name replaces it. Captures are released when the MCP server exits.
+Retrieve an original image from either capture using `sodium_frame` with `{"capture_id":"dialog-before","source":"recording","index":-1}`. Negative indices count back from the end of either the filmstrip or recording. The server retains the 12 most recent named inspections and recordings in memory. A thirteenth name evicts the oldest and reports `evictedCapture`. Reusing a name replaces it. Captures are released when the MCP server exits.
 
-Review findings point to measured hit-target movement on hover, animated layout properties and spatial animations under reduced motion. Page-wide animation observations can include other moving components. Use the target and timestamp to identify the relevant frames.
+During recording, `layout-shift` reports a layout-shift session score above 0.01, excluding shifts following recent input. `slow-click-commit` marks a delay above 50 ms from a click to the first observed DOM mutation in scope. `view-transition-ghosting` marks an outgoing snapshot that remains visible alongside the incoming view without an exit animation. These measurements describe the capture window. Review findings also point to measured hit-target movement on hover, animated layout properties and spatial animations under reduced motion. Page-wide animation observations can include other moving components. Use the target and timestamp to identify the relevant frames.
 
 
 ## Audit the Sodium catalog locally
