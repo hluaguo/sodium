@@ -26,7 +26,7 @@ This repo is a React 19 and Solid 2 component library on ui-sdk. The docs site i
 - Every duration goes through a `--sd-duration*` token. Under `prefers-reduced-motion: reduce`, remove movement/scaling and keep a `150ms` opacity fade.
 - No boxes inside boxes and no explanatory badge clutter. Show secondary controls by intent (hover/focus/active) while keeping full keyboard and agent-bridge accessibility.
 - Verify rendered alignment, wrapping, overlap, and frame-by-frame motion in a real browser.
-- When Sodium MCP is available, use it for UI and motion refinements: open the running development page with `sodium_open`, find controls with `sodium_query`, record representative interactions with `sodium_capture`, inspect individual frames with `sodium_frame`, and compare named before/after captures with `sodium_compare`. Check hit-target stability, accessible state, mobile sizing and reduced motion. See [Sodium MCP](./public/sodium-mcp.md).
+- When Sodium MCP is available, use it for UI and motion refinements: open the running development page with `sodium_open`, find controls with `sodium_query`, set up ui-sdk state cheaply with `sodium_act`, record representative interactions with `sodium_capture`, inspect individual frames with `sodium_frame`, and compare named before/after captures with `sodium_compare`. Check hit-target stability, accessible state, mobile sizing and reduced motion. See [Sodium MCP](./public/sodium-mcp.md).
 
 ## Adding a component
 1. `registry/solid/ui/<name>.tsx`, `registry/react/ui/<name>.tsx` and `registry/shared/ui/<name>.css` (wrap matching ui-sdk parts; add `variant`/`size` as `data-*` attributes; import the shared CSS file).

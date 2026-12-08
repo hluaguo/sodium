@@ -169,8 +169,10 @@ function McpGuide() {
         <dd>Read the current page with no arguments. Get live component refs on a bridge-enabled page or the accessibility tree on a plain page.</dd>
         <dt><code>sodium_query</code></dt>
         <dd>Find controls by <code>role</code> and accessible <code>name</code>. A unique match supplies a target for the next capture.</dd>
+        <dt><code>sodium_act</code></dt>
+        <dd>Run ui-sdk bridge <code>steps</code> without recording, such as opening a dialog or choosing a tab before an inspection. Returns the bridge result and changed component fields, and waits for the resulting motion to settle.</dd>
         <dt><code>sodium_capture</code></dt>
-        <dd>Record an <code>action</code> or use <code>idle</code> to observe autonomous motion. The default report returns changed component fields. Set <code>snapshot</code> to <code>"full"</code> for both snapshots and <code>compact</code> to <code>false</code> for the complete trace. Use <code>watches</code> to follow elements and <code>save_as</code> to keep the filmstrip and trace.</dd>
+        <dd>Record an <code>action</code> or use <code>idle</code> to observe autonomous motion. The default report returns changed component fields, describes each element once and leaves out transition events that its animation records already cover. Set <code>snapshot</code> to <code>"full"</code> for both snapshots and <code>compact</code> to <code>false</code> for the complete trace. Use <code>watches</code> to follow elements and <code>save_as</code> to keep the filmstrip and trace.</dd>
         <dt><code>sodium_frame</code></dt>
         <dd>Retrieve a full-resolution image by <code>index</code>. Use <code>-1</code> for the last frame or <code>capture_id</code> for a saved recording. Set <code>source</code> to <code>"recording"</code> to inspect frames between thumbnails.</dd>
         <dt><code>sodium_compare</code></dt>
