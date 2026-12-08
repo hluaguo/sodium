@@ -1,4 +1,5 @@
 // Runs inside the inspected page. The handle owns all listeners for one capture.
+// oxlint-disable-next-line no-unused-expressions -- evaluated as a function expression by the page
 ({ target, watch, watches = {}, accessibility = false, region, audit, bridgeSnapshots = true }) => {
   if (audit) return auditLayout(region || document.documentElement)
   const start = performance.now()
