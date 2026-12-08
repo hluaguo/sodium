@@ -5,5 +5,5 @@
   "singleQuote": false,
   "arrowParens": "always",
   "trailingComma": "all",
-  "ignorePatterns": ["pnpm-lock.yaml", "sodium/**"]
+  "ignorePatterns": ["pnpm-lock.yaml", "sodium/**", "sodium-mcp/**"]
 }

@@ -9,7 +9,7 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": ["dist/**", "public/r/**", "sodium/**"],
+  "ignorePatterns": ["dist/**", "public/r/**", "sodium/**", "sodium-mcp/**"],
   "rules": {
     // Solid assigns `let el!: HTMLElement` through `ref={el}` at compile time.
     "no-unassigned-vars": "off",

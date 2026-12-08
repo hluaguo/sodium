@@ -1,39 +1,41 @@
-# Sodium site
+# Sodium
 
-The private source of [sodium-ui.dev](https://sodium-ui.dev): the catalog, docs, guides and live playgrounds for Sodium. The components themselves are the public [`sodium`](./sodium) registry, checked out here as a git submodule.
+Sodium's private development monorepo: the source of [sodium-ui.dev](https://sodium-ui.dev) plus the two public projects, which are published from here as read-only mirrors.
+
+| Folder                       | What it is                                         | Published to         |
+| ---------------------------- | -------------------------------------------------- | -------------------- |
+| `site/` and the root         | Docs, catalog, guides and live playgrounds         | Private, stays here  |
+| [`sodium/`](sodium/)         | Components, blocks, motion effects, registry build | `hluaguo/sodium`     |
+| [`sodium-mcp/`](sodium-mcp/) | MCP server for inspecting interactions and motion  | `hluaguo/sodium-mcp` |
 
 ## Run it
 
 Use Node.js 26 and pnpm 12.9.0 (`mise install` provisions both).
 
 ```sh
-git clone --recurse-submodules <this repository>
-# or, in an existing clone:
-git submodule update --init
-
-pnpm install --frozen-lockfile
-pnpm dev
+pnpm install --frozen-lockfile   # installs the site and sodium/ (pnpm workspace)
+pnpm dev                         # registry + site on localhost:5173, hot-reloading sodium/
 ```
 
-`pnpm dev` builds the registry from `sodium/` into `public/` and starts Vite on [localhost:5173](http://localhost:5173). Edits to `sodium/registry/` hot-reload in the site.
-
-## Work across the two repositories
-
-Component, block and variant changes are commits in the `sodium/` submodule (see `sodium/AGENTS.md`). Commit and push there first, then commit the updated submodule pointer here. To pick up the latest registry: `git submodule update --remote sodium`.
-
-Keep `solid-js`, `@solidjs/web` and `@ui-sdk/*` in `package.json` on the same versions as `sodium/package.json`.
+For Sodium MCP, point your MCP client at `uv run --script <this checkout>/sodium-mcp/server.py`.
 
 ## Checks
 
 ```sh
-pnpm lint              # oxlint + TypeScript for site, scripts and tests
+pnpm lint              # site, scripts and tests
 pnpm build             # registry with sodium-ui.dev URLs, then the site into dist/
 pnpm test:playgrounds  # builds, then drives every playground in Chromium
 pnpm test:motion       # builds, then records motion regressions
-pnpm test:mcp          # builds, then records every demo through Sodium MCP
+pnpm test:mcp          # builds, then records every demo through sodium-mcp/
 pnpm inspect <name>    # filmstrips and telemetry for one item
+
+cd sodium && pnpm lint && pnpm test:registry && pnpm parity   # the public registry's own checks
 ```
 
-Set `CHROME_PATH` if Chromium is not at `/usr/bin/chromium`. `pnpm test:mcp` uses `../sodium-mcp/server.py`; set `SODIUM_MCP_SERVER` to use another checkout. Set `SITE_URL` to build for an origin other than `https://sodium-ui.dev`.
+Set `CHROME_PATH` if Chromium is not at `/usr/bin/chromium`, and `SITE_URL` to build for another origin.
 
-See [AGENTS.md](AGENTS.md) for the site conventions and [the design spec](sodium/DESIGN.md).
+## Publishing
+
+Pushing to `main` publishes `sodium/` and `sodium-mcp/` to their public repositories (`.github/workflows/publish-mirrors.yml`, using `git subtree split`). Nothing outside those folders is ever published, so private and paid content belongs in the root. `pnpm publish:mirrors` publishes by hand from `origin/main`. After changing `sodium/package.json`, run `pnpm install && pnpm lockfiles` so the public lockfile stays valid.
+
+See [AGENTS.md](AGENTS.md) for conventions and [the design spec](sodium/DESIGN.md).

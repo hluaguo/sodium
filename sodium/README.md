@@ -1,5 +1,7 @@
 # Sodium
 
+> This repository is a read-only mirror, published automatically from Sodium's private development monorepo. Issues are welcome; pull requests are reviewed here and applied upstream by hand.
+
 Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
 
 | Collection                                                                         | React example                                              | Solid example                                              |

@@ -1,5 +1,7 @@
 # Sodium MCP
 
+> This repository is a read-only mirror, published automatically from Sodium's private development monorepo. Issues are welcome; pull requests are reviewed here and applied upstream by hand.
+
 Sodium MCP gives a coding agent a local Browser Use Chromium session for inspecting a running UI. Inspect the current viewport in one screenshot or record an interaction with a timestamped filmstrip, motion findings and a compact ui-sdk state diff.
 
 ## Connect

@@ -1,0 +1,48 @@
+name: Publish public mirrors
+
+on:
+  push:
+    branches: [main]
+    paths: ["sodium/**", "sodium-mcp/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-mirrors
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Check the public lockfile is current
+        run: |
+          pnpm --dir sodium install --ignore-workspace --lockfile-only
+          git diff --exit-code sodium/pnpm-lock.yaml || {
+            echo "::error::sodium/pnpm-lock.yaml is stale. Run 'pnpm install && pnpm lockfiles' and commit it."
+            exit 1
+          }
+      - name: Install deploy keys
+        env:
+          SODIUM_DEPLOY_KEY: ${{ secrets.SODIUM_DEPLOY_KEY }}
+          SODIUM_MCP_DEPLOY_KEY: ${{ secrets.SODIUM_MCP_DEPLOY_KEY }}
+        run: |
+          umask 077
+          printf '%s\n' "$SODIUM_DEPLOY_KEY" > "$RUNNER_TEMP/sodium_key"
+          printf '%s\n' "$SODIUM_MCP_DEPLOY_KEY" > "$RUNNER_TEMP/sodium_mcp_key"
+      - name: Publish sodium/
+        env:
+          PUBLISH_REF: HEAD
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/sodium_key -o IdentitiesOnly=yes
+        run: sh scripts/publish-mirror.sh sodium git@github.com:hluaguo/sodium.git
+      - name: Publish sodium-mcp/
+        env:
+          PUBLISH_REF: HEAD
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/sodium_mcp_key -o IdentitiesOnly=yes
+        run: sh scripts/publish-mirror.sh sodium-mcp git@github.com:hluaguo/sodium-mcp.git

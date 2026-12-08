@@ -53,7 +53,7 @@ async def main():
         for item in MANIFEST:
             queue.put_nowait((item, reduced))
     summary = []
-    params = StdioServerParameters(command="uv", args=["run", "--script", os.environ.get("SODIUM_MCP_SERVER", str(ROOT.parent / "sodium-mcp" / "server.py"))])
+    params = StdioServerParameters(command="uv", args=["run", "--script", os.environ.get("SODIUM_MCP_SERVER", str(ROOT / "sodium-mcp" / "server.py"))])
 
     async def worker():
         async with stdio_client(params) as streams, ClientSession(*streams) as client:

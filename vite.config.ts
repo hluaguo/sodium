@@ -176,7 +176,7 @@ export default defineConfig({
       "@registry": root("./sodium/registry"),
       "@site": root("./site"),
     },
-    // Sodium sources sit in the submodule; keep one copy of each runtime even if it has its own node_modules.
+    // Registry sources live in sodium/; keep one copy of each runtime whichever node_modules resolves first.
     dedupe: ["solid-js", "@solidjs/web", "@ui-sdk/core", "@ui-sdk/solid"],
   },
   // ui-sdk: keep core out of pre-bundling so the app and @ui-sdk/solid share one copy.
