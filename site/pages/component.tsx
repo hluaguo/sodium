@@ -50,7 +50,7 @@ function SourceFilesTabs(props: { files: { target: string; code: string; html: s
   createEffect(
     () => props.files.length,
     (len) => {
-      setActiveIndex(index => index < len ? index : 0)
+      setActiveIndex((index) => (index < len ? index : 0))
     },
   )
 
@@ -133,11 +133,18 @@ function ComponentDocs(props: { item: RegistryItem }) {
         <p class="lede">{props.item.description}</p>
       </header>
 
-      <Show when={playgrounds[props.item.name]} fallback={
-        <div class="playground">
-          <CodeInstallPanel item={props.item} docs={docs()} snippet={() => docs()?.usage?.code ?? docs()?.files[0]?.code ?? ""} />
-        </div>
-      }>
+      <Show
+        when={playgrounds[props.item.name]}
+        fallback={
+          <div class="playground">
+            <CodeInstallPanel
+              item={props.item}
+              docs={docs()}
+              snippet={() => docs()?.usage?.code ?? docs()?.files[0]?.code ?? ""}
+            />
+          </div>
+        }
+      >
         {(pg) => <PlaygroundView item={props.item} pg={pg()} docs={docs()} />}
       </Show>
 
@@ -158,7 +165,11 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </section>
       </Show>
 
-      <Show when={props.item.props?.length || props.item.attributes?.length || props.item.agent || props.item.keyboard?.length}>
+      <Show
+        when={
+          props.item.props?.length || props.item.attributes?.length || props.item.agent || props.item.keyboard?.length
+        }
+      >
         <section id="api" class="component-api" data-agent-hidden>
           <h2>API</h2>
 
@@ -202,7 +213,9 @@ function ComponentDocs(props: { item: RegistryItem }) {
           <Show when={props.item.attributes?.length}>
             <section id="styling" class="api-part">
               <h3>Styling</h3>
-              <p class="small muted"><code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a></p>
+              <p class="small muted">
+                <code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a>
+              </p>
               <ul class="attr-list">
                 <For each={props.item.attributes}>
                   {(a) => (
@@ -228,11 +241,20 @@ function ComponentDocs(props: { item: RegistryItem }) {
                   <dt>Actions</dt>
                   <dd>
                     <Show when={agentInfo().actions.length} fallback="Read-only">
-                      <For each={agentInfo().actions}>{(a, i) => <>{i() > 0 ? ", " : ""}<code>{a}</code></>}</For>
+                      <For each={agentInfo().actions}>
+                        {(a, i) => (
+                          <>
+                            {i() > 0 ? ", " : ""}
+                            <code>{a}</code>
+                          </>
+                        )}
+                      </For>
                     </Show>
                   </dd>
                 </dl>
-                <a class="small muted" href="/docs/agents">Agent bridge reference</a>
+                <a class="small muted" href="/docs/agents">
+                  Agent bridge reference
+                </a>
                 <Show when={agentInfo().note}>
                   <p class="note">{agentInfo().note}</p>
                 </Show>
@@ -261,7 +283,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
               </div>
             </section>
           </Show>
-
         </section>
       </Show>
 
@@ -297,7 +318,9 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
   }, {})
   const [changed, setChanged] = createSignal(false)
   const set = (name: string, value: unknown) => {
-    setValues((draft) => { draft[name] = value })
+    setValues((draft) => {
+      draft[name] = value
+    })
     setChanged(true)
   }
   const [revision, setRevision] = createSignal(0)
@@ -318,7 +341,10 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
       ready = nextReady
     })
     observer.observe(stage, {
-      childList: true, subtree: true, characterData: true, attributes: true,
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
       attributeFilter: ["aria-pressed", "aria-checked", "aria-expanded", "aria-selected", "data-state", "data-status"],
     })
     const unsubscribe = agent.subscribe(() => setChanged(true))
@@ -357,12 +383,31 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
             class="stage-demo"
             data-sodium-block={props.item.block ? "" : undefined}
             ref={demo}
-            onPointerDown={event => {
-              if ((event.target as Element).closest("button, input, textarea, select, [role=button], [role=slider], [role=option], [role=tab], [role=radio], [role=checkbox], [role=switch], [data-slot=resize-handle]")) setChanged(true)
+            onPointerDown={(event) => {
+              if (
+                (event.target as Element).closest(
+                  "button, input, textarea, select, [role=button], [role=slider], [role=option], [role=tab], [role=radio], [role=checkbox], [role=switch], [data-slot=resize-handle]",
+                )
+              )
+                setChanged(true)
             }}
             onInput={() => setChanged(true)}
-            onKeyDown={event => {
-              if (["Enter", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Delete", "Backspace"].includes(event.key)) setChanged(true)
+            onKeyDown={(event) => {
+              if (
+                [
+                  "Enter",
+                  " ",
+                  "ArrowUp",
+                  "ArrowDown",
+                  "ArrowLeft",
+                  "ArrowRight",
+                  "Home",
+                  "End",
+                  "Delete",
+                  "Backspace",
+                ].includes(event.key)
+              )
+                setChanged(true)
             }}
           >
             <For each={[revision()]}>
@@ -374,9 +419,14 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
             </For>
           </div>
         </div>
-        <Show when={hasControls()} fallback={
-          <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden><ResetButton /></div>
-        }>
+        <Show
+          when={hasControls()}
+          fallback={
+            <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
+              <ResetButton />
+            </div>
+          }
+        >
           <Collapsible data-agent-hidden>
             <div class="demo-toolbar" data-agent-hidden>
               <CollapsibleTrigger class="demo-customize-toggle doc-disclosure-toggle">
@@ -389,7 +439,13 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
               <aside class="inspector" aria-label="Controls">
                 <div class="inspector-controls">
                   <For each={props.item.controls ?? []}>
-                    {(control) => <ControlField control={control} value={values[control.name]} onChange={(v) => set(control.name, v)} />}
+                    {(control) => (
+                      <ControlField
+                        control={control}
+                        value={values[control.name]}
+                        onChange={(v) => set(control.name, v)}
+                      />
+                    )}
                   </For>
                 </div>
               </aside>
@@ -405,7 +461,15 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
 
 function Chevron() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
       <path d="m6 4 4 4-4 4" />
     </svg>
   )
@@ -420,7 +484,11 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
   const required = createMemo(() => installItems(props.item.name, tokenSystem()).slice(0, -1))
   let selector: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
-  useSegmentedIndicator(() => selector, () => indicator, source)
+  useSegmentedIndicator(
+    () => selector,
+    () => indicator,
+    source,
+  )
   const toggle = (next: "code" | "install") => {
     if (expanded() && mode() === next) setExpanded(false)
     else {
@@ -435,7 +503,7 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
     const names = props.item.parts ?? [props.item.title]
     return `import { ${names.join(", ")} } from "@/components/ui/${props.item.name}"\n\n${snippet}`
   }
-  const copyCode = () => source() === "complete" ? props.docs?.example?.code ?? usageCode() : usageCode()
+  const copyCode = () => (source() === "complete" ? (props.docs?.example?.code ?? usageCode()) : usageCode())
 
   onSettled(() => {
     // Existing component deep links resolve to the consolidated viewer.
@@ -455,56 +523,124 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
   })
 
   return (
-    <Collapsible open={expanded()} onOpenChange={setExpanded} class="playground-code" aria-label="Code and installation" data-agent-hidden>
+    <Collapsible
+      open={expanded()}
+      onOpenChange={setExpanded}
+      class="playground-code"
+      aria-label="Code and installation"
+      data-agent-hidden
+    >
       <header class="playground-code-toolbar">
         <div class="playground-code-selector">
           <FrameworkSwitch />
-          <button type="button" class="playground-code-toggle" id="code" aria-controls={panelId()} aria-expanded={shown("code") ? "true" : "false"} onClick={() => toggle("code")}>
+          <button
+            type="button"
+            class="playground-code-toggle"
+            id="code"
+            aria-controls={panelId()}
+            aria-expanded={shown("code") ? "true" : "false"}
+            onClick={() => toggle("code")}
+          >
             <Chevron />
             Code
           </button>
-          <button type="button" class="doc-disclosure-toggle" id="installation" aria-controls={panelId()} aria-expanded={shown("install") ? "true" : "false"} onClick={() => toggle("install")}>
+          <button
+            type="button"
+            class="doc-disclosure-toggle"
+            id="installation"
+            aria-controls={panelId()}
+            aria-expanded={shown("install") ? "true" : "false"}
+            onClick={() => toggle("install")}
+          >
             <Chevron />
             Install
           </button>
         </div>
         <div class="playground-code-actions">
           <CopyButton label="Copy code" variant="outline" text={copyCode} />
-          <CopyButton label="Copy prompt" variant="primary" icon={<SparkIcon />} text={() => installPrompt(props.item.name, siteUrl(), framework(), tokenSystem())} />
+          <CopyButton
+            label="Copy prompt"
+            variant="primary"
+            icon={<SparkIcon />}
+            text={() => installPrompt(props.item.name, siteUrl(), framework(), tokenSystem())}
+          />
         </div>
       </header>
       <CollapsiblePanel keepMounted id={panelId()} class="playground-snippet-panel">
-        <Show when={mode() === "code"} fallback={
-          <div class="component-install">
-            <div class="component-install-intro">
-              <p><a href="/docs">Set up Sodium</a> once, then copy the component's source files into your project.</p>
-              <TokenSystemSwitch />
+        <Show
+          when={mode() === "code"}
+          fallback={
+            <div class="component-install">
+              <div class="component-install-intro">
+                <p>
+                  <a href="/docs">Set up Sodium</a> once, then copy the component's source files into your project.
+                </p>
+                <TokenSystemSwitch />
+              </div>
+              <Show when={framework() === "react" && tokenSystem() === "css"}>
+                <TextBlock text={`npx shadcn@latest add ${siteUrl()}/r/react/${props.item.name}.json`} />
+              </Show>
+              <Show when={required().length}>
+                <p>
+                  Required:{" "}
+                  <For each={required()}>
+                    {(d, i) => (
+                      <>
+                        {i() ? ", " : ""}
+                        <a
+                          href={
+                            d.type === "registry:style"
+                              ? `/r/${framework()}/${d.name}.json`
+                              : `/${d.block ? "blocks" : "components"}/${d.name}`
+                          }
+                        >
+                          {d.title}
+                        </a>
+                      </>
+                    )}
+                  </For>
+                  .
+                </p>
+              </Show>
+              <Show when={props.docs} fallback={<div class="skeleton" />}>
+                {(d) => <SourceFilesTabs files={d().files} />}
+              </Show>
             </div>
-            <Show when={framework() === "react" && tokenSystem() === "css"}>
-              <TextBlock text={`npx shadcn@latest add ${siteUrl()}/r/react/${props.item.name}.json`} />
-            </Show>
-            <Show when={required().length}>
-              <p>Required: <For each={required()}>{(d, i) => (
-                <>{i() ? ", " : ""}<a href={d.type === "registry:style" ? `/r/${framework()}/${d.name}.json` : `/${d.block ? "blocks" : "components"}/${d.name}`}>{d.title}</a></>
-              )}</For>.</p>
-            </Show>
-            <Show when={props.docs} fallback={<div class="skeleton" />}>
-              {(d) => <SourceFilesTabs files={d().files} />}
-            </Show>
-          </div>
-        }>
+          }
+        >
           <div class="component-code-content">
             <div ref={selector} class="segmented component-source-selector" role="group" aria-label="Code example">
               <span class="nav-indicator segmented-indicator" ref={indicator} aria-hidden="true" />
-              <button type="button" id="usage" aria-pressed={source() === "snippet" ? "true" : "false"} onClick={() => setSource("snippet")}>Usage</button>
-              <Show when={props.docs?.example}><button type="button" id="example" aria-pressed={source() === "complete" ? "true" : "false"} onClick={() => setSource("complete")}>Complete</button></Show>
-            </div>
-            <Show when={source() === "snippet"} fallback={
-              <Show when={props.docs?.example} fallback={<div class="skeleton" />}>
-                {(code) => <CodeBlock html={code().html} code={code().code} class="viewer-source" />}
+              <button
+                type="button"
+                id="usage"
+                aria-pressed={source() === "snippet" ? "true" : "false"}
+                onClick={() => setSource("snippet")}
+              >
+                Usage
+              </button>
+              <Show when={props.docs?.example}>
+                <button
+                  type="button"
+                  id="example"
+                  aria-pressed={source() === "complete" ? "true" : "false"}
+                  onClick={() => setSource("complete")}
+                >
+                  Complete
+                </button>
               </Show>
-            }>
-              <pre id={`playground-code-${props.item.name}`} class="playground-snippet" tabindex={0}><code>{usageCode()}</code></pre>
+            </div>
+            <Show
+              when={source() === "snippet"}
+              fallback={
+                <Show when={props.docs?.example} fallback={<div class="skeleton" />}>
+                  {(code) => <CodeBlock html={code().html} code={code().code} class="viewer-source" />}
+                </Show>
+              }
+            >
+              <pre id={`playground-code-${props.item.name}`} class="playground-snippet" tabindex={0}>
+                <code>{usageCode()}</code>
+              </pre>
             </Show>
           </div>
         </Show>
@@ -526,11 +662,19 @@ function VariantView(props: { variant: Variant; Example?: ExampleComponent; sour
     return () => removeEventListener("hashchange", syncHash)
   })
   return (
-    <Collapsible open={open()} onOpenChange={setOpen} class="variant" id={`variant-${props.variant.name}`} data-agent-hidden>
+    <Collapsible
+      open={open()}
+      onOpenChange={setOpen}
+      class="variant"
+      id={`variant-${props.variant.name}`}
+      data-agent-hidden
+    >
       <CollapsibleTrigger class="variant-preview-toggle">
         <Chevron />
         <span>{props.variant.title}</span>
-        <span class="variant-intent" aria-hidden="true">Preview</span>
+        <span class="variant-intent" aria-hidden="true">
+          Preview
+        </span>
       </CollapsibleTrigger>
       <CollapsiblePanel class="variant-preview-panel">
         <div class="variant-details">
@@ -545,7 +689,9 @@ function VariantView(props: { variant: Variant; Example?: ExampleComponent; sour
               <span>Code</span>
             </CollapsibleTrigger>
             <CollapsiblePanel class="variant-code-panel">
-              <Show when={props.source}>{(source) => <CodeBlock html={source().html} code={source().code} class="variant-code" />}</Show>
+              <Show when={props.source}>
+                {(source) => <CodeBlock html={source().html} code={source().code} class="variant-code" />}
+              </Show>
             </CollapsiblePanel>
           </Collapsible>
         </div>

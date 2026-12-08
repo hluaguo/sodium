@@ -27,13 +27,27 @@ export function setTokenSystem(next: TokenSystem) {
 export function TokenSystemSwitch(props: { class?: string }) {
   let groupEl: HTMLDivElement | undefined
   let indicatorEl: HTMLSpanElement | undefined
-  useSegmentedIndicator(() => groupEl, () => indicatorEl, tokenSystem)
+  useSegmentedIndicator(
+    () => groupEl,
+    () => indicatorEl,
+    tokenSystem,
+  )
   return (
-    <div ref={groupEl} class={["segmented", "token-system-switch", props.class]} role="group" aria-label="Token system" data-agent-hidden>
+    <div
+      ref={groupEl}
+      class={["segmented", "token-system-switch", props.class]}
+      role="group"
+      aria-label="Token system"
+      data-agent-hidden
+    >
       <span class="nav-indicator segmented-indicator" ref={indicatorEl} aria-hidden="true" />
       <For each={TOKEN_SYSTEMS}>
         {(system) => (
-          <button type="button" aria-pressed={tokenSystem() === system ? "true" : "false"} onClick={() => setTokenSystem(system)}>
+          <button
+            type="button"
+            aria-pressed={tokenSystem() === system ? "true" : "false"}
+            onClick={() => setTokenSystem(system)}
+          >
             {TOKEN_SYSTEM_INFO[system].label}
           </button>
         )}

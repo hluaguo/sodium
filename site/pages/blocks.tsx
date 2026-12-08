@@ -22,20 +22,33 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
   const href = () => `/blocks/${props.item.name}`
 
   return (
-    <section class="exhibit block-showcase-item" data-block-key={props.item.name} ref={(el) => props.register(props.item.name, el)}>
+    <section
+      class="exhibit block-showcase-item"
+      data-block-key={props.item.name}
+      ref={(el) => props.register(props.item.name, el)}
+    >
       <header class="exhibit-head" data-agent-hidden>
         <h2 class="exhibit-title" data-toc-skip data-vt-title={href()}>
           {props.item.title}
         </h2>
         <p class="exhibit-desc">{props.item.description}</p>
         <div class="exhibit-actions">
-          <button type="button" class="exhibit-action exhibit-reset" disabled={!props.mounted}
-            aria-label={`Reset ${props.item.title}`} onClick={() => setReset(n => n + 1)}>
+          <button
+            type="button"
+            class="exhibit-action exhibit-reset"
+            disabled={!props.mounted}
+            aria-label={`Reset ${props.item.title}`}
+            onClick={() => setReset((n) => n + 1)}
+          >
             <ResetIcon /> Reset
           </button>
-          <a class="exhibit-action" href={href()}
+          <a
+            class="exhibit-action"
+            href={href()}
             aria-label={`Open page for ${props.item.title}`}
-            onPointerEnter={() => prefetchComponent(props.item.name)} onFocus={() => prefetchComponent(props.item.name)}>
+            onPointerEnter={() => prefetchComponent(props.item.name)}
+            onFocus={() => prefetchComponent(props.item.name)}
+          >
             Open page <ArrowIcon />
           </a>
         </div>
@@ -63,22 +76,31 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
   return (
     <div class="block-index" ref={wrap} data-agent-hidden>
       <For each={BLOCK_GROUPS}>
-        {category => (
-          <Show when={props.items.some(block => block.block!.group === category)}>
+        {(category) => (
+          <Show when={props.items.some((block) => block.block!.group === category)}>
             <section class="block-index-family">
-              <Show when={props.grouped}><h2 class="showcase-family-title">{category}</h2></Show>
+              <Show when={props.grouped}>
+                <h2 class="showcase-family-title">{category}</h2>
+              </Show>
               <ul class="block-index-list">
-                <For each={props.items.filter(block => block.block!.group === category)}>
-                  {block => (
+                <For each={props.items.filter((block) => block.block!.group === category)}>
+                  {(block) => (
                     <li data-block-key={block.name}>
-                      <a class="block-index-row block-index-card" data-spotlight href={`/blocks/${block.name}`}
-                        onPointerEnter={() => prefetchComponent(block.name)} onFocus={() => prefetchComponent(block.name)}>
+                      <a
+                        class="block-index-row block-index-card"
+                        data-spotlight
+                        href={`/blocks/${block.name}`}
+                        onPointerEnter={() => prefetchComponent(block.name)}
+                        onFocus={() => prefetchComponent(block.name)}
+                      >
                         <strong data-vt-title={`/blocks/${block.name}`}>{block.title}</strong>
                         <span class="block-index-desc">{block.description}</span>
                         <span class="block-features">
-                          <For each={block.block!.features.slice(0, 2)}>{feature => <span>{feature}</span>}</For>
+                          <For each={block.block!.features.slice(0, 2)}>{(feature) => <span>{feature}</span>}</For>
                         </span>
-                        <span class="block-index-go" aria-hidden="true"><ArrowIcon /></span>
+                        <span class="block-index-go" aria-hidden="true">
+                          <ArrowIcon />
+                        </span>
                       </a>
                     </li>
                   )}
@@ -100,7 +122,10 @@ function Blocks() {
     orderedBlocks.filter(
       (block) =>
         (group() === "All" || block.block!.group === group()) &&
-        matches([block.title, block.name, block.description, block.block!.group, ...block.block!.features].join(" "), query()),
+        matches(
+          [block.title, block.name, block.description, block.block!.group, ...block.block!.features].join(" "),
+          query(),
+        ),
     ),
   )
   const [mounted, setMounted] = createSignal<ReadonlySet<string>>(new Set())
@@ -154,8 +179,17 @@ function Blocks() {
       </header>
 
       <div class="showcase-toolbar" data-agent-hidden>
-        <div class="showcase-filters blocks-category-filters" ref={filters} role="group" aria-label="Filter blocks by group">
-          <span class="nav-indicator showcase-filter-indicator blocks-filter-indicator" ref={indicator} aria-hidden="true" />
+        <div
+          class="showcase-filters blocks-category-filters"
+          ref={filters}
+          role="group"
+          aria-label="Filter blocks by group"
+        >
+          <span
+            class="nav-indicator showcase-filter-indicator blocks-filter-indicator"
+            ref={indicator}
+            aria-hidden="true"
+          />
           <For each={GROUPS}>
             {(item) => (
               <button
@@ -190,8 +224,12 @@ function Blocks() {
           </span>
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>Live</button>
-            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>Index</button>
+            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
+              Live
+            </button>
+            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
+              Index
+            </button>
           </div>
         </div>
       </div>
@@ -209,20 +247,27 @@ function Blocks() {
       >
         <Show when={view() === "live"} fallback={<BlockIndex items={filtered()} grouped={group() === "All"} />}>
           <div class="exhibit-families">
-            <For each={BLOCK_GROUPS}>{category => (
-              <Show when={filtered().some(block => block.block!.group === category)}>
-                <section class="exhibit-family">
-                  <Show when={group() === "All"}><h2 class="showcase-family-title" data-agent-hidden>{category}</h2></Show>
-                  <div class="exhibits">
-                    <For each={filtered().filter(block => block.block!.group === category)}>{block => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}</For>
-                  </div>
-                </section>
-              </Show>
-            )}</For>
+            <For each={BLOCK_GROUPS}>
+              {(category) => (
+                <Show when={filtered().some((block) => block.block!.group === category)}>
+                  <section class="exhibit-family">
+                    <Show when={group() === "All"}>
+                      <h2 class="showcase-family-title" data-agent-hidden>
+                        {category}
+                      </h2>
+                    </Show>
+                    <div class="exhibits">
+                      <For each={filtered().filter((block) => block.block!.group === category)}>
+                        {(block) => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}
+                      </For>
+                    </div>
+                  </section>
+                </Show>
+              )}
+            </For>
           </div>
         </Show>
       </Show>
-
     </article>
   )
 }

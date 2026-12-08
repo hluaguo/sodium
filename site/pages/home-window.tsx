@@ -13,7 +13,9 @@ import { sleep, StageCursor, tokenMs } from "../lib/stage-cursor"
 type Cue = { ref: string; action: string; args: unknown[] }
 type Scenario = { label: string; ask: string; calls?: Cue[]; read?: string; say?: string }
 type Status = "run" | "ok" | "guard" | "fail"
-type Line = { id: number; kind: "ask" | "say"; text: string } | { id: number; kind: "call"; text: string; status: Status; note: string }
+type Line =
+  | { id: number; kind: "ask" | "say"; text: string }
+  | { id: number; kind: "call"; text: string; status: Status; note: string }
 
 const SCENARIOS: Scenario[] = [
   {
@@ -40,7 +42,7 @@ const SCENARIOS: Scenario[] = [
 const INITIAL = { name: "Atlas", region: "eu-central", previews: false, key: "demo_key_4f9a2c1e7b" }
 
 function callText(cue: Cue) {
-  const args = cue.args.map(a => JSON.stringify(a)).join(", ")
+  const args = cue.args.map((a) => JSON.stringify(a)).join(", ")
   return `${cue.action}(${JSON.stringify(cue.ref)}${args ? `, ${args}` : ""})`
 }
 
@@ -56,7 +58,11 @@ function HomeWindow() {
   const [activeScene, setActiveScene] = createSignal(0)
   let scenes: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
-  useSegmentedIndicator(() => scenes, () => indicator, activeScene)
+  useSegmentedIndicator(
+    () => scenes,
+    () => indicator,
+    activeScene,
+  )
   let stage!: HTMLDivElement
   let app!: HTMLDivElement
   let thread!: HTMLOListElement
@@ -65,7 +71,10 @@ function HomeWindow() {
   let stop = () => {}
   let nextId = 0
   let saveRevision = 0
-  const touched = () => { saveRevision++; setNote(null) }
+  const touched = () => {
+    saveRevision++
+    setNote(null)
+  }
   const save = async () => {
     const revision = ++saveRevision
     setNote("Saving…")
@@ -80,16 +89,19 @@ function HomeWindow() {
     const pause = (signal: AbortSignal) =>
       sleep(prefersReducedMotion() ? 0 : tokenMs(stage, "--sd-duration", 220), signal)
 
-    const scrollThread = () => requestAnimationFrame(() => {
-      thread.scrollTo({ top: thread.scrollHeight, behavior: "instant" })
-    })
+    const scrollThread = () =>
+      requestAnimationFrame(() => {
+        thread.scrollTo({ top: thread.scrollHeight, behavior: "instant" })
+      })
 
     const push = (line: Line) => {
-      setLines(list => [...list, line])
+      setLines((list) => [...list, line])
       scrollThread()
     }
     const patch = (id: number, status: Status, note: string) => {
-      setLines(list => list.map(line => line.id === id && line.kind === "call" ? { ...line, status, note } : line))
+      setLines((list) =>
+        list.map((line) => (line.id === id && line.kind === "call" ? { ...line, status, note } : line)),
+      )
       scrollThread()
     }
 
@@ -118,7 +130,7 @@ function HomeWindow() {
       push({ id, kind: "call", text: "snapshot()", status: "run", note: "" })
       const el = findTarget(label, app)
       if (el) await cursor.moveTo(el, "", signal)
-      const entry = agent.snapshot().find(e => e.label === label) as { value?: unknown } | undefined
+      const entry = agent.snapshot().find((e) => e.label === label) as { value?: unknown } | undefined
       const redacted = !!entry && (entry.value === "[redacted]" || entry.value == null)
       patch(id, redacted ? "ok" : "fail", redacted ? `${label}: hidden` : "Secret redaction could not be verified")
       await pause(signal)
@@ -130,7 +142,11 @@ function HomeWindow() {
       run.abort()
       run = undefined
       setRunning(false)
-      setLines(list => list.map(line => line.kind === "call" && line.status === "run" ? { ...line, status: "fail", note: "Stopped" } : line))
+      setLines((list) =>
+        list.map((line) =>
+          line.kind === "call" && line.status === "run" ? { ...line, status: "fail", note: "Stopped" } : line,
+        ),
+      )
       cursor.status(null)
       cursor.hide()
     }
@@ -177,7 +193,9 @@ function HomeWindow() {
     }
 
     const takeOver = () => stop()
-    const visibility = () => { if (document.visibilityState !== "visible") stop() }
+    const visibility = () => {
+      if (document.visibilityState !== "visible") stop()
+    }
     app.addEventListener("pointerdown", takeOver, { capture: true })
     app.addEventListener("keydown", takeOver, { capture: true })
     document.addEventListener("visibilitychange", visibility)
@@ -197,15 +215,30 @@ function HomeWindow() {
         <div class="win-chat-head">
           <strong>Agent demo</strong>
           <span class="win-mode" role="status">
-            <Show when={running()}><ThinkingIndicator label="Working" /></Show>
+            <Show when={running()}>
+              <ThinkingIndicator label="Working" />
+            </Show>
           </span>
-          <button type="button" class="win-stop" aria-label="Stop agent demo" hidden={!running()} onClick={() => stop()}>Stop</button>
+          <button
+            type="button"
+            class="win-stop"
+            aria-label="Stop agent demo"
+            hidden={!running()}
+            onClick={() => stop()}
+          >
+            Stop
+          </button>
         </div>
         <div class="win-scenes" ref={scenes} role="group" aria-label="Agent scenarios">
           <span class="nav-indicator" aria-hidden="true" ref={indicator} />
           <For each={SCENARIOS}>
             {(scenario, i) => (
-              <button type="button" class="win-scene-btn" aria-pressed={activeScene() === i() ? "true" : "false"} onClick={() => start(i())}>
+              <button
+                type="button"
+                class="win-scene-btn"
+                aria-pressed={activeScene() === i() ? "true" : "false"}
+                onClick={() => start(i())}
+              >
                 {scenario.label}
               </button>
             )}
@@ -218,9 +251,24 @@ function HomeWindow() {
           </Show>
           <For each={lines()} keyed={(line) => line.id}>
             {(line) => (
-              <li class={`win-line win-${line().kind}`} data-status={line().kind === "call" ? (line() as { status: Status }).status : undefined}>
+              <li
+                class={`win-line win-${line().kind}`}
+                data-status={line().kind === "call" ? (line() as { status: Status }).status : undefined}
+              >
                 <Show when={line().kind === "call"} fallback={<p>{line().text}</p>}>
-                  <span class="win-glyph" role="img" aria-label={(line() as { status: Status }).status === "run" ? "Running" : (line() as { status: Status }).status === "ok" ? "Succeeded" : (line() as { status: Status }).status === "guard" ? "Confirmation required" : "Stopped or failed"} />
+                  <span
+                    class="win-glyph"
+                    role="img"
+                    aria-label={
+                      (line() as { status: Status }).status === "run"
+                        ? "Running"
+                        : (line() as { status: Status }).status === "ok"
+                          ? "Succeeded"
+                          : (line() as { status: Status }).status === "guard"
+                            ? "Confirmation required"
+                            : "Stopped or failed"
+                    }
+                  />
                   <code class="win-code">{line().text}</code>
                   <span class="win-note">{(line() as { note: string }).note}</span>
                 </Show>
@@ -232,15 +280,30 @@ function HomeWindow() {
       <div class="win-app" ref={app}>
         <div class="win-app-head" data-agent-hidden>
           <strong>Project settings</strong>
-          <span class="win-app-note" aria-live="polite">{note()}</span>
+          <span class="win-app-note" aria-live="polite">
+            {note()}
+          </span>
         </div>
         <div class="win-fields">
           <label class="win-row">
             <span>Project name</span>
-            <Input value={name()} onValueChange={v => { setName(v); touched() }} />
+            <Input
+              value={name()}
+              onValueChange={(v) => {
+                setName(v)
+                touched()
+              }}
+            />
           </label>
           <div class="win-row">
-            <Select items={regions} value={region()} onValueChange={v => { setRegion(v as string | null); touched() }}>
+            <Select
+              items={regions}
+              value={region()}
+              onValueChange={(v) => {
+                setRegion(v as string | null)
+                touched()
+              }}
+            >
               <SelectLabel>Region</SelectLabel>
               <SelectTrigger />
               <SelectContent>
@@ -250,15 +313,35 @@ function HomeWindow() {
           </div>
           <label class="win-row">
             <span>Preview deploys</span>
-            <Switch checked={previews()} onCheckedChange={on => { setPreviews(on); touched() }} />
+            <Switch
+              checked={previews()}
+              onCheckedChange={(on) => {
+                setPreviews(on)
+                touched()
+              }}
+            />
           </label>
           <label class="win-row">
             <span>API key</span>
-            <Input type="password" data-agent-secret value={key()} onValueChange={v => { setKey(v); touched() }} />
+            <Input
+              type="password"
+              data-agent-secret
+              value={key()}
+              onValueChange={(v) => {
+                setKey(v)
+                touched()
+              }}
+            />
           </label>
         </div>
         <div class="win-app-foot">
-          <Button variant="ghost" data-agent-confirm="Delete Atlas and its deployment history?" onClick={() => setNote("Deleted by you")}>Delete project</Button>
+          <Button
+            variant="ghost"
+            data-agent-confirm="Delete Atlas and its deployment history?"
+            onClick={() => setNote("Deleted by you")}
+          >
+            Delete project
+          </Button>
           <Button onClick={save}>Save</Button>
         </div>
       </div>

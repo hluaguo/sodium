@@ -38,7 +38,10 @@ export default defineConfig({
       </header>
 
       <section class="guide-prompt">
-        <h2><span class="signal-dot" aria-hidden="true" />With an agent</h2>
+        <h2>
+          <span class="signal-dot" aria-hidden="true" />
+          With an agent
+        </h2>
         <TextBlock
           class="prompt-block"
           text={`Read ${origin()}/llms.txt. Set up Sodium in this ${label()} project with the ${theme().label} token system (${theme().themeItem}). Import ${theme().stylesheet} and add Button, Input and Dialog from the ${framework()} registry.`}
@@ -48,21 +51,54 @@ export default defineConfig({
       <h2>By hand</h2>
       <ol class="steps">
         <li>
-          Start with a <span class="lib-inline"><FrameworkIcon framework={framework()} />{isReact() ? "React 19" : "Solid 2"}</span> app and install <span class="lib-inline"><UiSdkIcon />UI SDK</span>.
-          <TextBlock text={`npm install ${FRAMEWORK_INFO[framework()].packages.filter(p => p.startsWith("@ui-sdk/")).join(" ")}${tailwind() ? " tailwindcss@^4 @tailwindcss/vite@^4" : ""}`} />
+          Start with a{" "}
+          <span class="lib-inline">
+            <FrameworkIcon framework={framework()} />
+            {isReact() ? "React 19" : "Solid 2"}
+          </span>{" "}
+          app and install{" "}
+          <span class="lib-inline">
+            <UiSdkIcon />
+            UI SDK
+          </span>
+          .
+          <TextBlock
+            text={`npm install ${FRAMEWORK_INFO[framework()].packages.filter((p) => p.startsWith("@ui-sdk/")).join(" ")}${tailwind() ? " tailwindcss@^4 @tailwindcss/vite@^4" : ""}`}
+          />
         </li>
         <li>
-          Write the stylesheet from <a href={`/r/${framework()}/${theme().themeItem}.json`}>{theme().themeItem}.json</a> to <code>{theme().stylesheet}</code>.
-          {" "}{tailwind() ? "Use it as your Tailwind v4 entry. It already imports Tailwind." : "Import it before your app styles."}
-          <TextBlock title={isReact() ? "src/main.tsx" : "src/index.tsx"} text={`import "${theme().stylesheet.replace(/^src\//, "./")}"`} />
+          Write the stylesheet from <a href={`/r/${framework()}/${theme().themeItem}.json`}>{theme().themeItem}.json</a>{" "}
+          to <code>{theme().stylesheet}</code>.{" "}
+          {tailwind()
+            ? "Use it as your Tailwind v4 entry. It already imports Tailwind."
+            : "Import it before your app styles."}
+          <TextBlock
+            title={isReact() ? "src/main.tsx" : "src/index.tsx"}
+            text={`import "${theme().stylesheet.replace(/^src\//, "./")}"`}
+          />
         </li>
         <li>
-          With <span class="lib-inline"><ViteIcon />Vite</span>, exclude the shared <span class="lib-inline"><UiSdkIcon />UI SDK</span> runtime from pre-bundling and resolve <code>@/</code> to <code>src/</code>.
+          With{" "}
+          <span class="lib-inline">
+            <ViteIcon />
+            Vite
+          </span>
+          , exclude the shared{" "}
+          <span class="lib-inline">
+            <UiSdkIcon />
+            UI SDK
+          </span>{" "}
+          runtime from pre-bundling and resolve <code>@/</code> to <code>src/</code>.
           <TextBlock title="vite.config.ts" text={viteConfig()} />
         </li>
         <li>
-          Choose a <a href="/components">component</a> or <a href="/blocks">block</a> and copy the files from its registry JSON into their target paths, including dependencies.
-          <Show when={tailwind()}><p>Use <code>theme-tailwind</code> for every dependency named <code>theme</code>.</p></Show>
+          Choose a <a href="/components">component</a> or <a href="/blocks">block</a> and copy the files from its
+          registry JSON into their target paths, including dependencies.
+          <Show when={tailwind()}>
+            <p>
+              Use <code>theme-tailwind</code> for every dependency named <code>theme</code>.
+            </p>
+          </Show>
           <Show when={isReact() && !tailwind()}>
             <p>With shadcn configured, you can also use:</p>
             <TextBlock text={`npx shadcn@latest add ${origin()}/r/react/button.json`} />
@@ -71,17 +107,42 @@ export default defineConfig({
       </ol>
 
       <h2 id="theming">Theming and styling</h2>
-      <Show when={tailwind()} fallback={<>
-        <p>Override <code>--sd-*</code> tokens in your app CSS. Dark mode follows the system or <code>data-theme="dark"</code> on <code>&lt;html&gt;</code>.</p>
-        <TextBlock title="src/styles/app.css" text={":root {\n  --sd-radius: 0.5rem;\n  --sd-primary: oklch(0.25 0 0);\n}"} />
-        <p>Target component parts with <code>data-slot</code> and their state attributes. Unlayered CSS overrides <code>@layer sodium</code>.</p>
-      </>}>
-        <p>The Tailwind entry maps Sodium tokens with <code>@theme inline</code>. Add project aliases there, then apply utilities to individual parts.</p>
+      <Show
+        when={tailwind()}
+        fallback={
+          <>
+            <p>
+              Override <code>--sd-*</code> tokens in your app CSS. Dark mode follows the system or{" "}
+              <code>data-theme="dark"</code> on <code>&lt;html&gt;</code>.
+            </p>
+            <TextBlock
+              title="src/styles/app.css"
+              text={":root {\n  --sd-radius: 0.5rem;\n  --sd-primary: oklch(0.25 0 0);\n}"}
+            />
+            <p>
+              Target component parts with <code>data-slot</code> and their state attributes. Unlayered CSS overrides{" "}
+              <code>@layer sodium</code>.
+            </p>
+          </>
+        }
+      >
+        <p>
+          The Tailwind entry maps Sodium tokens with <code>@theme inline</code>. Add project aliases there, then apply
+          utilities to individual parts.
+        </p>
         <TextBlock title={theme().stylesheet} text={"@theme inline {\n  --color-panel: var(--sd-surface);\n}"} />
-        <TextBlock title="Dialog surface" text={`<DialogContent\n  ${isReact() ? "className" : "class"}="bg-sd-surface text-sd-muted-fg rounded-sd-lg ease-sd duration-sd open:bg-panel dark:text-sd-fg"\n>\n  <DialogTitle>Workspace settings</DialogTitle>\n</DialogContent>`} />
-        <p><code>open:</code> targets <code>data-open</code>. <code>dark:</code> targets an explicit <code>data-theme="dark"</code> on the element or an ancestor.</p>
+        <TextBlock
+          title="Dialog surface"
+          text={`<DialogContent\n  ${isReact() ? "className" : "class"}="bg-sd-surface text-sd-muted-fg rounded-sd-lg ease-sd duration-sd open:bg-panel dark:text-sd-fg"\n>\n  <DialogTitle>Workspace settings</DialogTitle>\n</DialogContent>`}
+        />
+        <p>
+          <code>open:</code> targets <code>data-open</code>. <code>dark:</code> targets an explicit{" "}
+          <code>data-theme="dark"</code> on the element or an ancestor.
+        </p>
       </Show>
-      <p><a href="/llms.txt">Framework and agent rules</a></p>
+      <p>
+        <a href="/llms.txt">Framework and agent rules</a>
+      </p>
     </article>
   )
 }
@@ -91,35 +152,58 @@ function Introduction() {
     <article class="doc guide" data-agent-hidden>
       <header class="doc-head">
         <h1>Introduction</h1>
-        <p>Sodium is an MIT-licensed, copy-in library of components and blocks for{" "}
-          <a class="lib-link" href="https://react.dev"><ReactIcon />React 19</a> and{" "}
-          <a class="lib-link" href="https://www.solidjs.com"><SolidIcon />Solid 2</a>.
-          Both implementations use <a class="lib-link" href="https://ui-sdk.dev"><UiSdkIcon />UI SDK</a> for behavior
-          and share one stylesheet per component.</p>
+        <p>
+          Sodium is an MIT-licensed, copy-in library of components and blocks for{" "}
+          <a class="lib-link" href="https://react.dev">
+            <ReactIcon />
+            React 19
+          </a>{" "}
+          and{" "}
+          <a class="lib-link" href="https://www.solidjs.com">
+            <SolidIcon />
+            Solid 2
+          </a>
+          . Both implementations use{" "}
+          <a class="lib-link" href="https://ui-sdk.dev">
+            <UiSdkIcon />
+            UI SDK
+          </a>{" "}
+          for behavior and share one stylesheet per component.
+        </p>
       </header>
 
       <h2 id="primitives-and-blocks">Primitives and blocks</h2>
-      <p>Use a <a href="/components">primitive</a> when you need one control, such as a switch or a dialog.
-        An <a href="/blocks">application block</a> combines controls into a working interface.
-        Copy either from your framework’s registry and edit the source in your project.</p>
+      <p>
+        Use a <a href="/components">primitive</a> when you need one control, such as a switch or a dialog. An{" "}
+        <a href="/blocks">application block</a> combines controls into a working interface. Copy either from your
+        framework’s registry and edit the source in your project.
+      </p>
 
       <h2 id="styling-and-tokens">Styling and tokens</h2>
-      <p>Each part has a <code>data-slot</code> attribute. Other <code>data-*</code> attributes describe its state,
-        so one CSS rule can style an open dialog in either framework. Sodium places its rules in <code>@layer sodium</code>.
-        Your unlayered app styles can override them.</p>
-      <p>One token manifest generates the plain CSS theme and the Tailwind v4 entry. Both use the same <code>--sd-*</code> values for light and dark themes.
-        Tailwind maps them to utilities with <code>@theme inline</code>.
-        Spacing follows a 4px grid. Color marks states such as success, warning and danger.</p>
+      <p>
+        Each part has a <code>data-slot</code> attribute. Other <code>data-*</code> attributes describe its state, so
+        one CSS rule can style an open dialog in either framework. Sodium places its rules in <code>@layer sodium</code>
+        . Your unlayered app styles can override them.
+      </p>
+      <p>
+        One token manifest generates the plain CSS theme and the Tailwind v4 entry. Both use the same{" "}
+        <code>--sd-*</code> values for light and dark themes. Tailwind maps them to utilities with{" "}
+        <code>@theme inline</code>. Spacing follows a 4px grid. Color marks states such as success, warning and danger.
+      </p>
 
       <h2 id="motion">Motion</h2>
-      <p>Indicators glide between stationary controls using compositor-only <code>transform</code> and <code>opacity</code> animations.
-        The click target stays under the pointer throughout a hover. With <code>prefers-reduced-motion: reduce</code>,
-        spatial movement gives way to a short opacity fade.</p>
+      <p>
+        Indicators glide between stationary controls using compositor-only <code>transform</code> and{" "}
+        <code>opacity</code> animations. The click target stays under the pointer throughout a hover. With{" "}
+        <code>prefers-reduced-motion: reduce</code>, spatial movement gives way to a short opacity fade.
+      </p>
 
       <h2 id="agent-access">Agent access</h2>
-      <p>On the demos, <code>window.sodiumAgent.snapshot()</code> lists controls by accessible name with their state and available actions.
-        The <a href="/docs/agents">Agent Bridge</a> guide shows how to run those actions.
-        For installation rules and the registry index, point your agent to <a href="/llms.txt">/llms.txt</a>.</p>
+      <p>
+        On the demos, <code>window.sodiumAgent.snapshot()</code> lists controls by accessible name with their state and
+        available actions. The <a href="/docs/agents">Agent Bridge</a> guide shows how to run those actions. For
+        installation rules and the registry index, point your agent to <a href="/llms.txt">/llms.txt</a>.
+      </p>
     </article>
   )
 }
@@ -132,36 +216,85 @@ function AgentBridgeGuide() {
           <h1>Agent Bridge</h1>
           <FrameworkSwitch />
         </div>
-        <p>The browser-side <span class="lib-inline"><UiSdkIcon />UI SDK</span> bridge lets an agent read the state of a component and operate it by its accessible name.</p>
+        <p>
+          The browser-side{" "}
+          <span class="lib-inline">
+            <UiSdkIcon />
+            UI SDK
+          </span>{" "}
+          bridge lets an agent read the state of a component and operate it by its accessible name.
+        </p>
       </header>
 
       <h2 id="inspect-controls">Inspect controls</h2>
-      <p>Open a component demo and run <code>window.sodiumAgent.snapshot()</code> in the browser console.
-        The snapshot lists registered controls, their labels, state and available actions. In the DOM,
-        each <code>data-slot</code> attribute identifies a component part, such as a dialog trigger or panel.</p>
+      <p>
+        Open a component demo and run <code>window.sodiumAgent.snapshot()</code> in the browser console. The snapshot
+        lists registered controls, their labels, state and available actions. In the DOM, each <code>data-slot</code>{" "}
+        attribute identifies a component part, such as a dialog trigger or panel.
+      </p>
       <p>To inspect your own app, create the bridge before your components render.</p>
-      <TextBlock title="src/agent.ts" text={`import { createAgent } from "${FRAMEWORK_INFO[framework()].agentImport}"\n\nexport const agent = createAgent()\nagent.snapshot()`} />
-      <h2 id="run-actions">Run actions</h2>
-      <p>Use the labels and actions from the snapshot to build a sequence. Each step runs through the component API with <code>details.source === "agent"</code>.</p>
       <TextBlock
-        text={'await agent.act({\n  steps: [\n    { ref: "Project name", action: "setValue", args: ["Atlas"] },\n    { ref: "Region", action: "setValue", args: ["Asia Pacific"] },\n    { ref: "Save settings", action: "press" },\n  ],\n})'}
+        title="src/agent.ts"
+        text={`import { createAgent } from "${FRAMEWORK_INFO[framework()].agentImport}"\n\nexport const agent = createAgent()\nagent.snapshot()`}
       />
-      <p>Expose <code>agentTools</code> to a model, or use <code>registerTools(agent, {"{ allow }"})</code> for WebMCP.</p>
+      <h2 id="run-actions">Run actions</h2>
+      <p>
+        Use the labels and actions from the snapshot to build a sequence. Each step runs through the component API with{" "}
+        <code>details.source === "agent"</code>.
+      </p>
+      <TextBlock
+        text={
+          'await agent.act({\n  steps: [\n    { ref: "Project name", action: "setValue", args: ["Atlas"] },\n    { ref: "Region", action: "setValue", args: ["Asia Pacific"] },\n    { ref: "Save settings", action: "press" },\n  ],\n})'
+        }
+      />
+      <p>
+        Expose <code>agentTools</code> to a model, or use <code>registerTools(agent, {"{ allow }"})</code> for WebMCP.
+      </p>
 
       <h2 id="expose-controls">Choose which controls to expose</h2>
       <ul>
-        <li>Give every control an accessible name. Pass <code>items</code> to Select so closed choices are discoverable.</li>
-        <li>Use <code>data-agent-confirm</code> for consequential actions requiring human confirmation.</li>
-        <li>Use <code>data-agent-hidden</code> for site chrome and <code>data-agent-secret</code> for secrets.</li>
+        <li>
+          Give every control an accessible name. Pass <code>items</code> to Select so closed choices are discoverable.
+        </li>
+        <li>
+          Use <code>data-agent-confirm</code> for consequential actions requiring human confirmation.
+        </li>
+        <li>
+          Use <code>data-agent-hidden</code> for site chrome and <code>data-agent-secret</code> for secrets.
+        </li>
       </ul>
-      <p><a href="https://ui-sdk.dev/docs/agents" class="lib-link"><UiSdkIcon /><span>Read the UI SDK bridge reference</span></a></p>
+      <p>
+        <a href="https://ui-sdk.dev/docs/agents" class="lib-link">
+          <UiSdkIcon />
+          <span>Read the UI SDK bridge reference</span>
+        </a>
+      </p>
 
       <h2 id="registry-reference">Registry reference</h2>
       <ul class="guide-references">
-        <li><a href="/llms.txt">llms.txt</a><span>Shared setup, framework rules and component index.</span></li>
-        <li><a href={`/r/${framework()}/llms-full.txt`}>llms-full.txt</a><span>Complete <span class="lib-inline"><FrameworkIcon framework={framework()} />{label()}</span> reference.</span></li>
-        <li><code>/r/{framework()}/&lt;name&gt;.json</code><span>Installable source and dependencies.</span></li>
-        <li><code>/r/{framework()}/&lt;name&gt;.md</code><span>Component API and examples.</span></li>
+        <li>
+          <a href="/llms.txt">llms.txt</a>
+          <span>Shared setup, framework rules and component index.</span>
+        </li>
+        <li>
+          <a href={`/r/${framework()}/llms-full.txt`}>llms-full.txt</a>
+          <span>
+            Complete{" "}
+            <span class="lib-inline">
+              <FrameworkIcon framework={framework()} />
+              {label()}
+            </span>{" "}
+            reference.
+          </span>
+        </li>
+        <li>
+          <code>/r/{framework()}/&lt;name&gt;.json</code>
+          <span>Installable source and dependencies.</span>
+        </li>
+        <li>
+          <code>/r/{framework()}/&lt;name&gt;.md</code>
+          <span>Component API and examples.</span>
+        </li>
       </ul>
     </article>
   )
@@ -172,48 +305,114 @@ function McpGuide() {
     <article class="doc guide mcp-guide" data-agent-hidden>
       <header class="doc-head">
         <h1>Sodium MCP</h1>
-        <p>An open-source MCP server for agentic web motion and UI/UX design. Agents can inspect layout in Chromium,
-          check whether a hit target moves and compare compositor filmstrips frame by frame after a design change.</p>
+        <p>
+          An open-source MCP server for agentic web motion and UI/UX design. Agents can inspect layout in Chromium,
+          check whether a hit target moves and compare compositor filmstrips frame by frame after a design change.
+        </p>
       </header>
 
       <h2 id="design-loop">Design loop</h2>
-      <p>A button can look right at rest and still slip out from under the pointer on hover.
-        Open the running page, find the button by its accessible name and record the hover.
-        Inspect the frame where its bounds first move. After a CSS edit, replay the same input
-        and compare both recordings at the same elapsed time.</p>
+      <p>
+        A button can look right at rest and still slip out from under the pointer on hover. Open the running page, find
+        the button by its accessible name and record the hover. Inspect the frame where its bounds first move. After a
+        CSS edit, replay the same input and compare both recordings at the same elapsed time.
+      </p>
 
       <h2 id="tool-reference">Tool reference</h2>
       <dl class="mcp-reference">
-        <dt><code>sodium_open</code></dt>
-        <dd>Open a <code>url</code> in a fresh browser context. Set <code>theme</code>, viewport dimensions, <code>reduced_motion</code> and <code>scroll_y</code> to reproduce a viewing condition. Dense pages return counts by component kind and eight example refs.</dd>
-        <dt><code>sodium_inspect</code></dt>
-        <dd>Get a full-resolution screenshot and layout findings in one call. Set <code>region</code> to crop to a control or container, or <code>scroll_to</code> to inspect a section farther down the page.</dd>
-        <dt><code>sodium_snapshot</code></dt>
-        <dd>Read the current page with no arguments. Get live component refs on a bridge-enabled page or the accessibility tree on a plain page.</dd>
-        <dt><code>sodium_query</code></dt>
-        <dd>Find controls by <code>role</code> and accessible <code>name</code>. A unique match supplies a target for the next capture.</dd>
-        <dt><code>sodium_capture</code></dt>
-        <dd>Record an <code>action</code> or use <code>idle</code> to observe autonomous motion. The default report returns changed component fields. Set <code>snapshot</code> to <code>"full"</code> for both snapshots and <code>compact</code> to <code>false</code> for the complete trace. Use <code>watches</code> to follow elements and <code>save_as</code> to keep the filmstrip and trace.</dd>
-        <dt><code>sodium_frame</code></dt>
-        <dd>Retrieve a full-resolution image by <code>index</code>. Use <code>-1</code> for the last frame or <code>capture_id</code> for a saved recording. Set <code>source</code> to <code>"recording"</code> to inspect frames between thumbnails.</dd>
-        <dt><code>sodium_compare</code></dt>
-        <dd>Keep up to 12 named inspections or recordings across page opens. Pass a saved <code>baseline</code> and <code>candidate</code> to pair frames by time since input. Use <code>at_ms</code> to inspect specific moments.</dd>
+        <dt>
+          <code>sodium_open</code>
+        </dt>
+        <dd>
+          Open a <code>url</code> in a fresh browser context. Set <code>theme</code>, viewport dimensions,{" "}
+          <code>reduced_motion</code> and <code>scroll_y</code> to reproduce a viewing condition. Dense pages return
+          counts by component kind and eight example refs.
+        </dd>
+        <dt>
+          <code>sodium_inspect</code>
+        </dt>
+        <dd>
+          Get a full-resolution screenshot and layout findings in one call. Set <code>region</code> to crop to a control
+          or container, or <code>scroll_to</code> to inspect a section farther down the page.
+        </dd>
+        <dt>
+          <code>sodium_snapshot</code>
+        </dt>
+        <dd>
+          Read the current page with no arguments. Get live component refs on a bridge-enabled page or the accessibility
+          tree on a plain page.
+        </dd>
+        <dt>
+          <code>sodium_query</code>
+        </dt>
+        <dd>
+          Find controls by <code>role</code> and accessible <code>name</code>. A unique match supplies a target for the
+          next capture.
+        </dd>
+        <dt>
+          <code>sodium_capture</code>
+        </dt>
+        <dd>
+          Record an <code>action</code> or use <code>idle</code> to observe autonomous motion. The default report
+          returns changed component fields. Set <code>snapshot</code> to <code>"full"</code> for both snapshots and{" "}
+          <code>compact</code> to <code>false</code> for the complete trace. Use <code>watches</code> to follow elements
+          and <code>save_as</code> to keep the filmstrip and trace.
+        </dd>
+        <dt>
+          <code>sodium_frame</code>
+        </dt>
+        <dd>
+          Retrieve a full-resolution image by <code>index</code>. Use <code>-1</code> for the last frame or{" "}
+          <code>capture_id</code> for a saved recording. Set <code>source</code> to <code>"recording"</code> to inspect
+          frames between thumbnails.
+        </dd>
+        <dt>
+          <code>sodium_compare</code>
+        </dt>
+        <dd>
+          Keep up to 12 named inspections or recordings across page opens. Pass a saved <code>baseline</code> and{" "}
+          <code>candidate</code> to pair frames by time since input. Use <code>at_ms</code> to inspect specific moments.
+        </dd>
       </dl>
 
       <h2 id="measurements">What a capture measures</h2>
       <ul class="mcp-measurements">
-        <li><strong>Layout findings.</strong> <code>sodium_inspect</code> flags horizontal page overflow, clipped controls, mid-word breaks, overlapping targets, empty grid cells and scaled-down interactive content. Each finding identifies the affected element.</li>
-        <li><strong>Motion findings.</strong> <code>sodium_capture</code> measures layout shifts, delayed DOM updates after clicks and view transitions with a visible outgoing layer missing an exit animation.</li>
-        <li><strong>Geometry and opacity.</strong> Track up to eight named selectors with <code>watches</code>. Each sample ties bounding boxes, transforms and opacity to the nearest recorded frame.</li>
-        <li><strong>Accessible state.</strong> Set <code>accessibility</code> to <code>true</code> to see when focus moved, a control expanded or its accessible name changed in Chromium’s computed tree.</li>
-        <li><strong>Hit-target stability.</strong> A hover trace flags movement of the physical target and records which element was under the pointer.</li>
-        <li><strong>Viewport and motion preferences.</strong> Repeat at a mobile viewport size to inspect wrapping and overlap. Open with <code>reduced_motion: true</code> to flag spatial animations under <code>prefers-reduced-motion: reduce</code>.</li>
+        <li>
+          <strong>Layout findings.</strong> <code>sodium_inspect</code> flags horizontal page overflow, clipped
+          controls, mid-word breaks, overlapping targets, empty grid cells and scaled-down interactive content. Each
+          finding identifies the affected element.
+        </li>
+        <li>
+          <strong>Motion findings.</strong> <code>sodium_capture</code> measures layout shifts, delayed DOM updates
+          after clicks and view transitions with a visible outgoing layer missing an exit animation.
+        </li>
+        <li>
+          <strong>Geometry and opacity.</strong> Track up to eight named selectors with <code>watches</code>. Each
+          sample ties bounding boxes, transforms and opacity to the nearest recorded frame.
+        </li>
+        <li>
+          <strong>Accessible state.</strong> Set <code>accessibility</code> to <code>true</code> to see when focus
+          moved, a control expanded or its accessible name changed in Chromium’s computed tree.
+        </li>
+        <li>
+          <strong>Hit-target stability.</strong> A hover trace flags movement of the physical target and records which
+          element was under the pointer.
+        </li>
+        <li>
+          <strong>Viewport and motion preferences.</strong> Repeat at a mobile viewport size to inspect wrapping and
+          overlap. Open with <code>reduced_motion: true</code> to flag spatial animations under{" "}
+          <code>prefers-reduced-motion: reduce</code>.
+        </li>
       </ul>
 
       <h2 id="capture-a-hover">Capture a hover</h2>
-      <p>Start the Sodium docs locally and open <code>/components/button</code> with <code>sodium_open</code>.
-        Query for the button named “Save changes”. Use the returned target in <code>sodium_capture</code>.</p>
-      <TextBlock title="sodium_capture" text={`{
+      <p>
+        Start the Sodium docs locally and open <code>/components/button</code> with <code>sodium_open</code>. Query for
+        the button named “Save changes”. Use the returned target in <code>sodium_capture</code>.
+      </p>
+      <TextBlock
+        title="sodium_capture"
+        text={`{
   "action": {
     "kind": "hover",
     "target": {
@@ -226,10 +425,15 @@ function McpGuide() {
   "frames": 9,
   "duration_ms": 700,
   "save_as": "hover-before"
-}`} />
-      <p>After editing the hover style, open the page again and repeat the capture as <code>hover-after</code>.
-        Pass both names to <code>sodium_compare</code> to inspect the change frame by frame.</p>
-      <p><a href="/sodium-mcp.md">Read the MCP specification and local setup instructions</a></p>
+}`}
+      />
+      <p>
+        After editing the hover style, open the page again and repeat the capture as <code>hover-after</code>. Pass both
+        names to <code>sodium_compare</code> to inspect the change frame by frame.
+      </p>
+      <p>
+        <a href="/sodium-mcp.md">Read the MCP specification and local setup instructions</a>
+      </p>
     </article>
   )
 }
@@ -237,7 +441,7 @@ function McpGuide() {
 const GUIDE_GROUPS = ["Overview", "Tools"] as const
 
 type Guide = {
-  group: typeof GUIDE_GROUPS[number]
+  group: (typeof GUIDE_GROUPS)[number]
   href: string
   title: string
   detail: string
@@ -246,22 +450,81 @@ type Guide = {
 }
 
 const DOC_GUIDES: Guide[] = [
-  { group: "Overview", href: "/docs", title: "Get Started", detail: "Set up Sodium by hand or with an agent", keywords: ["installation", "install", "setup", "theme", "start", "vite"], page: GetStarted },
-  { group: "Overview", href: "/docs/introduction", title: "Introduction", detail: "How Sodium components, blocks, styles and motion fit together", keywords: ["architecture", "design", "philosophy", "primitives", "css", "tokens", "react", "solid", "ui sdk"], page: Introduction },
-  { group: "Overview", href: "/docs/agents", title: "Agent Bridge", detail: "Inspect component state and run actions by accessible name", keywords: ["agent", "agents", "bridge", "snapshot", "act", "llms", "registry", "ui sdk"], page: AgentBridgeGuide },
-  { group: "Tools", href: "/docs/mcp", title: "Sodium MCP", detail: "Inspect layout defects and compare Chromium interaction filmstrips", keywords: ["mcp", "inspect", "audit", "layout", "motion", "ui", "ux", "design", "filmstrip", "capture", "frame", "compare", "chromium", "agentic"], page: McpGuide },
+  {
+    group: "Overview",
+    href: "/docs",
+    title: "Get Started",
+    detail: "Set up Sodium by hand or with an agent",
+    keywords: ["installation", "install", "setup", "theme", "start", "vite"],
+    page: GetStarted,
+  },
+  {
+    group: "Overview",
+    href: "/docs/introduction",
+    title: "Introduction",
+    detail: "How Sodium components, blocks, styles and motion fit together",
+    keywords: ["architecture", "design", "philosophy", "primitives", "css", "tokens", "react", "solid", "ui sdk"],
+    page: Introduction,
+  },
+  {
+    group: "Overview",
+    href: "/docs/agents",
+    title: "Agent Bridge",
+    detail: "Inspect component state and run actions by accessible name",
+    keywords: ["agent", "agents", "bridge", "snapshot", "act", "llms", "registry", "ui sdk"],
+    page: AgentBridgeGuide,
+  },
+  {
+    group: "Tools",
+    href: "/docs/mcp",
+    title: "Sodium MCP",
+    detail: "Inspect layout defects and compare Chromium interaction filmstrips",
+    keywords: [
+      "mcp",
+      "inspect",
+      "audit",
+      "layout",
+      "motion",
+      "ui",
+      "ux",
+      "design",
+      "filmstrip",
+      "capture",
+      "frame",
+      "compare",
+      "chromium",
+      "agentic",
+    ],
+    page: McpGuide,
+  },
 ]
 
 function GuidePagination(props: { guide: Guide }) {
   const index = () => DOC_GUIDES.indexOf(props.guide)
   return (
     <nav class="pager guide-pagination" aria-label="Guide pagination" data-agent-hidden>
-      <Show when={DOC_GUIDES[index() - 1]}>{guide =>
-        <a href={guide().href} rel="prev"><span class="pager-dir"><ArrowLeftIcon />Previous</span><strong>{guide().title}</strong></a>
-      }</Show>
-      <Show when={DOC_GUIDES[index() + 1]}>{guide =>
-        <a href={guide().href} class="next" rel="next"><span class="pager-dir">Next<ArrowRightIcon /></span><strong>{guide().title}</strong></a>
-      }</Show>
+      <Show when={DOC_GUIDES[index() - 1]}>
+        {(guide) => (
+          <a href={guide().href} rel="prev">
+            <span class="pager-dir">
+              <ArrowLeftIcon />
+              Previous
+            </span>
+            <strong>{guide().title}</strong>
+          </a>
+        )}
+      </Show>
+      <Show when={DOC_GUIDES[index() + 1]}>
+        {(guide) => (
+          <a href={guide().href} class="next" rel="next">
+            <span class="pager-dir">
+              Next
+              <ArrowRightIcon />
+            </span>
+            <strong>{guide().title}</strong>
+          </a>
+        )}
+      </Show>
     </nav>
   )
 }

@@ -87,9 +87,7 @@ async function scrollTargetIntoView(el: HTMLElement, signal?: AbortSignal) {
 
   const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth"
   const delta =
-    rect.top < TOP_CLEARANCE
-      ? rect.top - (TOP_CLEARANCE + 32)
-      : rect.bottom - (innerHeight - (BOTTOM_CLEARANCE + 40))
+    rect.top < TOP_CLEARANCE ? rect.top - (TOP_CLEARANCE + 32) : rect.bottom - (innerHeight - (BOTTOM_CLEARANCE + 40))
 
   const nextY = Math.max(0, Math.round(window.scrollY + delta))
   if (Math.abs(nextY - window.scrollY) > 1) {
@@ -344,7 +342,10 @@ export async function actStep(step: Step, signal?: AbortSignal, scope?: HTMLElem
     const target = findTarget(step.ref, scope)
     if (target) await moveTo(target, formatCall(step.action, step.args), signal)
     signal?.throwIfAborted()
-    const response = await agent.act({ steps: [{ ref: step.ref, action: step.action, args: step.args ?? [] }] }, { signal })
+    const response = await agent.act(
+      { steps: [{ ref: step.ref, action: step.action, args: step.args ?? [] }] },
+      { signal },
+    )
     syncTracked(true)
     if (focus) focus.dataset.status = response.ok ? "ok" : "fail"
     await wait(prefersReducedMotion() ? 60 : 220, signal)
@@ -360,7 +361,11 @@ export async function actStep(step: Step, signal?: AbortSignal, scope?: HTMLElem
 }
 
 /** Runs steps one at a time with the cursor, stopping at the first failure. */
-export async function actSteps(steps: Step[], signal?: AbortSignal, scope?: HTMLElement | null): Promise<ActResponse[]> {
+export async function actSteps(
+  steps: Step[],
+  signal?: AbortSignal,
+  scope?: HTMLElement | null,
+): Promise<ActResponse[]> {
   const responses: ActResponse[] = []
   for (const step of steps) {
     const response = await actStep(step, signal, scope)

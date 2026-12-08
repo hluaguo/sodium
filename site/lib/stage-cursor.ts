@@ -202,7 +202,10 @@ export class StageCursor {
     this.x = tx
     this.y = ty
     this.root.style.translate = `${tx}px ${ty}px`
-    const anim = this.root.animate(frames, { duration, easing: token(this.root, "--sd-ease", "cubic-bezier(0.32, 0.72, 0, 1)") })
+    const anim = this.root.animate(frames, {
+      duration,
+      easing: token(this.root, "--sd-ease", "cubic-bezier(0.32, 0.72, 0, 1)"),
+    })
     this.travel = anim
     const abort = () => this.freeze()
     signal?.addEventListener("abort", abort, { once: true })
@@ -221,7 +224,9 @@ export class StageCursor {
   freeze() {
     const anim = this.travel
     if (!anim || anim.playState !== "running") return
-    const [x, y] = getComputedStyle(this.root).translate.split(" ").map((v) => Number.parseFloat(v))
+    const [x, y] = getComputedStyle(this.root)
+      .translate.split(" ")
+      .map((v) => Number.parseFloat(v))
     anim.cancel()
     if (Number.isFinite(x) && Number.isFinite(y)) this.place(x, y)
   }

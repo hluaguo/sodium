@@ -69,7 +69,10 @@ function sodiumDocs(): Plugin {
         if (!contentType) return next()
 
         const candidate = resolve(publicRegistry, filename)
-        const missing = () => res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" }).end("Not found\n")
+        const missing = () =>
+          res
+            .writeHead(404, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-cache" })
+            .end("Not found\n")
         if (!candidate.startsWith(publicRegistry + sep) || filename.includes("\0")) {
           missing()
           return
@@ -81,7 +84,11 @@ function sodiumDocs(): Plugin {
             return
           }
           const body = await readFile(file)
-          res.writeHead(200, { "Content-Type": contentType, "Content-Length": body.length, "Cache-Control": "no-cache" })
+          res.writeHead(200, {
+            "Content-Type": contentType,
+            "Content-Length": body.length,
+            "Cache-Control": "no-cache",
+          })
           res.end(req.method === "HEAD" ? undefined : body)
         } catch (error) {
           if (["ENOENT", "ENOTDIR", "EISDIR"].includes((error as NodeJS.ErrnoException).code ?? "")) missing()
@@ -104,7 +111,9 @@ function sodiumDocs(): Plugin {
       const { variantsFor, variantPath } = await loadVariants()
 
       if (id === `\0${INDEX}`) {
-        const entries = registry.map((item) => `${JSON.stringify(item.name)}: () => import(${JSON.stringify(PREFIX + item.name)})`)
+        const entries = registry.map(
+          (item) => `${JSON.stringify(item.name)}: () => import(${JSON.stringify(PREFIX + item.name)})`,
+        )
         return `export default {${entries.join(",")}}`
       }
 
@@ -129,7 +138,9 @@ function sodiumDocs(): Plugin {
           }),
         )
         const usageSource = usageFor(item, framework)
-        const usageCode = usageSource ? `import { ${parts.join(", ")} } from "@/components/ui/${item.name}"\n\n${usageSource}` : ""
+        const usageCode = usageSource
+          ? `import { ${parts.join(", ")} } from "@/components/ui/${item.name}"\n\n${usageSource}`
+          : ""
         const usage = usageCode ? { code: usageCode, html: await highlight(usageCode, "tsx") } : null
 
         const examplePath = root(`./registry/${framework}/examples/${item.name}.tsx`)

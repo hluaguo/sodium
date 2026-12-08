@@ -15,4 +15,3 @@ export const regions = [
   { value: "eu-central", label: "EU Central" },
   { value: "ap-south", label: "Asia Pacific" },
 ]
-

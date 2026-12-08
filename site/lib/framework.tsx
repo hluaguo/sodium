@@ -37,12 +37,19 @@ function FrameworkSwitch(props: { class?: string }) {
     () => framework(),
   )
   return (
-    <div ref={groupEl} class={["segmented", "framework-switch", props.class]} role="group" aria-label="Code framework" data-agent-hidden>
+    <div
+      ref={groupEl}
+      class={["segmented", "framework-switch", props.class]}
+      role="group"
+      aria-label="Code framework"
+      data-agent-hidden
+    >
       <span class="nav-indicator segmented-indicator" ref={indicatorEl} aria-hidden="true" />
       <For each={FRAMEWORKS}>
         {(fw) => (
           <button type="button" aria-pressed={framework() === fw ? "true" : "false"} onClick={() => setFramework(fw)}>
-            <FrameworkIcon framework={fw} />{FRAMEWORK_INFO[fw].label}
+            <FrameworkIcon framework={fw} />
+            {FRAMEWORK_INFO[fw].label}
           </button>
         )}
       </For>
