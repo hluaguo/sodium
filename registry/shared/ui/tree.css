@@ -136,7 +136,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="tree-label"][data-branch]::before,
+    [data-slot="tree-label"][data-branch]:not(:has([data-slot="tree-indicator"]))::before,
     [data-slot="tree-indicator"] {
       transition: none;
     }

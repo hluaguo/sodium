@@ -143,8 +143,19 @@
   [data-state="activity"] [data-sd-island-indicator] i:nth-child(2),
   [data-state="timer"]:not([data-paused]) [data-sd-island-indicator] i:nth-child(2),
   [data-state="expanded"]:not([data-paused]) [data-sd-island-indicator] i:nth-child(2) { opacity: 1; transform: scaleY(3); }
-  [data-sd-island-actions] { opacity: 1; transform: translateY(1.5rem); }
-  [data-sd-island-actions][inert] { opacity: 0; transform: translateY(0.75rem); pointer-events: none; }
+  /* Let the readout clear the action row and the surface expand first.
+     If focus enters early, reveal immediately rather than hiding a focused control. */
+  [data-sd-island-actions] {
+    opacity: 1;
+    transform: translateY(1.5rem);
+    transition: opacity var(--sd-duration-fast) var(--sd-ease) var(--sd-duration-fast);
+  }
+  [data-sd-island-actions]:focus-within { transition-delay: 0ms; }
+  [data-sd-island-actions][inert] {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
   [data-sd-island-actions] [data-slot="button"] {
     --_bg: var(--sd-primary-fg);
     --_fg: var(--sd-primary);
@@ -159,6 +170,7 @@
   @media (prefers-reduced-motion: reduce) {
     [data-sd-island-surface] i, [data-sd-island-surface] i::before { transition: none; }
     [data-sd-island-indicator] i, [data-sd-island-readout], [data-sd-island-actions] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
+    [data-sd-island-actions][inert] { transition: none; }
     [data-sd-island-indicator] i { transform: none !important; }
     [data-state="idle"] [data-sd-island-indicator] i:first-child { width: 0.5rem; height: 0.5rem; }
   }

@@ -25,7 +25,7 @@
     }
   }
 
-  /* Views cross over inside a clipped frame; the outgoing one is an inert copy. */
+  /* Commit each view immediately; never cross-fade overlapping form text. */
   [data-si-scene] {
     position: relative;
     overflow: clip;
@@ -91,6 +91,9 @@
     padding-block: 1rem;
     text-align: center;
 
+    & > :is(svg, [data-slot="avatar"]) {
+      animation: sd-fade-in var(--sd-duration-fast) var(--sd-ease);
+    }
     & > svg {
       width: 1.5rem;
       height: 1.5rem;

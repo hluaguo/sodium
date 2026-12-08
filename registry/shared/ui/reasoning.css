@@ -77,6 +77,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    [data-slot="reasoning"] [data-slot="collapsible-trigger"] [data-sd-chevron] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
     [data-sd-reasoning-caret] {
       animation: none;
     }

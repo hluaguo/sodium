@@ -608,7 +608,7 @@
 
     [data-sd-scene-progress] > span {
       animation: none;
-      transition: scale var(--sd-duration-fast) var(--sd-ease);
+      transition: none;
     }
 
     [data-sd-scene-chapters] [data-slot="segmented-control-indicator"] {

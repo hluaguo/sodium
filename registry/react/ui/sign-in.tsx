@@ -7,7 +7,6 @@ import { Field, FieldError, FieldLabel } from "./field"
 import { Input } from "./input"
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "./password-input"
 import { demoSignIn, emailProblem, initialsFor, passwordProblem, sentMessage, type SignInCredentials, type SignInLinkReason, type SignInView } from "@/lib/sodium-sign-in"
-import { flipPresence } from "@/lib/sodium-flip"
 import "./sign-in.css"
 
 export type { SignInCredentials, SignInLinkReason }
@@ -34,15 +33,11 @@ export function SignIn({ onSignIn, onSendLink, onPasskey, onSignOut }: SignInPro
   const [reason, setReason] = useState<SignInLinkReason>("sign-in")
   const [resent, setResent] = useState(false)
   const [account, setAccount] = useState("")
-  const scene = useRef<HTMLDivElement>(null)
   const emailField = useRef<HTMLInputElement>(null)
   const passwordField = useRef<HTMLInputElement>(null)
   const emailError = checkEmail ? emailProblem(email) : undefined
   const passwordError = (checkPassword ? passwordProblem(password) : undefined) ?? (failure || undefined)
 
-  function show(next: SignInView) {
-    flipPresence(scene.current, "[data-si-view]", "data-si-view", () => { setView(next); return true })
-  }
   async function signIn() {
     setCheckEmail(true)
     setCheckPassword(true)
@@ -52,7 +47,7 @@ export function SignIn({ onSignIn, onSendLink, onPasskey, onSignOut }: SignInPro
     try {
       await (onSignIn ?? demoSignIn)({ email: email.trim(), password, remember })
       setAccount(email.trim())
-      show("done")
+      setView("done")
     } catch (error) {
       setFailure(failureMessage(error))
       passwordField.current?.focus()
@@ -65,14 +60,14 @@ export function SignIn({ onSignIn, onSendLink, onPasskey, onSignOut }: SignInPro
     await onSendLink?.(email.trim(), next)
     setReason(next)
     setResent(false)
-    show("sent")
+    setView("sent")
   }
   async function passkey() {
     setFailure("")
     try {
       const result = await onPasskey?.()
       setAccount(typeof result === "string" ? result : emailProblem(email) ? "ada@example.com" : email.trim())
-      show("done")
+      setView("done")
     } catch (error) {
       setFailure(failureMessage(error))
     }
@@ -81,11 +76,11 @@ export function SignIn({ onSignIn, onSendLink, onPasskey, onSignOut }: SignInPro
     onSignOut?.()
     setPassword("")
     setCheckPassword(false)
-    show("form")
+    setView("form")
   }
 
   return <section data-slot="sign-in" aria-label="Sign in">
-    <div data-si-scene="" ref={scene}>
+    <div data-si-scene="">
       {view === "form" && <div data-si-view="form">
         <h2>Sign in</h2>
         <form data-si-form="" noValidate onSubmit={event => event.preventDefault()}>
@@ -128,7 +123,7 @@ export function SignIn({ onSignIn, onSendLink, onPasskey, onSignOut }: SignInPro
         <p role="status">{sentMessage(reason)} <strong>{email.trim()}</strong>.{resent ? " We sent another one." : ""}</p>
         <div data-si-actions="">
           <Button variant="outline" onClick={async () => { await onSendLink?.(email.trim(), reason); setResent(true) }}>Resend link</Button>
-          <Button variant="ghost" onClick={() => show("form")}>Use a different email</Button>
+          <Button variant="ghost" onClick={() => setView("form")}>Use a different email</Button>
         </div>
       </div>}
       {view === "done" && <div data-si-view="done" data-si-message="">

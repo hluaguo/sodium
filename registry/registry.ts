@@ -3407,7 +3407,7 @@ export const registry: RegistryItem[] = [
     title: "Sign In",
     description: "Sign in with a password, a passkey or an emailed link, with inline validation and a clear signed-in state.",
     primitives: ["avatar", "button", "checkbox", "field", "input", "password-input"],
-    helpers: ["sign-in", "flip"],
+    helpers: ["sign-in"],
     parts: ["SignIn"],
     usage: "<SignIn onSignIn={signIn} onSendLink={sendLink} onPasskey={usePasskey} />",
     props: [
@@ -3445,7 +3445,7 @@ export const registry: RegistryItem[] = [
     title: "API Keys",
     description: "Create scoped API keys, copy each secret once, and revoke keys with an inline confirmation.",
     primitives: ["button", "copy-button", "field", "input", "select"],
-    helpers: ["api-keys", "flip"],
+    helpers: ["api-keys"],
     parts: ["ApiKeys"],
     usage: "<ApiKeys keys={keys} onCreate={createKey} onRevoke={revokeKey} />",
     props: [

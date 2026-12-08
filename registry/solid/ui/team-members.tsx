@@ -47,11 +47,10 @@ export function TeamMembers(props: TeamMembersProps = {}) {
     if (inviteProblem(email(), members(), invites(), seats())) return emailField?.focus()
     const next: TeamInvite = { id: `invite-${added().length + 1}`, email: email().trim().toLowerCase(), role: role(), sent: "Sent just now" }
     await props.onInvite?.(next)
-    change(() => {
-      setAdded(old => [next, ...old])
-      setEmail("")
-      setCheck(false)
-    })
+    // Insert at full opacity without sliding the previous invite through the new row.
+    setAdded(old => [next, ...old])
+    setEmail("")
+    setCheck(false)
     setStatus(`Invited ${next.email} as ${roleLabel(next.role)}.`)
   }
   async function changeRole(member: TeamMember, next: InviteRole) {

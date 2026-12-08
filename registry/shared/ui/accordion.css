@@ -83,7 +83,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     [data-slot="accordion-trigger"] [data-sd-chevron],
-    [data-slot="accordion-panel"] {
+    [data-slot="accordion-panel"],
+    [data-slot="accordion-panel"][data-ending-style] {
       transition: none;
     }
     [data-slot="accordion-panel"]:is([data-starting-style], [data-ending-style]) > [data-sd-panel-inner] {

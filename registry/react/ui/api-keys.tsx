@@ -6,7 +6,6 @@ import { Field, FieldError, FieldLabel } from "./field"
 import { Input } from "./input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "./select"
 import { apiKeys, apiKeyScopes, demoSecret, keyFromSecret, keyNameProblem, maskKey, scopeLabel, type ApiKey, type ApiKeyRequest, type ApiKeyScope } from "@/lib/sodium-api-keys"
-import { flipPresence } from "@/lib/sodium-flip"
 import "./api-keys.css"
 
 export type { ApiKey, ApiKeyRequest, ApiKeyScope }
@@ -32,7 +31,6 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
   const isRevoked = (key: ApiKey) => !!key.revoked || revoked.includes(key.id)
   const current = keys.map(key => ({ ...key, revoked: isRevoked(key) }))
   const nameError = check ? keyNameProblem(name, current) : undefined
-  const change = (update: () => void) => flipPresence(body.current, "[data-ak-item]", "data-ak-item", () => { update(); return true })
   const focusLater = (selector: string) => requestAnimationFrame(() => body.current?.querySelector<HTMLElement>(selector)?.focus())
 
   async function create() {
@@ -42,19 +40,18 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
     const result = await onCreate?.(request)
     const value = typeof result === "string" ? result : demoSecret(request.name, created.length)
     const key = keyFromSecret(request, value, `new-${created.length + 1}`)
-    change(() => {
-      setCreated(old => [key, ...old])
-      setSecret({ id: key.id, value })
-      setName("")
-      setCheck(false)
-    })
+    // Commit the reveal and rows together; never clone a one-time secret.
+    setCreated(old => [key, ...old])
+    setSecret({ id: key.id, value })
+    setName("")
+    setCheck(false)
     setStatus(`Created ${key.name}. Copy its secret now.`)
   }
   async function revoke(key: ApiKey) {
     await onRevoke?.(key)
     setRevoked(old => [...old, key.id])
     setConfirming("")
-    if (secret?.id === key.id) change(() => setSecret(null))
+    if (secret?.id === key.id) setSecret(null)
     setStatus(`Revoked ${key.name}.`)
   }
 
@@ -87,7 +84,7 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
           <code data-ak-secret="">{secret.value}</code>
           <CopyButton text={secret.value} label="Copy secret key" size="sm" />
         </div>
-        <Button variant="outline" size="sm" onClick={() => change(() => setSecret(null))}>Done</Button>
+        <Button variant="outline" size="sm" onClick={() => setSecret(null)}>Done</Button>
       </div>}
       {keys.map(key => <div key={key.id} data-ak-item={`key:${key.id}`} data-ak-row="" data-revoked={isRevoked(key) ? "" : undefined}>
         <div data-ak-info="">

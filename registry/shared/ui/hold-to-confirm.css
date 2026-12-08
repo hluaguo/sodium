@@ -71,11 +71,18 @@
   @media (prefers-reduced-motion: reduce) {
     [data-slot="hold-to-confirm"][data-state="holding"] {
       scale: none;
+    }
 
-      & [data-sd-hold-fill] {
-        scale: 0.4 1;
-        transition: opacity var(--sd-duration-fast) var(--sd-ease);
-      }
+    /* Keep the fill stationary during hold, cancellation and confirmation.
+       Feedback is a color/opacity change, not a spatial progress sweep. */
+    [data-slot="hold-to-confirm"] [data-sd-hold-fill],
+    [data-slot="hold-to-confirm"]:is([data-state="holding"], [data-state="confirmed"]) [data-sd-hold-fill] {
+      scale: none;
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="hold-to-confirm"]:is([data-state="holding"], [data-state="confirmed"]) [data-sd-hold-fill] {
+      opacity: 1;
     }
   }
 }
