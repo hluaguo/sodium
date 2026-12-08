@@ -114,7 +114,6 @@ type AnimRecord = {
 type Step = { ref: string; action: string; args?: unknown[] }
 type FrameInfo = { file: string; timeMs: number }
 
-const COMPOSITOR_PROPS = new Set(["transform", "translate", "scale", "rotate", "opacity", "clip-path", "offset-distance"])
 
 async function readSteps(page: Page): Promise<Step[]> {
   try {

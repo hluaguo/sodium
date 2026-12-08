@@ -68,7 +68,7 @@ export function withViewTransition(update: () => void, kind = "page", sharedKey?
     flush()
     tagSharedElements(sharedKey)
   })
-  transition.finished.finally(() => {
+  void transition.finished.finally(() => {
     if (version !== navigationVersion) return
     clearVtTags()
     if (root.dataset.vt === kind) delete root.dataset.vt

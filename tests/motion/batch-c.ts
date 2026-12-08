@@ -70,7 +70,7 @@ async function checkMotion(page: Page, name: string) {
     await settle(page)
     await search.press("ArrowDown")
     await frame(page)
-    assert.ok((await animationFrames(pane.locator("[data-sd-highlight]"))).some(keyframe => keyframe.transform?.startsWith("translate3d(")), "Selection highlight glides")
+    assert.ok((await animationFrames(pane.locator("[data-sd-highlight]"))).some(keyframe => String(keyframe.transform ?? "").startsWith("translate3d(")), "Selection highlight glides")
     await assertReadable()
     await option("Switch theme").click()
     await frame(page)

@@ -40,7 +40,7 @@ For example, a Deal Pipeline install includes its button, input, shared helpers,
 Keep the React and Solid APIs and examples aligned. A block’s example supplies its live playground. Each framework wrapper imports a relative stylesheet that the registry installs next to it. See the [contribution instructions](AGENTS.md) and [design and motion spec](DESIGN.md).
 
 ```sh
-pnpm typecheck
+pnpm lint  # oxlint: type-aware lint + TypeScript type check (`pnpm typecheck` for types only)
 pnpm test:registry
 pnpm build
 pnpm parity deal-pipeline  # replace with the item you changed, or omit for the full suite

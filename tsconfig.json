@@ -39,8 +39,8 @@
     "bench/vite.config.ts",
     "tests/parity/vite.config.ts",
     "tests/registry.test.ts",
-    "tests/playgrounds/run.ts",
-    "tests/motion/run.ts"
+    "tests/playgrounds",
+    "tests/motion"
   ],
   "extends": "./tsconfig.base.json"
 }
