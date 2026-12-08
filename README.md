@@ -1,71 +1,55 @@
 # Sodium
 
-Agent-first UI components for **React 19 and Solid 2**, built on **[ui-sdk](https://ui-sdk.dev)**.
+Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
 
-- **Copy-in source.** Components are files you own (`src/components/ui/*.tsx` + `.css`), installed by an agent or by hand. Not an npm package.
-- **One design.** Thin, framework-native wrappers over ui-sdk share the same zero-runtime styling: plain CSS on `data-slot` and state attributes, themed with `--sd-*` tokens, inside `@layer sodium` so your CSS always wins.
-- **Agent-first.** Agents *install* components from `/llms.txt`, `/r/<framework>/<name>.md` and `/r/<framework>/<name>.json` (shadcn registry schema) with a per-component Copy prompt, then *operate* them at runtime through ui-sdk's agent bridge (`snapshot`, `act`, `query`, WebMCP).
+| Collection | React example | Solid example |
+| --- | --- | --- |
+| Components for forms, navigation, overlays, and agent interfaces | [Dialog](registry/react/examples/dialog.tsx) | [Dialog](registry/solid/examples/dialog.tsx) |
+| Application blocks for workflows such as sales, scheduling, and account management | [Deal Pipeline](registry/react/examples/deal-pipeline.tsx) | [Deal Pipeline](registry/solid/examples/deal-pipeline.tsx) |
+| Motion effects with keyboard controls and reduced-motion support | [Image Compare](registry/react/examples/image-compare.tsx) | [Image Compare](registry/solid/examples/image-compare.tsx) |
 
-Choose React or Solid to switch code, installation prompts and registry links without resetting the single live Solid 2 playground. Customize the preview, run an agent, or open the advanced inspector on demand. The code viewer exposes the playground snippet, minimal usage and complete example; Install contains the component's source files and dependencies. Shared setup and framework rules live in `/llms.txt`, which each copy prompt references. The parity suite independently verifies React and Solid behavior.
+## Run the catalog
 
-## Application blocks and motion effects
+From a clone, use Node.js 26 and pnpm 12.9.0. With mise, run `mise install` to provision both.
 
-The **Blocks & Motion** catalog at `/blocks` includes 58 complete MIT-licensed application compositions and reusable presentation effects in both frameworks:
-
-| Area | Blocks |
-| --- | --- |
-| CRM & Sales | Deal Pipeline, Customer Directory |
-| Productivity | Meeting Planner, Project Board, Inbox Triage, Availability Grid, Document Processing Desk, Command Palette, Changelog Feed |
-| AI & Agents | Research Workbench, Artifact Review, Agent Composer, Execution Inspector, Approval Inbox |
-| Developer Tools | Agent Workspace, Workflow Editor, API Keys, Status Page, Shortcut Cheatsheet |
-| Account | Sign In, Account Settings |
-| Administration | Setup Checklist, Permission Matrix, Team Members, Audit Log |
-| Data & Analytics | Activity Heatmap, Metric Explorer, Evaluation Dashboard, Usage Dashboard |
-| Commerce | Product Configurator, Order Tracker, Usage Slider Calculator |
-| Travel | Trip Itinerary, Place Explorer |
-| Finance | Reconciliation Desk, Subscription Plans |
-| Learning | Study Session |
-| Media | Media Queue |
-| Motion & Presentation | Dynamic Island, Morph Bar, Cursor Spotlight, Spatial Gallery, Brand Kit, Tilt Card, Morph Card, Flip Card, Tactile Carousel, Scroll Reveal, Scroll Scene, Kinetic Headline, Rolling Text, Text Scramble, Text Morph, Marquee, Image Compare, Scroll Progress, Bento Showcase, Interactive Accordion Gallery |
-
-Each composition accepts data and callbacks, shares Sodium’s theme and compositor-only CSS motion, and has a complete example and tested agent actions. The dedicated effects support bounded scroll timelines, 3D depth, and masked typography with accessible controls and reduced-motion fallbacks. Browse the searchable compact index or switch to Live. Open any block's page to try its canonical playground, copy the code or installation prompt, or download its public JSON and Markdown entries. The public registry and agent docs include every component and block.
-
-## Sodium MCP
-
-Connect a coding agent to a development page with Browser Use. Inspect live ui-sdk refs and actions, capture pointer, keyboard and scroll interactions, then review timestamped frames alongside focus, component state and animation timing. [Setup and example capture](public/sodium-mcp.md).
-
-## Develop
-
-```bash
-pnpm install
-pnpm dev        # builds the registry, then starts the docs site on :5173
-pnpm build      # SITE_URL=https://your.domain pnpm build for absolute URLs in prompts
-pnpm typecheck
-pnpm test:registry # validates both generated registries
-pnpm test:playgrounds # verifies live previews stay unchanged when switching code frameworks
-pnpm test:motion # samples normal/reduced-motion frames in Chromium
-pnpm parity     # compares React and Solid examples in Chromium (CHROME_PATH optional)
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-## Layout
+Open [Components](http://localhost:5173/components) or [Blocks & Motion](http://localhost:5173/blocks). Select an item to try it live. The framework switch selects the code, install prompt, and downloads. The live preview runs in Solid.
 
-| Path | What |
+## Use an item in your app
+
+1. Select React or Solid on the item's page and open **Install**. Copy the prompt into your coding agent, or open the item's Markdown for the ordered list of registry dependencies.
+2. For a manual install, follow the [shared setup](http://localhost:5173/llms.txt). Install the listed npm packages, then copy each registry file's `content` to its `target`. Map `@/` to `src/` in your bundler and TypeScript configuration.
+3. Import `src/styles/sodium.css` once before your app styles. Import the component from `@/components/ui/<name>`. The **Code** panel has a complete example with sample data and callbacks. When copying an example, also install any other Sodium components it imports.
+
+For example, a Deal Pipeline install includes its button, input, shared helpers, and theme. Its Markdown lists the files to fetch in dependency order. [React install guide](http://localhost:5173/r/react/deal-pipeline.md) · [Solid install guide](http://localhost:5173/r/solid/deal-pipeline.md).
+
+## Contribute
+
+| What you’re changing | Where to work |
 | --- | --- |
-| `registry/registry.ts` | Source of truth: every item's files, props, styling hooks, agent actions, playground controls. |
-| `registry/shared/ui/` | One stylesheet per component, shared by both frameworks. |
-| `registry/solid/ui/` | Solid 2 component implementations. |
-| `registry/react/ui/` | React components with the same parts and styling hooks. |
-| `registry/shared/styles/theme.css` | Design tokens, light and dark. Installed as `src/styles/sodium.css`. |
-| `registry/solid/examples/`, `registry/react/examples/` | Matching complete examples for the source viewer and parity suite. Canonical docs playgrounds live in `site/playgrounds.tsx`. |
-| `registry/agent-docs.ts` | Generates Copy prompts, Markdown docs and llms.txt from the registry. |
-| `scripts/build-registry.ts` | Writes `public/r/{react,solid}/*.json`, `*.md`, the per-framework indexes and `public/llms*.txt`. |
-| `tests/playgrounds/` | Ensures code-framework changes preserve the live preview, inspector and agent state. |
-| `tests/parity/` | Compares the rendered DOM, agent snapshots and screenshots of the two framework implementations. |
-| `bench/` | Independent React and Solid render and agent benchmarks. |
-| `site/` | The docs site (Solid 2 + Vite): tunable playgrounds, live agent panel, guides. |
+| Component or block implementation | [React source](registry/react/ui/) · [Solid source](registry/solid/ui/) |
+| Shared styles, tokens, or logic | [Component CSS](registry/shared/ui/) · [Theme](registry/shared/styles/theme.css) · [Shared helpers](registry/shared/lib/) |
+| Runnable example or variant | [React examples](registry/react/examples/) · [Solid examples](registry/solid/examples/) · [Variant catalog](registry/variants.ts) |
+| Install files, dependencies, or component API docs | [Registry manifest](registry/registry.ts) · [Markdown generator](registry/agent-docs.ts) |
+| Interactive docs | [Site](site/) · [Playgrounds](site/playgrounds.tsx) |
 
-Both framework implementations import their own relative `./<name>.css` just as installed consumers do. The shared Vite resolver maps those imports to `registry/shared/ui/`; the registry generator delivers that same CSS alongside each installed component. Public `/r/{react,solid}` endpoints and `src/components/ui/` installation targets stay unchanged.
+Keep the React and Solid APIs and examples aligned. A block’s example supplies its live playground. Each framework wrapper imports a relative stylesheet that the registry installs next to it. See the [contribution instructions](AGENTS.md) and [design and motion spec](DESIGN.md).
+
+```sh
+pnpm typecheck
+pnpm test:registry
+pnpm build
+pnpm parity deal-pipeline  # replace with the item you changed, or omit for the full suite
+```
+
+The parity suite compares rendered markup, agent snapshots, and screenshots in Chromium. Set `CHROME_PATH` to the browser executable if it is outside `/usr/bin/chromium`. For docs interactions or animation changes, run `pnpm test:playgrounds` or `pnpm test:motion`. To inspect live actions and motion frame by frame, see [Sodium MCP](public/sodium-mcp.md).
+
+`pnpm registry` regenerates the JSON and Markdown under `public/r/` and the agent indexes under `public/llms*.txt`. These files are build outputs. When building for hosting, use `SITE_URL=https://your.domain pnpm build` so registry dependencies and docs link to that host.
 
 ## License
 
-This repository is MIT-licensed. Behavior by ui-sdk (Apache-2.0).
+Sodium’s blocks, components, examples, and styles use the [MIT License](LICENSE). The shared theme carries the notice into copy-in installations. The ui-sdk packages use Apache-2.0.

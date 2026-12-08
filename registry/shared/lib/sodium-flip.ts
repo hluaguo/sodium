@@ -178,7 +178,21 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
   if (!win) return () => {}
   const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-  let lastRect: DOMRect | null = el.hasAttribute("data-visible") ? el.getBoundingClientRect() : null
+  // Cache the resting box in the list's layout coordinates. Scrolling, moving
+  // the list, or scaling a catalog preview must not count as selection travel.
+  const measure = () => {
+    const parent = el.parentElement
+    if (!parent || !el.hasAttribute("data-visible")) return null
+    const box = el.getBoundingClientRect()
+    const list = parent.getBoundingClientRect()
+    if (!box.width || !box.height || !list.width || !list.height) return null
+    const x = parent.offsetWidth / list.width
+    const y = parent.offsetHeight / list.height
+    return new DOMRect((box.left - list.left) * x + parent.scrollLeft,
+      (box.top - list.top) * y + parent.scrollTop, box.width * x, box.height * y)
+  }
+
+  let lastRect = measure()
   let activeAnim: Animation | undefined
   let resizing = false
   let resizeFrame = 0
@@ -186,7 +200,7 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
   const syncStatic = () => {
     activeAnim?.cancel()
     activeAnim = undefined
-    lastRect = el.hasAttribute("data-visible") ? el.getBoundingClientRect() : null
+    lastRect = measure()
   }
 
   const ro = new ResizeObserver(() => {
@@ -200,26 +214,28 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
   })
   if (el.parentElement) ro.observe(el.parentElement)
 
-  const mo = new MutationObserver(() => {
-    if (!el.hasAttribute("data-visible")) {
-      activeAnim?.cancel()
-      activeAnim = undefined
-      lastRect = null
-      return
-    }
-    if (resizing || el.getAttribute("data-activation-direction") === "none" || !lastRect || lastRect.width <= 0 || lastRect.height <= 0) {
+  const mo = new MutationObserver(records => {
+    if (!lastRect || resizing || el.getAttribute("data-activation-direction") === "none"
+      || records.some(record => record.attributeName === "data-visible" && record.oldValue === null)) {
       syncStatic()
       return
     }
 
-    const from = activeAnim ? el.getBoundingClientRect() : lastRect
-    activeAnim?.cancel()
-    activeAnim = undefined
+    let from = lastRect
+    if (activeAnim) {
+      // The SDK has already moved the resting box. Apply the current animation
+      // transform to its previous destination to recover the interrupted frame.
+      const transform = new DOMMatrixReadOnly(win.getComputedStyle(el).transform)
+      from = new DOMRect(from.x + transform.e, from.y + transform.f,
+        from.width * transform.a, from.height * transform.d)
+      activeAnim.cancel()
+      activeAnim = undefined
+    }
 
-    const to = el.getBoundingClientRect()
+    const to = measure()
     lastRect = to
 
-    if (reduced() || to.width <= 0 || to.height <= 0) return
+    if (!to || reduced()) return
 
     const dx = from.left - to.left
     const dy = from.top - to.top
@@ -263,7 +279,7 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
     void anim.finished.then(clear, clear)
   })
 
-  mo.observe(el, { attributes: true, attributeFilter: ["style", "data-visible", "data-activation-direction"] })
+  mo.observe(el, { attributes: true, attributeOldValue: true, attributeFilter: ["style", "data-visible", "data-activation-direction"] })
 
   return () => {
     cancelAnimationFrame(resizeFrame)

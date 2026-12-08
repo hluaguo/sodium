@@ -8,7 +8,9 @@
  *
  * SITE_URL sets the absolute URLs inside prompts and docs.
  */
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
 import { componentMarkdown, llmsFullTxt, llmsTxt, registryUrl, type VariantSource } from "../registry/agent-docs.ts"
 import { components, dependenciesFor, filesFor, FRAMEWORKS, registry, type Framework } from "../registry/registry.ts"
 import { variantPath, variantsFor } from "../registry/variants.ts"
@@ -17,7 +19,13 @@ const SITE_URL = (process.env.SITE_URL ?? "http://localhost:5173").replace(/\/$/
 const root = new URL("../", import.meta.url)
 const FRAMEWORK_META = { react: "react@19", solid: "solid@2" } as const
 
-await rm(new URL("public/r/", root), { recursive: true, force: true })
+const registryDir = fileURLToPath(new URL("public/r/", root))
+
+async function removeStaleEntries(dir: string, keep: ReadonlySet<string>) {
+  for (const entry of await readdir(dir)) {
+    if (!keep.has(entry)) await rm(join(dir, entry), { recursive: true, force: true })
+  }
+}
 
 // Variant sources per framework, for the Markdown docs.
 const variantSources = new Map<string, VariantSource[]>()
@@ -35,8 +43,14 @@ for (const framework of FRAMEWORKS) {
 const variantsOf = (framework: Framework) => (name: string) => variantSources.get(`${framework}/${name}`) ?? []
 
 for (const framework of FRAMEWORKS) {
-  const out = new URL(`public/r/${framework}/`, root)
+  const out = join(registryDir, framework)
   await mkdir(out, { recursive: true })
+
+  const written = new Set<string>()
+  const write = async (name: string, content: string) => {
+    await writeFile(join(out, name), content)
+    written.add(name)
+  }
 
   const index = []
   for (const item of registry) {
@@ -59,17 +73,19 @@ for (const framework of FRAMEWORKS) {
       files,
       meta: { framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
     }
-    await writeFile(new URL(`${item.name}.json`, out), JSON.stringify(json, null, 2) + "\n")
-    if (item.type === "registry:ui") await writeFile(new URL(`${item.name}.md`, out), componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)))
+    await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
+    if (item.type === "registry:ui") await write(`${item.name}.md`, componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)))
     index.push({ name: item.name, type: item.type, title: item.title, description: item.description, url: registryUrl(SITE_URL, framework, item.name) })
   }
 
-  await writeFile(
-    new URL("index.json", out),
+  await write(
+    "index.json",
     JSON.stringify({ $schema: "https://ui.shadcn.com/schema/registry.json", name: `sodium-${framework}`, homepage: SITE_URL, items: index }, null, 2) + "\n",
   )
-  await writeFile(new URL("llms-full.txt", out), llmsFullTxt(SITE_URL, framework, variantsOf(framework)))
+  await write("llms-full.txt", llmsFullTxt(SITE_URL, framework, variantsOf(framework)))
+  await removeStaleEntries(out, written)
 }
+await removeStaleEntries(registryDir, new Set(FRAMEWORKS))
 
 await writeFile(new URL("public/llms.txt", root), llmsTxt(SITE_URL))
 await writeFile(

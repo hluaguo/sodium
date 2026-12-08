@@ -1,8 +1,9 @@
 {
   "name": "sodium",
   "private": true,
+  "packageManager": "pnpm@12.9.0",
   "type": "module",
-  "description": "Agent-first UI components for React and Solid, built on ui-sdk.",
+  "description": "Copy-in UI components, application blocks, and motion effects for React and Solid.",
   "license": "MIT",
   "scripts": {
     "dev": "node scripts/build-registry.ts && vite",

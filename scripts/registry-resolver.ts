@@ -22,15 +22,15 @@ export function registryResolver(): Plugin {
     name: "sodium:registry-resolver",
     enforce: "pre",
     resolveId(source, importer) {
+      const helper = source.match(/^@\/lib\/(sodium-[\w-]+)$/)?.[1]
+      if (helper && existsSync(`${registryDirs.shared}lib/${helper}.ts`)) {
+        return `${registryDirs.shared}lib/${helper}.ts`
+      }
       const framework = FRAMEWORKS.find((fw) => importer?.startsWith(registryDirs[fw]))
       if (!framework || !importer) return
       const ui = `${registryDirs[framework]}ui/`
       if (importer.startsWith(ui) && /^\.\/[\w-]+\.css$/.test(source)) {
         return `${registryDirs.shared}ui/${source.slice(2)}`
-      }
-      const helper = source.match(/^@\/lib\/(sodium-[\w-]+)$/)?.[1]
-      if (helper && existsSync(`${registryDirs.shared}lib/${helper}.ts`)) {
-        return `${registryDirs.shared}lib/${helper}.ts`
       }
       // Vite may have already expanded the app's alias (usually to Solid).
       const prefixes = ["@/components/ui/", ...FRAMEWORKS.map((fw) => `${registryDirs[fw]}ui/`)]

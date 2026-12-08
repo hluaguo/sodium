@@ -185,6 +185,22 @@ async function open(page: Page, name: string) {
     return true
   }
   switch (name) {
+    case "bento-grid": {
+      const tiles = section.locator('[data-slot="bento-tile"]')
+      // Growing a child horizontally need not resize its allocated grid cell.
+      const workers = section.locator('[data-bento-id="workers"]')
+      await workers.locator('[data-slot="bento-tile-body"] > div').evaluate(el => { el.style.width = "480px" })
+      await section.locator('[data-bento-id="workers"][data-shape="wide"]').waitFor()
+      await workers.locator('[data-slot="bento-tile-body"] > div').evaluate(el => { el.style.removeProperty("width") })
+      for (const [filter, count] of [["All", 6], ["Core", 4], ["Signals", 3], ["All", 6]] as const) {
+        await section.getByRole("button", { name: filter, exact: true }).click()
+        assert.equal(await tiles.count(), count)
+      }
+      await section.getByRole("button", { name: "Toggle timeline" }).click()
+      assert.equal(await tiles.count(), 5)
+      assert.equal(await section.locator('[data-bento-id="activity"]').count(), 0)
+      return true
+    }
     case "copy-button": {
       await section.getByRole("button", { name: "Copy command" }).click()
       await section.locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
@@ -634,6 +650,10 @@ async function open(page: Page, name: string) {
   }
   if (name === "toast" || name.startsWith("toast/")) {
     await section.getByRole("button").first().click()
+    if (name === "toast") {
+      await page.locator('[data-ui-sdk-announcer][aria-live="polite"]')
+        .filter({ hasText: "Deployed Apollo. Live at apollo.sodium.dev" }).waitFor({ state: "attached" })
+    }
     return true
   }
   const trigger = section.locator('[data-slot$="-trigger"]').first()

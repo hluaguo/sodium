@@ -1,12 +1,13 @@
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { test } from "node:test"
-import { join } from "node:path"
+import { join, posix } from "node:path"
 import { fileURLToPath } from "node:url"
-import { components, freeBlocks, dependenciesFor, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
+import { components, freeBlocks, dependenciesFor, filesFor, FRAMEWORK_INFO, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
 import { VARIANTS, variantPath, variantsFor } from "../registry/variants.ts"
 import { installPrompt, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
 
+import { packBento, type BentoItemSpec } from "../registry/shared/lib/sodium-bento.ts"
 import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
 import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
 import { researchBrief, findingSupported } from "../registry/shared/lib/sodium-research-workbench.ts"
@@ -70,6 +71,12 @@ test("one registry defines both implementations and a single shared stylesheet p
 for (const framework of FRAMEWORKS) {
   test(`${framework}: generated registry contains exactly the public items and installs the selected adapter`, () => {
     const prefix = `r/${framework}`
+    const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
+    const packages = { ...manifest.dependencies, ...manifest.devDependencies }
+    const license = readFileSync(join(root, "LICENSE"), "utf8").trim()
+    const theme = json(`${prefix}/theme.json`)
+    assert.deepEqual(theme.dependencies, [`@ui-sdk/core@${packages["@ui-sdk/core"]}`])
+    assert.ok(theme.files.find((file: { target: string }) => file.target === "src/styles/sodium.css")?.content.includes(license))
     const index = json(`${prefix}/index.json`)
     assert.deepEqual(index.items.map((item: { name: string }) => item.name), registry.map((item) => item.name))
     const expectedFiles = ["index.json", "llms-full.txt", ...registry.map((item) => `${item.name}.json`), ...components.map((item) => `${item.name}.md`)]
@@ -77,6 +84,14 @@ for (const framework of FRAMEWORKS) {
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
       assert.deepEqual(generated.dependencies, dependenciesFor(item, framework))
+      if (item.type === "registry:ui") {
+        assert.ok(resolveDependencies(item.name).some(dep => dep.name === "theme"))
+        const adapter = `@ui-sdk/${framework}`
+        assert.ok(generated.dependencies.includes(`${adapter}@${packages[adapter]}`))
+        for (const pkg of FRAMEWORK_INFO[framework].packages) {
+          assert.ok(generated.dependencies.includes(pkg), `${framework}/${item.name}: missing setup dependency ${pkg}`)
+        }
+      }
       assert.deepEqual(generated.registryDependencies.map((url: string) => new URL(url).pathname), item.registryDependencies.map((dep) => `/r/${framework}/${dep}.json`))
       assert.deepEqual(generated.files, filesFor(item, framework).map((file) => ({
         path: `registry/${file.path}`,
@@ -88,12 +103,12 @@ for (const framework of FRAMEWORKS) {
       assert.equal(chain.at(-1)?.name, item.name)
       const installed = new Set(chain.flatMap((dep) => filesFor(dep, framework).map((file) => file.target)))
       for (const file of filesFor(item, framework)) {
-        if (!file.target.endsWith(".tsx")) continue
-        for (const [, helper] of source(file.path).matchAll(/from\s+"@\/lib\/(sodium-[\w-]+)"/g)) {
-          assert.ok(installed.has(`src/lib/${helper}.ts`), `${framework}/${item.name}: missing shared helper ${helper}`)
-        }
-        for (const [, dep] of source(file.path).matchAll(/from\s+"\.\/([\w-]+)"/g)) {
-          assert.ok(installed.has(`src/components/ui/${dep}.tsx`), `${framework}/${item.name}: missing local dependency ${dep}`)
+        if (!/\.tsx?$/.test(file.target)) continue
+        for (const [, specifier] of source(file.path).matchAll(/(?:\bfrom\s+|\bimport\s*)["']((?:@\/|\.{1,2}\/)[^"']+)["']/g)) {
+          const path = specifier.startsWith("@/")
+            ? `src/${specifier.slice(2)}`
+            : posix.join(posix.dirname(file.target), specifier)
+          assert.ok(["", ".ts", ".tsx"].some(ext => installed.has(path + ext)), `${file.path}: missing installed import ${specifier}`)
         }
       }
     }
@@ -218,4 +233,30 @@ test("kinetic typography preserves graphemes, deterministically resolves text an
   const reordering = morphCharacters("retell")
   assert.equal(new Set(shared.map(char => char.key)).size, shared.length)
   assert.deepEqual(shared.filter(char => reordering.some(next => next.key === char.key)).map(char => char.text), ["l", "e", "t", "e", "r"])
+})
+
+test("bento bands fill every cell exactly once for mixed shapes and collection sizes", () => {
+  const shapes: BentoItemSpec[] = [{}, { shape: "wide" }, { shape: "tall" }, { shape: "tall", compactTall: true }, { shape: "broad-tall" }]
+  function check(items: BentoItemSpec[]) {
+    for (const tracks of [1, 2, 6] as const) {
+      const placements = packBento(items, tracks)
+      assert.equal(placements.length, items.length)
+      const cells = new Set<number>()
+      let rows = 0
+      for (const { row, column, width, height } of placements) {
+        assert.ok(row >= 1 && column >= 1 && width > 0 && height > 0 && column + width - 1 <= tracks)
+        rows = Math.max(rows, row + height - 1)
+        for (let y = row; y < row + height; y++) {
+          for (let x = column; x < column + width; x++) {
+            const cell = (y - 1) * tracks + x
+            assert.ok(!cells.has(cell), "overlapping tiles")
+            cells.add(cell)
+          }
+        }
+      }
+      assert.equal(cells.size, rows * tracks, "unoccupied cells")
+    }
+    if (items.length < 6) for (const shape of shapes) check([...items, shape])
+  }
+  check([])
 })

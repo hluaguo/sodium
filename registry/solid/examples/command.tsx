@@ -4,8 +4,12 @@ import { Command, CommandEmpty, CommandGroup, CommandGroupLabel, CommandInput, C
 function Example(props: { placeholder?: string; filter?: "fuzzy" | "contains" | "startsWith" } = {}) {
   const [last, setLast] = createSignal("No command run yet")
   return (
-    <div style={{ width: "min(100%, 23rem)", display: "grid", gap: "0.5rem" }}>
-      <Command filter={props.filter ?? "fuzzy"} onAction={(value) => setLast(`Ran ${value}`)}>
+    <div style={{ width: "23rem", "max-width": "100%", "min-width": 0, display: "grid", gap: "0.5rem" }}>
+      <Command
+        style={{ "min-height": "calc(var(--sd-control-lg) + 16rem + 2px)", "align-content": "start" }}
+        filter={props.filter ?? "fuzzy"}
+        onAction={(value) => setLast(`Ran ${value}`)}
+      >
         <CommandInput aria-label="Project commands" placeholder={props.placeholder ?? "Find an action…"} />
         <CommandEmpty>No matching commands.</CommandEmpty>
         <CommandList>

@@ -34,7 +34,8 @@
     pointer-events: none;
     transition: translate var(--sd-duration-spring) var(--sd-spring-soft), opacity var(--sd-duration-fast) var(--sd-ease);
 
-    &:not([data-visible]) { opacity: 0; }
+    /* The first measured position starts a box without a previous translate. */
+    &:not([data-visible]) { display: none; }
     &[data-activation-direction="none"] { transition: opacity var(--sd-duration-fast) var(--sd-ease); }
   }
 

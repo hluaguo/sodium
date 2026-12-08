@@ -1,3 +1,5 @@
+import type { BentoShape } from "./shared/lib/sodium-bento"
+
 /**
  * The Sodium registry: one entry per installable item.
  *
@@ -9,19 +11,22 @@
  * agents use to install a component.
  */
 
-export const UI_SDK_VERSION = "^0.1.0-beta.24"
+export const UI_SDK_VERSION = "0.1.0-beta.24"
 export const SOLID_VERSION = "^2.0.4"
 export const REACT_VERSION = "^19.0.0"
 
 export type Framework = "react" | "solid"
 export const FRAMEWORKS: Framework[] = ["react", "solid"]
 
+const deps = [`@ui-sdk/core@${UI_SDK_VERSION}`]
+
 function frameworkInfo(label: string, agentImport: string, versions: Record<string, string>) {
+  const dependencies = Object.entries(versions).map(([name, version]) => `${name}@${version}`)
   return {
     label,
     agentImport,
-    dependencies: Object.keys(versions),
-    packages: Object.entries({ ...versions, "@ui-sdk/core": UI_SDK_VERSION }).map(([name, version]) => `${name}@${version}`),
+    dependencies,
+    packages: [...dependencies, ...deps],
   }
 }
 
@@ -71,6 +76,9 @@ export type RegistryItem = {
   title: string
   type: "registry:ui" | "registry:style"
   category: Category
+  /** Preferred dimensions of the default live catalog preview. */
+  preview?: BentoShape
+  previewCompactTall?: boolean
   /** One line: what it is. */
   description: string
   /** Shared source files, relative to /registry. */
@@ -114,8 +122,6 @@ const ui = (name: string, extra: string[] = [], helpers: string[] = []) => {
   }
 }
 
-const deps = ["@ui-sdk/core"]
-
 type BlockDefinition = Omit<RegistryItem, "type" | "category" | "sharedFiles" | "implementations" | "dependencies" | "registryDependencies"> & {
   primitives: string[]
   helpers?: string[]
@@ -151,7 +157,7 @@ export const registry: RegistryItem[] = [
     category: "Foundation",
     description: "Design tokens (color, type, radius, motion) and cascade layers every component reads. Light and dark.",
     sharedFiles: [{ path: "shared/styles/theme.css", target: `${TARGETS.styles}/sodium.css` }],
-    dependencies: ["@ui-sdk/core"],
+    dependencies: deps,
     registryDependencies: [],
   },
   {
@@ -932,6 +938,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "command",
+    preview: "tall",
     title: "Command",
     type: "registry:ui",
     category: "Action",
@@ -973,6 +980,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "token-input",
+    preview: "standard",
     title: "Token Input",
     type: "registry:ui",
     category: "Input",
@@ -1054,6 +1062,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "waterfall",
+    preview: "tall",
     title: "Waterfall",
     type: "registry:ui",
     category: "Display",
@@ -1091,6 +1100,8 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "timeline",
+    preview: "tall",
+    previewCompactTall: true,
     title: "Timeline",
     type: "registry:ui",
     category: "Display",
@@ -1131,6 +1142,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "resizable",
+    preview: "wide",
     title: "Resizable",
     type: "registry:ui",
     category: "Disclosure",
@@ -1464,6 +1476,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "inline-search",
+    preview: "wide",
     title: "Inline Search",
     type: "registry:ui",
     category: "Input",
@@ -1889,6 +1902,44 @@ export const registry: RegistryItem[] = [
     keyboard: [["Space / Enter", "Open or close details."]],
   },
   {
+    name: "bento-grid",
+    title: "Bento Grid",
+    type: "registry:ui",
+    category: "Display",
+    preview: "wide",
+    description: "An adaptive grid that packs tiles into complete rows as the collection changes.",
+    ...ui("bento-grid", [], ["bento", "bento-layout", "flip"]),
+    dependencies: deps,
+    registryDependencies: ["theme"],
+    parts: ["BentoGrid"],
+    usage: `<BentoGrid label="Workspace" items={[
+  { id: "workers", content: <strong>24 workers online</strong> },
+  { id: "activity", shape: "tall", content: <p>Release deployed</p> },
+]} />`,
+    usageReact: `<BentoGrid label="Workspace" items={[
+  { id: "workers", content: <strong>24 workers online</strong> },
+  { id: "activity", shape: "tall", content: <p>Release deployed</p> },
+]} />`,
+    props: [
+      { name: "items", type: "readonly BentoGridItem[]", description: "Ordered tiles with a unique id, content and optional accessible label. Set shape to standard, wide, tall or broad-tall. Set compactTall when tall content also fits a single row." },
+      { name: "columns", type: "1 | 2 | 3", default: "3", description: "Maximum number of columns. The grid adapts to its container width." },
+      { name: "gap", type: '"sm" | "md" | "lg"', default: '"md"', description: "Space between tiles." },
+      { name: "rowHeight", type: "number", description: "Row height in pixels. CSS defaults to 11rem." },
+      { name: "autoMeasure", type: "boolean", default: "true", description: "Infer the preferred shape of tiles without an explicit shape from their content." },
+      { name: "label", type: "string", description: "Accessible name for the grid region." },
+      { name: "class / className", type: "string", description: "CSS class on the grid root in Solid / React." },
+    ],
+    attributes: [
+      { part: "bento-grid", attrs: ["data-tracks", "data-gap", "--sd-bento-row-height"] },
+      { part: "bento-tile", attrs: ["data-bento-id", "data-shape", "data-col-span", "data-row-span"] },
+    ],
+    agent: { actions: ["press"], reads: ["label"], note: "The example registers its filter and timeline buttons. Tile content provides its own bridge actions." },
+    controls: [
+      { name: "columns", kind: "select", options: ["1", "2", "3"], default: "3" },
+      { name: "gap", kind: "select", options: ["sm", "md", "lg"], default: "md" },
+    ],
+  },
+  {
     name: "reorder-list",
     title: "Reorder List",
     type: "registry:ui",
@@ -2030,6 +2081,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "reasoning",
+    preview: "wide",
     title: "Reasoning",
     type: "registry:ui",
     category: "Agent",
@@ -2052,6 +2104,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "tool-call",
+    preview: "wide",
     title: "Tool Call",
     type: "registry:ui",
     category: "Agent",
@@ -2077,6 +2130,8 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "plan",
+    preview: "tall",
+    previewCompactTall: true,
     title: "Plan",
     type: "registry:ui",
     category: "Agent",
@@ -2101,6 +2156,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "approval-request",
+    preview: "tall",
     title: "Approval Request",
     type: "registry:ui",
     category: "Agent",
@@ -2126,6 +2182,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "prompt-composer",
+    preview: "wide",
     title: "Prompt Composer",
     type: "registry:ui",
     category: "Agent",
@@ -2150,6 +2207,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "diff-review",
+    preview: "broad-tall",
     title: "Diff Review",
     type: "registry:ui",
     category: "Agent",
@@ -2172,6 +2230,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "message",
+    preview: "wide",
     title: "Message",
     type: "registry:ui",
     category: "Agent",
@@ -2195,6 +2254,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "conversation",
+    preview: "broad-tall",
     title: "Conversation",
     type: "registry:ui",
     category: "Agent",
@@ -2215,6 +2275,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "citation",
+    preview: "wide",
     title: "Citation",
     type: "registry:ui",
     category: "Agent",
@@ -2234,6 +2295,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "question-card",
+    preview: "tall",
     title: "Question Card",
     type: "registry:ui",
     category: "Agent",
@@ -2257,6 +2319,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "terminal",
+    preview: "broad-tall",
     title: "Terminal",
     type: "registry:ui",
     category: "Agent",
@@ -2300,6 +2363,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "outcome-summary",
+    preview: "wide",
     title: "Outcome Summary",
     type: "registry:ui",
     category: "Agent",
@@ -2321,6 +2385,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "action-log",
+    preview: "wide",
     title: "Action Log",
     type: "registry:ui",
     category: "Agent",
@@ -2341,6 +2406,7 @@ export const registry: RegistryItem[] = [
   },
   {
     name: "suggestions",
+    preview: "wide",
     title: "Suggestions",
     type: "registry:ui",
     category: "Agent",
