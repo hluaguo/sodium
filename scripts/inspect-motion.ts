@@ -17,7 +17,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, type CDPSession, type Page } from "playwright-core"
 import { preview } from "vite"
-import { CATEGORIES, components, type RegistryItem } from "../registry/registry.ts"
+import { CATEGORIES, components, type RegistryItem } from "../sodium/registry/registry.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 if (process.platform === "linux" && (!process.env.TMPDIR || process.env.TMPDIR.length > 40)) {

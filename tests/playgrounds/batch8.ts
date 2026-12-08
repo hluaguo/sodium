@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
-import { getItem } from "../../registry/registry.ts"
+import { getItem } from "../../sodium/registry/registry.ts"
 const names = ["marquee", "image-compare", "scroll-progress", "interactive-accordion-gallery"]
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`

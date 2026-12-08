@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net"
 import { mkdir } from "node:fs/promises"
 import { chromium, type Locator, type Page } from "playwright-core"
 import { preview } from "vite"
-import { getItem } from "../../registry/registry.ts"
+import { getItem } from "../../sodium/registry/registry.ts"
 
 const names = ["command-palette", "shortcut-cheatsheet", "changelog-feed", "usage-slider-calculator"]
 const output = "tests/results/batch-c"

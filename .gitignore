@@ -4,5 +4,4 @@ public/r
 public/llms.txt
 public/llms-full.txt
 *.local
-bench/results
 tests/results

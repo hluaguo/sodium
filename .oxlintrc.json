@@ -9,7 +9,7 @@
     "node": true,
     "es2024": true
   },
-  "ignorePatterns": ["dist/**", "public/r/**"],
+  "ignorePatterns": ["dist/**", "public/r/**", "sodium/**"],
   "rules": {
     // Solid assigns `let el!: HTMLElement` through `ref={el}` at compile time.
     "no-unassigned-vars": "off",
@@ -26,10 +26,6 @@
     ]
   },
   "overrides": [
-    {
-      "files": ["registry/react/**", "bench/react/**", "tests/parity/react/**"],
-      "plugins": ["typescript", "unicorn", "oxc", "import", "react", "react-perf"]
-    },
     {
       // node:test's `test()` returns a promise the runner already tracks.
       "files": ["tests/**/*.test.ts"],

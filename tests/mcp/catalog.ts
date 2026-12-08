@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
-import { components } from "../../registry/registry.ts"
+import { components } from "../../sodium/registry/registry.ts"
 
 const out = "tests/results/mcp-catalog"
 await mkdir(out, { recursive: true })

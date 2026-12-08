@@ -4,16 +4,16 @@ Sodium MCP gives a coding agent a local Browser Use Chromium session for inspect
 
 ## Connect
 
-Install uv and Chrome or Chromium. Start the app you want to inspect. For the Sodium docs, run `pnpm install` and `pnpm dev` in the checkout.
+Install uv and Chrome or Chromium, and clone [sodium-mcp](https://github.com/hluaguo/sodium-mcp). Start the app you want to inspect, or point the server at the public Sodium docs at https://sodium-ui.dev.
 
-Register this stdio server with your MCP client. Replace the path with the absolute path to your Sodium checkout. uv installs the script's Python dependencies on first use. Set `CHROME_PATH` in the server environment if your browser is installed in a custom location.
+Register this stdio server with your MCP client. Replace the path with the absolute path to your clone. uv installs the script's Python dependencies on first use. Set `CHROME_PATH` in the server environment if your browser is installed in a custom location.
 
 ```json
 {
   "mcpServers": {
     "sodium-mcp": {
       "command": "uv",
-      "args": ["run", "--script", "/absolute/path/to/sodium/scripts/sodium-mcp/server.py"]
+      "args": ["run", "--script", "/absolute/path/to/sodium-mcp/server.py"]
     }
   }
 }
@@ -241,22 +241,14 @@ Retrieve an original image from either capture using `sodium_frame` with `{"capt
 
 During recording, `layout-shift` reports a layout-shift session score above 0.01, excluding shifts following recent input. `slow-click-commit` marks a delay above 50 ms from a click to the first observed DOM mutation in scope. `view-transition-ghosting` marks an outgoing snapshot that remains visible alongside the incoming view without an exit animation. These measurements describe the capture window. Review findings also point to measured hit-target movement on hover, animated layout properties and spatial animations under reduced motion. Page-wide animation observations can include other moving components. Use the target and timestamp to identify the relevant frames.
 
-## Audit the Sodium catalog locally
+## Regression tests
 
-From the Sodium checkout, build the docs and run the catalog recorder:
-
-```bash
-pnpm build
-node tests/mcp/catalog.ts
-# Or limit the sweep to named registry items:
-node tests/mcp/catalog.ts dynamic-island tree scroll-scene
-```
-
-The recorder discovers the canonical playground's actions and captures each demo through the MCP in both normal and reduced-motion contexts. It saves a JSON trace and JPEG filmstrip for each case under `tests/results/mcp-catalog/`, plus a summary. This is a representative interaction sweep, not a visual acceptance verdict: inspect the relevant frames, distinguish intentional disclosure height transitions from unwanted reflow, and follow up with physical pointer/keyboard sequences and named watches where needed.
-
-With a docs site running, replay the focused no-ghosting, row-overlap, and reduced-motion regressions:
+With a Sodium docs site running (for example the dev server on port 5173), run the end-to-end smoke test and replay the focused no-ghosting, row-overlap, and reduced-motion regressions:
 
 ```bash
-uv run --script tests/mcp/refinements.py http://127.0.0.1:5173 1280
-uv run --script tests/mcp/refinements.py http://127.0.0.1:5173 390
+uv run --script tests/smoke.py http://127.0.0.1:5173
+uv run --script tests/refinements.py http://127.0.0.1:5173 1280
+uv run --script tests/refinements.py http://127.0.0.1:5173 390
 ```
+
+Results are written under `tests/results/`.

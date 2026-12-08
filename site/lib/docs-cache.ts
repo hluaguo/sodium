@@ -11,8 +11,8 @@ export type FrameworkDocs = {
 export type DocsData = Record<Framework, FrameworkDocs>
 export type ExampleComponent = () => JSX.Element
 
-// Variants live at registry/solid/variants/<component>/<variant>.tsx.
-const variantModules = import.meta.glob<{ Example: ExampleComponent }>("../../registry/solid/variants/*/*.tsx")
+// Variants live at sodium/registry/solid/variants/<component>/<variant>.tsx.
+const variantModules = import.meta.glob<{ Example: ExampleComponent }>("../../sodium/registry/solid/variants/*/*.tsx")
 const variantLoaders = new Map<string, { name: string; load: () => Promise<{ Example: ExampleComponent }> }[]>()
 for (const [path, load] of Object.entries(variantModules)) {
   const [component, file] = path.split("/").slice(-2)

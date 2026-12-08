@@ -4,7 +4,7 @@ import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
-import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../registry/registry.ts"
+import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`

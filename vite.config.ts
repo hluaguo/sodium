@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url"
 import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
 import { defineConfig, type Plugin } from "vite"
-import { registryResolver, registryDirs } from "./scripts/registry-resolver.ts"
+import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
@@ -31,8 +31,8 @@ async function highlight(code: string, lang: "tsx" | "css" | "bash" | "json") {
 function sodiumDocs(): Plugin {
   const INDEX = "virtual:sodium-docs"
   const PREFIX = `${INDEX}/`
-  const registryFile = root("./registry/registry.ts")
-  const variantsFile = root("./registry/variants.ts")
+  const registryFile = root("./sodium/registry/registry.ts")
+  const variantsFile = root("./sodium/registry/variants.ts")
   const publicRegistry = root("./public/r")
   const registryTypes = new Map([
     [".json", "application/json; charset=utf-8"],
@@ -40,14 +40,18 @@ function sodiumDocs(): Plugin {
     [".txt", "text/plain; charset=utf-8"],
   ])
 
-  let cachedRegistry: Promise<typeof import("./registry/registry.ts")> | undefined
+  let cachedRegistry: Promise<typeof import("./sodium/registry/registry.ts")> | undefined
   const loadRegistry = () => {
-    cachedRegistry ??= import(`${registryFile}?t=${Date.now()}`) as Promise<typeof import("./registry/registry.ts")>
+    cachedRegistry ??= import(`${registryFile}?t=${Date.now()}`) as Promise<
+      typeof import("./sodium/registry/registry.ts")
+    >
     return cachedRegistry
   }
-  let cachedVariants: Promise<typeof import("./registry/variants.ts")> | undefined
+  let cachedVariants: Promise<typeof import("./sodium/registry/variants.ts")> | undefined
   const loadVariants = () => {
-    cachedVariants ??= import(`${variantsFile}?t=${Date.now()}`) as Promise<typeof import("./registry/variants.ts")>
+    cachedVariants ??= import(`${variantsFile}?t=${Date.now()}`) as Promise<
+      typeof import("./sodium/registry/variants.ts")
+    >
     return cachedVariants
   }
 
@@ -132,7 +136,7 @@ function sodiumDocs(): Plugin {
       for (const framework of FRAMEWORKS) {
         const files = await Promise.all(
           filesFor(item, framework).map(async (file) => {
-            const code = await read(root(`./registry/${file.path}`))
+            const code = await read(root(`./sodium/registry/${file.path}`))
             const lang = file.path.endsWith(".css") ? "css" : "tsx"
             return { target: file.target, lang, code, html: await highlight(code, lang) }
           }),
@@ -143,7 +147,7 @@ function sodiumDocs(): Plugin {
           : ""
         const usage = usageCode ? { code: usageCode, html: await highlight(usageCode, "tsx") } : null
 
-        const examplePath = root(`./registry/${framework}/examples/${item.name}.tsx`)
+        const examplePath = root(`./sodium/registry/${framework}/examples/${item.name}.tsx`)
         let example = null
         if (existsSync(examplePath)) {
           const code = await read(examplePath)
@@ -151,7 +155,7 @@ function sodiumDocs(): Plugin {
         }
         const variants = await Promise.all(
           variantsFor(item.name).map(async (variant) => {
-            const code = await read(root(`./registry/${variantPath(framework, item.name, variant.name)}`))
+            const code = await read(root(`./sodium/registry/${variantPath(framework, item.name, variant.name)}`))
             return { ...variant, code, html: await highlight(code, "tsx") }
           }),
         )
@@ -169,9 +173,11 @@ export default defineConfig({
   resolve: {
     alias: {
       "@/components/ui": registryDirs.solid + "ui",
-      "@registry": root("./registry"),
+      "@registry": root("./sodium/registry"),
       "@site": root("./site"),
     },
+    // Sodium sources sit in the submodule; keep one copy of each runtime even if it has its own node_modules.
+    dedupe: ["solid-js", "@solidjs/web", "@ui-sdk/core", "@ui-sdk/solid"],
   },
   // ui-sdk: keep core out of pre-bundling so the app and @ui-sdk/solid share one copy.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },

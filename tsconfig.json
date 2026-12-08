@@ -4,30 +4,12 @@
     "jsxImportSource": "@solidjs/web",
     "types": ["vite/client", "node"],
     "paths": {
-      "@/components/ui/*": ["./registry/solid/ui/*"],
-      "@registry/*": ["./registry/*"],
+      "@/components/ui/*": ["./sodium/registry/solid/ui/*"],
+      "@registry/*": ["./sodium/registry/*"],
       "@site/*": ["./site/*"],
-      "@/lib/sodium-*": ["./registry/shared/lib/sodium-*"]
+      "@/lib/sodium-*": ["./sodium/registry/shared/lib/sodium-*"]
     }
   },
-  "exclude": ["registry/react"],
-  "include": [
-    "registry",
-    "site",
-    "scripts",
-    "vite.config.ts",
-    "bench/solid",
-    "tests/parity/solid",
-    "tests/parity/shared.ts",
-    "tests/parity/run.ts",
-    "bench/shared.ts",
-    "bench/task.ts",
-    "bench/run.ts",
-    "bench/vite.config.ts",
-    "tests/parity/vite.config.ts",
-    "tests/registry.test.ts",
-    "tests/playgrounds",
-    "tests/motion"
-  ],
+  "include": ["site", "scripts", "vite.config.ts", "tests"],
   "extends": "./tsconfig.base.json"
 }

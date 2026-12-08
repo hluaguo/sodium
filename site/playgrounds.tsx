@@ -1255,9 +1255,9 @@ export const playgrounds: Record<string, Playground> = {
 
 // Free blocks use exactly the same canonical example in the catalog and its docs.
 // Code selection changes the displayed framework, never the live Solid stage.
-const blockExamples = import.meta.glob<{ Example: () => JSX.Element }>("../registry/solid/examples/*.tsx")
+const blockExamples = import.meta.glob<{ Example: () => JSX.Element }>("../sodium/registry/solid/examples/*.tsx")
 for (const item of freeBlocks) {
-  const load = blockExamples[`../registry/solid/examples/${item.name}.tsx`]!
+  const load = blockExamples[`../sodium/registry/solid/examples/${item.name}.tsx`]!
   const Demo = lazy(() => load().then((m) => ({ default: m.Example })))
   playgrounds[item.name] = {
     Demo: () => <Demo />,
