@@ -177,12 +177,17 @@ async function open(page: Page, name: string) {
       return agent.act({ steps })
     }, block.steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
+    // The composer runs a timed simulated reply. Compare the completed state
+    // rather than racing its timer independently in React and Solid.
+    if (name === "agent-composer") {
+      await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()
+    }
     return true
   }
   switch (name) {
     case "copy-button": {
       await section.getByRole("button", { name: "Copy command" }).click()
-      await section.getByText("Command copied").waitFor()
+      await section.locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
       assert.equal(await section.locator('[data-slot="copy-button"]').getAttribute("data-state"), "copied")
       return true
@@ -304,7 +309,7 @@ async function open(page: Page, name: string) {
       await choice.click()
       assert.equal(await choice.getAttribute("aria-checked"), "true")
       await choice.press("ArrowRight")
-      await section.getByText("Showing settings").waitFor()
+      await section.getByText("Notifications enabled").waitFor()
       return true
     }
     case "rating": {
@@ -450,7 +455,7 @@ async function open(page: Page, name: string) {
       assert.equal(await input.inputValue(), "Untitled project")
       await input.fill("Launch notes")
       await input.press("Enter")
-      await section.getByText("Saved: Launch notes").waitFor()
+      assert.equal(await section.locator("[data-sd-inline-announcement]").textContent(), "Saved: Launch notes")
       return true
     }
     case "effort-selector":

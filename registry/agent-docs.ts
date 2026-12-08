@@ -51,42 +51,18 @@ function importLine(item: RegistryItem) {
   return `import { ${(item.parts ?? [item.title]).join(", ")} } from "@/components/ui/${item.name}"`
 }
 
-/** The prompt behind each component's "Copy prompt" button. */
+/** The copyable prompt is an entry point, not a duplicate of the reference. */
 export function installPrompt(name: string, siteUrl: string, framework: Framework): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
   const info = FRAMEWORK_INFO[framework]
-  const chain = resolveDependencies(name)
-  const usage = usageFor(item, framework)
-
   return [
-    `Add the Sodium ${item.title} component to this ${info.label} project. Sodium is a copy-in component library built on ui-sdk; you write its source files into the project.`,
-    "",
-    `1. Install packages (skip any already present): \`npm install ${info.packages.join(" ")}\``,
-    `2. Fetch these registry items in order and write every entry of \`files\` to its \`target\` path with its \`content\`. Skip a file that already exists unless I say otherwise.`,
-    ...chain.map((dep) => `   - ${registryUrl(siteUrl, framework, dep.name)}`),
-    framework === "react"
-      ? `   (These are shadcn registry items, so \`npx shadcn@latest add ${registryUrl(siteUrl, framework, item.name)}\` does the same in a project set up for shadcn.)`
-      : "",
-    `3. Import \`${TARGETS.styles}/sodium.css\` once at the top of the global stylesheet (or the app entry), before other CSS.`,
-    `4. If the project uses Vite, set \`optimizeDeps: { exclude: ["@ui-sdk/core"] }\` in vite.config.ts so the app and @ui-sdk/${framework} share one copy of the core.`,
-    `5. Make sure \`@/\` resolves to \`src/\` (tsconfig paths, plus a bundler alias if needed), or rewrite the imports to relative paths.`,
-    "",
-    "Use it like this:",
-    "",
-    fence("tsx", `${importLine(item)}\n\n${usage ?? ""}`),
-    "",
-    item.agent
-      ? `Agent bridge: once on the page, \`createAgent()\` from "${info.agentImport}" lists ${item.block ? "the block’s controls or composite root" : `this ${item.title.toLowerCase()} by its label`}${item.agent.actions.length ? ` and can call ${item.agent.actions.map((a) => `\`${a}\``).join(", ")}` : " as a read-only component"}.${item.agent.note ? " " + item.agent.note : ""}`
-      : "",
-    "",
-    "Rules:",
-    ...RULES[framework].map((rule) => `- ${rule}`),
-    "",
-    `Full docs: ${registryUrl(siteUrl, framework, item.name, "md")}`,
-  ]
-    .filter((line, i, all) => !(line === "" && all[i - 1] === ""))
-    .join("\n")
+    `Add Sodium ${item.title} to this ${info.label} project.`,
+    `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${registryUrl(siteUrl, framework, name, "md")} for its API and examples.`,
+    "Install these registry items in order:",
+    ...resolveDependencies(name).map(dep => `- ${registryUrl(siteUrl, framework, dep.name)}`),
+    "Write each file to its target path; preserve existing files unless I ask you to replace them.",
+  ].join("\n")
 }
 
 /** A variant's title and complete source, for one framework. */
@@ -104,8 +80,12 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
     out.push(item.category === "Motion" ? "## Free motion effect" : "## Free block", "", `MIT-licensed ${item.category === "Motion" ? "presentation component" : "application composition"} · ${item.block.group}`, "", ...item.block.features.map(feature => `- ${feature}`), "")
   }
 
-  out.push("## Install", "", `Tell your agent: "Read ${registryUrl(siteUrl, framework, item.name, "md")} and add the Sodium ${item.title} component." Or follow the steps:`, "")
-  out.push(installPrompt(name, siteUrl, framework), "")
+  out.push(
+    "## Install", "",
+    `Follow the [shared ${info.label} setup](${siteUrl}/llms.txt) once per project. Fetch these registry items in order and write each file to its target path:`, "",
+    ...resolveDependencies(name).map(dep => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name)})`),
+    "",
+  )
 
   const usage = usageFor(item, framework)
   if (usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${usage}`), "")
@@ -138,8 +118,7 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
       "",
       `Actions: ${item.agent.actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
       item.agent.note ?? "",
-      "",
-      fence("ts", `import { createAgent } from "${info.agentImport}"\n\nconst agent = createAgent()\nagent.snapshot() // lists ${item.block ? "the block’s controls with labels, state and actions" : `this ${item.title.toLowerCase()} with its label, state and actions`}`),
+      `See the [agent bridge guide](${siteUrl}/docs/agents) for setup and invocation.`,
       "",
     )
   }
@@ -155,7 +134,7 @@ export function componentMarkdown(name: string, siteUrl: string, framework: Fram
   out.push(
     "## Source",
     "",
-    ...filesFor(item, framework).map((f) => `- \`${f.target}\` (${registryUrl(siteUrl, framework, item.name)})`),
+    ...filesFor(item, framework).map((f) => `- \`${f.target}\``),
     `- npm: ${dependenciesFor(item, framework).join(", ")}`,
     "",
   )
@@ -169,13 +148,29 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "> Agent-first UI components for React and Solid, built on ui-sdk. Copy-in source, plain CSS with design tokens, no runtime styling. Every component is readable and operable by agents through the ui-sdk agent bridge.",
     "",
-    "Sodium components are installed as source files, not an npm package. Each component ships for React and for Solid: the same ui-sdk parts, the same markup, one shared stylesheet. Pick the framework the project uses; every item has a JSON registry entry (shadcn-compatible schema, with file contents) and a Markdown doc with install steps, usage, props and agent actions.",
-    "All primitives, blocks and the theme in this public registry are free and MIT-licensed.",
+    "Copy source files into your project. React and Solid use the same stylesheet; all registry items are MIT-licensed.",
+    "",
+    "## Setup (once per project)",
+    "",
+    "1. Choose the matching framework and install its packages:",
+    ...FRAMEWORKS.map(fw => `   - ${FRAMEWORK_INFO[fw].label}: \`npm install ${FRAMEWORK_INFO[fw].packages.join(" ")}\``),
+    "2. Fetch the framework's theme registry item and write every entry of `files` to its `target` path using its `content`. Preserve existing files unless asked to update them.",
+    ...FRAMEWORKS.map(fw => `   - ${FRAMEWORK_INFO[fw].label}: ${registryUrl(siteUrl, fw, "theme")}`),
+    `3. Import \`${TARGETS.styles}/sodium.css\` once before other app CSS.`,
+    '4. For Vite, set `optimizeDeps: { exclude: ["@ui-sdk/core"] }` so the app and adapter share one core instance.',
+    '5. Resolve `@/` to `src/` (tsconfig paths and bundler alias), or rewrite imports to relative paths.',
+    "",
+    "For each component, follow its Markdown install list in order and install missing npm packages from the registry item's `dependencies`. React projects with shadcn configured can use `npx shadcn@latest add <registry-json-url>`.",
     "",
     "- React: `/r/react/<name>.json` and `/r/react/<name>.md`",
     "- Solid: `/r/solid/<name>.json` and `/r/solid/<name>.md`",
     "",
     ...FRAMEWORKS.flatMap((fw) => [`## Rules for ${FRAMEWORK_INFO[fw].label}`, "", ...RULES[fw].map((rule) => `- ${rule}`), ""]),
+    "## Agent bridge",
+    "",
+    ...FRAMEWORKS.flatMap(fw => [`### ${FRAMEWORK_INFO[fw].label}`, "", fence("ts", `import { createAgent } from "${FRAMEWORK_INFO[fw].agentImport}"\nconst agent = createAgent()\nagent.snapshot()`), ""]),
+    "Use `agent.act({ steps })` to invoke component actions by accessible label. Changes go through component callbacks with `details.source === \"agent\"`. See the [agent bridge guide](" + siteUrl + "/docs/agents).",
+    "",
     "## Foundation",
     "",
     ...registry

@@ -6,7 +6,7 @@ Agent-first UI components for **React 19 and Solid 2**, built on **[ui-sdk](http
 - **One design.** Thin, framework-native wrappers over ui-sdk share the same zero-runtime styling: plain CSS on `data-slot` and state attributes, themed with `--sd-*` tokens, inside `@layer sodium` so your CSS always wins.
 - **Agent-first.** Agents *install* components from `/llms.txt`, `/r/<framework>/<name>.md` and `/r/<framework>/<name>.json` (shadcn registry schema) with a per-component Copy prompt, then *operate* them at runtime through ui-sdk's agent bridge (`snapshot`, `act`, `query`, WebMCP).
 
-Choose `react` or `solid` in the docs to see the matching code, source, installation prompt, and Markdown. Live examples, playgrounds, and the gallery use the same Solid 2 preview regardless of that choice; the parity suite independently verifies that React and Solid render and behave alike. Changing the code framework never resets a running demo. The code panel sits below the always-visible preview and groups framework selection, copy actions, and documentation links. The snippet is collapsed by default and can be expanded independently of the live preview.
+Choose React or Solid to switch code, installation prompts and registry links without resetting the single live Solid 2 playground. Customize the preview, run an agent, or open the advanced inspector on demand. The code viewer exposes the playground snippet, minimal usage and complete example; Install contains the component's source files and dependencies. Shared setup and framework rules live in `/llms.txt`, which each copy prompt references. The parity suite independently verifies React and Solid behavior.
 
 ## Application blocks and motion effects
 
@@ -28,7 +28,7 @@ The **Blocks & Motion** catalog at `/blocks` includes 58 complete MIT-licensed a
 | Media | Media Queue |
 | Motion & Presentation | Dynamic Island, Morph Bar, Cursor Spotlight, Spatial Gallery, Brand Kit, Tilt Card, Morph Card, Flip Card, Tactile Carousel, Scroll Reveal, Scroll Scene, Kinetic Headline, Rolling Text, Text Scramble, Text Morph, Marquee, Image Compare, Scroll Progress, Bento Showcase, Interactive Accordion Gallery |
 
-Each composition accepts data and callbacks, shares Sodium’s theme and compositor-only CSS motion, and has a complete interactive example and tested agent actions. The dedicated effects support bounded scroll timelines, 3D depth, and masked typography with accessible controls and reduced-motion fallbacks. Browse live or switch to the searchable compact index. Open any block's page to switch framework, copy the code or installation prompt, or download its public JSON and Markdown entries. The public registry and agent docs include every component and block.
+Each composition accepts data and callbacks, shares Sodium’s theme and compositor-only CSS motion, and has a complete example and tested agent actions. The dedicated effects support bounded scroll timelines, 3D depth, and masked typography with accessible controls and reduced-motion fallbacks. Browse the searchable compact index or switch to Live. Open any block's page to try its canonical playground, copy the code or installation prompt, or download its public JSON and Markdown entries. The public registry and agent docs include every component and block.
 
 ## Sodium MCP
 
@@ -56,7 +56,7 @@ pnpm parity     # compares React and Solid examples in Chromium (CHROME_PATH opt
 | `registry/solid/ui/` | Solid 2 component implementations. |
 | `registry/react/ui/` | React components with the same parts and styling hooks. |
 | `registry/shared/styles/theme.css` | Design tokens, light and dark. Installed as `src/styles/sodium.css`. |
-| `registry/solid/examples/`, `registry/react/examples/` | Matching examples; Solid renders the canonical live preview, and the code switch selects the displayed source. |
+| `registry/solid/examples/`, `registry/react/examples/` | Matching complete examples for the source viewer and parity suite. Canonical docs playgrounds live in `site/playgrounds.tsx`. |
 | `registry/agent-docs.ts` | Generates Copy prompts, Markdown docs and llms.txt from the registry. |
 | `scripts/build-registry.ts` | Writes `public/r/{react,solid}/*.json`, `*.md`, the per-framework indexes and `public/llms*.txt`. |
 | `tests/playgrounds/` | Ensures code-framework changes preserve the live preview, inspector and agent state. |

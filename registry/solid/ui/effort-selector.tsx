@@ -14,9 +14,9 @@ export function EffortSelector(props: EffortSelectorProps) {
   return <SegmentedControl aria-label={props.label ?? "Effort"} data-sd-effort="" value={props.value} defaultValue={props.defaultValue ?? "balanced"} disabled={props.disabled} onValueChange={(value, details) => props.onValueChange?.(value as Effort | null, details)}>
     <SegmentedControlIndicator ref={(el) => { indicatorEl = el }} />
     <For each={levels}>{(level) =>
-      <SegmentedControlItem value={level.value}>
+      <SegmentedControlItem value={level.value} aria-label={level.label} title={level.label}>
         <span data-sd-effort-bars="" aria-hidden="true"><i data-lit="" /><i data-lit={level.bars > 1 ? "" : undefined} /><i data-lit={level.bars > 2 ? "" : undefined} /></span>
-        {level.label}
+        <span data-sd-effort-label="">{level.label}</span>
       </SegmentedControlItem>
     }</For>
   </SegmentedControl>

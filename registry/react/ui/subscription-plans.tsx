@@ -73,7 +73,7 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
                   prefix={parts(perMonth).prefix} suffix={parts(perMonth).suffix} label={`${plan.name} price per month`} />
                 <span>/ month</span>
               </span>
-              <span data-sd-plans-billing="" id={`${id}-${plan.id}`}>
+              <span data-sd-plans-billing="" data-sd-plans-sr={quote.cycle === "monthly" ? "" : undefined} id={`${id}-${plan.id}`}>
                 {quote.cycle === "annual"
                   ? `${money(plan.price.annual)} billed yearly${savings > 0 ? ` · saves ${money(savings)}` : ""}`
                   : `${money(plan.price.monthly)} billed monthly`}

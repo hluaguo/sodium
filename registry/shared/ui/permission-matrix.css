@@ -620,6 +620,11 @@
     [data-slot="permission-matrix"] :is([data-slot="button"], [data-slot="toggle"]):active:not([data-disabled], [data-pending]) {
       transform: none;
     }
+
+    [data-slot="permission-matrix"] [data-slot="toggle"][data-sd-pm-cell]:active:not([data-disabled]) {
+      transform: none;
+      scale: none;
+    }
   }
 }
 
@@ -656,5 +661,79 @@
     [data-slot="permission-matrix-table"] thead th { padding-inline: 0.25rem; }
     [data-sd-pm-role-head] { min-width: 0; }
     [data-sd-pm-role-name] { overflow-wrap: anywhere; }
+  }
+}
+
+@layer sodium {
+  [data-sd-pm-role-filter] {
+    display: none;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem 1rem 0.75rem;
+  }
+  [data-slot="permission-matrix"][data-role-focused] [data-sd-pm-role-filter] {
+    display: flex;
+  }
+  [data-slot="permission-matrix"][data-role-focused] [data-slot="permission-matrix-table"] {
+    min-width: 0;
+  }
+  @container sd-pm (max-width: 42rem) {
+    [data-sd-pm-role-filter] {
+      display: flex;
+    }
+  }
+  @container sd-pm (max-width: 28rem) {
+    [data-slot="permission-matrix-table"] {
+      --_perm-col: 7rem;
+      min-width: calc(var(--_perm-col) + var(--sd-pm-roles) * 3.25rem);
+    }
+    [data-slot="permission-matrix-table"] thead th {
+      padding-inline: 0.25rem;
+    }
+    [data-sd-pm-role-head] {
+      min-width: 0;
+    }
+    [data-sd-pm-role-name] {
+      font-size: var(--sd-text-xs);
+      overflow-wrap: anywhere;
+    }
+    [data-sd-pm-role-meta] {
+      flex-wrap: wrap;
+      justify-content: center;
+      line-height: 1rem;
+    }
+    [data-slot="permission-matrix-table"] tbody td {
+      padding-inline: 0.25rem;
+    }
+  }
+}
+
+@layer sodium {
+  @container sd-pm (max-width: 28rem) {
+    [data-slot="permission-matrix-table"] thead th {
+      vertical-align: top;
+    }
+    [data-sd-pm-role-meta] {
+      font-family: var(--sd-font);
+    }
+    [data-sd-pm-role-pending] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+@layer sodium {
+  @container sd-pm (max-width: 28rem) {
+    [data-slot="permission-matrix"][data-role-focused] [data-slot="permission-matrix-table"] {
+      --_perm-col: 65%;
+    }
+    [data-slot="permission-matrix"][data-role-focused] [data-sd-pm-perm-desc] {
+      display: block;
+    }
   }
 }

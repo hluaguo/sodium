@@ -24,6 +24,7 @@ function useControlled<T>(value: T | undefined, initial: () => T, onChange: ((va
 }
 
 const EVERYONE = "__everyone"
+const ALL_DATES = "__all_dates"
 
 const closeIcon = <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m4.5 4.5 7 7m0-7-7 7" /></svg>
 const load = (value: number) => ({ "--sd-avail-load": String(value) }) as CSSProperties
@@ -41,6 +42,7 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
   const [group, setGroup] = useControlled<string | null>(props.group, () => props.defaultGroup ?? null, props.onGroupChange)
   const [availableOnly, setAvailableOnly] = useControlled(props.availableOnly, () => props.defaultAvailableOnly ?? false, props.onAvailableOnlyChange)
   const [selected, setSelected] = useControlled<AvailabilitySelection | null>(props.selected, () => props.defaultSelected ?? null, props.onSelectedChange)
+  const [compactDayView, setCompactDayView] = useState(false)
   const [roving, setRoving] = useState<string | null>(null)
   const table = useRef<HTMLTableElement>(null)
 
@@ -49,6 +51,9 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
   const index = useMemo(() => availabilityIndex(props.entries), [props.entries])
   const cellOf = (person: AvailabilityPerson, date: string) => availabilityCell(person, date, index, props.capacity)
   const focusDay = day && dates.includes(day) ? day : null
+  const viewDate = compactDayView ? focusDay : null
+  const shownDates = viewDate ? [viewDate] : dates
+  const dayItems = [{ value: ALL_DATES, label: "All dates" }, ...dates.map(value => ({ value, label: availabilityDay(value, props.locale).long }))]
   const groups = availabilityGroups(props.people)
   const groupItems = [{ value: EVERYONE, label: "Everyone" }, ...groups.map((value) => ({ value, label: value }))]
   const people = props.people.filter((person) =>
@@ -62,14 +67,22 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
   const current = selected && selectedPerson && dates.includes(selected.date) ? cellOf(selectedPerson, selected.date) : null
   const dayPeople = focusDay ? grid.map((row) => row[dates.indexOf(focusDay)]).filter((cell) => cell.free > 0).sort((a, b) => b.free - a.free) : []
   const currentRow = current ? people.indexOf(current.person) : -1
-  const tabStop = roving && grid[Number(roving.split(":")[0])]?.[Number(roving.split(":")[1])]
+  const tabStop = roving && people[Number(roving.split(":")[0])] && shownDates[Number(roving.split(":")[1])]
     ? roving
-    : current && currentRow >= 0 ? `${currentRow}:${dates.indexOf(current.date)}` : "0:0"
+    : current && currentRow >= 0 && shownDates.includes(current.date) ? `${currentRow}:${shownDates.indexOf(current.date)}` : "0:0"
 
   const focus = (selector: string) => requestAnimationFrame(() => {
-    table.current?.querySelector<HTMLElement>(selector)?.focus()
+    (table.current?.querySelector<HTMLElement>(selector) ?? table.current?.querySelector<HTMLElement>('[data-sd-avail-cell][tabindex="0"]'))?.focus()
   })
   const cellSelector = (person: string, date: string) => `[data-sd-avail-cell][data-person="${CSS.escape(person)}"][data-date="${date}"]`
+
+  function chooseDayView(value: string | null) {
+    const next = value && value !== ALL_DATES ? value : null
+    setCompactDayView(next !== null)
+    setDay(next)
+    setRoving(null)
+    if (next && selected?.date !== next) setSelected(null)
+  }
 
   function select(cell: AvailabilityCell) {
     setSelected(selected && selected.person === cell.person.id && selected.date === cell.date ? null : { person: cell.person.id, date: cell.date })
@@ -83,7 +96,7 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
   }
 
   return (
-    <section data-slot="availability-grid" data-sodium-block="" aria-labelledby={`${id}-title`}>
+    <section data-slot="availability-grid" data-day-view={viewDate ? "" : undefined} data-sodium-block="" aria-labelledby={`${id}-title`}>
       <header data-slot="availability-grid-header">
         <div data-slot="availability-grid-heading">
           <h2 id={`${id}-title`} data-slot="availability-grid-title">{props.label ?? "Availability"}</h2>
@@ -91,14 +104,14 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
         </div>
         <div data-slot="availability-grid-pager" role="group" aria-label="Dates">
           <Button variant="outline" size="sm" focusableWhenDisabled disabled={dates.includes(today)}
-            onClick={() => { setStart(availabilityWeekStart(today)); setRoving(null) }}>Today</Button>
+            onClick={() => { setStart(availabilityWeekStart(today)); setRoving(null); setCompactDayView(false) }}>Today</Button>
           <Button variant="ghost" size="icon" aria-label="Previous dates"
-            onClick={() => { setStart(availabilityShift(start, props.days, props.weekends, -1)); setRoving(null) }}>
+            onClick={() => { setStart(availabilityShift(start, props.days, props.weekends, -1)); setRoving(null); setCompactDayView(false) }}>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
           </Button>
           <span data-sd-avail-range="">{range}</span>
           <Button variant="ghost" size="icon" aria-label="Next dates"
-            onClick={() => { setStart(availabilityShift(start, props.days, props.weekends, 1)); setRoving(null) }}>
+            onClick={() => { setStart(availabilityShift(start, props.days, props.weekends, 1)); setRoving(null); setCompactDayView(false) }}>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg>
           </Button>
         </div>
@@ -116,6 +129,14 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
           </div>
         ) : null}
         <Toggle variant="outline" size="sm" pressed={availableOnly} onPressedChange={(pressed) => setAvailableOnly(pressed)}>Has capacity</Toggle>
+        <div data-sd-avail-day-view="">
+          <Select items={dayItems} value={viewDate ?? ALL_DATES} onValueChange={value => chooseDayView(typeof value === "string" ? value : null)}>
+            <SelectTrigger aria-label="Day view" />
+            <SelectContent>
+              {dayItems.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       <div data-slot="availability-grid-scroll">
@@ -124,14 +145,14 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
           <thead>
             <tr>
               <th scope="col" data-sd-avail-corner=""><span data-sd-avail-sr="">Person</span></th>
-              {dates.map((date, col) => {
+              {shownDates.map((date, col) => {
                 const label = availabilityDay(date, props.locale)
                 return (
                   <th key={date} scope="col" data-date={date} data-today={date === today ? "" : undefined} data-focus={focusDay === date ? "" : undefined}
                     data-week-start={col > 0 && availabilityIsMonday(date) ? "" : undefined}
                     aria-current={date === today ? "date" : undefined}>
                     <Toggle data-sd-avail-day="" size="sm" aria-label={label.long} pressed={focusDay === date}
-                      onPressedChange={(pressed) => setDay(pressed ? date : null)}>
+                      onPressedChange={(pressed) => { setDay(pressed ? date : null); if (!pressed) setCompactDayView(false) }}>
                       <span data-sd-avail-weekday="">{label.weekday}</span>
                       <span data-sd-avail-date="">{label.number}</span>
                     </Toggle>
@@ -153,8 +174,8 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
                     {person.role ? <span data-sd-avail-role="">{person.role}</span> : null}
                   </span>
                 </th>
-                {dates.map((date, col) => {
-                  const cell = grid[row][col]
+                {shownDates.map((date, col) => {
+                  const cell = cellOf(person, date)
                   const key = `${row}:${col}`
                   const isSelected = current?.person.id === person.id && current?.date === date
                   return (
@@ -166,18 +187,19 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
                         <span data-sd-avail-meter="" aria-hidden="true">
                           <span data-sd-avail-fill="" style={load(cell.load)} />
                         </span>
+                        <span data-sd-avail-compact-hours="">{cell.status === "off" ? "Off" : cell.status === "over" ? h(cell.booked - cell.capacity) + " over" : cell.status === "full" ? "Full" : h(cell.free) + " free"}</span>
                       </Button>
                     </td>
                   )
                 })}
               </tr>
-            ) : <tr><td data-slot="availability-grid-empty" colSpan={dates.length + 1}>No one matches</td></tr>}
+            ) : <tr><td data-slot="availability-grid-empty" colSpan={shownDates.length + 1}>No one matches</td></tr>}
           </tbody>
           <tfoot>
             <tr>
               <th scope="row">Free</th>
-              {dates.map((date, col) =>
-                <td key={date} data-focus={focusDay === date ? "" : undefined} data-week-start={col > 0 && availabilityIsMonday(date) ? "" : undefined}>{h(totals[col] ?? 0)}</td>
+              {shownDates.map((date, col) =>
+                <td key={date} data-focus={focusDay === date ? "" : undefined} data-week-start={col > 0 && availabilityIsMonday(date) ? "" : undefined}>{h(totals[dates.indexOf(date)] ?? 0)}</td>
               )}
             </tr>
           </tfoot>
@@ -222,7 +244,7 @@ export function AvailabilityGrid(props: AvailabilityGridProps) {
                 <strong>{availabilityDay(focusDay, props.locale).long}</strong>
                 <span>{dayPeople.length} of {people.length} with time, {h(free)} free</span>
               </div>
-              <Button variant="ghost" size="icon" aria-label="Clear focused day" onClick={() => { focus(`thead th[data-date="${focusDay}"] [data-sd-avail-day]`); setDay(null) }}>{closeIcon}</Button>
+              <Button variant="ghost" size="icon" aria-label="Clear focused day" onClick={() => { focus(`thead th[data-date="${focusDay}"] [data-sd-avail-day]`); setDay(null); setCompactDayView(false) }}>{closeIcon}</Button>
             </div>
             {dayPeople.length ? (
               <ul data-sd-avail-people="" aria-label="People with time">

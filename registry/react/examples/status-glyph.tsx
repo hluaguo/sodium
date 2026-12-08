@@ -1,18 +1,21 @@
 import { StatusGlyph, type GlyphStatus } from "@/components/ui/status-glyph"
 
 const statuses: [GlyphStatus, string][] = [
-  ["pending", "Pending"], ["running", "Running"], ["waiting", "Needs you"], ["complete", "Complete"], ["error", "Failed"], ["skipped", "Skipped"],
+  ["running", "Running"], ["pending", "Pending"], ["waiting", "Needs you"], ["complete", "Complete"], ["error", "Failed"], ["skipped", "Skipped"],
 ]
 
 export function Example(props: { status?: GlyphStatus } = {}) {
-  return <div style={{ display: "grid", gap: "1.5rem", justifyItems: "center" }}>
-    <span style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: 500 }}>
-      <StatusGlyph status={props.status ?? "running"} />
-      {statuses.find(([status]) => status === (props.status ?? "running"))?.[1]}
-    </span>
-    <ul style={{ display: "grid", gridTemplateColumns: "repeat(3, auto)", gap: "0.75rem 1.5rem", margin: 0, padding: 0, listStyle: "none", fontSize: "var(--sd-text-sm)" }}>
-      {statuses.map(([status, label]) =>
-        <li key={status} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}><StatusGlyph status={status} />{label}</li>)}
-    </ul>
-  </div>
+  const active = () => props.status ?? "running"
+  const ordered = () => {
+    const index = Math.max(0, statuses.findIndex(([status]) => status === active()))
+    return statuses.map((status, i) => i === 0 ? statuses[index] : i === index ? statuses[0] : status)
+  }
+  const slots = [0, 1, 2, 3, 4, 5]
+  return <ul style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.75rem 1rem", margin: 0, padding: 0, listStyle: "none", fontSize: "var(--sd-text-sm)", width: "min(100%, 18rem)" }}>
+    {slots.map(index =>
+      <li key={index} style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontWeight: index === 0 ? 600 : 400 }} aria-current={index === 0 ? "true" : undefined}>
+        <StatusGlyph status={ordered()[index][0]} />{ordered()[index][1]}
+      </li>
+    )}
+  </ul>
 }

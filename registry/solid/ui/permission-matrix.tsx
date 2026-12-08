@@ -31,6 +31,7 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
   const [staged, setStaged] = createSignal<PermissionStagedCell[]>([])
   const [query, setQuery] = createSignal("")
   const [group, setGroup] = createSignal<string | null>(() => props.defaultGroup ?? null)
+  const [roleFocus, setRoleFocus] = createSignal<string | null>(null)
   const [changedOnly, setChangedOnly] = createSignal(false)
   const [review, setReview] = createSignal(false)
   const [pending, setPending] = createSignal(false)
@@ -38,6 +39,7 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
   let table: HTMLTableElement | undefined
   let root: HTMLElement | undefined
 
+  const shownRoles = createMemo(() => props.roles.some(role => role.id === roleFocus()) ? props.roles.filter(role => role.id === roleFocus()) : props.roles)
   const baseline = createMemo(() => permissionNormalizeGrants(props.roles, props.permissions, props.grants ?? inner()))
   const draft = createMemo(() => permissionDraft(props.roles, props.permissions, baseline(), staged()))
   const changes = createMemo(() => permissionDiff(props.roles, props.permissions, baseline(), draft()))
@@ -104,7 +106,7 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
   }
 
   return (
-    <section ref={root} data-slot="permission-matrix" data-sodium-block="" aria-labelledby={`${id}-title`} style={{ "--sd-pm-roles": props.roles.length }}>
+    <section ref={root} data-slot="permission-matrix" data-role-focused={roleFocus() ? "" : undefined} data-sodium-block="" aria-labelledby={`${id}-title`} style={{ "--sd-pm-roles": shownRoles().length }}>
       <header data-slot="permission-matrix-header">
         <div data-slot="permission-matrix-heading">
           <h2 data-slot="permission-matrix-title" id={`${id}-title`}>{props.title ?? "Workspace permissions"}</h2>
@@ -125,10 +127,14 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
         </div>
         <Toggle size="sm" pressed={changedOnly()} onPressedChange={setChangedOnly} aria-label="Changed permissions only">Changed only <span data-sd-pm-count-mono="">{changes().length}</span></Toggle>
       </div>
+      <div data-sd-pm-role-filter="" role="group" aria-label="Role view">
+        <Toggle size="sm" pressed={roleFocus() === null} aria-label="Compare all roles" onPressedChange={() => setRoleFocus(null)}>All roles</Toggle>
+          <For each={props.roles} keyed={role => role.id}>{role => <Toggle size="sm" pressed={roleFocus() === role().id} aria-label={`Focus role ${role().name}`} onPressedChange={() => setRoleFocus(role().id)}>{role().name}</Toggle>}</For>
+      </div>
       <div data-slot="permission-matrix-scroll">
-        <table ref={table} data-slot="permission-matrix-table" data-rows={visible().length} data-cols={props.roles.length} aria-label="Role permission matrix" onKeyDown={navigate}>
+        <table ref={table} data-slot="permission-matrix-table" data-rows={visible().length} data-cols={shownRoles().length} aria-label="Role permission matrix" onKeyDown={navigate}>
           <thead><tr><th data-sd-pm-corner="" scope="col">Permission</th>
-            <For each={props.roles} keyed={role => role.id}>{role => <th scope="col">
+            <For each={shownRoles()} keyed={role => role.id}>{role => <th scope="col">
               <div data-sd-pm-role-head="">
                 <span data-sd-pm-role-name="">{role().name}<Show when={role().locked}><span data-sd-pm-role-lock=""><Lock /></span></Show></span>
                 <span data-sd-pm-role-meta="">{role().members ?? 0} members<Show when={counts()[role().id]}><span data-sd-pm-role-pending="">· {counts()[role().id]} staged</span></Show></span>
@@ -136,14 +142,14 @@ export function PermissionMatrix(props: PermissionMatrixProps) {
             </th>}</For>
           </tr></thead>
           <tbody>
-            <For each={visibleGroups()} fallback={<tr><td colspan={props.roles.length + 1} data-slot="permission-matrix-empty">No matching permissions</td></tr>}>{category => <>
-              <tr data-sd-pm-group-row=""><th colspan={props.roles.length + 1}>{category}</th></tr>
+            <For each={visibleGroups()} fallback={<tr><td colspan={shownRoles().length + 1} data-slot="permission-matrix-empty">No matching permissions</td></tr>}>{category => <>
+              <tr data-sd-pm-group-row=""><th colspan={shownRoles().length + 1}>{category}</th></tr>
               <For each={visible().filter(item => item.group === category)} keyed={item => item.id}>{permission => (
                 <tr data-slot="permission-matrix-row">
                   <th scope="row"><div data-sd-pm-perm=""><span data-sd-pm-perm-name="">{permission().label}<Show when={permission().sensitive}><span data-sd-pm-sensitive="" title="Elevated permission" /></Show></span>
                     <Show when={permission().description}><span data-sd-pm-perm-desc="">{permission().description}</span></Show>
                   </div></th>
-                  <For each={props.roles} keyed={role => role.id}>{(role, col) => {
+                  <For each={shownRoles()} keyed={role => role.id}>{(role, col) => {
                     const allowed = () => permissionHas(draft(), role().id, permission().id)
                     const locked = () => permissionIsLocked(role(), permission())
                     const changed = () => allowed() !== permissionHas(baseline(), role().id, permission().id)

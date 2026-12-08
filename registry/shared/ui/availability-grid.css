@@ -543,3 +543,54 @@
     }
   }
 }
+
+@layer sodium {
+  [data-sd-avail-day-view] {
+    display: none;
+    min-width: 0;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-day-view] {
+    display: block;
+  }
+  [data-sd-avail-day-view] [data-slot="select-trigger"] {
+    height: var(--sd-control-sm);
+    width: 100%;
+    padding-inline: 0.75rem 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    font-size: var(--sd-text-xs);
+  }
+  [data-sd-avail-compact-hours] {
+    display: none;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-compact-hours] {
+    display: inline;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--sd-text-xs);
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-cell] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-meter] {
+    flex: none;
+    width: 2rem;
+  }
+  @container sd-avail (max-width: 40rem) {
+    [data-sd-avail-day-view] {
+      display: block;
+    }
+  }
+}
+
+@layer sodium {
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-compact-hours] {
+    min-width: 3.75rem;
+    text-align: start;
+  }
+  [data-slot="availability-grid"][data-day-view] [data-sd-avail-cell][data-status="over"] [data-sd-avail-compact-hours] {
+    color: var(--sd-danger);
+  }
+}

@@ -55,3 +55,33 @@
     }
   }
 }
+
+@layer sodium {
+  [data-sd-inline-example] {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  [data-sd-inline-hint] {
+    padding-inline: 0.75rem;
+    font-size: var(--sd-text-xs);
+    color: var(--sd-muted-fg);
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-sd-inline-example]:focus-within [data-sd-inline-hint] {
+    opacity: 1;
+  }
+}
+
+@layer sodium {
+  [data-sd-inline-announcement] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

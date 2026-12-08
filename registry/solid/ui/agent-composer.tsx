@@ -136,7 +136,9 @@ export function AgentComposer(props: AgentComposerProps = {}) {
             <div data-block-dock-bar="">
               <div data-block-dock-left="">
                 <FileInputDropzone>
-                  <FileInputTrigger>Attach files</FileInputTrigger>
+                  <FileInputTrigger aria-label="Attach files" title="Attach files" data-block-attach="">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 11 4.5-4.5a1.5 1.5 0 0 0-2-2L3.5 9.5a3 3 0 0 0 4 4l5-5a4.5 4.5 0 0 0-6.5-6.2L2 6.5"/></svg>
+                  </FileInputTrigger>
                 </FileInputDropzone>
                 <div data-block-select="">
                   <ModelSelector models={models} value={model()} disabled={status() === "running"} onValueChange={(v) => { if (v) setModel(v) }} />
@@ -147,6 +149,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                 {sent() || reply() || error() || toLabel(prompt()).trim() || attachments().length ? (
                   <Button
                     variant="ghost"
+                    data-block-clear-request=""
                     size="sm"
                     disabled={status() === "running"}
                     onClick={() => {
@@ -161,11 +164,10 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                     Clear request
                   </Button>
                 ) : null}
-                {status() === "running" ? (
-                  <Button variant="outline" size="sm" onClick={stop}>Stop run</Button>
-                ) : null}
-                <Button size="sm" disabled={status() === "running" || !toLabel(prompt()).trim()} onClick={send}>
-                  {status() === "running" ? "Running…" : status() === "error" ? "Retry run" : "Send request"}
+                <Button size="sm" variant={status() === "running" ? "outline" : "primary"}
+                  disabled={status() !== "running" && !toLabel(prompt()).trim()}
+                  onClick={() => { if (status() === "running") stop(); else void send() }}>
+                  {status() === "running" ? "Stop run" : status() === "error" ? "Retry run" : "Send request"}
                 </Button>
               </div>
             </div>

@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { components, freeBlocks, dependenciesFor, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../registry/registry.ts"
 import { VARIANTS, variantPath, variantsFor } from "../registry/variants.ts"
+import { installPrompt, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
 
 import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
 import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
@@ -16,6 +17,25 @@ const publicFile = (path: string) => readFileSync(join(root, "public", path), "u
 const json = (path: string) => JSON.parse(publicFile(path))
 
 const unique = (values: string[], what: string) => assert.equal(new Set(values).size, values.length, `Duplicate ${what}`)
+
+test("copy prompts delegate shared setup to llms.txt and retain framework-specific dependency order", () => {
+  const base = "https://sodium.example"
+  const setup = llmsTxt(base)
+  assert.match(setup, /## Setup \(once per project\)/)
+  assert.match(setup, /optimizeDeps: \{ exclude: \["@ui-sdk\/core"\] \}/)
+  assert.match(setup, /src\/styles\/sodium.css/)
+  for (const framework of FRAMEWORKS) {
+    assert.ok(setup.includes(registryUrl(base, framework, "theme")))
+    for (const item of components) {
+      const prompt = installPrompt(item.name, base, framework)
+      assert.ok(prompt.includes(`${base}/llms.txt`))
+      assert.ok(prompt.includes(registryUrl(base, framework, item.name, "md")))
+      const urls = [...prompt.matchAll(/^\- (https?:\/\/\S+\.json)$/gm)].map(match => match[1])
+      assert.deepEqual(urls, resolveDependencies(item.name).map(dep => registryUrl(base, framework, dep.name)))
+      assert.ok(!prompt.includes("optimizeDeps"), `${item.name}: shared Vite setup repeated`)
+    }
+  }
+})
 
 test("one registry defines both implementations and a single shared stylesheet per component", () => {
   unique(registry.map((item) => item.name), "registry item names")

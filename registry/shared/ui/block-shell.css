@@ -1168,3 +1168,127 @@
     }
   }
 }
+
+@layer sodium {
+  [data-sodium-block="agent-composer"] {
+    container: sd-agent-composer / inline-size;
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock] [data-slot="file-input-list"]:empty {
+    display: none;
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-attach] {
+    display: grid;
+    place-items: center;
+    border: 0;
+    padding: 0;
+    min-width: 2rem;
+    min-height: 2rem;
+    width: 2rem;
+    height: 2rem;
+    background: transparent;
+  }
+  [data-sodium-block="agent-composer"] [data-block-attach] svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-attach]:hover {
+    background: var(--sd-muted);
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-select] {
+    width: 7.5rem;
+    min-width: 0;
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-clear-request] {
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock]:is(:hover, :focus-within) [data-block-clear-request],
+  [data-sodium-block="agent-composer"]:has([data-block-message]) [data-block-clear-request] {
+    opacity: 1;
+  }
+  @media (hover: none), (pointer: coarse) {
+    [data-sodium-block="agent-composer"] [data-block-dock] [data-block-clear-request] {
+      opacity: 1;
+    }
+  }
+  @container sd-agent-composer (max-width: 32rem) {
+    [data-sodium-block="agent-composer"] [data-block-dock-left] {
+      flex: 1;
+      flex-wrap: nowrap;
+      gap: 0.25rem;
+    }
+    [data-sodium-block="agent-composer"] [data-block-dock] [data-block-select] {
+      flex: 1;
+      width: auto;
+      min-width: 5rem;
+    }
+    [data-sodium-block="agent-composer"] [data-sd-effort-label] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    [data-sodium-block="agent-composer"] [data-block-dock] [data-sd-effort] [data-slot="segmented-control-item"] {
+      min-width: 1.75rem;
+      min-height: 1.75rem;
+      padding: 0.25rem;
+    }
+    [data-sodium-block="agent-composer"] [data-block-dock-bar] {
+      gap: 0.25rem;
+    }
+    [data-sodium-block="agent-composer"] [data-block-dock-bar] > [data-block-actions] {
+      flex: 1 0 100%;
+      justify-content: flex-end;
+    }
+    [data-sodium-block="agent-composer"] [data-sd-model-mark] {
+      display: none;
+    }
+  }
+}
+
+@layer sodium {
+  [data-block-workspace-mobile] {
+    gap: 0;
+    min-width: 0;
+  }
+  [data-block-workspace-mobile] [data-slot="tabs-list"] {
+    width: 100%;
+    justify-content: space-around;
+    gap: 0.25rem;
+    padding-inline: 1rem;
+  }
+  [data-block-workspace-mobile] [data-slot="tabs-tab"] {
+    flex: 1;
+    min-width: 0;
+  }
+  [data-block-workspace-mobile] [data-slot="tabs-panel"]:not([hidden]) {
+    min-width: 0;
+    min-height: 16rem;
+    display: grid;
+    align-content: start;
+  }
+  [data-block-workspace-mobile] [data-block-workspace-tree],
+  [data-block-workspace-mobile] [data-block-workspace-preview] {
+    max-height: none;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+  }
+  [data-block-workspace-mobile] [data-block-conversation] {
+    height: auto;
+    display: grid;
+    grid-template-rows: auto auto;
+    padding: 1rem;
+    gap: 1rem;
+  }
+  [data-block-workspace-mobile] [data-block-thread] {
+    overflow: visible;
+  }
+  [data-block-workspace-mobile] [data-block-code-lines] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
