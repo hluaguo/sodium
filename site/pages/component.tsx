@@ -2,7 +2,7 @@ import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show }
 import { createStore } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "@registry/agent-docs"
-import { getItem, resolveDependencies, type Control, type RegistryItem } from "@registry/registry"
+import { getItem, installItems, type Control, type RegistryItem } from "@registry/registry"
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
@@ -22,6 +22,7 @@ import {
   type VariantComponents,
 } from "../lib/docs-cache"
 import { framework, FrameworkSwitch } from "../lib/framework"
+import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { COMPONENT_FAMILIES, familyItems, familyOf, orderedBlocks } from "../lib/discovery"
 import { ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
@@ -49,7 +50,7 @@ function SourceFilesTabs(props: { files: { target: string; code: string; html: s
   createEffect(
     () => props.files.length,
     (len) => {
-      if (activeIndex() >= len) setActiveIndex(0)
+      setActiveIndex(index => index < len ? index : 0)
     },
   )
 
@@ -195,7 +196,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
                   </tbody>
                 </table>
               </div>
-              <p class="muted small">Also supports the element's native props. <a href="/docs#theming">See setup.</a></p>
             </section>
           </Show>
 
@@ -417,6 +417,7 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
   const [mode, setMode] = createSignal<"code" | "install">("code")
   const [source, setSource] = createSignal<"snippet" | "complete">("snippet")
   const panelId = () => `playground-details-${props.item.name}`
+  const required = createMemo(() => installItems(props.item.name, tokenSystem()).slice(0, -1))
   let selector: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
   useSegmentedIndicator(() => selector, () => indicator, source)
@@ -469,19 +470,22 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
         </div>
         <div class="playground-code-actions">
           <CopyButton label="Copy code" variant="outline" text={copyCode} />
-          <CopyButton label="Copy prompt" variant="primary" icon={<SparkIcon />} text={() => installPrompt(props.item.name, siteUrl(), framework())} />
+          <CopyButton label="Copy prompt" variant="primary" icon={<SparkIcon />} text={() => installPrompt(props.item.name, siteUrl(), framework(), tokenSystem())} />
         </div>
       </header>
       <CollapsiblePanel keepMounted id={panelId()} class="playground-snippet-panel">
         <Show when={mode() === "code"} fallback={
           <div class="component-install">
-            <p><a href="/docs">Set up Sodium</a> once, then copy the component's source files into your project.</p>
-            <Show when={framework() === "react"}>
+            <div class="component-install-intro">
+              <p><a href="/docs">Set up Sodium</a> once, then copy the component's source files into your project.</p>
+              <TokenSystemSwitch />
+            </div>
+            <Show when={framework() === "react" && tokenSystem() === "css"}>
               <TextBlock text={`npx shadcn@latest add ${siteUrl()}/r/react/${props.item.name}.json`} />
             </Show>
-            <Show when={resolveDependencies(props.item.name).length > 1}>
-              <p>Required: <For each={resolveDependencies(props.item.name).slice(0, -1)}>{(d, i) => (
-                <>{i() ? ", " : ""}<a href={d.name === "theme" ? "/docs" : `/${d.block ? "blocks" : "components"}/${d.name}`}>{d.title}</a></>
+            <Show when={required().length}>
+              <p>Required: <For each={required()}>{(d, i) => (
+                <>{i() ? ", " : ""}<a href={d.type === "registry:style" ? `/r/${framework()}/${d.name}.json` : `/${d.block ? "blocks" : "components"}/${d.name}`}>{d.title}</a></>
               )}</For>.</p>
             </Show>
             <Show when={props.docs} fallback={<div class="skeleton" />}>

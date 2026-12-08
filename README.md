@@ -48,7 +48,9 @@ pnpm parity deal-pipeline  # replace with the item you changed, or omit for the 
 
 The parity suite compares rendered markup, agent snapshots, and screenshots in Chromium. Set `CHROME_PATH` to the browser executable if it is outside `/usr/bin/chromium`. For docs interactions or animation changes, run `pnpm test:playgrounds` or `pnpm test:motion`. To inspect live actions and motion frame by frame, see [Sodium MCP](public/sodium-mcp.md).
 
-`pnpm registry` regenerates the JSON and Markdown under `public/r/` and the agent indexes under `public/llms*.txt`. These files are build outputs. When building for hosting, use `SITE_URL=https://your.domain pnpm build` so registry dependencies and docs link to that host.
+`pnpm registry` regenerates the local registry and agent docs. For production, `pnpm build` writes the site to `dist/` with registry dependencies and docs pointing to `https://sodium-ui.dev`. Set `SITE_URL` to build for another origin.
+
+The shadcn catalogs are served at `/r/react/registry.json` and `/r/solid/registry.json`. After deployment, check the public React catalog with `pnpm dlx shadcn@latest list https://sodium-ui.dev/r/react/registry.json`.
 
 ## License
 

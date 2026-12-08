@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": "node scripts/build-registry.ts && vite",
-    "build": "node scripts/build-registry.ts && vite build",
+    "build": "node scripts/build-registry.ts --production && vite build",
     "preview": "vite preview",
     "registry": "node scripts/build-registry.ts",
     "test:registry": "node scripts/build-registry.ts && node --test tests/registry.test.ts",
@@ -32,6 +32,8 @@
     "@types/react-dom": "^19.3.0",
     "@ui-sdk/react": "0.1.0-beta.24",
     "@vitejs/plugin-react": "6.3.1",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "playwright-core": "1.65.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",

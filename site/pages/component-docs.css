@@ -143,6 +143,13 @@
 .component-doc .component-install p {
   margin: 0;
 }
+.component-install-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
 .component-doc .component-install .source-tabs {
   margin-top: 0;
   border: 1px solid var(--hairline);

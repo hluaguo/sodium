@@ -3,12 +3,12 @@ import { components, freeBlocks, type RegistryItem } from "@registry/registry"
 /** Discovery families describe the job a control does, not its implementation.
  * Registry names, categories and install URLs stay unchanged. */
 const families: Record<string, string[]> = {
-  "Buttons & actions": ["button", "stateful-button", "copy-button", "magnetic-action", "toggle", "menu", "command", "toolbar", "reaction-bar"],
+  "Buttons & actions": ["button", "stateful-button", "copy-button", "magnetic-action", "radial-menu", "toggle", "menu", "command", "toolbar", "reaction-bar"],
   "Confirmation": ["alert-dialog", "inline-confirm", "hold-to-confirm", "slide-to-confirm", "fuse-undo-button", "approval-request"],
   "Selection": ["checkbox", "switch", "radio", "segmented-control", "rating", "select", "combobox", "multi-select-tags", "tag-input", "token-input", "model-selector", "effort-selector"],
   "Form inputs": ["input", "field", "textarea", "file-input", "date-picker", "date-input", "time-input", "password-input", "password-strength", "otp-input", "inline-search", "inline-editable-text"],
   "Numbers & ranges": ["slider", "elastic-slider", "number-input", "animated-number"],
-  "Navigation": ["tabs", "tree", "pagination", "navigation-rail", "breadcrumb-trail", "floating-dock"],
+  "Navigation": ["tabs", "stepper", "tree", "pagination", "navigation-rail", "breadcrumb-trail", "floating-dock"],
   "Disclosure & overlays": ["accordion", "collapsible", "resizable", "dialog", "popover", "tooltip", "hover-card", "drawer", "disclosure-pill"],
   "Status & progress": ["status-glyph", "status-indicator", "thinking-indicator", "run-status", "progress", "progress-ring", "meter", "context-usage-meter", "upload-progress-card"],
   "Notifications": ["toast", "expandable-notification", "collapsible-stack"],

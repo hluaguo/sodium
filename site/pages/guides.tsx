@@ -1,7 +1,8 @@
 import { type Component, Show } from "solid-js"
-import { FRAMEWORK_INFO } from "@registry/registry"
+import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "@registry/registry"
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
+import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { ArrowLeftIcon, ArrowRightIcon, FrameworkIcon, ReactIcon, SolidIcon, UiSdkIcon, ViteIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
@@ -9,12 +10,29 @@ const isReact = () => framework() === "react"
 const origin = () => location.origin
 
 function GetStarted() {
+  const theme = () => TOKEN_SYSTEM_INFO[tokenSystem()]
+  const tailwind = () => tokenSystem() === "tailwind"
+  const viteConfig = () => {
+    const adapter = isReact() ? "react" : "solid"
+    const plugin = isReact() ? "@vitejs/plugin-react" : "@solidjs/vite-plugin"
+    return `import ${adapter} from "${plugin}"
+${tailwind() ? 'import tailwindcss from "@tailwindcss/vite"\n' : ""}import { defineConfig } from "vite"
+
+export default defineConfig({
+  plugins: [${adapter}()${tailwind() ? ", tailwindcss()" : ""}],
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
+  resolve: { alias: { "@": "/src" } },
+})`
+  }
   return (
     <article class="doc guide" data-agent-hidden>
       <header class="doc-head">
         <div class="doc-head-bar">
           <h1>Get Started</h1>
-          <FrameworkSwitch />
+          <div class="guide-setup-switches">
+            <FrameworkSwitch />
+            <TokenSystemSwitch />
+          </div>
         </div>
         <p>Sodium is a copy-in library. The source belongs to your project.</p>
       </header>
@@ -23,7 +41,7 @@ function GetStarted() {
         <h2><span class="signal-dot" aria-hidden="true" />With an agent</h2>
         <TextBlock
           class="prompt-block"
-          text={`Read ${origin()}/llms.txt. Set up Sodium in this ${label()} project and add Button, Input and Dialog from the ${framework()} registry.`}
+          text={`Read ${origin()}/llms.txt. Set up Sodium in this ${label()} project with the ${theme().label} token system (${theme().themeItem}). Import ${theme().stylesheet} and add Button, Input and Dialog from the ${framework()} registry.`}
         />
       </section>
 
@@ -31,24 +49,21 @@ function GetStarted() {
       <ol class="steps">
         <li>
           Start with a <span class="lib-inline"><FrameworkIcon framework={framework()} />{isReact() ? "React 19" : "Solid 2"}</span> app and install <span class="lib-inline"><UiSdkIcon />UI SDK</span>.
-          <TextBlock text={`npm install ${FRAMEWORK_INFO[framework()].packages.filter(p => p.startsWith("@ui-sdk/")).join(" ")}`} />
+          <TextBlock text={`npm install ${FRAMEWORK_INFO[framework()].packages.filter(p => p.startsWith("@ui-sdk/")).join(" ")}${tailwind() ? " tailwindcss@^4 @tailwindcss/vite@^4" : ""}`} />
         </li>
         <li>
-          Write the theme <a href={`/r/${framework()}/theme.json`}>registry JSON</a> file contents to <code>src/styles/sodium.css</code> and import it before your app styles.
-          <TextBlock title={isReact() ? "src/main.tsx" : "src/index.tsx"} text={'import "./styles/sodium.css"'} />
+          Write the stylesheet from <a href={`/r/${framework()}/${theme().themeItem}.json`}>{theme().themeItem}.json</a> to <code>{theme().stylesheet}</code>.
+          {" "}{tailwind() ? "Use it as your Tailwind v4 entry. It already imports Tailwind." : "Import it before your app styles."}
+          <TextBlock title={isReact() ? "src/main.tsx" : "src/index.tsx"} text={`import "${theme().stylesheet.replace(/^src\//, "./")}"`} />
         </li>
         <li>
           With <span class="lib-inline"><ViteIcon />Vite</span>, exclude the shared <span class="lib-inline"><UiSdkIcon />UI SDK</span> runtime from pre-bundling and resolve <code>@/</code> to <code>src/</code>.
-          <TextBlock
-            title="vite.config.ts"
-            text={isReact()
-              ? 'import react from "@vitejs/plugin-react"\nimport { defineConfig } from "vite"\n\nexport default defineConfig({\n  plugins: [react()],\n  optimizeDeps: { exclude: ["@ui-sdk/core"] },\n  resolve: { alias: { "@": "/src" } },\n})'
-              : 'import solid from "@solidjs/vite-plugin"\nimport { defineConfig } from "vite"\n\nexport default defineConfig({\n  plugins: [solid()],\n  optimizeDeps: { exclude: ["@ui-sdk/core"] },\n  resolve: { alias: { "@": "/src" } },\n})'}
-          />
+          <TextBlock title="vite.config.ts" text={viteConfig()} />
         </li>
         <li>
           Choose a <a href="/components">component</a> or <a href="/blocks">block</a> and copy the files from its registry JSON into their target paths, including dependencies.
-          <Show when={isReact()}>
+          <Show when={tailwind()}><p>Use <code>theme-tailwind</code> for every dependency named <code>theme</code>.</p></Show>
+          <Show when={isReact() && !tailwind()}>
             <p>With shadcn configured, you can also use:</p>
             <TextBlock text={`npx shadcn@latest add ${origin()}/r/react/button.json`} />
           </Show>
@@ -56,9 +71,16 @@ function GetStarted() {
       </ol>
 
       <h2 id="theming">Theming and styling</h2>
-      <p>Override <code>--sd-*</code> tokens in your app CSS. Dark mode follows your system or <code>data-theme="dark"</code> on <code>&lt;html&gt;</code>.</p>
-      <TextBlock title="src/styles/app.css" text={":root {\n  --sd-radius: 0.5rem;\n  --sd-primary: oklch(0.209 0 0);\n}"} />
-      <p>Components expose native element props, state-aware classes and styles, and <code>data-slot</code> attributes. Unlayered CSS overrides <code>@layer sodium</code>.</p>
+      <Show when={tailwind()} fallback={<>
+        <p>Override <code>--sd-*</code> tokens in your app CSS. Dark mode follows the system or <code>data-theme="dark"</code> on <code>&lt;html&gt;</code>.</p>
+        <TextBlock title="src/styles/app.css" text={":root {\n  --sd-radius: 0.5rem;\n  --sd-primary: oklch(0.25 0 0);\n}"} />
+        <p>Target component parts with <code>data-slot</code> and their state attributes. Unlayered CSS overrides <code>@layer sodium</code>.</p>
+      </>}>
+        <p>The Tailwind entry maps Sodium tokens with <code>@theme inline</code>. Add project aliases there, then apply utilities to individual parts.</p>
+        <TextBlock title={theme().stylesheet} text={"@theme inline {\n  --color-panel: var(--sd-surface);\n}"} />
+        <TextBlock title="Dialog surface" text={`<DialogContent\n  ${isReact() ? "className" : "class"}="bg-sd-surface text-sd-muted-fg rounded-sd-lg ease-sd duration-sd open:bg-panel dark:text-sd-fg"\n>\n  <DialogTitle>Workspace settings</DialogTitle>\n</DialogContent>`} />
+        <p><code>open:</code> targets <code>data-open</code>. <code>dark:</code> targets an explicit <code>data-theme="dark"</code> on the element or an ancestor.</p>
+      </Show>
       <p><a href="/llms.txt">Framework and agent rules</a></p>
     </article>
   )
@@ -85,7 +107,8 @@ function Introduction() {
       <p>Each part has a <code>data-slot</code> attribute. Other <code>data-*</code> attributes describe its state,
         so one CSS rule can style an open dialog in either framework. Sodium places its rules in <code>@layer sodium</code>.
         Your unlayered app styles can override them.</p>
-      <p>The <code>--sd-*</code> tokens set a warm mineral monochrome palette for light and dark themes.
+      <p>One token manifest generates the plain CSS theme and the Tailwind v4 entry. Both use the same <code>--sd-*</code> values for light and dark themes.
+        Tailwind maps them to utilities with <code>@theme inline</code>.
         Spacing follows a 4px grid. Color marks states such as success, warning and danger.</p>
 
       <h2 id="motion">Motion</h2>

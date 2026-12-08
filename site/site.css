@@ -1900,6 +1900,9 @@ table.keys td:first-child {
 
 /* ---------- Framework switch ---------- */
 
+.token-system-switch {
+  margin: 0;
+}
 .framework-switch {
   margin: 0;
 
@@ -2094,6 +2097,11 @@ table.keys td:first-child {
 
 /* Guides are reference material, not a showcase. */
 .guide .doc-head-bar { align-items: center; }
+.guide-setup-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
 .doc.guide h1:not([data-slot]) { margin: 0; }
 .doc.guide h2:not([data-slot]) { margin-top: 2.5rem; }
 .guide h2[id] { scroll-margin-top: calc(var(--topbar-h) + 1rem); }

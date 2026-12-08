@@ -121,6 +121,8 @@ const ActionLogDemo = lazy(() => import("@registry/solid/examples/action-log").t
 const SuggestionsDemo = lazy(() => import("@registry/solid/examples/suggestions").then((m) => ({ default: m.Example })))
 
 const ToolbarDemo = lazy(() => import("@registry/solid/examples/toolbar").then((m) => ({ default: m.Example })))
+const StepperDemo = lazy(() => import("@registry/solid/examples/stepper").then(m => ({ default: m.Example })))
+const RadialMenuDemo = lazy(() => import("@registry/solid/examples/radial-menu").then(m => ({ default: m.Example })))
 const PaginationDemo = lazy(() => import("@registry/solid/examples/pagination").then((m) => ({ default: m.Example })))
 const HoverCardDemo = lazy(() => import("@registry/solid/examples/hover-card").then((m) => ({ default: m.Example })))
 const NavigationRailDemo = lazy(() => import("@registry/solid/examples/navigation-rail").then((m) => ({ default: m.Example })))
@@ -200,6 +202,24 @@ export const playgrounds: Record<string, Playground> = {
     Demo: () => <ToolbarDemo />,
     snippet: () => usageFor(getItem("toolbar")!, "solid") ?? "",
     steps: `[\n  {"ref": "Text styles", "action": "setValue", "args": [["Bold", "Italic"]]},\n  {"ref": "Alignment", "action": "setValue", "args": [["center"]]}\n]`,
+  },
+  stepper: {
+    Demo: () => <StepperDemo />,
+    snippet: () => getItem("stepper")!.usage!,
+    steps: `[
+  {"ref": "Continue to Workspace", "action": "press"},
+  {"ref": "Continue to Permissions", "action": "press"},
+  {"ref": "Continue to Review", "action": "press"},
+  {"ref": "Complete Workspace setup", "action": "press"}
+]`,
+  },
+  "radial-menu": {
+    Demo: () => <RadialMenuDemo />,
+    snippet: () => getItem("radial-menu")!.usage!,
+    steps: `[
+  {"ref": "Quick actions", "action": "press"},
+  {"ref": "Share", "action": "press"}
+]`,
   },
   pagination: {
     Demo: (props) => <PaginationDemo compact={props.v.compact} />,
