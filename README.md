@@ -177,3 +177,24 @@ Call `sodium_compare` with those names. The tool returns measurements and deltas
 Retrieve an original image from either capture using `sodium_frame` with `{"capture":"dialog-before","source":"recording","index":10}`. The server retains the four most recent named captures in memory. A fifth name evicts the oldest and reports `evictedCapture`. Reusing a name replaces it. Captures are released when the MCP server exits.
 
 Review findings point to measured hit-target movement on hover, animated layout properties and spatial animations under reduced motion. Page-wide animation observations can include other moving components. Use the target and timestamp to identify the relevant frames.
+
+
+## Audit the Sodium catalog locally
+
+From the Sodium checkout, build the docs and run the catalog recorder:
+
+```bash
+pnpm build
+node tests/mcp/catalog.ts
+# Or limit the sweep to named registry items:
+node tests/mcp/catalog.ts dynamic-island tree scroll-scene
+```
+
+The recorder discovers the canonical playground's actions and captures each demo through the MCP in both normal and reduced-motion contexts. It saves a JSON trace and JPEG filmstrip for each case under `tests/results/mcp-catalog/`, plus a summary. This is a representative interaction sweep, not a visual acceptance verdict: inspect the relevant frames, distinguish intentional disclosure height transitions from unwanted reflow, and follow up with physical pointer/keyboard sequences and named watches where needed.
+
+With a docs site running, replay the focused no-ghosting, row-overlap, and reduced-motion regressions:
+
+```bash
+uv run --script tests/mcp/refinements.py http://127.0.0.1:5173 1280
+uv run --script tests/mcp/refinements.py http://127.0.0.1:5173 390
+```
