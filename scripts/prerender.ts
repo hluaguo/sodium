@@ -5,10 +5,12 @@
  *                      JSON-LD and Markdown alternates, plus the page's content
  *                      inside #app (hidden once JavaScript runs; the app replaces it)
  *   dist/404.html      the app shell, served with a 404 status for unknown paths
- *   dist/sitemap.xml and dist/robots.txt
+ *   dist/sitemap.xml   with each page's last commit date
+ *   dist/robots.txt
  * Files are `<path>.html`, not `<path>/index.html`, so Cloudflare serves them
  * at the same slash-less URLs the app links to.
  */
+import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
@@ -31,11 +33,13 @@ import {
   orderedBlocks,
   PRIMITIVES,
 } from "../site/lib/discovery.ts"
+import { FAQ } from "../site/lib/faq.ts"
 import { GUIDE_META } from "../site/lib/guide-list.ts"
 import {
   absoluteUrl,
   NOT_FOUND_TITLE,
   pageMeta,
+  ROBOTS,
   SITE_DESCRIPTION,
   SITE_NAME,
   SITE_ORIGIN,
@@ -57,15 +61,105 @@ const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<l
 const itemPath = (item: RegistryItem) => `/${item.block ? "blocks" : "components"}/${item.name}`
 const itemLink = (item: RegistryItem) => `${link(itemPath(item), item.title)}: ${inline(item.description)}`
 const label = (framework: Framework) => FRAMEWORK_INFO[framework].label
+const noun = (item: RegistryItem) =>
+  item.category === "Motion" ? "motion effect" : item.block ? "application block" : "component"
+
+// ── Last modified ──────────────────────────────────────────────────────────
+
+/**
+ * The newest commit date of each file, from one `git log`. Merges are skipped:
+ * `sodium/` was merged in with its own history, whose commits still name files
+ * without the `sodium/` prefix, so lookups try that older path too. Empty
+ * outside a git checkout, which leaves dates out.
+ */
+function commitDates() {
+  const dates = new Map<string, string>()
+  try {
+    const log = execFileSync("git", ["log", "--no-merges", "--format=%x00%cI", "--name-only"], {
+      cwd: new URL("..", import.meta.url),
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    })
+    let date = ""
+    for (const line of log.split("\n")) {
+      if (line.startsWith("\0")) date = line.slice(1)
+      else if (line && !dates.has(line)) dates.set(line, date)
+    }
+  } catch {}
+  return dates
+}
+
+const dates = commitDates()
+const newest = (values: (string | undefined)[]) =>
+  values.reduce<string | undefined>((a, b) => (b && (!a || Date.parse(b) > Date.parse(a)) ? b : a), undefined)
+/** Newest commit among files, where a path ending in "/" means everything under it. */
+function lastCommit(paths: string[]) {
+  const patterns = paths.flatMap((p) => (p.startsWith("sodium/") ? [p, p.slice("sodium/".length)] : [p]))
+  return newest(
+    [...dates]
+      .filter(([file]) => patterns.some((p) => (p.endsWith("/") ? file.startsWith(p) : file === p)))
+      .map(([, d]) => d),
+  )
+}
+
+/** An item changes with its source, examples and variants, not with every registry.ts edit. */
+function itemModified(item: RegistryItem) {
+  const sources = [...item.sharedFiles, ...Object.values(item.implementations ?? {}).flat()]
+  return lastCommit([
+    ...sources.map((file) => `sodium/registry/${file.path}`),
+    ...FRAMEWORKS.flatMap((fw) => [
+      `sodium/registry/${fw}/examples/${item.name}.tsx`,
+      `sodium/registry/${fw}/variants/${item.name}/`,
+    ]),
+  ])
+}
+
+const modifiedCache = new Map<string, string | undefined>()
+function modified(meta: PageMeta): string | undefined {
+  if (modifiedCache.has(meta.path)) return modifiedCache.get(meta.path)
+  let date: string | undefined
+  switch (meta.kind) {
+    case "component":
+    case "block":
+      date = itemModified(meta.item!)
+      break
+    case "components":
+      date = newest(PRIMITIVES.map(itemModified))
+      break
+    case "blocks":
+      date = newest(orderedBlocks.map(itemModified))
+      break
+    case "guide":
+      date = lastCommit(["site/pages/guides.tsx", "site/lib/guide-list.ts"])
+      break
+    case "brand":
+      date = lastCommit(["site/pages/brand.tsx", "site/lib/brand.tsx"])
+      break
+    default:
+      date = newest([
+        lastCommit(["site/pages/", "site/lib/faq.ts"]),
+        ...sitePaths()
+          .filter((path) => path !== meta.path)
+          .map((path) => modified(pageMeta(path)!)),
+      ])
+  }
+  modifiedCache.set(meta.path, date)
+  return date
+}
 
 // ── Page content ───────────────────────────────────────────────────────────
 
 function itemBody(item: RegistryItem) {
-  const out = [`<h1>${esc(item.title)}</h1>`, `<p>${inline(item.description)}</p>`]
-  if (item.block) {
-    const noun = item.category === "Motion" ? "motion effect" : "application block"
-    out.push(`<p>A free, MIT-licensed ${noun} · ${esc(item.block.group)}</p>`, list(item.block.features.map(inline)))
-  }
+  // Lead with a standalone answer to "what is <item>?" that answer engines can quote.
+  const group = item.block ? ` in the ${esc(item.block.group)} group` : ""
+  const agents = item.agent ? " AI agents can read and operate it through the UI SDK agent bridge." : ""
+  const out = [
+    `<h1>${esc(item.title)}</h1>`,
+    `<p>${inline(item.description)}</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${noun(item)}${group} from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
+  ]
+  if (item.block) out.push(list(item.block.features.map(inline)))
 
   out.push(
     "<h2>Install</h2>",
@@ -210,6 +304,8 @@ function body(meta: PageMeta) {
         componentIndex(3),
         "<h2>Blocks &amp; Motion</h2>",
         blockIndex(3),
+        "<h2>Frequently asked questions</h2>",
+        ...FAQ.map((q) => `<h3>${esc(q.question)}</h3>\n<p>${esc(q.answer)}</p>`),
       ].join("\n")
     case "components":
       return [`<h1>Components</h1>`, `<p>${esc(meta.description)}</p>`, componentIndex(2)].join("\n")
@@ -257,6 +353,7 @@ const WEBSITE_ID = `${SITE_ORIGIN}/#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
 const sourceCode = {
   codeRepository: REPOSITORY,
+  sameAs: [REPOSITORY],
   license: LICENSE,
   programmingLanguage: ["TypeScript", "CSS"],
   runtimePlatform: ["React 19", "Solid 2"],
@@ -265,6 +362,7 @@ const sourceCode = {
 
 function structuredData(meta: PageMeta) {
   const url = absoluteUrl(meta.path)
+  const dateModified = modified(meta)
   const graph: Record<string, unknown>[] = []
   const breadcrumb = meta.crumbs.length
     ? {
@@ -278,7 +376,7 @@ function structuredData(meta: PageMeta) {
         })),
       }
     : undefined
-  const webPage = (type: string, extra: Record<string, unknown> = {}) => ({
+  const webPage = (type: string | string[], extra: Record<string, unknown> = {}) => ({
     "@type": type,
     "@id": url,
     url,
@@ -286,6 +384,7 @@ function structuredData(meta: PageMeta) {
     description: meta.description,
     inLanguage: "en",
     isPartOf: { "@id": WEBSITE_ID },
+    ...(dateModified ? { dateModified } : {}),
     ...(breadcrumb ? { breadcrumb: { "@id": breadcrumb["@id"] } } : {}),
     ...extra,
   })
@@ -310,6 +409,7 @@ function structuredData(meta: PageMeta) {
           name: SITE_NAME,
           description: SITE_DESCRIPTION,
           inLanguage: "en",
+          sameAs: [REPOSITORY],
         },
         {
           "@type": "SoftwareSourceCode",
@@ -319,7 +419,15 @@ function structuredData(meta: PageMeta) {
           url: absoluteUrl("/"),
           ...sourceCode,
         },
-        webPage("WebPage", { about: { "@id": SOFTWARE_ID } }),
+        // The home page answers common questions; FAQPage lets answer engines quote them directly.
+        webPage(["WebPage", "FAQPage"], {
+          about: { "@id": SOFTWARE_ID },
+          mainEntity: FAQ.map((q) => ({
+            "@type": "Question",
+            name: q.question,
+            acceptedAnswer: { "@type": "Answer", text: q.answer },
+          })),
+        }),
       )
       break
     case "components":
@@ -346,6 +454,14 @@ function structuredData(meta: PageMeta) {
         description: meta.item!.description,
         url,
         isPartOf: { "@id": SOFTWARE_ID },
+        keywords: [
+          meta.item!.title,
+          noun(meta.item!),
+          meta.item!.block?.group ?? meta.item!.category,
+          "React",
+          "Solid",
+        ],
+        ...(dateModified ? { dateModified } : {}),
         ...sourceCode,
       })
       break
@@ -362,6 +478,7 @@ function structuredData(meta: PageMeta) {
 const MANAGED = [
   /\s*<title>[^<]*<\/title>/,
   /\s*<meta\s+name="description"[^>]*>/,
+  /\s*<meta\s+name="robots"[^>]*>/,
   /\s*<link\s+rel="canonical"[^>]*>/,
   /\s*<meta\s+property="og:(?:title|description|url)"[^>]*>/g,
 ]
@@ -377,6 +494,7 @@ function render(template: string, meta: PageMeta) {
   const tags = [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
+    `<meta name="robots" content="${ROBOTS}" />`,
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
@@ -425,14 +543,22 @@ await write(
   "sitemap.xml",
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map((path) => `  <url><loc>${absoluteUrl(path)}</loc></url>`).join("\n")}
+${paths
+  .map((path) => {
+    const date = modified(pageMeta(path)!)
+    return `  <url><loc>${absoluteUrl(path)}</loc>${date ? `<lastmod>${date}</lastmod>` : ""}</url>`
+  })
+  .join("\n")}
 </urlset>
 `,
 )
 await write(
   "robots.txt",
-  `# Sodium docs. Agents: start at ${SITE_ORIGIN}/llms.txt for setup, rules and the component index.
+  `# Sodium docs. Search engines, answer engines and AI agents are welcome.
+# Agents: start at ${SITE_ORIGIN}/llms.txt for setup, rules and the component index.
+# Every component and block also has Markdown docs at /r/<react|solid>/<name>.md.
 User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: ${SITE_ORIGIN}/sitemap.xml

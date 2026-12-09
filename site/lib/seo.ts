@@ -14,6 +14,8 @@ export const SITE_TITLE = "Sodium · React and Solid UI components for humans & 
 export const SITE_DESCRIPTION =
   "MIT-licensed, copy-in React 19 and Solid 2 components, application blocks and motion effects on UI SDK. Style them with CSS tokens or Tailwind v4; AI agents can read and operate every control."
 export const NOT_FOUND_TITLE = "Page not found · Sodium"
+/** Indexable pages allow full-length snippets and large image previews in search and answer results. */
+export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 
 export type Crumb = { name: string; path: string }
 export type Alternate = { href: string; title: string }
@@ -167,12 +169,7 @@ export function applyHead(meta: PageMeta | undefined) {
   setAttr('meta[property="og:title"]', "content", title)
   setAttr('meta[property="og:description"]', "content", description)
   setAttr('meta[property="og:url"]', "content", url)
-  let robots = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
-  if (meta) robots?.remove()
-  else {
-    robots ??= document.head.appendChild(Object.assign(document.createElement("meta"), { name: "robots" }))
-    robots.content = "noindex"
-  }
+  setAttr('meta[name="robots"]', "content", meta ? ROBOTS : "noindex")
   for (const link of document.head.querySelectorAll('link[rel="alternate"][type="text/markdown"]')) link.remove()
   for (const alternate of meta?.markdown ?? []) {
     if (!alternate.href.endsWith(".md")) continue
