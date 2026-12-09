@@ -1,0 +1,16 @@
+#!/bin/sh
+# The monorepo's main is released from dev, never developed directly.
+set -eu
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$remote_ref" = refs/heads/main ] || continue
+
+  if [ "${SODIUM_RELEASE:-}" != 1 ]; then
+    echo "Push to main rejected: run pnpm release from dev." >&2
+    exit 1
+  fi
+  if [ "$local_sha" != "$(git rev-parse --verify refs/heads/dev)" ] ||
+    ! git merge-base --is-ancestor "$remote_sha" "$local_sha"; then
+    echo "Push to main rejected: main must fast-forward to the current dev." >&2
+    exit 1
+  fi
+done

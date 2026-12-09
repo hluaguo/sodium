@@ -101,18 +101,27 @@ type Action = Record<string, unknown>
 function plan(item: Entry): [Action, Target | undefined] {
   if (item.name === "hold-to-confirm") return [{ kind: "click", target: item.first, hold_ms: 1200 }, STAGE]
   if (item.name === "tooltip" || item.name === "hover-card") {
-    return [{ kind: "sequence", steps: [
-      { action: { kind: "hover", target: item.first } },
-      { delay_ms: 950, action: { kind: "move", x: 0, y: 0 } },
-    ] }, undefined]
+    return [
+      {
+        kind: "sequence",
+        steps: [
+          { action: { kind: "hover", target: item.first } },
+          { delay_ms: 950, action: { kind: "move", x: 0, y: 0 } },
+        ],
+      },
+      undefined,
+    ]
   }
   const { steps } = item
   if (steps.length) {
     if (steps.length === 1 && steps[0].action === "setOpen" && JSON.stringify(steps[0].args) === "[true]") {
-      return [{ kind: "sequence", steps: [
-        { action: { kind: "act", steps } },
-        { delay_ms: 400, action: { kind: "key", key: "Escape" } },
-      ] }, undefined]
+      return [
+        {
+          kind: "sequence",
+          steps: [{ action: { kind: "act", steps } }, { delay_ms: 400, action: { kind: "key", key: "Escape" } }],
+        },
+        undefined,
+      ]
     }
     return [{ kind: "act", steps }, ["Overlay", "Choice", "Navigation"].includes(item.category) ? undefined : STAGE]
   }
@@ -125,39 +134,45 @@ type Summary = { name: string; mode: string; ok: boolean; error?: string; findin
 async function record(entries: Entry[]) {
   const queue = [false, true].flatMap((reduced) => entries.map((item) => ({ item, reduced })))
   const summary: Summary[] = []
-  await Promise.all(Array.from({ length: 3 }, async () => {
-    const mcp = await connect()
-    try {
-      for (let job; (job = queue.shift());) {
-        const { item, reduced } = job
-        const mode = reduced ? "reduced" : "normal"
-        const entry: Summary = { name: item.name, mode, ok: false }
-        try {
-          await mkdir(`${out}/${mode}`, { recursive: true })
-          await mcp.call("sodium_open", { url: base + item.path, height: 900, width: 1280, reduced_motion: reduced })
-          const [action, region] = plan(item)
-          const [data, images] = await mcp.call("sodium_capture", {
-            action, duration_ms: 450, frames: 7, wait_for_end: true, ...(region ? { region } : {}),
-          })
-          await writeFile(`${out}/${mode}/${item.name}.json`, JSON.stringify(data))
-          await writeFile(`${out}/${mode}/${item.name}.jpg`, jpegBytes(images))
-          Object.assign(entry, {
-            ok: data.actionResult?.ok ?? true,
-            action: action.kind,
-            frames: data.recordedFrames,
-            animations: data.animations?.length ?? 0,
-            findings: data.findings,
-          })
-        } catch (error) {
-          entry.error = error instanceof Error ? error.message : String(error)
+  await Promise.all(
+    Array.from({ length: 3 }, async () => {
+      const mcp = await connect()
+      try {
+        for (let job; (job = queue.shift());) {
+          const { item, reduced } = job
+          const mode = reduced ? "reduced" : "normal"
+          const entry: Summary = { name: item.name, mode, ok: false }
+          try {
+            await mkdir(`${out}/${mode}`, { recursive: true })
+            await mcp.call("sodium_open", { url: base + item.path, height: 900, width: 1280, reduced_motion: reduced })
+            const [action, region] = plan(item)
+            const [data, images] = await mcp.call("sodium_capture", {
+              action,
+              duration_ms: 450,
+              frames: 7,
+              wait_for_end: true,
+              ...(region ? { region } : {}),
+            })
+            await writeFile(`${out}/${mode}/${item.name}.json`, JSON.stringify(data))
+            await writeFile(`${out}/${mode}/${item.name}.jpg`, jpegBytes(images))
+            Object.assign(entry, {
+              ok: data.actionResult?.ok ?? true,
+              action: action.kind,
+              frames: data.recordedFrames,
+              animations: data.animations?.length ?? 0,
+              findings: data.findings,
+            })
+          } catch (error) {
+            entry.error = error instanceof Error ? error.message : String(error)
+          }
+          summary.push(entry)
+          console.log(`${mode}: ${item.name}: ${entry.ok ? "ok" : "ERROR"} (${entry.findings?.length ?? 0} findings)`)
         }
-        summary.push(entry)
-        console.log(`${mode}: ${item.name}: ${entry.ok ? "ok" : "ERROR"} (${entry.findings?.length ?? 0} findings)`)
+      } finally {
+        await mcp.close()
       }
-    } finally {
-      await mcp.close()
-    }
-  }))
+    }),
+  )
   summary.sort((a, b) => a.mode.localeCompare(b.mode) || a.name.localeCompare(b.name))
   await writeFile(`${out}/summary.json`, JSON.stringify(summary, null, 2))
   const failed = summary.filter((entry) => !entry.ok)

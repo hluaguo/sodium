@@ -6,19 +6,15 @@
     "name": "Sodium contributors"
   },
   "license": "MIT",
-  "repository": "https://github.com/hluaguo/sodium-mcp",
+  "repository": "https://github.com/hluaguo/sodium",
   "homepage": "https://sodium-ui.dev/sodium-mcp.md",
   "mcpServers": {
     "sodium-mcp": {
       "command": "node",
-      "args": [
-        "${CLAUDE_PLUGIN_ROOT}/dist/cli.js"
-      ]
+      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/cli.js"]
     }
   },
   "network": {
-    "hosts": [
-      "sodium-ui.dev"
-    ]
+    "hosts": ["sodium-ui.dev"]
   }
 }

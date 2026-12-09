@@ -1,7 +1,5 @@
 # Sodium
 
-> This repository is a read-only mirror, published automatically from Sodium's private development monorepo. Issues are welcome; pull requests are reviewed here and applied upstream by hand.
-
 Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
 
 | Collection                                                                         | React example                                              | Solid example                                              |
@@ -29,7 +27,7 @@ For example, a Deal Pipeline install includes its button, input, shared helpers,
 | Runnable example or variant                        | [React examples](registry/react/examples/) · [Solid examples](registry/solid/examples/) · [Variant catalog](registry/variants.ts) |
 | Install files, dependencies, or component API docs | [Registry manifest](registry/registry.ts) · [Markdown generator](registry/agent-docs.ts)                                          |
 
-From a clone, use Node.js 26 and pnpm 12.9.0. With mise, run `mise install` to provision both, then `pnpm install --frozen-lockfile`.
+From a clone, use Node.js 26 and pnpm 12.9.0. With mise, run `mise install` to provision both, then run `pnpm install --frozen-lockfile` at the repository root. Run the checks below from `sodium/`.
 
 Keep the React and Solid APIs and examples aligned. A block’s example supplies its live playground. Each framework wrapper imports a relative stylesheet that the registry installs next to it. See the [contribution instructions](AGENTS.md) and [design and motion spec](DESIGN.md).
 

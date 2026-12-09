@@ -1,23 +1,40 @@
 # Sodium
 
-Sodium's private development monorepo: the source of [sodium-ui.dev](https://sodium-ui.dev) plus the two public projects, which are published from here as read-only mirrors.
+Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
 
-| Folder                       | What it is                                         | Published to         |
-| ---------------------------- | -------------------------------------------------- | -------------------- |
-| `site/` and the root         | Docs, catalog, guides and live playgrounds         | Private, stays here  |
-| [`sodium/`](sodium/)         | Components, blocks, motion effects, registry build | `hluaguo/sodium`     |
-| [`sodium-mcp/`](sodium-mcp/) | MCP server for inspecting interactions and motion  | `hluaguo/sodium-mcp` |
+Browse components, examples, and guides at [sodium-ui.dev](https://sodium-ui.dev).
 
-## Run it
+## Install components
+
+With shadcn configured in your React project:
+
+```sh
+npx shadcn@latest add https://sodium-ui.dev/r/react/button.json
+```
+
+Select React or Solid on any item's page to see its source, install instructions and coding agent prompt. For manual installation, follow the [shared setup](https://sodium-ui.dev/llms.txt) and the item's Markdown instructions.
+
+[Sodium MCP](sodium-mcp/README.md) lets coding agents inspect a running UI, record and compare interactions and motion, and look up Sodium components.
+
+## Repository layout
+
+| Path                         | What it is                                         |
+| ---------------------------- | -------------------------------------------------- |
+| Root and `site/`             | Docs, catalog, guides and live playgrounds         |
+| [`sodium/`](sodium/)         | Components, blocks, motion effects, registry build |
+| [`sodium-mcp/`](sodium-mcp/) | MCP server                                         |
+
+## Develop
 
 Use Node.js 26 and pnpm 12.9.0 (`mise install` provisions both).
 
 ```sh
-pnpm install --frozen-lockfile   # installs the site, sodium/ and sodium-mcp/ (pnpm workspace)
-pnpm dev                         # registry + site on localhost:5173, hot-reloading sodium/
+pnpm install
+pnpm setup:hooks # install the tracked pre-push guard for this clone
+pnpm dev         # registry and site on localhost:5173
 ```
 
-For Sodium MCP, point your MCP client at `node <this checkout>/sodium-mcp/src/cli.ts` (see [its README](sodium-mcp/README.md)).
+For Sodium MCP, see [its setup instructions](sodium-mcp/README.md).
 
 ## Checks
 
@@ -28,14 +45,25 @@ pnpm test:playgrounds  # builds, then drives every playground in Chromium
 pnpm test:motion       # builds, then records motion regressions
 pnpm test:mcp          # builds, then records every demo through sodium-mcp/
 pnpm inspect <name>    # filmstrips and telemetry for one item
-
-cd sodium && pnpm lint && pnpm test:registry && pnpm parity   # the public registry's own checks
 ```
 
-Set `CHROME_PATH` if Chromium is not at `/usr/bin/chromium`, and `SITE_URL` to build for another origin.
+See the [registry checks](sodium/README.md#contribute) and [MCP tests](sodium-mcp/README.md#regression-tests) for package-specific commands. Set `CHROME_PATH` if Chromium is not at `/usr/bin/chromium`, and `SITE_URL` to build for another origin.
 
-## Publishing
+## Release
 
-Pushing to `main` publishes `sodium/` and `sodium-mcp/` to their public repositories (`.github/workflows/publish-mirrors.yml`, using `git subtree split`). Nothing outside those folders is ever published, so private and paid content belongs in the root. `pnpm publish:mirrors` publishes by hand from `origin/main`. After changing `sodium/package.json` or `sodium-mcp/package.json`, run `pnpm install && pnpm lockfiles` so the public lockfiles stay valid.
+Develop and commit only on `dev`. Only the release command updates `main`. Releases are local, with no GitHub Actions. After `pnpm wrangler login`, use:
+
+```sh
+pnpm release                      # checks, build, fast-forward and push main, deploy site
+pnpm release --dry-run            # all checks against last-fetched refs, no pushes or deployment
+pnpm release --skip-browser-tests # skip both browser suites (escape hatch)
+pnpm release --only=site          # rebuild and retry the site deployment
+```
+
+Release from a clean checkout. The site retry requires local `dev`, `origin/dev` and `origin/main` to match. The pre-push hook rejects direct pushes to `main` outside a release.
 
 See [AGENTS.md](AGENTS.md) for conventions and [the design spec](sodium/DESIGN.md).
+
+## License
+
+[MIT](LICENSE). The ui-sdk packages use Apache-2.0.

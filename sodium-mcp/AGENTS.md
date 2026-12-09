@@ -1,6 +1,6 @@
 # Working on Sodium MCP
 
-Sodium MCP is a stdio MCP server, written in TypeScript, for building motion UI: it drives a local headless Chromium through Playwright to inspect and record a running UI, and looks up Sodium's component registry. [README.md](./README.md) is the user-facing spec for every tool, argument and finding; keep it in sync with any behavior change. It is developed in a private monorepo and published to the public `sodium-mcp` repository, so nothing here may reference files outside this folder.
+Sodium MCP is a stdio MCP server, written in TypeScript, for building motion UI: it drives a local headless Chromium through Playwright to inspect and record a running UI, and looks up Sodium's component registry. [README.md](./README.md) is the user-facing spec for every tool, argument and finding; keep it in sync with any behavior change. It lives in the `sodium-mcp/` folder of the public Sodium monorepo. Never import from the site.
 
 ## Layout
 

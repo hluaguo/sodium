@@ -1,16 +1,16 @@
 # Sodium MCP
 
-> This repository is a read-only mirror, published automatically from Sodium's private development monorepo. Issues are welcome; pull requests are reviewed here and applied upstream by hand.
-
 Sodium MCP is a motion UI building tool for coding agents. It drives a local headless Chromium to inspect a running UI: inspect the current viewport in one screenshot, or record an interaction with a timestamped filmstrip, motion findings and a compact state diff. It also looks up [Sodium's](https://sodium-ui.dev) component registry, so an agent can find a component, read what its agent bridge offers and install it with the shadcn CLI.
 
 It works on any page in any framework. Pages that expose a ui-sdk agent bridge, as every Sodium component does, get more: live refs, state set up without pointer input, and a state diff for every capture.
 
 ## Connect
 
-Install Node.js 22.18 or later and Chrome or Chromium, and clone this repository. Then build the server:
+Install Node.js 26, pnpm 12.9.0 and Chrome or Chromium. Clone [Sodium](https://github.com/hluaguo/sodium); the server lives in its `sodium-mcp/` folder. Then build the server:
 
 ```sh
+git clone https://github.com/hluaguo/sodium.git
+cd sodium/sodium-mcp
 pnpm install
 pnpm build
 ```
@@ -22,13 +22,13 @@ Register the stdio server with your MCP client, replacing the path with the abso
   "mcpServers": {
     "sodium-mcp": {
       "command": "node",
-      "args": ["/absolute/path/to/sodium-mcp/dist/cli.js"]
+      "args": ["/absolute/path/to/sodium/sodium-mcp/dist/cli.js"]
     }
   }
 }
 ```
 
-You can also skip the build and run `src/cli.ts` directly; Node.js strips its types. For Claude Code, the repository is also a plugin: `claude --plugin-dir /absolute/path/to/sodium-mcp` registers the server and adds a skill describing the inspect, act, capture and compare workflow.
+You can also skip the build and run `src/cli.ts` directly; Node.js strips its types. For Claude Code, the `sodium-mcp/` folder is also a plugin: `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the server and adds a skill describing the inspect, act, capture and compare workflow.
 
 | Environment variable  | Effect                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

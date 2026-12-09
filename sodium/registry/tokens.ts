@@ -148,8 +148,19 @@ export const TOKEN_GROUPS = [
       mapped(
         "--sd-spring",
         `linear(
-      0, 0.028, 0.105 4%, 0.23 8%, 0.47 15%, 0.71 23%, 0.87 32%, 0.965 42%,
-      1.006 52%, 1.012 60%, 1.008 70%, 1.003 82%, 1
+      0,
+      0.028,
+      0.105 4%,
+      0.23 8%,
+      0.47 15%,
+      0.71 23%,
+      0.87 32%,
+      0.965 42%,
+      1.006 52%,
+      1.012 60%,
+      1.008 70%,
+      1.003 82%,
+      1
     )`,
         "--ease-sd-spring",
         "ease-sd-spring",
@@ -157,8 +168,18 @@ export const TOKEN_GROUPS = [
       mapped(
         "--sd-spring-soft",
         `linear(
-      0, 0.036, 0.13 5%, 0.29 10%, 0.52 18%, 0.72 26%, 0.855 36%, 0.935 47%,
-      0.975 60%, 0.992 74%, 0.998 87%, 1
+      0,
+      0.036,
+      0.13 5%,
+      0.29 10%,
+      0.52 18%,
+      0.72 26%,
+      0.855 36%,
+      0.935 47%,
+      0.975 60%,
+      0.992 74%,
+      0.998 87%,
+      1
     )`,
         "--ease-sd-spring-soft",
         "ease-sd-spring-soft",
@@ -190,9 +211,10 @@ const shellAndKeyframes = `  /* Opt-in background viewport recession behind bott
   }
   @media (max-width: 640px) {
     body:has(
-      [data-slot="dialog-content"][data-presentation="sheet"]:not([data-ending-style]),
-      [data-slot="drawer-content"][data-side="bottom"]:not([data-ending-style])
-    ) [data-sd-shell] {
+        [data-slot="dialog-content"][data-presentation="sheet"]:not([data-ending-style]),
+        [data-slot="drawer-content"][data-side="bottom"]:not([data-ending-style])
+      )
+      [data-sd-shell] {
       scale: 0.94;
     }
   }
@@ -211,7 +233,9 @@ const shellAndKeyframes = `  /* Opt-in background viewport recession behind bott
     }
   }
   @keyframes sd-fade-in {
-    from { opacity: 0; }
+    from {
+      opacity: 0;
+    }
   }
   @keyframes sd-spin {
     to {
@@ -225,10 +249,14 @@ const reducedMotionRules = `    [data-sd-shell] {
     }
 
     @keyframes sd-item-in {
-      from { opacity: 0; }
+      from {
+        opacity: 0;
+      }
     }
     @keyframes sd-scene-in {
-      from { opacity: 0; }
+      from {
+        opacity: 0;
+      }
     }
 
     [data-slot],
@@ -362,7 +390,8 @@ ${utilities.join("\n\n")}
 
 @layer theme {
   @media (prefers-reduced-motion: reduce) {
-    :root, :host {
+    :root,
+    :host {
       --tw-sd-spin: ${fadeIn};
     }
   }
