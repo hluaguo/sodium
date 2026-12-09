@@ -42,6 +42,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   "segmented-control": { sizes: "Sizes", icons: "Icons", disabled: "Disabled" },
   rating: { dots: "Dots", sizes: "Sizes", "read-only": "Read-only" },
   toggle: { multiple: "Multiple", "with-text": "With text", sizes: "Sizes" },
+  "hover-card": { "time-zones": "Time zones" },
   slider: { steps: "Steps and formats", vertical: "Vertical", disabled: "Disabled" },
   tabs: { underline: "Underline", vertical: "Vertical", disabled: "Disabled tab" },
   accordion: { multiple: "Multiple open", disabled: "Disabled item" },

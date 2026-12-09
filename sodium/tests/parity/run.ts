@@ -340,6 +340,34 @@ async function open(page: Page, name: string) {
       await page.emulateMedia({ reducedMotion: "reduce" })
       return true
     }
+    case "rotation-dial": {
+      const dial = section.getByRole("slider", { name: "Artwork rotation" })
+      const box = (await dial.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height - 12)
+      await page.mouse.down()
+      await page.mouse.move(box.x + box.width - 12, box.y + box.height / 2, { steps: 6 })
+      await page.mouse.up()
+      assert.equal(await dial.getAttribute("aria-valuetext"), "90°")
+      await dial.press("Home")
+      await dial.press("ArrowLeft")
+      assert.equal(await dial.getAttribute("aria-valuenow"), "359")
+      await dial.press("PageUp")
+      assert.equal(await dial.getAttribute("aria-valuenow"), "14")
+      assert.deepEqual(await dial.boundingBox(), box)
+      return true
+    }
+    case "hover-card/time-zones": {
+      const trigger = section.getByRole("button", { name: "Review at 18:00 UTC" })
+      await page.keyboard.press("Tab")
+      assert.equal(await trigger.evaluate((el) => el === document.activeElement), true)
+      const card = page.locator('[data-slot="hover-card-content"]')
+      await card.getByText("Tue 19 Jan, 03:00").waitFor()
+      await page.keyboard.press("Escape")
+      await card.waitFor({ state: "hidden" })
+      await trigger.click()
+      await card.getByText("Mon 18 Jan, 18:00").waitFor()
+      return true
+    }
     case "slide-to-confirm": {
       const rail = section.getByRole("slider", { name: "Slide to publish release" })
       const thumb = rail.locator("[data-sd-slide-thumb]")

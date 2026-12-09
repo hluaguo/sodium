@@ -206,6 +206,12 @@ try {
     if (item.name === "magnetic-action") {
       assert.ok(await stage(page).getByText("Saved", { exact: true }).isVisible())
     }
+    if (item.name === "rotation-dial") {
+      assert.equal(
+        await stage(page).getByRole("slider", { name: "Artwork rotation" }).getAttribute("aria-valuenow"),
+        "270",
+      )
+    }
     if (item.name === "slide-to-confirm") {
       assert.equal(await stage(page).locator('[data-slot="slide-to-confirm"]').getAttribute("data-state"), "confirmed")
       assert.ok(await stage(page).getByText("Release published").isVisible())
@@ -427,6 +433,17 @@ try {
   await liveButton.waitFor()
   assert.equal(await page.locator('[data-card="input"]').count(), 0)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.goto(`${base}/components/hover-card#variant-time-zones`)
+  const timeTrigger = page.getByRole("button", { name: "Review at 18:00 UTC" })
+  await timeTrigger.scrollIntoViewIfNeeded()
+  const restingWidth = (await timeTrigger.boundingBox())!.width
+  await timeTrigger.hover()
+  await page.getByText("Tue 19 Jan, 03:00").waitFor()
+  // The floating content is outside the fitted canvas even when it is a DOM sibling.
+  await timeTrigger.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
+  )
+  assert.equal((await timeTrigger.boundingBox())!.width, restingWidth)
   assert.deepEqual(errors, [])
   await page.close()
   console.log(`All ${components.length} live previews remained stable; code, prompts and links changed independently.`)

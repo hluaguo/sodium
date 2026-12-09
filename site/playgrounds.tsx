@@ -117,6 +117,9 @@ const StatusIndicatorDemo = lazy(() =>
 const FuseUndoButtonDemo = lazy(() =>
   import("@registry/solid/examples/fuse-undo-button").then((m) => ({ default: m.Example })),
 )
+const RotationDialDemo = lazy(() =>
+  import("@registry/solid/examples/rotation-dial").then((m) => ({ default: m.Example })),
+)
 const SlideToConfirmDemo = lazy(() =>
   import("@registry/solid/examples/slide-to-confirm").then((m) => ({ default: m.Example })),
 )
@@ -986,6 +989,13 @@ export const playgrounds: Record<string, Playground> = {
     snippet: () => `<MagneticAction label="Save" variant="primary" onAction={() => save()} />`,
     steps: `[
   {"ref": "Save", "action": "press"}
+]`,
+  },
+  "rotation-dial": {
+    Demo: (props) => <RotationDialDemo disabled={props.v.disabled} />,
+    snippet: (v) => `<RotationDial label="Artwork rotation" defaultValue={180}${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Artwork rotation", "action": "setValue", "args": [270]}
 ]`,
   },
   "slide-to-confirm": {

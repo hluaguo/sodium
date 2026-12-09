@@ -52,7 +52,7 @@ const families: Record<string, string[]> = {
     "inline-search",
     "inline-editable-text",
   ],
-  "Numbers & ranges": ["slider", "elastic-slider", "number-input", "animated-number"],
+  "Numbers & ranges": ["slider", "rotation-dial", "elastic-slider", "number-input", "animated-number"],
   Navigation: ["tabs", "stepper", "tree", "pagination", "navigation-rail", "breadcrumb-trail", "floating-dock"],
   "Disclosure & overlays": [
     "accordion",

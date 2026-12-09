@@ -1,0 +1,43 @@
+@layer sodium {
+  [data-slot="rotation-dial"] {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 9rem;
+    height: 9rem;
+    border-radius: 50%;
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+    font: 500 1.25rem var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+  }
+  [data-slot="rotation-dial"]:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 4px;
+  }
+  [data-slot="rotation-dial"][data-disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+  [data-sd-dial-face] {
+    position: absolute;
+    inset: 0.75rem;
+    border: 1px solid var(--sd-input);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  [data-sd-dial-face]::before {
+    content: "";
+    position: absolute;
+    top: -0.25rem;
+    left: calc(50% - 0.25rem);
+    width: 0.5rem;
+    height: 1rem;
+    border-radius: var(--sd-radius-sm);
+    background: currentColor;
+  }
+}

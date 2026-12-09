@@ -1,4 +1,12 @@
 @layer sodium {
+  button[data-slot="hover-card-trigger"] {
+    min-height: var(--sd-control-md);
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+  }
   [data-slot="hover-card-trigger"] {
     color: var(--sd-fg);
     text-decoration: underline;

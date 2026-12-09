@@ -44,6 +44,8 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
     let right = -Infinity
     for (const child of content.children) {
       if (!(child instanceof HTMLElement) || !child.offsetWidth || !child.offsetHeight) continue
+      // Top-layer overlays use viewport coordinates and don't occupy space on the canvas.
+      if (child.matches(":popover-open, :modal")) continue
       const rect = child.getBoundingClientRect()
       const start = (rect.left - canvas.left) / scale
       left = Math.min(left, start)
