@@ -18,7 +18,8 @@
     "format:check": "oxfmt --check",
     "inspect": "node scripts/inspect-motion.ts",
     "lockfiles": "pnpm --dir sodium install --ignore-workspace --lockfile-only",
-    "publish:mirrors": "sh scripts/publish-mirror.sh sodium git@github.com:hluaguo/sodium.git && sh scripts/publish-mirror.sh sodium-mcp git@github.com:hluaguo/sodium-mcp.git"
+    "publish:mirrors": "sh scripts/publish-mirror.sh sodium git@github.com:hluaguo/sodium.git && sh scripts/publish-mirror.sh sodium-mcp git@github.com:hluaguo/sodium-mcp.git",
+    "publish:site": "pnpm build && wrangler deploy"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
@@ -35,7 +36,8 @@
     "playwright-core": "1.65.2",
     "shiki": "^4.6.0",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "wrangler": "^4.171.1"
   },
   "packageManager": "pnpm@12.9.0"
 }

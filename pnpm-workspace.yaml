@@ -1,2 +1,5 @@
 packages:
   - sodium
+allowBuilds:
+  esbuild: false
+  workerd: false

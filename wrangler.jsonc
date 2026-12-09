@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sodium-site",
+  "compatibility_date": "2026-12-01",
+  // Static assets only: `pnpm build` writes dist/, Cloudflare serves it.
+  "assets": {
+    "directory": "./dist",
+    // The site routes on the client (site/router.ts), so unknown paths get index.html.
+    "not_found_handling": "single-page-application",
+  },
+  "routes": [{ "pattern": "sodium-ui.dev", "custom_domain": true }],
+}

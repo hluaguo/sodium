@@ -1,0 +1,35 @@
+name: Deploy site
+
+# Work lands on dev; pushing dev to main deploys sodium-ui.dev. Nothing runs on dev.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**/AGENTS.md"
+      - "**/DESIGN.md"
+      - "README.md"
+      - "tests/**"
+      - ".github/workflows/publish-mirrors.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
