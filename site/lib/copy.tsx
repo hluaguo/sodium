@@ -1,8 +1,12 @@
 import { createSignal } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button"
+import { copyText } from "./clipboard"
 
-/** A button that copies text and says so for a moment. */
+/**
+ * A button that copies text. It says "Copied" on press, without waiting for
+ * the clipboard, and owns up if the browser refuses.
+ */
 function CopyButton(props: {
   text: () => string
   label?: string
@@ -11,25 +15,56 @@ function CopyButton(props: {
   icon?: JSX.Element
   class?: string
 }) {
-  const [copied, setCopied] = createSignal(false)
+  const [status, setStatus] = createSignal<"idle" | "copied" | "failed">("idle")
   let timer: ReturnType<typeof setTimeout> | undefined
+  let attempt = 0
+  const settle = (next: "copied" | "failed") => {
+    setStatus(next)
+    clearTimeout(timer)
+    timer = setTimeout(() => setStatus("idle"), next === "failed" ? 2400 : 1600)
+  }
+  const name = () => props.label ?? "Copy"
+  const spoken = () => (status() === "copied" ? "Copied" : status() === "failed" ? "Couldn't copy" : name())
 
   return (
-    <Button
-      class={props.class}
-      variant={props.variant ?? "ghost"}
-      size={props.size ?? "sm"}
-      aria-label={props.label ? undefined : "Copy"}
-      onClick={async () => {
-        await navigator.clipboard.writeText(props.text())
-        setCopied(true)
-        clearTimeout(timer)
-        timer = setTimeout(() => setCopied(false), 1600)
-      }}
+    <>
+      <Button
+        class={props.class}
+        variant={props.variant ?? "ghost"}
+        size={props.size ?? "sm"}
+        data-copy-status={status() === "idle" ? undefined : status()}
+        aria-label={props.label ? undefined : spoken()}
+        onClick={() => {
+          const run = ++attempt
+          settle("copied")
+          void copyText(props.text()).then((ok) => {
+            if (!ok && run === attempt) settle("failed")
+          })
+        }}
+      >
+        {status() === "copied" ? <CheckIcon /> : status() === "failed" ? <AlertIcon /> : (props.icon ?? <CopyIcon />)}
+        {props.label ? <span>{spoken()}</span> : null}
+      </Button>
+      <span class="sr-only" role="status">
+        {status() === "idle" ? "" : spoken()}
+      </span>
+    </>
+  )
+}
+
+function AlertIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="round"
+      aria-hidden="true"
     >
-      {copied() ? <CheckIcon /> : (props.icon ?? <CopyIcon />)}
-      {props.label ? <span>{copied() ? "Copied" : props.label}</span> : null}
-    </Button>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 5v3.5M8 11h.01" />
+    </svg>
   )
 }
 

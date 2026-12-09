@@ -6,6 +6,8 @@ import { naturalBentoShape, observeBentoContent } from "@/lib/sodium-bento-layou
 import { COMPONENT_FAMILIES, familyItems } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
+import { useCollectionState } from "../lib/collection-state"
+import { openSearch } from "../lib/search"
 import { useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import "./showcase.css"
@@ -177,9 +179,16 @@ function CatalogIndex(props: { items: RegistryItem[] }) {
 }
 
 function Catalog() {
-  const [filter, setFilter] = createSignal("All")
-  const [view, setView] = createSignal<"live" | "index">("live")
-  const [query, setQuery] = createSignal("")
+  const {
+    group: filter,
+    setGroup: setFilter,
+    query,
+    setQuery,
+    view,
+    setView,
+    onFilterKeyDown,
+    filterRef,
+  } = useCollectionState({ groups: FILTERS, noun: "components" })
   const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
     new Set(familyItems(COMPONENT_FAMILIES[0]).map((item) => item.name)),
   )
@@ -198,6 +207,10 @@ function Catalog() {
   )
   const itemsFor = (family: string) => familyItems(family).filter((item) => matches(item, query()))
   const visible = createMemo(() => visibleFamilies().flatMap(itemsFor))
+  // Matches the family filter is hiding, so an empty result can point to them.
+  const elsewhere = createMemo(() =>
+    filter() === "All" ? 0 : COMPONENT_FAMILIES.flatMap(itemsFor).length - visible().length,
+  )
 
   let filters: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
@@ -268,12 +281,18 @@ function Catalog() {
           <div class="showcase-filter-input">
             <FilterIcon />
             <input
+              ref={filterRef}
               type="search"
               aria-label="Filter components"
-              placeholder="Filter…"
+              aria-keyshortcuts="/"
+              placeholder="Filter components"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={onFilterKeyDown}
             />
+            <kbd class="showcase-filter-key" aria-hidden="true">
+              /
+            </kbd>
             <Show when={query()}>
               <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
                 <ClearIcon />
@@ -299,12 +318,14 @@ function Catalog() {
         <Show
           when={visible().length}
           fallback={
-            <p class="showcase-empty" data-agent-hidden>
-              Nothing matches “{query()}”.{" "}
-              <button type="button" onClick={() => setQuery("")}>
-                Clear filter
-              </button>
-            </p>
+            <EmptyResult
+              query={query()}
+              group={filter()}
+              noun="components"
+              elsewhere={elsewhere()}
+              showAll={() => setFilter("All")}
+              clear={() => setQuery("")}
+            />
           }
         >
           <div class="catalog-families">
@@ -335,4 +356,50 @@ function Catalog() {
   )
 }
 
-export { Catalog, LiveCard }
+/**
+ * Says why the list is empty and offers the one step most likely wanted:
+ * widen the group when matches sit outside it, otherwise clear or search the site.
+ */
+function EmptyResult(props: {
+  query: string
+  group: string
+  noun: string
+  elsewhere: number
+  showAll: () => void
+  clear: () => void
+}) {
+  return (
+    <div class="showcase-empty" role="status" data-agent-hidden>
+      <Show
+        when={props.elsewhere}
+        fallback={
+          <>
+            <p>Nothing here matches “{props.query.trim()}”.</p>
+            <p class="showcase-empty-actions">
+              <button type="button" onClick={() => props.clear()}>
+                Clear filter
+              </button>
+              <button type="button" onClick={() => openSearch(props.query.trim())}>
+                Search the whole site
+              </button>
+            </p>
+          </>
+        }
+      >
+        <p>
+          No {props.group} {props.noun} match “{props.query.trim()}”.
+        </p>
+        <p class="showcase-empty-actions">
+          <button type="button" onClick={() => props.showAll()}>
+            Show {props.elsewhere} in all groups
+          </button>
+          <button type="button" onClick={() => props.clear()}>
+            Clear filter
+          </button>
+        </p>
+      </Show>
+    </div>
+  )
+}
+
+export { Catalog, EmptyResult, LiveCard }

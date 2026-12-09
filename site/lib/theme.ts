@@ -1,3 +1,5 @@
+import { createSignal } from "solid-js"
+
 type Theme = "light" | "dark"
 
 export function readTheme(): Theme {
@@ -6,6 +8,11 @@ export function readTheme(): Theme {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
+/** The theme in effect, kept current for labels that name the other one. */
+const [theme, setTheme] = createSignal<Theme>(readTheme())
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTheme(readTheme()))
+export { theme }
+
 export function toggleSiteTheme() {
   const next = readTheme() === "dark" ? "light" : "dark"
   document.documentElement.dataset.theme = next
@@ -13,5 +20,6 @@ export function toggleSiteTheme() {
   try {
     localStorage.setItem("sodium-theme", next)
   } catch {}
+  setTheme(next)
   window.dispatchEvent(new CustomEvent("sodium-theme-change", { detail: next }))
 }

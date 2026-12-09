@@ -1,14 +1,18 @@
-import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "@registry/agent-docs"
-import { getItem, installItems, type Control, type RegistryItem } from "@registry/registry"
+import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "@registry/registry"
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { agent } from "../agent"
+import { navigate } from "../router"
+import { usePageCommands } from "../lib/commands"
+import { notifyCopy } from "../lib/notify"
+import { suggestPages } from "../lib/suggest"
 import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import {
@@ -90,6 +94,12 @@ function SourceFilesTabs(props: { files: { target: string; code: string; html: s
 function ComponentDocs(props: { item: RegistryItem }) {
   const [all, setAll] = createSignal<DocsData | null>(null)
   const [variantComponents, setVariantComponents] = createSignal<VariantComponents | null>(null)
+  const [failed, setFailed] = createSignal(false)
+  const [attempt, setAttempt] = createSignal(0)
+  const retry = () => {
+    setFailed(false)
+    setAttempt((n) => n + 1)
+  }
   const variants = createMemo(() => variantsFor(props.item.name))
   const docs = () => all()?.[framework()] ?? null
   // Step cleanly within the same collection (primitives stay with primitives; blocks stay with blocks).
@@ -97,24 +107,63 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
   const prev = createMemo(() => siblings()[index() - 1])
   const next = createMemo(() => siblings()[index() + 1])
+  const group = () => props.item.block?.group ?? familyOf(props.item)
+  const hrefOf = (item: RegistryItem) => `/${item.block ? "blocks" : "components"}/${item.name}`
+  const kind = () => (props.item.block ? "block" : "component")
+  usePageCommands(() => [
+    ...(prev()
+      ? [
+          {
+            id: "previous",
+            label: `Previous: ${prev()!.title}`,
+            detail: `The ${kind()} before this one`,
+            key: "[",
+            keywords: ["previous", "back", "prev"],
+            run: () => navigate(hrefOf(prev()!)),
+          },
+        ]
+      : []),
+    ...(next()
+      ? [
+          {
+            id: "next",
+            label: `Next: ${next()!.title}`,
+            detail: `The ${kind()} after this one`,
+            key: "]",
+            keywords: ["next", "forward"],
+            run: () => navigate(hrefOf(next()!)),
+          },
+        ]
+      : []),
+    {
+      id: "markdown",
+      label: `Open ${props.item.title} as Markdown`,
+      detail: `The ${FRAMEWORK_INFO[framework()].label} docs agents read, in a new tab`,
+      keywords: ["markdown", "md", "agent", "docs", "llms"],
+      run: () => window.open(`/r/${framework()}/${props.item.name}.md`, "_blank", "noopener"),
+    },
+  ])
 
   createEffect(
-    () => props.item.name,
-    (name) => {
+    () => [props.item.name, attempt()] as const,
+    ([name]) => {
       let stale = false
       const cachedDocs = getCachedDocs(name)
       const cachedVariants = getCachedVariants(name)
       setAll(cachedDocs ?? null)
       setVariantComponents(cachedVariants ?? null)
+      const fail = () => {
+        if (!stale) setFailed(true)
+      }
       if (!cachedVariants && variantsFor(name).length) {
-        void loadVariants(name).then((loaded) => {
+        loadVariants(name).then((loaded) => {
           if (!stale) setVariantComponents(loaded)
-        })
+        }, fail)
       }
       if (!cachedDocs) {
-        void loadDocs(name).then((data) => {
+        loadDocs(name).then((data) => {
           if (!stale) setAll(data)
-        })
+        }, fail)
       }
       return () => {
         stale = true
@@ -127,7 +176,8 @@ function ComponentDocs(props: { item: RegistryItem }) {
       <header class="doc-head" data-agent-hidden>
         <p class="eyebrow">
           <a href={props.item.block ? "/blocks" : "/components"}>{props.item.block ? "Blocks" : "Components"}</a>{" "}
-          <span aria-hidden="true">/</span> {props.item.block?.group ?? familyOf(props.item)}
+          <span aria-hidden="true">/</span>{" "}
+          <a href={`${props.item.block ? "/blocks" : "/components"}?group=${encodeURIComponent(group())}`}>{group()}</a>
         </p>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -140,12 +190,14 @@ function ComponentDocs(props: { item: RegistryItem }) {
             <CodeInstallPanel
               item={props.item}
               docs={docs()}
+              failed={failed()}
+              retry={retry}
               snippet={() => docs()?.usage?.code ?? docs()?.files[0]?.code ?? ""}
             />
           </div>
         }
       >
-        {(pg) => <PlaygroundView item={props.item} pg={pg()} docs={docs()} />}
+        {(pg) => <PlaygroundView item={props.item} pg={pg()} docs={docs()} failed={failed()} retry={retry} />}
       </Show>
 
       <Show when={variants().length}>
@@ -158,6 +210,8 @@ function ComponentDocs(props: { item: RegistryItem }) {
                   variant={variant}
                   Example={variantComponents()?.[variant.name]}
                   source={docs()?.variants?.find((v) => v.name === variant.name)}
+                  failed={failed()}
+                  retry={retry}
                 />
               )}
             </For>
@@ -312,7 +366,13 @@ function ComponentDocs(props: { item: RegistryItem }) {
   )
 }
 
-function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[string]; docs: FrameworkDocs | null }) {
+function PlaygroundView(props: {
+  item: RegistryItem
+  pg: (typeof playgrounds)[string]
+  docs: FrameworkDocs | null
+  failed: boolean
+  retry: () => void
+}) {
   const [values, setValues] = createStore<Record<string, any>>((draft: Record<string, any>) => {
     for (const control of props.item.controls ?? []) draft[control.name] = control.default
   }, {})
@@ -361,6 +421,20 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
     setRevision((n) => n + 1)
     setChanged(false)
   }
+  usePageCommands(() =>
+    changed()
+      ? [
+          {
+            id: "reset",
+            label: "Reset demo",
+            detail: "Back to its starting state and default controls",
+            key: "r",
+            keywords: ["reset", "restart", "clear", "demo"],
+            run: resetDemo,
+          },
+        ]
+      : [],
+  )
 
   const ResetButton = () => (
     <button
@@ -412,9 +486,11 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
           >
             <For each={[revision()]}>
               {() => (
-                <Loading fallback={<div class="skeleton" />}>
-                  <Dynamic component={props.pg.Demo} v={values} />
-                </Loading>
+                <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
+                  <Loading fallback={<div class="skeleton" />}>
+                    <Dynamic component={props.pg.Demo} v={values} />
+                  </Loading>
+                </Errored>
               )}
             </For>
           </div>
@@ -453,7 +529,13 @@ function PlaygroundView(props: { item: RegistryItem; pg: (typeof playgrounds)[st
           </Collapsible>
         </Show>
       </div>
-      <CodeInstallPanel item={props.item} docs={props.docs} snippet={() => props.pg.snippet(values, framework())} />
+      <CodeInstallPanel
+        item={props.item}
+        docs={props.docs}
+        failed={props.failed}
+        retry={props.retry}
+        snippet={() => props.pg.snippet(values, framework())}
+      />
       <input type="hidden" id="agent-steps" value={props.pg.steps} data-agent-hidden />
     </section>
   )
@@ -476,7 +558,13 @@ function Chevron() {
 }
 
 /** One source and installation area: code variants don't remount the preview. */
-function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | null; snippet: () => string }) {
+function CodeInstallPanel(props: {
+  item: RegistryItem
+  docs: FrameworkDocs | null
+  failed: boolean
+  retry: () => void
+  snippet: () => string
+}) {
   const [expanded, setExpanded] = createSignal(false)
   const [mode, setMode] = createSignal<"code" | "install">("code")
   const [source, setSource] = createSignal<"snippet" | "complete">("snippet")
@@ -504,6 +592,48 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
     return `import { ${names.join(", ")} } from "@/components/ui/${props.item.name}"\n\n${snippet}`
   }
   const copyCode = () => (source() === "complete" ? (props.docs?.example?.code ?? usageCode()) : usageCode())
+  const prompt = () => installPrompt(props.item.name, siteUrl(), framework(), tokenSystem())
+  const fw = () => FRAMEWORK_INFO[framework()].label
+  usePageCommands(() => [
+    {
+      id: "copy-prompt",
+      label: `Copy install prompt for ${props.item.title}`,
+      detail: `Paste into your coding agent (${fw()})`,
+      key: "p",
+      keywords: ["copy", "prompt", "agent", "install"],
+      run: () => notifyCopy(prompt(), `Copied install prompt for ${props.item.title}`),
+    },
+    {
+      id: "copy-code",
+      label: "Copy code",
+      detail: `${source() === "complete" ? "Complete example" : "Usage"} in ${fw()}`,
+      key: "c",
+      keywords: ["copy", "code", "snippet", "usage"],
+      run: () => notifyCopy(copyCode(), `Copied ${props.item.title} code`),
+    },
+    {
+      id: "show-code",
+      label: shown("code") ? "Hide code" : "Show code",
+      detail: "Usage and the complete example",
+      keywords: ["code", "source", "example", "usage"],
+      run: () => {
+        toggle("code")
+        revealPanel()
+      },
+    },
+    {
+      id: "show-install",
+      label: shown("install") ? "Hide installation" : "Show installation",
+      detail: "Required items and source files",
+      keywords: ["install", "files", "setup", "shadcn", "dependencies"],
+      run: () => {
+        toggle("install")
+        revealPanel()
+      },
+    },
+  ])
+  let root: HTMLDivElement | undefined
+  const revealPanel = () => requestAnimationFrame(() => root?.scrollIntoView({ block: "nearest", behavior: "smooth" }))
 
   onSettled(() => {
     // Existing component deep links resolve to the consolidated viewer.
@@ -524,6 +654,7 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
 
   return (
     <Collapsible
+      ref={root}
       open={expanded()}
       onOpenChange={setExpanded}
       class="playground-code"
@@ -558,12 +689,7 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
         </div>
         <div class="playground-code-actions">
           <CopyButton label="Copy code" variant="outline" text={copyCode} />
-          <CopyButton
-            label="Copy prompt"
-            variant="primary"
-            icon={<SparkIcon />}
-            text={() => installPrompt(props.item.name, siteUrl(), framework(), tokenSystem())}
-          />
+          <CopyButton label="Copy prompt" variant="primary" icon={<SparkIcon />} text={prompt} />
         </div>
       </header>
       <CollapsiblePanel keepMounted id={panelId()} class="playground-snippet-panel">
@@ -602,7 +728,7 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
                   .
                 </p>
               </Show>
-              <Show when={props.docs} fallback={<div class="skeleton" />}>
+              <Show when={props.docs} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
                 {(d) => <SourceFilesTabs files={d().files} />}
               </Show>
             </div>
@@ -633,7 +759,7 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
             <Show
               when={source() === "snippet"}
               fallback={
-                <Show when={props.docs?.example} fallback={<div class="skeleton" />}>
+                <Show when={props.docs?.example} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
                   {(code) => <CodeBlock html={code().html} code={code().code} class="viewer-source" />}
                 </Show>
               }
@@ -650,7 +776,13 @@ function CodeInstallPanel(props: { item: RegistryItem; docs: FrameworkDocs | nul
 }
 
 /** A variant stays live and framework-neutral; mount it when the visitor asks for it. */
-function VariantView(props: { variant: Variant; Example?: ExampleComponent; source?: { code: string; html: string } }) {
+function VariantView(props: {
+  variant: Variant
+  Example?: ExampleComponent
+  source?: { code: string; html: string }
+  failed: boolean
+  retry: () => void
+}) {
   const [open, setOpen] = createSignal(false)
   const [code, setCode] = createSignal(false)
   onSettled(() => {
@@ -679,8 +811,15 @@ function VariantView(props: { variant: Variant; Example?: ExampleComponent; sour
       <CollapsiblePanel class="variant-preview-panel">
         <div class="variant-details">
           <div class="preview preview-variant" data-agent-hidden>
-            <Show when={props.Example} fallback={<div class="skeleton variant-skeleton" />}>
-              {(Ex) => <Dynamic component={Ex()} />}
+            <Show
+              when={props.Example}
+              fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
+            >
+              {(Ex) => (
+                <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
+                  <Dynamic component={Ex()} />
+                </Errored>
+              )}
             </Show>
           </div>
           <Collapsible open={code()} onOpenChange={setCode}>
@@ -689,7 +828,7 @@ function VariantView(props: { variant: Variant; Example?: ExampleComponent; sour
               <span>Code</span>
             </CollapsibleTrigger>
             <CollapsiblePanel class="variant-code-panel">
-              <Show when={props.source}>
+              <Show when={props.source} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
                 {(source) => <CodeBlock html={source().html} code={source().code} class="variant-code" />}
               </Show>
             </CollapsiblePanel>
@@ -738,13 +877,62 @@ function ControlField(props: { control: Control; value: any; onChange: (value: a
   )
 }
 
-function NotFound(props: { name: string }) {
+/** While docs load, a skeleton; if they can't, say so in place and offer another try. */
+function LoadFallback(props: { failed: boolean; retry: () => void; class?: string }) {
   return (
-    <article class="doc">
-      <h1>Not found</h1>
-      <p class="lede">
-        There's no component called “{props.name}” yet. <a href="/components">See all components</a>.
-      </p>
+    <Show when={props.failed} fallback={<div class={["skeleton", props.class]} />}>
+      <div class={["load-error", props.class]} role="alert">
+        <p>Couldn't load this part of the page. Check your connection.</p>
+        <button type="button" class="load-error-retry" onClick={() => props.retry()}>
+          <ResetIcon />
+          Try again
+        </button>
+      </div>
+    </Show>
+  )
+}
+
+/** A demo that throws keeps the rest of the page usable. */
+function DemoError(props: { error: unknown; retry: () => void }) {
+  const offline = () => typeof navigator !== "undefined" && !navigator.onLine
+  return (
+    <div class="load-error demo-error" role="alert" data-agent-hidden>
+      <p>{offline() ? "You're offline, so this demo couldn't load." : "This demo stopped working."}</p>
+      <button type="button" class="load-error-retry" onClick={() => props.retry()}>
+        <ResetIcon />
+        Restart demo
+      </button>
+    </div>
+  )
+}
+
+function NotFound(props: { name: string }) {
+  const matches = createMemo(() => suggestPages(props.name))
+  return (
+    <article class="doc not-found">
+      <h1>No “{props.name}” here</h1>
+      <Show
+        when={matches().length}
+        fallback={
+          <p class="lede">
+            It may have been renamed. <a href="/components">Browse components</a> or <a href="/blocks">blocks</a>.
+          </p>
+        }
+      >
+        <p class="lede">Did you mean:</p>
+        <ul class="not-found-suggestions">
+          <For each={matches()}>
+            {(match) => (
+              <li>
+                <a href={match.href}>
+                  <strong>{match.title}</strong>
+                  <span>{match.detail}</span>
+                </a>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
     </article>
   )
 }

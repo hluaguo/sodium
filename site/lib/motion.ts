@@ -185,8 +185,13 @@ export function useSegmentedIndicator(
     const sync = () => update(true)
     const ro = new ResizeObserver(sync)
     ro.observe(el)
+    // Labels change width when the webfont arrives without resizing the group;
+    // a restored, non-first selection must still land on its button.
+    let live = true
+    void document.fonts?.ready.then(() => live && sync())
     const frame = requestAnimationFrame(sync)
     return () => {
+      live = false
       cancelAnimationFrame(frame)
       ro.disconnect()
     }

@@ -6,6 +6,8 @@ import { prefetchComponent } from "../lib/docs-cache"
 import { playgrounds } from "../playgrounds"
 import { ArrowIcon, ClearIcon, FilterIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator, useSpotlight } from "../lib/motion"
+import { useCollectionState } from "../lib/collection-state"
+import { EmptyResult } from "./catalog"
 import "./showcase.css"
 import "./blocks.css"
 
@@ -115,19 +117,19 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
 }
 
 function Blocks() {
-  const [group, setGroup] = createSignal("All")
-  const [query, setQuery] = createSignal("")
-  const [view, setView] = createSignal<"live" | "index">("live")
-  const filtered = createMemo(() =>
-    orderedBlocks.filter(
-      (block) =>
-        (group() === "All" || block.block!.group === group()) &&
-        matches(
-          [block.title, block.name, block.description, block.block!.group, ...block.block!.features].join(" "),
-          query(),
-        ),
+  const { group, setGroup, query, setQuery, view, setView, onFilterKeyDown, filterRef } = useCollectionState({
+    groups: GROUPS,
+    noun: "blocks",
+  })
+  const matching = createMemo(() =>
+    orderedBlocks.filter((block) =>
+      matches(
+        [block.title, block.name, block.description, block.block!.group, ...block.block!.features].join(" "),
+        query(),
+      ),
     ),
   )
+  const filtered = createMemo(() => matching().filter((block) => group() === "All" || block.block!.group === group()))
   const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
     new Set(orderedBlocks.slice(0, 2).map((item) => item.name)),
   )
@@ -209,12 +211,18 @@ function Blocks() {
           <div class="showcase-filter-input">
             <FilterIcon />
             <input
+              ref={filterRef}
               type="search"
-              aria-label="Search blocks"
-              placeholder="Filter…"
+              aria-label="Filter blocks"
+              aria-keyshortcuts="/"
+              placeholder="Filter blocks"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
+              onKeyDown={onFilterKeyDown}
             />
+            <kbd class="showcase-filter-key" aria-hidden="true">
+              /
+            </kbd>
             <Show when={query()}>
               <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
                 <ClearIcon />
@@ -239,12 +247,14 @@ function Blocks() {
       <Show
         when={filtered().length}
         fallback={
-          <p class="showcase-empty" data-agent-hidden>
-            Nothing matches “{query()}”.{" "}
-            <button type="button" onClick={() => setQuery("")}>
-              Clear filter
-            </button>
-          </p>
+          <EmptyResult
+            query={query()}
+            group={group()}
+            noun="blocks"
+            elsewhere={matching().length}
+            showAll={() => setGroup("All")}
+            clear={() => setQuery("")}
+          />
         }
       >
         <Show when={view() === "live"} fallback={<BlockIndex items={filtered()} grouped={group() === "All"} />}>

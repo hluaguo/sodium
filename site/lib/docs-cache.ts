@@ -35,11 +35,18 @@ export function loadDocs(name: string): Promise<DocsData | null> {
   if (pending) return pending
   const loader = docsIndex[name] as (() => Promise<{ default: DocsData }>) | undefined
   if (!loader) return Promise.resolve(null)
-  const promise = loader().then((m) => {
-    docsCache.set(name, m.default)
-    docsInFlight.delete(name)
-    return m.default
-  })
+  const promise = loader().then(
+    (m) => {
+      docsCache.set(name, m.default)
+      docsInFlight.delete(name)
+      return m.default
+    },
+    (error: unknown) => {
+      // Forget the failure so the next attempt (a retry, a hover) asks again.
+      docsInFlight.delete(name)
+      throw error
+    },
+  )
   docsInFlight.set(name, promise)
   return promise
 }
@@ -65,5 +72,7 @@ export function loadVariants(name: string): Promise<VariantComponents> {
 
 /** Warms code and reference docs on pointer/focus intent so clicks resolve instantaneously. */
 export function prefetchComponent(name: string) {
-  void loadDocs(name)
+  loadDocs(name).catch(() => {
+    // A failed warm-up is retried when the page itself asks.
+  })
 }

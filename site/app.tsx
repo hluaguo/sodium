@@ -15,23 +15,15 @@ import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/docs-cache"
-import { SearchPalette, SearchTrigger } from "./lib/search"
-import { readTheme, toggleSiteTheme } from "./lib/theme"
+import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
+import { theme, toggleSiteTheme } from "./lib/theme"
+import { SiteToaster } from "./lib/notify"
+import { trackRecentPages } from "./lib/recent"
+import { suggestPages } from "./lib/suggest"
 import { Toc } from "./lib/toc"
 import "./pages/navigation.css"
 
 function ThemeToggle() {
-  const [theme, setTheme] = createSignal(readTheme())
-  onSettled(() => {
-    const sync = () => setTheme(readTheme())
-    const systemTheme = matchMedia("(prefers-color-scheme: dark)")
-    systemTheme.addEventListener("change", sync)
-    addEventListener("sodium-theme-change", sync)
-    return () => {
-      systemTheme.removeEventListener("change", sync)
-      removeEventListener("sodium-theme-change", sync)
-    }
-  })
   return (
     <button
       class="icon-btn theme-toggle"
@@ -459,6 +451,7 @@ function Footer() {
 
 function App() {
   const activeGuide = createMemo(() => DOC_GUIDES.find((guide) => guide.href === path().replace(/\/$/, "")))
+  trackRecentPages(isKnownPage)
   const defaultTitle = document.title
   const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
   const defaultDescription = description?.content ?? ""
@@ -478,6 +471,7 @@ function App() {
     <div class="shell" data-sd-shell="">
       <TopBar />
       <SearchPalette />
+      <SiteToaster />
 
       <Show
         when={!isFullWidth()}
@@ -523,12 +517,35 @@ function App() {
 }
 
 function NotFound() {
+  const matches = createMemo(() => suggestPages(path().replace(/\/$/, "").split("/").pop() ?? ""))
   return (
-    <article class="doc">
+    <article class="doc not-found">
       <h1>Page not found</h1>
-      <p class="lede">
-        <a href="/">Go home</a> or <a href="/components">browse components</a>.
-      </p>
+      <Show
+        when={matches().length}
+        fallback={
+          <p class="lede">
+            <button type="button" class="link-button" onClick={() => openSearch()}>
+              Search Sodium
+            </button>
+            , <a href="/components">browse components</a> or <a href="/">go home</a>.
+          </p>
+        }
+      >
+        <p class="lede">Did you mean:</p>
+        <ul class="not-found-suggestions">
+          <For each={matches()}>
+            {(match) => (
+              <li>
+                <a href={match.href}>
+                  <strong>{match.title}</strong>
+                  <span>{match.detail}</span>
+                </a>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
     </article>
   )
 }

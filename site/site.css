@@ -515,7 +515,7 @@ h3:not([data-sodium-block] *) {
 
 .site-search-item[data-slot="command-item"] {
   display: grid;
-  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr) auto;
   align-items: baseline;
   gap: 1rem;
   min-height: 2.5rem;
@@ -538,12 +538,36 @@ h3:not([data-sodium-block] *) {
   white-space: nowrap;
 }
 
+.site-search-key {
+  grid-column: 3;
+  align-self: center;
+  min-width: 1.5rem;
+  text-align: center;
+  color: var(--sd-muted-fg);
+}
+
 /* The empty state stays mounted as a live region; it takes room only when it speaks. */
 .site-search-empty:not(:empty) {
   padding: 2.5rem 1rem;
   color: var(--sd-muted-fg);
   font-size: var(--sd-text-sm);
   text-align: center;
+
+  & p {
+    margin: 0;
+  }
+  & strong {
+    color: var(--sd-fg);
+    font-weight: 500;
+  }
+}
+/* With nothing to list, the message stands alone: no empty list, no key hints. */
+.site-search [data-slot="command"]:has(.site-search-empty[data-empty]) :is(.site-search-list, .site-search-foot) {
+  display: none;
+}
+.site-search-empty .site-search-hint {
+  margin-top: 0.5rem;
+  font-size: var(--sd-text-xs);
 }
 
 .site-search-foot {
@@ -1245,6 +1269,12 @@ h3:not([data-sodium-block] *) {
     opacity: 1;
   }
 }
+.code-copy[data-copy-status] {
+  opacity: 1;
+}
+[data-copy-status="failed"] {
+  color: var(--sd-danger);
+}
 .code figcaption ~ .code-copy {
   top: 0.25rem;
 }
@@ -1287,6 +1317,94 @@ h3:not([data-sodium-block] *) {
   height: 8rem;
   border-radius: var(--sd-radius-lg);
   background: var(--sd-muted);
+}
+
+/* A load that failed keeps the skeleton's place and says what to do next. */
+.load-error {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  min-height: 8rem;
+  padding: 1.5rem;
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-muted);
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  text-align: center;
+
+  & p {
+    margin: 0;
+  }
+}
+.demo-error {
+  min-height: 12rem;
+  background: transparent;
+}
+.load-error-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-surface);
+  color: var(--sd-fg);
+  font: inherit;
+  font-size: var(--sd-text-sm);
+  cursor: pointer;
+
+  & svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  &:hover {
+    background: var(--sd-muted);
+  }
+}
+
+.not-found-suggestions {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  & a {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.75rem 1rem;
+    margin-inline: -1rem;
+    border-radius: var(--sd-radius);
+    color: var(--sd-fg);
+    text-decoration: none;
+    transition: background-color var(--sd-duration-fast) var(--sd-ease);
+  }
+  & a:hover,
+  & a:focus-visible {
+    background: var(--sd-muted);
+  }
+  & span {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+  }
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+  text-underline-offset: 0.25rem;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 /* ---------- Playground (clean single surface, no box-in-box nesting) ---------- */

@@ -54,7 +54,7 @@ document.addEventListener("click", (event) => {
   if (/\.(json|md|txt|svg)$/.test(url.pathname)) return
   if (url.pathname === location.pathname && url.hash && !link.getAttribute("href")?.startsWith("/")) return
   event.preventDefault()
-  navigate(url.pathname + url.hash)
+  navigate(url.pathname + url.search + url.hash)
 })
 
 export { navigate, path }
