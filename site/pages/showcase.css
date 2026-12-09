@@ -433,6 +433,8 @@
   min-width: 0;
   height: var(--fit-height, 8rem);
   overflow: clip;
+  /* Leave paint space for focus outlines that extend beyond the fitted canvas. */
+  overflow-clip-margin: 4px;
 }
 .fit-preview-content {
   position: absolute;
