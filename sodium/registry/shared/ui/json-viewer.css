@@ -1,0 +1,145 @@
+@layer sodium {
+  [data-slot="json-viewer"] {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+
+    & [data-slot="tree"] {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      font-family: var(--sd-font-mono);
+      font-size: var(--sd-text-sm);
+    }
+
+    & [data-slot="tree-label"] {
+      gap: 0.5rem;
+      min-height: 1.75rem;
+      padding-block: 0.125rem;
+      cursor: default;
+
+      &[data-branch] {
+        cursor: pointer;
+      }
+      /* A wrapped value keeps its key on the first line. */
+      &:is([data-sd-json-wrapped], [data-slot="json-viewer"][data-wrap] *) {
+        align-items: baseline;
+      }
+      /* Leaves have no indicator: hold its column so keys line up. */
+      &:not([data-branch]) {
+        padding-inline-start: calc(1.75rem + (var(--tree-level, 1) - 1) * 1rem);
+      }
+      &::before {
+        display: none;
+      }
+    }
+
+    & [data-slot="tree-indicator"] {
+      flex: 0 0 0.75rem;
+      color: var(--sd-muted-fg);
+
+      & svg {
+        width: 0.75rem;
+        height: 0.75rem;
+      }
+    }
+
+    /* Folding: the group's measured height drives the flow, its rows fade with it. */
+    & [data-slot="tree-group"] {
+      height: var(--tree-group-height);
+      transition: height var(--sd-duration-slow) var(--sd-ease);
+
+      &:is([data-starting-style], [data-ending-style]) {
+        height: 0;
+      }
+      &[data-ending-style] {
+        transition-duration: var(--sd-duration);
+      }
+      & > [data-slot="tree-item"] {
+        transition:
+          opacity var(--sd-duration) var(--sd-ease),
+          translate var(--sd-duration) var(--sd-ease);
+      }
+      &:is([data-starting-style], [data-ending-style]) > [data-slot="tree-item"] {
+        opacity: 0;
+        translate: 0 -0.25rem;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="json-viewer"] [data-slot="tree-group"] {
+      transition: none;
+
+      & > [data-slot="tree-item"] {
+        transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      }
+      &:is([data-starting-style], [data-ending-style]) > [data-slot="tree-item"] {
+        translate: none;
+      }
+    }
+  }
+
+  [data-sd-json-toolbar] {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  [data-sd-json-key] {
+    flex-shrink: 0;
+    color: var(--sd-muted-fg);
+
+    &::after {
+      content: ":";
+    }
+  }
+
+  [data-sd-json-summary] {
+    color: var(--sd-muted-fg);
+    white-space: nowrap;
+  }
+
+  [data-sd-json-value] {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+
+    [data-kind="number"] > &,
+    [data-kind="boolean"] > & {
+      font-weight: 500;
+    }
+    [data-kind="null"] > & {
+      color: var(--sd-muted-fg);
+    }
+    :is([data-sd-json-wrapped], [data-slot="json-viewer"][data-wrap] [data-slot="tree-label"]) > & {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-sd-json-swatch] {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin-inline-end: 0.25rem;
+    vertical-align: -0.125rem;
+    border-radius: 0.25rem;
+    background: var(--sd-json-swatch);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--sd-fg) 16%, transparent);
+  }
+}

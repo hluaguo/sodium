@@ -8,3 +8,7 @@ tests/results
 public/sodium-mcp.md
 
 .wrangler/
+
+# Local agent skills and settings
+.agents/
+.claude/

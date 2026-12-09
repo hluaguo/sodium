@@ -92,6 +92,7 @@ const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").th
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
 const ResizableDemo = lazy(() => import("@registry/solid/examples/resizable").then((m) => ({ default: m.Example })))
 const TreeDemo = lazy(() => import("@registry/solid/examples/tree").then((m) => ({ default: m.Example })))
+const JsonViewerDemo = lazy(() => import("@registry/solid/examples/json-viewer").then((m) => ({ default: m.Example })))
 const MeterDemo = lazy(() => import("@registry/solid/examples/meter").then((m) => ({ default: m.Example })))
 const NumberInputDemo = lazy(() =>
   import("@registry/solid/examples/number-input").then((m) => ({ default: m.Example })),
@@ -170,6 +171,9 @@ const StatusGlyphDemo = lazy(() =>
 )
 const ThinkingIndicatorDemo = lazy(() =>
   import("@registry/solid/examples/thinking-indicator").then((m) => ({ default: m.Example })),
+)
+const VoiceVisualizerDemo = lazy(() =>
+  import("@registry/solid/examples/voice-visualizer").then((m) => ({ default: m.Example })),
 )
 const ReasoningDemo = lazy(() => import("@registry/solid/examples/reasoning").then((m) => ({ default: m.Example })))
 const ToolCallDemo = lazy(() => import("@registry/solid/examples/tool-call").then((m) => ({ default: m.Example })))
@@ -859,6 +863,14 @@ export const playgrounds: Record<string, Playground> = {
   {"ref": "Project files", "action": "setValue", "args": ["docs/guide.md"]}
 ]`,
   },
+  "json-viewer": {
+    Demo: (props) => <JsonViewerDemo toolbar={props.v.toolbar} />,
+    snippet: (v) => `<JsonViewer label="Tool result" data={result}${v.toolbar ? "" : " toolbar={false}"} />`,
+    steps: `[
+  {"ref": "Tool result", "action": "expand", "args": ["$.orders[0]"]},
+  {"ref": "Tool result", "action": "collapse", "args": ["$.query"]}
+]`,
+  },
   meter: {
     Demo: (props) => <MeterDemo value={Number(props.v.value)} label={props.v.label} />,
     snippet: (v) =>
@@ -1137,6 +1149,11 @@ export const playgrounds: Record<string, Playground> = {
   "thinking-indicator": {
     Demo: (props) => <ThinkingIndicatorDemo label={props.v.label} done={props.v.done} />,
     snippet: (v) => `<ThinkingIndicator label=${JSON.stringify(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
+    steps: `[]`,
+  },
+  "voice-visualizer": {
+    Demo: (props) => <VoiceVisualizerDemo state={props.v.state} />,
+    snippet: (v) => `<VoiceVisualizer state="${v.state}" levels={levels} size="lg" />`,
     steps: `[]`,
   },
   reasoning: {

@@ -1,0 +1,147 @@
+@layer sodium {
+  [data-slot="voice-visualizer"] {
+    --_bar: 0.75rem;
+    --_gap: 0.5rem;
+    --_h: 3rem;
+    --_dim: 0.2;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--_gap);
+    height: var(--_h);
+    color: var(--sd-fg);
+
+    &[data-size="sm"] {
+      --_bar: 0.25rem;
+      --_gap: 0.25rem;
+      --_h: 1rem;
+      --_dim: 0.3;
+    }
+    &[data-size="lg"] {
+      --_bar: 1.5rem;
+      --_gap: 1rem;
+      --_h: 8rem;
+    }
+  }
+
+  [data-sd-voice-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+   * A bar is two round caps and a body. Loudness moves the caps apart (translate)
+   * and stretches the body (scale), so the pill keeps round ends without animating height.
+   */
+  [data-sd-voice-bar] {
+    --_level: var(--sd-voice-level, 0);
+    --_travel: calc(var(--_h) - var(--_bar));
+
+    position: relative;
+    flex: none;
+    width: var(--_bar);
+    height: var(--_h);
+    opacity: var(--_dim);
+    transition: opacity var(--sd-duration) var(--sd-ease);
+
+    &::before,
+    &::after,
+    & > [data-sd-voice-body] {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: var(--_bar);
+      background: currentColor;
+      transition:
+        translate var(--sd-duration-fast) var(--sd-ease),
+        scale var(--sd-duration-fast) var(--sd-ease);
+    }
+    &::before,
+    &::after {
+      content: "";
+      height: var(--_bar);
+      margin-top: calc(var(--_bar) / -2);
+      border-radius: 50%;
+    }
+    &::before {
+      translate: 0 calc(var(--_level) * var(--_travel) / -2);
+    }
+    &::after {
+      translate: 0 calc(var(--_level) * var(--_travel) / 2);
+    }
+    & > [data-sd-voice-body] {
+      height: var(--_travel);
+      margin-top: calc(var(--_travel) / -2);
+      scale: 1 var(--_level);
+    }
+  }
+
+  /* Loudness only shows while the agent speaks. */
+  [data-slot="voice-visualizer"]:not([data-state="speaking"]) [data-sd-voice-bar] {
+    --_level: 0;
+  }
+
+  [data-slot="voice-visualizer"][data-state="speaking"] [data-sd-voice-bar] {
+    opacity: 1;
+  }
+
+  /* Connecting: light sweeps in from the edges toward the centre. */
+  [data-slot="voice-visualizer"][data-state="connecting"] [data-sd-voice-bar] {
+    animation: sd-voice-sweep var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
+    animation-delay: calc(var(--sd-voice-edge, 0) * var(--sd-stagger) * 8);
+  }
+
+  /* Listening: the centre breathes, the agent is waiting for you. */
+  [data-slot="voice-visualizer"][data-state="listening"] [data-sd-voice-bar][data-centre] {
+    animation: sd-voice-breathe var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
+  }
+
+  /* Thinking: an opacity wave travels left to right, like ThinkingIndicator's letters. */
+  [data-slot="voice-visualizer"][data-state="thinking"] [data-sd-voice-bar] {
+    animation: sd-voice-sweep var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
+    animation-delay: calc(sibling-index() * var(--sd-stagger) * 4);
+  }
+
+  @keyframes sd-voice-sweep {
+    0%,
+    50%,
+    100% {
+      opacity: var(--_dim);
+    }
+    20% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes sd-voice-breathe {
+    0%,
+    100% {
+      opacity: var(--_dim);
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="voice-visualizer"] [data-sd-voice-bar] {
+      animation: none !important;
+    }
+    [data-slot="voice-visualizer"][data-state="connecting"] [data-sd-voice-bar],
+    [data-slot="voice-visualizer"][data-state="thinking"] [data-sd-voice-bar] {
+      opacity: 0.6;
+    }
+    [data-slot="voice-visualizer"][data-state="listening"] [data-sd-voice-bar][data-centre] {
+      opacity: 1;
+    }
+    /* No scaling: speaking holds one steady height and fades in. */
+    [data-slot="voice-visualizer"][data-state="speaking"] [data-sd-voice-bar] {
+      --_level: 0.5;
+    }
+  }
+}

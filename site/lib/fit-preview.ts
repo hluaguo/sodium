@@ -68,7 +68,13 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
       scale = Math.min(widthScale, heightScale)
     }
     frame.style.setProperty("--fit-height", `${Math.ceil(naturalHeight * widthScale) + 8}px`)
-    content.style.transform = `translate(-50%, -50%) translateX(${(width / 2 - center) * scale}px) scale(${scale})`
+    // When the frame's height follows the content, pin the content to its top edge.
+    // Centering would move it by half of every height change, and since the frame
+    // catches up a frame later, a growing disclosure would bounce on every frame.
+    const pinned = !boundedHeight
+    content.style.top = pinned ? "4px" : ""
+    content.style.transformOrigin = pinned ? "50% 0" : ""
+    content.style.transform = `translate(-50%, ${pinned ? "0" : "-50%"}) translateX(${(width / 2 - center) * scale}px) scale(${scale})`
     if (remeasure) options.onMeasure?.(content)
   }
   const schedule = () => {

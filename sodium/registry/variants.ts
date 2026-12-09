@@ -19,6 +19,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
     variants: "Styles",
     sizes: "Sizes",
     "with-icon": "With icon",
+    arrow: "Arrow",
     "icon-only": "Icon only",
     "as-link": "As a link",
     disabled: "Disabled",

@@ -119,12 +119,43 @@
     animation: sd-spin var(--sd-duration-spin) linear infinite;
   }
 
+  /* Arrow: the stem draws in and the head steps forward; the button itself never moves. */
+  [data-sd-button-arrow] {
+    overflow: visible;
+
+    & path {
+      transition:
+        opacity var(--sd-duration-fast) var(--sd-ease),
+        translate var(--sd-duration-fast) var(--sd-ease);
+    }
+    & [data-sd-arrow-stem] {
+      opacity: 0;
+    }
+    & [data-sd-arrow-head] {
+      translate: -2px 0;
+    }
+    :is([data-slot="button"], [data-sd-button]):is(:hover, :focus-visible):not([data-disabled], [data-pending]) > & {
+      & [data-sd-arrow-stem] {
+        opacity: 1;
+      }
+      & [data-sd-arrow-head] {
+        translate: 0 0;
+      }
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :is([data-slot="button"], [data-sd-button]):active:not([data-disabled], [data-pending]) {
       scale: none;
     }
     [data-sd-spinner] {
       animation: none;
+    }
+    [data-sd-button-arrow] [data-sd-arrow-head] {
+      translate: none;
+    }
+    [data-sd-button-arrow] path {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }
 }

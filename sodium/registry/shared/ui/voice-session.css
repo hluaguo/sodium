@@ -1,0 +1,210 @@
+@layer sodium {
+  [data-slot="voice-session"] {
+    --_stage: 18rem;
+
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--sd-block-gap);
+    width: 100%;
+    min-width: 0;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+    line-height: 1.25rem;
+
+    & *,
+    & *::before,
+    & *::after {
+      box-sizing: border-box;
+    }
+  }
+
+  [data-sd-voice-session-sr] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-slot="voice-session-header"] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  [data-slot="voice-session-title"] {
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.01em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  [data-slot="voice-session-time"] {
+    flex: none;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+   * One fixed stage. Opening the transcript floats the visualizer to the top
+   * and fades the transcript in beneath it; nothing outside the stage moves.
+   */
+  [data-slot="voice-session-stage"] {
+    position: relative;
+    height: var(--_stage);
+    min-width: 0;
+  }
+
+  [data-slot="voice-session-orb"] {
+    position: absolute;
+    top: 3rem;
+    right: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    transform-origin: 50% 0;
+    transition:
+      translate var(--sd-duration-scene) var(--sd-ease),
+      scale var(--sd-duration-scene) var(--sd-ease);
+    pointer-events: none;
+  }
+
+  [data-slot="voice-session-caption"] {
+    position: absolute;
+    top: 12.5rem;
+    right: 0;
+    left: 0;
+    display: -webkit-box;
+    max-width: 30rem;
+    margin: 0 auto;
+    overflow: hidden;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-lg);
+    line-height: 1.5rem;
+    text-align: center;
+    text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    transition: opacity var(--sd-duration) var(--sd-ease);
+
+    &[data-speaker="person"],
+    [data-slot="voice-session"]:is([data-state="connecting"], [data-state="disconnected"]) & {
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-slot="voice-session-transcript"] {
+    position: absolute;
+    inset: 4rem 0 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+    opacity: 0;
+    translate: 0 0.5rem;
+    transition:
+      opacity var(--sd-duration) var(--sd-ease),
+      translate var(--sd-duration-scene) var(--sd-ease);
+
+    & [data-sd-conversation-content] {
+      padding: 0 0.25rem;
+    }
+  }
+
+  [data-slot="voice-session"][data-transcript="open"] {
+    & [data-slot="voice-session-orb"] {
+      translate: 0 -2.5rem;
+      scale: 0.375;
+    }
+    & [data-slot="voice-session-caption"] {
+      opacity: 0;
+    }
+    & [data-slot="voice-session-transcript"] {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  [data-slot="voice-session-turns"] {
+    display: grid;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  [data-slot="voice-session-turn"] {
+    max-width: 85%;
+    overflow-wrap: anywhere;
+
+    &[data-speaker="person"] {
+      justify-self: end;
+      color: var(--sd-muted-fg);
+      text-align: end;
+    }
+  }
+
+  [data-slot="voice-session-compose"] {
+    display: flex;
+    gap: 0.5rem;
+    min-width: 0;
+
+    & [data-slot="input"] {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  /* What the person can say. Space stays reserved so the controls never jump. */
+  [data-slot="voice-session-say"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    transition: opacity var(--sd-duration) var(--sd-ease);
+
+    &[inert] {
+      opacity: 0;
+    }
+  }
+
+  [data-slot="voice-session-controls"] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    & [data-sd-voice-call] {
+      margin-inline-start: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="voice-session-orb"],
+    [data-slot="voice-session-transcript"] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="voice-session"] [data-slot="voice-session-transcript"],
+    [data-slot="voice-session"][data-transcript="open"] [data-slot="voice-session-transcript"] {
+      translate: none;
+    }
+    /* Without movement, the small visualizer swaps in place instead of travelling. */
+    [data-slot="voice-session"][data-transcript="open"] [data-slot="voice-session-orb"] {
+      translate: none;
+      scale: none;
+      opacity: 0;
+    }
+  }
+}

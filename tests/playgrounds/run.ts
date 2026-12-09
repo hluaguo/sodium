@@ -65,7 +65,7 @@ async function checkBlockLayout(page: Page, name: string) {
     document.documentElement.dataset.theme = "light"
   })
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  const enabled = stage(page).locator('button:not([disabled]):not([aria-disabled="true"])')
+  const enabled = stage(page).locator('button:not([disabled]):not([aria-disabled="true"]):not([inert]):not([inert] *)')
   const controls = kineticTypography.has(name) ? await enabled.all() : (await enabled.count()) ? [enabled.first()] : []
   for (const control of controls) {
     await control.scrollIntoViewIfNeeded()
@@ -183,6 +183,15 @@ try {
             (item.category === "Motion" && (await stage(page).innerHTML()) !== beforeMarkup),
           `${item.name}: agent steps should visibly change the demo`,
         )
+        if (item.name === "voice-session") {
+          // A line said while connecting is buffered, then answered once the call connects.
+          const turns = stage(page).locator('[data-slot="voice-session-turn"]')
+          await turns.filter({ hasText: "Move my cleaning to Friday" }).waitFor({ state: "attached" })
+          await stage(page)
+            .locator('[data-slot="voice-session-turn"][data-speaker="agent"]', { hasText: "Sure." })
+            .waitFor({ state: "attached", timeout: 8000 })
+          assert.equal(await stage(page).getByRole("button", { name: "End call" }).count(), 1)
+        }
         await page.getByRole("button", { name: "Reset demo", exact: true }).click()
         await page.waitForFunction(
           (text) => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text,
@@ -205,6 +214,11 @@ try {
     }
     if (item.name === "magnetic-action") {
       assert.ok(await stage(page).getByText("Saved", { exact: true }).isVisible())
+    }
+    if (item.name === "json-viewer") {
+      const tree = stage(page).getByRole("tree", { name: "Tool result" })
+      assert.equal(await tree.getByRole("treeitem", { name: "0: 5 keys" }).getAttribute("aria-expanded"), "true")
+      assert.equal(await tree.getByRole("treeitem", { name: "query: 3 keys" }).getAttribute("aria-expanded"), "false")
     }
     if (item.name === "rotation-dial") {
       assert.equal(
