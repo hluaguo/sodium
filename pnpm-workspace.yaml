@@ -1,5 +1,6 @@
 packages:
   - sodium
+  - sodium-mcp
 allowBuilds:
   esbuild: false
   workerd: false

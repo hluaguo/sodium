@@ -30,14 +30,14 @@ This is Sodium's private development monorepo. All work happens here; two folder
 
 ## Dependencies
 
-- This is a pnpm workspace: one install at the root also installs `sodium/`, sharing one copy of each package.
-- `sodium/pnpm-lock.yaml` is the public repository's standalone lockfile. After changing `sodium/package.json`, run `pnpm install && pnpm lockfiles` and commit both lockfiles. The publish workflow fails if it's stale.
+- This is a pnpm workspace: one install at the root also installs `sodium/` and `sodium-mcp/`, sharing one copy of each package.
+- `sodium/pnpm-lock.yaml` and `sodium-mcp/pnpm-lock.yaml` are the public repositories' standalone lockfiles. After changing either `package.json`, run `pnpm install && pnpm lockfiles` and commit the lockfiles. The publish workflow fails if one is stale.
 - Keep the site's `solid-js`, `@solidjs/web` and `@ui-sdk/*` versions equal to `sodium/package.json`.
 
 ## Checks
 
 - At the root, `pnpm lint` checks `site`, `scripts`, `tests` and `vite.config.ts` (oxlint with type-aware rules and TypeScript diagnostics; `pnpm typecheck` for types only). New top-level folders must be added to the lint paths in `package.json` and the tsconfig `include`.
-- `sodium/` has its own lint config, tests and parity suite: run them from inside `sodium/`.
+- `sodium/` and `sodium-mcp/` have their own lint configs and tests: run them from inside each folder.
 - Site browser checks: `node tests/playgrounds/run.ts` and `node tests/motion/run.ts` after `pnpm build`, and `pnpm test:mcp` for the MCP catalog sweep.
 
 ## Adding a component, block or variant

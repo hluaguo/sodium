@@ -1,0 +1,30 @@
+/** Builds the MCP server: one shared browser session, the registry client and every tool. */
+import { readFileSync } from "node:fs"
+import { McpServer } from "@modelcontextprotocol/server"
+import { Session } from "./browser/session.ts"
+import { RegistryClient } from "./registry/client.ts"
+import { registerTools, type ToolContext } from "./tools/define.ts"
+import { tools } from "./tools/index.ts"
+
+const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
+
+const INSTRUCTIONS =
+  "Open the development URL, then use sodium_inspect for a screenshot and layout audit. " +
+  "Query by role/name or bridge ref. Set up ui-sdk state with sodium_act, record inputs with sodium_capture " +
+  "and compare named iterations. Test error and offline states with sodium_network, read storage, URL or " +
+  "clipboard with sodium_evaluate, and reload with storage kept via sodium_open fresh=false. " +
+  "sodium_components looks up Sodium components and checks a page's bridge against the registry. " +
+  "Responses include `console` when the page logged errors since the previous call."
+
+export function createContext(): ToolContext {
+  return { session: new Session(), registry: new RegistryClient() }
+}
+
+export function createServer(context: ToolContext) {
+  const server = new McpServer(
+    { name: "sodium-mcp", title: "Sodium MCP", version },
+    { capabilities: { tools: {} }, instructions: INSTRUCTIONS },
+  )
+  registerTools(server, tools, context)
+  return server
+}

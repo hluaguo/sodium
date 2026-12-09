@@ -2,26 +2,56 @@
 
 > This repository is a read-only mirror, published automatically from Sodium's private development monorepo. Issues are welcome; pull requests are reviewed here and applied upstream by hand.
 
-Sodium MCP gives a coding agent a local Browser Use Chromium session for inspecting a running UI. Inspect the current viewport in one screenshot or record an interaction with a timestamped filmstrip, motion findings and a compact ui-sdk state diff.
+Sodium MCP is a motion UI building tool for coding agents. It drives a local headless Chromium to inspect a running UI: inspect the current viewport in one screenshot, or record an interaction with a timestamped filmstrip, motion findings and a compact state diff. It also looks up [Sodium's](https://sodium-ui.dev) component registry, so an agent can find a component, read what its agent bridge offers and install it with the shadcn CLI.
+
+It works on any page in any framework. Pages that expose a ui-sdk agent bridge, as every Sodium component does, get more: live refs, state set up without pointer input, and a state diff for every capture.
 
 ## Connect
 
-Install uv and Chrome or Chromium, and clone this repository. Start the app you want to inspect, or point the server at the public Sodium docs at https://sodium-ui.dev.
+Install Node.js 22.18 or later and Chrome or Chromium, and clone this repository. Then build the server:
 
-Register this stdio server with your MCP client. Replace the path with the absolute path to your clone. uv installs the script's Python dependencies on first use. Set `CHROME_PATH` in the server environment if your browser is installed in a custom location.
+```sh
+pnpm install
+pnpm build
+```
+
+Register the stdio server with your MCP client, replacing the path with the absolute path to your clone. Start the app you want to inspect, or point the server at the public Sodium docs at https://sodium-ui.dev.
 
 ```json
 {
   "mcpServers": {
     "sodium-mcp": {
-      "command": "uv",
-      "args": ["run", "--script", "/absolute/path/to/sodium-mcp/server.py"]
+      "command": "node",
+      "args": ["/absolute/path/to/sodium-mcp/dist/cli.js"]
     }
   }
 }
 ```
 
-The server launches a headless browser with a temporary profile on the first open and releases it when the client disconnects. It uses a fine mouse pointer with hover support at every viewport width, including on hosts without a pointing device. The local session requires no model API key. Each successful `sodium_open` starts a fresh context. Subsequent calls share the page, pointer position and focus until the next open. Pass `fresh: false` to keep the current context instead, see [Simulate failures and read page state](#simulate-failures-and-read-page-state).
+You can also skip the build and run `src/cli.ts` directly; Node.js strips its types. For Claude Code, the repository is also a plugin: `claude --plugin-dir /absolute/path/to/sodium-mcp` registers the server and adds a skill describing the inspect, act, capture and compare workflow.
+
+| Environment variable  | Effect                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `CHROME_PATH`         | The browser executable. Without it the server looks for Chrome, Chromium or Edge in their usual locations and on `PATH`.      |
+| `SODIUM_REGISTRY_URL` | The site serving Sodium's registry for `sodium_components`, default `https://sodium-ui.dev`. Point it at a local docs server. |
+
+The server launches a headless browser with a temporary profile on the first open and releases it when the client disconnects. It uses a fine mouse pointer with hover support at every viewport width, including on hosts without a pointing device. The local session requires no model API key. Each successful `sodium_open` starts a fresh context and waits for the page to render: until the network is idle (at most three seconds), then until the DOM has been quiet for 100 ms (at most one second), so lazily mounted content is in the snapshot. Subsequent calls share the page, pointer position and focus until the next open. Pass `fresh: false` to keep the current context instead, see [Simulate failures and read page state](#simulate-failures-and-read-page-state).
+
+Every result is one JSON text block, plus a JPEG for tools that return an image. A failure sets the MCP error flag and returns `{"error": ...}` with whatever partial report exists. When the page logged errors or warnings or threw since the previous call, the next result carries a `console` field with their counts and up to five recent messages, each reported once. Tools declare MCP annotations: `sodium_snapshot`, `sodium_query`, `sodium_frame`, `sodium_compare` and `sodium_components` are read-only, and `sodium_evaluate` is marked destructive because it runs arbitrary page code.
+
+A `target` names one element by role and accessible name, CSS selector, live bridge ref, or a plain string: `{"by":"role","role":"button","name":"Save","scope":".stage-demo"}`, `{"by":"css","value":"#save"}`, `{"by":"ref","value":"c4"}` or `"#save"`. A string is a ref when the bridge resolves it to an element, and a CSS selector otherwise.
+
+## Find Sodium components
+
+`sodium_components` reads Sodium's registry. Pass `query` to search names, titles and descriptions (40 per page, with `nextOffset`), or `name` for one item:
+
+```json
+{ "name": "dialog", "framework": "react" }
+```
+
+An item reports its kind (component, block or theme), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. Install it with the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
+
+`{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 
 ## Inspect layout
 
@@ -270,12 +300,14 @@ During recording, `layout-shift` reports a layout-shift session score above 0.01
 
 ## Regression tests
 
-With a Sodium docs site running (for example the dev server on port 5173), run the end-to-end smoke test and replay the focused no-ghosting, row-overlap, and reduced-motion regressions:
+`pnpm test` runs the unit tests. With a Sodium docs site running (for example the dev server on port 5173), run the end-to-end smoke test over stdio and replay the focused no-ghosting, row-overlap and reduced-motion regressions:
 
 ```bash
-uv run --script tests/smoke.py http://127.0.0.1:5173
-uv run --script tests/refinements.py http://127.0.0.1:5173 1280
-uv run --script tests/refinements.py http://127.0.0.1:5173 390
+pnpm test:smoke http://127.0.0.1:5173
+pnpm test:refinements http://127.0.0.1:5173 1280
+pnpm test:refinements http://127.0.0.1:5173 390
 ```
+
+Set `SODIUM_MCP_SERVER=dist/cli.js` to test the built server instead of the sources.
 
 Results are written under `tests/results/`.

@@ -21,11 +21,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-      - name: Check the public lockfile is current
+      - name: Check the public lockfiles are current
         run: |
-          pnpm --dir sodium install --ignore-workspace --lockfile-only
-          git diff --exit-code sodium/pnpm-lock.yaml || {
-            echo "::error::sodium/pnpm-lock.yaml is stale. Run 'pnpm install && pnpm lockfiles' and commit it."
+          pnpm lockfiles
+          git diff --exit-code sodium/pnpm-lock.yaml sodium-mcp/pnpm-lock.yaml || {
+            echo "::error::A public lockfile is stale. Run 'pnpm install && pnpm lockfiles' and commit it."
             exit 1
           }
       - name: Install deploy keys

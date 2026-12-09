@@ -17,7 +17,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "inspect": "node scripts/inspect-motion.ts",
-    "lockfiles": "pnpm --dir sodium install --ignore-workspace --lockfile-only",
+    "lockfiles": "pnpm --dir sodium install --ignore-workspace --lockfile-only && pnpm --dir sodium-mcp install --ignore-workspace --lockfile-only",
     "publish:mirrors": "sh scripts/publish-mirror.sh sodium git@github.com:hluaguo/sodium.git && sh scripts/publish-mirror.sh sodium-mcp git@github.com:hluaguo/sodium-mcp.git",
     "publish:site": "pnpm build && wrangler deploy"
   },

@@ -13,11 +13,11 @@ Sodium's private development monorepo: the source of [sodium-ui.dev](https://sod
 Use Node.js 26 and pnpm 12.9.0 (`mise install` provisions both).
 
 ```sh
-pnpm install --frozen-lockfile   # installs the site and sodium/ (pnpm workspace)
+pnpm install --frozen-lockfile   # installs the site, sodium/ and sodium-mcp/ (pnpm workspace)
 pnpm dev                         # registry + site on localhost:5173, hot-reloading sodium/
 ```
 
-For Sodium MCP, point your MCP client at `uv run --script <this checkout>/sodium-mcp/server.py`.
+For Sodium MCP, point your MCP client at `node <this checkout>/sodium-mcp/src/cli.ts` (see [its README](sodium-mcp/README.md)).
 
 ## Checks
 
@@ -36,6 +36,6 @@ Set `CHROME_PATH` if Chromium is not at `/usr/bin/chromium`, and `SITE_URL` to b
 
 ## Publishing
 
-Pushing to `main` publishes `sodium/` and `sodium-mcp/` to their public repositories (`.github/workflows/publish-mirrors.yml`, using `git subtree split`). Nothing outside those folders is ever published, so private and paid content belongs in the root. `pnpm publish:mirrors` publishes by hand from `origin/main`. After changing `sodium/package.json`, run `pnpm install && pnpm lockfiles` so the public lockfile stays valid.
+Pushing to `main` publishes `sodium/` and `sodium-mcp/` to their public repositories (`.github/workflows/publish-mirrors.yml`, using `git subtree split`). Nothing outside those folders is ever published, so private and paid content belongs in the root. `pnpm publish:mirrors` publishes by hand from `origin/main`. After changing `sodium/package.json` or `sodium-mcp/package.json`, run `pnpm install && pnpm lockfiles` so the public lockfiles stay valid.
 
 See [AGENTS.md](AGENTS.md) for conventions and [the design spec](sodium/DESIGN.md).
