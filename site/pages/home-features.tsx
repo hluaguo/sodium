@@ -105,6 +105,18 @@ function SnapshotVisual() {
   )
 }
 
+function McpUsage() {
+  return (
+    <div class="feature-mcp-usage" data-agent-hidden>
+      <p>Let your agent truly understand motion.</p>
+      <ul class="feature-mcp-prompts" aria-label="Example requests">
+        <li>“Why does the dialog jump when it opens?”</li>
+        <li>“Make the drawer feel like it has weight.”</li>
+      </ul>
+    </div>
+  )
+}
+
 function Card(props: { title: string; href: string; visual: () => import("@solidjs/web").JSX.Element }) {
   return (
     <article class="home-feature-card" data-home-reveal>
@@ -132,6 +144,7 @@ export function HomeFeatures() {
         <div class="home-feature-grid" role="region" aria-label="Framework and tool previews" tabindex={0}>
           <Card title="React and Solid" href="/docs" visual={FrameworkVisual} />
           <Card title="Agent bridge" href="/docs/agents" visual={SnapshotVisual} />
+          <Card title="Sodium MCP" href="/docs/mcp" visual={McpUsage} />
         </div>
       </div>
     </section>
