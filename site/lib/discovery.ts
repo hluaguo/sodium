@@ -4,6 +4,16 @@ import { components, freeBlocks, type RegistryItem } from "../../sodium/registry
 /** Discovery families describe the job a control does, not its implementation.
  * Registry names, categories and install URLs stay unchanged. */
 const families: Record<string, string[]> = {
+  "Motion & Presentation": [
+    "lens",
+    "shine-text",
+    "border-glow",
+    "aurora",
+    "flicker-grid",
+    "orbit",
+    "text-highlight",
+    "split-flap",
+  ],
   "Buttons & actions": [
     "button",
     "stateful-button",
@@ -43,6 +53,7 @@ const families: Record<string, string[]> = {
     "field",
     "textarea",
     "file-input",
+    "color-picker",
     "date-picker",
     "date-input",
     "time-input",
@@ -69,6 +80,7 @@ const families: Record<string, string[]> = {
     "status-glyph",
     "status-indicator",
     "thinking-indicator",
+    "dot-matrix",
     "run-status",
     "progress",
     "progress-ring",
@@ -83,6 +95,7 @@ const families: Record<string, string[]> = {
     "waterfall",
     "timeline",
     "json-viewer",
+    "code-block",
     "interactive-metric-card",
     "reorder-list",
     "bento-grid",

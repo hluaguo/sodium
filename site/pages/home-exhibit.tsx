@@ -109,9 +109,9 @@ const BLOCKS = [
 
 const BLOCK_SCENES: ReadonlyArray<ReadonlyArray<[number, string]>> = [
   [
-    [1000, "[data-sd-image-compare-controls] button:first-child"],
-    [2800, "[data-sd-image-compare-controls] button:last-child"],
-    [5500, "[data-sd-image-compare-controls] button:nth-child(2)"],
+    [1000, "[data-sd-image-compare-controls] button:nth-of-type(1)"],
+    [2800, "[data-sd-image-compare-controls] button:nth-of-type(3)"],
+    [5500, "[data-sd-image-compare-controls] button:nth-of-type(2)"],
   ],
   [
     [1200, '[data-sd-configurator-choice][aria-label^="Chalk"]'],

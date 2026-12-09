@@ -113,7 +113,8 @@ try {
   await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
 
   for (const item of components) {
-    if (item.name === "copy-button") await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+    if (item.name === "copy-button" || item.name === "code-block")
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
     await page.goto(`${base}/${item.block ? "blocks" : "components"}/${item.name}`, { waitUntil: "domcontentloaded" })
     const demoPart = stage(page).locator("[data-slot]").first()
     await demoPart.waitFor({ state: "attached" })
@@ -215,6 +216,17 @@ try {
     if (item.name === "magnetic-action") {
       assert.ok(await stage(page).getByText("Saved", { exact: true }).isVisible())
     }
+    if (item.name === "code-block") {
+      await stage(page).locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
+      assert.match(
+        await page.evaluate(() => navigator.clipboard.readText()),
+        /^import \{ defineConfig \} from "vite"\n/,
+      )
+    }
+    if (item.name === "color-picker") {
+      assert.equal(await stage(page).getByRole("textbox", { name: "Label color value" }).inputValue(), "#16a34a")
+      assert.equal(await stage(page).getByRole("option", { name: "green" }).getAttribute("aria-selected"), "true")
+    }
     if (item.name === "json-viewer") {
       const tree = stage(page).getByRole("tree", { name: "Tool result" })
       assert.equal(await tree.getByRole("treeitem", { name: "0: 5 keys" }).getAttribute("aria-expanded"), "true")
@@ -238,6 +250,57 @@ try {
         ["test", "review", "notes", "publish"],
       )
       assert.equal(await stage(page).getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
+    }
+    if (item.name === "image-compare") {
+      const compare = stage(page).locator("[data-sd-image-compare-stage]")
+      const slider = compare.getByRole("slider", { name: "Comparison position" })
+      const beforeCaption = compare.locator('[data-side="before"][data-hidden]')
+      const afterCaption = compare.locator('[data-side="after"][data-hidden]')
+      assert.equal(await compare.getAttribute("aria-label"), "Architectural study")
+      await slider.press("End")
+      assert.equal(await slider.inputValue(), "100")
+      assert.equal(await slider.getAttribute("aria-valuetext"), "100% before, 0% after")
+      assert.equal(await stage(page).getByRole("radio", { name: "Before" }).getAttribute("aria-checked"), "true")
+      await afterCaption.waitFor({ state: "attached" })
+      await slider.press("PageDown")
+      assert.equal(await slider.inputValue(), "90")
+      assert.equal(await stage(page).locator('[data-slot="segmented-control-item"][aria-checked="true"]').count(), 0)
+      await slider.press("Home")
+      assert.equal(await slider.inputValue(), "0")
+      await beforeCaption.waitFor({ state: "attached" })
+      await stage(page).getByRole("radio", { name: "Split" }).click()
+      assert.equal(await slider.inputValue(), "50")
+      const bounds = (await compare.boundingBox())!
+      await compare.evaluate((el) => {
+        el.setAttribute("data-test-clicks", "0")
+        el.addEventListener("click", () => el.setAttribute("data-test-clicks", "1"))
+      })
+      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(bounds.x + bounds.width * 0.3, bounds.y + bounds.height / 2, { steps: 8 })
+      await page.mouse.up()
+      assert.ok(Math.abs(Number(await slider.inputValue()) - 30) <= 1)
+      assert.equal(await compare.getAttribute("data-test-clicks"), "0", "A drag must not dispatch a click to the stage")
+      await page.mouse.click(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2)
+      assert.ok(Math.abs(Number(await slider.inputValue()) - 70) <= 1)
+      assert.equal(await compare.getAttribute("data-test-clicks"), "1")
+      await page.getByRole("button", { name: "Reset demo", exact: true }).click()
+      const variant = page.locator("#variant-vertical")
+      await variant.locator(".variant-preview-toggle").click()
+      const vertical = variant.locator("[data-sd-image-compare-stage]")
+      const verticalSlider = vertical.getByRole("slider", { name: "Theme comparison position" })
+      await verticalSlider.press("PageUp")
+      assert.equal(await verticalSlider.inputValue(), "60")
+      assert.equal(await verticalSlider.getAttribute("aria-valuetext"), "60% light, 40% dark")
+      const alignment = await vertical.evaluate((el) => {
+        const stage = el.getBoundingClientRect()
+        const clip = el.querySelector("[data-sd-image-compare-clip]")!.getBoundingClientRect()
+        const thumb = el.querySelector('[data-slot="slider-thumb"]')!.getBoundingClientRect()
+        return { expected: stage.top + stage.height * 0.4, divider: clip.bottom, thumb: thumb.top + thumb.height / 2 }
+      })
+      assert.ok(Math.abs(alignment.expected - alignment.divider) < 1)
+      assert.ok(Math.abs(alignment.divider - alignment.thumb) < 1)
+      await variant.locator(".variant-preview-toggle").click()
     }
     if (item.name === "progress-ring") {
       assert.equal(

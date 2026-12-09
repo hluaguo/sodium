@@ -1,0 +1,132 @@
+@layer sodium {
+  [data-slot="dot-matrix"] {
+    --_n: 5;
+    --_dot: 0.25rem;
+    --_gap: 0.125rem;
+    --_base: 0.15;
+    --_cycle: var(--sd-duration-pulse);
+
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    vertical-align: middle;
+    color: var(--sd-fg);
+
+    &[data-size="sm"] {
+      --_n: 3;
+    }
+    &[data-size="lg"] {
+      --_dot: 0.5rem;
+      --_gap: 0.25rem;
+    }
+
+    /* Short paths step faster so every pattern keeps a similar head speed. */
+    &[data-pattern="orbit"] {
+      --_cycle: calc(var(--sd-duration-pulse) * 0.8);
+    }
+    &[data-pattern="columns"],
+    &[data-pattern="scan"] {
+      --_cycle: calc(var(--sd-duration-pulse) * 0.6);
+    }
+
+    &[data-status="error"] {
+      color: var(--sd-danger);
+    }
+  }
+
+  [data-sd-dot-matrix-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-sd-dot-matrix-grid] {
+    display: grid;
+    grid-template-columns: repeat(var(--_n), var(--_dot));
+    grid-auto-rows: var(--_dot);
+    gap: var(--_gap);
+  }
+
+  /*
+   * Each dot is a circle at the base opacity. While loading, one opacity keyframe runs on
+   * every dot, offset by its phase; negative delays start mid-cycle so the first frame is
+   * already moving. Resolving drops every dot to the base tier and lights the glyph along
+   * the same path (an animation, because removing the loop never starts a transition).
+   */
+  [data-sd-dot] {
+    border-radius: 50%;
+    background: currentColor;
+    opacity: var(--_base);
+  }
+
+  [data-slot="dot-matrix"][data-status="loading"] [data-sd-dot]:not([data-still]) {
+    animation: sd-dot-matrix-trail var(--_cycle) linear infinite;
+    animation-delay: calc((var(--_phase) - 1) * var(--_cycle));
+  }
+  [data-slot="dot-matrix"][data-status="loading"]:is(
+      [data-pattern="ripple"],
+      [data-pattern="sweep"],
+      [data-pattern="scan"]
+    )
+    [data-sd-dot]:not([data-still]) {
+    animation-name: sd-dot-matrix-wave;
+    animation-timing-function: var(--sd-ease-in-out);
+  }
+
+  [data-slot="dot-matrix"][data-status="success"] [data-sd-dot][data-success],
+  [data-slot="dot-matrix"][data-status="error"] [data-sd-dot][data-error] {
+    opacity: 1;
+    animation: sd-dot-matrix-lit var(--sd-duration) var(--sd-ease) both;
+    animation-delay: calc(var(--_phase) * var(--sd-duration));
+  }
+
+  @keyframes sd-dot-matrix-lit {
+    from {
+      opacity: var(--_base);
+    }
+  }
+
+  @keyframes sd-dot-matrix-trail {
+    0% {
+      opacity: 1;
+    }
+    8% {
+      opacity: 0.7;
+    }
+    20% {
+      opacity: 0.35;
+    }
+    32%,
+    100% {
+      opacity: var(--_base);
+    }
+  }
+
+  @keyframes sd-dot-matrix-wave {
+    0%,
+    100% {
+      opacity: var(--_base);
+    }
+    20% {
+      opacity: 1;
+    }
+    45% {
+      opacity: var(--_base);
+    }
+  }
+
+  /* Reduced motion: the grid holds still at a readable tier; status changes still fade. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="dot-matrix"][data-status="loading"] [data-sd-dot]:not([data-still]) {
+      animation: none;
+      opacity: 0.5;
+    }
+    [data-slot="dot-matrix"]:is([data-status="success"], [data-status="error"])
+      [data-sd-dot]:is([data-success], [data-error]) {
+      animation-delay: 0ms;
+    }
+  }
+}

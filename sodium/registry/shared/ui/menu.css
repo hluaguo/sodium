@@ -157,4 +157,16 @@
       translate: none;
     }
   }
+
+  /* An area that opens the menu on right-click, long press or Shift+F10. Give it a tab stop. */
+  [data-slot="menu-context-trigger"] {
+    -webkit-touch-callout: none;
+    user-select: none;
+    outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+  }
 }

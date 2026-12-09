@@ -1,16 +1,27 @@
-import { createSignal, For } from "solid-js"
+import { createSignal, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Slider, SliderControl, SliderTrack, SliderThumb } from "@ui-sdk/solid/slider"
-import { Button } from "./button"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
+import { comparisonValue, comparisonAt, cancelComparisonHint, observeComparison } from "@/lib/sodium-image-compare"
 import "./image-compare.css"
 
-const presets = [25, 50, 75]
+type ComparisonPlate = { src: string; alt: string } | (() => JSX.Element)
 
 export type ImageCompareProps = {
-  before?: () => JSX.Element
-  after?: () => JSX.Element
+  style?: JSX.CSSProperties
+  before?: ComparisonPlate
+  after?: ComparisonPlate
+  beforeLabel?: string
+  afterLabel?: string
+  title?: string
+  value?: number
   defaultValue?: number
   onValueChange?: (value: number) => void
+  orientation?: "horizontal" | "vertical"
+  mode?: "drag" | "hover"
+  presets?: boolean
+  label?: string
+  hint?: boolean
 }
 
 function Plate(props: { shaded?: boolean }) {
@@ -39,57 +50,133 @@ function Plate(props: { shaded?: boolean }) {
   )
 }
 
+function Artwork(props: { plate?: ComparisonPlate; shaded?: boolean }) {
+  return (
+    <>
+      {typeof props.plate === "function" ? (
+        props.plate()
+      ) : props.plate ? (
+        <img src={props.plate.src} alt={props.plate.alt} draggable="false" />
+      ) : (
+        <Plate shaded={props.shaded} />
+      )}
+    </>
+  )
+}
+
 export function ImageCompare(props: ImageCompareProps) {
-  const [value, setValue] = createSignal(() => props.defaultValue ?? 50)
-  const change = (next: number) => {
-    setValue(next)
+  const [internal, setInternal] = createSignal(() => comparisonValue(props.defaultValue ?? 50))
+  const value = () => comparisonValue(props.value ?? internal())
+  const beforeLabel = () => props.beforeLabel ?? "Before"
+  const afterLabel = () => props.afterLabel ?? "After"
+  const label = () => props.label ?? "Comparison position"
+  const orientation = () => props.orientation ?? "horizontal"
+  let stage!: HTMLDivElement
+  onSettled(() => observeComparison(stage))
+
+  const change = (next: number, following = false) => {
+    cancelComparisonHint(stage)
+    stage.toggleAttribute("data-following", following)
+    if (next === value()) return
+    if (props.value === undefined) setInternal(next)
     props.onValueChange?.(next)
   }
+  const hover = (event: PointerEvent) => {
+    if (
+      props.mode === "hover" &&
+      event.pointerType !== "touch" &&
+      event.buttons === 0 &&
+      matchMedia("(hover: hover) and (pointer: fine)").matches
+    ) {
+      change(comparisonAt(stage, event), true)
+    }
+  }
+
   return (
-    <div data-slot="image-compare" data-sodium-block="">
-      <div data-sd-image-compare-bar="">
-        <span data-sd-image-compare-title="">Architectural study</span>
-        <output data-sd-image-compare-value="">{value()}%</output>
-      </div>
-      <div data-sd-image-compare-stage="" style={{ "--_compare": value() }}>
-        <div data-sd-image-compare-art="">{props.before ? props.before() : <Plate />}</div>
-        <div data-sd-image-compare-clip="">
-          <div data-sd-image-compare-art="" data-after="">
-            {props.after ? props.after() : <Plate shaded />}
-          </div>
+    <div data-slot="image-compare" data-sodium-block="" style={props.style}>
+      <Show when={props.title}>
+        <div data-sd-image-compare-bar="">
+          <span data-sd-image-compare-title="">{props.title}</span>
+          <output data-sd-image-compare-value="">{value()}%</output>
         </div>
-        <span data-sd-image-compare-caption="" data-side="before">
-          Before
-        </span>
-        <span data-sd-image-compare-caption="" data-side="after">
-          After
-        </span>
-        <Slider value={value()} onValueChange={change} min={0} max={100} step={1} data-sd-image-compare-slider="">
+      </Show>
+      <div
+        ref={stage}
+        data-sd-image-compare-stage=""
+        data-orientation={orientation()}
+        data-mode={props.mode ?? "drag"}
+        data-hint={props.hint ? "" : undefined}
+        style={{ "--_compare": value() }}
+        role="group"
+        aria-label={props.title ?? label()}
+        onPointerMove={hover}
+        onPointerLeave={() => stage.removeAttribute("data-following")}
+        onPointerDown={() => stage.removeAttribute("data-following")}
+      >
+        <div data-sd-image-compare-viewport="">
+          <div data-sd-image-compare-art="">
+            <Artwork plate={props.before} />
+            <span data-sd-image-compare-caption="" data-side="before" aria-hidden="true">
+              {beforeLabel()}
+            </span>
+          </div>
+          <div data-sd-image-compare-clip="">
+            <div data-sd-image-compare-art="" data-after="">
+              <Artwork plate={props.after} shaded />
+              <span data-sd-image-compare-caption="" data-side="after" aria-hidden="true">
+                {afterLabel()}
+              </span>
+            </div>
+          </div>
+          <div data-sd-image-compare-divider="" aria-hidden="true" />
+        </div>
+        <Slider
+          value={value()}
+          onValueChange={(next, details) => change(Number(next), details.reason === "drag")}
+          min={0}
+          max={100}
+          step={1}
+          largeStep={10}
+          orientation={orientation()}
+          format={(next) => `${next}% ${beforeLabel().toLowerCase()}, ${100 - next}% ${afterLabel().toLowerCase()}`}
+          data-sd-image-compare-slider=""
+        >
           <SliderControl>
             <SliderTrack>
-              <SliderThumb aria-label="Comparison position">
-                <span data-sd-image-compare-handle="" aria-hidden="true">
-                  <span data-sd-image-compare-ring="">‹ ›</span>
+              <SliderThumb aria-label={label()}>
+                <span data-sd-image-compare-ring="" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="m6 4-4 4 4 4m4-8 4 4-4 4" />
+                  </svg>
                 </span>
               </SliderThumb>
             </SliderTrack>
           </SliderControl>
         </Slider>
       </div>
-      <div data-sd-image-compare-controls="" role="group" aria-label="Comparison presets">
-        <For each={presets}>
-          {(preset) => (
-            <Button
-              size="sm"
-              variant={value() === preset ? "primary" : "ghost"}
-              aria-pressed={value() === preset ? "true" : "false"}
-              onClick={() => change(preset)}
-            >
-              {preset}%
-            </Button>
-          )}
-        </For>
-      </div>
+      <Show when={props.presets !== false}>
+        <div data-sd-image-compare-controls="">
+          <SegmentedControl
+            aria-label={props.label ? `${props.label} view` : "Comparison view"}
+            size="sm"
+            value={value() === 100 ? "before" : value() === 50 ? "split" : value() === 0 ? "after" : null}
+            onValueChange={(next) => {
+              if (next !== null) change(next === "before" ? 100 : next === "split" ? 50 : 0)
+            }}
+          >
+            <SegmentedControlItem value="before">{beforeLabel()}</SegmentedControlItem>
+            <SegmentedControlItem value="split">Split</SegmentedControlItem>
+            <SegmentedControlItem value="after">{afterLabel()}</SegmentedControlItem>
+          </SegmentedControl>
+        </div>
+      </Show>
     </div>
   )
 }

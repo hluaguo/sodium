@@ -92,6 +92,10 @@ const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").th
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
 const ResizableDemo = lazy(() => import("@registry/solid/examples/resizable").then((m) => ({ default: m.Example })))
 const TreeDemo = lazy(() => import("@registry/solid/examples/tree").then((m) => ({ default: m.Example })))
+const ColorPickerDemo = lazy(() =>
+  import("@registry/solid/examples/color-picker").then((m) => ({ default: m.Example })),
+)
+const CodeBlockDemo = lazy(() => import("@registry/solid/examples/code-block").then((m) => ({ default: m.Example })))
 const JsonViewerDemo = lazy(() => import("@registry/solid/examples/json-viewer").then((m) => ({ default: m.Example })))
 const MeterDemo = lazy(() => import("@registry/solid/examples/meter").then((m) => ({ default: m.Example })))
 const NumberInputDemo = lazy(() =>
@@ -169,6 +173,7 @@ const InlineConfirmDemo = lazy(() =>
 const StatusGlyphDemo = lazy(() =>
   import("@registry/solid/examples/status-glyph").then((m) => ({ default: m.Example })),
 )
+const DotMatrixDemo = lazy(() => import("@registry/solid/examples/dot-matrix").then((m) => ({ default: m.Example })))
 const ThinkingIndicatorDemo = lazy(() =>
   import("@registry/solid/examples/thinking-indicator").then((m) => ({ default: m.Example })),
 )
@@ -871,6 +876,24 @@ export const playgrounds: Record<string, Playground> = {
   {"ref": "Tool result", "action": "collapse", "args": ["$.query"]}
 ]`,
   },
+  "color-picker": {
+    Demo: (props) => <ColorPickerDemo alpha={props.v.alpha} presets={props.v.presets} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<ColorPicker label="Label color" defaultValue="#2563eb"${v.alpha ? " alpha" : ""}${v.presets ? " presets={presets}" : ""}${v.disabled ? " disabled" : ""} />`,
+    steps: `[
+  {"ref": "Label color", "action": "setValue", "args": ["#16a34a"]}
+]`,
+  },
+  "code-block": {
+    Demo: (props) => (
+      <CodeBlockDemo lineNumbers={props.v.lineNumbers} wrap={props.v.wrap} filename={props.v.filename} />
+    ),
+    snippet: (v) =>
+      `<CodeBlock${v.filename ? ' filename="vite.config.ts"' : ""} language="ts" code={source}${v.lineNumbers ? " lineNumbers" : ""}${v.wrap ? " wrap" : ""} highlight="7-8" />`,
+    steps: `[
+  {"ref": "Copy vite.config.ts", "action": "copy"}
+]`,
+  },
   meter: {
     Demo: (props) => <MeterDemo value={Number(props.v.value)} label={props.v.label} />,
     snippet: (v) =>
@@ -1149,6 +1172,11 @@ export const playgrounds: Record<string, Playground> = {
   "thinking-indicator": {
     Demo: (props) => <ThinkingIndicatorDemo label={props.v.label} done={props.v.done} />,
     snippet: (v) => `<ThinkingIndicator label=${JSON.stringify(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
+    steps: `[]`,
+  },
+  "dot-matrix": {
+    Demo: (props) => <DotMatrixDemo pattern={props.v.pattern} status={props.v.status} size={props.v.size} />,
+    snippet: (v) => `<DotMatrix pattern="${v.pattern}" status="${v.status}" size="${v.size}" />`,
     steps: `[]`,
   },
   "voice-visualizer": {

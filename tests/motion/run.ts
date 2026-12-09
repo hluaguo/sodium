@@ -109,6 +109,107 @@ try {
     console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
   }
 
+  // A lens tracks the image rather than moving the focusable hit target.
+  await page.goto(`${base}/blocks/lens`)
+  const lens = scope(page).locator('[data-slot="lens"]')
+  await lens.waitFor()
+  await lens.scrollIntoViewIfNeeded()
+  const lensBox = await lens.boundingBox()
+  assert.ok(lensBox)
+  await page.mouse.move(lensBox.x + lensBox.width * 0.4, lensBox.y + lensBox.height * 0.5)
+  await lens.focus()
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Shift+ArrowDown")
+  const lensState = await page.evaluate(() =>
+    window.sodiumAgent!.snapshot().find((entry) => entry.label === "Board magnifier"),
+  )
+  assert.ok(lensState)
+  assert.ok(lensState.visible)
+  const position = lensState.position as { x: number; y: number }
+  assert.ok(Math.abs(position.x - 0.44) < 0.01 && Math.abs(position.y - 0.62) < 0.01)
+  assert.equal(await lens.getByRole("img").count(), 1)
+  assert.deepEqual(await lens.boundingBox(), lensBox)
+  await page.keyboard.press("Escape")
+  assert.equal(await lens.getAttribute("data-visible"), null)
+  console.log("✓ lens: pointer and keyboard position, one accessible image, stationary target")
+
+  // Border highlights change only the ring. Trace is a finite compositor turn.
+  await page.goto(`${base}/blocks/border-glow`)
+  const glow = scope(page).locator('[data-slot="border-glow"]')
+  await glow.waitFor()
+  await glow.scrollIntoViewIfNeeded()
+  const glowButton = glow.getByRole("button", { name: "Trace bridge card" })
+  const glowBox = await glowButton.boundingBox()
+  const glowFrames = await sample(page, ".stage-demo [data-sd-glow-trace]", () => glowButton.click())
+  assert.ok(glowFrames > 5, "Border trace must present distinct frames")
+  assert.deepEqual(await glowButton.boundingBox(), glowBox)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const noTraceRotation = await glow
+    .locator("[data-sd-glow-trace]")
+    .evaluateAll((layers) =>
+      layers.every((layer) => getComputedStyle(layer).display === "none" && layer.getAnimations().length === 0),
+    )
+  assert.ok(noTraceRotation)
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ border-glow: ${glowFrames} trace frames, stationary target, no reduced-motion rotation`)
+
+  // Both counter-translated sheen layers move together; the actual glyphs stay put.
+  await page.goto(`${base}/blocks/shine-text`)
+  const shine = scope(page).locator('[data-slot="shine-text"]').first()
+  await shine.waitFor()
+  await shine.scrollIntoViewIfNeeded()
+  const shineFrames = await sample(page, ".stage-demo [data-sd-shine-band]", () =>
+    scope(page).getByRole("button", { name: "Replay sheen" }).click(),
+  )
+  assert.ok(shineFrames > 5, "Sheen must sweep across text")
+  const counterTranslation = await shine.evaluate((root) => {
+    const band = root.querySelector("[data-sd-shine-band]")!
+    const copy = root.querySelector("[data-sd-shine-layer]")!
+    return Math.abs(
+      new DOMMatrix(getComputedStyle(band).transform).m41 + new DOMMatrix(getComputedStyle(copy).transform).m41,
+    )
+  })
+  assert.ok(counterTranslation < 0.5, "Sheen duplicate must align with the real glyphs")
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.waitForFunction(() => {
+    const el = document.querySelector('.stage-demo [data-slot="shine-text"]')
+    return (
+      el?.hasAttribute("data-offscreen") && el.getAnimations({ subtree: true }).every((a) => a.playState === "paused")
+    )
+  })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  assert.equal(await shine.locator("[data-sd-shine-clip]").evaluate((el) => getComputedStyle(el).display), "none")
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ shine-text: ${shineFrames} transform frames, aligned glyphs, offscreen pause, plain reduced text`)
+
+  // An aurora moves only its visual layers, never the interactive children.
+  await page.goto(`${base}/blocks/aurora`)
+  const aurora = scope(page).locator('[data-slot="aurora"]')
+  await aurora.waitFor()
+  await aurora.scrollIntoViewIfNeeded()
+  const heroButton = aurora.getByRole("button", { name: "Explore registry" })
+  const heroBox = await heroButton.boundingBox()
+  const auroraFrames = await sample(page, ".stage-demo [data-sd-aurora-layer]", () => Promise.resolve())
+  assert.ok(auroraFrames > 5, "Aurora field must drift")
+  assert.deepEqual(await heroButton.boundingBox(), heroBox)
+  await scope(page).getByRole("button", { name: "Pause aurora" }).click()
+  assert.ok(
+    await aurora.evaluate((el) =>
+      el
+        .getAnimations({ subtree: true })
+        .filter((a) => a instanceof CSSAnimation)
+        .every((a) => a.playState === "paused"),
+    ),
+  )
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  assert.ok(
+    await aurora
+      .locator("[data-sd-aurora-layer]")
+      .evaluateAll((layers) => layers.every((layer) => layer.getAnimations().length === 0)),
+  )
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ aurora: ${auroraFrames} transform frames, stationary target, pause and static reduced motion`)
+
   // Shared characters must travel, not merely fade a replacement word in.
   await page.goto(`${base}/blocks/text-morph`)
   const sharedChar = scope(page).locator("[data-sd-morph-char]").filter({ hasText: /^e$/ })

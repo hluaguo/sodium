@@ -354,7 +354,20 @@ test("free compositions and presentation effects only transition compositor prop
         assert.ok(compositor.has(property), `${item.name}: transition of ${property} is not compositor-only`)
       }
     }
-    assert.ok(!/filter\s*:\s*blur\(/.test(css), `${item.name}: avoid blur effects`)
+    // Motion showcases may use static pre-blurred decoration, but never
+    // animate a filter or use backdrop blur. Application blocks still avoid blur.
+    if (item.category !== "Motion") assert.ok(!/filter\s*:\s*blur\(/.test(css), `${item.name}: avoid blur effects`)
+    assert.ok(!/backdrop-filter\s*:\s*blur\(/.test(css), `${item.name}: avoid backdrop blur`)
+    for (const keyframes of css.matchAll(/@keyframes\s+[^{}]+\{/g)) {
+      let depth = 1
+      const start = keyframes.index + keyframes[0].length
+      let end = start
+      for (; end < css.length && depth > 0; end++) {
+        if (css[end] === "{") depth++
+        if (css[end] === "}") depth--
+      }
+      assert.ok(!/\b(?:backdrop-)?filter\s*:/.test(css.slice(start, end)), `${item.name}: never animate filters`)
+    }
     assert.ok(
       !/\b(?:transition|animation)(?:-duration|-delay)?:[^;{}]*\b[1-9]\d*(?:\.\d+)?(?:ms|s)\b/.test(css),
       `${item.name}: duration must use a token`,

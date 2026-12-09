@@ -1,0 +1,176 @@
+@layer sodium {
+  [data-slot="border-glow"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 0.75rem;
+    width: 100%;
+    --sd-glow-strength: 0.95;
+    --sd-glow-spread: 16px;
+    --sd-glow-reach: 120px;
+    --sd-glow-halo-opacity: 0.3;
+    --sd-glow-color: oklch(from var(--sd-fg) l 0 0);
+    --sd-glow-fade-duration: var(--sd-duration);
+    --sd-glow-focus-fade: var(--sd-duration-fast);
+    --sd-glow-blur: 6px;
+    --sd-glow-ring: 2px;
+    --sd-glow-arc-width: 100deg;
+    --sd-glow-focus-strength: 0.35;
+    --sd-glow-trace-duration: calc(var(--sd-duration-pulse) * 2);
+  }
+  [data-slot="border-glow-card"] {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: start;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    min-width: 0;
+    container-type: inline-size;
+  }
+  [data-slot="border-glow-card"][data-wide] {
+    grid-column: 1 / -1;
+  }
+  [data-sd-glow-ring] {
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: var(--sd-glow-ring);
+    overflow: hidden;
+    pointer-events: none;
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+  }
+  /* Pre-blurred outer ring kept out of the content area by a second mask.
+     The angular layers still only rotate and fade. */
+  [data-sd-glow-halo] {
+    position: absolute;
+    inset: calc(var(--sd-glow-spread) * -1);
+    padding: var(--sd-glow-spread);
+    border-radius: calc(var(--sd-radius-lg) + var(--sd-glow-spread));
+    overflow: hidden;
+    pointer-events: none;
+    opacity: var(--sd-glow-halo-opacity);
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+  }
+  [data-sd-glow-halo-blur] {
+    position: absolute;
+    inset: 0;
+    filter: blur(var(--sd-glow-blur));
+  }
+  [data-sd-glow-halo-ring] {
+    position: absolute;
+    inset: calc(var(--sd-glow-spread) / 4);
+    padding: calc(var(--sd-glow-spread) * 0.75);
+    border-radius: calc(var(--sd-radius-lg) + var(--sd-glow-spread) * 0.75);
+    overflow: hidden;
+    mask:
+      linear-gradient(black 0 0) content-box,
+      linear-gradient(black 0 0);
+    mask-composite: exclude;
+  }
+  [data-sd-glow-arc],
+  [data-sd-glow-trace] {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--_glow-diameter, 150%);
+    aspect-ratio: 1;
+    background: conic-gradient(
+      from calc(var(--sd-glow-arc-width) / -2),
+      transparent,
+      color-mix(in srgb, var(--sd-glow-color) calc(var(--sd-glow-strength) * 100%), transparent)
+        calc(var(--sd-glow-arc-width) / 2),
+      transparent var(--sd-glow-arc-width)
+    );
+    transform: translate(-50%, -50%) rotate(var(--sd-glow-angle, 0deg));
+    opacity: var(--sd-glow-opacity, 0);
+    transition: opacity var(--sd-glow-fade-duration) var(--sd-ease);
+  }
+  [data-sd-glow-halo-ring] :is([data-sd-glow-arc], [data-sd-glow-trace]) {
+    width: calc(var(--_glow-diameter, 150%) + var(--sd-glow-spread) * 2);
+  }
+  [data-sd-glow-trace] {
+    opacity: 0;
+    background: conic-gradient(
+      from calc(var(--sd-glow-arc-width) / -2),
+      transparent,
+      color-mix(in srgb, var(--sd-glow-color) calc(var(--sd-glow-strength) * 100%), transparent)
+        calc(var(--sd-glow-arc-width) / 2),
+      transparent var(--sd-glow-arc-width)
+    );
+  }
+  [data-state="tracing"] [data-sd-glow-trace],
+  [data-loop]:not([data-loop-cleared]) [data-sd-glow-trace] {
+    animation: sd-border-trace var(--sd-glow-trace-duration) var(--sd-ease) both;
+  }
+  [data-loop]:not([data-loop-cleared]) [data-sd-glow-trace] {
+    animation-iteration-count: infinite;
+  }
+  [data-slot="border-glow-card"][data-offscreen] [data-sd-glow-trace] {
+    animation-play-state: paused;
+  }
+  [data-sd-glow-ring]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--sd-glow-color) calc(var(--sd-glow-focus-strength) * 100%), transparent);
+    opacity: 0;
+    transition: opacity var(--sd-glow-focus-fade) var(--sd-ease);
+  }
+  [data-slot="border-glow-card"]:has(:focus-visible) [data-sd-glow-ring]::after,
+  [data-slot="border-glow-card"]:focus-visible [data-sd-glow-ring]::after {
+    opacity: 1;
+  }
+  @keyframes sd-border-trace {
+    0% {
+      transform: translate(-50%, -50%) rotate(0deg);
+      opacity: 0;
+    }
+    10% {
+      opacity: 1;
+    }
+    90% {
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-50%, -50%) rotate(360deg);
+      opacity: 0;
+    }
+  }
+  @keyframes sd-border-static-trace {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-glow-halo],
+    [data-sd-glow-arc],
+    [data-sd-glow-trace] {
+      display: none;
+      animation: none;
+    }
+    [data-sd-glow-ring]::after {
+      transition-duration: var(--sd-duration-fast);
+    }
+    [data-slot="border-glow-card"][data-state="tracing"] [data-sd-glow-ring]::after {
+      animation: sd-border-static-trace calc(var(--sd-duration-fast) * 2) var(--sd-ease) both;
+    }
+    [data-slot="border-glow-card"][data-offscreen] [data-sd-glow-ring]::after {
+      animation-play-state: paused;
+    }
+    [data-slot="border-glow-card"]:hover [data-sd-glow-ring]::after {
+      opacity: 1;
+    }
+  }
+}

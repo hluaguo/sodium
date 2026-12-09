@@ -1,0 +1,195 @@
+@layer sodium {
+  [data-slot="split-flap"] [data-sd-button] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    scale: none;
+  }
+  [data-slot="split-flap"] [data-sd-button]:active:not([data-disabled], [data-pending]) {
+    scale: none;
+  }
+
+  [data-slot="split-flap-playback"] {
+    min-width: 6rem;
+  }
+  [data-slot="split-flap"] {
+    --sd-split-flap-flip-duration: var(--sd-duration);
+    --sd-split-flap-stagger: var(--sd-stagger);
+    --sd-split-flap-tile-contrast: 92%;
+    --sd-split-flap-shade-strength: 0.65;
+    --_flap-face: color-mix(in srgb, var(--sd-fg) var(--sd-split-flap-tile-contrast), var(--sd-bg));
+    display: grid;
+    width: min(100%, 36rem);
+    min-width: 0;
+    gap: 1rem;
+    color: var(--sd-fg);
+  }
+  [data-slot="split-flap-board"] {
+    display: grid;
+    gap: 4px;
+    container-type: inline-size;
+    min-width: 0;
+  }
+  [data-sd-flap-row] {
+    display: grid;
+    grid-template-columns: repeat(var(--_columns), minmax(0, 1fr));
+    gap: 4px;
+    perspective: 24rem;
+  }
+  [data-sd-flap-tile] {
+    display: block;
+    position: relative;
+    aspect-ratio: 0.72;
+    background: var(--_flap-face);
+    color: var(--sd-bg);
+    border-radius: var(--sd-radius-sm);
+    font-family: var(--sd-font-mono);
+    font-size: clamp(0.5rem, calc((100cqi - (var(--_columns) - 1) * 4px) / var(--_columns) * 0.75), 2rem);
+    font-weight: 600;
+    line-height: 1;
+    transform-style: preserve-3d;
+  }
+  [data-sd-flap-tile]::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: color-mix(in srgb, var(--sd-bg) 45%, var(--sd-fg));
+    z-index: 2;
+  }
+  [data-sd-flap-top],
+  [data-sd-flap-bottom],
+  [data-sd-flap-front],
+  [data-sd-flap-back] {
+    position: absolute;
+    inset: 0 0 50%;
+    overflow: hidden;
+    background: var(--_flap-face);
+    color: var(--sd-bg);
+    border-radius: var(--sd-radius-sm) var(--sd-radius-sm) 0 0;
+  }
+  [data-sd-flap-bottom] {
+    inset: 50% 0 0;
+    border-radius: 0 0 var(--sd-radius-sm) var(--sd-radius-sm);
+  }
+  [data-sd-flap-glyph] {
+    position: absolute;
+    height: 200%;
+    width: 100%;
+    display: grid;
+    place-items: center;
+    inset: 0;
+  }
+  [data-sd-flap-bottom] [data-sd-flap-glyph],
+  [data-sd-flap-back] [data-sd-flap-glyph] {
+    top: -100%;
+  }
+  [data-sd-flap-flap] {
+    position: absolute;
+    inset: 0 0 50%;
+    transform-origin: bottom;
+    transform-style: preserve-3d;
+    visibility: hidden;
+    z-index: 1;
+  }
+  [data-sd-flap-front],
+  [data-sd-flap-back] {
+    inset: 0;
+    backface-visibility: hidden;
+  }
+  [data-sd-flap-back] {
+    transform: rotateX(180deg);
+    border-radius: 0 0 var(--sd-radius-sm) var(--sd-radius-sm);
+  }
+  [data-sd-flap-flap][data-flipping] {
+    visibility: visible;
+    animation: sd-flap-turn var(--sd-split-flap-flip-duration) var(--sd-ease) both;
+  }
+  [data-sd-flap-flap][data-flipping][data-alternate] {
+    animation-name: sd-flap-turn-alt;
+  }
+  [data-sd-flap-front]::after,
+  [data-sd-flap-back]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent, #000);
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-sd-flap-flap][data-flipping] :is([data-sd-flap-front], [data-sd-flap-back])::after {
+    animation: sd-flap-shade var(--sd-split-flap-flip-duration) var(--sd-ease) both;
+  }
+  [data-sd-flap-flap][data-flipping][data-alternate] :is([data-sd-flap-front], [data-sd-flap-back])::after {
+    animation-name: sd-flap-shade-alt;
+  }
+  @keyframes sd-flap-shade {
+    50% {
+      opacity: var(--sd-split-flap-shade-strength);
+    }
+  }
+  @keyframes sd-flap-shade-alt {
+    50% {
+      opacity: var(--sd-split-flap-shade-strength);
+    }
+  }
+  @keyframes sd-flap-turn-alt {
+    50% {
+      transform: rotateX(-90deg);
+    }
+    to {
+      transform: rotateX(-180deg);
+    }
+  }
+  @keyframes sd-flap-turn {
+    50% {
+      transform: rotateX(-90deg);
+    }
+    to {
+      transform: rotateX(-180deg);
+    }
+  }
+  [data-sd-flap-controls] {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  [data-sd-flap-readable] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-flap-flap][data-flipping] {
+      animation: sd-flap-fade var(--sd-duration-fast) var(--sd-ease) both;
+      inset: 0;
+    }
+    [data-sd-flap-flap] :is([data-sd-flap-front], [data-sd-flap-back])::after {
+      display: none;
+    }
+    [data-sd-flap-front] {
+      border-radius: var(--sd-radius-sm);
+    }
+    [data-sd-flap-front] [data-sd-flap-glyph] {
+      height: 100%;
+    }
+    [data-sd-flap-back] {
+      display: none;
+      transform: none;
+    }
+    [data-sd-flap-flap][data-flipping][data-alternate] {
+      animation-name: sd-flap-fade-alt;
+    }
+    @keyframes sd-flap-fade-alt {
+      to {
+        opacity: 0;
+      }
+    }
+    @keyframes sd-flap-fade {
+      to {
+        opacity: 0;
+      }
+    }
+  }
+}

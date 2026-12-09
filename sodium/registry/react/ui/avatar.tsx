@@ -14,5 +14,15 @@ function Avatar({ size = "md", shape = "circle", ...props }: AvatarProps) {
   return <AvatarPrimitive data-size={size} data-shape={shape} {...props} />
 }
 
-export { Avatar, AvatarFallback, AvatarImage }
-export type { AvatarProps }
+type AvatarGroupProps = ComponentProps<"div"> & {
+  /** Names the group, like `"Reviewers"`. */
+  label: string
+}
+
+/** Overlapping avatars, named as one group. End with an avatar like `+3` for the rest. */
+function AvatarGroup({ label, ...props }: AvatarGroupProps) {
+  return <div role="group" aria-label={label} data-slot="avatar-group" {...props} />
+}
+
+export { Avatar, AvatarFallback, AvatarGroup, AvatarImage }
+export type { AvatarGroupProps, AvatarProps }

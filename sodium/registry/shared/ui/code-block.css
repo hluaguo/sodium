@@ -1,0 +1,169 @@
+@layer sodium {
+  /* The frame holds the code block and its copy button side by side. */
+  [data-sd-code-frame] {
+    --_line: 1.25rem;
+    --_pad: 1rem;
+
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+  }
+
+  [data-slot="code-block"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    margin: 0;
+  }
+
+  [data-sd-code-head] {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0 3rem 0 var(--_pad);
+    border-bottom: 1px solid var(--sd-border);
+    color: var(--sd-muted-fg);
+  }
+
+  [data-sd-code-title] {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Top right in the header, or floating over the code when there is none. */
+  [data-sd-code-copy] {
+    position: absolute;
+    top: 0.375rem;
+    right: 0.375rem;
+    z-index: 1;
+    display: flex;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+
+    & [data-slot="copy-button"] {
+      --sd-copy-fg: var(--sd-muted-fg);
+
+      width: var(--sd-control-sm);
+      height: var(--sd-control-sm);
+      border-radius: var(--sd-radius-sm);
+      transition: color var(--sd-duration-fast) var(--sd-ease);
+
+      &:hover {
+        --sd-copy-fg: var(--sd-fg);
+      }
+    }
+  }
+  [data-sd-code-frame]:not(:has([data-sd-code-head])) [data-sd-code-copy] {
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-code-frame]:is(:hover, :focus-within) [data-sd-code-copy],
+  [data-sd-code-copy]:has([data-state="copied"], [data-state="error"]) {
+    opacity: 1;
+  }
+
+  [data-sd-code-body] {
+    margin: 0;
+    padding: 0.75rem 0;
+    overflow: auto;
+    font: inherit;
+    line-height: var(--_line);
+    tab-size: 2;
+    outline: none;
+
+    &:focus-visible {
+      box-shadow: inset 0 0 0 2px var(--sd-ring);
+    }
+
+    & > code {
+      display: grid;
+      width: max-content;
+      min-width: 100%;
+      font: inherit;
+      counter-reset: sd-code-line;
+    }
+  }
+
+  [data-sd-code-line] {
+    display: block;
+    min-height: var(--_line);
+    padding-inline: var(--_pad);
+    white-space: pre;
+
+    &[data-highlighted] {
+      background: var(--sd-muted);
+      box-shadow: inset 2px 0 0 var(--sd-fg);
+    }
+  }
+
+  [data-slot="code-block"][data-wrap] {
+    & [data-sd-code-body] > code {
+      width: 100%;
+    }
+    & [data-sd-code-line] {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* Numbers are generated content: never selected, copied or read aloud. */
+  [data-slot="code-block"][data-line-numbers] [data-sd-code-line] {
+    padding-left: calc(var(--_pad) + var(--sd-code-digits, 2) * 1ch + 1rem);
+    text-indent: calc(-1 * (var(--sd-code-digits, 2) * 1ch + 1rem));
+
+    &::before {
+      display: inline-block;
+      width: calc(var(--sd-code-digits, 2) * 1ch);
+      margin-right: 1rem;
+      color: var(--sd-muted-fg);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      text-indent: 0;
+      counter-increment: sd-code-line;
+      content: counter(sd-code-line) / "";
+      user-select: none;
+    }
+    &[data-highlighted]::before {
+      color: var(--sd-fg);
+    }
+  }
+
+  [data-token="comment"] {
+    color: var(--sd-muted-fg);
+  }
+  [data-token="string"],
+  [data-token="number"] {
+    color: color-mix(in oklch, var(--sd-fg) 72%, var(--sd-muted-fg));
+  }
+  [data-token="keyword"] {
+    font-weight: 600;
+  }
+
+  [data-sd-code-toggle] {
+    justify-self: start;
+    margin: 0 0.5rem 0.5rem;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font);
+    font-weight: 500;
+
+    &:hover {
+      color: var(--sd-fg);
+    }
+  }
+
+  @media (hover: none) {
+    [data-sd-code-frame]:not(:has([data-sd-code-head])) [data-sd-code-copy] {
+      opacity: 1;
+    }
+  }
+}

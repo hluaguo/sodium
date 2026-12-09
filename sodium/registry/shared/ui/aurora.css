@@ -1,0 +1,102 @@
+@layer sodium {
+  [data-slot="aurora"] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: var(--sd-block-padding);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-bg);
+    color: var(--sd-fg);
+    --sd-aurora-strength: 0.28;
+    --sd-aurora-secondary-strength: 0.78;
+    --sd-aurora-travel: 20%;
+    --sd-aurora-rise: 6%;
+    --sd-aurora-speed: 14;
+    --sd-aurora-sway: 10deg;
+    --_intensity: 1;
+    --_anchor: 50% 0%;
+    --sd-aurora-ribbon: oklch(from var(--sd-fg) l 0 0);
+  }
+  [data-slot="aurora"][data-intensity="subtle"] {
+    --_intensity: 0.5;
+  }
+  [data-slot="aurora"][data-edge="top-start"] {
+    --_anchor: 0% 0%;
+  }
+  [data-slot="aurora"][data-edge="top-end"] {
+    --_anchor: 100% 0%;
+  }
+  [data-slot="aurora"][data-edge="center"] {
+    --_anchor: 50% 50%;
+  }
+  [data-sd-aurora-field] {
+    pointer-events: none;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    /* Keep the strongest part at the edge and the copy area quieter. */
+    mask-image: radial-gradient(ellipse 100% 95% at var(--_anchor), black 0% 24%, transparent 80%);
+  }
+  [data-slot="aurora"][data-edge="center"] [data-sd-aurora-field] {
+    mask-image: radial-gradient(ellipse 85% 80% at 50% 50%, #0008 0%, black 40%, transparent 95%);
+  }
+  [data-sd-aurora-layer] {
+    position: absolute;
+    inset: -35%;
+    opacity: calc(var(--sd-aurora-strength) * var(--_intensity));
+    /* Distinct ribbon edges and a luminous inner core, baked into the layer. */
+    background: repeating-linear-gradient(
+      118deg,
+      transparent 0% 12%,
+      color-mix(in srgb, var(--sd-aurora-ribbon) 35%, transparent) 15%,
+      var(--sd-aurora-ribbon) 18% 20%,
+      color-mix(in srgb, var(--sd-aurora-ribbon) 60%, transparent) 23%,
+      transparent 29% 43%
+    );
+    animation: sd-aurora-drift calc(var(--sd-duration-pulse) * var(--sd-aurora-speed)) linear infinite alternate;
+    animation-delay: calc(var(--sd-duration-pulse) * -3);
+  }
+  [data-sd-aurora-layer]:nth-child(2) {
+    background: repeating-linear-gradient(
+      64deg,
+      transparent 0% 16%,
+      color-mix(in srgb, var(--sd-aurora-ribbon) 25%, transparent) 19%,
+      var(--sd-aurora-ribbon) 24% 26%,
+      color-mix(in srgb, var(--sd-aurora-ribbon) 50%, transparent) 31%,
+      transparent 37% 51%
+    );
+    opacity: calc(var(--sd-aurora-strength) * var(--_intensity) * var(--sd-aurora-secondary-strength));
+    animation: sd-aurora-drift-reverse calc(var(--sd-duration-pulse) * var(--sd-aurora-speed) * 1.5) linear infinite
+      alternate;
+    animation-delay: calc(var(--sd-duration-pulse) * -8);
+  }
+  [data-slot="aurora"]:is([data-paused], [data-offscreen]) [data-sd-aurora-layer] {
+    animation-play-state: paused;
+  }
+  @keyframes sd-aurora-drift {
+    from {
+      transform: translate3d(calc(var(--sd-aurora-travel) * -1), calc(var(--sd-aurora-rise) * -1), 0)
+        rotate(calc(var(--sd-aurora-sway) * -1));
+    }
+    to {
+      transform: translate3d(var(--sd-aurora-travel), var(--sd-aurora-rise), 0) rotate(var(--sd-aurora-sway));
+    }
+  }
+  @keyframes sd-aurora-drift-reverse {
+    from {
+      transform: translate3d(calc(var(--sd-aurora-travel) * 1.2), calc(var(--sd-aurora-rise) * -1.1667), 0)
+        rotate(calc(var(--sd-aurora-sway) * 0.8));
+    }
+    to {
+      transform: translate3d(calc(var(--sd-aurora-travel) * -1.2), calc(var(--sd-aurora-rise) * 1.1667), 0)
+        rotate(calc(var(--sd-aurora-sway) * -0.8));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-aurora-layer],
+    [data-sd-aurora-layer]:nth-child(2) {
+      animation: none;
+    }
+  }
+}

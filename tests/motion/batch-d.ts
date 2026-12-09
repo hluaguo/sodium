@@ -58,7 +58,8 @@ try {
   }
 
   await open("image-compare")
-  for (const target of ["last-child", "first-child"]) {
+  await stage.getByRole("slider", { name: "Comparison position" }).focus()
+  for (const target of ["nth-of-type(3)", "nth-of-type(1)"]) {
     const frames = await sample(
       stage,
       "[data-sd-image-compare-clip], [data-after], [data-slot=slider-thumb]",
@@ -85,7 +86,7 @@ try {
   const reduced = await sample(
     stage,
     "[data-sd-image-compare-clip], [data-slot=slider-thumb]",
-    "[data-sd-image-compare-controls] button:last-child",
+    "[data-sd-image-compare-controls] button:nth-of-type(3)",
     8,
   )
   assert.equal(distinct(reduced), 2, "Reduced-motion presets must jump directly")

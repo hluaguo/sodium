@@ -29,7 +29,7 @@ This is the public Sodium registry: React 19 and Solid 2 components, application
 ## Look and motion
 
 - Follow [DESIGN.md](./DESIGN.md) for all component, token, motion, and docs-site work.
-- Monochrome (`#181818` / `#6A6A6A` light baseline). Color only where it means something (danger, success, warning). No brand hue, no decorative gradients, no shine sweeps, no glows, no `filter: blur()` animations.
+- Monochrome (`#181818` / `#6A6A6A` light baseline). Color only where it means something (danger, success, warning). No brand hue, no decorative gradients, no shine sweeps, no glows, no `filter: blur()` animations. The one exception is neutral (achromatic, calm but clearly visible) glow, sheen and aurora effects in `category: "Motion"` showcases; see DESIGN.md.
 - Strict 4px spacing grid (`0.25rem` multiples), `Geist` / `Geist Mono` typography, concentric `8px`–`24px` radii, and uniform `1.5px` SVG stroke width.
 - Components animate with CSS alone: `--sd-ease` (`cubic-bezier(0.32, 0.72, 0, 1)`) and calibrated `--sd-spring` / `--sd-spring-soft`, `data-starting-style` / `data-ending-style` for popups, `sibling-index()` with `25ms` staggers. Animate `transform` and `opacity` only; hovering must never shift layout or click targets.
 - Every duration goes through a `--sd-duration*` token. Under `prefers-reduced-motion: reduce`, remove movement/scaling and keep a `150ms` opacity fade.

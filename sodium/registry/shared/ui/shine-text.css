@@ -1,0 +1,114 @@
+@layer sodium {
+  [data-sd-shine-tag] {
+    margin: 0;
+    font: inherit;
+  }
+  [data-slot="shine-text"] {
+    position: relative;
+    display: inline-block;
+    color: light-dark(var(--sd-fg), var(--sd-shine-base-dark));
+    isolation: isolate;
+    text-wrap: balance;
+    --sd-shine-contrast: light-dark(oklch(0.75 0 0), white);
+    --sd-shine-base-dark: color-mix(in srgb, var(--sd-fg) 72%, var(--sd-bg));
+    --sd-shine-drift-base-dark: oklch(0.61 0 0);
+    --sd-shine-width: 34%;
+    --sd-shine-drift-width: 100%;
+    --sd-shine-travel: 70%;
+    --sd-shine-drift-travel: 40%;
+    --sd-shine-period: calc(var(--sd-duration-pulse) * 3);
+    --sd-shine-drift-duration: calc(var(--sd-duration-pulse) * 8);
+  }
+  [data-sd-shine-clip],
+  [data-sd-shine-band],
+  [data-sd-shine-layer] {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  [data-sd-shine-clip] {
+    overflow: hidden;
+    visibility: hidden;
+  }
+  /* Translate a pre-rendered mask over a counter-translated text copy. The
+     glyphs never change position, even when the text wraps onto another line. */
+  [data-sd-shine-band] {
+    mask-image: linear-gradient(
+      105deg,
+      transparent calc(50% - var(--sd-shine-width) / 2),
+      black 50%,
+      transparent calc(50% + var(--sd-shine-width) / 2)
+    );
+    --_direction: 1;
+  }
+  [data-sd-shine-layer] {
+    --_direction: -1;
+    color: transparent;
+    background-image: linear-gradient(var(--sd-shine-contrast), var(--sd-shine-contrast));
+    background-clip: text;
+  }
+  [data-slot="shine-text"]:is([data-active], [data-paused], [data-pass]) [data-sd-shine-clip] {
+    visibility: visible;
+  }
+  [data-slot="shine-text"]:is([data-active], [data-paused]):not([data-pass])
+    :is([data-sd-shine-band], [data-sd-shine-layer]) {
+    animation: sd-shine-sweep var(--sd-shine-period) linear infinite var(--_play-state, running);
+  }
+  [data-slot="shine-text"][data-mode="drift"] {
+    color: light-dark(var(--sd-fg), var(--sd-shine-drift-base-dark));
+  }
+  [data-slot="shine-text"][data-mode="drift"]:not([data-pass]) [data-sd-shine-band] {
+    mask-image: linear-gradient(
+      105deg,
+      transparent calc(50% - var(--sd-shine-drift-width) / 2),
+      black 50%,
+      transparent calc(50% + var(--sd-shine-drift-width) / 2)
+    );
+  }
+  [data-slot="shine-text"]:is([data-active], [data-paused])[data-mode="drift"]:not([data-pass])
+    :is([data-sd-shine-band], [data-sd-shine-layer]) {
+    animation: sd-shine-drift var(--sd-shine-drift-duration) linear infinite alternate var(--_play-state, running);
+  }
+  [data-slot="shine-text"][data-pass] :is([data-sd-shine-band], [data-sd-shine-layer]) {
+    animation: sd-shine-pass calc(var(--sd-shine-period) / 3) var(--sd-ease-in-out) both var(--_play-state, running);
+  }
+  [data-slot="shine-text"]:is([data-offscreen], [data-paused]) {
+    --_play-state: paused;
+  }
+  @keyframes sd-shine-sweep {
+    0% {
+      transform: translate3d(calc(-1 * var(--sd-shine-travel) * var(--_direction)), 0, 0);
+      animation-timing-function: var(--sd-ease-in-out);
+    }
+    33.333%,
+    100% {
+      transform: translate3d(calc(var(--sd-shine-travel) * var(--_direction)), 0, 0);
+    }
+  }
+  @keyframes sd-shine-pass {
+    from {
+      transform: translate3d(calc(-1 * var(--sd-shine-travel) * var(--_direction)), 0, 0);
+    }
+    to {
+      transform: translate3d(calc(var(--sd-shine-travel) * var(--_direction)), 0, 0);
+    }
+  }
+  @keyframes sd-shine-drift {
+    from {
+      transform: translate3d(calc(-1 * var(--sd-shine-drift-travel) * var(--_direction)), 0, 0);
+    }
+    to {
+      transform: translate3d(calc(var(--sd-shine-drift-travel) * var(--_direction)), 0, 0);
+    }
+  }
+  @supports not (background-clip: text) {
+    [data-sd-shine-clip] {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-shine-clip] {
+      display: none;
+    }
+  }
+}

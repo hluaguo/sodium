@@ -1,0 +1,201 @@
+@layer sodium {
+  [data-slot="orbit"] [data-sd-button] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    scale: none;
+  }
+  [data-slot="orbit"] [data-sd-button]:active:not([data-disabled], [data-pending]) {
+    scale: none;
+  }
+
+  [data-slot="orbit-playback"] {
+    min-width: 6rem;
+  }
+  [data-slot="orbit"] {
+    --sd-orbit-speed: 0.85;
+    --sd-orbit-track-contrast: 25%;
+    --sd-orbit-lift: 1.15;
+    --sd-orbit-dim: 0.5;
+    --sd-orbit-label-travel: 4px;
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    width: min(100%, 36rem);
+    min-width: 0;
+    color: var(--sd-fg);
+  }
+  [data-sd-orbit-stage] {
+    width: min(100%, var(--_stage));
+    aspect-ratio: 1;
+    position: relative;
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+  }
+  [data-sd-orbit-center] {
+    position: relative;
+    width: 22%;
+    text-align: center;
+    font-weight: 600;
+    font-size: clamp(0.75rem, 4cqi, 1rem);
+    line-height: 1.2;
+  }
+  [data-sd-orbit-ring] {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: var(--_diameter);
+    aspect-ratio: 1;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
+    border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--sd-fg) var(--sd-orbit-track-contrast), transparent);
+    transform: translate(-50%, -50%);
+    animation: sd-orbit-spin var(--_cycle) linear infinite;
+    animation-delay: var(--_phase);
+  }
+  [data-sd-orbit-ring][data-outer] {
+    border-style: dashed;
+  }
+  [data-sd-orbit-ring]::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--sd-fg);
+    opacity: calc(var(--sd-orbit-track-contrast) * 2.6);
+  }
+  [data-sd-orbit-ring][data-reverse] {
+    animation-direction: reverse;
+  }
+  [data-sd-orbit-item] {
+    position: absolute;
+    pointer-events: auto;
+    top: calc(50% + sin(var(--_angle)) * 50%);
+    left: calc(50% + cos(var(--_angle)) * 50%);
+    width: clamp(1.75rem, 12cqi, 2.5rem);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+  [data-sd-orbit-icon] {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    background: none;
+    color: var(--sd-fg);
+    border: 0;
+    padding: 0;
+    border-radius: 50%;
+    text-decoration: none;
+    animation: sd-orbit-counter var(--_cycle) linear infinite;
+    animation-delay: var(--_phase);
+  }
+  [data-sd-orbit-ring][data-reverse] [data-sd-orbit-icon] {
+    animation-direction: reverse;
+  }
+  [data-sd-orbit-visual] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--sd-surface);
+    border: 1px solid var(--sd-border);
+    transform: scale(1);
+    transition: transform var(--sd-duration) var(--sd-spring-soft);
+    pointer-events: none;
+  }
+  [data-sd-orbit-visual]::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border: 1px solid var(--sd-fg);
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-orbit-icon]:is(:hover, :focus) [data-sd-orbit-visual] {
+    transform: scale(var(--sd-orbit-lift));
+  }
+  [data-sd-orbit-icon]:is(:hover, :focus) [data-sd-orbit-visual]::after {
+    opacity: 1;
+  }
+  [data-sd-orbit-item] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-orbit-stage]:has([data-sd-orbit-icon]:is(:hover, :focus)) [data-sd-orbit-item]:not(:hover, :focus-within) {
+    opacity: var(--sd-orbit-dim);
+  }
+  [data-sd-orbit-ring]:has([data-sd-orbit-icon]:is(:hover, :focus)) {
+    z-index: 2;
+  }
+  [data-sd-orbit-icon] svg {
+    width: 60%;
+    height: 60%;
+  }
+  [data-sd-orbit-icon]:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 2px;
+  }
+  [data-sd-orbit-caption] {
+    position: absolute;
+    inset: calc(100% + 4px) auto auto 50%;
+    transform: translate(-50%, var(--sd-orbit-label-travel));
+    background: var(--sd-bg);
+    color: var(--sd-fg);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius-sm);
+    padding: 4px 8px;
+    white-space: nowrap;
+    font-size: var(--sd-text-xs);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-orbit-icon]:is(:hover, :focus) [data-sd-orbit-caption] {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  [data-sd-orbit-item]:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+  [data-slot="orbit"]:is([data-paused], [data-held], :hover, :focus-within)
+    :is([data-sd-orbit-ring], [data-sd-orbit-icon]) {
+    animation-play-state: paused;
+  }
+  @keyframes sd-orbit-spin {
+    from {
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+    to {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
+  @keyframes sd-orbit-counter {
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="orbit"] :is([data-sd-orbit-ring], [data-sd-orbit-icon]) {
+      animation: none;
+    }
+    [data-sd-orbit-icon]:is(:hover, :focus) [data-sd-orbit-visual] {
+      transform: none;
+    }
+    [data-sd-orbit-icon] [data-sd-orbit-caption],
+    [data-sd-orbit-icon]:is(:hover, :focus) [data-sd-orbit-caption] {
+      transform: translateX(-50%);
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

@@ -1,0 +1,60 @@
+@layer sodium {
+  [data-slot="flicker-grid"] [data-sd-button] {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    scale: none;
+  }
+  [data-slot="flicker-grid"] [data-sd-button]:active:not([data-disabled], [data-pending]) {
+    scale: none;
+  }
+
+  [data-slot="flicker-grid-playback"] {
+    min-width: 6rem;
+  }
+  [data-slot="flicker-grid"] {
+    --sd-flicker-grid-field-strength: 1;
+    --sd-flicker-grid-word-strength: 1;
+    --sd-flicker-grid-flicker-rate: var(--sd-duration-fast);
+    --sd-flicker-grid-ripple-strength: 0.95;
+    --sd-flicker-grid-ripple-width: 3;
+    --sd-flicker-grid-trail-strength: 0.72;
+    --sd-flicker-grid-trail-duration: var(--sd-duration-scene);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: space-between;
+    gap: 1rem;
+    min-height: 18rem;
+    width: min(100%, 36rem);
+    box-sizing: border-box;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    overflow: hidden;
+    color: var(--sd-muted-fg);
+  }
+  [data-slot="flicker-grid"] canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+  [data-sd-flicker-content] {
+    color: var(--sd-fg);
+  }
+  [data-sd-flicker-controls] {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-self: end;
+  }
+  [data-sd-flicker-text] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
