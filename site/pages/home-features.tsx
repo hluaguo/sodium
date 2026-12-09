@@ -231,10 +231,22 @@ function FilmstripVisual() {
                   class="feature-frame-light"
                   src={`/home/mcp/light-${name()}.webp`}
                   alt=""
-                  width={144}
-                  height={56}
+                  width={128}
+                  height={64}
                 />
-                <img class="feature-frame-dark" src={`/home/mcp/dark-${name()}.webp`} alt="" width={144} height={56} />
+                <img class="feature-frame-dark" src={`/home/mcp/dark-${name()}.webp`} alt="" width={128} height={64} />
+                {/* The crop is 128×64; the captured resting hit box is (8, 16, 88, 32). */}
+                <svg class="feature-film-annotation" viewBox="0 0 128 64" aria-hidden="true">
+                  <rect class="feature-film-hitbox" x="8" y="16" width="88" height="32" rx="8" />
+                  {finding() && (
+                    <g class="feature-film-dimension">
+                      <path d="M8 49v11 M32 49v11 M8 56h24" />
+                      <text x="37" y="60">
+                        24px
+                      </text>
+                    </g>
+                  )}
+                </svg>
               </span>
               <span>{elapsed} ms</span>
             </button>
@@ -248,8 +260,13 @@ function FilmstripVisual() {
       <code class="feature-mcp-call">
         sodium_capture({"{"}
         <br />
-        <span>action:</span> {'{ kind: "hover", target: "#save" }'},
+        {"  "}
+        <span>action:</span> {'{ kind: "hover",'}
         <br />
+        {"    "}
+        <span>target:</span> {'"#save" },'}
+        <br />
+        {"  "}
         <span>save_as:</span> "before"
         <br />
         {"}"})
@@ -262,7 +279,11 @@ function FilmstripVisual() {
       <code class="feature-mcp-call">
         sodium_compare({"{"}
         <br />
-        <span>baseline:</span> "before", <span>candidate:</span> "after"
+        {"  "}
+        <span>baseline:</span> "before",
+        <br />
+        {"  "}
+        <span>candidate:</span> "after"
         <br />
         {"}"})
       </code>

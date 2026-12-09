@@ -254,14 +254,26 @@ try {
   await mcpCard.scrollIntoViewIfNeeded()
   assert.equal(await mcpCard.getByRole("link", { name: "Sodium MCP" }).getAttribute("href"), "/docs/mcp")
   const calls = mcpCard.locator(".feature-mcp-call")
-  assert.match(await calls.nth(0).innerText(), /sodium_capture/)
-  assert.match(await calls.nth(1).innerText(), /sodium_compare/)
+  assert.match(await calls.nth(0).innerText(), /sodium_capture\(\{\n  action:.*\n    target:.*\n  save_as:/)
+  assert.match(await calls.nth(1).innerText(), /sodium_compare\(\{\n  baseline:.*\n  candidate:/)
   const findingFrame = mcpCard.locator("button[data-finding]")
   assert.equal(await findingFrame.count(), 1)
   assert.match((await findingFrame.getAttribute("aria-label")) ?? "", /hit target moved 24 pixels/)
   assert.match(await mcpCard.locator("[data-compared-result]").innerText(), /0 px travel/)
   const strips = mcpCard.locator(".feature-filmstrip")
   assert.equal(await strips.count(), 2)
+  const hitboxes = mcpCard.locator(".feature-film-hitbox")
+  assert.equal(await hitboxes.count(), 6, "Every captured frame must show the resting hit target")
+  assert.ok(
+    await hitboxes.evaluateAll((boxes) =>
+      boxes.every(
+        (box) => ["x", "y", "width", "height"].map((key) => box.getAttribute(key)).join(",") === "8,16,88,32",
+      ),
+    ),
+    "The resting target must remain in the same capture coordinates",
+  )
+  assert.equal(await mcpCard.locator(".feature-film-dimension").count(), 1)
+  assert.equal(await findingFrame.locator(".feature-film-dimension text").textContent(), "24px")
   assert.equal(await findingFrame.getAttribute("aria-pressed"), "true")
   assert.equal(await strips.nth(1).locator("button").last().getAttribute("aria-pressed"), "true")
   assert.equal(await mcpCard.locator(".feature-film").getAttribute("data-home-motion"), "paused")
