@@ -152,52 +152,49 @@
     overflow-wrap: anywhere;
   }
 
-  /* With x linear, smoothstep y follows the track's horizontal Bézier handles. */
-  [data-sd-beam-x],
-  [data-sd-beam-y] {
+  /* The marker follows the actual Bézier path, including its tangent. */
+  [data-sd-beam-marker] {
     color: var(--sd-fg);
-    animation: sd-beam-x var(--sd-duration-pulse) linear infinite;
+    transform-box: view-box;
+    offset-anchor: 0 0;
+    offset-rotate: auto;
+    animation: sd-beam-travel var(--sd-duration-pulse) linear infinite;
   }
-  [data-sd-beam-y] {
-    animation-name: sd-beam-y;
-    animation-timing-function: cubic-bezier(0.333333, 0, 0.666667, 1);
-  }
-  @keyframes sd-beam-x {
+  @keyframes sd-beam-travel {
     from {
-      transform: translateX(0);
+      offset-distance: 0%;
     }
     to {
-      transform: translateX(var(--beam-dx));
+      offset-distance: 100%;
     }
   }
-  @keyframes sd-beam-y {
-    from {
-      transform: translateY(0);
-    }
-    to {
-      transform: translateY(var(--beam-dy));
-    }
-  }
-  [data-slot="connection-beam"][data-direction="reverse"] :is([data-sd-beam-x], [data-sd-beam-y]) {
+  [data-slot="connection-beam"][data-direction="reverse"] [data-sd-beam-marker] {
     animation-direction: reverse;
+    offset-rotate: auto 180deg;
   }
   [data-slot="connection-beam"][data-direction="reverse"] [data-sd-beam-hub] svg {
     transform: scaleX(-1);
   }
-  [data-slot="connection-beam"][data-paused] :is([data-sd-beam-x], [data-sd-beam-y]) {
+  [data-slot="connection-beam"][data-paused] [data-sd-beam-marker] {
     animation-play-state: paused;
   }
-
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-beam-x],
-    [data-sd-beam-y] {
+    [data-sd-beam-marker] {
       animation: none;
+      offset-distance: 100%;
     }
-    [data-sd-beam-x] {
-      transform: translateX(calc(var(--beam-dx) / 2));
+    /* The router covers the common path endpoint; leave the static marker
+       immediately outside its surface so both route directions remain visible. */
+    [data-sd-beam-track][data-side="source"] [data-sd-beam-marker] {
+      offset-distance: 78%;
     }
-    [data-sd-beam-y] {
-      transform: translateY(calc(var(--beam-dy) / 2));
+    [data-slot="connection-beam"][data-direction="reverse"] [data-sd-beam-marker] {
+      offset-distance: 0%;
+    }
+    [data-slot="connection-beam"][data-direction="reverse"]
+      [data-sd-beam-track][data-side="target"]
+      [data-sd-beam-marker] {
+      offset-distance: 22%;
     }
   }
 }

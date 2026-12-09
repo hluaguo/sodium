@@ -102,19 +102,20 @@ export function ConnectionBeam(props: ConnectionBeamProps) {
             strokeLinejoin="round"
           >
             {diagram.routes.map((route) => (
-              <g key={route.side + route.node.id} data-sd-beam-track="" data-active={active(route) ? "" : undefined}>
+              <g
+                key={route.side + route.node.id}
+                data-sd-beam-track=""
+                data-side={route.side}
+                data-active={active(route) ? "" : undefined}
+              >
                 <path d={route.d} vectorEffect="non-scaling-stroke" />
                 {active(route) && (
-                  <g transform={`translate(${route.from.x} ${route.from.y})`}>
-                    <g data-sd-beam-x="" style={{ "--beam-dx": `${route.to.x - route.from.x}px` } as CSSProperties}>
-                      <g data-sd-beam-y="" style={{ "--beam-dy": `${route.to.y - route.from.y}px` } as CSSProperties}>
-                        <path
-                          d={direction === "forward" ? "M -2 -3 L 1 0 L -2 3" : "M 2 -3 L -1 0 L 2 3"}
-                          vectorEffect="non-scaling-stroke"
-                        />
-                      </g>
-                    </g>
-                  </g>
+                  <path
+                    data-sd-beam-marker=""
+                    d="M -3 -3 L 0 0 L -3 3"
+                    style={{ offsetPath: `path("${route.d}")` }}
+                    vectorEffect="non-scaling-stroke"
+                  />
                 )}
               </g>
             ))}

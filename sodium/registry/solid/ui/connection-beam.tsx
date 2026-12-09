@@ -104,19 +104,15 @@ export function ConnectionBeam(props: ConnectionBeamProps) {
           >
             <For each={diagram().routes}>
               {(route) => (
-                <g data-sd-beam-track="" data-active={active(route) ? "" : undefined}>
+                <g data-sd-beam-track="" data-side={route.side} data-active={active(route) ? "" : undefined}>
                   <path d={route.d} vector-effect="non-scaling-stroke" />
                   <Show when={active(route)}>
-                    <g transform={`translate(${route.from.x} ${route.from.y})`}>
-                      <g data-sd-beam-x="" style={{ "--beam-dx": `${route.to.x - route.from.x}px` }}>
-                        <g data-sd-beam-y="" style={{ "--beam-dy": `${route.to.y - route.from.y}px` }}>
-                          <path
-                            d={direction() === "forward" ? "M -2 -3 L 1 0 L -2 3" : "M 2 -3 L -1 0 L 2 3"}
-                            vector-effect="non-scaling-stroke"
-                          />
-                        </g>
-                      </g>
-                    </g>
+                    <path
+                      data-sd-beam-marker=""
+                      d="M -3 -3 L 0 0 L -3 3"
+                      style={{ "offset-path": `path("${route.d}")` }}
+                      vector-effect="non-scaling-stroke"
+                    />
                   </Show>
                 </g>
               )}

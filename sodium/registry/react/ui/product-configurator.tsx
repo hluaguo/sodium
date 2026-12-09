@@ -235,7 +235,9 @@ export function ProductConfigurator(props: ProductConfiguratorProps) {
                         )
                       })}
                     </OptionGroup>
-                    {selected?.detail ? <p data-sd-configurator-detail="">{selected.detail}</p> : null}
+                    {option.choices.some((choice) => choice.detail) ? (
+                      <p data-sd-configurator-detail="">{selected?.detail ?? ""}</p>
+                    ) : null}
                   </div>
                 )
               })}
@@ -300,53 +302,58 @@ export function ProductConfigurator(props: ProductConfiguratorProps) {
                   </Increment>
                 </div>
               </div>
-
-              <div data-sd-configurator-summary="">
-                {lines.length || state.quote.quantity > 1 ? (
-                  <dl data-sd-configurator-lines="">
-                    <div>
-                      <dt>{props.name}</dt>
-                      <dd>{price(props.basePrice)}</dd>
-                    </div>
-                    {lines.map((line) => (
-                      <div key={line.id} data-kind={line.kind}>
-                        <dt>{line.label}</dt>
-                        <dd>{price(line.amount, line.kind !== "discount")}</dd>
-                      </div>
-                    ))}
-                    {state.quote.quantity > 1 ? (
-                      <div>
-                        <dt>Quantity</dt>
-                        <dd>× {state.quote.quantity}</dd>
-                      </div>
-                    ) : null}
-                  </dl>
+            </div>
+            <div data-sd-configurator-summary="">
+              <dl
+                data-sd-configurator-lines=""
+                style={
+                  {
+                    "--sd-quote-rows":
+                      2 + props.options.length + (props.addOns?.length ?? 0) + (props.discounts?.length ? 1 : 0),
+                  } as CSSProperties
+                }
+              >
+                <div>
+                  <dt>{props.name}</dt>
+                  <dd>{price(props.basePrice)}</dd>
+                </div>
+                {lines.map((line) => (
+                  <div key={line.id} data-kind={line.kind}>
+                    <dt>{line.label}</dt>
+                    <dd>{price(line.amount, line.kind !== "discount")}</dd>
+                  </div>
+                ))}
+                {state.quote.quantity > 1 ? (
+                  <div>
+                    <dt>Quantity</dt>
+                    <dd>× {state.quote.quantity}</dd>
+                  </div>
                 ) : null}
-                <div data-sd-configurator-total="">
-                  <span>Total</span>
-                  <AnimatedNumber
-                    value={state.quote.total}
-                    label="Total"
-                    prefix={money.prefix}
-                    suffix={money.suffix}
-                    fractionDigits={fraction}
-                    locale={props.locale}
-                  />
-                </div>
-                <Submit {...buttonAttrs("primary", "lg")} data-sd-configurator-submit="">
-                  {props.actionLabel ?? "Add to cart"}
-                </Submit>
-                <div data-sd-configurator-foot="">
-                  <span
-                    data-sd-configurator-status=""
-                    role="status"
-                    data-state={state.status === "idle" ? (state.notice ? "notice" : undefined) : state.status}
-                  >
-                    {glyph ? <StatusGlyph status={glyph} /> : null}
-                    <span>{statusText}</span>
-                  </span>
-                  {props.delivery ? <span data-sd-configurator-delivery="">{props.delivery}</span> : null}
-                </div>
+              </dl>
+              <div data-sd-configurator-total="">
+                <span>Total</span>
+                <AnimatedNumber
+                  value={state.quote.total}
+                  label="Total"
+                  prefix={money.prefix}
+                  suffix={money.suffix}
+                  fractionDigits={fraction}
+                  locale={props.locale}
+                />
+              </div>
+              <Submit {...buttonAttrs("primary", "lg")} data-sd-configurator-submit="">
+                {props.actionLabel ?? "Add to cart"}
+              </Submit>
+              <div data-sd-configurator-foot="">
+                <span
+                  data-sd-configurator-status=""
+                  role="status"
+                  data-state={state.status === "idle" ? (state.notice ? "notice" : undefined) : state.status}
+                >
+                  {glyph ? <StatusGlyph status={glyph} /> : null}
+                  <span>{statusText}</span>
+                </span>
+                {props.delivery ? <span data-sd-configurator-delivery="">{props.delivery}</span> : null}
               </div>
             </div>
           </div>

@@ -265,8 +265,8 @@ export function ProductConfigurator(props: ProductConfiguratorProps) {
                           }}
                         </For>
                       </OptionGroup>
-                      <Show when={selected()?.detail}>
-                        <p data-sd-configurator-detail="">{selected()?.detail}</p>
+                      <Show when={option.choices.some((choice) => choice.detail)}>
+                        <p data-sd-configurator-detail="">{selected()?.detail ?? ""}</p>
                       </Show>
                     </div>
                   )
@@ -345,57 +345,60 @@ export function ProductConfigurator(props: ProductConfiguratorProps) {
                   </Increment>
                 </div>
               </div>
-
-              <div data-sd-configurator-summary="">
-                <Show when={lines().length || state.quote.quantity > 1}>
-                  <dl data-sd-configurator-lines="">
-                    <div>
-                      <dt>{props.name}</dt>
-                      <dd>{price(props.basePrice)}</dd>
+            </div>
+            <div data-sd-configurator-summary="">
+              <dl
+                data-sd-configurator-lines=""
+                style={{
+                  "--sd-quote-rows":
+                    2 + props.options.length + (props.addOns?.length ?? 0) + (props.discounts?.length ? 1 : 0),
+                }}
+              >
+                <div>
+                  <dt>{props.name}</dt>
+                  <dd>{price(props.basePrice)}</dd>
+                </div>
+                <For each={lines()}>
+                  {(line) => (
+                    <div data-kind={line.kind}>
+                      <dt>{line.label}</dt>
+                      <dd>{price(line.amount, line.kind !== "discount")}</dd>
                     </div>
-                    <For each={lines()}>
-                      {(line) => (
-                        <div data-kind={line.kind}>
-                          <dt>{line.label}</dt>
-                          <dd>{price(line.amount, line.kind !== "discount")}</dd>
-                        </div>
-                      )}
-                    </For>
-                    <Show when={state.quote.quantity > 1}>
-                      <div>
-                        <dt>Quantity</dt>
-                        <dd>× {state.quote.quantity}</dd>
-                      </div>
-                    </Show>
-                  </dl>
+                  )}
+                </For>
+                <Show when={state.quote.quantity > 1}>
+                  <div>
+                    <dt>Quantity</dt>
+                    <dd>× {state.quote.quantity}</dd>
+                  </div>
                 </Show>
-                <div data-sd-configurator-total="">
-                  <span>Total</span>
-                  <AnimatedNumber
-                    value={state.quote.total}
-                    label="Total"
-                    prefix={money().prefix}
-                    suffix={money().suffix}
-                    fractionDigits={fraction()}
-                    locale={props.locale}
-                  />
-                </div>
-                <Submit {...buttonAttrs("primary", "lg")} data-sd-configurator-submit="">
-                  {props.actionLabel ?? "Add to cart"}
-                </Submit>
-                <div data-sd-configurator-foot="">
-                  <span
-                    data-sd-configurator-status=""
-                    role="status"
-                    data-state={state.status === "idle" ? (state.notice ? "notice" : undefined) : state.status}
-                  >
-                    <Show when={status()}>{(glyph) => <StatusGlyph status={glyph()} />}</Show>
-                    <span>{statusText()}</span>
-                  </span>
-                  <Show when={props.delivery}>
-                    <span data-sd-configurator-delivery="">{props.delivery}</span>
-                  </Show>
-                </div>
+              </dl>
+              <div data-sd-configurator-total="">
+                <span>Total</span>
+                <AnimatedNumber
+                  value={state.quote.total}
+                  label="Total"
+                  prefix={money().prefix}
+                  suffix={money().suffix}
+                  fractionDigits={fraction()}
+                  locale={props.locale}
+                />
+              </div>
+              <Submit {...buttonAttrs("primary", "lg")} data-sd-configurator-submit="">
+                {props.actionLabel ?? "Add to cart"}
+              </Submit>
+              <div data-sd-configurator-foot="">
+                <span
+                  data-sd-configurator-status=""
+                  role="status"
+                  data-state={state.status === "idle" ? (state.notice ? "notice" : undefined) : state.status}
+                >
+                  <Show when={status()}>{(glyph) => <StatusGlyph status={glyph()} />}</Show>
+                  <span>{statusText()}</span>
+                </span>
+                <Show when={props.delivery}>
+                  <span data-sd-configurator-delivery="">{props.delivery}</span>
+                </Show>
               </div>
             </div>
           </div>
