@@ -81,7 +81,7 @@ async def main():
                 if action["kind"] == "act" and name in {"tree", "reasoning", "collapsible", "accordion"}:
                     findings = [f for f in findings if f["issue"] != "layout-shift"]
                 assert not findings, findings
-            print(f"{name}: captured {len(data['recordedFrameTimesMs'])} browser frames", flush=True)
+            print(f"{name}: captured {data['recordedFrames']} browser frames", flush=True)
             return data
 
         ghost = ".stage-demo [data-sd-flip-exit]"

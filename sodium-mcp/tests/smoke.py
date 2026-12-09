@@ -41,7 +41,10 @@ async def check_inspection(call):
           #swatch {margin-top:700px;width:120px;height:60px;background:white}
           @media(prefers-color-scheme:dark) {#swatch {background:#222}}
           </style><main><button class="wide">Continue</button><button>Cancel</button><button>Help</button></main>
-          <div class="transparent"><button>Invisible overlap</button></div><div id="swatch"></div>""")
+          <div class="transparent"><button>Invisible overlap</button></div>
+          <div style="position:relative;width:200px"><input aria-label="Filter" style="width:200px;height:28px;padding-right:32px">
+          <button aria-label="Clear filter" style="position:absolute;right:4px;top:4px;width:20px;height:20px;padding:0">x</button></div>
+          <div id="swatch"></div>""")
         fixtures.joinpath("broken.html").write_text("""<!doctype html><style>
           body {margin:0} #wide {width:110vw} #rail {width:80px;overflow:hidden}
           #rail button {width:150px} #wrap {width:48px;word-break:break-all}
@@ -66,12 +69,19 @@ async def check_inspection(call):
           }
           window.sodiumElementOf = () => document.querySelector("button")
           </script>""")
+        fixtures.joinpath("data.json").write_text('{"ok": true}')
+        fixtures.joinpath("net.html").write_text("""<!doctype html>
+          <button onclick="history.replaceState(null, '', '?q=1')">Filter</button>""")
         fixtures.joinpath("plain.html").write_text("<button>Long named action</button>" * 400)
         fixtures.joinpath("motion.html").write_text("""<!doctype html><style>
           #content {height:260px;background:#ccc}
           ::view-transition-old(root) {animation:none}
           ::view-transition-new(root) {animation-duration:.4s}
+          #later {width:120px;height:40px;background:#c00}
           </style><button onclick="setTimeout(() => spacer.style.height='180px',700)">Shift</button>
+          <button onclick="setTimeout(() => later.hidden = false, 100)">Later</button>
+          <h2 id="heading" onclick="setTimeout(() => content.dataset.seen = 'yes', 200)">Heading</h2>
+          <div id="later" hidden>Toast</div>
           <button onclick="document.startViewTransition(() => content.textContent='Next')">Transition</button>
           <button onclick="document.querySelector('style').textContent += '::view-transition-old(root){animation:revert}'; document.startViewTransition(() => content.textContent='Back')">Crossfade</button>
           <div id="spacer"></div><div id="content">Content</div>""")
@@ -155,6 +165,47 @@ async def check_inspection(call):
                 assert "view-transition-ghosting" in transition, transition
                 crossfade = await click("Crossfade", 650)
                 assert "view-transition-ghosting" not in crossfade, crossfade
+                heading, _ = await call("sodium_capture", duration_ms=400, frames=1,
+                                        action={"kind":"click","target":{"by":"css","value":"#heading"}})
+                assert not heading["findings"], heading["findings"]
+                later_click = {"kind":"click","target":{"by":"role","role":"button","name":"Later"}}
+                revealed, images = await call("sodium_capture", action=later_click, duration_ms=400, frames=1,
+                                              region={"by":"css","value":"#later"}, padding=0)
+                assert revealed["regionResolved"] == "after", revealed
+                region = revealed["captureRegion"]
+                assert region["width"] == 120 and region["height"] in (40, 41) and picture(images).width == 120, region
+                missing, images = await call("sodium_capture", action={"kind":"idle"}, duration_ms=100, frames=1,
+                                             region={"by":"css","value":"#never"})
+                assert "regionUnavailable" in missing and "captureRegion" not in missing
+                assert picture(images).size[0] == 720
+
+                await call("sodium_open", url=url+"net.html")
+                fetch = "() => fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => d.ok ? 'loaded' : 'bad', () => 'failed')"
+                assert (await call("sodium_evaluate", expression=fetch))[0] == {"value": "loaded"}
+                rules, _ = await call("sodium_network", block=["**/data.json"])
+                assert rules == {"offline": False, "blocked": ["**/data.json"], "blockedCount": 0, "blockedRequests": []}
+                assert (await call("sodium_evaluate", expression=fetch))[0]["value"] == "failed"
+                rules, _ = await call("sodium_network")
+                assert rules["blockedCount"] == 1 and rules["blockedRequests"][0].endswith("/data.json")
+                await call("sodium_evaluate", expression="localStorage.setItem('kept', 'yes')")
+                await call("sodium_open", url=url+"net.html", fresh=False, snapshot="none")
+                assert (await call("sodium_evaluate", expression="localStorage.getItem('kept')"))[0]["value"] == "yes"
+                assert (await call("sodium_evaluate", expression=fetch))[0]["value"] == "failed"
+                rules, _ = await call("sodium_network", clear=True, offline=True)
+                assert rules["offline"] and rules["blocked"] == []
+                assert (await call("sodium_evaluate", expression=fetch))[0]["value"] == "failed"
+                await call("sodium_network", clear=True)
+                assert (await call("sodium_evaluate", expression=fetch))[0]["value"] == "loaded"
+                await call("sodium_evaluate", expression="() => navigator.clipboard.writeText('copied text')")
+                clip, _ = await call("sodium_evaluate", expression="() => navigator.clipboard.readText()")
+                assert clip["value"] == "copied text", clip
+                filtered, _ = await call("sodium_capture", duration_ms=150, frames=1,
+                                         action={"kind":"click","target":{"by":"role","role":"button","name":"Filter"}})
+                assert filtered["url"].endswith("net.html?q=1"), filtered
+                await call("sodium_network", block=["**/data.json"])
+                await call("sodium_open", url=url+"net.html", snapshot="none")
+                assert (await call("sodium_evaluate", expression="localStorage.getItem('kept')"))[0]["value"] is None
+                assert (await call("sodium_network"))[0]["blocked"] == []
             finally:
                 http.shutdown()
                 thread.join()
@@ -166,7 +217,8 @@ async def check(base):
         info = await client.initialize()
         assert info.server_info.name == "sodium-mcp"
         assert {t.name for t in (await client.list_tools()).tools} == {
-            "sodium_open", "sodium_inspect", "sodium_snapshot", "sodium_query", "sodium_capture", "sodium_act", "sodium_frame", "sodium_compare"}
+            "sodium_open", "sodium_inspect", "sodium_snapshot", "sodium_query", "sodium_capture", "sodium_act", "sodium_frame",
+            "sodium_compare", "sodium_network", "sodium_evaluate"}
 
         async def call(tool_name, **kwargs):
             response = await client.call_tool(tool_name, kwargs)
@@ -177,9 +229,17 @@ async def check(base):
             report, images = await call("sodium_capture", action=action, frames=5, **kwargs)
             assert len(images) == 1 and images[0].mime_type == "image/jpeg"
             assert 1 <= len(report["frameTimesMs"]) <= 5
-            assert report["recordedFrameTimesMs"] == sorted(report["recordedFrameTimesMs"])
-            assert report["frameTimesMs"] == [report["recordedFrameTimesMs"][i] for i in report["filmstripFrameIndices"]]
-            assert report["frameClock"] == "chromium-screencast"
+            assert report["frameTimesMs"] == sorted(report["frameTimesMs"])
+            if kwargs.get("compact", True):
+                recorded = report["recordedFrames"]
+                assert not {"recordedFrameTimesMs", "frameClock"}.intersection(report)
+            else:
+                times = report["recordedFrameTimesMs"]
+                assert times == sorted(times) and report["frameClock"] == "chromium-screencast"
+                assert report["frameTimesMs"] == [times[i] for i in report["filmstripFrameIndices"]]
+                recorded = len(times)
+            assert all(0 <= i < recorded for i in report["filmstripFrameIndices"])
+            assert report["filmstripFrameIndices"][-1] == recorded - 1
             return report
 
         await check_inspection(call)
@@ -213,7 +273,7 @@ async def check(base):
                                 watch='[data-slot="popover-content"]')
         exits = [a for a in closing["animations"] if a["target"] == "popover-content"]
         assert exits and all(a["terminalEvents"] for a in exits), exits
-        assert all(e["nearestFrameIndex"] < len(closing["recordedFrameTimesMs"])
+        assert all(e["nearestFrameIndex"] < closing["recordedFrames"]
                    for a in exits for e in a["terminalEvents"])
 
         await call("sodium_open", url=base.rstrip("/") + "/components/dialog")
@@ -257,7 +317,7 @@ async def check(base):
                                 at_ms=[50, 150, 250])
         assert [pair["requestedMs"] for pair in precise["framePairs"]] == [50, 150, 250]
         saved, _ = await call("sodium_frame", index=0, source="recording", capture="dialog-normal")
-        assert saved["ms"] == edited["recordedFrameTimesMs"][0]
+        assert saved["ms"] == edited["frameTimesMs"][0]
         assert reduced["captureId"] == "dialog-reduced"
         failed_sequence = await client.call_tool("sodium_capture", {"action": {"kind": "sequence", "steps": [
             {"action": {"kind": "act", "steps": [{"ref": "Rename project", "action": "setOpen", "args": [True]}]}},
@@ -303,7 +363,7 @@ async def check(base):
         assert pointer[-1]["x"] == pointer[-1]["y"] == 5 and not pointer[-1]["inRegion"]
         assert len({s.get("transform") for s in sweep["samples"]}) > 3
         assert not sweep.get("unfinishedAnimations") and not sweep.get("discardedPointerEvents")
-        assert all(p["nearestFrameIndex"] < len(sweep["recordedFrameTimesMs"]) for p in pointer)
+        assert all(p["nearestFrameIndex"] < sweep["recordedFrames"] for p in pointer)
         absolute = await capture({"kind": "path", "points": [{"x": 20, "y": 20}, {"x": 100, "y": 60}],
                                   "duration_ms": 100}, duration_ms=100)
         positions = [p for p in absolute["pointerTrace"] if p["type"] == "pointermove"]
@@ -414,15 +474,17 @@ async def check(base):
                     assert any(e["type"] == "finish" for e in transition["terminalEvents"]), transition
                     assert transition["status"] == "finished" and transition["endedMs"] > transition["ms"]
                     assert any(0 < p["progress"] < 1 for p in transition["progress"] if p["progress"] is not None)
-                    recorded = review["recordedFrameTimesMs"]
-                    assert len(recorded) > len(review["frameTimesMs"])
-                    assert review["visualMotion"]["firstChangeMs"] < review["visualMotion"]["lastChangeMs"]
-                    assert all(recorded[e["nearestFrameIndex"]] is not None for e in review["events"] if "nearestFrameIndex" in e)
+                    recorded = review["recordedFrames"]
+                    assert recorded > len(review["frameTimesMs"])
+                    motion = review["visualMotion"]
+                    assert motion["firstChangeMs"] < motion["lastChangeMs"] and "changes" not in motion
+                    assert motion["changedFrames"] >= 1 and motion["peak"]["changedPixels"] > 0
+                    assert all(e["nearestFrameIndex"] < recorded for e in review["events"] if "nearestFrameIndex" in e)
                     assert not review.get("unfinishedAnimations")
                     final_frame, _ = await call("sodium_frame", index=-1, source="recording")
-                    assert final_frame["ms"] == recorded[-1]
+                    assert final_frame["ms"] == review["frameTimesMs"][-1]
                     penultimate, _ = await call("sodium_frame", index=-2, source="recording")
-                    assert penultimate["index"] == len(recorded) - 2 and penultimate["ms"] == recorded[-2]
+                    assert penultimate["index"] == recorded - 2 and penultimate["ms"] < final_frame["ms"]
                     exit_capture = await capture({"kind": "move", "x": 5, "y": 5}, region=save["matches"][0]["target"])
                     assert any(e["type"] == "pointerout" for e in exit_capture["events"])
                     assert all(a.get("name") != "ambient" for a in exit_capture["animations"])
@@ -436,7 +498,7 @@ async def check(base):
                                           region={"by": "css", "value": "#js-marker"}, padding=40)
                     assert click["url"].endswith("#settings")
                     assert not click.get("animations")
-                    assert len(click["visualMotion"]["changes"]) >= 3
+                    assert click["visualMotion"]["changedFrames"] >= 3
                     assert click["samples"][-1]["transform"] == "matrix(1, 0, 0, 1, 24, 0)"
                     updated, _ = await call("sodium_snapshot")
                     assert 'link "Preferences"' in updated["ariaSnapshot"] and 'link "Settings"' not in updated["ariaSnapshot"]
@@ -458,7 +520,7 @@ async def check(base):
                 finally:
                     http.shutdown()
                     thread.join()
-        print("Verified all eight MCP tools, compact state diffs, layout audits, motion findings, and named captures over stdio.")
+        print("Verified all ten MCP tools, compact state diffs, network rules, layout audits, motion findings, and named captures over stdio.")
 
 
 asyncio.run(check(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:5173"))

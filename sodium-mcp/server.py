@@ -55,6 +55,13 @@ class Session:
         self.saved: dict[str, CaptureRecord] = {}
         self.driver = None
         self.browser = None
+        self.reset_network()
+
+    def reset_network(self):
+        self.offline = False
+        self.blocked: list[str] = []
+        self.blocked_hits: list[str] = []
+        self.blocked_count = 0
 
     async def connect(self):
         if self.browser and self.browser.is_connected():
@@ -80,6 +87,7 @@ class Session:
             self.driver = self.browser = self.owner = self.page = None
             self.latest = None
             self.saved.clear()
+            self.reset_network()
 
     def current(self) -> Page:
         if self.page is None or self.page.is_closed():
@@ -98,10 +106,11 @@ async def lifespan(_server):
         await session.close()
 
 
-mcp = MCPServer(name="sodium-mcp", title="Sodium MCP", version="0.1.0", lifespan=lifespan,
+mcp = MCPServer(name="sodium-mcp", title="Sodium MCP", version="0.2.0", lifespan=lifespan,
                 instructions="Open the development URL, then use sodium_inspect for a screenshot and layout audit. "
                 "Query by role/name or bridge ref. Set up ui-sdk state with sodium_act, record inputs with sodium_capture "
-                "and compare named iterations.")
+                "and compare named iterations. Test error and offline states with sodium_network, read storage, URL or "
+                "clipboard with sodium_evaluate, and reload with storage kept via sodium_open fresh=false.")
 
 
 def result(value, image=None, *, failed=False):
@@ -113,6 +122,14 @@ def result(value, image=None, *, failed=False):
 
 async def state(page):
     return await page.evaluate("() => ({url: location.href, components: window.sodiumAgent?.snapshot() ?? null})")
+
+
+async def current_url(page):
+    # history.replaceState and pushState change the address without a navigation event.
+    try:
+        return await page.evaluate("() => location.href")
+    except BrowserError:
+        return page.url
 
 
 async def page_snapshot(page: Page, mode="full"):
@@ -162,24 +179,38 @@ async def sodium_open(url: str, width: Annotated[int, Field(ge=320, le=1920)] = 
                       height: Annotated[int, Field(ge=240, le=1200)] = 800,
                       reduced_motion: bool = False, theme: Literal["light", "dark"] | None = None,
                       scroll_y: Annotated[int, Field(ge=0)] = 0,
-                      snapshot: Literal["auto", "summary", "full", "none"] = "auto") -> CallToolResult:
-    """Open an HTTP(S) page in a fresh Browser Use context. Set theme and scroll_y before inspection. Auto summarizes pages with over 15 refs."""
+                      snapshot: Literal["auto", "summary", "full", "none"] = "auto",
+                      fresh: bool = True) -> CallToolResult:
+    """Open an HTTP(S) page in a fresh Browser Use context. Set theme and scroll_y before inspection. Auto summarizes pages with over 15 refs.
+    fresh=false keeps the current context's storage, cookies and sodium_network rules, and reloads when the URL is unchanged."""
     if urlsplit(url).scheme not in ("https", "http"):
         raise ValueError("Provide an http or https development URL.")
     async with lock:
+        if not fresh:
+            page = session.current()
+            await page.set_viewport_size({"width": width, "height": height})
+            await page.emulate_media(reduced_motion="reduce" if reduced_motion else "no-preference",
+                                     **({"color_scheme": theme} if theme else {}))
+            if url == await current_url(page):
+                await page.reload(wait_until="load", timeout=20000)
+            else:
+                await page.goto(url, wait_until="load", timeout=20000)
+            await apply_theme(page, theme)
+            if scroll_y:
+                await scroll_page(page, scroll_y)
+            session.latest = None
+            return result(await page_snapshot(page, snapshot))
         browser = await session.connect()
+        # Clipboard access lets sodium_evaluate confirm what a copy action wrote.
         ctx = await browser.new_context(viewport={"width": width, "height": height},
                                         **({"color_scheme": theme} if theme else {}),
-                                        reduced_motion="reduce" if reduced_motion else "no-preference")
+                                        reduced_motion="reduce" if reduced_motion else "no-preference",
+                                        permissions=["clipboard-read", "clipboard-write"])
         try:
             page = await ctx.new_page()
             page.set_default_timeout(4000)
             await page.goto(url, wait_until="load", timeout=20000)
-            if theme:
-                await page.evaluate("""theme => {
-                  if (document.documentElement.hasAttribute('data-theme') || window.sodiumAgent)
-                    document.documentElement.dataset.theme = theme
-                }""", theme)
+            await apply_theme(page, theme)
             if scroll_y:
                 await scroll_page(page, scroll_y)
             response = await page_snapshot(page, snapshot)
@@ -190,7 +221,64 @@ async def sodium_open(url: str, width: Annotated[int, Field(ge=320, le=1920)] = 
             await session.page.context.close()
         session.page = page
         session.latest = None
+        session.reset_network()
         return result(response)
+
+
+async def apply_theme(page, theme):
+    if theme:
+        await page.evaluate("""theme => {
+          if (document.documentElement.hasAttribute('data-theme') || window.sodiumAgent)
+            document.documentElement.dataset.theme = theme
+        }""", theme)
+
+
+@mcp.tool()
+async def sodium_network(offline: bool | None = None, block: list[Annotated[str, Field(min_length=1)]] | None = None,
+                         clear: bool = False) -> CallToolResult:
+    """Simulate failures for error and offline states. offline cuts the page's network; block fails requests whose
+    URL matches a glob such as "**/*.json" or "**/api/**". Rules last until clear or the next fresh sodium_open.
+    Call with no arguments to read the rules and the latest blocked URLs."""
+    async with lock:
+        page = session.current()
+        ctx = page.context
+        if clear:
+            await ctx.unroute_all(behavior="ignoreErrors")
+            await ctx.set_offline(False)
+            session.reset_network()
+        if offline is not None:
+            await ctx.set_offline(offline)
+            session.offline = offline
+
+        async def fail(route):
+            url = route.request.url
+            session.blocked_count += 1
+            session.blocked_hits = [*session.blocked_hits[-19:], url]
+            await route.abort("failed")
+
+        for pattern in block or []:
+            if pattern not in session.blocked:
+                await ctx.route(pattern, fail)
+                session.blocked.append(pattern)
+        return result({"offline": session.offline, "blocked": session.blocked,
+                       "blockedCount": session.blocked_count, "blockedRequests": session.blocked_hits})
+
+
+@mcp.tool()
+async def sodium_evaluate(expression: Annotated[str, Field(min_length=1, max_length=4000)]) -> CallToolResult:
+    """Read page state the screenshot can't show: run a JavaScript expression or function in the open page and return
+    its JSON value, e.g. "location.search", "localStorage.getItem('theme')" or "() => navigator.clipboard.readText()".
+    Promises are awaited. Drive input with sodium_capture or sodium_act so the trace records it."""
+    async with lock:
+        page = session.current()
+        try:
+            value = await page.evaluate(expression)
+        except BrowserError as exc:
+            return result({"error": concise_error(exc)}, failed=True)
+        text = json.dumps(value, ensure_ascii=False, default=str)
+        if len(text) > 20000:
+            return result({"value": text[:20000], "truncated": True, "length": len(text)})
+        return result({"value": value})
 
 
 @mcp.tool()
@@ -414,6 +502,29 @@ async def resolve(page: Page, target: Target) -> ElementHandle:
       return matches[0]
     }""", target.model_dump())
     return handle.as_element()
+
+
+async def present(page: Page, target: Target) -> ElementHandle | None:
+    """Resolve a target that may not exist yet, without waiting for it to appear."""
+    if isinstance(target, RoleTarget):
+        root = await role_root(page, target.scope)
+        count = await root.get_by_role(target.role, name=target.name, exact=True).count()
+        if count == 0:
+            return None
+        if count > 1:
+            raise ValueError(f"Expected one {target.role} named {target.name!r}, found {count}.")
+        return await resolve(page, target)
+    if target.by == "css":
+        count = await page.evaluate("s => document.querySelectorAll(s).length", target.value)
+        if count == 0:
+            return None
+        if count > 1:
+            raise ValueError(f"Expected one CSS match, found {count} for {target.value}")
+    else:
+        mounted = await page.evaluate("ref => !!window.sodiumElementOf?.(ref)?.isConnected", target.value)
+        if not mounted:
+            return None
+    return await resolve(page, target)
 
 
 BLOCKED = """el => {
@@ -963,8 +1074,13 @@ def tidy_act(outcome):
     if not isinstance(outcome, dict):
         return outcome
     if "steps" in outcome and all("kind" in step for step in outcome["steps"]):
-        return {**outcome, "steps": [{**step, "result": tidy_act(step["result"])} if "result" in step else step
-                                     for step in outcome["steps"]]}
+        steps = []
+        for step in outcome["steps"]:
+            step = {k: v for k, v in step.items() if not (k == "delayMs" and v == 0) and not (k == "result" and v is None)}
+            if "result" in step:
+                step["result"] = tidy_act(step["result"])
+            steps.append(step)
+        return {**outcome, "steps": steps}
     outcome = {k: v for k, v in outcome.items() if v != []}
     if isinstance(outcome.get("values"), dict):
         acted = {step.get("ref") for step in outcome.get("steps", [])}
@@ -976,8 +1092,26 @@ def tidy_act(outcome):
     return outcome
 
 
+def compact_visual_motion(motion):
+    changes = motion.pop("changes", [])
+    motion.pop("channelThreshold", None)
+    motion.pop("minimumPixels", None)
+    motion["changedFrames"] = len(changes)
+    if changes:
+        motion["peak"] = max(changes, key=lambda change: change["changedPixels"])
+    return motion
+
+
 def compact_capture(report):
     report = rounded(json.loads(json.dumps(report)))
+    # Per-frame timestamps and pixel counts are for scripts; sodium_frame reads any frame's time on demand.
+    if "recordedFrameTimesMs" in report:
+        report["recordedFrames"] = len(report.pop("recordedFrameTimesMs"))
+    report.pop("frameClock", None)
+    if report.get("playbackRate") == 1:
+        del report["playbackRate"]
+    if isinstance(report.get("visualMotion"), dict):
+        report["visualMotion"] = compact_visual_motion(report["visualMotion"])
     elements = element_table(report)
     if "events" in report:
         # A tracked CSS transition already carries its timing, progress and terminal events. Keep lifecycle
@@ -1036,7 +1170,7 @@ async def sodium_act(steps: Annotated[list[Step], Field(min_length=1, max_length
             return result({"error": "This page has no window.sodiumAgent bridge. Use sodium_capture with physical input."},
                           failed=True)
         before = await state(page) if snapshot != "none" else None
-        initial_url = page.url
+        initial_url = await current_url(page)
         outcome = await page.evaluate("""steps => window.sodiumAgent.act({steps}, {signal: AbortSignal.timeout(10000)})""",
                                       [s.model_dump() for s in steps])
         report = {"actionResult": tidy_act(outcome)}
@@ -1049,8 +1183,8 @@ async def sodium_act(steps: Annotated[list[Step], Field(min_length=1, max_length
             else:
                 report["componentCount"] = len(after["components"]) if after["components"] is not None else None
                 report["stateDiff"] = state_delta(before, after) or None
-        if page.url != initial_url:
-            report["url"] = page.url
+        if (final_url := await current_url(page)) != initial_url:
+            report["url"] = final_url
         return result(report, failed=isinstance(outcome, dict) and outcome.get("ok") is False)
 
 
@@ -1081,6 +1215,7 @@ async def sodium_capture(action: Action, watch: str | None = None,
         ax_recorder = None
         recording_stopped = False
         crop = None
+        deferred = False
         stopped = False
         task = None
         try:
@@ -1098,22 +1233,31 @@ async def sodium_capture(action: Action, watch: str | None = None,
                     return result({"error": str(exc), "target": action.target.model_dump()}, failed=True)
                 await target.scroll_into_view_if_needed()
                 await page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+            if region == "target" and target is None:
+                return result({"error": "region='target' requires an action with a target; specify a separate region."},
+                              failed=True)
             if region is not None:
                 try:
-                    component = target if region == "target" else await resolve(page, region)
-                    if component is None:
-                        raise ValueError("region='target' requires an action with a target; specify a separate region.")
-                    if target is None:
-                        await component.scroll_into_view_if_needed()
-                        await page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-                    crop = await viewport_crop(page, component, padding)
-                except (BrowserError, ValueError) as exc:
+                    component = target if region == "target" else await present(page, region)
+                    if component is not None:
+                        if target is None:
+                            await component.scroll_into_view_if_needed()
+                            await page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                        crop = await viewport_crop(page, component, padding)
+                except ValueError as exc:
+                    if component is target or "visible bounds" not in str(exc):
+                        return result({"error": str(exc)}, failed=True)
+                    await component.dispose()
+                    component = None
+                except BrowserError as exc:
                     return result({"error": str(exc)}, failed=True)
+                # A region the action reveals, such as a toast or popup, is located once the recording ends.
+                deferred = component is None
             cdp = await page.context.new_cdp_session(page)
             if playback_rate != 1:
                 await cdp.send("Animation.enable")
                 await cdp.send("Animation.setPlaybackRate", {"playbackRate": playback_rate})
-            initial_url = page.url
+            initial_url = await current_url(page)
             before = await state(page) if snapshot != "none" else None
             observer = await page.evaluate_handle(OBSERVER, {"target": target, "watch": watch, "watches": watches or {},
                                                            "accessibility": accessibility, "region": component,
@@ -1164,6 +1308,16 @@ async def sodium_capture(action: Action, watch: str | None = None,
                     raise
                 telemetry = {"note": "Navigation replaced the recorded document."}
             after = await state(page) if snapshot != "none" else None
+            region_note = {}
+            if deferred:
+                try:
+                    component = await present(page, region)
+                    if component is None:
+                        raise ValueError("No element matches the region after the action.")
+                    crop = await viewport_crop(page, component, padding)
+                    region_note["regionResolved"] = "after"
+                except (BrowserError, ValueError) as exc:
+                    region_note["regionUnavailable"] = concise_error(exc) if isinstance(exc, BrowserError) else str(exc)
             recording = cropped_frames(sorted(recorder.frames, key=lambda frame: frame[0]), crop)
             indices = filmstrip_indices(recording, frames)
             strip_frames = [recording[i] for i in indices]
@@ -1200,13 +1354,14 @@ async def sodium_capture(action: Action, watch: str | None = None,
                       "findings": motion_findings(telemetry, action, watch), **telemetry}
             if crop:
                 report["captureRegion"] = {"x": crop[0], "y": crop[1], "width": crop[2] - crop[0], "height": crop[3] - crop[1]}
+            report.update(region_note)
             if snapshot == "full":
                 report.update(before=before, after=after)
             elif snapshot == "diff":
                 report["componentCount"] = len(after["components"]) if after["components"] is not None else None
                 report["stateDiff"] = state_delta(before, after) or None
-                if page.url != initial_url:
-                    report["url"] = page.url
+            if (final_url := await current_url(page)) != initial_url:
+                report["url"] = final_url
             config = {"url": initial_url, "viewport": page.viewport_size, "action": action.model_dump(),
                       "region": region.model_dump() if isinstance(region, (ValueTarget, RoleTarget)) else region,
                       "captureRegion": report.get("captureRegion"), "padding": padding, "watch": watch,

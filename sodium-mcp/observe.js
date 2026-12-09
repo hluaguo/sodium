@@ -79,6 +79,15 @@
   const shifts = new PerformanceObserver(list => collectShifts(list.getEntries()))
   shifts.observe({ type: "layout-shift", buffered: false })
   let pendingClick
+  const actionableSelector = 'a[href],button,input,select,textarea,summary,label,[contenteditable=""],' +
+    '[contenteditable="true"],[tabindex]:not([tabindex="-1"]),[role="button"],[role="link"],[role="tab"],' +
+    '[role="option"],[role="radio"],[role="checkbox"],[role="switch"],[role="menuitem"],[role="menuitemcheckbox"],' +
+    '[role="menuitemradio"],[role="combobox"],[role="slider"],[role="treeitem"],[role="gridcell"]'
+  function actionable(node) {
+    const el = node?.nodeType === 1 ? node : node?.parentElement
+    if (!el) return false
+    return !!el.closest(actionableSelector) || getComputedStyle(el).cursor === "pointer"
+  }
   const commits = new MutationObserver(records => {
     if (!pendingClick || !records.some(record => inRegion(record.target))) return
     const latency = elapsed() - pendingClick.ms
@@ -162,7 +171,9 @@
     const { type } = event
     if (!inRegion(event.target) && !(lifecycleTypes.includes(type) && listened.has(event.target)) &&
         !(type === "scroll" && (event.target === document || event.target.contains?.(region)))) return
-    if (type === "click") {
+    // Only a click on something that looks actionable promises a response; a click that merely moves
+    // focus off a heading must not pin the next unrelated mutation on it.
+    if (type === "click" && actionable(event.target)) {
       commits.takeRecords()
       pendingClick = {ms: event.timeStamp - start, target: describe(event.target)}
     }
@@ -484,6 +495,7 @@
       for (let j = i + 1; j < interactive.length && interactive[j].box.left < a.box.right - 1; j++) {
         const b = interactive[j]
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue
+        if (adornment(a, b) || adornment(b, a)) continue
         const overlap = intersect(a.box, b.box)
         if (overlap.bottom - overlap.top > 1 && overlap.right - overlap.left > 1) {
           flag("control-overlap", a.el, {other: selector(b.el), label: label(a.el), otherLabel: label(b.el)})
@@ -493,6 +505,20 @@
     const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
     return {findings, auditSummary: {audited: true, total, byIssue: counts, omitted: total - findings.length}}
 
+    // A clear or reveal button drawn inside a text field's reserved padding is one composite control.
+    function adornment(field, item) {
+      if (!field.el.matches('textarea,input:not([type="button"],[type="submit"],[type="reset"],[type="checkbox"],' +
+          '[type="radio"],[type="range"],[type="color"],[type="file"],[type="image"])')) return false
+      const r = rect(field.el), css = style(field.el), px = v => parseFloat(v) || 0
+      const b = item.box
+      if (b.left < r.left - 1 || b.right > r.right + 1 || b.top < r.top - 1 || b.bottom > r.bottom + 1) return false
+      const content = {left: r.left + px(css.borderLeftWidth) + px(css.paddingLeft),
+                       right: r.right - px(css.borderRightWidth) - px(css.paddingRight),
+                       top: r.top + px(css.borderTopWidth) + px(css.paddingTop),
+                       bottom: r.bottom - px(css.borderBottomWidth) - px(css.paddingBottom)}
+      const shared = intersect(b, content)
+      return !(shared.right - shared.left > 1 && shared.bottom - shared.top > 1)
+    }
     function label(el) {
       return (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 80)
     }
