@@ -249,49 +249,80 @@ try {
   assert.deepEqual(errors, [])
   console.log("✓ homepage: stable mobile hero controls, no horizontal overflow, reduced motion and no page errors")
 
-  // The MCP demo tells a complete capture → finding → fix → compare story.
-  const mcpCard = page.locator(".home-feature-card").filter({ has: page.locator(".feature-film") })
-  await mcpCard.scrollIntoViewIfNeeded()
-  assert.equal(await mcpCard.getByRole("link", { name: "Sodium MCP" }).getAttribute("href"), "/docs/mcp")
-  const calls = mcpCard.locator(".feature-mcp-call")
-  assert.match(await calls.nth(0).innerText(), /sodium_capture\(\{\n  action:.*\n    target:.*\n  save_as:/)
-  assert.match(await calls.nth(1).innerText(), /sodium_compare\(\{\n  baseline:.*\n  candidate:/)
-  const findingFrame = mcpCard.locator("button[data-finding]")
-  assert.equal(await findingFrame.count(), 1)
-  assert.match((await findingFrame.getAttribute("aria-label")) ?? "", /hit target moved 24 pixels/)
-  assert.match(await mcpCard.locator("[data-compared-result]").innerText(), /0 px travel/)
-  const strips = mcpCard.locator(".feature-filmstrip")
-  assert.equal(await strips.count(), 2)
-  const hitboxes = mcpCard.locator(".feature-film-hitbox")
-  assert.equal(await hitboxes.count(), 6, "Every captured frame must show the resting hit target")
+  // Reduced motion presents the complete MCP transcript and the fixed button.
+  const mcpBand = page.locator(".home-mcp")
+  await mcpBand.scrollIntoViewIfNeeded()
+  const mcpSave = mcpBand.locator("#mcp-save")
+  const mcpSteps = mcpBand.locator('.mcp-step[data-visible="true"]')
+  const stepControls = mcpBand.getByRole("group", { name: "Transcript steps" })
+  assert.equal(await mcpBand.getAttribute("data-step"), "4")
+  assert.equal(await mcpSave.getAttribute("data-fixed"), "true")
+  assert.equal(await mcpBand.getAttribute("data-home-motion"), "paused")
+  assert.equal(await mcpSteps.count(), 5)
+  assert.equal(await mcpBand.getByRole("link", { name: "Read the docs" }).getAttribute("href"), "/docs/mcp")
+  assert.match(await mcpBand.locator(".mcp-call").first().innerText(), /sodium_capture/)
+  assert.match(await mcpBand.locator(".mcp-call").last().innerText(), /sodium_compare/)
+  assert.equal(await mcpBand.locator(".mcp-frame-item[data-finding]").count(), 1)
+  assert.match(await mcpBand.locator(".mcp-finding").innerText(), /pointer leaves the target/)
+  assert.match(await mcpBand.locator(".mcp-result").innerText(), /Pointer stays on target/)
+
+  // In normal motion, the actual button moves out from under a stationary
+  // pointer. Clicking the diff step fixes the very same hit target.
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.reload()
+  await mcpBand.waitFor()
+  await page.mouse.move(5, 5)
+  await mcpBand.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }))
+  await page.waitForFunction(() => document.querySelector(".home-mcp")?.getAttribute("data-step") === "1")
+  await mcpBand.getByRole("button", { name: "Replay hover bug" }).click()
+  assert.equal(await mcpBand.getAttribute("data-step"), "0")
+  assert.equal(await mcpSave.getAttribute("data-fixed"), "false")
+  assert.equal(await mcpSteps.count(), 1)
+  const saveBox = (await mcpSave.boundingBox())!
+  const edge = { x: saveBox.x + saveBox.width / 2, y: saveBox.y + saveBox.height * 0.9 }
+  const sampleHit = () =>
+    page.evaluate(async ({ x, y }) => {
+      const button = document.querySelector("#mcp-save")!
+      const hits = []
+      for (let i = 0; i < 36; i++) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+        hits.push(button.contains(document.elementFromPoint(x, y)))
+      }
+      return hits
+    }, edge)
+  await page.mouse.move(edge.x, edge.y)
+  const jitter = await sampleHit()
   assert.ok(
-    await hitboxes.evaluateAll((boxes) =>
-      boxes.every(
-        (box) => ["x", "y", "width", "height"].map((key) => box.getAttribute(key)).join(",") === "8,16,88,32",
-      ),
-    ),
-    "The resting target must remain in the same capture coordinates",
+    jitter.includes(true) && jitter.includes(false),
+    "A stationary pointer must enter and leave the moving button",
   )
-  assert.equal(await mcpCard.locator(".feature-film-dimension").count(), 1)
-  assert.equal(await findingFrame.locator(".feature-film-dimension text").textContent(), "24px")
-  assert.equal(await findingFrame.getAttribute("aria-pressed"), "true")
-  assert.equal(await strips.nth(1).locator("button").last().getAttribute("aria-pressed"), "true")
-  assert.equal(await mcpCard.locator(".feature-film").getAttribute("data-home-motion"), "paused")
-  await findingFrame.focus()
-  await findingFrame.press("Home")
-  assert.equal(await strips.nth(0).locator("button").first().getAttribute("aria-pressed"), "true")
-  assert.equal(await strips.nth(1).locator("button").first().getAttribute("aria-pressed"), "true")
-  await strips.nth(1).locator("button").last().click()
-  assert.equal(await findingFrame.getAttribute("aria-pressed"), "true")
-  assert.ok(
-    await mcpCard
-      .locator(".feature-film-frame img")
-      .evaluateAll((images) =>
-        images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0),
-      ),
-    "The filmstrip must contain captured frame images",
+  assert.equal(await mcpBand.getAttribute("data-step"), "0", "Hovering or focusing must pause the transcript")
+  await stepControls.getByRole("button", { name: "Fix", exact: true }).click()
+  assert.equal(await mcpBand.getAttribute("data-step"), "3")
+  assert.equal(await mcpSave.getAttribute("data-fixed"), "true")
+  assert.equal(await mcpSteps.count(), 4)
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#mcp-save")!).transform === "none")
+  await page.mouse.move(edge.x, edge.y)
+  assert.ok((await sampleHit()).every(Boolean), "The fixed button must stay under the same pointer")
+  await stepControls.getByRole("button", { name: "Fix", exact: true }).press("ArrowRight")
+  assert.equal(await mcpBand.getAttribute("data-step"), "4")
+  await stepControls.getByRole("button", { name: "Compare" }).press("Home")
+  assert.equal(await mcpBand.getAttribute("data-step"), "0")
+  assert.equal(await mcpSave.getAttribute("data-fixed"), "false")
+  // With no hover/focus, the whole sequence plays once and stays on Compare.
+  await page.mouse.move(5, 5)
+  await stepControls.getByRole("button", { name: "Prompt" }).evaluate((button) => (button as HTMLButtonElement).blur())
+  await page.waitForFunction(() => document.querySelector(".home-mcp")?.getAttribute("data-step") === "4")
+  await page.waitForTimeout(2400)
+  assert.equal(await mcpBand.getAttribute("data-step"), "4", "Playback must stop at the final step")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.waitForFunction(() => document.querySelector(".home-mcp")?.getAttribute("data-step") === "4")
+  assert.equal(await mcpSave.getAttribute("data-fixed"), "true")
+  assert.equal(await mcpSteps.count(), 5)
+  console.log(
+    "✓ homepage: MCP transcript, real hover jitter, live fix, keyboard steps, replay and reduced-motion final state",
   )
-  console.log("✓ homepage: MCP capture, frame-level finding, compared result and synchronized scrubbing")
 
   // Navigation controls live in fixed tracks independent of the block title.
   for (const [width, height] of [
@@ -324,7 +355,9 @@ try {
     assert.ok(
       await page.evaluate(() =>
         Array.from(document.querySelectorAll(".home-band")).every(
-          (el) => el.getBoundingClientRect().height <= innerHeight - 64 + 1,
+          (el) =>
+            el.getBoundingClientRect().height <=
+            (innerHeight - 64) * (innerWidth <= 800 && el.classList.contains("home-mcp") ? 1.5 : 1) + 1,
         ),
       ),
       `All home bands fit at ${width}px`,

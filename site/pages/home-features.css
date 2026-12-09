@@ -12,7 +12,7 @@
 }
 .home-feature-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 .home-feature-card {
@@ -58,8 +58,7 @@
   opacity: 1;
 }
 .feature-code-visual,
-.feature-snapshot-visual,
-.feature-film {
+.feature-snapshot-visual {
   display: grid;
   gap: clamp(0.75rem, 2.5svh, 1.5rem);
   align-content: start;
@@ -116,138 +115,6 @@
 .feature-json-highlight {
   background: var(--sd-muted) !important;
   border-radius: 0.5rem;
-}
-.feature-film {
-  gap: 0.5rem;
-  align-content: center;
-}
-.home .feature-mcp-call:not([data-slot]) {
-  display: block;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--sd-fg);
-  font: 0.75rem/1.45 var(--sd-font-mono);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.feature-mcp-call span {
-  color: var(--sd-muted-fg);
-}
-.feature-filmstrip {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  touch-action: pan-y;
-  user-select: none;
-}
-.feature-filmstrip button {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  padding: 0;
-  gap: 0.25rem;
-  border: 0;
-  border-radius: var(--sd-radius-sm);
-  background: transparent;
-  color: var(--sd-muted-fg);
-  font: 0.6875rem/1.25 var(--sd-font-mono);
-  text-align: center;
-  cursor: pointer;
-}
-.feature-filmstrip button[aria-pressed="true"] {
-  color: var(--sd-fg);
-  font-weight: 600;
-}
-.feature-film-frame {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-radius: var(--sd-radius-sm);
-  outline: 1px solid transparent;
-  outline-offset: 2px;
-}
-.feature-filmstrip button[aria-pressed="true"] .feature-film-frame {
-  outline-color: var(--sd-ring);
-}
-.feature-filmstrip button[data-finding] .feature-film-frame {
-  outline-color: var(--site-signal);
-}
-.feature-film-frame img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-/* Annotations share the capture's coordinate system, so the original hit
-   rectangle and displacement remain accurate at every rendered size. */
-.feature-film-annotation {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.feature-film-hitbox {
-  fill: none;
-  stroke: light-dark(#707070, #a0a0a0);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 3;
-  vector-effect: non-scaling-stroke;
-}
-.feature-film-dimension {
-  color: var(--site-signal);
-}
-.feature-film-dimension path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
-.feature-film-dimension text {
-  fill: currentColor;
-  font: 600 13px var(--sd-font-mono);
-}
-.feature-film-frame .feature-frame-dark {
-  display: none;
-}
-:root[data-theme="dark"] .feature-film-frame .feature-frame-light {
-  display: none;
-}
-:root[data-theme="dark"] .feature-film-frame .feature-frame-dark {
-  display: block;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .feature-film-frame .feature-frame-light {
-    display: none;
-  }
-  :root:not([data-theme="light"]) .feature-film-frame .feature-frame-dark {
-    display: block;
-  }
-}
-.home .feature-film p:not([data-slot]) {
-  margin: 0;
-  font: 0.75rem/1.4 var(--sd-font);
-  color: var(--sd-fg);
-}
-.feature-film-finding {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.feature-film-finding > span {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--site-signal);
-  flex: none;
-}
-.home .feature-film .feature-film-fix:not([data-slot]) {
-  margin-top: 0.5rem;
-  color: var(--sd-muted-fg);
-}
-.home .feature-film .feature-film-result:not([data-slot]) {
-  font-weight: 600;
 }
 @media (max-height: 780px) {
   .home-features {

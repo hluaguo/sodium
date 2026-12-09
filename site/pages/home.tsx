@@ -1,6 +1,7 @@
 import { createSignal, onSettled } from "solid-js"
 import { HomeHero } from "./home-hero"
 import { HomeFeatures } from "./home-features"
+import { HomeMcp } from "./home-mcp"
 import { HomeFaq } from "./home-faq"
 import { HomeShowcase, HomeExhibit } from "./home-exhibit"
 import { useHomePointer, useScrollReveal, createLinearizer, selectHomeText } from "../lib/home-feel"
@@ -130,6 +131,7 @@ function Home() {
       <HomeShowcase />
       <HomeExhibit />
       <HomeFeatures />
+      <HomeMcp />
       <HomeFaq />
       <HomeFinale />
     </div>
