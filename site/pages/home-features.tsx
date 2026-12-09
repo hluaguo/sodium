@@ -106,128 +106,170 @@ function SnapshotVisual() {
   )
 }
 
-// Sample Sodium's actual --sd-spring linear() timing curve at equal time intervals.
-const SPRING_STOPS = [
-  [0, 0],
-  [0.02, 0.028],
-  [0.04, 0.105],
-  [0.08, 0.23],
-  [0.15, 0.47],
-  [0.23, 0.71],
-  [0.32, 0.87],
-  [0.42, 0.965],
-  [0.52, 1.006],
-  [0.6, 1.012],
-  [0.7, 1.008],
-  [0.82, 1.003],
-  [1, 1],
-]
-function sampleSpring(progress: number) {
-  for (let i = 1; i < SPRING_STOPS.length; i++) {
-    const [endTime, endValue] = SPRING_STOPS[i]!
-    if (progress > endTime) continue
-    const [startTime, startValue] = SPRING_STOPS[i - 1]!
-    return startValue + ((endValue - startValue) * (progress - startTime)) / (endTime - startTime)
-  }
-  return 1
-}
-const FRAMES = Array.from({ length: 6 }, (_, i) => sampleSpring(i / 5))
+// Real Chromium captures from tests/fixtures/home-mcp-demo.html, sampled with
+// sodium_capture in each color scheme. The fixed capture has one unchanged
+// frame; repeat it across the comparison to show its stationary hit target.
+const FILM_FRAMES = [0, 95, 295] as const
+const FINDING_FRAME = FILM_FRAMES.length - 1
+
 function FilmstripVisual() {
   let root: HTMLDivElement | undefined
   let timer: ReturnType<typeof setInterval> | undefined
-  let manual = false
-  const [active, setActive] = createSignal(0)
-  const [duration, setDuration] = createSignal(220)
-  const elapsed = (index: number) => Math.round((duration() * index) / (FRAMES.length - 1))
-  onSettled(() => {
-    const mobile = matchMedia("(max-width: 640px), (pointer: coarse)")
-    const sync = () => setDuration(mobile.matches ? 320 : 220)
-    sync()
-    mobile.addEventListener("change", sync)
-    return () => mobile.removeEventListener("change", sync)
-  })
-  const pause = () => {
+  let running = false
+  let hovered = false
+  let focused = false
+  let dragging = false
+  const [active, setActive] = createSignal(FINDING_FRAME)
+  const sync = () => {
     clearInterval(timer)
-    manual = true
-  }
-  let strip: HTMLDivElement | undefined
-  const scrub = (event: PointerEvent) => {
-    if (!strip) return
-    const rect = strip.getBoundingClientRect()
-    setActive(
-      Math.max(0, Math.min(FRAMES.length - 1, Math.floor(((event.clientX - rect.left) / rect.width) * FRAMES.length))),
-    )
+    if (running && !hovered && !focused && !dragging) {
+      timer = setInterval(() => setActive((n) => (n + 1) % FILM_FRAMES.length), 900)
+    }
   }
   useVisibleMotion(
     () => root,
     (visible) => {
-      clearInterval(timer)
-      if (visible && !manual) timer = setInterval(() => setActive((n) => (n + 1) % FRAMES.length), 400)
+      running = visible
+      if (!visible && matchMedia("(prefers-reduced-motion: reduce)").matches) setActive(FINDING_FRAME)
+      sync()
     },
+  )
+  onSettled(() => {
+    const card = root?.closest("article")
+    if (!card) return
+    const enter = () => {
+      hovered = true
+      sync()
+    }
+    const leave = () => {
+      hovered = false
+      sync()
+    }
+    const focusIn = () => {
+      focused = true
+      sync()
+    }
+    const focusOut = (event: FocusEvent) => {
+      focused = card.contains(event.relatedTarget as Node | null)
+      sync()
+    }
+    const motion = matchMedia("(prefers-reduced-motion: reduce)")
+    const reduce = () => {
+      if (motion.matches) setActive(FINDING_FRAME)
+    }
+    motion.addEventListener("change", reduce)
+    card.addEventListener("pointerenter", enter)
+    card.addEventListener("pointerleave", leave)
+    card.addEventListener("focusin", focusIn)
+    card.addEventListener("focusout", focusOut)
+    return () => {
+      clearInterval(timer)
+      motion.removeEventListener("change", reduce)
+      card.removeEventListener("pointerenter", enter)
+      card.removeEventListener("pointerleave", leave)
+      card.removeEventListener("focusin", focusIn)
+      card.removeEventListener("focusout", focusOut)
+    }
+  })
+  const scrub = (event: PointerEvent) => {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    setActive(
+      Math.max(0, Math.min(FINDING_FRAME, Math.floor(((event.clientX - rect.left) / rect.width) * FILM_FRAMES.length))),
+    )
+  }
+  const stopDrag = () => {
+    dragging = false
+    sync()
+  }
+  const Strip = (props: { result: "before" | "after" }) => (
+    <div
+      class="feature-filmstrip"
+      role="group"
+      aria-label={props.result === "before" ? "Scrub original capture" : "Scrub fixed capture"}
+      onPointerDown={(event) => {
+        dragging = true
+        sync()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        scrub(event)
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) scrub(event)
+      }}
+      onPointerUp={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) scrub(event)
+        stopDrag()
+      }}
+      onPointerCancel={stopDrag}
+      onLostPointerCapture={stopDrag}
+      onKeyDown={(event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
+        event.preventDefault()
+        setActive((n) =>
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? FINDING_FRAME
+              : Math.max(0, Math.min(FINDING_FRAME, n + (event.key === "ArrowRight" ? 1 : -1))),
+        )
+        event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[active()]?.focus()
+      }}
+    >
+      <For each={FILM_FRAMES}>
+        {(elapsed, i) => {
+          const name = () => (props.result === "before" ? `before-${i()}` : "after")
+          const finding = () => props.result === "before" && i() === FINDING_FRAME
+          return (
+            <button
+              type="button"
+              aria-label={`${props.result}, frame at approximately ${elapsed} milliseconds${finding() ? ", hit target moved 24 pixels" : ""}`}
+              aria-pressed={active() === i() ? "true" : "false"}
+              data-finding={finding() ? "hover-moved-hit-target" : undefined}
+              onClick={() => setActive(i())}
+            >
+              <span class="feature-film-frame">
+                <img
+                  class="feature-frame-light"
+                  src={`/home/mcp/light-${name()}.webp`}
+                  alt=""
+                  width={144}
+                  height={56}
+                />
+                <img class="feature-frame-dark" src={`/home/mcp/dark-${name()}.webp`} alt="" width={144} height={56} />
+              </span>
+              <span>{elapsed} ms</span>
+            </button>
+          )
+        }}
+      </For>
+    </div>
   )
   return (
     <div class="feature-film" ref={root} data-agent-hidden>
-      <div class="feature-film-preview" aria-hidden="true">
-        <div class="feature-film-large-track">
-          <span style={{ transform: `translateX(${FRAMES[active()] * 96}px)` }} />
-        </div>
-      </div>
-      <div
-        class="feature-filmstrip"
-        ref={strip}
-        role="group"
-        aria-label="Scrub switch animation"
-        onPointerEnter={pause}
-        onFocusIn={pause}
-        onPointerDown={(event) => {
-          pause()
-          event.currentTarget.setPointerCapture(event.pointerId)
-          scrub(event)
-        }}
-        onPointerMove={(event) => {
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) scrub(event)
-        }}
-        onPointerUp={(event) => {
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) scrub(event)
-        }}
-        onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
-          event.preventDefault()
-          pause()
-          setActive((n) =>
-            event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? FRAMES.length - 1
-                : Math.max(0, Math.min(FRAMES.length - 1, n + (event.key === "ArrowRight" ? 1 : -1))),
-          )
-          event.currentTarget.querySelectorAll<HTMLButtonElement>("button")[active()]?.focus()
-        }}
-      >
-        <For each={FRAMES}>
-          {(progress, i) => (
-            <button
-              type="button"
-              aria-label={`Frame at ${elapsed(i())} milliseconds`}
-              aria-pressed={active() === i() ? "true" : "false"}
-              onClick={(event) => {
-                if (event.detail === 0) {
-                  pause()
-                  setActive(i())
-                }
-              }}
-            >
-              <span class="feature-film-track">
-                <i style={{ "--film-progress": progress }} />
-              </span>
-              <span>{elapsed(i())}</span>
-            </button>
-          )}
-        </For>
-      </div>
-      <span class="feature-film-time">
-        {elapsed(active())} / {duration()} ms
-      </span>
+      <code class="feature-mcp-call">
+        sodium_capture({"{"}
+        <br />
+        <span>action:</span> {'{ kind: "hover", target: "#save" }'},
+        <br />
+        <span>save_as:</span> "before"
+        <br />
+        {"}"})
+      </code>
+      <Strip result="before" />
+      <p class="feature-film-finding">
+        <span aria-hidden="true" /> Hover moved the hit target · 24 px
+      </p>
+      <p class="feature-film-fix">Remove hover translation. Capture again as “after”.</p>
+      <code class="feature-mcp-call">
+        sodium_compare({"{"}
+        <br />
+        <span>baseline:</span> "before", <span>candidate:</span> "after"
+        <br />
+        {"}"})
+      </code>
+      <Strip result="after" />
+      <p class="feature-film-result" data-compared-result>
+        ✓ Hit target stays put · 0 px travel
+      </p>
     </div>
   )
 }
@@ -259,7 +301,7 @@ export function HomeFeatures() {
         <div class="home-feature-grid" role="region" aria-label="Framework and tool previews" tabindex={0}>
           <Card title="React and Solid" href="/docs" visual={FrameworkVisual} />
           <Card title="Agent bridge" href="/docs/agents" visual={SnapshotVisual} />
-          <Card title="Motion inspection" href="/sodium-mcp.md" visual={FilmstripVisual} />
+          <Card title="Sodium MCP" href="/docs/mcp" visual={FilmstripVisual} />
         </div>
       </div>
     </section>

@@ -406,7 +406,7 @@ function HomeExhibit() {
   return (
     <section
       class="home-band home-exhibit-section"
-      data-tone="dark"
+      data-tone="contrast"
       ref={root}
       aria-labelledby="exhibit-title"
       onKeyDown={onKeys}

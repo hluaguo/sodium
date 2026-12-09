@@ -676,7 +676,7 @@ function HeroCluster() {
 
 export function HomeHero() {
   return (
-    <section class="home-band home-hero-band" data-tone="dark" aria-labelledby="home-title">
+    <section class="home-band home-hero-band" data-tone="contrast" aria-labelledby="home-title">
       <div class="home-band-inner home-hero">
         <HeroCopy />
         <HeroCluster />

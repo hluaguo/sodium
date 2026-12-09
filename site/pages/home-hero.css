@@ -758,13 +758,17 @@
   }
 }
 
-/* The opening bench uses a darker band than the light components workbench;
-   its controls remain distinct from the canvas in both site themes. */
-.home-band.home-hero-band[data-tone="dark"] {
-  --sd-surface: oklch(0.235 0 0);
-  --sd-muted: oklch(0.29 0 0);
-  --sd-border: oklch(0.34 0 0);
-  --sd-input: oklch(0.4 0 0);
+/* The opening bench is a mineral canvas with brighter, raised objects.
+   Dark mode retains the charcoal plane and its higher-contrast live controls. */
+.home-band.home-hero-band[data-tone="contrast"] {
+  --sd-bg: light-dark(oklch(0.95 0.009 86), oklch(0.145 0 0));
+  --sd-surface: light-dark(oklch(0.995 0.003 88), oklch(0.235 0 0));
+  --sd-muted: light-dark(oklch(0.94 0.008 86), oklch(0.29 0 0));
+  --sd-border: light-dark(oklch(0.88 0.01 86), oklch(0.34 0 0));
+  --sd-input: light-dark(oklch(0.81 0.01 85), oklch(0.4 0 0));
+}
+.home-hero-band .cluster-cursor {
+  color: light-dark(var(--site-signal), var(--sd-fg));
 }
 
 @media (min-width: 481px) and (max-width: 800px) {

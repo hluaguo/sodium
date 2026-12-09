@@ -41,7 +41,7 @@ function HomeFinale() {
   return (
     <section
       class="home-band home-finale"
-      data-tone="dark"
+      data-tone="contrast"
       data-agent-hidden
       aria-labelledby="home-finale-title"
       ref={root}

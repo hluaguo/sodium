@@ -1,6 +1,7 @@
 /* Full-bleed home bands share a material system; panels inherit the local tone. */
 .home {
   --home-duration-impact: 220ms;
+  --home-grain-opacity: 0;
   --home-raise:
     inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 0 1px rgb(24 24 24 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04),
     0 4px 8px -2px rgb(0 0 0 / 0.05), 0 16px 32px -8px rgb(0 0 0 / 0.08), 0 40px 80px -24px rgb(0 0 0 / 0.14);
@@ -10,10 +11,12 @@
 }
 :root[data-theme="dark"] .home {
   --home-raise: var(--home-raise-dark);
+  --home-grain-opacity: 0.03;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .home {
     --home-raise: var(--home-raise-dark);
+    --home-grain-opacity: 0.03;
   }
 }
 .home-band {
@@ -32,50 +35,34 @@
   padding-inline: 2rem;
   min-width: 0;
 }
-.home-band[data-tone="dark"] {
-  color-scheme: dark;
-  --home-raise: var(--home-raise-dark);
-  --sd-bg: oklch(0.145 0 0);
-  --sd-fg: oklch(0.96 0 0);
-  --sd-surface: oklch(0.185 0 0);
-  --sd-muted: oklch(0.22 0 0);
-  --sd-muted-fg: oklch(0.68 0 0);
-  --sd-border: oklch(0.275 0 0);
-  --sd-input: oklch(0.33 0 0);
-  --sd-primary: oklch(0.96 0 0);
-  --sd-primary-fg: oklch(0.16 0 0);
+/* Contrast bands follow the inherited color scheme, including the system
+   preference before any explicit theme has been chosen. */
+.home-band[data-tone="contrast"] {
+  --sd-bg: light-dark(oklch(0.94 0.008 86), oklch(0.145 0 0));
+  --sd-fg: light-dark(oklch(0.208 0.005 78), oklch(0.96 0 0));
+  --sd-surface: light-dark(oklch(0.985 0.004 88), oklch(0.185 0 0));
+  --sd-muted: light-dark(oklch(0.925 0.008 86), oklch(0.22 0 0));
+  --sd-muted-fg: light-dark(oklch(0.49 0.01 82), oklch(0.68 0 0));
+  --sd-border: light-dark(oklch(0.87 0.01 86), oklch(0.275 0 0));
+  --sd-input: light-dark(oklch(0.8 0.01 85), oklch(0.33 0 0));
+  --sd-primary: var(--sd-fg);
+  --sd-primary-fg: light-dark(oklch(0.985 0.005 88), oklch(0.16 0 0));
   --sd-secondary: var(--sd-muted);
-  --sd-secondary-fg: oklch(0.96 0 0);
-  --sd-accent: oklch(0.27 0 0);
-  --sd-accent-fg: oklch(0.96 0 0);
-  --sd-danger: oklch(0.65 0.2 25);
-  --sd-success: oklch(0.68 0.15 152);
-  --sd-warning: oklch(0.76 0.15 75);
-  --sd-ring: oklch(0.68 0 0);
-  --sd-overlay: oklch(0.05 0 0 / 0.5);
-  --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.2);
-  --sd-shadow-md: 0 6px 16px oklch(0 0 0 / 0.32);
-  --sd-shadow-lg: 0 16px 36px oklch(0 0 0 / 0.48);
-  --site-signal: oklch(0.755 0.16 70);
-  --stage: oklch(0.205 0.005 78);
+  --sd-secondary-fg: var(--sd-fg);
+  --sd-accent: light-dark(oklch(0.9 0.009 86), oklch(0.27 0 0));
+  --sd-accent-fg: var(--sd-fg);
+  --sd-ring: var(--sd-muted-fg);
+  --stage: light-dark(oklch(0.91 0.008 86), oklch(0.205 0.005 78));
   --hairline: color-mix(in oklch, var(--sd-fg) 9%, transparent);
-  background: oklch(0.16 0.005 80);
+  background: light-dark(var(--sd-bg), oklch(0.12 0.004 80));
 }
-:root[data-theme="dark"] .home-band[data-tone="dark"] {
-  background: oklch(0.12 0.004 80);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .home-band[data-tone="dark"] {
-    background: oklch(0.12 0.004 80);
-  }
-}
-.home-band[data-tone="dark"]::before {
+.home-band[data-tone="contrast"]::before {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.03;
+  opacity: var(--home-grain-opacity);
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
@@ -448,11 +435,6 @@
     transform: none;
   }
 }
-/* Switch has a root-theme-specific thumb rule; reproduce it inside local dark scopes. */
-.home-band[data-tone="dark"] [data-slot="switch-thumb"][data-checked] {
-  background: var(--sd-primary-fg);
-}
-
 .home {
   --home-view-height: calc(100svh - 4rem);
 }

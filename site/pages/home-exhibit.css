@@ -99,28 +99,7 @@
   border-radius: 16px;
   padding: 0.5rem;
   background: var(--sd-surface);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.7),
-    0 0 0 1px rgb(24 24 24 / 0.06),
-    0 1px 2px rgb(0 0 0 / 0.04),
-    0 4px 8px -2px rgb(0 0 0 / 0.05),
-    0 16px 32px -8px rgb(0 0 0 / 0.08),
-    0 40px 80px -24px rgb(0 0 0 / 0.14);
-}
-:root[data-theme="dark"] .home-install-rail,
-.home-band[data-tone="dark"] .home-install-rail {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    0 24px 64px -16px rgb(0 0 0 / 0.6);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .home-install-rail {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.06),
-      0 0 0 1px rgb(255 255 255 / 0.08),
-      0 24px 64px -16px rgb(0 0 0 / 0.6);
-  }
+  box-shadow: var(--home-raise);
 }
 .hero-install-panel .home-install-rail {
   width: 100%;
@@ -140,41 +119,9 @@
 }
 
 .home-exhibit-section {
-  color-scheme: dark;
-  --sd-bg: oklch(0.145 0 0);
-  --sd-fg: oklch(0.96 0 0);
-  --sd-surface: oklch(0.185 0 0);
-  --sd-muted: oklch(0.22 0 0);
-  --sd-muted-fg: oklch(0.68 0 0);
-  --sd-border: oklch(0.275 0 0);
-  --sd-input: oklch(0.33 0 0);
-  --sd-primary: oklch(0.96 0 0);
-  --sd-primary-fg: oklch(0.16 0 0);
-  --sd-secondary: var(--sd-muted);
-  --sd-secondary-fg: oklch(0.96 0 0);
-  --sd-accent: oklch(0.27 0 0);
-  --sd-accent-fg: oklch(0.96 0 0);
-  --sd-danger: oklch(0.65 0.2 25);
-  --sd-success: oklch(0.68 0.15 152);
-  --sd-warning: oklch(0.76 0.15 75);
-  --sd-ring: oklch(0.68 0 0);
-  --sd-overlay: oklch(0.05 0 0 / 0.5);
-  --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.2);
-  --sd-shadow-md: 0 6px 16px oklch(0 0 0 / 0.32);
-  --sd-shadow-lg: 0 16px 36px oklch(0 0 0 / 0.48);
   --stage: var(--sd-muted);
-  color: var(--sd-fg);
-  background: oklch(0.16 0.005 80);
   min-width: 0;
   overflow: hidden;
-}
-:root[data-theme="dark"] .home-exhibit-section {
-  background: oklch(0.12 0.004 80);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .home-exhibit-section {
-    background: oklch(0.12 0.004 80);
-  }
 }
 .theater-track {
   --theater-card-width: min(70%, 58rem);
@@ -199,11 +146,8 @@
   aspect-ratio: 840 / 510;
   z-index: calc(4 - var(--depth));
   border-radius: 24px;
-  background: oklch(0.19 0 0);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    0 24px 64px -16px rgb(0 0 0 / 0.6);
+  background: light-dark(var(--sd-surface), oklch(0.19 0 0));
+  box-shadow: var(--home-raise);
   transform: translate(-50%, -50%) translateX(calc(var(--distance) * 50% + var(--drag)))
     translateZ(calc(var(--depth) * -180px)) rotateY(calc(var(--distance) * -35deg));
   opacity: 0.66;
@@ -304,12 +248,12 @@
 .exhibit-tabs {
   width: fit-content;
   max-width: 100%;
-  background: oklch(0.19 0 0);
+  background: light-dark(var(--sd-surface), oklch(0.19 0 0));
   border-radius: 16px;
   padding: 0.25rem;
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px rgb(255 255 255 / 0.08);
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.06)),
+    0 0 0 1px light-dark(rgb(24 24 24 / 0.06), rgb(255 255 255 / 0.08));
 }
 .exhibit-tabs button {
   min-height: 2.5rem;

@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        height: 100vh;
+        background: #faf9f6;
+        font: 16px system-ui;
+        color: #181818;
+      }
+      .stage {
+        width: 240px;
+        height: 100px;
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+      #save {
+        width: 88px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: #181818;
+        color: #fff;
+        font: 600 14px system-ui;
+        transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+        cursor: pointer;
+      }
+      #save:hover {
+        transform: translateX(24px);
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #242321;
+          color: #eee;
+        }
+        #save {
+          background: #ecebea;
+          color: #181818;
+        }
+      }
+      .fixed #save:hover {
+        transform: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage"><button id="save">Save</button></div>
+    <script>
+      if (location.search) document.body.className = "fixed"
+    </script>
+  </body>
+</html>

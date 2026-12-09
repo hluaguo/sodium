@@ -188,6 +188,30 @@ try {
   const hero = page.locator(".home-hero")
   await hero.waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
+  // The home palette must follow both the initial system scheme and an explicit override.
+  const bandBackgrounds = () =>
+    page.locator(".home-band").evaluateAll((bands) => bands.map((band) => getComputedStyle(band).backgroundColor))
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.evaluate(() => localStorage.removeItem("sodium-theme"))
+    await page.emulateMedia({ colorScheme })
+    await page.reload()
+    await hero.waitFor()
+    const initial = await bandBackgrounds()
+    const next = colorScheme === "light" ? "dark" : "light"
+    await page.getByRole("button", { name: `Use ${next} theme`, exact: true }).click()
+    const toggled = await bandBackgrounds()
+    assert.notEqual(toggled[0], initial[0], "Toggling the theme must change the hero's computed background")
+    assert.ok(
+      initial.every((background, i) => background !== toggled[i]),
+      "Every home band must respond to the theme",
+    )
+    await page.reload()
+    await hero.waitFor()
+    assert.deepEqual(await bandBackgrounds(), toggled, "The explicit theme must survive reload")
+  }
+  await page.waitForFunction(() => document.fonts.status === "loaded")
+  console.log("✓ homepage: all band backgrounds follow both system themes and persisted overrides")
+
   const anchored = () =>
     hero
       .locator(
@@ -224,6 +248,38 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
   assert.deepEqual(errors, [])
   console.log("✓ homepage: stable mobile hero controls, no horizontal overflow, reduced motion and no page errors")
+
+  // The MCP demo tells a complete capture → finding → fix → compare story.
+  const mcpCard = page.locator(".home-feature-card").filter({ has: page.locator(".feature-film") })
+  await mcpCard.scrollIntoViewIfNeeded()
+  assert.equal(await mcpCard.getByRole("link", { name: "Sodium MCP" }).getAttribute("href"), "/docs/mcp")
+  const calls = mcpCard.locator(".feature-mcp-call")
+  assert.match(await calls.nth(0).innerText(), /sodium_capture/)
+  assert.match(await calls.nth(1).innerText(), /sodium_compare/)
+  const findingFrame = mcpCard.locator("button[data-finding]")
+  assert.equal(await findingFrame.count(), 1)
+  assert.match((await findingFrame.getAttribute("aria-label")) ?? "", /hit target moved 24 pixels/)
+  assert.match(await mcpCard.locator("[data-compared-result]").innerText(), /0 px travel/)
+  const strips = mcpCard.locator(".feature-filmstrip")
+  assert.equal(await strips.count(), 2)
+  assert.equal(await findingFrame.getAttribute("aria-pressed"), "true")
+  assert.equal(await strips.nth(1).locator("button").last().getAttribute("aria-pressed"), "true")
+  assert.equal(await mcpCard.locator(".feature-film").getAttribute("data-home-motion"), "paused")
+  await findingFrame.focus()
+  await findingFrame.press("Home")
+  assert.equal(await strips.nth(0).locator("button").first().getAttribute("aria-pressed"), "true")
+  assert.equal(await strips.nth(1).locator("button").first().getAttribute("aria-pressed"), "true")
+  await strips.nth(1).locator("button").last().click()
+  assert.equal(await findingFrame.getAttribute("aria-pressed"), "true")
+  assert.ok(
+    await mcpCard
+      .locator(".feature-film-frame img")
+      .evaluateAll((images) =>
+        images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0),
+      ),
+    "The filmstrip must contain captured frame images",
+  )
+  console.log("✓ homepage: MCP capture, frame-level finding, compared result and synchronized scrubbing")
 
   // Navigation controls live in fixed tracks independent of the block title.
   for (const [width, height] of [

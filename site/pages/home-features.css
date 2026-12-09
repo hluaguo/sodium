@@ -117,74 +117,107 @@
   background: var(--sd-muted) !important;
   border-radius: 0.5rem;
 }
-.feature-film-preview {
-  display: grid;
-  place-items: center;
-  min-height: clamp(6rem, 14svh, 8rem);
+.feature-film {
+  gap: 0.5rem;
+  align-content: center;
 }
-.feature-film-large-track {
-  background: color-mix(in oklch, var(--sd-fg) 12%, var(--stage));
-  border-radius: 999px;
-  width: 10rem;
-  height: 4rem;
-  padding: 0.5rem;
-  box-shadow: inset 0 1px 4px rgb(0 0 0 / 0.12);
-}
-.feature-film-large-track > span {
+.home .feature-mcp-call:not([data-slot]) {
   display: block;
-  background: var(--sd-primary);
-  border-radius: 50%;
-  width: 3rem;
-  height: 3rem;
-  box-shadow: var(--home-raise);
-  transition: transform var(--sd-duration) var(--sd-ease);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--sd-fg);
+  font: 0.75rem/1.45 var(--sd-font-mono);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.feature-mcp-call span {
+  color: var(--sd-muted-fg);
 }
 .feature-filmstrip {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
   touch-action: pan-y;
   user-select: none;
 }
 .feature-filmstrip button {
-  min-width: 0;
+  position: relative;
   display: grid;
-  place-items: center;
-  padding: 0.75rem 0;
-  gap: 0.5rem;
+  min-width: 0;
+  padding: 0;
+  gap: 0.25rem;
   border: 0;
   border-radius: var(--sd-radius-sm);
-  background: var(--sd-muted);
+  background: transparent;
   color: var(--sd-muted-fg);
-  font: 0.625rem var(--sd-font-mono);
+  font: 0.6875rem/1.25 var(--sd-font-mono);
+  text-align: center;
   cursor: pointer;
 }
 .feature-filmstrip button[aria-pressed="true"] {
-  background: var(--sd-surface);
   color: var(--sd-fg);
-  outline: 1px solid var(--sd-ring);
-  box-shadow: var(--home-raise);
+  font-weight: 600;
 }
-.feature-film-track {
+.feature-film-frame {
+  display: block;
+  overflow: hidden;
+  border-radius: var(--sd-radius-sm);
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+}
+.feature-filmstrip button[aria-pressed="true"] .feature-film-frame {
+  outline-color: var(--sd-ring);
+}
+.feature-filmstrip button[data-finding] .feature-film-frame {
+  outline-color: var(--site-signal);
+}
+.feature-film-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.feature-film-frame .feature-frame-dark {
+  display: none;
+}
+:root[data-theme="dark"] .feature-film-frame .feature-frame-light {
+  display: none;
+}
+:root[data-theme="dark"] .feature-film-frame .feature-frame-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .feature-film-frame .feature-frame-light {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .feature-film-frame .feature-frame-dark {
+    display: block;
+  }
+}
+.home .feature-film p:not([data-slot]) {
+  margin: 0;
+  font: 0.75rem/1.4 var(--sd-font);
+  color: var(--sd-fg);
+}
+.feature-film-finding {
   display: flex;
-  align-items: center;
-  width: 2rem;
-  height: 1rem;
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--sd-fg) 12%, var(--stage));
-  padding: 0.125rem;
+  align-items: baseline;
+  gap: 0.5rem;
 }
-.feature-film-track i {
-  width: 0.75rem;
-  height: 0.75rem;
+.feature-film-finding > span {
+  width: 0.5rem;
+  height: 0.5rem;
   border-radius: 50%;
-  background: var(--sd-fg);
-  transform: translateX(calc(var(--film-progress, 0) * var(--film-travel, 16px)));
+  background: var(--site-signal);
+  flex: none;
 }
-.feature-film-time {
-  text-align: center;
+.home .feature-film .feature-film-fix:not([data-slot]) {
+  margin-top: 0.5rem;
   color: var(--sd-muted-fg);
-  font: 0.75rem var(--sd-font-mono);
+}
+.home .feature-film .feature-film-result:not([data-slot]) {
+  font-weight: 600;
 }
 @media (max-height: 780px) {
   .home-features {
@@ -232,18 +265,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .feature-film-large-track > span,
   .feature-copy a svg {
     transition: opacity 150ms;
   }
 }
 .feature-live-control {
   padding-inline-end: 0.25rem;
-}
-
-@media (max-width: 360px), (min-width: 801px) and (max-width: 900px) {
-  .feature-film-track {
-    width: 1.75rem;
-    --film-travel: 12px;
-  }
 }
