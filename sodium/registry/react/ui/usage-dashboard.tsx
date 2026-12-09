@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
 import { AnimatedNumber } from "@/components/ui/animated-number"
 import { ContextUsageMeter } from "@/components/ui/context-usage-meter"
-import { usage, compact, money, downloadFile } from "@/lib/sodium-blocks-data"
+import { usage, usageDate, usageHistory, compact, money, downloadFile } from "@/lib/sodium-blocks-data"
 import "./block-shell.css"
 
 function useBlockState<T>(initial: () => T) {
@@ -23,6 +23,7 @@ export type UsageDashboardProps = { data?: typeof usage; onExport?: (csv: string
 export function UsageDashboard(props: UsageDashboardProps = {}) {
   const [period, setPeriod] = useBlockState<"7" | "30">(() => "7")
   const current = () => (props.data ?? usage)[period()]
+  const history = () => usageHistory(current().series)
   const quotaPct = () => Math.round((current().tokens / current().quota) * 100)
 
   function exportUsage() {
@@ -90,23 +91,28 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
       <div data-block-main-side="">
         <div data-block-pane="">
           <div data-block-row="">
-            <h3>Token history</h3>
-            <span data-block-mono="" data-block-xs="">{`Peak · ${current().peakLabel} · ${period()} days`}</span>
+            <h3>Daily token history</h3>
+            <span data-block-mono="" data-block-xs="">{`Peak · ${history().peakLabel} · ${period()} days`}</span>
           </div>
           <div data-block-chart-frame="">
-            <div data-block-chart-plot="" role="img" aria-label={"Relative token usage over " + period() + " days"}>
-              {current().series.map((point, idx) => (
-                <div key={idx} data-block-chart-col="" data-peak={idx === current().peakIndex ? "" : undefined}>
+            <div data-block-chart-plot="" role="img" aria-label={"Daily token usage over " + period() + " days"}>
+              {current().series.map((point) => (
+                <div
+                  key={point.date}
+                  data-block-chart-col=""
+                  title={usageDate(point.date) + " · " + compact(point.tokens)}
+                  data-peak={point.date === history().peak?.date ? "" : undefined}
+                >
                   <span
                     data-block-chart-bar=""
-                    style={{ "--block-bar": point + "%" } as CSSProperties}
+                    style={{ "--block-bar": history().percent(point.tokens) + "%" } as CSSProperties}
                     aria-hidden="true"
                   />
                 </div>
               ))}
             </div>
             <div data-block-chart-ticks="" aria-hidden="true">
-              {current().ticks.map((tick) => (
+              {history().ticks.map((tick) => (
                 <span key={tick}>{tick}</span>
               ))}
             </div>

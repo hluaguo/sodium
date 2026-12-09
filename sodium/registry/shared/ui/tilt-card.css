@@ -77,13 +77,13 @@
     place-items: center;
   }
   [data-tilt-grid] {
-    transform: translateZ(0.25rem);
+    transform: translateZ(calc(0.25rem * var(--sd-tilt-card-depth, 1)));
     color: var(--sd-muted-fg);
     opacity: 0.7;
   }
   [data-tilt-art] {
     inset: 1.5rem 1rem 2rem;
-    transform: translateZ(1.5rem);
+    transform: translateZ(calc(1.5rem * var(--sd-tilt-card-depth, 1)));
   }
   [data-tilt-grid] > svg,
   [data-tilt-art] > svg {
@@ -94,7 +94,7 @@
     inset: 0.75rem;
     border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-sm);
-    transform: translateZ(0.75rem);
+    transform: translateZ(calc(0.75rem * var(--sd-tilt-card-depth, 1)));
     opacity: calc(0.65 + var(--tilt-depth) * 0.35);
     transition: opacity var(--sd-duration) var(--sd-ease);
   }
@@ -104,7 +104,7 @@
     left: 1.25rem;
     font: var(--sd-text-xs) var(--sd-font-mono);
     color: var(--sd-muted-fg);
-    transform: translateZ(1rem);
+    transform: translateZ(calc(1rem * var(--sd-tilt-card-depth, 1)));
   }
   @container (max-width: 18rem) {
     [data-tilt-controls] {
@@ -113,6 +113,10 @@
     [data-tilt-stage] {
       padding: 1rem;
       min-height: 13rem;
+    }
+    [data-tilt-caption] {
+      bottom: 0.5rem;
+      left: 1.5rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {

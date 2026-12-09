@@ -36,7 +36,7 @@
     height: var(--segmented-control-indicator-height);
     translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
     border-radius: var(--sd-radius-sm);
-    background: var(--sd-surface);
+    background: var(--sd-selected);
     pointer-events: none;
     transition:
       translate var(--sd-duration-spring) var(--sd-spring-soft),

@@ -31,7 +31,7 @@
       color: var(--sd-fg);
     }
     &[data-pressed] {
-      background: var(--sd-muted);
+      background: var(--sd-selected);
       color: var(--sd-fg);
     }
     &:focus-visible {
@@ -47,11 +47,11 @@
       height: 1rem;
     }
     &[data-variant="outline"] {
-      border-color: var(--sd-input);
+      border-color: var(--sd-border-control);
       background: var(--sd-surface);
 
       &[data-pressed] {
-        background: var(--sd-muted);
+        background: var(--sd-selected);
       }
     }
     &[data-size="sm"] {
@@ -81,11 +81,11 @@
       border-radius: 0;
     }
     &[data-variant="outline"] > [data-slot="toggle"] {
-      border-color: var(--sd-input);
+      border-color: var(--sd-border-control);
       background: var(--sd-surface);
 
       &[data-pressed] {
-        background: var(--sd-muted);
+        background: var(--sd-selected);
       }
       &:not(:first-child) {
         margin-inline-start: -1px;

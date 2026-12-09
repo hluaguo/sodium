@@ -235,16 +235,48 @@ export const documents: DocumentRecord[] = [
   },
 ]
 
+export type UsageDay = { date: string; tokens: number }
+
+// One dated daily series; each period is a trailing slice of the same history.
+const dailyUsage: UsageDay[] = [
+  61, 75, 83, 68, 92, 84, 58, 67, 102, 94, 87, 78, 95, 72, 310, 105, 98, 81, 66, 94, 82, 79, 125, 82, 90, 96, 102, 108,
+  88, 118,
+].map((tokens, index) => ({
+  date: new Date(Date.UTC(2026, 10, 7 + index)).toISOString().slice(0, 10),
+  tokens: tokens * 1000,
+}))
+
+export function usageDate(date: string) {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(date))
+}
+
+export function usageHistory(series: readonly UsageDay[]) {
+  const peak = series.reduce<UsageDay | undefined>(
+    (best, day) => (!best || day.tokens > best.tokens ? day : best),
+    undefined,
+  )
+  const ticks = Array.from(
+    new Set(
+      Array.from({ length: Math.min(4, series.length) }, (_, i) =>
+        Math.round((i * (series.length - 1)) / Math.max(1, Math.min(4, series.length) - 1)),
+      ),
+    ),
+  ).map((index) => usageDate(series[index].date))
+  return {
+    peak,
+    peakLabel: peak ? usageDate(peak.date) + " · " + compact(peak.tokens) : "—",
+    ticks,
+    percent: (tokens: number) => (peak?.tokens ? (tokens / peak.tokens) * 100 : 0),
+  }
+}
+
 export const usage = {
   "7": {
     tokens: 684000,
     cost: 12.48,
     runs: 1284,
     quota: 1000000,
-    peakIndex: 16,
-    peakLabel: "Sat · 118K",
-    ticks: ["Mon", "Wed", "Fri", "Sun"],
-    series: [24, 38, 48, 56, 64, 44, 34, 52, 62, 74, 86, 68, 58, 74, 80, 90, 98, 78, 62, 68, 54],
+    series: dailyUsage.slice(-7),
     breakdown: [
       { label: "Swift", tokens: 220000, cost: 2.12 },
       { label: "Atlas", tokens: 352000, cost: 6.72 },
@@ -256,10 +288,7 @@ export const usage = {
     cost: 49.62,
     runs: 4920,
     quota: 4000000,
-    peakIndex: 23,
-    peakLabel: "Dec 6 · 310K",
-    ticks: ["Nov 7", "Nov 17", "Nov 27", "Dec 6"],
-    series: [22, 28, 34, 40, 46, 38, 43, 52, 62, 58, 54, 66, 70, 62, 74, 82, 76, 74, 84, 91, 86, 85, 94, 100],
+    series: dailyUsage,
     breakdown: [
       { label: "Swift", tokens: 940000, cost: 8.4 },
       { label: "Atlas", tokens: 1500000, cost: 29.22 },

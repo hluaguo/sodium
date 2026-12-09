@@ -58,7 +58,7 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
     const list = items()
     if (!list.length || list.some((item) => !item.name.trim() || !item.instruction.trim())) {
       setError(true)
-      setMessage("Each step needs a name and instruction.")
+      setMessage(list.length ? "Each step needs a name and instruction." : "Add at least one step before continuing.")
       return
     }
     setError(false)
@@ -207,22 +207,21 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
               <p data-block-xs="" data-block-mono="">
                 {`After: ${index() > 0 ? items()[index() - 1].name : "Start"}`}
               </p>
-
-              {message() ? (
-                <div data-block-note={error() ? "danger" : "success"}>
-                  <p
-                    role="status"
-                    data-block-danger={error() ? "" : undefined}
-                    data-block-success={!error() ? "" : undefined}
-                  >
-                    {message()}
-                  </p>
-                </div>
-              ) : null}
             </div>
           ) : (
             <p data-block-muted="">Add a step to begin.</p>
           )}
+          {message() ? (
+            <div data-block-note={error() ? "danger" : "success"}>
+              <p
+                role="status"
+                data-block-danger={error() ? "" : undefined}
+                data-block-success={!error() ? "" : undefined}
+              >
+                {message()}
+              </p>
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

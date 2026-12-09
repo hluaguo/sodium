@@ -4,7 +4,7 @@
     min-width: 0;
     min-height: 4.5rem;
     padding: 0.5rem 0.75rem;
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border-control);
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     color: var(--sd-fg);
@@ -18,7 +18,7 @@
       background-color var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([data-disabled], :focus-visible) {
-      border-color: color-mix(in oklch, var(--sd-fg) 24%, var(--sd-input));
+      border-color: color-mix(in oklch, var(--sd-fg) 24%, var(--sd-border-control));
     }
     &[data-autosize] {
       field-sizing: content;

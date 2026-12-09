@@ -60,8 +60,8 @@
     animation-direction: reverse;
   }
   [data-slot="marquee"][data-paused] [data-sd-marquee-track],
-  [data-slot="marquee"]:hover [data-sd-marquee-track],
-  [data-slot="marquee"]:focus-within [data-sd-marquee-track] {
+  [data-sd-marquee-window]:hover [data-sd-marquee-track],
+  [data-sd-marquee-window]:focus-within [data-sd-marquee-track] {
     animation-play-state: paused;
   }
   [data-sd-marquee-group] {

@@ -54,3 +54,42 @@ export function trayPath(views: MorphTrayView[], requested?: string, previous: s
   }
   return [root.id, ...path]
 }
+
+/** Animate only the tray surface; the active panel and its hit targets lay out naturally. */
+export function trackTraySurface(tray: HTMLElement) {
+  const surface = tray.querySelector<HTMLElement>("[data-sd-tray-surface]")
+  if (!surface) return
+  const preference = matchMedia("(prefers-reduced-motion: reduce)")
+  let height = surface.offsetHeight
+  let width = surface.offsetWidth
+  let animation: Animation | undefined
+  const observer = new ResizeObserver(() => {
+    const nextHeight = surface.offsetHeight
+    const nextWidth = surface.offsetWidth
+    if (nextHeight === height && nextWidth === width) return
+    const style = getComputedStyle(surface)
+    const scale = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform).m22
+    animation?.cancel()
+    if (nextWidth === width && nextHeight && height && !preference.matches) {
+      const token = style.getPropertyValue("--sd-duration-slow").trim()
+      const duration = Number.parseFloat(token) * (token.endsWith("ms") ? 1 : 1000)
+      animation = surface.animate(
+        [{ transform: `scaleY(${(height * scale) / nextHeight})` }, { transform: "scaleY(1)" }],
+        {
+          duration: Number.isFinite(duration) ? duration : 300,
+          easing: style.getPropertyValue("--sd-ease").trim() || "ease-out",
+        },
+      )
+    }
+    height = nextHeight
+    width = nextWidth
+  })
+  observer.observe(surface)
+  const cancel = () => animation?.cancel()
+  preference.addEventListener("change", cancel)
+  return () => {
+    observer.disconnect()
+    cancel()
+    preference.removeEventListener("change", cancel)
+  }
+}

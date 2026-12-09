@@ -1,8 +1,6 @@
 @layer sodium {
   [data-sd-bento-viewport] {
-    height: var(--sd-bento-height, auto);
     overflow: clip;
-    transition: height var(--sd-duration-slow) var(--sd-ease);
   }
   [data-slot="bento-grid"] {
     display: grid;
@@ -43,9 +41,6 @@
     display: flow-root;
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-bento-viewport] {
-      transition: none;
-    }
     [data-slot="bento-tile"] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }

@@ -133,14 +133,17 @@ body {
   text-decoration-color: currentColor;
 }
 
-code:not([data-sodium-block] *),
-kbd:not([data-sodium-block] *),
-pre:not([data-sodium-block] *) {
+/* Site prose and snippets must not override typography inside live demos.
+   Variants and catalog previews may be agent-hidden too. */
+code:not(:where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *),
+kbd:not(:where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *),
+pre:not(:where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *) {
   font-family: var(--sd-font-mono);
   font-size: 0.85em;
 }
 
-:not(pre) > code:not([data-sodium-block] *) {
+:not(pre)
+  > code:not(:where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *) {
   padding: 0 0.25rem;
   border: 1px solid var(--sd-border);
   border-radius: 0.25rem;
@@ -148,7 +151,7 @@ pre:not([data-sodium-block] *) {
   font-size: 0.82em;
 }
 
-kbd:not([data-sodium-block] *) {
+kbd:not(:where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *) {
   display: inline-block;
   padding: 0 0.5rem;
   border: 1px solid var(--sd-border);

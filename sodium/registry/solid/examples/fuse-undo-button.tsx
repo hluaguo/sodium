@@ -11,6 +11,7 @@ export function Example() {
         label="Archive workspace"
         committedLabel="Archived"
         resetKey={resetKey()}
+        onArm={() => setStatus("Archive pending")}
         onCommit={() => setStatus("Workspace archived")}
         onCancel={() => setStatus("Archive cancelled")}
         onReset={() => setStatus("Workspace active")}

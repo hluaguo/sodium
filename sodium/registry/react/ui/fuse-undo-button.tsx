@@ -16,6 +16,7 @@ export function FuseUndoButton(props: FuseUndoButtonProps) {
       duration={props.duration}
       resetKey={props.resetKey}
       disabled={props.disabled}
+      onArm={props.onArm}
       onCommit={props.onCommit}
       onCancel={props.onCancel}
       onReset={props.onReset}

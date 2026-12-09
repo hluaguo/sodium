@@ -7,6 +7,8 @@
 
     &[data-orientation="horizontal"] {
       grid-template-columns: repeat(var(--timeline-count, 3), minmax(7rem, 1fr));
+      grid-template-rows: 1.5rem auto auto auto;
+      grid-auto-flow: column;
       overflow-x: auto;
       padding: 0.5rem;
     }
@@ -35,7 +37,9 @@
     }
     &[data-orientation="horizontal"] {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: 1.5rem auto auto;
+      /* Share title, timestamp and description rows across all items. */
+      grid-row: 1 / span 4;
+      grid-template-rows: subgrid;
       gap: 0.25rem;
       padding: 0.25rem 0.5rem;
 
@@ -55,6 +59,7 @@
       & > [data-slot="timeline-time"] {
         grid-column: 1;
         grid-row: 3;
+        align-self: start;
       }
       & > [data-slot="timeline-description"] {
         grid-column: 1;

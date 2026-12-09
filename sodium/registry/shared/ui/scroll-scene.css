@@ -362,26 +362,33 @@
 
   [data-sd-scene] {
     opacity: 0;
-    transform: translate3d(0, 2.5rem, -3rem) rotateX(26deg) rotateY(-28deg) scale(0.92);
+    transform: translate3d(0, 2.5rem, -3rem) rotateX(calc(26deg * var(--sd-scroll-scene-tilt, 1)))
+      rotateY(calc(-28deg * var(--sd-scroll-scene-tilt, 1))) scale(0.92);
     transition:
       opacity var(--sd-duration-scene) var(--sd-ease),
       transform var(--sd-duration-scene) var(--sd-ease);
   }
   [data-sd-scene][data-state="before"] {
     opacity: 0;
-    transform: translate3d(0, -2.5rem, -3rem) rotateX(-6deg) rotateY(-4deg) scale(0.96);
+    transform: translate3d(0, -2.5rem, -3rem) rotateX(calc(-6deg * var(--sd-scroll-scene-tilt, 1)))
+      rotateY(calc(-4deg * var(--sd-scroll-scene-tilt, 1))) scale(0.96);
   }
   [data-sd-scene][data-state="active"] {
     opacity: 1;
-    transform: translate3d(0, 0, 0) rotateX(12deg) rotateY(-18deg) scale(1);
+    transform: translate3d(0, 0, 0) rotateX(calc(12deg * var(--sd-scroll-scene-tilt, 1)))
+      rotateY(calc(-18deg * var(--sd-scroll-scene-tilt, 1))) scale(1);
   }
 
   [data-sd-scene-plane] {
-    transform: translate3d(0, calc(var(--_depth, 0) * 1.5rem), calc(var(--_depth, 0) * 7rem));
+    transform: translate3d(
+      0,
+      calc(var(--_depth, 0) * 1.5rem * var(--sd-scroll-scene-depth, 1)),
+      calc(var(--_depth, 0) * 7rem * var(--sd-scroll-scene-depth, 1))
+    );
     transition: transform var(--sd-duration-scene) var(--sd-ease);
   }
   [data-sd-scene][data-state="active"] [data-sd-scene-plane] {
-    transform: translate3d(0, 0, calc(var(--_depth, 0) * var(--_sep)));
+    transform: translate3d(0, 0, calc(var(--_depth, 0) * var(--_sep) * var(--sd-scroll-scene-depth, 1)));
   }
 
   [data-sd-scene-copy] {
@@ -457,39 +464,51 @@
     0%,
     20% {
       opacity: 0;
-      transform: translate3d(0, 2.5rem, -3rem) rotateX(26deg) rotateY(-28deg) scale(0.92);
+      transform: translate3d(0, 2.5rem, -3rem) rotateX(calc(26deg * var(--sd-scroll-scene-tilt, 1)))
+        rotateY(calc(-28deg * var(--sd-scroll-scene-tilt, 1))) scale(0.92);
       animation-timing-function: var(--sd-ease-in-out);
     }
     38% {
       opacity: 1;
-      transform: translate3d(0, 0, 0) rotateX(14deg) rotateY(-22deg) scale(1);
+      transform: translate3d(0, 0, 0) rotateX(calc(14deg * var(--sd-scroll-scene-tilt, 1)))
+        rotateY(calc(-22deg * var(--sd-scroll-scene-tilt, 1))) scale(1);
     }
     62% {
       opacity: 1;
-      transform: translate3d(0, 0, 0) rotateX(10deg) rotateY(-12deg) scale(1);
+      transform: translate3d(0, 0, 0) rotateX(calc(10deg * var(--sd-scroll-scene-tilt, 1)))
+        rotateY(calc(-12deg * var(--sd-scroll-scene-tilt, 1))) scale(1);
       animation-timing-function: var(--sd-ease-in-out);
     }
     80%,
     100% {
       opacity: 0;
-      transform: translate3d(0, -2.5rem, -3rem) rotateX(-6deg) rotateY(-4deg) scale(0.96);
+      transform: translate3d(0, -2.5rem, -3rem) rotateX(calc(-6deg * var(--sd-scroll-scene-tilt, 1)))
+        rotateY(calc(-4deg * var(--sd-scroll-scene-tilt, 1))) scale(0.96);
     }
   }
 
   @keyframes sd-scroll-scene-plane {
     0%,
     20% {
-      transform: translate3d(0, calc(var(--_depth, 0) * 1.5rem), calc(var(--_depth, 0) * 7rem));
+      transform: translate3d(
+        0,
+        calc(var(--_depth, 0) * 1.5rem * var(--sd-scroll-scene-depth, 1)),
+        calc(var(--_depth, 0) * 7rem * var(--sd-scroll-scene-depth, 1))
+      );
       animation-timing-function: var(--sd-ease-in-out);
     }
     40%,
     60% {
-      transform: translate3d(0, 0, calc(var(--_depth, 0) * var(--_sep)));
+      transform: translate3d(0, 0, calc(var(--_depth, 0) * var(--_sep) * var(--sd-scroll-scene-depth, 1)));
       animation-timing-function: var(--sd-ease-in-out);
     }
     80%,
     100% {
-      transform: translate3d(0, calc(var(--_depth, 0) * -1rem), calc(var(--_depth, 0) * 6rem));
+      transform: translate3d(
+        0,
+        calc(var(--_depth, 0) * -1rem * var(--sd-scroll-scene-depth, 1)),
+        calc(var(--_depth, 0) * 6rem * var(--sd-scroll-scene-depth, 1))
+      );
     }
   }
 

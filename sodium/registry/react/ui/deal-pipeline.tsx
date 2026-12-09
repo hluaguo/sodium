@@ -1,6 +1,7 @@
 "use client"
 import { useState, useRef, useLayoutEffect, type CSSProperties } from "react"
 import { Button } from "./button"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { Input, InputClear, InputGroup } from "./input"
 import {
   dealStages,
@@ -38,7 +39,10 @@ export function DealPipeline(props: DealPipelineProps) {
   function move(deal: Deal, next: Deal["stage"]) {
     const active = root.current?.ownerDocument.activeElement
     if (active instanceof HTMLElement && active.dataset.sdDealAction === deal.id) focusId.current = deal.id
-    props.onMove?.(deal.id, next)
+    flipKeyed(root.current, "[data-sd-deal-id]", "data-sd-deal-id", () => {
+      props.onMove?.(deal.id, next)
+      return true
+    })
     setAnnouncement(`${deal.name} move requested to ${dealStages.find((stage) => stage.id === next)?.label}.`)
   }
 
@@ -132,7 +136,12 @@ export function DealPipeline(props: DealPipelineProps) {
                   <p data-slot="deal-pipeline-empty">No deals</p>
                 ) : (
                   items.map((deal) => (
-                    <article key={deal.id} data-slot="deal-pipeline-card" aria-label={deal.name}>
+                    <article
+                      key={deal.id}
+                      data-slot="deal-pipeline-card"
+                      data-sd-deal-id={deal.id}
+                      aria-label={deal.name}
+                    >
                       <div data-slot="deal-pipeline-card-name">
                         <strong>{deal.name}</strong>
                         <span>{deal.company}</span>

@@ -156,6 +156,8 @@
   [data-sd-beam-marker] {
     color: var(--sd-fg);
     transform-box: view-box;
+    transform-origin: 0 0;
+    transform: scale(var(--sd-connection-beam-pulse-scale, 1.35));
     offset-anchor: 0 0;
     offset-rotate: auto;
     animation: sd-beam-travel var(--sd-duration-pulse) linear infinite;

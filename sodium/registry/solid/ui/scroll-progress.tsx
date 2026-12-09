@@ -7,7 +7,6 @@ export type { ScrollProgressSection, ScrollProgressProps }
 
 export function ScrollProgress(props: ScrollProgressProps) {
   const [position, setPosition] = createSignal({ percent: 0, active: 0 })
-  const [jumping, setJumping] = createSignal(false)
   let viewport!: HTMLDivElement
   const update = () => setPosition(readPosition(viewport))
   onSettled(() => {
@@ -16,7 +15,7 @@ export function ScrollProgress(props: ScrollProgressProps) {
     return () => observer.disconnect()
   })
   return (
-    <div data-slot="scroll-progress" data-sodium-block="" data-jumping={jumping() ? "" : undefined}>
+    <div data-slot="scroll-progress" data-sodium-block="">
       <div data-sd-scroll-progress-bar="">
         <span data-sd-scroll-progress-title="">{props.label ?? "Reading progress"}</span>
         <div data-sd-scroll-progress-readout="">
@@ -48,7 +47,6 @@ export function ScrollProgress(props: ScrollProgressProps) {
               aria-label={"Jump to " + section.title}
               aria-current={position().active === index() ? "location" : undefined}
               onClick={() => {
-                setJumping(true)
                 jump(viewport, index())
               }}
             >
@@ -61,11 +59,6 @@ export function ScrollProgress(props: ScrollProgressProps) {
         data-sd-scroll-progress-reader=""
         ref={viewport}
         onScroll={update}
-        onWheel={() => setJumping(false)}
-        onPointerDown={() => setJumping(false)}
-        onKeyDown={(event) => {
-          if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) setJumping(false)
-        }}
         tabindex="0"
         role="region"
         aria-label="Article"

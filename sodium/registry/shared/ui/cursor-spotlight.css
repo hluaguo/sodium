@@ -63,21 +63,44 @@
     position: absolute;
     z-index: -1;
     inset: 0 auto auto 0;
-    width: 8rem;
-    height: 8rem;
-    border-radius: var(--sd-radius-2xl);
-    background: color-mix(in oklch, var(--sd-fg) 7%, var(--sd-muted));
+    width: var(--sd-cursor-spotlight-size, 18rem);
+    height: var(--sd-cursor-spotlight-size, 18rem);
+    background: radial-gradient(circle closest-side, var(--sd-fg), transparent);
     pointer-events: none;
     opacity: 0;
-    transform: translate3d(calc(var(--sd-spot-x, 50%) - 4rem), calc(var(--sd-spot-y, 50%) - 4rem), 0);
+    transform: translate3d(
+      calc(var(--sd-spot-x, 0px) - var(--sd-cursor-spotlight-size, 18rem) / 2),
+      calc(var(--sd-spot-y, 0px) - var(--sd-cursor-spotlight-size, 18rem) / 2),
+      0
+    );
     transition:
       transform var(--sd-duration-fast) var(--sd-ease),
       opacity var(--sd-duration-fast) var(--sd-ease);
   }
+  /* The selected tile has a quiet resting light; hovering another tile transfers emphasis. */
+  [data-sd-spot-tile][data-pressed] [data-sd-spot-sheen] {
+    opacity: calc(var(--sd-cursor-spotlight-strength, 0.12) * 0.65);
+    transform: translate3d(
+      calc(var(--sd-cursor-spotlight-size, 18rem) * -0.25),
+      calc(var(--sd-cursor-spotlight-size, 18rem) * -0.4),
+      0
+    );
+  }
   @media (hover: hover) {
-    [data-sd-spot-tile]:hover [data-sd-spot-sheen] {
-      opacity: 1;
+    [data-sd-spot-grid]:has([data-sd-spot-tile]:hover) [data-sd-spot-tile]:not(:hover) [data-sd-spot-sheen] {
+      opacity: 0;
     }
+    [data-sd-spot-tile]:hover [data-sd-spot-sheen] {
+      opacity: var(--sd-cursor-spotlight-strength, 0.12);
+      transform: translate3d(
+        calc(var(--sd-spot-x, 0px) - var(--sd-cursor-spotlight-size, 18rem) / 2),
+        calc(var(--sd-spot-y, 0px) - var(--sd-cursor-spotlight-size, 18rem) / 2),
+        0
+      );
+    }
+  }
+  [data-sd-spot-tile]:focus-visible [data-sd-spot-sheen] {
+    opacity: var(--sd-cursor-spotlight-strength, 0.12);
   }
   [data-sd-spot-tile-content] {
     min-width: 0;
@@ -86,7 +109,7 @@
   }
   [data-sd-spot-title],
   [data-sd-spot-caption] {
-    color: var(--sd-muted-fg);
+    color: color-mix(in oklch, var(--sd-muted-fg) 75%, var(--sd-fg));
     font-size: var(--sd-text-xs);
     line-height: 1.4;
     overflow-wrap: anywhere;
@@ -140,12 +163,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     [data-sd-spot-sheen] {
-      inset: 0;
-      width: auto;
-      height: auto;
-      border-radius: inherit;
-      transform: none;
-      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      display: none;
     }
   }
 }

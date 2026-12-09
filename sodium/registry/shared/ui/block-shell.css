@@ -617,6 +617,12 @@
   [data-block-eval-hit] {
     cursor: pointer;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+    &:focus-visible > rect {
+      stroke: var(--sd-ring);
+      stroke-width: 2;
+      vector-effect: non-scaling-stroke;
+    }
   }
 
   /* ── Semantic Text Helpers ───────────────────────────────────────────── */

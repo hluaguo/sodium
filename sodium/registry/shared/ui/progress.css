@@ -33,16 +33,18 @@
     background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
   }
 
-  /* Scaled on compositor, never resized via width. */
+  /* ui-sdk sets an inline percentage width; use the same root value only
+     for compositor scaling, on a full-width indicator. */
   [data-slot="progress-indicator"] {
     position: absolute;
     inset: 0;
+    width: 100% !important;
     border-radius: inherit;
     background: var(--sd-primary);
     transform-origin: left;
     scale: var(--progress-value, 0%) 1;
     transition:
-      scale var(--sd-duration-slow) var(--sd-ease),
+      scale var(--sd-progress-duration, var(--sd-duration-slow)) var(--sd-ease),
       background-color var(--sd-duration-fast) var(--sd-ease);
 
     &:dir(rtl) {
@@ -53,16 +55,30 @@
     }
     &[data-indeterminate] {
       scale: 0.35 1;
-      animation: sd-progress-slide var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
+      animation: sd-progress-slide var(--sd-progress-sweep-duration, var(--sd-duration-pulse)) var(--sd-ease-in-out)
+        infinite;
+
+      &:dir(rtl) {
+        animation-name: sd-progress-slide-rtl;
+      }
     }
   }
 
   @keyframes sd-progress-slide {
     from {
-      translate: -100% 0;
+      translate: -35% 0;
     }
     to {
-      translate: 300% 0;
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes sd-progress-slide-rtl {
+    from {
+      translate: 35% 0;
+    }
+    to {
+      translate: -100% 0;
     }
   }
 

@@ -229,6 +229,13 @@
     }
   }
 
+  [data-slot="artifact-review"][data-changes] [data-sd-artifact-block] {
+    & del + ins,
+    & ins + del {
+      margin-inline-start: 0.25rem;
+    }
+  }
+
   /* Clean reading: drop removals, keep additions as plain text. */
   [data-slot="artifact-review"]:not([data-changes]) [data-sd-artifact-block] {
     &[data-change="removed"],

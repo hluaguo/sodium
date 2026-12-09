@@ -1,5 +1,6 @@
 @layer sodium {
   [data-slot="thinking-indicator"] {
+    --sd-thinking-indicator-min-opacity: 0.65;
     display: inline-flex;
     align-items: baseline;
     gap: 0.5rem;
@@ -53,7 +54,7 @@
     0%,
     60%,
     100% {
-      opacity: 0.35;
+      opacity: var(--sd-thinking-indicator-min-opacity);
     }
     25% {
       opacity: 1;
@@ -63,7 +64,7 @@
   @media (prefers-reduced-motion: reduce) {
     [data-slot="thinking-indicator"][data-state="active"] [data-sd-thinking-letters] > span {
       animation: none;
-      opacity: 0.7;
+      opacity: var(--sd-thinking-indicator-min-opacity);
     }
   }
 }

@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, Show, onSettled } from "solid-js"
 import { Button } from "./button"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { Input, InputClear, InputGroup } from "./input"
 import {
   dealStages,
@@ -29,7 +30,10 @@ export function DealPipeline(props: DealPipelineProps) {
   function move(deal: Deal, next: Deal["stage"]) {
     const active = root?.ownerDocument.activeElement
     const restoreFocus = active instanceof HTMLElement && active.dataset.sdDealAction === deal.id
-    props.onMove?.(deal.id, next)
+    flipKeyed(root, "[data-sd-deal-id]", "data-sd-deal-id", () => {
+      props.onMove?.(deal.id, next)
+      return true
+    })
     setAnnouncement(`${deal.name} move requested to ${dealStages.find((stage) => stage.id === next)?.label}.`)
     if (restoreFocus)
       onSettled(() => {
@@ -124,7 +128,7 @@ export function DealPipeline(props: DealPipelineProps) {
                 <div data-slot="deal-pipeline-cards">
                   <For each={items()} fallback={<p data-slot="deal-pipeline-empty">No deals</p>}>
                     {(deal) => (
-                      <article data-slot="deal-pipeline-card" aria-label={deal.name}>
+                      <article data-slot="deal-pipeline-card" data-sd-deal-id={deal.id} aria-label={deal.name}>
                         <div data-slot="deal-pipeline-card-name">
                           <strong>{deal.name}</strong>
                           <span>{deal.company}</span>

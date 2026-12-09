@@ -96,15 +96,7 @@ export function observeBentoLayout(
     const dirty = new Set<HTMLElement>()
     for (const entry of entries) {
       const element = entry.target as HTMLElement
-      if (element === root) {
-        // The unconstrained grid supplies its optional disclosure viewport's
-        // target height, including fractional rows and mid-transition changes.
-        const viewport = root.parentElement
-        if (viewport?.hasAttribute("data-sd-bento-viewport")) {
-          viewport.style.setProperty("--sd-bento-height", `${entry.borderBoxSize[0].blockSize}px`)
-        }
-        continue
-      }
+      if (element === root) continue
       const body = automatic.has(element) ? element : element.parentElement
       if (body && automatic.has(body)) dirty.add(body)
     }

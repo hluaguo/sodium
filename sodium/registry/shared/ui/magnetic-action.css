@@ -51,7 +51,11 @@
     background: var(--sd-mag-bg);
     color: var(--sd-mag-fg);
     pointer-events: none;
-    transform: translate3d(var(--sd-mag-x, 0px), var(--sd-mag-y, 0px), 0);
+    transform: translate3d(
+      clamp(calc(-1 * var(--sd-magnetic-travel, 0.75rem)), var(--sd-mag-x, 0px), var(--sd-magnetic-travel, 0.75rem)),
+      clamp(calc(-1 * var(--sd-magnetic-travel, 0.75rem)), var(--sd-mag-y, 0px), var(--sd-magnetic-travel, 0.75rem)),
+      0
+    );
     transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
   }
   @media (prefers-reduced-motion: reduce) {

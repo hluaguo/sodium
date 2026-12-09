@@ -3,6 +3,7 @@ import { TiltCard } from "@/components/ui/tilt-card"
 export function Example() {
   return (
     <TiltCard
+      defaultAngle={{ x: 6, y: -8 }}
       artwork={() => (
         <svg viewBox="0 0 160 160" fill="none">
           <path

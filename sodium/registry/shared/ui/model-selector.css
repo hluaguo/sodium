@@ -24,7 +24,8 @@
   }
 
   [data-sd-model-content] {
-    min-width: min(18rem, var(--available-width, 90vw));
+    min-width: min(max(18rem, var(--anchor-width, 0px)), var(--available-width, 90vw));
+    max-width: var(--available-width, 90vw);
 
     & [data-slot="select-item"] {
       align-items: center;

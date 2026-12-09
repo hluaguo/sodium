@@ -71,9 +71,10 @@
   }
   [data-sd-fuse-fill] {
     position: absolute;
-    inset: 0;
+    inset: auto 0 0;
+    height: var(--sd-fuse-height, 0.25rem);
     z-index: -1;
-    background: color-mix(in oklch, var(--sd-danger) 15%, var(--sd-surface));
+    background: var(--sd-fuse-color, var(--sd-danger));
     opacity: 0;
     transform-origin: left;
     transform: scaleX(0);
@@ -117,13 +118,12 @@
   }
   [data-sd-fuse-label] {
     grid-area: 1 / 1;
-    opacity: 0;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    visibility: hidden;
   }
   [data-slot="fuse-undo-button"][data-state="idle"] [data-sd-fuse-label="idle"],
   [data-slot="fuse-undo-button"][data-state="armed"] [data-sd-fuse-label="armed"],
   [data-slot="fuse-undo-button"][data-state="committed"] [data-sd-fuse-label="committed"] {
-    opacity: 1;
+    visibility: visible;
   }
   [data-sd-fuse-announcement] {
     position: absolute;

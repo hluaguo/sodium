@@ -92,6 +92,15 @@ export const TOKEN_GROUPS = [
       mapped("--sd-muted-fg", "oklch(0.524 0 0)", "--color-sd-muted-fg", "text-sd-muted-fg", "oklch(0.68 0 0)"),
       mapped("--sd-border", "oklch(0.91 0 0)", "--color-sd-border", "border-sd-border", "oklch(0.275 0 0)"),
       mapped("--sd-input", "oklch(0.86 0 0)", "--color-sd-input", "border-sd-input", "oklch(0.33 0 0)"),
+      // Interactive boundaries and selection surfaces are distinct from decorative separators.
+      mapped(
+        "--sd-border-control",
+        "oklch(0.60 0 0)",
+        "--color-sd-border-control",
+        "border-sd-border-control",
+        "oklch(0.55 0 0)",
+      ),
+      mapped("--sd-selected", "oklch(0.62 0 0)", "--color-sd-selected", "bg-sd-selected", "oklch(0.53 0 0)"),
       mapped("--sd-primary", "oklch(0.209 0 0)", "--color-sd-primary", "bg-sd-primary", "oklch(0.96 0 0)"),
       mapped("--sd-primary-fg", "oklch(0.99 0 0)", "--color-sd-primary-fg", "text-sd-primary-fg", "oklch(0.16 0 0)"),
       mapped("--sd-secondary", "var(--sd-muted)", "--color-sd-secondary", "bg-sd-secondary", "var(--sd-muted)"),

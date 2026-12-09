@@ -195,6 +195,18 @@ export const registry: RegistryItem[] = [
     category: "Foundation",
     description:
       "Design tokens (color, type, radius, motion) and cascade layers every component reads. Light and dark.",
+    props: [
+      {
+        name: "--sd-border-control",
+        type: "CSS color",
+        description: "Contrast-aware interactive boundaries and unfilled tracks, distinct from decorative dividers.",
+      },
+      {
+        name: "--sd-selected",
+        type: "CSS color",
+        description: "Selected indicator surface paired with --sd-fg for readable selection.",
+      },
+    ],
     sharedFiles: [{ path: "shared/styles/theme.css", target: TOKEN_SYSTEM_INFO.css.stylesheet }],
     dependencies: deps,
     registryDependencies: [],
@@ -205,6 +217,18 @@ export const registry: RegistryItem[] = [
     type: "registry:style",
     category: "Foundation",
     description: "Sodium tokens, state variants and utilities for Tailwind v4.",
+    props: [
+      {
+        name: "--sd-border-control",
+        type: "CSS color",
+        description: "Contrast-aware interactive boundaries and unfilled tracks, distinct from decorative dividers.",
+      },
+      {
+        name: "--sd-selected",
+        type: "CSS color",
+        description: "Selected indicator surface paired with --sd-fg for readable selection.",
+      },
+    ],
     sharedFiles: [{ path: "shared/styles/theme-tailwind.css", target: TOKEN_SYSTEM_INFO.tailwind.stylesheet }],
     dependencies: deps,
     registryDependencies: [],
@@ -258,7 +282,11 @@ export const registry: RegistryItem[] = [
       },
     ],
     attributes: [{ part: "button", attrs: ["data-variant", "data-size", "data-pending", "data-disabled"] }],
-    agent: { actions: ["press"], reads: ["label", "disabled", "pending"] },
+    agent: {
+      actions: ["press"],
+      reads: ["label", "disabled", "pending"],
+      note: 'Use equal-size icons with data-show="idle" and data-show="pending" to keep pending actions the same width.',
+    },
     controls: [
       {
         name: "variant",
@@ -1553,7 +1581,14 @@ export const registry: RegistryItem[] = [
     attributes: [
       {
         part: "progress-indicator",
-        attrs: ["data-progressing", "data-complete", "data-indeterminate", "--progress-value"],
+        attrs: [
+          "data-progressing",
+          "data-complete",
+          "data-indeterminate",
+          "--progress-value",
+          "--sd-progress-duration",
+          "--sd-progress-sweep-duration",
+        ],
       },
     ],
     agent: { actions: [], reads: ["label", "value"] },
@@ -2611,7 +2646,7 @@ export const registry: RegistryItem[] = [
       { name: "matchCount / totalCount", type: "number", description: "Matched and total item counts." },
       { name: "label", type: "string", description: "Accessible control name." },
     ],
-    attributes: [{ part: "inline-search", attrs: ["data-open"] }],
+    attributes: [{ part: "inline-search", attrs: ["data-open", "--sd-search-surface-duration"] }],
     agent: {
       actions: ["press", "setValue", "clear"],
       reads: ["label", "value", "placeholder", "disabled"],
@@ -2810,7 +2845,19 @@ export const registry: RegistryItem[] = [
       { name: "disabled", type: "boolean", description: "Disable copying." },
       { name: "onCopy", type: "(text: string) => void", description: "Called after a successful clipboard write." },
     ],
-    attributes: [{ part: "copy-button", attrs: ["data-state", "data-size", "data-variant", "data-disabled"] }],
+    attributes: [
+      {
+        part: "copy-button",
+        attrs: [
+          "data-state",
+          "data-size",
+          "data-variant",
+          "data-disabled",
+          "--sd-copy-icon-duration",
+          "--sd-copy-icon-scale",
+        ],
+      },
+    ],
     agent: { actions: ["copy"], reads: ["label", "value"] },
     keyboard: [["Space / Enter", "Copy to clipboard."]],
   },
@@ -2835,10 +2882,14 @@ export const registry: RegistryItem[] = [
         type: "() => void",
         description: "Callbacks when the fuse commits or is cancelled.",
       },
+      { name: "onArm", type: "() => void", description: "Called when the undo window starts." },
       { name: "onReset", type: "() => void", description: "Called when the fuse returns to idle." },
     ],
     attributes: [
-      { part: "fuse-undo-button", attrs: ["data-state", "data-disabled", "--sd-duration-fuse"] },
+      {
+        part: "fuse-undo-button",
+        attrs: ["data-state", "data-disabled", "--sd-duration-fuse", "--sd-fuse-height", "--sd-fuse-color"],
+      },
       { part: "fuse-undo-button-trigger", attrs: ["aria-disabled"] },
     ],
     agent: { actions: ["arm", "cancel", "confirm", "reset"], reads: ["label", "value"] },
@@ -2877,7 +2928,12 @@ export const registry: RegistryItem[] = [
         description: "Action; fulfillment signals success and rejection signals error.",
       },
     ],
-    attributes: [{ part: "stateful-button", attrs: ["data-state", "data-disabled"] }],
+    attributes: [
+      {
+        part: "stateful-button",
+        attrs: ["data-state", "data-disabled", "--sd-stateful-icon-duration", "--sd-stateful-icon-scale"],
+      },
+    ],
     agent: { actions: ["run"], reads: ["label", "value"] },
     keyboard: [["Space / Enter", "Run the action."]],
   },
@@ -2899,13 +2955,15 @@ export const registry: RegistryItem[] = [
       {
         name: "strength",
         type: "number",
-        default: "0.2",
+        default: "0.35",
         description: "Fraction of pointer offset applied to the visual plate.",
       },
       { name: "disabled", type: "boolean", description: "Disable the action." },
       { name: "onAction", type: "() => void", description: "Called on activation." },
     ],
-    attributes: [{ part: "magnetic-action", attrs: ["data-variant", "data-disabled", "data-tracking"] }],
+    attributes: [
+      { part: "magnetic-action", attrs: ["data-variant", "data-disabled", "data-tracking", "--sd-magnetic-travel"] },
+    ],
     agent: { actions: ["press"], reads: ["label"] },
     keyboard: [["Space / Enter", "Activate the action."]],
   },
@@ -2963,7 +3021,7 @@ export const registry: RegistryItem[] = [
       { name: "onConfirm", type: "() => void", description: "Called once per confirmation." },
       { name: "onReset", type: "() => void", description: "Called when a confirmed rail is reset." },
     ],
-    attributes: [{ part: "slide-to-confirm", attrs: ["data-state", "data-disabled"] }],
+    attributes: [{ part: "slide-to-confirm", attrs: ["data-state", "data-disabled", "--sd-slide-settle-duration"] }],
     agent: { actions: ["reset", "confirm"], reads: ["label", "value"] },
     keyboard: [
       ["Arrow keys", "Advance or retreat."],
@@ -3191,7 +3249,7 @@ export const registry: RegistryItem[] = [
       note: "The progress bar is read-only; when callbacks are supplied, the Cancel upload and Retry upload buttons expose press. Your application owns the file transfer.",
     },
     controls: [
-      { name: "progress", kind: "select", options: ["0", "25", "64", "100"], default: "64" },
+      { name: "progress", kind: "select", options: ["0", "25", "60", "64", "100"], default: "64" },
       {
         name: "status",
         kind: "select",
@@ -3478,7 +3536,12 @@ export const registry: RegistryItem[] = [
       { name: "disabled", type: "boolean", description: "Disables the initial and confirming action." },
       { name: "danger", type: "boolean", description: "Use semantic danger for the confirm button." },
     ],
-    attributes: [{ part: "inline-confirm", attrs: ["data-confirming", "data-pending"] }],
+    attributes: [
+      {
+        part: "inline-confirm",
+        attrs: ["data-confirming", "data-pending", "--sd-confirm-surface-duration", "--sd-confirm-surface-opacity"],
+      },
+    ],
     agent: {
       actions: ["press"],
       reads: ["label", "disabled"],
@@ -3539,6 +3602,12 @@ export const registry: RegistryItem[] = [
       },
       { name: "done", type: "boolean", description: "Settle the wave and show the done label.", default: "false" },
       { name: "doneLabel", type: "string", description: "Label once done.", default: '"Thought for 12s"' },
+      {
+        name: "--sd-thinking-indicator-min-opacity",
+        type: "CSS number",
+        default: "0.65",
+        description: "Minimum glyph opacity in the active wave and reduced-motion label.",
+      },
     ],
     attributes: [{ part: "thinking-indicator", attrs: ["data-state"] }],
     agent: {
@@ -4349,7 +4418,7 @@ export const registry: RegistryItem[] = [
     name: "cursor-spotlight",
     title: "Cursor Spotlight",
     description:
-      "A monochrome metric grid with a crisp pointer-following surface highlight and an active tile detail readout.",
+      "A monochrome metric grid with a soft pointer-following surface highlight and an active tile detail readout.",
     category: "Motion",
     primitives: ["toggle"],
     helpers: ["cursor-spotlight"],
@@ -4357,6 +4426,18 @@ export const registry: RegistryItem[] = [
     usage:
       '<CursorSpotlight title="Service metrics" tiles={metrics} defaultValue="requests" onValueChange={inspect} />',
     props: [
+      {
+        name: "--sd-cursor-spotlight-size",
+        type: "CSS length",
+        default: "18rem",
+        description: "Diameter of the soft radial light.",
+      },
+      {
+        name: "--sd-cursor-spotlight-strength",
+        type: "number",
+        default: "0.12",
+        description: "Peak opacity of the neutral light; the resting tile uses a quieter strength.",
+      },
       {
         name: "tiles",
         type: "CursorSpotlightTile[]",
@@ -4675,10 +4756,16 @@ export const registry: RegistryItem[] = [
     title: "Deal Pipeline",
     description: "Track opportunity value, narrow the board by owner or account, and move deals between stages.",
     primitives: ["button", "input"],
-    helpers: ["crm-deals"],
+    helpers: ["crm-deals", "flip"],
     parts: ["DealPipeline"],
     usage: `<DealPipeline deals={deals} currentOwner="Sam Lee" onMove={(id, stage) => move(id, stage)} />`,
     props: [
+      {
+        name: "--sd-deal-pipeline-move-duration",
+        type: "CSS time",
+        default: "var(--sd-duration-slow)",
+        description: "Duration of stage transitions and displaced-card reflow.",
+      },
       {
         name: "deals",
         type: "readonly Deal[]",
@@ -4694,7 +4781,7 @@ export const registry: RegistryItem[] = [
     ],
     attributes: [
       { part: "deal-pipeline-stage", attrs: ["data-stage"] },
-      { part: "deal-pipeline-card", attrs: [] },
+      { part: "deal-pipeline-card", attrs: ["data-sd-deal-id"] },
     ],
     agent: {
       actions: ["press", "setValue", "clear"],
@@ -5136,6 +5223,24 @@ export const registry: RegistryItem[] = [
     usage: `<ActivityHeatmap title="Release activity" unit="deployments" data={activityData} defaultPeriod="180d" />`,
     props: [
       {
+        name: "--sd-activity-heatmap-cell-min",
+        type: "CSS length",
+        default: "0.75rem",
+        description: "Minimum calendar cell size; longer periods scroll rather than shrinking further.",
+      },
+      {
+        name: "--sd-activity-heatmap-cell-max",
+        type: "CSS length",
+        default: "3rem",
+        description: "Maximum cell size when the available width permits.",
+      },
+      {
+        name: "--sd-activity-heatmap-gap",
+        type: "CSS length",
+        default: "0.25rem",
+        description: "Spacing between calendar cells.",
+      },
+      {
         name: "data",
         type: "ActivityHeatmapDay[]",
         description: "Daily records with count, optional intensity and detail items.",
@@ -5572,6 +5677,24 @@ export const registry: RegistryItem[] = [
     parts: ["TiltCard"],
     usage: `<TiltCard artwork={() => <svg />} />`,
     props: [
+      {
+        name: "defaultAngle",
+        type: "{ x: number; y: number }",
+        default: "{ x: 0, y: 0 }",
+        description: "Initial inspection angles in degrees; restored on pointer leave.",
+      },
+      {
+        name: "--sd-tilt-card-max-angle",
+        type: "number",
+        default: "16",
+        description: "Maximum pointer-driven angle in degrees (0–35).",
+      },
+      {
+        name: "--sd-tilt-card-depth",
+        type: "number",
+        default: "1",
+        description: "Multiplier for visual layer separation.",
+      },
       { name: "label", type: "string", description: "Accessible region name." },
       {
         name: "artwork",
@@ -5596,6 +5719,12 @@ export const registry: RegistryItem[] = [
     parts: ["MorphCard"],
     usage: `<MorphCard items={items} />`,
     props: [
+      {
+        name: "--sd-morph-card-close-delay",
+        type: "CSS time",
+        default: "calc(var(--sd-duration-slow) * 0.7)",
+        description: "Delay before the pointer-opened detail's close control fades in.",
+      },
       { name: "label", type: "string", description: "Accessible region name." },
       {
         name: "items",
@@ -5724,6 +5853,18 @@ export const registry: RegistryItem[] = [
     parts: ["ScrollScene", "scrollSceneArtwork"],
     usage: '<ScrollScene steps={steps} depth="layered" height="32rem" />',
     props: [
+      {
+        name: "--sd-scroll-scene-depth",
+        type: "number",
+        default: "1",
+        description: "Multiplier for the artwork plane separation.",
+      },
+      {
+        name: "--sd-scroll-scene-tilt",
+        type: "number",
+        default: "1",
+        description: "Multiplier for the artwork's perspective rotation.",
+      },
       { name: "steps", type: "ScrollSceneStep[]", description: "Narrative chapters with artwork and metadata." },
       { name: "label", type: "string", description: "Accessible name." },
       {
@@ -5854,6 +5995,12 @@ export const registry: RegistryItem[] = [
     usage: "<MorphTray views={views} onComplete={applyAction} />",
     props: [
       {
+        name: "--sd-morph-tray-travel",
+        type: "CSS length",
+        default: "1.5rem",
+        description: "Directional travel of crossfading action panels.",
+      },
+      {
         name: "views",
         type: "MorphTrayView[]",
         description: "Views with IDs and titles. Link rows to another view or supply a confirmation action.",
@@ -5941,6 +6088,12 @@ export const registry: RegistryItem[] = [
     parts: ["ConnectionBeam"],
     usage: "<ConnectionBeam sources={sources} hub={hub} targets={targets} />",
     props: [
+      {
+        name: "--sd-connection-beam-pulse-scale",
+        type: "number",
+        default: "1.35",
+        description: "Scales the travelling directional pulse without changing its path.",
+      },
       { name: "sources", type: "readonly ConnectionNode[]", description: "Source nodes with IDs and labels." },
       { name: "hub", type: "ConnectionNode", description: "Shared routing node." },
       { name: "targets", type: "readonly ConnectionNode[]", description: "Destination nodes with IDs and labels." },
@@ -6563,7 +6716,7 @@ export const registry: RegistryItem[] = [
       group: "Productivity",
       features: ["File intake", "Document selection", "Editable fields", "Validation and export"],
       steps: [
-        { ref: "Select invoice-1043.pdf", action: "press" },
+        { ref: "Select invoice-1043.pdf, needs validation", action: "press" },
         { ref: "Total amount", action: "setValue", args: ["420.00"] },
         { ref: "Validate document", action: "press" },
       ],
@@ -6579,7 +6732,12 @@ export const registry: RegistryItem[] = [
     parts: ["UsageDashboard"],
     usage: "<UsageDashboard onExport={exportCsv} />",
     props: [
-      { name: "data", type: "typeof usage", description: "Period-keyed token, cost, run, and breakdown metrics." },
+      {
+        name: "data",
+        type: "typeof usage",
+        description:
+          "Period-keyed token, cost, run, breakdown metrics, and a series of dated daily token totals ({ date, tokens }).",
+      },
       {
         name: "onExport",
         type: "(csv: string) => void",

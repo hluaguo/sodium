@@ -125,7 +125,8 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
           <Button
             key={item.id}
             variant="ghost"
-            aria-label={"Select " + item.name}
+            aria-label={`Select ${item.name}, ${item.validated ? "validated" : "needs validation"}`}
+            aria-current={current()?.id === item.id ? "true" : undefined}
             data-current={current()?.id === item.id ? "" : undefined}
             onClick={() => {
               setSelected(item.id)

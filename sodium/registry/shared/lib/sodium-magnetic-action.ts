@@ -12,7 +12,7 @@ export const magneticActionPrimitive = definePrimitive({
     press() {
       if (!context.options().disabled) context.options().onAction?.()
     },
-    strength: () => Math.min(0.35, Math.max(0, context.options().strength ?? 0.2)),
+    strength: () => Math.min(0.5, Math.max(0, context.options().strength ?? 0.35)),
   }),
   agent: { actions: [] },
   slots: (slot) => ({
@@ -40,9 +40,8 @@ export const magneticActionPrimitive = definePrimitive({
           }
           const rect = el.getBoundingClientRect()
           const strength = api.strength()
-          const clamp = (value: number) => Math.max(-8, Math.min(8, value))
-          el.style.setProperty("--sd-mag-x", clamp((event.clientX - rect.left - rect.width / 2) * strength) + "px")
-          el.style.setProperty("--sd-mag-y", clamp((event.clientY - rect.top - rect.height / 2) * strength) + "px")
+          el.style.setProperty("--sd-mag-x", (event.clientX - rect.left - rect.width / 2) * strength + "px")
+          el.style.setProperty("--sd-mag-y", (event.clientY - rect.top - rect.height / 2) * strength + "px")
           el.dataset.tracking = ""
         }
         el.addEventListener("pointermove", move)

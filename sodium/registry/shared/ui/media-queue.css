@@ -232,8 +232,8 @@
     width: 2px;
     height: 100%;
     border-radius: 999px;
-    background: var(--sd-fg);
-    opacity: 0.22;
+    background: var(--sd-border-control);
+    opacity: 1;
     transform-origin: center center;
     transform: scaleY(var(--_amp, 0.25));
     transition:
@@ -242,10 +242,12 @@
   }
 
   [data-sd-mq-bar][data-played] [data-sd-mq-bar-fill] {
+    background: var(--sd-fg);
     opacity: 0.9;
   }
 
   [data-sd-mq-bar][data-current] [data-sd-mq-bar-fill] {
+    background: var(--sd-fg);
     opacity: 1;
   }
 

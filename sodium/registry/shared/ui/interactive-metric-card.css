@@ -61,7 +61,7 @@
       flex: 1 1 0;
       height: 100%;
       border-radius: 0.25rem;
-      background: color-mix(in oklch, var(--sd-fg) 16%, var(--sd-surface));
+      background: var(--sd-border-control);
       transform-origin: bottom;
       scale: 1 var(--sd-metric-scale, 1);
       transition:

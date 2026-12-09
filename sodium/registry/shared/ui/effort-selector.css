@@ -22,7 +22,7 @@
     transform-origin: top left;
     pointer-events: none;
     border-radius: var(--sd-radius-sm);
-    background: var(--sd-surface);
+    background: var(--sd-selected);
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     &:not([data-visible]) {

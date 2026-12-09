@@ -38,22 +38,36 @@ async function checkBlockLayout(page: Page, name: string) {
     )
     const dimensions = await stage(page).evaluate((el) => {
       const frame = el.getBoundingClientRect()
+      const canvas = el.querySelector<HTMLElement>(".fit-preview-content")!
+      const scale = new DOMMatrix(getComputedStyle(canvas).transform).a
+      // Only the explicit mobile fallback may exceed the visible stage, and
+      // its content must remain reachable via the local horizontal scroller.
+      const scrollable = el.hasAttribute("data-fit-scroll") && getComputedStyle(el).overflowX === "auto"
+      const scroll = scrollable ? el.scrollWidth - el.clientWidth : 0
+      const offset = scrollable ? el.scrollLeft : 0
       const children = Array.from(el.querySelectorAll(".fit-preview-content > *"), (child) =>
         child.getBoundingClientRect(),
       ).filter((rect) => rect.width && rect.height)
       return {
         fits: children.every(
           (rect) =>
-            rect.left >= frame.left - 1 &&
-            rect.right <= frame.right + 1 &&
+            rect.left >= frame.left - offset - 1 &&
+            rect.right <= frame.right + scroll - offset + 1 &&
             rect.top >= frame.top - 1 &&
             rect.bottom <= frame.bottom + 1,
         ),
+        scale,
+        layoutWidth: canvas.offsetWidth,
+        stageWidth: el.clientWidth,
         page: document.documentElement.scrollWidth,
         viewport: innerWidth,
       }
     })
     assert.ok(dimensions.fits, `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`)
+    if (width < 680) {
+      assert.ok(dimensions.scale >= 0.8, `${name}: mobile controls shrink below the readable scale floor`)
+      assert.equal(dimensions.layoutWidth, dimensions.stageWidth - 8, `${name}: mobile canvas must reflow`)
+    }
     assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
     await stage(page).screenshot({
       path: `${out}/${name}-${width}-${theme}.png`,
@@ -151,6 +165,32 @@ try {
         4,
         "Playground must retain every mark",
       )
+    }
+    if (item.name === "button") {
+      const button = stage(page).getByRole("button", { name: "Save changes" })
+      const width = await button.evaluate((el) => (el as HTMLElement).offsetWidth)
+      await button.click()
+      await button.locator('[data-show="pending"]').waitFor()
+      assert.equal(
+        await button.evaluate((el) => (el as HTMLElement).offsetWidth),
+        width,
+        "Pending must preserve the button width",
+      )
+      await button.locator('[data-show="idle"]').waitFor()
+    }
+    if (item.name === "stateful-button") {
+      const button = stage(page).locator('[data-slot="stateful-button"]')
+      await button.click()
+      assert.equal(await button.getAttribute("data-state"), "loading")
+      await stage(page).locator('[data-slot="stateful-button"][data-state="success"]').waitFor()
+      await stage(page).getByRole("button", { name: "Idle", exact: true }).click()
+    }
+    if (item.name === "message" || item.name === "terminal") {
+      const icons = stage(page).locator("[data-sd-copy-icon]")
+      assert.ok(await icons.count(), "Copy icon must be present")
+      for (const icon of await icons.all()) {
+        assert.equal(await icon.evaluate((el) => getComputedStyle(el).opacity), "1", "Copy glyph must be visible")
+      }
     }
     if (item.block) await checkBlockLayout(page, item.name)
     const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
@@ -350,6 +390,22 @@ try {
         "uploading",
       )
       assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
+    }
+    if (item.name === "progress" || item.name === "upload-progress-card") {
+      const label = item.name === "progress" ? "value" : "progress"
+      await page.getByRole("button", { name: "Customize", exact: true }).click()
+      for (const value of [0, 25, 60, 100]) {
+        await page.locator(`.inspector [aria-label="${label}"]`).click()
+        await page.getByRole("option", { name: String(value), exact: true }).click()
+        const bar = stage(page).getByRole("progressbar")
+        assert.equal(await bar.getAttribute("aria-valuenow"), String(value))
+        const fraction = await bar.evaluate((el) => {
+          const track = el.querySelector('[data-slot="progress-track"]')!.getBoundingClientRect()
+          const indicator = el.querySelector('[data-slot="progress-indicator"]')!.getBoundingClientRect()
+          return indicator.width / track.width
+        })
+        assert.ok(Math.abs(fraction - value / 100) < 0.005, `${item.name}: fill must match its value`)
+      }
     }
     await demoNode.dispose()
     assert.deepEqual(errors, [])

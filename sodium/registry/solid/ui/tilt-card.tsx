@@ -1,14 +1,21 @@
 import type { JSX } from "@solidjs/web"
 import { createSignal } from "solid-js"
 import { Button } from "./button"
-import { inspectionAngles } from "@/lib/sodium-tilt-card"
+import { inspectionAngles, tiltAngleLimit } from "@/lib/sodium-tilt-card"
 import "./tilt-card.css"
 
-export type TiltCardProps = { label?: string; artwork: () => JSX.Element }
+export type TiltCardProps = { label?: string; defaultAngle?: { x: number; y: number }; artwork: () => JSX.Element }
 export function TiltCard(props: TiltCardProps) {
-  const [angle, setAngle] = createSignal({ x: 0, y: 0 })
+  const [angle, setAngle] = createSignal(() => props.defaultAngle ?? { x: 0, y: 0 })
   const inspect = (e: PointerEvent) =>
-    setAngle(inspectionAngles(e.clientX, e.clientY, (e.currentTarget as HTMLElement).getBoundingClientRect()))
+    setAngle(
+      inspectionAngles(
+        e.clientX,
+        e.clientY,
+        (e.currentTarget as HTMLElement).getBoundingClientRect(),
+        tiltAngleLimit(e.currentTarget as HTMLElement),
+      ),
+    )
   const reset = () => setAngle({ x: 0, y: 0 })
   return (
     <section data-slot="tilt-card" aria-label={props.label ?? "Surface inspection"}>
@@ -21,7 +28,7 @@ export function TiltCard(props: TiltCardProps) {
       <div
         data-tilt-stage=""
         onPointerMove={inspect}
-        onPointerLeave={reset}
+        onPointerLeave={() => setAngle(props.defaultAngle ?? { x: 0, y: 0 })}
         style={{
           "--tilt-x": angle().x + "deg",
           "--tilt-y": angle().y + "deg",

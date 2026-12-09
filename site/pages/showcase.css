@@ -436,6 +436,20 @@
   /* Leave paint space for focus outlines that extend beyond the fitted canvas. */
   overflow-clip-margin: 4px;
 }
+/* Non-reflowing canvases remain readable and reachable rather than shrinking
+   below the mobile scale floor. Preserve room for the final focus outline. */
+.fit-preview-frame[data-fit-scroll] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.fit-preview-frame[data-fit-scroll]::after {
+  content: "";
+  position: absolute;
+  left: var(--fit-scroll-end);
+  width: 4px;
+  height: 1px;
+  pointer-events: none;
+}
 .fit-preview-content {
   position: absolute;
   top: 50%;

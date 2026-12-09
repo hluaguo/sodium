@@ -61,7 +61,11 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
   )
   const reasons = createMemo(() => new Map(candidates().map((item) => [item.invoice.id, item.reasons])))
   const suggested = createMemo(() => (current() ? reconSuggest(current()!, candidates(), props.tolerance) : []))
-  const picked = createMemo(() => (current() ? (picks()[current()!.id] ?? suggested()) : []))
+  const picked = createMemo(() =>
+    current()
+      ? (picks()[current()!.id] ?? suggested()).filter((id) => openInvoices().some((invoice) => invoice.id === id))
+      : [],
+  )
   const compared = createMemo(() => currentMatch()?.invoiceIds ?? picked())
   const selectedTotal = createMemo(() => reconTotal(props.invoices, compared()))
   const difference = createMemo(() => (current() ? reconDifference(current()!, props.invoices, compared()) : 0))

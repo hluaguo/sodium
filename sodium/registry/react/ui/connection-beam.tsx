@@ -112,7 +112,7 @@ export function ConnectionBeam(props: ConnectionBeamProps) {
                 {active(route) && (
                   <path
                     data-sd-beam-marker=""
-                    d="M -3 -3 L 0 0 L -3 3"
+                    d="M -8 0 H 0 M -4 -4 L 0 0 L -4 4"
                     style={{ offsetPath: `path("${route.d}")` }}
                     vectorEffect="non-scaling-stroke"
                   />

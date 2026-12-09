@@ -86,14 +86,14 @@ const patterns = { 2: bands(2), 6: bands(6) }
 function penalty(item: BentoItemSpec, tile: BentoTilePlacement, tracks: number): number {
   const shape = item.shape ?? "standard"
   const wantsTall = shape === "tall" || shape === "broad-tall"
-  // Prioritize readable height. In a mixed pair, giving the compact demo extra
-  // space costs less than shrinking its tall neighbor into a single row.
+  // Prefer the content's requested row span over filling a band at any cost.
+  // Tall content still takes precedence over a compact neighbor.
   let heightCost = 0
   if (wantsTall && tile.height === 1) {
     // These shorter lists can fit a single row when a search mixes shapes.
-    heightCost = item.compactTall ? 12 : 40
+    heightCost = item.compactTall ? 12 : 64
   } else if (!wantsTall && tile.height === 2) {
-    heightCost = 16
+    heightCost = 36
   }
   const width = (tile.width / tracks) * 6
   const ideal = shape === "wide" ? 4 : shape === "broad-tall" ? 3 : 2
@@ -111,14 +111,14 @@ export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks):
     for (const band of patterns[tracks]) {
       const end = i + band.length
       if (end > items.length) continue
-      if (tracks === 6 && band.length === 1 && items.length > 1) continue
       if (
         tracks === 6 &&
         band.some((tile, j) => tile.width === 2 && tile.height === 2 && items[i + j].shape !== "tall")
       )
         continue
-      // Prefer a tablet pair over two full-width rows, even for wide demos.
-      let cost = costs[end] + (band.length === 1 ? 24 : 0)
+      // A short full-width row is preferable to an empty second row inside
+      // a compact metric tile, while pairs remain cheaper for similar shapes.
+      let cost = costs[end] + (band.length === 1 ? 12 : 0)
       for (const [j, tile] of band.entries()) cost += penalty(items[i + j], tile, tracks)
       if (cost < costs[i]) {
         costs[i] = cost

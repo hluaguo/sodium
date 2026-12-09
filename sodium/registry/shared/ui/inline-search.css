@@ -17,19 +17,19 @@
       inset: 0;
       z-index: -1;
       border: 1px solid var(--sd-input);
-      border-radius: var(--sd-radius);
+      border-radius: calc(var(--sd-radius) * 4) / var(--sd-radius);
       background: var(--sd-surface);
       transform: scaleX(0.25);
       transform-origin: right center;
-      opacity: 0;
-      transition:
-        transform var(--sd-duration) var(--sd-ease),
-        opacity var(--sd-duration) var(--sd-ease);
+      transition: transform var(--sd-search-surface-duration, var(--sd-duration)) var(--sd-ease);
       pointer-events: none;
     }
     &[data-open]::before {
+      border-radius: var(--sd-radius);
       transform: none;
-      opacity: 1;
+    }
+    &:not([data-open]):has([data-sd-search-trigger]:hover)::before {
+      background: var(--sd-muted);
     }
     &:focus-within[data-open]::before {
       border-color: var(--sd-ring);
@@ -46,22 +46,19 @@
     flex: none;
     gap: 0.5rem;
     height: var(--sd-control-md);
-    min-width: 3.5rem;
+    width: 4rem;
     padding: 0 0.5rem;
-    border: 1px solid var(--sd-input);
+    border: 1px solid transparent;
     border-radius: var(--sd-radius);
     color: var(--sd-muted-fg);
-    background: var(--sd-surface);
+    background: transparent;
     font: inherit;
     cursor: pointer;
-    transition:
-      transform var(--sd-duration) var(--sd-ease),
-      opacity var(--sd-duration) var(--sd-ease);
     &:active {
       scale: none;
     }
-    &:hover {
-      background: var(--sd-muted);
+    &:hover:not([data-disabled]) {
+      background: transparent;
       color: var(--sd-fg);
     }
     & svg {
@@ -73,8 +70,7 @@
     }
   }
   [data-slot="inline-search"][data-open] [data-sd-search-trigger] {
-    transform: translateX(-0.25rem);
-    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
   }
   [data-sd-search-field] {
@@ -87,11 +83,7 @@
     min-width: 0;
     padding-inline: 0.25rem;
     box-sizing: border-box;
-    opacity: 1;
-    transform: none;
-    transition:
-      transform var(--sd-duration) var(--sd-ease),
-      opacity var(--sd-duration) var(--sd-ease);
+    visibility: visible;
     & [data-slot="input"] {
       flex: 1;
       height: 1.75rem;
@@ -105,8 +97,7 @@
     }
   }
   [data-slot="inline-search"]:not([data-open]) [data-sd-search-field] {
-    opacity: 0;
-    transform: translateX(-0.25rem);
+    visibility: hidden;
     pointer-events: none;
   }
   [data-sd-search-count] {
@@ -151,11 +142,8 @@
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="inline-search"]::before,
-    [data-slot="inline-search"] [data-sd-search-trigger],
-    [data-slot="inline-search"] [data-sd-search-field] {
-      transform: none !important;
-      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    [data-slot="inline-search"]::before {
+      transition: none;
     }
   }
 }

@@ -192,21 +192,25 @@ function stack(options: { sheets?: number } = {}): ScrollSceneArtwork {
   const depths = spread(count, -0.9, 0.9)
   const width = 208
   const height = 136
+  const offset = 20
   const x = CX - width / 2
   const y = CY - height / 2
-  const tones: ScrollSceneTone[] = ["dash", "wash", "wash", "tint", "tint", "tint"]
+  const tones: ScrollSceneTone[] = ["dash", "faint", "line", "line", "line", "line"]
   const planes: ScrollScenePlane[] = depths.map((depth, index) => {
     const front = index === count - 1
+    const displacement = (index - (count - 1) / 2) * offset
+    const sheetX = x - displacement
+    const sheetY = y + displacement
     return {
       depth,
       shapes: front
         ? [
-            { type: "rect", x, y, width, height, radius: 16, tone: "solid" },
-            { type: "line", x1: x + 24, y1: y + 36, x2: x + 120, y2: y + 36, tone: "knockout" },
-            { type: "line", x1: x + 24, y1: y + 56, x2: x + 88, y2: y + 56, tone: "knockout" },
-            { type: "circle", cx: x + width - 36, cy: y + height - 36, r: 12, tone: "knockout" },
+            { type: "rect", x: sheetX, y: sheetY, width, height, radius: 16, tone: "solid" },
+            { type: "line", x1: sheetX + 24, y1: sheetY + 36, x2: sheetX + 120, y2: sheetY + 36, tone: "knockout" },
+            { type: "line", x1: sheetX + 24, y1: sheetY + 56, x2: sheetX + 88, y2: sheetY + 56, tone: "knockout" },
+            { type: "circle", cx: sheetX + width - 36, cy: sheetY + height - 36, r: 12, tone: "knockout" },
           ]
-        : [{ type: "rect", x, y, width, height, radius: 16, tone: tones[index] ?? "wash" }],
+        : [{ type: "rect", x: sheetX, y: sheetY, width, height, radius: 16, tone: tones[index] ?? "wash" }],
     }
   })
   return { viewBox: VIEW_BOX, planes }
@@ -253,9 +257,12 @@ function lattice(options: { rows?: number; columns?: number; seed?: number } = {
   const random = sequence(options.seed ?? 7)
   const depths = spread(rows, -0.8, 0.8)
   const gap = 12
-  const barW = Math.floor((272 - gap * (columns - 1)) / columns)
-  const left = CX - (barW * columns + gap * (columns - 1)) / 2
+  const barW = Math.floor((252 - gap * (columns - 1)) / columns)
+  const left = CX - (barW * columns + gap * (columns - 1)) / 2 - (rows - 1) * 4
   const base = 236
+  // Repeat a single rhythm along the depth axis; independent random heights
+  // on every plane make the silhouette read as overlapping noise.
+  const heights = Array.from({ length: columns }, () => 4 * Math.round((44 + random() * 48) / 4))
   const planes: ScrollScenePlane[] = [
     {
       depth: -1,
@@ -270,15 +277,15 @@ function lattice(options: { rows?: number; columns?: number; seed?: number } = {
     const shapes: ScrollSceneShape[] = []
     const front = row === rows - 1
     for (let column = 0; column < columns; column++) {
-      const height = 4 * Math.round((40 + random() * 112 + row * 12) / 4)
+      const height = heights[column]!
       shapes.push({
         type: "rect",
-        x: left + column * (barW + gap),
-        y: base - height,
+        x: left + column * (barW + gap) + (rows - 1 - row) * 8,
+        y: base - height - (rows - 1 - row) * 32,
         width: barW,
         height,
         radius: 6,
-        tone: front ? (column % 3 === 1 ? "solid" : "surface") : row === 0 ? "wash" : "tint",
+        tone: front ? (column % 3 === 1 ? "solid" : "surface") : row === 0 ? "faint" : "line",
       })
     }
     planes.push({ depth: depths[row]!, shapes })
@@ -329,7 +336,7 @@ function aperture(options: { frames?: number } = {}): ScrollSceneArtwork {
           width: round(width),
           height: round(height),
           radius: Math.max(8, 24 - index * 4),
-          tone: index === 0 ? "faint" : index === count - 1 ? "tint" : "line",
+          tone: index === 0 ? "faint" : "line",
         },
       ],
     })

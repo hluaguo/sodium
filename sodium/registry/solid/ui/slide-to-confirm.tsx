@@ -22,7 +22,11 @@ export function SlideToConfirm(props: SlideToConfirmProps) {
             aria-hidden="true"
             style={{ "--sd-slide-progress": String(state.value / 100) } as JSX.CSSProperties}
           />
-          <span data-sd-slide-label="" aria-hidden="true">
+          <span
+            data-sd-slide-label=""
+            data-sliding={!state.confirmed && state.value > 0 ? "" : undefined}
+            aria-hidden="true"
+          >
             {state.confirmed ? (props.confirmedLabel ?? "Confirmed") : (props.label ?? "Slide to confirm")}
           </span>
           <span
@@ -31,16 +35,20 @@ export function SlideToConfirm(props: SlideToConfirmProps) {
             style={{ "--sd-slide-progress": String(state.value / 100) } as JSX.CSSProperties}
           >
             <span data-sd-slide-thumb="">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d={state.confirmed ? "m5 12 4 4L19 6" : "M5 12h14m-6-6 6 6-6 6"} />
-              </svg>
+              {!state.confirmed && state.value > 0 ? (
+                <span data-sd-slide-percentage="">{state.value}%</span>
+              ) : (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d={state.confirmed ? "m5 12 4 4L19 6" : "M5 12h14m-6-6 6 6-6 6"} />
+                </svg>
+              )}
             </span>
           </span>
         </>

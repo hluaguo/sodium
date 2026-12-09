@@ -348,6 +348,18 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => (
       <Button variant={props.v.variant} size={props.v.size} disabled={props.v.disabled} onClick={() => wait(1200)}>
         <svg
+          data-show="idle"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 3h8l2 2v8H3zM6 3v4h4V3M5.5 13v-3.5h5V13" />
+        </svg>
+        <svg
           data-show="pending"
           data-sd-spinner
           viewBox="0 0 16 16"

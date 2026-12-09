@@ -438,7 +438,12 @@ export function observeHighlight(container: HTMLElement, itemSelector: string): 
     }
   }
 
-  const mo = new MutationObserver(() => sync(false))
+  const mo = new MutationObserver((records) => {
+    // Filter changes commit text and highlight together, not a glide from an
+    // item that may no longer be visible.
+    const filtered = records.some((record) => record.attributeName === "hidden" || record.type === "childList")
+    sync(filtered)
+  })
   mo.observe(container, {
     subtree: true,
     childList: true,
@@ -502,6 +507,8 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
     }
     const prev = rects
     const next = new Map<HTMLElement, DOMRect>()
+    const bounds = container.getBoundingClientRect()
+    const hasHighlight = container.hasAttribute("data-sd-highlight-host")
     for (const el of container.querySelectorAll<HTMLElement>(itemSelector)) {
       if (el.hidden) continue
       running.get(el)?.cancel()
@@ -509,7 +516,10 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
       if (after.width <= 0 || after.height <= 0) continue
       next.set(el, after)
       const before = prev.get(el)
-      if (!before) continue
+      if (!before || hasHighlight) continue
+      // Don't send a surviving row through an empty or clipped part of a
+      // shortened list. Keep non-highlighted list reflows inside its bounds.
+      if (before.top < bounds.top || before.bottom > bounds.bottom) continue
       const dx = before.left - after.left
       const dy = before.top - after.top
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue

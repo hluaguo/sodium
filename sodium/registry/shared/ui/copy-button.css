@@ -74,35 +74,43 @@
       color: var(--sd-danger);
     }
   }
-  [data-sd-copy-icons],
-  [data-sd-copy-labels] {
+  [data-slot="copy-button"] :is([data-sd-copy-icons], [data-sd-copy-labels]) {
     display: grid;
     place-items: center;
   }
-  [data-sd-copy-icons] {
+  [data-slot="copy-button"] [data-sd-copy-icons] {
     width: 1rem;
     height: 1rem;
   }
-  [data-sd-copy-icon],
-  [data-sd-copy-label] {
+  [data-slot="copy-button"] :is([data-sd-copy-icon], [data-sd-copy-label]) {
     grid-area: 1 / 1;
+  }
+  [data-slot="copy-button"] [data-sd-copy-label] {
+    visibility: hidden;
+  }
+  [data-slot="copy-button"] [data-sd-copy-icon] {
     opacity: 0;
     transition:
       opacity var(--sd-duration-fast) var(--sd-ease),
-      transform var(--sd-duration) var(--sd-spring-soft);
+      transform var(--sd-copy-icon-duration, var(--sd-duration)) var(--sd-spring-soft);
   }
-  [data-sd-copy-icon] {
+  [data-slot="copy-button"] [data-sd-copy-icon] {
     width: 1rem;
     height: 1rem;
-    transform: scale(0.6);
+    transform: scale(var(--sd-copy-icon-scale, 0.6));
   }
-  [data-slot="copy-button"][data-state="idle"] :is([data-sd-copy-icon="idle"], [data-sd-copy-label="idle"]),
-  [data-slot="copy-button"][data-state="copied"] :is([data-sd-copy-icon="copied"], [data-sd-copy-label="copied"]),
-  [data-slot="copy-button"][data-state="error"] :is([data-sd-copy-icon="error"], [data-sd-copy-label="error"]) {
+  [data-slot="copy-button"][data-state="idle"] [data-sd-copy-icon="idle"],
+  [data-slot="copy-button"][data-state="copied"] [data-sd-copy-icon="copied"],
+  [data-slot="copy-button"][data-state="error"] [data-sd-copy-icon="error"] {
     opacity: 1;
     transform: none;
   }
-  [data-sd-copy-announcement] {
+  [data-slot="copy-button"][data-state="idle"] [data-sd-copy-label="idle"],
+  [data-slot="copy-button"][data-state="copied"] [data-sd-copy-label="copied"],
+  [data-slot="copy-button"][data-state="error"] [data-sd-copy-label="error"] {
+    visibility: visible;
+  }
+  [data-slot="copy-button"] [data-sd-copy-announcement] {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -111,8 +119,7 @@
     white-space: nowrap;
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-copy-icon],
-    [data-sd-copy-label] {
+    [data-slot="copy-button"] [data-sd-copy-icon] {
       transform: none;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }

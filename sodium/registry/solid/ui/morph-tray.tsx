@@ -1,5 +1,5 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
-import { trayPath, type MorphTrayProps, type MorphTrayAction } from "@/lib/sodium-morph-tray"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import { trackTraySurface, trayPath, type MorphTrayProps, type MorphTrayAction } from "@/lib/sodium-morph-tray"
 import { Button } from "./button"
 import "./morph-tray.css"
 
@@ -24,6 +24,8 @@ function Chevron(props: { back?: boolean }) {
 export function MorphTray(props: MorphTrayProps) {
   const [local, setLocal] = createSignal(() => props.defaultView)
   const [status, setStatus] = createSignal("")
+  const [tray, setTray] = createSignal<HTMLElement>()
+  createEffect(tray, (element) => element && trackTraySurface(element))
   let title: HTMLHeadingElement | undefined
   const path = createMemo<string[]>((previous) => trayPath(props.views, props.view ?? local(), previous))
   const active = createMemo(() => props.views.find((view) => view.id === path().at(-1)))
@@ -45,6 +47,7 @@ export function MorphTray(props: MorphTrayProps) {
     <Show when={active()}>
       {(current) => (
         <section
+          ref={setTray}
           data-slot="morph-tray"
           data-sodium-block=""
           data-state={current().id}
@@ -58,6 +61,7 @@ export function MorphTray(props: MorphTrayProps) {
             }
           }}
         >
+          <div data-sd-tray-surface="" aria-hidden="true" />
           <header data-sd-tray-header="">
             <h2 data-slot="morph-tray-title" tabindex={-1} ref={title}>
               {current().title}

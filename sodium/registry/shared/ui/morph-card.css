@@ -143,6 +143,15 @@
     position: absolute;
     bottom: 1rem;
     right: 1rem;
+    opacity: 1;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease)
+      var(--sd-morph-card-close-delay, calc(var(--sd-duration-slow) * 0.7));
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  [data-morph-item] > [data-morph-close]:focus-visible {
+    transition: none;
   }
   [data-slot="morph-card"] [data-morph-open] {
     position: absolute;
@@ -188,6 +197,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    [data-morph-item] > [data-morph-close] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
     [data-morph-plane],
     [data-morph-item][data-receded] [data-morph-art] {
       transform: none;

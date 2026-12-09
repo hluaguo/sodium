@@ -85,7 +85,7 @@ function MapArtwork() {
       <text data-pe-map-label="" x="309" y="48">
         Old town
       </text>
-      <text data-pe-map-label="" x="456" y="217">
+      <text data-pe-map-label="" x="436" y="245">
         East quarter
       </text>
       <path

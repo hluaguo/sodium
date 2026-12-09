@@ -25,7 +25,7 @@
     min-width: 0;
     height: var(--sd-control-md);
     padding-inline: 0.75rem;
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border-control);
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     color: inherit;
@@ -180,7 +180,7 @@
         background: var(--sd-muted);
       }
       &[data-today] {
-        border: 1px solid var(--sd-input);
+        border: 1px solid var(--sd-border-control);
       }
       &[data-selected] {
         background: var(--sd-primary);

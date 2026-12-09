@@ -50,7 +50,7 @@
   [data-sd-scroll-progress-value] {
     color: var(--sd-fg);
     min-width: 4ch;
-    text-align: end;
+    text-align: start;
   }
   [data-sd-scroll-progress-index] {
     font-family: var(--sd-font-mono);
@@ -77,9 +77,6 @@
     height: 100%;
     background: var(--sd-fg);
     transform-origin: left;
-    transition: transform var(--sd-duration) var(--sd-ease);
-  }
-  [data-slot="scroll-progress"]:not([data-jumping]) [data-sd-scroll-progress-rail] > span {
     transition: none;
   }
   [data-sd-scroll-progress-reader] {

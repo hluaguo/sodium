@@ -199,14 +199,6 @@
     display: grid;
     min-width: 0;
     perspective: 75rem;
-    transition:
-      opacity var(--sd-duration) var(--sd-ease),
-      translate var(--sd-duration-slow) var(--sd-ease);
-
-    @starting-style {
-      opacity: 0;
-      translate: 1.5rem 0;
-    }
   }
 
   [data-slot="study-session-stage"]:has([data-sd-study-turn]:active) [data-sd-study-flip] {
@@ -512,13 +504,6 @@
     [data-slot="study-session-card"][data-side="front"] [data-sd-study-face="back"],
     [data-slot="study-session-card"][data-side="back"] [data-sd-study-face="front"] {
       opacity: 0;
-    }
-    [data-slot="study-session-card"] {
-      transition: opacity var(--sd-duration-fast) linear;
-
-      @starting-style {
-        translate: none;
-      }
     }
     [data-slot="study-session"] [data-slot="button"][data-sd-study-rate] {
       transition: opacity var(--sd-duration-fast) linear;

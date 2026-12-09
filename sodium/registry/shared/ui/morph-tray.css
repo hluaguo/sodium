@@ -7,12 +7,23 @@
     display: grid;
     gap: 1rem;
     padding: var(--sd-block-padding-compact);
-    border: 1px solid var(--sd-border);
+    border: 1px solid transparent;
     border-radius: var(--sd-block-radius);
-    background: var(--sd-surface);
+    isolation: isolate;
     color: var(--sd-fg);
     font: var(--sd-text-md)/1.5 var(--sd-font);
     overflow-wrap: anywhere;
+  }
+
+  [data-sd-tray-surface] {
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border: 1px solid var(--sd-border);
+    border-radius: inherit;
+    background: var(--sd-surface);
+    pointer-events: none;
+    transform-origin: top center;
   }
 
   [data-sd-tray-header] {
@@ -35,10 +46,14 @@
     outline-offset: 0.25rem;
   }
 
-  /* Share one grid cell so the tray and its header stay anchored through a push or pop. */
+  /* Only the active panel contributes to layout. Inert panels remain as
+     outgoing visual layers until their crossfade completes. */
   [data-sd-tray-stage] {
+    position: relative;
     display: grid;
     min-width: 0;
+    overflow: clip;
+    overflow-clip-margin: 0.25rem;
   }
   [data-sd-tray-panel] {
     grid-area: 1 / 1;
@@ -48,19 +63,24 @@
     gap: 0.25rem;
     opacity: 1;
     transform: translateX(0);
-    transition: transform var(--sd-duration) var(--sd-ease);
+    transition:
+      transform var(--sd-duration-slow) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease) calc(var(--sd-duration-exit) * 0.7);
   }
 
   [data-sd-tray-panel][inert] {
-    visibility: hidden;
+    position: absolute;
+    inset: 0 0 auto;
     pointer-events: none;
     opacity: 0;
-    transform: translateX(0.75rem);
-    transition: none;
+    transform: translateX(var(--sd-morph-tray-travel, 1.5rem));
+    transition:
+      transform var(--sd-duration-slow) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-tray-panel][inert][data-ancestor] {
-    transform: translateX(-0.75rem);
+    transform: translateX(calc(-1 * var(--sd-morph-tray-travel, 1.5rem)));
   }
 
   [data-slot="morph-tray"] [data-slot="button"] {
@@ -97,8 +117,9 @@
   [data-sd-tray-description] {
     margin-block-end: 0.75rem;
   }
-  [data-sd-tray-status]:empty {
-    position: absolute;
+  [data-sd-tray-status] {
+    min-block-size: 1.5em;
+    margin-block-start: -0.75rem;
   }
   [data-slot="morph-tray"] [data-sd-tray-confirm] {
     margin-inline: 0.75rem;
@@ -111,7 +132,8 @@
     [data-sd-tray-panel][inert][data-ancestor] {
       transform: none;
     }
-    [data-sd-tray-panel]:not([inert]) {
+    [data-sd-tray-panel],
+    [data-sd-tray-panel][inert] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }

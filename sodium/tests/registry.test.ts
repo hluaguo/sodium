@@ -442,3 +442,16 @@ test("bento bands fill every cell exactly once for mixed shapes and collection s
   }
   check([])
 })
+
+test("bento keeps compact metrics one row tall when mixed with release activity", () => {
+  const items: BentoItemSpec[] = [{}, { shape: "tall" }, { shape: "wide" }, {}, {}, {}]
+  for (const tracks of [2, 6] as const) {
+    for (const count of [4, 6]) {
+      const tiles = packBento(items.slice(0, count), tracks)
+      assert.deepEqual(
+        tiles.map((tile) => tile.height),
+        [1, 2, 1, 1, 1, 1].slice(0, count),
+      )
+    }
+  }
+})

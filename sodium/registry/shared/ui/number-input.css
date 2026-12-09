@@ -23,7 +23,7 @@
     display: grid;
     grid-template-columns: var(--sd-control-md) minmax(0, 1fr) var(--sd-control-md);
     align-items: center;
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border-control);
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     transition: border-color var(--sd-duration-fast) var(--sd-ease);

@@ -7,6 +7,7 @@ export type FuseUndoButtonProps = {
   duration?: number
   resetKey?: number
   disabled?: boolean
+  onArm?: () => void
   onCommit?: () => void
   onCancel?: () => void
   onReset?: () => void
@@ -19,12 +20,16 @@ export const fuseUndoPrimitive = definePrimitive({
     duration: "number",
     resetKey: "number",
     disabled: "boolean",
+    onArm: "callback",
     onCommit: "callback",
     onCancel: "callback",
     onReset: "callback",
   },
   state: (
-    options: Pick<FuseUndoButtonProps, "duration" | "resetKey" | "disabled" | "onCommit" | "onCancel" | "onReset">,
+    options: Pick<
+      FuseUndoButtonProps,
+      "duration" | "resetKey" | "disabled" | "onArm" | "onCommit" | "onCancel" | "onReset"
+    >,
   ): FuseState => ({ value: "idle", disabled: !!options.disabled, cycle: 0 }),
   sync: (options) => ({ disabled: !!options.disabled }),
   api: (context) => {
@@ -57,6 +62,7 @@ export const fuseUndoPrimitive = definePrimitive({
       if (context.store.get().value !== "idle" || context.options().disabled) return
       context.store.set({ value: "armed", cycle: context.store.get().cycle === 1 ? 2 : 1 })
       timer = setTimeout(confirm, Math.max(0, context.options().duration ?? 5000))
+      context.options().onArm?.()
     }
     context.onOptions((options) => {
       if (options.resetKey !== resetKey) {

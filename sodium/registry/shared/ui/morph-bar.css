@@ -149,6 +149,7 @@
     gap: 0.75rem;
   }
   [data-sd-morph-composer] strong {
+    text-align: center;
     font-weight: 500;
   }
   [data-slot="morph-bar"] [data-sd-morph-summary] {

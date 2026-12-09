@@ -324,6 +324,7 @@ export function buildChartGeometry(
   compareBaseline: boolean,
   width = 640,
   height = 216,
+  mode: MetricChartMode = "line",
 ): MetricChartGeometry {
   const plotLeft = 52
   const plotRight = width - 16
@@ -365,8 +366,8 @@ export function buildChartGeometry(
   const rawMax = Math.max(...values)
   const span = rawMax - rawMin
   const pad = span > 0 ? span * 0.12 : Math.max(1, Math.abs(rawMax) * 0.15)
-  const yMin = rawMin >= 0 ? Math.max(0, rawMin - pad) : rawMin - pad
-  const yMax = rawMax + pad
+  const yMin = mode === "bar" && rawMin >= 0 ? 0 : rawMin >= 0 ? Math.max(0, rawMin - pad) : rawMin - pad
+  const yMax = mode === "bar" ? Math.max(0, rawMax + pad) : rawMax + pad
   const yRange = Math.max(1e-6, yMax - yMin)
 
   const toY = (v: number) => plotBottom - ((v - yMin) / yRange) * plotHeight
@@ -375,11 +376,13 @@ export function buildChartGeometry(
   const barWidth = Math.max(6, Math.min(28, slotWidth * 0.62))
 
   const plotted: PlottedPoint[] = points.map((point, index) => {
-    const x = count === 1 ? plotLeft + plotWidth / 2 : plotLeft + (index / (count - 1)) * plotWidth
     const barCenter = plotLeft + (index + 0.5) * slotWidth
+    const x =
+      mode === "bar" ? barCenter : count === 1 ? plotLeft + plotWidth / 2 : plotLeft + (index / (count - 1)) * plotWidth
     const y = toY(point.value)
     const baselineY = point.baseline !== undefined ? toY(point.baseline) : null
-    const barHeight = Math.max(3, plotBottom - y)
+    const barOrigin = mode === "bar" ? toY(0) : plotBottom
+    const barHeight = Math.abs(barOrigin - y)
     return {
       key: metricPointKey(point),
       index,
@@ -387,7 +390,7 @@ export function buildChartGeometry(
       y: Number(y.toFixed(2)),
       baselineY: baselineY !== null ? Number(baselineY.toFixed(2)) : null,
       barX: Number((barCenter - barWidth / 2).toFixed(2)),
-      barY: Number((plotBottom - barHeight).toFixed(2)),
+      barY: Number(Math.min(barOrigin, y).toFixed(2)),
       barWidth: Number(barWidth.toFixed(2)),
       barHeight: Number(barHeight.toFixed(2)),
       point,

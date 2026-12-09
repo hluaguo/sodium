@@ -112,7 +112,7 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
           data-block-eval-svg=""
           viewBox="0 0 920 112"
           preserveAspectRatio="none"
-          role="img"
+          role="group"
           aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5"
         >
           <line
@@ -125,14 +125,34 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
             stroke-dasharray="4 4"
             vector-effect="non-scaling-stroke"
           />
-          <For each={items()}>
+          <For each={visible()}>
             {(item, idx) => {
-              const x = () => columnX(idx(), items().length)
+              const x = () => columnX(idx(), visible().length)
               const yBase = () => yForScore(item.baseline)
               const yCand = () => yForScore(item.candidate)
               const toneColor = () => (item.candidate >= item.baseline ? "var(--sd-success)" : "var(--sd-danger)")
               return (
-                <g data-block-eval-hit="" onClick={() => setSelected(item.id)}>
+                <g
+                  data-block-eval-hit=""
+                  role="button"
+                  tabindex="0"
+                  aria-label={`Inspect ${item.id}, ${item.name}, ${item.baseline}% to ${item.candidate}%`}
+                  aria-pressed={current()?.id === item.id ? "true" : "false"}
+                  onClick={() => setSelected(item.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault()
+                      setSelected(item.id)
+                    }
+                  }}
+                >
+                  <rect
+                    x={(920 * idx()) / visible().length}
+                    y="0"
+                    width={920 / visible().length}
+                    height="112"
+                    fill="transparent"
+                  />
                   <line
                     data-block-eval-stem=""
                     x1={x()}
@@ -183,9 +203,9 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
         <div
           data-block-eval-labels=""
           aria-hidden="true"
-          style={{ "grid-template-columns": `repeat(${items().length}, minmax(0, 1fr))` }}
+          style={{ "grid-template-columns": `repeat(${Math.max(1, visible().length)}, minmax(0, 1fr))` }}
         >
-          <For each={items()}>
+          <For each={visible()}>
             {(item) => <span data-active={current()?.id === item.id ? "" : undefined}>{item.id}</span>}
           </For>
         </div>

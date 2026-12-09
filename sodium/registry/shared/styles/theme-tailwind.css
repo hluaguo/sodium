@@ -60,6 +60,8 @@ SOFTWARE.
   --color-sd-muted-fg: var(--sd-muted-fg);
   --color-sd-border: var(--sd-border);
   --color-sd-input: var(--sd-input);
+  --color-sd-border-control: var(--sd-border-control);
+  --color-sd-selected: var(--sd-selected);
   --color-sd-primary: var(--sd-primary);
   --color-sd-primary-fg: var(--sd-primary-fg);
   --color-sd-secondary: var(--sd-secondary);
@@ -187,6 +189,8 @@ SOFTWARE.
     --sd-muted-fg: oklch(0.524 0 0);
     --sd-border: oklch(0.91 0 0);
     --sd-input: oklch(0.86 0 0);
+    --sd-border-control: oklch(0.6 0 0);
+    --sd-selected: oklch(0.62 0 0);
     --sd-primary: oklch(0.209 0 0);
     --sd-primary-fg: oklch(0.99 0 0);
     --sd-secondary: var(--sd-muted);
@@ -263,6 +267,8 @@ SOFTWARE.
     --sd-muted-fg: oklch(0.68 0 0);
     --sd-border: oklch(0.275 0 0);
     --sd-input: oklch(0.33 0 0);
+    --sd-border-control: oklch(0.55 0 0);
+    --sd-selected: oklch(0.53 0 0);
     --sd-primary: oklch(0.96 0 0);
     --sd-primary-fg: oklch(0.16 0 0);
     --sd-secondary: var(--sd-muted);
@@ -289,6 +295,8 @@ SOFTWARE.
       --sd-muted-fg: oklch(0.68 0 0);
       --sd-border: oklch(0.275 0 0);
       --sd-input: oklch(0.33 0 0);
+      --sd-border-control: oklch(0.55 0 0);
+      --sd-selected: oklch(0.53 0 0);
       --sd-primary: oklch(0.96 0 0);
       --sd-primary-fg: oklch(0.16 0 0);
       --sd-secondary: var(--sd-muted);

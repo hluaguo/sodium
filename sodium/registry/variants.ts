@@ -51,6 +51,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   tabs: { underline: "Underline", vertical: "Vertical", disabled: "Disabled tab" },
   accordion: { multiple: "Multiple open", disabled: "Disabled item" },
   "number-input": { stepper: "Stepper", scrub: "Scrub labels", formats: "Currency and percent" },
+  "cursor-spotlight": { calm: "Quiet surface light" },
   "image-compare": { hover: "Soft hover follow", vertical: "Vertical", images: "Image sources" },
   "animated-number": { currency: "Currency", suffix: "Units and suffixes", inline: "Inline in a button" },
   "flicker-grid": { "empty-state": "Quiet empty state", "text-mask": "Soft text mask" },

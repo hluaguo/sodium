@@ -110,7 +110,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
   const geometry = createMemo(() => {
     const metric = activeMetric()
     if (!metric) return buildChartGeometry([], { id: "", label: "", points: [] }, false)
-    return buildChartGeometry(visiblePoints(), metric, compareBaseline())
+    return buildChartGeometry(visiblePoints(), metric, compareBaseline(), undefined, undefined, chartMode())
   })
 
   const activePointIndex = createMemo(() => {

@@ -90,6 +90,7 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
                 key={item.id}
                 variant="ghost"
                 aria-label={"Review " + item.title}
+                aria-current={current()?.id === item.id ? "true" : undefined}
                 data-current={current()?.id === item.id ? "" : undefined}
                 onClick={() => setSelected(item.id)}
               >

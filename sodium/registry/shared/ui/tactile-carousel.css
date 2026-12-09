@@ -44,6 +44,11 @@
     transition: none;
     scale: none;
   }
+  [data-slot="tactile-carousel"] [data-slot="toggle"][data-pressed] {
+    background: var(--sd-primary);
+    color: var(--sd-primary-fg);
+    border-color: var(--sd-primary);
+  }
   [data-slot="tactile-carousel"] [data-slot="carousel"] {
     display: grid;
     gap: 0.75rem;

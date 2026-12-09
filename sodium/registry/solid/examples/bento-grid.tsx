@@ -52,6 +52,7 @@ export function Example(props: Pick<BentoGridProps, "columns" | "gap"> = {}) {
         </div>
       ),
     },
+    { id: "deploys", groups: ["Core"], label: "Deploys today", content: <Metric title="Deploys today" value="12" /> },
     {
       id: "throughput",
       groups: ["Core", "Signals"],
@@ -79,7 +80,6 @@ export function Example(props: Pick<BentoGridProps, "columns" | "gap"> = {}) {
         </div>
       ),
     },
-    { id: "deploys", groups: ["Core"], label: "Deploys today", content: <Metric title="Deploys today" value="12" /> },
     { id: "latency", groups: ["Signals"], label: "P95 latency", content: <Metric title="P95 latency" value="48 ms" /> },
     { id: "errors", groups: ["Signals"], label: "Error rate", content: <Metric title="Error rate" value="0.02%" /> },
   ]

@@ -19,7 +19,7 @@
     width: 1rem;
     height: 1rem;
     padding: 0;
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border-control);
     border-radius: 999px;
     background: var(--sd-surface);
     cursor: pointer;
@@ -34,7 +34,7 @@
       content: "";
     }
     &:hover:not([data-disabled]) {
-      border-color: color-mix(in oklch, var(--sd-fg) 30%, var(--sd-input));
+      border-color: color-mix(in oklch, var(--sd-fg) 30%, var(--sd-border-control));
     }
     &:active:not([data-disabled]) {
       scale: 0.92;

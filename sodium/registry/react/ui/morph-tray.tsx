@@ -1,6 +1,6 @@
 "use client"
-import { useRef, useState } from "react"
-import { trayPath, type MorphTrayProps, type MorphTrayAction } from "@/lib/sodium-morph-tray"
+import { useLayoutEffect, useRef, useState } from "react"
+import { trackTraySurface, trayPath, type MorphTrayProps, type MorphTrayAction } from "@/lib/sodium-morph-tray"
 import { Button } from "./button"
 import "./morph-tray.css"
 
@@ -31,6 +31,9 @@ export function MorphTray(props: MorphTrayProps) {
   if (path !== history) setHistory(path)
   const active = props.views.find((view) => view.id === path.at(-1))
   const parent = path.at(-2)
+  const tray = useRef<HTMLElement>(null)
+  const hasActive = !!active
+  useLayoutEffect(() => (tray.current ? trackTraySurface(tray.current) : undefined), [hasActive])
 
   function navigate(id: string, message = "") {
     setStatus(message)
@@ -47,6 +50,7 @@ export function MorphTray(props: MorphTrayProps) {
   if (!active) return null
   return (
     <section
+      ref={tray}
       data-slot="morph-tray"
       data-sodium-block=""
       data-state={active.id}
@@ -59,6 +63,7 @@ export function MorphTray(props: MorphTrayProps) {
         }
       }}
     >
+      <div data-sd-tray-surface="" aria-hidden="true" />
       <header data-sd-tray-header="">
         <h2 data-slot="morph-tray-title" tabIndex={-1} ref={title}>
           {active.title}

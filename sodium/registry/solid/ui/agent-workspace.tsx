@@ -37,11 +37,17 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
 
   function send() {
     if (!draft().trim()) return
+    const thread = root?.querySelector<HTMLElement>("[data-block-thread]")
+    const wasAtEnd = thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 24
     const request = draft().trim()
     const context = file()
     const reply = props.onSend?.(request, context) ?? "Context attached: " + context + ". Draft prepared for review."
     setMessages((previous) => [...previous, { id: previous.length + 1, request, file: context, reply }])
     setDraft("")
+    if (wasAtEnd)
+      requestAnimationFrame(() => {
+        if (thread.isConnected) thread.scrollTop = thread.scrollHeight
+      })
   }
 
   const FileTree = () => (

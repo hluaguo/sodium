@@ -312,7 +312,7 @@
     }
 
     &[data-disabled] {
-      opacity: 0.55;
+      opacity: 1;
       cursor: not-allowed;
     }
 
@@ -374,7 +374,7 @@
 
   [data-sd-pm-cell][data-locked] [data-sd-pm-mark="allowed"] {
     background: var(--sd-muted);
-    color: var(--sd-muted-fg);
+    color: var(--sd-fg);
   }
 
   [data-sd-pm-delta] {

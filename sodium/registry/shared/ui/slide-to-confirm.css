@@ -40,7 +40,7 @@
     background: color-mix(in oklch, var(--sd-fg) 12%, var(--sd-muted));
     transform-origin: left;
     transform: scaleX(var(--sd-slide-progress));
-    transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
+    transition: transform var(--sd-slide-settle-duration, var(--sd-duration-spring)) var(--sd-spring-soft);
   }
   [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-fill] {
     background: color-mix(in oklch, var(--sd-success) 15%, var(--sd-surface));
@@ -50,12 +50,35 @@
     padding-inline: 3rem;
     text-align: center;
     pointer-events: none;
+    opacity: 1;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease)
+      var(--sd-slide-settle-duration, var(--sd-duration-spring));
+    &[data-sliding] {
+      opacity: 0;
+      transition: none;
+    }
+  }
+  [data-slot="slide-to-confirm"][data-state="confirmed"] [data-sd-slide-label] {
+    animation: sd-slide-label-in var(--sd-duration-fast) var(--sd-ease)
+      var(--sd-slide-settle-duration, var(--sd-duration-spring)) both;
+  }
+  @keyframes sd-slide-label-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  [data-sd-slide-percentage] {
+    font: var(--sd-text-xs) var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
   }
   [data-sd-slide-travel] {
     position: absolute;
     inset: 0.25rem calc(var(--sd-slide-size) + 0.25rem) 0.25rem 0.25rem;
     transform: translateX(calc(var(--sd-slide-progress) * 100%));
-    transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
+    transition: transform var(--sd-slide-settle-duration, var(--sd-duration-spring)) var(--sd-spring-soft);
     pointer-events: none;
     display: flex;
     align-items: center;
@@ -85,6 +108,10 @@
     cursor: default;
   }
   @media (prefers-reduced-motion: reduce) {
+    [data-sd-slide-label] {
+      transition-delay: 0ms;
+      animation-delay: 0ms !important;
+    }
     [data-sd-slide-fill],
     [data-sd-slide-travel] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);

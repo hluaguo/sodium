@@ -65,7 +65,9 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
   )
   const reasons = new Map(candidates.map((item) => [item.invoice.id, item.reasons]))
   const suggested = current ? reconSuggest(current, candidates, props.tolerance) : []
-  const picked = current ? (picks[current.id] ?? suggested) : []
+  const picked = current
+    ? (picks[current.id] ?? suggested).filter((id) => openInvoices.some((invoice) => invoice.id === id))
+    : []
   const compared = currentMatch?.invoiceIds ?? picked
   const selectedTotal = reconTotal(props.invoices, compared)
   const difference = current ? reconDifference(current, props.invoices, compared) : 0

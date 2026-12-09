@@ -12,7 +12,7 @@
     justify-items: center;
     gap: 0.5rem;
     padding: 1.5rem 1rem;
-    border: 1px dashed var(--sd-input);
+    border: 1px dashed var(--sd-border-control);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-surface);
     text-align: center;
