@@ -4,8 +4,10 @@ import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
 
-const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
-const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
+const server = process.env.SODIUM_TEST_URL
+  ? undefined
+  : await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+const base = process.env.SODIUM_TEST_URL ?? `http://127.0.0.1:${(server!.httpServer.address() as AddressInfo).port}`
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
   headless: true,
@@ -178,43 +180,152 @@ try {
   )
   console.log(`✓ catalog indicator: ${frames} distinct frames, transform-only continuity`)
 
-  // The home showcase is opt-in, single-shot and interruptible. In reduced
-  // motion it uses the same live bridge without an automatic spatial intro.
+  // Mobile home controls retain their document-space positions when operated,
+  // and reduced motion removes the desk's spatial choreography.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto(`${base}/`)
-  await page.locator(".home-window").waitFor()
+  const hero = page.locator(".home-hero")
+  await hero.waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
-  const homeState = () =>
-    page.evaluate(() => {
-      const controls = window.sodiumAgent!.snapshot()
-      return {
-        region: controls.find((e) => e.label === "Region")?.value,
-        previews: controls.find((e) => e.label === "Preview deploys")?.checked,
-        key: controls.find((e) => e.label === "API key")?.value,
-      }
-    })
-  await page.waitForTimeout(700)
-  assert.deepEqual(await homeState(), { region: "eu-central", previews: false, key: "[redacted]" })
-  assert.equal(await page.locator(".win-call").count(), 0, "No agent calls before an explicit run")
-  const configure = page.getByRole("button", { name: "Configure", exact: true })
-  const before = await configure.boundingBox()
-  await configure.click()
-  await page.getByText("Settings saved.", { exact: true }).waitFor()
-  assert.deepEqual(await homeState(), { region: "ap-south", previews: true, key: "[redacted]" })
-  const after = await configure.boundingBox()
+  const anchored = () =>
+    hero
+      .locator(
+        '.cluster-origin, .cluster-control [data-slot="slider-control"], .cluster-control [data-slot="interactive-metric-card"], .cluster-control [data-slot="radial-menu"], .cluster-control [data-slot="stateful-button"], .cluster-control [data-slot="floating-dock"], .cluster-control [data-slot="fuse-undo-button-trigger"]',
+      )
+      .evaluateAll((objects) =>
+        objects.map((el) => {
+          const rect = el.getBoundingClientRect()
+          return [rect.x + scrollX, rect.y + scrollY, rect.width, rect.height]
+        }),
+      )
+  const before = await anchored()
+  const radial = hero.getByRole("button", { name: "Workspace actions" })
+  await radial.click()
+  assert.equal(await radial.getAttribute("aria-expanded"), "true")
+  await radial.click()
+  const deploy = hero.getByRole("button", { name: "Deploy", exact: true })
+  await deploy.click()
+  assert.equal(await deploy.getAttribute("data-state"), "loading")
+  const after = await anchored()
   assert.ok(
-    before && after && Math.abs(before.x - after.x) < 1 && Math.abs(before.y - after.y) < 1,
-    "Scenario controls must stay anchored",
+    before.every((rect, i) => rect.every((value, j) => Math.abs(value - after[i]![j]!) < 1)),
+    "Hero controls must stay anchored in document space",
   )
-  await page.getByRole("button", { name: "Approval", exact: true }).click()
-  await page.getByText("Requires confirmation", { exact: true }).waitFor()
-  await page.getByRole("button", { name: "Secret", exact: true }).click()
-  await page.getByText("API key: hidden", { exact: true }).waitFor()
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  const desk = hero.locator(".hero-cluster")
+  assert.equal(await desk.evaluate((el) => getComputedStyle(el).transform), "none")
+  assert.equal(await desk.getAttribute("data-home-motion"), "paused")
+  assert.ok(
+    await hero
+      .locator(".cluster-card")
+      .evaluateAll((cards) => cards.every((card) => getComputedStyle(card).transform === "none")),
+    "Hero cards must not move with reduced motion",
+  )
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
   assert.deepEqual(errors, [])
-  console.log("✓ homepage: opt-in agent run, confirmation guard, redaction, stable mobile targets and reduced motion")
+  console.log("✓ homepage: stable mobile hero controls, no horizontal overflow, reduced motion and no page errors")
+
+  // Navigation controls live in fixed tracks independent of the block title.
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 720],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto(`${base}/`)
+    await page.waitForFunction(() => document.fonts.status === "loaded")
+    const theater = page.locator(".home-exhibit-section")
+    await theater.scrollIntoViewIfNeeded()
+    const arrows = theater.locator(".theater-arrow")
+    const geometry = () =>
+      arrows.evaluateAll((els) =>
+        els.flatMap((el) => {
+          const rect = el.getBoundingClientRect()
+          return [rect.x, rect.y]
+        }),
+      )
+    const fixed = await geometry()
+    for (let i = 0; i < 14; i++) {
+      await arrows.nth(i < 7 ? 1 : 0).click()
+      const current = await geometry()
+      assert.ok(
+        current.every((value, j) => Math.abs(value - fixed[j]!) < 0.5),
+        "Theater arrows must not move",
+      )
+    }
+    assert.ok(
+      await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".home-band")).every(
+          (el) => el.getBoundingClientRect().height <= innerHeight - 64 + 1,
+        ),
+      ),
+      `All home bands fit at ${width}px`,
+    )
+
+    for (const [block, label] of [
+      ["Image Compare", "Comparison position"],
+      ["Media Queue", "Playback position"],
+    ]) {
+      await theater.getByRole("button", { name: block, exact: true }).click()
+      const card = theater.locator(".theater-card[data-focused]")
+      const input = card.getByRole("slider", { name: label })
+      const thumb = await input.boundingBox()
+      const track = await card.locator('[data-slot="slider-track"]').boundingBox()
+      assert.ok(thumb && track, `${block} exposes a usable track`)
+      const read = () => input.evaluate((el) => (el as HTMLInputElement).value)
+      const startValue = await read()
+      const transforms = () =>
+        theater.locator(".theater-card").evaluateAll((els) => els.map((el) => getComputedStyle(el).transform))
+      const startTransforms = await transforms()
+      const startIndex = await card.getAttribute("data-index")
+      await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(track.x + track.width - 3, thumb.y + thumb.height / 2, { steps: 18 })
+      await page.mouse.up()
+      assert.notEqual(await read(), startValue, `${block} drag changes its value`)
+      assert.equal(await card.getAttribute("data-index"), startIndex)
+      assert.deepEqual(await transforms(), startTransforms, `${block} drag must not move the carousel`)
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto(`${base}/blocks/connection-beam`)
+  const beam = scope(page).locator('[data-slot="connection-beam"]').first()
+  await beam.waitFor()
+  for (const direction of ["Forward", "Reverse"]) {
+    await beam.getByRole("button", { name: direction, exact: true }).click()
+    const errors = await beam.evaluate((root) => {
+      const marker = root.querySelector<SVGPathElement>("[data-sd-beam-marker]")!
+      const path = marker.parentElement!.querySelector<SVGPathElement>("path")!
+      const svg = marker.ownerSVGElement!
+      const animation = marker.getAnimations()[0]!
+      animation.pause()
+      const duration = Number(animation.effect!.getTiming().duration)
+      const length = path.getTotalLength()
+      return [0.15, 0.35, 0.5, 0.65, 0.85].map((phase) => {
+        animation.currentTime = duration * phase
+        const distance = (Number.parseFloat(getComputedStyle(marker).offsetDistance) / 100) * length
+        const before = path.getPointAtLength(Math.max(0, distance - 0.05))
+        const after = path.getPointAtLength(Math.min(length, distance + 0.05))
+        const expected =
+          (Math.atan2(after.y - before.y, after.x - before.x) * 180) / Math.PI +
+          (root.getAttribute("data-direction") === "reverse" ? 180 : 0)
+        // Compare the marker in the path's coordinate space, removing the SVG's
+        // possibly nonuniform viewBox scaling.
+        const matrix = svg.getScreenCTM()!.inverse().multiply(marker.getScreenCTM()!)
+        const actual = (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI
+        return Math.abs(((actual - expected + 540) % 360) - 180)
+      })
+    })
+    assert.ok(
+      errors.every((error) => error < 3),
+      `${direction} beam tangent exceeded tolerance: ${errors.join(", ")}`,
+    )
+  }
+  console.log("✓ connection beam: markers track the Bézier tangent in both directions")
+  assert.deepEqual(errors, [])
+  console.log("✓ theater: fixed arrow targets, viewport-fit sections, and isolated inner slider drags")
 } finally {
   await browser.close()
-  await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
+  if (server) await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
 }

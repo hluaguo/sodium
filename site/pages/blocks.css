@@ -197,3 +197,10 @@
     padding: 0.75rem;
   }
 }
+
+.exhibit-demo.fit-preview-frame {
+  height: var(--fit-height, 16rem);
+}
+.exhibit-demo > .fit-preview-content {
+  max-width: none;
+}

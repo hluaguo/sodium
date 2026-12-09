@@ -14,6 +14,13 @@
   line-height: 1.05;
   letter-spacing: -0.045em;
 }
+.showcase-head .showcase-description {
+  margin: 0;
+  max-width: 80rem;
+  color: var(--sd-muted-fg);
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
 
 /* Local filters narrow results; the global search jumps to a specific page. */
 .showcase-toolbar {
@@ -256,26 +263,11 @@
   border-bottom: 1px solid var(--hairline);
   background: var(--stage);
 }
-.cat-card-stage-inner {
-  display: grid;
-  place-items: center;
-  grid-template-columns: minmax(min-content, 1fr);
-  width: 100%;
-  min-width: min-content;
-  max-width: 34rem;
-  transform-origin: center;
-}
-/* Measure the full bento composition before LiveCard scales it into its tile. */
-.cat-card[data-card="bento-grid"] .cat-card-stage-inner {
-  align-content: start;
-  width: max-content;
-  max-width: none;
-}
 @media (width < 680px) {
   .cat-card-stage {
     flex: auto;
     min-height: 8rem;
-    grid-template-rows: var(--demo-height, auto);
+    grid-template-rows: auto;
     align-content: center;
   }
 }
@@ -431,4 +423,61 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
+}
+
+/* The inner canvas retains its natural layout and native pointer coordinates.
+   Clip only its unscaled layout overflow; the measured visual content fits. */
+.fit-preview-frame {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: var(--fit-height, 8rem);
+  overflow: clip;
+}
+.fit-preview-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: none;
+  min-width: 0;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+}
+.cat-card-stage .cat-card-fit {
+  height: 100%;
+}
+.cat-card-stage .cat-card-stage-inner {
+  min-width: 0;
+  max-width: none;
+}
+@media (width < 680px) {
+  .cat-card-stage {
+    grid-template-rows: auto;
+  }
+  .cat-card-stage .cat-card-fit {
+    height: var(--fit-height, 8rem);
+  }
+}
+
+/* In the examples, expose the full finite list rather than a nested scrollbar.
+   Scrolling demonstrations (conversation, carousels and scroll effects) retain
+   their own viewport and behavior. These overrides never affect the registry. */
+.fit-preview-content [data-slot="command-list"] {
+  max-height: none;
+}
+.fit-preview-content [data-slot="inbox-triage-body"] {
+  height: auto;
+  min-height: var(--sd-inbox-height, 32rem);
+}
+.fit-preview-content :is([data-slot="inbox-triage-items"], [data-slot="inbox-triage-preview"]) {
+  overflow: visible;
+}
+.fit-preview-content [data-sd-inbox-preview-actions] {
+  position: static;
+}
+.fit-preview-content [data-block-workspace-preview] {
+  max-height: none;
 }

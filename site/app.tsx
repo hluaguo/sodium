@@ -21,6 +21,7 @@ import { SiteToaster } from "./lib/notify"
 import { trackRecentPages } from "./lib/recent"
 import { suggestPages } from "./lib/suggest"
 import { Toc } from "./lib/toc"
+import { applyHead, pageMeta } from "./lib/seo"
 import "./pages/navigation.css"
 
 function ThemeToggle() {
@@ -452,13 +453,7 @@ function Footer() {
 function App() {
   const activeGuide = createMemo(() => DOC_GUIDES.find((guide) => guide.href === path().replace(/\/$/, "")))
   trackRecentPages(isKnownPage)
-  const defaultTitle = document.title
-  const description = document.querySelector<HTMLMetaElement>('meta[name="description"]')
-  const defaultDescription = description?.content ?? ""
-  createEffect(activeGuide, (guide) => {
-    document.title = guide ? `${guide.title} · Sodium` : defaultTitle
-    if (description) description.content = guide?.detail ?? defaultDescription
-  })
+  createEffect(() => pageMeta(path()), applyHead)
   const componentName = createMemo(() => path().match(/^\/components\/([\w-]+)\/?$/)?.[1])
   const blockName = createMemo(() => path().match(/^\/blocks\/([\w-]+)\/?$/)?.[1])
   const isHome = () => path() === "/"

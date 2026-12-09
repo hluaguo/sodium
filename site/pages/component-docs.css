@@ -428,3 +428,11 @@
     transition: rotate var(--sd-duration-spring) var(--sd-spring-soft);
   }
 }
+
+.component-doc .stage-demo.fit-preview-frame {
+  height: var(--fit-height, 8rem);
+}
+.component-doc .preview-variant {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}

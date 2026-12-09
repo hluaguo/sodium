@@ -32,16 +32,28 @@ async function checkBlockLayout(page: Page, name: string) {
       document.documentElement.dataset.theme = theme
     }, theme)
     await page.waitForFunction(() => document.fonts.status === "loaded")
-    const dimensions = await stage(page).evaluate((el) => ({
-      stage: el.clientWidth,
-      content: el.scrollWidth,
-      page: document.documentElement.scrollWidth,
-      viewport: innerWidth,
-    }))
-    assert.ok(
-      dimensions.content <= dimensions.stage + 1,
-      `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`,
+    // ResizeObserver batches the fit into the next animation frame.
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     )
+    const dimensions = await stage(page).evaluate((el) => {
+      const frame = el.getBoundingClientRect()
+      const children = Array.from(el.querySelectorAll(".fit-preview-content > *"), (child) =>
+        child.getBoundingClientRect(),
+      ).filter((rect) => rect.width && rect.height)
+      return {
+        fits: children.every(
+          (rect) =>
+            rect.left >= frame.left - 1 &&
+            rect.right <= frame.right + 1 &&
+            rect.top >= frame.top - 1 &&
+            rect.bottom <= frame.bottom + 1,
+        ),
+        page: document.documentElement.scrollWidth,
+        viewport: innerWidth,
+      }
+    })
+    assert.ok(dimensions.fits, `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`)
     assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
     await stage(page).screenshot({
       path: `${out}/${name}-${width}-${theme}.png`,
@@ -349,11 +361,12 @@ try {
   await variantNode?.dispose()
 
   await page.goto(`${base}/?intro=0`)
-  const galleryPart = page.locator(".gallery [data-slot]").first()
+  const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
   const galleryNode = await galleryPart.elementHandle()
   await page.getByRole("button", { name: "Search Sodium" }).click()
-  await page.getByRole("option", { name: /Switch code examples to Solid/ }).click()
+  await page.getByRole("option", { name: /Show code in Solid/ }).click()
+  assert.equal(await page.evaluate(() => localStorage.getItem("sodium:framework")), "solid")
   assert.ok(await galleryPart.evaluate((node, previous) => node === previous, galleryNode))
   await galleryNode.dispose()
 
@@ -366,10 +379,10 @@ try {
   await page.getByRole("button", { name: "Index", exact: true }).click()
   await page.locator(".block-index-card").first().waitFor()
   assert.equal(await page.locator(".block-index-card").count(), freeBlocks.length)
-  await page.getByRole("searchbox", { name: "Search blocks" }).fill("research workbench")
+  await page.getByRole("searchbox", { name: "Filter blocks" }).fill("research workbench")
   assert.equal(await page.locator(".block-index-card").count(), 1)
   assert.equal(await page.locator(".block-index-card").getAttribute("href"), "/blocks/research-workbench")
-  await page.getByRole("searchbox", { name: "Search blocks" }).fill("")
+  await page.getByRole("searchbox", { name: "Filter blocks" }).fill("")
   await page.getByRole("button", { name: "Live", exact: true }).click()
   await firstExhibitPreview.waitFor()
   assert.equal(await exhibits.count(), freeBlocks.length)

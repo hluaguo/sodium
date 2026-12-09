@@ -7,6 +7,7 @@ import { playgrounds } from "../playgrounds"
 import { ArrowIcon, ClearIcon, FilterIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { useCollectionState } from "../lib/collection-state"
+import { fitPreview } from "../lib/fit-preview"
 import { EmptyResult } from "./catalog"
 import "./showcase.css"
 import "./blocks.css"
@@ -22,6 +23,11 @@ const matches = (content: string, term: string) =>
 function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name: string, el: HTMLElement) => void }) {
   const [reset, setReset] = createSignal(0)
   const href = () => `/blocks/${props.item.name}`
+  let frame: HTMLDivElement | undefined
+  let fit: HTMLDivElement | undefined
+  onSettled(() => {
+    if (frame && fit) return fitPreview(frame, fit, { layoutWidth: 64 * 16 })
+  })
 
   return (
     <section
@@ -56,16 +62,18 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
         </div>
       </header>
       <div class="exhibit-stage">
-        <div class="exhibit-demo" data-sodium-block>
-          <Show when={props.mounted}>
-            <For each={[reset()]}>
-              {() => (
-                <Loading fallback={null}>
-                  <Dynamic component={playgrounds[props.item.name].Demo} v={{}} />
-                </Loading>
-              )}
-            </For>
-          </Show>
+        <div class="exhibit-demo fit-preview-frame" data-sodium-block ref={frame}>
+          <div class="fit-preview-content" ref={fit}>
+            <Show when={props.mounted}>
+              <For each={[reset()]}>
+                {() => (
+                  <Loading fallback={null}>
+                    <Dynamic component={playgrounds[props.item.name].Demo} v={{}} />
+                  </Loading>
+                )}
+              </For>
+            </Show>
+          </div>
         </div>
       </div>
     </section>
@@ -180,6 +188,10 @@ function Blocks() {
     <article class="showcase blocks-showcase">
       <header class="showcase-head" data-agent-hidden>
         <h1 class="showcase-title">Blocks</h1>
+        <p class="showcase-description">
+          {orderedBlocks.length} free, copy-paste UI blocks and motion effects for React and SolidJS, from dashboards
+          with charts and data tables to AI agent interfaces, ecommerce, sign-in and account settings.
+        </p>
       </header>
 
       <div class="showcase-toolbar" data-agent-hidden>

@@ -5,4 +5,7 @@ import "./site.css"
 import "./agent"
 import { App } from "./app"
 
-render(() => <App />, document.getElementById("app")!)
+const root = document.getElementById("app")!
+// The static HTML written at build time is for crawlers and readers without JavaScript.
+root.replaceChildren()
+render(() => <App />, root)

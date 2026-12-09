@@ -5,6 +5,8 @@ import { createEffect, onSettled } from "solid-js"
 export const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 const indicatorAnims = new WeakMap<HTMLElement, Animation>()
+// Pointer grace period, not an animation duration.
+const hoverExitDelay = 120
 
 function durationMs(value: string, fallback = 300) {
   const token = value.trim()
@@ -149,16 +151,37 @@ export function useGlide(
       const found = (target as HTMLElement | null)?.closest?.<HTMLElement>(item) ?? null
       return found && el.contains(found) ? found : null
     }
-    const over = (event: PointerEvent) => event.pointerType === "mouse" && go(itemFrom(event.target))
-    const leave = () => go(null)
-    const focusIn = (event: FocusEvent) =>
-      (event.target as HTMLElement).matches(":focus-visible") && go(itemFrom(event.target))
-    const focusOut = (event: FocusEvent) => !el.contains(event.relatedTarget as Node | null) && go(null)
+    let exitTimer: ReturnType<typeof setTimeout> | undefined
+    const cancelExit = () => clearTimeout(exitTimer)
+    const over = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return
+      cancelExit()
+      const next = itemFrom(event.target)
+      // Padding and gaps belong to the same group. Keep the last item until
+      // another real hit target is entered or the pointer leaves the group.
+      if (next) go(next)
+    }
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return
+      cancelExit()
+      exitTimer = setTimeout(() => go(null), hoverExitDelay)
+    }
+    const focusIn = (event: FocusEvent) => {
+      if (!(event.target as HTMLElement).matches(":focus-visible")) return
+      cancelExit()
+      go(itemFrom(event.target))
+    }
+    const focusOut = (event: FocusEvent) => {
+      if (el.contains(event.relatedTarget as Node | null)) return
+      cancelExit()
+      go(null)
+    }
     el.addEventListener("pointerover", over)
     el.addEventListener("pointerleave", leave)
     el.addEventListener("focusin", focusIn)
     el.addEventListener("focusout", focusOut)
     return () => {
+      cancelExit()
       el.removeEventListener("pointerover", over)
       el.removeEventListener("pointerleave", leave)
       el.removeEventListener("focusin", focusIn)
@@ -221,7 +244,10 @@ export function useSpotlight(container: () => HTMLElement | undefined) {
     let frame = 0
     let x = 0
     let y = 0
+    let exitTimer: ReturnType<typeof setTimeout> | undefined
+    const cancelExit = () => clearTimeout(exitTimer)
     const clear = () => {
+      cancelExit()
       cancelAnimationFrame(frame)
       frame = 0
       card = null
@@ -237,11 +263,23 @@ export function useSpotlight(container: () => HTMLElement | undefined) {
     }
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch") return
-      card = (event.target as Element).closest<HTMLElement>("[data-spotlight]")
-      if (!card || !root.contains(card)) return clear()
+      cancelExit()
+      const next = (event.target as Element).closest<HTMLElement>("[data-spotlight]")
+      if (!next || !root.contains(next)) {
+        // Keep the clipped lens on its last card through collection gaps.
+        // A removed card, unlike a gap, no longer has a valid hit target.
+        if (card && !root.contains(card)) clear()
+        return
+      }
+      card = next
       x = event.clientX
       y = event.clientY
       if (!frame) frame = requestAnimationFrame(paint)
+    }
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return
+      cancelExit()
+      exitTimer = setTimeout(clear, hoverExitDelay)
     }
     const sync = () => {
       clear()
@@ -250,11 +288,11 @@ export function useSpotlight(container: () => HTMLElement | undefined) {
     }
     sync()
     enabled.addEventListener("change", sync)
-    root.addEventListener("pointerleave", clear)
+    root.addEventListener("pointerleave", leave)
     window.addEventListener("scroll", clear, true)
     return () => {
       clear()
-      root.removeEventListener("pointerleave", clear)
+      root.removeEventListener("pointerleave", leave)
       root.removeEventListener("pointermove", move)
       enabled.removeEventListener("change", sync)
       window.removeEventListener("scroll", clear, true)

@@ -3,6 +3,7 @@ import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "@registry/registry"
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
+import { GUIDE_GROUPS, GUIDE_META, type GuideMeta } from "../lib/guide-list"
 import { ArrowLeftIcon, ArrowRightIcon, FrameworkIcon, ReactIcon, SolidIcon, UiSdkIcon, ViteIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
@@ -447,66 +448,16 @@ function McpGuide() {
   )
 }
 
-const GUIDE_GROUPS = ["Overview", "Tools"] as const
+type Guide = GuideMeta & { page: Component }
 
-type Guide = {
-  group: (typeof GUIDE_GROUPS)[number]
-  href: string
-  title: string
-  detail: string
-  keywords: string[]
-  page: Component
+const PAGES: Record<string, Component> = {
+  "/docs": GetStarted,
+  "/docs/introduction": Introduction,
+  "/docs/agents": AgentBridgeGuide,
+  "/docs/mcp": McpGuide,
 }
 
-const DOC_GUIDES: Guide[] = [
-  {
-    group: "Overview",
-    href: "/docs",
-    title: "Get Started",
-    detail: "Set up Sodium by hand or with an agent",
-    keywords: ["installation", "install", "setup", "theme", "start", "vite"],
-    page: GetStarted,
-  },
-  {
-    group: "Overview",
-    href: "/docs/introduction",
-    title: "Introduction",
-    detail: "How Sodium components, blocks, styles and motion fit together",
-    keywords: ["architecture", "design", "philosophy", "primitives", "css", "tokens", "react", "solid", "ui sdk"],
-    page: Introduction,
-  },
-  {
-    group: "Overview",
-    href: "/docs/agents",
-    title: "Agent Bridge",
-    detail: "Inspect component state and run actions by accessible name",
-    keywords: ["agent", "agents", "bridge", "snapshot", "act", "llms", "registry", "ui sdk"],
-    page: AgentBridgeGuide,
-  },
-  {
-    group: "Tools",
-    href: "/docs/mcp",
-    title: "Sodium MCP",
-    detail: "Inspect layout defects and compare Chromium interaction filmstrips",
-    keywords: [
-      "mcp",
-      "inspect",
-      "audit",
-      "layout",
-      "motion",
-      "ui",
-      "ux",
-      "design",
-      "filmstrip",
-      "capture",
-      "frame",
-      "compare",
-      "chromium",
-      "agentic",
-    ],
-    page: McpGuide,
-  },
-]
+const DOC_GUIDES: Guide[] = GUIDE_META.map((guide) => ({ ...guide, page: PAGES[guide.href] }))
 
 function GuidePagination(props: { guide: Guide }) {
   const index = () => DOC_GUIDES.indexOf(props.guide)

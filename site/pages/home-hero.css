@@ -1,0 +1,884 @@
+.home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 3rem;
+  min-height: 34rem;
+  padding-block: 4rem;
+}
+.home-hero-copy {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+}
+.home .home-title {
+  margin: 0;
+  font-family: var(--site-font-display);
+  font-weight: 680;
+  font-size: clamp(2.5rem, 4vw, 4rem);
+  line-height: 1.13;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.hero-install {
+  position: relative;
+  max-width: 100%;
+}
+.hero-install-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border: 0;
+  background: none;
+  color: var(--sd-muted-fg);
+  font: 500 0.875rem/1.5 var(--sd-font);
+  cursor: pointer;
+  text-align: left;
+}
+.hero-install-trigger:hover {
+  color: var(--sd-fg);
+}
+.hero-install-trigger svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.hero-install-trigger > span {
+  font-size: 1.25rem;
+}
+.hero-install-panel {
+  position: absolute;
+  z-index: 10;
+  top: 0;
+  left: 0;
+  width: min(36rem, calc(100vw - 4rem));
+  max-width: none;
+  padding: 0.5rem;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius-lg);
+  transform-origin: top left;
+  box-shadow: var(--sd-shadow-md);
+}
+.hero-install-panel .home-install-rail {
+  margin: 0;
+  max-width: 100%;
+}
+.hero-copy-hint {
+  display: block;
+  color: var(--sd-muted-fg);
+  font-size: 0.75rem;
+}
+.hero-copy-hint:not(:empty) {
+  padding: 0.5rem;
+}
+.hero-cluster {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+
+  gap: 1rem;
+  align-items: stretch;
+  position: relative;
+  min-width: 0;
+}
+.cluster-origin {
+  min-width: 0;
+  display: flex;
+}
+.cluster-slider {
+  grid-area: slider;
+}
+
+.cluster-dock {
+  grid-area: dock;
+}
+.cluster-archive {
+  grid-area: archive;
+}
+.cluster-card {
+  position: relative;
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 7.5rem;
+  padding: 1rem;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius-lg);
+  transform-origin: top left;
+}
+.cluster-control {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+}
+
+.cluster-dock [data-slot="floating-dock"] {
+  margin: 0 auto;
+  max-width: 100%;
+}
+.cluster-dock [data-sd-dock-item] {
+  width: 2.25rem;
+}
+.cluster-archive [data-slot="fuse-undo-button-trigger"] {
+  min-width: 0;
+  width: 100%;
+}
+.cluster-archive [data-slot="fuse-undo-button-confirmButton"] {
+  position: absolute;
+  top: 100%;
+  z-index: 2;
+  background: var(--sd-surface);
+}
+.cluster-name {
+  position: absolute;
+  bottom: 0.5rem;
+  right: 0.75rem;
+  font-size: 0.6875rem;
+  color: var(--sd-muted-fg);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity var(--sd-duration-fast) var(--sd-ease);
+}
+.cluster-origin[data-desk-active="true"] .cluster-name,
+.cluster-card:focus-within .cluster-name {
+  opacity: 1;
+}
+.cluster-name:hover {
+  color: var(--sd-fg);
+  text-decoration: underline;
+}
+.cluster-detail {
+  display: none;
+}
+.cluster-card[data-expanded="true"] {
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  min-height: 100%;
+  align-content: start;
+  gap: 1rem;
+  padding: 1.25rem;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.cluster-card[data-expanded="true"] .cluster-name {
+  display: none;
+}
+.cluster-card[data-expanded="true"] .cluster-detail {
+  display: grid;
+  grid-row: 1;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+.cluster-card[data-expanded="true"] .cluster-control {
+  grid-row: 2;
+  align-self: start;
+}
+.hero-cluster[data-detail-open="true"] .cluster-card:not([data-expanded="true"]) {
+  pointer-events: none;
+}
+.cluster-detail-head,
+.cluster-detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.home .cluster-detail-head h3:not([data-slot]) {
+  margin: 0;
+  font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+.cluster-detail-head button,
+.cluster-detail-actions button,
+.cluster-detail-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-muted);
+  padding: 0.5rem 0.75rem;
+  color: var(--sd-fg);
+  cursor: pointer;
+  font: 500 0.875rem/1.25 var(--sd-font);
+  text-decoration: none;
+}
+.cluster-detail-head button {
+  font-size: 1.25rem;
+  padding: 0.25rem 0.75rem;
+}
+.cluster-detail-actions svg {
+  width: 1rem;
+  height: 1rem;
+}
+.cluster-detail pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.75rem/1.6 var(--sd-font-mono);
+  color: var(--sd-muted-fg);
+}
+.home .cluster-detail pre code:not([data-slot]) {
+  font: inherit;
+  color: inherit;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.cluster-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  color: var(--sd-fg);
+  pointer-events: none;
+  opacity: 0;
+}
+.cluster-cursor[data-visible="true"] {
+  opacity: 0.72;
+}
+@media (max-width: 1120px) {
+  .home-hero {
+    gap: 1.5rem;
+  }
+  .hero-cluster {
+    gap: 0.75rem;
+  }
+  .cluster-card {
+    min-height: 6.75rem;
+    padding: 0.75rem;
+  }
+}
+@media (max-width: 800px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 3rem 1rem;
+    gap: 2rem;
+    min-height: 0;
+  }
+  .home .home-title {
+    font-size: clamp(2.5rem, 7vw, 4rem);
+  }
+  .hero-install-panel {
+    width: min(36rem, calc(100vw - 2.5rem));
+  }
+}
+@media (max-width: 480px) {
+  .home .home-title {
+    font-size: clamp(2rem, 8.6vw, 2.75rem);
+  }
+  .hero-install-panel {
+    width: calc(100vw - 1.5rem);
+  }
+
+  .cluster-card {
+    min-height: 7rem;
+  }
+  .cluster-name {
+    opacity: 1;
+    bottom: 0.5rem;
+    right: 0.5rem;
+  }
+}
+@media (pointer: coarse) {
+  .cluster-name {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cluster-name {
+    transition: opacity 150ms;
+  }
+  .cluster-cursor {
+    display: none;
+  }
+}
+/* A compact control stays reachable as its anchored panel opens beneath it. */
+.hero-install-panel {
+  top: 100%;
+}
+.hero-install-panel[hidden] {
+  display: none;
+}
+.cluster-origin {
+  min-height: 7.5rem;
+}
+.cluster-dock [data-slot="floating-dock"] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.cluster-dock .cluster-control > div {
+  display: grid;
+  justify-items: center;
+}
+.cluster-archive [data-slot="fuse-undo-button-trigger"]:not([aria-disabled="true"]) {
+  color: var(--sd-fg);
+  border-color: var(--sd-border);
+}
+.cluster-archive [data-sd-fuse-fill] {
+  background: var(--sd-muted);
+}
+.cluster-card[data-expanded="true"] {
+  min-height: 0;
+}
+@media (max-width: 1120px) {
+  .cluster-origin {
+    min-height: 6.75rem;
+  }
+}
+@media (max-width: 480px), (pointer: coarse) {
+  .cluster-card:not([data-expanded="true"]) {
+    padding-bottom: 1.75rem;
+  }
+}
+
+.hero-install {
+  width: 100%;
+}
+.hero-install-panel {
+  width: min(36rem, 100%);
+}
+.home .hero-install-panel .home-install-command:not([data-slot]) {
+  background: transparent;
+  border: 0;
+}
+.cluster-card[data-expanded="true"] .cluster-control {
+  align-self: stretch;
+  align-content: center;
+}
+.cluster-detail-head h3:focus {
+  outline: none;
+}
+.hero-install-trigger {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.hero-install-trigger svg,
+.hero-install-trigger > span {
+  flex-shrink: 0;
+}
+
+.cluster-name {
+  max-width: calc(100% - 1.5rem);
+  overflow-wrap: anywhere;
+}
+.cluster-archive-control {
+  display: grid;
+  gap: 0.25rem;
+  position: relative;
+}
+.cluster-archive [data-slot="fuse-undo-button-confirmButton"] {
+  display: none;
+}
+.cluster-restore {
+  border: 0;
+  padding: 0.25rem;
+  background: transparent;
+  color: var(--sd-muted-fg);
+  font: 500 0.75rem/1.25 var(--sd-font);
+  cursor: pointer;
+}
+.cluster-restore[hidden] {
+  display: none;
+}
+.cluster-restore:hover {
+  color: var(--sd-fg);
+}
+
+/* The bench is one plane; only the six useful objects are raised. */
+.home-hero {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 2rem;
+  min-height: min(52rem, max(42rem, calc(100svh - var(--topbar-h))));
+  padding-block: 5rem 7rem;
+}
+.home-hero-copy {
+  gap: 2rem;
+  z-index: 2;
+}
+.home .home-title {
+  font-size: clamp(3.5rem, 8vw, 7.5rem);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  text-wrap: initial;
+}
+.hero-install-panel {
+  border: 0;
+  box-shadow: var(--home-raise);
+}
+.hero-desk {
+  position: relative;
+  perspective: 1600px;
+  min-width: 0;
+}
+.hero-cluster {
+  gap: 1.25rem;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(22deg - var(--home-pointer-y, 0) * 4deg)) rotateY(calc(var(--home-pointer-x, 0) * 4deg))
+    rotateZ(-10deg);
+  transition: transform var(--sd-duration-scene) var(--sd-spring-soft);
+}
+.hero-desk[data-desk-engaged="true"] .hero-cluster,
+.hero-desk:has(.cluster-card :focus-visible) .hero-cluster,
+.hero-cluster[data-detail-open="true"] {
+  transform: rotateX(0) rotateY(0) rotateZ(0);
+}
+.cluster-origin {
+  position: relative;
+  min-height: 9rem;
+  transform-style: preserve-3d;
+}
+.cluster-origin:nth-child(2) {
+  --drop-i: 1;
+}
+.cluster-origin:nth-child(3) {
+  --drop-i: 2;
+}
+.cluster-origin:nth-child(4) {
+  --drop-i: 3;
+}
+.cluster-origin:nth-child(5) {
+  --drop-i: 4;
+}
+.cluster-origin:nth-child(6) {
+  --drop-i: 5;
+}
+.cluster-card {
+  min-height: 9rem;
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 1rem;
+  box-shadow: var(--home-raise);
+  transform-origin: center;
+  transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
+}
+.cluster-origin:has([data-expanded="true"]) {
+  position: static;
+}
+.cluster-card[data-expanded="true"] {
+  inset: 0;
+  transform-origin: top left;
+}
+.cluster-card[data-expanded="true"] .cluster-detail {
+  min-width: 0;
+}
+.cluster-origin:has(.cluster-card[data-expanded="true"]) {
+  z-index: 10;
+}
+@keyframes home-desk-drop {
+  from {
+    transform: translate3d(0, -2rem, 80px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cluster[data-intro="true"] .cluster-origin {
+    animation: home-desk-drop var(--sd-duration-scene) var(--sd-spring) backwards;
+    animation-delay: calc(var(--drop-i, 0) * 40ms);
+  }
+}
+@media (max-width: 1120px) and (min-width: 801px) {
+  .home-hero {
+    gap: 1.5rem;
+  }
+  .home .home-title {
+    font-size: clamp(3.5rem, 7.2vw, 7.5rem);
+  }
+  .hero-cluster {
+    gap: 0.75rem;
+  }
+  .cluster-origin,
+  .cluster-card {
+    min-height: 7.5rem;
+  }
+  .cluster-card {
+    padding: 0.75rem;
+  }
+}
+@media (max-width: 800px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding-block: 3rem 4rem;
+    gap: 2.5rem;
+  }
+  .home .home-title {
+    font-size: clamp(3rem, 9vw, 5.5rem);
+    max-width: 12ch;
+  }
+  .hero-cluster {
+    transform: none !important;
+    gap: 0.75rem;
+  }
+  .cluster-origin,
+  .cluster-card {
+    min-height: 7.5rem;
+  }
+  .cluster-card {
+    padding: 1rem;
+  }
+}
+@media (max-width: 480px) {
+  .home .home-title {
+    font-size: clamp(2.5rem, 11vw, 3.5rem);
+  }
+  .home-hero-copy {
+    gap: 1.25rem;
+  }
+  .cluster-card {
+    min-height: 6rem;
+    padding: 0.75rem 0.75rem 1.5rem;
+  }
+  .cluster-origin {
+    min-height: 6rem;
+  }
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .hero-cluster,
+  .cluster-card {
+    transform: none !important;
+    transition: opacity 150ms;
+  }
+  .hero-cluster .cluster-origin {
+    animation: none;
+  }
+}
+/* Three short optical lines make the title and the plane independent. */
+.home-hero {
+  min-height: min(48rem, max(40rem, calc(90svh - var(--topbar-h))));
+}
+.home .home-title {
+  font-size: clamp(3.5rem, 6vw, 7.5rem);
+}
+.home-title > span {
+  display: block;
+}
+.cluster-card:not([data-expanded="true"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 32px 48px -22px rgb(0 0 0 / 0.3);
+  opacity: 0;
+  transition: opacity var(--sd-duration) var(--sd-ease);
+}
+.cluster-origin[data-desk-active="true"] .cluster-card:not([data-expanded="true"])::before,
+.cluster-card:not([data-expanded="true"]):has(:focus-visible)::before {
+  opacity: 1;
+}
+@media (max-width: 800px) {
+  .home-hero {
+    min-height: 0;
+  }
+  .home .home-title {
+    font-size: clamp(3rem, 9vw, 5.5rem);
+    max-width: none;
+  }
+}
+@media (max-width: 480px) {
+  .home .home-title {
+    font-size: clamp(2.5rem, 11vw, 3.5rem);
+  }
+}
+.cluster-origin:has([data-expanded="true"]) {
+  position: static;
+  transform-style: flat;
+  z-index: auto;
+}
+@media (max-width: 800px) {
+  .hero-desk {
+    perspective: none;
+  }
+  .hero-cluster {
+    transform-style: flat;
+  }
+  .hero-cluster .cluster-origin {
+    animation: none;
+    transform-style: flat;
+  }
+}
+@media (min-width: 801px) and (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  .hero-cluster[data-intro="true"] .cluster-origin::before {
+    content: "";
+    position: absolute;
+    inset: 0.5rem;
+    pointer-events: none;
+    border-radius: 1rem;
+    box-shadow: 0 48px 64px -16px rgb(0 0 0 / 0.28);
+    transform: translateZ(-8px);
+    opacity: 0;
+    animation: home-desk-contact var(--sd-duration-scene) var(--sd-ease) backwards;
+    animation-delay: calc(var(--drop-i, 0) * 40ms);
+  }
+  .hero-cluster[data-home-motion="paused"] .cluster-origin,
+  .hero-cluster[data-home-motion="paused"] .cluster-origin::before {
+    animation-play-state: paused;
+  }
+  @keyframes home-desk-contact {
+    from {
+      opacity: 0.6;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}
+@media (min-width: 801px) and (max-width: 1120px) {
+  .hero-desk {
+    margin-inline-end: 2.5rem;
+  }
+}
+@media (min-width: 1121px) and (max-width: 1320px) {
+  .hero-desk {
+    margin-inline-end: 2rem;
+  }
+}
+
+/* Budget both planes against a single viewport, including the sticky header. */
+.home-hero {
+  min-height: min(48rem, var(--home-view-height));
+  padding-block: clamp(2rem, 6svh, 4rem);
+}
+.home-hero-copy {
+  gap: clamp(0.75rem, 3svh, 2rem);
+}
+.home .home-title {
+  font-size: clamp(3rem, min(6vw, 10svh), 7.5rem);
+}
+.hero-cluster {
+  --cluster-row: clamp(6rem, 15svh, 9rem);
+  gap: clamp(0.75rem, 2svh, 1.25rem);
+}
+.cluster-origin,
+.cluster-card {
+  min-height: var(--cluster-row);
+}
+.cluster-card:not([data-expanded="true"]) {
+  padding: clamp(0.75rem, 2svh, 1.25rem);
+}
+.cluster-card[data-expanded="true"] {
+  min-height: 0;
+  padding: 1rem;
+  gap: 0.75rem;
+  grid-template-rows: auto 1fr;
+}
+.cluster-card[data-expanded="true"] .cluster-detail {
+  gap: 0.5rem;
+}
+.cluster-detail pre {
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+.cluster-archive [data-slot="fuse-undo-button-trigger"] {
+  padding-inline: 0.5rem;
+}
+
+@media (min-width: 801px) and (max-height: 780px) {
+  .home-hero {
+    padding-block: 2rem;
+  }
+  .hero-cluster {
+    --cluster-row: clamp(6rem, 14svh, 7.5rem);
+    gap: 0.75rem;
+  }
+}
+@media (min-width: 801px) and (max-width: 1120px) {
+  .home-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+  .hero-desk {
+    margin-inline: 0.5rem 3rem;
+  }
+  .hero-cluster {
+    --cluster-row: clamp(6rem, 14svh, 7.5rem);
+  }
+  .cluster-card:not([data-expanded="true"]) {
+    padding: 0.75rem;
+  }
+}
+@media (max-width: 800px) {
+  .home-hero {
+    min-height: 0;
+    padding-block: clamp(1rem, 3svh, 2rem);
+    gap: clamp(0.75rem, 3svh, 2rem);
+  }
+  .home .home-title {
+    font-size: clamp(2.5rem, min(9vw, 6.5svh), 5.5rem);
+  }
+  .hero-cluster {
+    --cluster-row: clamp(5.5rem, 12svh, 7rem);
+
+    gap: 0.75rem;
+  }
+  .cluster-card:not([data-expanded="true"]) {
+    padding: 0.75rem 0.75rem 1.5rem;
+  }
+  .cluster-dock .cluster-card:not([data-expanded="true"]) {
+    min-height: var(--cluster-row);
+  }
+}
+@media (max-width: 480px) {
+  .home .home-title {
+    font-size: clamp(2.25rem, 11vw, 3rem);
+  }
+  .home-hero-copy {
+    gap: 0.75rem;
+  }
+  .home-hero {
+    gap: 1rem;
+  }
+  .hero-cluster {
+    --cluster-row: clamp(5rem, 11svh, 6rem);
+  }
+  .cluster-card:not([data-expanded="true"]) {
+    padding: 0.5rem 0.5rem 1.5rem;
+  }
+}
+
+/* Reserve the complete rotated silhouette inside the stationary hit frame. */
+@media (min-width: 801px) {
+  .hero-desk {
+    margin-inline: 0;
+    padding: 2rem 3.5rem 3.5rem 2rem;
+  }
+}
+
+/* The opening bench uses a darker band than the light components workbench;
+   its controls remain distinct from the canvas in both site themes. */
+.home-band.home-hero-band[data-tone="dark"] {
+  --sd-surface: oklch(0.235 0 0);
+  --sd-muted: oklch(0.29 0 0);
+  --sd-border: oklch(0.34 0 0);
+  --sd-input: oklch(0.4 0 0);
+}
+
+@media (min-width: 481px) and (max-width: 800px) {
+  .home-hero {
+    padding-block: 1rem;
+    gap: 1rem;
+  }
+  .home .home-title {
+    font-size: clamp(2.25rem, 5svh, 3.5rem);
+  }
+  .home-hero-copy {
+    gap: 0.75rem;
+  }
+  .hero-cluster {
+    --cluster-row: clamp(4.5rem, 11svh, 6rem);
+  }
+  .cluster-card:not([data-expanded="true"]) {
+    padding: 0.5rem 0.75rem 1.5rem;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 800px), (max-width: 360px) {
+  .home .home-title {
+    font-size: clamp(2rem, 10vw, 2.5rem);
+  }
+  .home-hero {
+    padding-block: 1rem;
+  }
+  .hero-cluster {
+    --cluster-row: clamp(4.5rem, 10.5svh, 5.5rem);
+  }
+}
+
+/* Six measured live objects; the taller surfaces share their own row. */
+.hero-cluster {
+  grid-template-areas:
+    "dock dock dock slider slider slider"
+    "metric metric metric radial radial radial"
+    "deploy deploy deploy archive archive archive";
+  grid-template-rows: 6rem minmax(10rem, 22svh) 6rem;
+}
+.cluster-metric {
+  grid-area: metric;
+}
+.cluster-radial {
+  grid-area: radial;
+}
+.cluster-deploy {
+  grid-area: deploy;
+}
+.cluster-origin,
+.cluster-card {
+  min-height: 0;
+}
+.cluster-card:not([data-expanded="true"]) {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+  padding: 0.5rem 0.5rem 1.25rem;
+}
+.cluster-control {
+  min-height: 0;
+  align-content: stretch;
+}
+.cluster-card[data-expanded="true"] .cluster-control {
+  min-height: 0;
+}
+.cluster-control .home-fit-natural {
+  zoom: 1 !important;
+}
+.cluster-metric [data-slot="interactive-metric-card"] {
+  border: 0;
+  background: transparent;
+  padding: 0.5rem;
+  gap: 0.5rem;
+}
+.cluster-quick-actions {
+  width: 100%;
+  text-align: center;
+  color: var(--sd-muted-fg);
+  font-size: 0.875rem;
+}
+.cluster-quick-actions [data-slot="radial-menu"] {
+  min-height: 10rem;
+}
+.cluster-deploy [data-slot="stateful-button"] {
+  width: 100%;
+}
+.hero-cluster[data-demo="true"] {
+  transform: none;
+}
+@media (max-width: 800px) {
+  .hero-cluster {
+    grid-template-areas:
+      "dock dock dock dock dock dock"
+      "slider slider slider slider slider slider"
+      "metric metric metric radial radial radial"
+      "deploy deploy deploy archive archive archive";
+    grid-template-rows: 5rem 5rem 11rem 5rem;
+  }
+}
+/* Expanded code uses its own bounded scroll region; the live surface retains
+   the other half of the desk instead of collapsing an intrinsic grid track. */
+.cluster-card[data-expanded="true"] {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+.cluster-card[data-expanded="true"] .cluster-detail {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.cluster-card[data-expanded="true"] .cluster-detail pre {
+  min-height: 0;
+  overflow: auto;
+}
+.cluster-card[data-expanded="true"] .cluster-control {
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
+}

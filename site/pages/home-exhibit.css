@@ -1,0 +1,578 @@
+.home-install-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.25rem;
+  text-align: left;
+}
+.exhibit-segmented {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.25rem;
+  border-radius: var(--sd-radius);
+  background: var(--stage);
+}
+.exhibit-segmented .nav-indicator {
+  z-index: -1;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-muted);
+}
+.exhibit-segmented button,
+.home-install-copy,
+.exhibit-tools :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
+  color: var(--sd-muted-fg);
+  font: 500 var(--sd-text-sm)/1.25rem var(--sd-font);
+  cursor: pointer;
+  text-decoration: none;
+}
+.exhibit-segmented button {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.exhibit-segmented button:is([aria-pressed="true"], [aria-selected="true"], :hover, :focus-visible),
+.home-install-copy,
+.exhibit-tools :is(button, a):is(:hover, :focus-visible) {
+  color: var(--sd-fg);
+}
+.exhibit-segmented button:focus-visible,
+.home-install-copy:focus-visible,
+.exhibit-tools :is(button, a):focus-visible,
+.block-preview-card:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 2px;
+}
+.exhibit-segmented svg,
+.home-install-copy svg,
+.exhibit-tools svg,
+.block-preview-label svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.home-install-command {
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.25rem;
+  background: transparent;
+  color: var(--sd-fg);
+  font: var(--sd-text-xs)/1.5rem var(--sd-font-mono);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.home-install-framework {
+  gap: 0;
+}
+.home-install-framework button {
+  min-height: 2rem;
+  padding-inline: 0.5rem;
+  font-size: var(--sd-text-xs);
+}
+.home-install-copy {
+  min-height: 2rem;
+  background: var(--stage);
+  white-space: nowrap;
+}
+.home-install-copy:hover,
+.exhibit-tools :is(button, a):hover {
+  background: var(--sd-muted);
+}
+.home-install-rail {
+  border-radius: 16px;
+  padding: 0.5rem;
+  background: var(--sd-surface);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    0 0 0 1px rgb(24 24 24 / 0.06),
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 8px -2px rgb(0 0 0 / 0.05),
+    0 16px 32px -8px rgb(0 0 0 / 0.08),
+    0 40px 80px -24px rgb(0 0 0 / 0.14);
+}
+:root[data-theme="dark"] .home-install-rail,
+.home-band[data-tone="dark"] .home-install-rail {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 24px 64px -16px rgb(0 0 0 / 0.6);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .home-install-rail {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 0 0 1px rgb(255 255 255 / 0.08),
+      0 24px 64px -16px rgb(0 0 0 / 0.6);
+  }
+}
+.hero-install-panel .home-install-rail {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.hero-install-panel .home-install-copy {
+  grid-column: 2;
+  grid-row: 1;
+}
+.hero-install-panel .home-install-command {
+  grid-column: 1 / -1;
+  padding: 0.25rem 0.5rem;
+}
+.hero-install-panel .home-install-framework {
+  justify-self: start;
+}
+
+.home-exhibit-section {
+  color-scheme: dark;
+  --sd-bg: oklch(0.145 0 0);
+  --sd-fg: oklch(0.96 0 0);
+  --sd-surface: oklch(0.185 0 0);
+  --sd-muted: oklch(0.22 0 0);
+  --sd-muted-fg: oklch(0.68 0 0);
+  --sd-border: oklch(0.275 0 0);
+  --sd-input: oklch(0.33 0 0);
+  --sd-primary: oklch(0.96 0 0);
+  --sd-primary-fg: oklch(0.16 0 0);
+  --sd-secondary: var(--sd-muted);
+  --sd-secondary-fg: oklch(0.96 0 0);
+  --sd-accent: oklch(0.27 0 0);
+  --sd-accent-fg: oklch(0.96 0 0);
+  --sd-danger: oklch(0.65 0.2 25);
+  --sd-success: oklch(0.68 0.15 152);
+  --sd-warning: oklch(0.76 0.15 75);
+  --sd-ring: oklch(0.68 0 0);
+  --sd-overlay: oklch(0.05 0 0 / 0.5);
+  --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.2);
+  --sd-shadow-md: 0 6px 16px oklch(0 0 0 / 0.32);
+  --sd-shadow-lg: 0 16px 36px oklch(0 0 0 / 0.48);
+  --stage: var(--sd-muted);
+  color: var(--sd-fg);
+  background: oklch(0.16 0.005 80);
+  min-width: 0;
+  overflow: hidden;
+}
+:root[data-theme="dark"] .home-exhibit-section {
+  background: oklch(0.12 0.004 80);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .home-exhibit-section {
+    background: oklch(0.12 0.004 80);
+  }
+}
+.theater-track {
+  --theater-card-width: min(70%, 58rem);
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: clamp(20rem, 41vw, 35rem);
+  perspective: 1400px;
+  perspective-origin: center;
+  touch-action: pan-y;
+  outline-offset: -0.25rem;
+  cursor: grab;
+}
+.theater-track[data-dragging] {
+  cursor: grabbing;
+}
+.theater-card {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--theater-card-width);
+  aspect-ratio: 840 / 510;
+  z-index: calc(4 - var(--depth));
+  border-radius: 24px;
+  background: oklch(0.19 0 0);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 24px 64px -16px rgb(0 0 0 / 0.6);
+  transform: translate(-50%, -50%) translateX(calc(var(--distance) * 50% + var(--drag)))
+    translateZ(calc(var(--depth) * -180px)) rotateY(calc(var(--distance) * -35deg));
+  opacity: 0.66;
+  overflow: hidden;
+  transition:
+    transform var(--sd-duration-scene) var(--sd-spring-soft),
+    opacity var(--sd-duration-scene) var(--sd-ease);
+  pointer-events: auto;
+  backface-visibility: hidden;
+}
+.theater-card[data-focused] {
+  opacity: 1;
+  cursor: default;
+}
+.theater-card:not([data-side="-1"], [data-side="0"], [data-side="1"]) {
+  opacity: 0;
+  pointer-events: none;
+}
+.theater-track[data-dragging] .theater-card {
+  transition: none;
+  cursor: grabbing;
+}
+.theater-live {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.theater-live[inert] {
+  pointer-events: none;
+}
+.theater-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.25rem 0 1.5rem;
+  min-width: 0;
+}
+.theater-title {
+  min-width: 0;
+}
+.theater-title h3 {
+  color: var(--sd-fg);
+  margin: 0;
+  font: 600 clamp(1rem, 1.8vw, 1.5rem)/1.2 var(--sd-font);
+  letter-spacing: -0.025em;
+}
+.theater-progress {
+  display: block;
+  overflow: hidden;
+  height: 2px;
+  margin-top: 0.5rem;
+  background: var(--sd-border);
+}
+.theater-progress > span {
+  display: block;
+  height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  background: var(--sd-muted-fg);
+}
+.theater-arrow,
+.theater-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  color: var(--sd-muted-fg);
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  font: 500 0.875rem var(--sd-font);
+}
+.theater-arrow {
+  width: 2.5rem;
+  flex: none;
+  background: var(--sd-muted);
+}
+.theater-arrow:hover,
+.theater-open:hover {
+  color: var(--sd-fg);
+  background: var(--sd-muted);
+}
+.theater-arrow svg,
+.theater-open svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+.theater-tabs-wrap {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.exhibit-tabs {
+  width: fit-content;
+  max-width: 100%;
+  background: oklch(0.19 0 0);
+  border-radius: 16px;
+  padding: 0.25rem;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.exhibit-tabs button {
+  min-height: 2.5rem;
+  font-size: 0.8125rem;
+  padding-inline: 0.75rem;
+}
+.exhibit-tabs .nav-indicator {
+  background: var(--sd-accent);
+  border-radius: 12px;
+}
+@media (max-width: 1024px) {
+  .theater-track {
+    --theater-card-width: 78%;
+    height: 44vw;
+  }
+  .exhibit-tabs button {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+@media (max-width: 700px) {
+  .theater-track {
+    display: flex;
+    gap: 0.75rem;
+    height: auto;
+    width: 100%;
+    padding: 1rem 0 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    perspective: none;
+    touch-action: pan-x pan-y;
+  }
+  .theater-track::-webkit-scrollbar {
+    display: none;
+  }
+  .theater-card {
+    position: relative;
+    inset: auto;
+    flex: 0 0 94%;
+    width: 94%;
+    min-width: 0;
+    border-radius: 16px;
+    opacity: 0.72;
+    scroll-snap-align: center;
+    transform: none;
+  }
+  .theater-card:first-child {
+    margin-inline-start: 3%;
+  }
+  .theater-card:last-child {
+    margin-inline-end: 3%;
+  }
+  .theater-card:not([data-side="-1"], [data-side="0"], [data-side="1"]) {
+    opacity: 0.72;
+    pointer-events: auto;
+  }
+  .theater-caption {
+    gap: 0.5rem;
+    padding: 0 0 1rem;
+    justify-content: space-between;
+  }
+  .theater-title {
+    flex: 1;
+  }
+  .theater-open {
+    padding-inline: 0.25rem;
+  }
+  .theater-tabs-wrap {
+    display: block;
+  }
+  .exhibit-tabs {
+    width: 100%;
+  }
+  .exhibit-tabs button {
+    flex: none;
+    min-height: 2.75rem;
+  }
+  .home-install-rail {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+  .home-install-copy {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 2.5rem;
+  }
+  .home-install-command {
+    grid-column: 1/-1;
+    padding: 0.5rem;
+  }
+  .home-install-framework button {
+    min-height: 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theater-card {
+    transition: opacity 150ms ease;
+  }
+  .theater-card:not([data-focused]) {
+    transform: translate(-50%, -50%) translateX(calc(var(--distance) * 68%));
+  }
+  @media (max-width: 700px) {
+    .theater-card:not([data-focused]) {
+      transform: none;
+    }
+  }
+}
+/* Fit the complete theater (including navigation) into the usable viewport. */
+.home-exhibit-section {
+  box-sizing: border-box;
+  height: calc(100svh - 64px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding-block: clamp(1.25rem, 3svh, 2rem);
+}
+.theater-track {
+  container-type: size;
+  height: 100%;
+  min-height: 0;
+  --theater-card-width: min(76%, 62rem, calc((100cqh - 1rem) * 1.75));
+}
+.theater-caption {
+  padding-block: 0.25rem;
+}
+.theater-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.theater-caption {
+  flex: none;
+  justify-content: start;
+}
+.theater-tabs-wrap {
+  min-width: 0;
+  width: 100%;
+  justify-content: center;
+}
+.theater-card {
+  aspect-ratio: 7 / 4;
+}
+.theater-live,
+.theater-card:not([data-focused]) .theater-live {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  transform: none;
+  overflow: clip;
+}
+.theater-live > .home-fit-frame {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+.theater-live .home-fit-natural > [data-slot],
+.theater-live .home-fit-natural > [data-sodium-block] {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+}
+.theater-live .home-fit-natural {
+  padding: 0;
+}
+@media (max-width: 700px) {
+  .home-exhibit-section {
+    padding-block: 1.25rem;
+  }
+  .theater-track {
+    height: 100%;
+    padding-block: 0.75rem;
+    align-items: center;
+  }
+  .theater-card {
+    aspect-ratio: auto;
+    height: 100%;
+    max-height: 25rem;
+  }
+  .theater-footer {
+    align-items: stretch;
+    padding-inline: 1rem;
+  }
+  .theater-caption {
+    justify-content: space-between;
+  }
+}
+/* The docs catalog also uses .exhibit-demo; this chassis owns its own sizing. */
+.theater-card > .theater-live.exhibit-demo {
+  display: block;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+}
+.theater-card > .theater-live.exhibit-demo > .home-fit-frame {
+  display: grid;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+}
+.home .theater-heading {
+  margin-bottom: 0;
+}
+
+/* Fixed control geometry independent of the selected title. */
+.theater-caption {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 4.25rem 2.5rem;
+  width: 28rem;
+  max-width: 100%;
+  gap: 0.5rem;
+}
+.theater-title-box {
+  overflow: hidden;
+  height: 1.5rem;
+}
+.theater-title-box h3 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.theater-progress {
+  margin-top: 0.25rem;
+}
+.theater-open {
+  width: 100%;
+  padding-inline: 0.25rem;
+}
+.exhibit-tabs {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.exhibit-tabs button {
+  flex: none;
+  white-space: nowrap;
+}
+.theater-track {
+  --theater-card-width: min(84%, 68rem, calc((100cqh - 1rem) * 1.65));
+}
+.theater-card {
+  aspect-ratio: 33 / 20;
+}
+@media (max-width: 700px) {
+  .theater-card {
+    aspect-ratio: auto;
+    max-height: 30rem;
+  }
+  .theater-caption {
+    width: 100%;
+    grid-template-columns: 2.5rem minmax(0, 1fr) 4rem 2.5rem;
+  }
+}
+@media (max-width: 700px) {
+  .theater-card {
+    max-height: 34rem;
+  }
+}

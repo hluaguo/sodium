@@ -5,8 +5,9 @@
   // Static assets only: `pnpm build` writes dist/, Cloudflare serves it.
   "assets": {
     "directory": "./dist",
-    // The site routes on the client (site/router.ts), so unknown paths get index.html.
-    "not_found_handling": "single-page-application",
+    // scripts/prerender.ts writes <path>.html for every page. Unknown paths get
+    // 404.html with a 404 status; it boots the app, which shows its not-found page.
+    "not_found_handling": "404-page",
   },
   "routes": [{ "pattern": "sodium-ui.dev", "custom_domain": true }],
 }

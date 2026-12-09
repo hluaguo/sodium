@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
-import { Dynamic } from "@solidjs/web"
+import { Dynamic, type JSX } from "@solidjs/web"
 import { installPrompt } from "@registry/agent-docs"
 import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "@registry/registry"
 import { variantsFor, type Variant } from "@registry/variants"
@@ -25,6 +25,7 @@ import {
   type ExampleComponent,
   type VariantComponents,
 } from "../lib/docs-cache"
+import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { COMPONENT_FAMILIES, familyItems, familyOf, orderedBlocks } from "../lib/discovery"
@@ -385,11 +386,13 @@ function PlaygroundView(props: {
   }
   const [revision, setRevision] = createSignal(0)
   let demo: HTMLDivElement | undefined
+  let fit: HTMLDivElement | undefined
   const hasControls = () => Boolean(props.item.controls?.length)
 
   onSettled(() => {
-    const stage = demo
-    if (!stage) return
+    const stage = fit
+    if (!stage || !demo) return
+    const stopFit = fitPreview(demo, stage, { layoutWidth: props.item.block ? 64 * 16 : 34 * 16 })
     let root = stage.firstElementChild
     let ready = !!stage.querySelector("[data-slot]")
     // Composite actions can update rendered content without publishing a value change.
@@ -410,6 +413,7 @@ function PlaygroundView(props: {
     const unsubscribe = agent.subscribe(() => setChanged(true))
     return () => {
       observer.disconnect()
+      stopFit()
       unsubscribe()
     }
   })
@@ -454,7 +458,7 @@ function PlaygroundView(props: {
       <div class={["frame", { "frame-block": !!props.item.block, "frame-solo": !props.item.block }]}>
         <div class="stage">
           <div
-            class="stage-demo"
+            class="stage-demo fit-preview-frame"
             data-sodium-block={props.item.block ? "" : undefined}
             ref={demo}
             onPointerDown={(event) => {
@@ -484,15 +488,17 @@ function PlaygroundView(props: {
                 setChanged(true)
             }}
           >
-            <For each={[revision()]}>
-              {() => (
-                <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
-                  <Loading fallback={<div class="skeleton" />}>
-                    <Dynamic component={props.pg.Demo} v={values} />
-                  </Loading>
-                </Errored>
-              )}
-            </For>
+            <div class="fit-preview-content" ref={fit}>
+              <For each={[revision()]}>
+                {() => (
+                  <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
+                    <Loading fallback={<div class="skeleton" />}>
+                      <Dynamic component={props.pg.Demo} v={values} />
+                    </Loading>
+                  </Errored>
+                )}
+              </For>
+            </div>
           </div>
         </div>
         <Show
@@ -776,6 +782,21 @@ function CodeInstallPanel(props: {
 }
 
 /** A variant stays live and framework-neutral; mount it when the visitor asks for it. */
+function VariantFit(props: { children: JSX.Element }) {
+  let frame: HTMLDivElement | undefined
+  let fit: HTMLDivElement | undefined
+  onSettled(() => {
+    if (frame && fit) return fitPreview(frame, fit, { layoutWidth: 34 * 16 })
+  })
+  return (
+    <div class="fit-preview-frame" ref={frame}>
+      <div class="fit-preview-content" ref={fit}>
+        {props.children}
+      </div>
+    </div>
+  )
+}
+
 function VariantView(props: {
   variant: Variant
   Example?: ExampleComponent
@@ -811,16 +832,18 @@ function VariantView(props: {
       <CollapsiblePanel class="variant-preview-panel">
         <div class="variant-details">
           <div class="preview preview-variant" data-agent-hidden>
-            <Show
-              when={props.Example}
-              fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
-            >
-              {(Ex) => (
-                <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
-                  <Dynamic component={Ex()} />
-                </Errored>
-              )}
-            </Show>
+            <VariantFit>
+              <Show
+                when={props.Example}
+                fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
+              >
+                {(Ex) => (
+                  <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
+                    <Dynamic component={Ex()} />
+                  </Errored>
+                )}
+              </Show>
+            </VariantFit>
           </div>
           <Collapsible open={code()} onOpenChange={setCode}>
             <CollapsibleTrigger class="variant-code-toggle" aria-label={`${props.variant.title} code`}>

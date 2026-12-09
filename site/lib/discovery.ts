@@ -1,4 +1,5 @@
-import { components, freeBlocks, type RegistryItem } from "@registry/registry"
+// Relative with its extension, so the prerender script can load it from Node.
+import { components, freeBlocks, type RegistryItem } from "../../sodium/registry/registry.ts"
 
 /** Discovery families describe the job a control does, not its implementation.
  * Registry names, categories and install URLs stay unchanged. */

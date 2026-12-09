@@ -2,11 +2,12 @@ import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-j
 import { Dynamic, type JSX } from "@solidjs/web"
 import { type RegistryItem } from "@registry/registry"
 import { packBento, promoteBentoShape, type BentoShape } from "@/lib/sodium-bento"
-import { naturalBentoShape, observeBentoContent } from "@/lib/sodium-bento-layout"
-import { COMPONENT_FAMILIES, familyItems } from "../lib/discovery"
+import { naturalBentoShape } from "@/lib/sodium-bento-layout"
+import { COMPONENT_FAMILIES, familyItems, PRIMITIVES } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
+import { fitPreview } from "../lib/fit-preview"
 import { openSearch } from "../lib/search"
 import { useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
@@ -40,37 +41,17 @@ function LiveCard(props: {
   // Scale demos that are bigger than their tile, so every card reads as a whole.
   onSettled(() => {
     if (!stage || !fit) return
-    const frame = stage
-    const content = fit
-    const ro = new ResizeObserver(() => {
-      // Reserve the unfiltered bento's space so its controls keep their scale
-      // and position while filtering changes the number of visible rows.
-      if (
-        props.item.name === "bento-grid" &&
-        !content.style.minHeight &&
-        content.querySelector('[data-slot="bento-grid"]') &&
-        content.offsetHeight
-      ) {
-        content.style.minHeight = `${content.offsetHeight}px`
-      }
-      if (props.mounted && !props.item.preview && content.offsetWidth && content.offsetHeight) {
-        props.onMeasure(props.item.name, naturalBentoShape(content))
-      }
-      const style = getComputedStyle(frame)
-      const availW = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-      const availH = frame.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
-      const widthScale = Math.min(1, availW / Math.max(1, content.offsetWidth))
-      frame.style.setProperty("--demo-height", `${content.offsetHeight * widthScale}px`)
-      const scale = Math.min(widthScale, availH / Math.max(1, content.offsetHeight))
-      content.style.scale = scale < 1 ? String(scale) : ""
+    const bento = props.item.name === "bento-grid"
+    return fitPreview(stage, fit, {
+      layoutWidth: (bento ? 52 : 34) * 16,
+      maxLayoutWidth: (bento ? 52 : 34) * 16,
+      bounded: () => matchMedia("(min-width: 680px)").matches,
+      reserveHeight: bento,
+      onMeasure: (content) => {
+        if (props.mounted && !props.item.preview && content.offsetHeight)
+          props.onMeasure(props.item.name, naturalBentoShape(content))
+      },
     })
-    ro.observe(stage)
-    ro.observe(content)
-    const stopContent = props.item.preview ? undefined : observeBentoContent(content, ro)
-    return () => {
-      ro.disconnect()
-      stopContent?.()
-    }
   })
 
   return (
@@ -82,13 +63,15 @@ function LiveCard(props: {
       style={props.placement}
       ref={(el) => props.register(props.item.name, el)}
     >
-      <div class="cat-card-stage" ref={stage}>
-        <div class="cat-card-stage-inner" ref={fit}>
-          <Show when={props.mounted}>
-            <Loading fallback={null}>
-              <Dynamic component={playgrounds[props.item.name].Demo} v={defaults()} />
-            </Loading>
-          </Show>
+      <div class="cat-card-stage">
+        <div class="cat-card-fit fit-preview-frame" ref={stage}>
+          <div class="cat-card-stage-inner fit-preview-content" ref={fit}>
+            <Show when={props.mounted}>
+              <Loading fallback={null}>
+                <Dynamic component={playgrounds[props.item.name].Demo} v={defaults()} />
+              </Loading>
+            </Show>
+          </div>
         </div>
       </div>
       <a
@@ -259,6 +242,10 @@ function Catalog() {
     <article class="showcase catalog">
       <header class="showcase-head" data-agent-hidden>
         <h1 class="showcase-title">Components</h1>
+        <p class="showcase-description">
+          {PRIMITIVES.length} free, accessible React and SolidJS UI components for Next.js, Vite and Tailwind CSS.
+          Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
+        </p>
       </header>
 
       <div class="showcase-toolbar" data-agent-hidden>
