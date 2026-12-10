@@ -11,26 +11,22 @@
 
 [Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
-## Try the banner in your app
+## Try Sodium with your favourite agent
 
-The wordmark above is [Flicker Grid](https://sodium-ui.dev/blocks/flicker-grid). Open the demo and press **Pulse grid** to send a ripple through the letters. You can use the same component with your own text.
+Copy this prompt into your coding agent to find a starting point for your app. Tell it what you're building, or let it suggest a few ideas from the registry.
 
-**React 19.** In a project with shadcn configured and `@/` mapped to `src/`, add Flicker Grid and its dependencies with the CLI:
+```text
+Visit https://github.com/hluaguo/sodium and read the README.
+Browse the registry using https://sodium-ui.dev/llms.txt.
 
-```sh
-npx shadcn@latest add https://sodium-ui.dev/r/react/flicker-grid.json
-```
+Give me a short tour with three examples: a component, an application
+block, and a motion effect. Link to each live demo and tell me when
+I'd use it. Recommend one to try first and show me how to add it
+for my framework. If you need to know my stack or goal, ask me.
 
-**Solid 2.** Select **Solid** in the [setup guide](https://sodium-ui.dev/docs) to configure the framework packages and path alias. The [Solid Flicker Grid instructions](https://sodium-ui.dev/r/solid/flicker-grid.md) list the registry items in install order. Copy each file to its declared `target`.
-
-With the plain CSS theme, import `src/styles/sodium.css` once in your app entry. Then render the grid in either framework:
-
-```tsx
-import { FlickerGrid } from "@/components/ui/flicker-grid"
-
-export default function Banner() {
-  return <FlickerGrid text="HELLO" interactive showControls />
-}
+Read https://sodium-ui.dev/sodium-mcp.md and explain what Sodium MCP
+lets a coding agent do. Give me one prompt I can use to record an
+interaction in the demo you recommended and inspect it frame by frame.
 ```
 
 ## Explore the demos
