@@ -7,72 +7,60 @@
   </a>
 </h1>
 
-Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
+**Sodium gives you UI components, application blocks, and motion effects for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
 
-[Try the shelf configurator](https://sodium-ui.dev/blocks/product-configurator). Click a cabinet door or focus it and press Space. A coding agent can open the same door by name. The page includes the React and Solid source.
+[Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Read the setup guide](https://sodium-ui.dev/docs)
 
-Explore the [component catalog](https://sodium-ui.dev/components) and [application blocks](https://sodium-ui.dev/blocks).
+## Try the banner in your app
 
-## Install components
+The wordmark above is [Flicker Grid](https://sodium-ui.dev/blocks/flicker-grid). Open the demo and press **Pulse grid** to send a ripple through the letters. You can use the same component with your own text.
 
-With shadcn configured in your React project:
+**React 19.** In a project with shadcn configured and `@/` mapped to `src/`, add Flicker Grid and its dependencies with the CLI:
 
 ```sh
-npx shadcn@latest add https://sodium-ui.dev/r/react/button.json
+npx shadcn@latest add https://sodium-ui.dev/r/react/flicker-grid.json
 ```
 
-Select React or Solid on any item's page to see its source, install instructions and coding agent prompt. For manual installation, follow the [shared setup](https://sodium-ui.dev/llms.txt) and the item's Markdown instructions.
+**Solid 2.** Select **Solid** in the [setup guide](https://sodium-ui.dev/docs) to configure the framework packages and path alias. The [Solid Flicker Grid instructions](https://sodium-ui.dev/r/solid/flicker-grid.md) list the registry items in install order. Copy each file to its declared `target`.
 
-[Sodium MCP](sodium-mcp/README.md) lets coding agents inspect a running UI, record and compare interactions and motion, and look up Sodium components.
+With the plain CSS theme, import `src/styles/sodium.css` once in your app entry. Then render the grid in either framework:
 
-## Repository layout
+```tsx
+import { FlickerGrid } from "@/components/ui/flicker-grid"
 
-| Path                         | What it is                                         |
-| ---------------------------- | -------------------------------------------------- |
-| Root and `site/`             | Docs, catalog, guides and live playgrounds         |
-| [`sodium/`](sodium/)         | Components, blocks, motion effects, registry build |
-| [`sodium-mcp/`](sodium-mcp/) | MCP server                                         |
+export default function Banner() {
+  return <FlickerGrid text="HELLO" interactive showControls />
+}
+```
 
-## Develop
+## Explore the demos
 
-Use Node.js 26 and pnpm 12.9.0 (`mise install` provisions both).
+- **[Button](https://sodium-ui.dev/components/button)** — Press **Save changes** to try an async action. The button shows pending feedback and guards against repeat presses.
+- **[Product Configurator](https://sodium-ui.dev/blocks/product-configurator)** — Choose a walnut finish, change the shelf width, and watch the quote update. Click a cabinet door or focus it and press Space to swing it open.
+
+Each demo includes source for both frameworks. Choose **React** or **Solid** to get the matching code, registry files, and install prompt for your coding agent.
+
+## Work with a coding agent
+
+The shelf doors also expose their state through the UI SDK agent bridge. For example, an agent can find **Bay 2 door open** by name, open the door, and read back its pressed state. [Agent bridge guide](https://sodium-ui.dev/docs/agents)
+
+[Sodium MCP](https://sodium-ui.dev/docs/mcp) can inspect the running page and record the interaction frame by frame. To try it on your own app, follow the [MCP setup instructions](sodium-mcp/README.md).
+
+## Develop locally
+
+Use Node.js 26 and pnpm 12.9.0. From the repository root:
 
 ```sh
+mise install
 pnpm install
-pnpm setup:hooks # install the tracked pre-push guard for this clone
-pnpm dev         # registry and site on localhost:5173
+pnpm setup:hooks
+pnpm dev
 ```
 
-For Sodium MCP, see [its setup instructions](sodium-mcp/README.md).
+Open `http://localhost:5173` for the docs and live playgrounds. Work on the site in [site/](site/), the registry in [sodium/](sodium/), or the MCP server in [sodium-mcp/](sodium-mcp/).
 
-## Checks
-
-```sh
-pnpm lint              # site, scripts and tests
-pnpm build             # registry with sodium-ui.dev URLs, then the site into dist/
-pnpm test:playgrounds  # builds, then drives every playground in Chromium
-pnpm test:motion       # builds, then records motion regressions
-pnpm test:mcp          # builds, then records every demo through sodium-mcp/
-pnpm inspect <name>    # filmstrips and telemetry for one item
-```
-
-See the [registry checks](sodium/README.md#contribute) and [MCP tests](sodium-mcp/README.md#regression-tests) for package-specific commands. Set `CHROME_PATH` if Chromium is not at `/usr/bin/chromium`, and `SITE_URL` to build for another origin.
-
-## Release
-
-Develop and commit only on `dev`. Only the release command updates `main`. Releases are local, with no GitHub Actions. After `pnpm wrangler login`, use:
-
-```sh
-pnpm release                      # checks, build, fast-forward and push main, deploy site
-pnpm release --dry-run            # all checks against last-fetched refs, no pushes or deployment
-pnpm release --skip-browser-tests # skip both browser suites (escape hatch)
-pnpm release --only=site          # rebuild and retry the site deployment
-```
-
-Release from a clean checkout. The site retry requires local `dev`, `origin/dev` and `origin/main` to match. The pre-push hook rejects direct pushes to `main` outside a release.
-
-See [AGENTS.md](AGENTS.md) for conventions and [the design spec](sodium/DESIGN.md).
+Run `pnpm lint` and `pnpm build` for site changes. See the [contributor guide](AGENTS.md) for browser tests, package checks, and the release workflow, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
 
 ## License
 
-[MIT](LICENSE). The ui-sdk packages use Apache-2.0.
+Sodium is [MIT-licensed](LICENSE). The underlying [UI SDK](https://ui-sdk.dev) packages use Apache-2.0.
