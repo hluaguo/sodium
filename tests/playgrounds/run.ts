@@ -7,9 +7,10 @@ import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
 import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
 
+import { blockLayouts, kineticTypography, screenshotPath } from "./layouts.ts"
 import { componentSelection } from "../component-selection.ts"
 
-const includes = componentSelection()
+const { includes, shared } = componentSelection()
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
 const browser = await chromium.launch({
@@ -18,29 +19,36 @@ const browser = await chromium.launch({
 })
 
 const stage = (page: Page) => page.locator(".stage-demo")
-const kineticTypography = new Set(["rolling-text", "text-scramble", "text-morph"])
 
 async function checkBlockLayout(page: Page, name: string) {
   const out = "tests/results/free-blocks"
   await mkdir(out, { recursive: true })
-  const layouts = [
-    [1280, "light"],
-    [390, "dark"],
-    [320, "light"],
-    [1280, "dark"],
-  ] as const
-  const typographyLayouts = [...layouts, [390, "light"], [320, "dark"]] as const
-  for (const [width, theme] of kineticTypography.has(name) ? typographyLayouts : layouts) {
+  for (const [width, theme] of blockLayouts(name)) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme
     }, theme)
-    await page.waitForFunction(() => document.fonts.status === "loaded")
-    // ResizeObserver batches the fit into the next animation frame.
-    await page.evaluate(
-      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
-    )
-    const dimensions = await stage(page).evaluate((el) => {
+    // The fit observer updates the canvas on a later frame. Wait for the requested
+    // viewport and mobile canvas before sampling geometry, even under renderer load.
+    await page
+      .waitForFunction(
+        (width) => {
+          const frame = document.querySelector<HTMLElement>(".stage-demo")!
+          const canvas = frame.querySelector<HTMLElement>(".fit-preview-content")!
+          return (
+            innerWidth === width &&
+            document.fonts.status === "loaded" &&
+            (width >= 680 || canvas.offsetWidth === frame.clientWidth - 8)
+          )
+        },
+        width,
+        { timeout: 3000 },
+      )
+      .catch((cause: unknown) => {
+        throw new Error(`${name}: preview did not settle at ${width}px in the ${theme} theme`, { cause })
+      })
+    const dimensions = await stage(page).evaluate(async (el) => {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
       const frame = el.getBoundingClientRect()
       const canvas = el.querySelector<HTMLElement>(".fit-preview-content")!
       const scale = new DOMMatrix(getComputedStyle(canvas).transform).a
@@ -74,7 +82,7 @@ async function checkBlockLayout(page: Page, name: string) {
     }
     assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
     await stage(page).screenshot({
-      path: `${out}/${name}-${width}-${theme}.png`,
+      path: screenshotPath(name, width, theme),
       animations: "disabled",
       style: ".topbar { position: static !important; }",
     })
@@ -136,32 +144,33 @@ async function openPage() {
 const usesClipboard = (name: string) => name === "copy-button" || name === "code-block"
 
 async function checkPreviews(items: typeof components) {
+  if (!items.length) return
   const { page, errors } = await openPage()
-  for (const item of items) {
+  for (let item; (item = items.shift());) {
     if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
     await page.goto(`${base}/${item.block ? "blocks" : "components"}/${item.name}`, { waitUntil: "domcontentloaded" })
     const demoPart = stage(page).locator("[data-slot]").first()
     await demoPart.waitFor({ state: "attached" })
     assert.equal(await page.locator(".preview-example").count(), 0, "Do not duplicate the live playground")
     const demoNode = await demoPart.elementHandle()
-    const snapshot = await page.evaluate(() =>
-      window.sodiumAgent!.snapshot().filter((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)),
-    )
-    const exposedChrome = await page.evaluate(() => {
+    const { exposedChrome, hasVisibleDemo } = await page.evaluate(() => {
       const demo = document.querySelector(".stage-demo")!
-      return window
-        .sodiumAgent!.snapshot()
-        .filter((entry) => {
-          if (entry.offPage || !entry.ref) return false
-          const element = window.sodiumElementOf?.(entry.ref)
-          return !!element && element !== demo && element.contains(demo)
-        })
-        .map((entry) => entry.component)
+      const snapshot = window.sodiumAgent!.snapshot()
+      return {
+        hasVisibleDemo: snapshot.some((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)),
+        exposedChrome: snapshot
+          .filter((entry) => {
+            if (entry.offPage || !entry.ref) return false
+            const element = window.sodiumElementOf?.(entry.ref)
+            return !!element && element !== demo && element.contains(demo)
+          })
+          .map((entry) => entry.component),
+      }
     })
     assert.deepEqual(exposedChrome, [], `${item.name}: docs disclosure leaked into the demo's agent snapshot`)
     assert.equal(await page.locator(".agent-panel").count(), 0, `${item.name}: unexpected Agent inspector`)
     if (item.agent?.actions.length || item.agent?.reads.length)
-      assert.ok(snapshot.length, `${item.name}: no agent-visible demo`)
+      assert.ok(hasVisibleDemo, `${item.name}: no agent-visible demo`)
     for (const framework of ["solid", "react"] as const) {
       await choose(page, framework)
       assert.ok(
@@ -178,7 +187,10 @@ async function checkPreviews(items: typeof components) {
     }
     if (item.name === "button") {
       const button = stage(page).getByRole("button", { name: "Save changes" })
-      const width = await button.evaluate((el) => (el as HTMLElement).offsetWidth)
+      const width = await button.evaluate(async (el) => {
+        await document.fonts.ready
+        return (el as HTMLElement).offsetWidth
+      })
       await button.click()
       await button.locator('[data-show="pending"]').waitFor()
       assert.equal(
@@ -601,24 +613,29 @@ async function checkHoverCard(page: Page) {
   assert.equal((await timeTrigger.boundingBox())!.width, restingWidth)
 }
 
-try {
-  const items = components.filter((item) => includes(item.name))
-  const workerCount = Math.min(3, availableParallelism(), items.length)
-  const batches = Array.from({ length: workerCount }, (): typeof components => [])
-  for (const [index, item] of items.entries()) {
-    // Clipboard reads and writes share a system clipboard even across browser contexts.
-    batches[usesClipboard(item.name) ? 0 : index % workerCount].push(item)
-  }
-  await Promise.all(batches.map(checkPreviews))
-
+async function checkSharedPages(clipboardItems: typeof components) {
+  // The system clipboard is shared across Chromium contexts, including checkInput's copy prompts.
+  await checkPreviews(clipboardItems)
   const { page, errors } = await openPage()
   if (includes("input")) await checkInput(page)
   if (includes("select")) await checkSelect(page)
-  await checkCatalogs(page)
+  if (shared) await checkCatalogs(page)
   if (includes("hover-card")) await checkHoverCard(page)
   assert.deepEqual(errors, [])
   await page.close()
-  console.log(`Passed ${items.length} live preview checks and the shared catalog checks.`)
+}
+
+try {
+  const items = components.filter((item) => includes(item.name))
+  const previews = items.filter((item) => !usesClipboard(item.name))
+  const workerCount = Math.min(5, Math.max(1, Math.floor(availableParallelism() / 2)), previews.length + 1)
+  await Promise.all(
+    Array.from({ length: workerCount }, async (_, index) => {
+      if (index === 0) await checkSharedPages(items.filter((item) => usesClipboard(item.name)))
+      await checkPreviews(previews)
+    }),
+  )
+  console.log(`Passed ${items.length} live preview checks.`)
 } finally {
   await browser.close()
   await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))

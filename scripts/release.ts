@@ -86,7 +86,7 @@ async function release() {
     console.log(`Retrying pending site deployment from ${pendingDeploy} with the current build.`)
     if (!selected.includes("build")) selected.push("build")
   }
-  await runChecks({ ...plan, checks: selected })
+  await runChecks({ ...plan, checks: selected }, full)
 
   clean()
   if (git("branch", "--show-current") !== "dev" || resolve("refs/heads/dev") !== commit) {

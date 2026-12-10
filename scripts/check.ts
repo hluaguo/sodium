@@ -19,7 +19,7 @@ try {
   }
   if (plan.checks.length) {
     const start = performance.now()
-    await runChecks(plan)
+    await runChecks(plan, mode === "--full")
     console.log(`Checks passed (${((performance.now() - start) / 1000).toFixed(1)}s)`)
   }
 } catch (error) {

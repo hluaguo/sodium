@@ -1,12 +1,13 @@
 /** Browser-level motion acceptance: sample actual composited frames, not CSS strings alone. */
 import assert from "node:assert/strict"
+import { availableParallelism } from "node:os"
 import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
 
 import { componentSelection } from "../component-selection.ts"
 
-const includes = componentSelection()
+const { includes, shared } = componentSelection()
 const server = process.env.SODIUM_TEST_URL
   ? undefined
   : await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
@@ -121,31 +122,29 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
   },
 ]
 
-async function checkSampledMotion(page: Page) {
-  for (const entry of cases.filter((entry) => includes(entry.name))) {
-    await page.goto(`${base}/blocks/${entry.name}`)
-    const visual = scope(page).locator(entry.selector)
-    await visual.first().waitFor({ state: "attached" })
-    await scope(page).scrollIntoViewIfNeeded()
-    const frames = await sample(page, `.stage-demo ${entry.selector}`, () => entry.trigger(page))
-    assert.ok(frames > 5, `${entry.name}: expected distinct visible animation frames, got ${frames}`)
-    await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.waitForTimeout(250)
-    const reduced = await visual.evaluateAll((elements) =>
-      elements.every((el) => {
-        const s = getComputedStyle(el)
-        return (
-          s.transform === "none" &&
-          s.translate === "none" &&
-          s.rotate === "none" &&
-          (s.scale === "none" || s.scale === "1")
-        )
-      }),
-    )
-    assert.ok(reduced, `${entry.name}: dimensional movement survived reduced motion`)
-    await page.emulateMedia({ reducedMotion: "no-preference" })
-    console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
-  }
+async function checkSampledMotion(page: Page, entry: (typeof cases)[number]) {
+  await page.goto(`${base}/blocks/${entry.name}`)
+  const visual = scope(page).locator(entry.selector)
+  await visual.first().waitFor({ state: "attached" })
+  await scope(page).scrollIntoViewIfNeeded()
+  const frames = await sample(page, `.stage-demo ${entry.selector}`, () => entry.trigger(page))
+  assert.ok(frames > 5, `${entry.name}: expected distinct visible animation frames, got ${frames}`)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.waitForTimeout(250)
+  const reduced = await visual.evaluateAll((elements) =>
+    elements.every((el) => {
+      const s = getComputedStyle(el)
+      return (
+        s.transform === "none" &&
+        s.translate === "none" &&
+        s.rotate === "none" &&
+        (s.scale === "none" || s.scale === "1")
+      )
+    }),
+  )
+  assert.ok(reduced, `${entry.name}: dimensional movement survived reduced motion`)
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
 }
 
 async function checkProductConfigurator(page: Page) {
@@ -441,7 +440,7 @@ async function checkTripItinerary(page: Page) {
   console.log(`✓ interrupted list reorder: ${reorderFrames} distinct frames, final order retained`)
 }
 
-async function checkCatalogAndHome(page: Page, errors: string[]) {
+async function checkCatalog(page: Page) {
   await page.goto(`${base}/blocks`)
   await page.getByRole("button", { name: "Index", exact: true }).click()
   const indicator = page.locator(".blocks-filter-indicator")
@@ -464,7 +463,9 @@ async function checkCatalogAndHome(page: Page, errors: string[]) {
     "Interrupted indicator must settle on the final category",
   )
   console.log(`✓ catalog indicator: ${frames} distinct frames, transform-only continuity`)
+}
 
+async function checkHome(page: Page) {
   // Mobile home controls retain their document-space positions when operated,
   // and reduced motion removes the desk's spatial choreography.
   await page.setViewportSize({ width: 390, height: 844 })
@@ -531,7 +532,6 @@ async function checkCatalogAndHome(page: Page, errors: string[]) {
     "Hero cards must not move with reduced motion",
   )
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
-  assert.deepEqual(errors, [])
   console.log("✓ homepage: stable mobile hero controls, no horizontal overflow, reduced motion and no page errors")
 
   // The third features card describes practical agent requests without a live demo.
@@ -546,70 +546,69 @@ async function checkCatalogAndHome(page: Page, errors: string[]) {
     "“Make the drawer feel like it has weight.”",
   ])
   console.log("✓ homepage: Sodium MCP guide card and example agent requests")
+}
 
-  // Navigation controls live in fixed tracks independent of the block title.
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 720],
-    [390, 844],
-  ] as const) {
-    await page.setViewportSize({ width, height })
-    await page.goto(`${base}/`)
-    await page.waitForFunction(() => document.fonts.status === "loaded")
-    const theater = page.locator(".home-exhibit-section")
-    await theater.scrollIntoViewIfNeeded()
-    const arrows = theater.locator(".theater-arrow")
-    const geometry = () =>
-      arrows.evaluateAll((els) =>
-        els.flatMap((el) => {
-          const rect = el.getBoundingClientRect()
-          return [rect.x, rect.y]
-        }),
-      )
-    const fixed = await geometry()
-    for (let i = 0; i < 14; i++) {
-      await arrows.nth(i < 7 ? 1 : 0).click()
-      const current = await geometry()
-      assert.ok(
-        current.every((value, j) => Math.abs(value - fixed[j]!) < 0.5),
-        "Theater arrows must not move",
-      )
-    }
-    assert.ok(
-      await page.evaluate(() =>
-        Array.from(document.querySelectorAll(".home-band")).every(
-          (el) => el.getBoundingClientRect().height <= innerHeight - 64 + 1,
-        ),
-      ),
-      `All home bands fit at ${width}px`,
+// Navigation controls live in fixed tracks independent of the block title.
+async function checkTheater(page: Page, width: number, height: number) {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.setViewportSize({ width, height })
+  await page.goto(`${base}/`)
+  await page.waitForFunction(() => document.fonts.status === "loaded")
+  const theater = page.locator(".home-exhibit-section")
+  await theater.scrollIntoViewIfNeeded()
+  const arrows = theater.locator(".theater-arrow")
+  const geometry = () =>
+    arrows.evaluateAll((els) =>
+      els.flatMap((el) => {
+        const rect = el.getBoundingClientRect()
+        return [rect.x, rect.y]
+      }),
     )
-
-    for (const [block, label] of [
-      ["Image Compare", "Comparison position"],
-      ["Media Queue", "Playback position"],
-    ]) {
-      await theater.getByRole("button", { name: block, exact: true }).click()
-      const card = theater.locator(".theater-card[data-focused]")
-      const input = card.getByRole("slider", { name: label })
-      const thumb = await input.boundingBox()
-      const track = await card.locator('[data-slot="slider-track"]').boundingBox()
-      assert.ok(thumb && track, `${block} exposes a usable track`)
-      const read = () => input.evaluate((el) => (el as HTMLInputElement).value)
-      const startValue = await read()
-      const transforms = () =>
-        theater.locator(".theater-card").evaluateAll((els) => els.map((el) => getComputedStyle(el).transform))
-      const startTransforms = await transforms()
-      const startIndex = await card.getAttribute("data-index")
-      await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(track.x + track.width - 3, thumb.y + thumb.height / 2, { steps: 18 })
-      await page.mouse.up()
-      assert.notEqual(await read(), startValue, `${block} drag changes its value`)
-      assert.equal(await card.getAttribute("data-index"), startIndex)
-      assert.deepEqual(await transforms(), startTransforms, `${block} drag must not move the carousel`)
-    }
+  const fixed = await geometry()
+  for (let i = 0; i < 14; i++) {
+    await arrows.nth(i < 7 ? 1 : 0).click()
+    const current = await geometry()
+    assert.ok(
+      current.every((value, j) => Math.abs(value - fixed[j]!) < 0.5),
+      "Theater arrows must not move",
+    )
   }
-  console.log("✓ theater: fixed arrow targets, viewport-fit sections, and isolated inner slider drags")
+  assert.ok(
+    await page.evaluate(() =>
+      Array.from(document.querySelectorAll(".home-band")).every(
+        (el) => el.getBoundingClientRect().height <= innerHeight - 64 + 1,
+      ),
+    ),
+    `All home bands fit at ${width}px`,
+  )
+
+  for (const [block, label] of [
+    ["Image Compare", "Comparison position"],
+    ["Media Queue", "Playback position"],
+  ]) {
+    await theater.getByRole("button", { name: block, exact: true }).click()
+    const card = theater.locator(".theater-card[data-focused]")
+    const input = card.getByRole("slider", { name: label })
+    const thumb = await input.boundingBox()
+    const track = await card.locator('[data-slot="slider-track"]').boundingBox()
+    assert.ok(thumb && track, `${block} exposes a usable track`)
+    const read = () => input.evaluate((el) => (el as HTMLInputElement).value)
+    const startValue = await read()
+    const transforms = () =>
+      theater.locator(".theater-card").evaluateAll((els) => els.map((el) => getComputedStyle(el).transform))
+    const startTransforms = await transforms()
+    const startIndex = await card.getAttribute("data-index")
+    await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(track.x + track.width - 3, thumb.y + thumb.height / 2, { steps: 18 })
+    await page.mouse.up()
+    assert.notEqual(await read(), startValue, `${block} drag changes its value`)
+    assert.equal(await card.getAttribute("data-index"), startIndex)
+    assert.deepEqual(await transforms(), startTransforms, `${block} drag must not move the carousel`)
+  }
+  console.log(
+    `✓ theater at ${width}×${height}: fixed arrow targets, viewport-fit sections, and isolated inner slider drags`,
+  )
 }
 
 async function checkConnectionBeam(page: Page) {
@@ -652,6 +651,7 @@ async function checkConnectionBeam(page: Page) {
 }
 
 const specializedCases = {
+  "connection-beam": checkConnectionBeam,
   "product-configurator": checkProductConfigurator,
   "folio-turn": checkFolioTurn,
   "comparison-table": checkComparisonTable,
@@ -666,16 +666,37 @@ const specializedCases = {
 }
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
-  const errors: string[] = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  await checkSampledMotion(page)
-  for (const [name, check] of Object.entries(specializedCases)) {
-    if (includes(name)) await check(page)
-  }
-  await checkCatalogAndHome(page, errors)
-  if (includes("connection-beam")) await checkConnectionBeam(page)
-  assert.deepEqual(errors, [])
+  const sharedJobs: ((page: Page) => Promise<void>)[] = [
+    (page) => checkTheater(page, 1440, 900),
+    (page) => checkTheater(page, 1280, 720),
+    (page) => checkTheater(page, 390, 844),
+    checkHome,
+    checkCatalog,
+  ]
+  const jobs = [
+    ...(shared ? sharedJobs : []),
+    ...cases.filter((entry) => includes(entry.name)).map((entry) => (page: Page) => checkSampledMotion(page, entry)),
+    ...Object.entries(specializedCases)
+      .filter(([name]) => includes(name))
+      .map(([, check]) => check),
+  ]
+  const queue = jobs.values()
+  const workerCount = Math.min(3, Math.max(1, Math.floor(availableParallelism() / 4)))
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      for (const check of queue) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+        const errors: string[] = []
+        page.on("pageerror", (error) => errors.push(error.message))
+        try {
+          await check(page)
+          assert.deepEqual(errors, [])
+        } finally {
+          await page.close()
+        }
+      }
+    }),
+  )
 } finally {
   await browser.close()
   if (server) await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
