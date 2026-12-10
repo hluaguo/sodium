@@ -1,12 +1,35 @@
 # Sodium MCP
 
-Sodium MCP is a motion UI building tool for coding agents. It drives a local headless Chromium to inspect a running UI: inspect the current viewport in one screenshot, or record an interaction with a timestamped filmstrip, motion findings and a compact state diff. It also looks up [Sodium's](https://sodium-ui.dev) component registry, so an agent can find a component, read what its agent bridge offers and install it with the shadcn CLI.
+**Record UI interactions frame by frame from your coding agent.** A button jumps when you hover. A dialog clips on mobile. Give Sodium MCP the page and the interaction, and your agent can bring back a timestamped filmstrip, inspect the frame where the layout changes, and replay the same input after a fix.
 
-It works on any page in any framework. Pages that expose a ui-sdk agent bridge, as every Sodium component does, get more: live refs, state set up without pointer input, and a state diff for every capture.
+[![Three frames from a Sodium MCP recording of a cabinet door swinging open](https://sodium-ui.dev/brand/sodium-mcp-capture.jpg)](https://sodium-ui.dev/blocks/product-configurator)
+
+It runs in local Chromium and works across web frameworks. On pages with the UI SDK agent bridge, your agent can also find controls by accessible name, read their state changes, and look up the matching Sodium component.
 
 ## Connect
 
-Install Node.js 26, pnpm 12.9.0 and Chrome or Chromium. Clone [Sodium](https://github.com/hluaguo/sodium); the server lives in its `sodium-mcp/` folder. Then build the server:
+Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP client that supports stdio:
+
+```json
+{
+  "mcpServers": {
+    "sodium-mcp": {
+      "command": "npx",
+      "args": ["-y", "sodium-mcp@0.3.0"]
+    }
+  }
+}
+```
+
+**Try a first recording.** Give your agent this prompt:
+
+> Open https://sodium-ui.dev/blocks/product-configurator and record a click on “Bay 2 door open.” Show me the filmstrip and tell me what changed in the button’s state.
+
+To try it on your own app, use your local development URL. To find an installable component, ask your agent to search the [Sodium registry](https://sodium-ui.dev/components).
+
+### Run from source
+
+To work on the server, clone [Sodium](https://github.com/hluaguo/sodium) and use Node.js 26 and pnpm 12.9.0:
 
 ```sh
 git clone https://github.com/hluaguo/sodium.git
@@ -15,20 +38,7 @@ pnpm install
 pnpm build
 ```
 
-Register the stdio server with your MCP client, replacing the path with the absolute path to your clone. Start the app you want to inspect, or point the server at the public Sodium docs at https://sodium-ui.dev.
-
-```json
-{
-  "mcpServers": {
-    "sodium-mcp": {
-      "command": "node",
-      "args": ["/absolute/path/to/sodium/sodium-mcp/dist/cli.js"]
-    }
-  }
-}
-```
-
-You can also skip the build and run `src/cli.ts` directly; Node.js strips its types. For Claude Code, the `sodium-mcp/` folder is also a plugin: `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the server and adds a skill describing the inspect, act, capture and compare workflow.
+Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and adds the inspection and capture skill.
 
 | Environment variable  | Effect                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

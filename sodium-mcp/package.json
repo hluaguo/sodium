@@ -1,8 +1,26 @@
 {
   "name": "sodium-mcp",
   "version": "0.3.0",
-  "description": "A motion UI building tool for coding agents: record interactions, motion and layout in a local browser, and look up Sodium components and their agent bridge.",
+  "description": "Record UI interactions frame by frame in Chromium. An MCP server for coding agents to inspect layout, compare motion, and find Sodium components.",
+  "keywords": [
+    "animation",
+    "chromium",
+    "mcp",
+    "model-context-protocol",
+    "playwright",
+    "sodium-ui",
+    "ui-testing"
+  ],
+  "homepage": "https://sodium-ui.dev/docs/mcp",
+  "bugs": {
+    "url": "https://github.com/hluaguo/sodium/issues"
+  },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hluaguo/sodium.git",
+    "directory": "sodium-mcp"
+  },
   "bin": {
     "sodium-mcp": "dist/cli.js"
   },
@@ -24,7 +42,8 @@
     "format:check": "oxfmt --check",
     "test": "node --test tests/unit/*.test.ts",
     "test:smoke": "node tests/smoke.ts",
-    "test:refinements": "node tests/refinements.ts"
+    "test:refinements": "node tests/refinements.ts",
+    "prepack": "npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",

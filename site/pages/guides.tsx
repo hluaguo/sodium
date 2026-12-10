@@ -322,11 +322,31 @@ function McpGuide() {
       <header class="doc-head">
         <h1>Sodium MCP</h1>
         <p>
-          An open-source MCP server for agentic web motion and UI/UX design. Agents can inspect layout in Chromium,
-          check whether a hit target moves and compare compositor filmstrips frame by frame after a design change.
+          Record UI interactions frame by frame from your coding agent. Capture a hover, click or keypress in local
+          Chromium, inspect the frame where the layout shifts, then replay it after a fix.
         </p>
       </header>
 
+      <a href="/blocks/product-configurator">
+        <img
+          class="mcp-filmstrip"
+          src="/brand/sodium-mcp-capture.jpg"
+          alt="Open the shelf demo shown in this three-frame recording of a cabinet door swinging open"
+          width={1053}
+          height={275}
+        />
+      </a>
+      <h2 id="connect">Connect your agent</h2>
+      <p>
+        Use Node.js 22.18 or later and Chrome or Chromium. Add Sodium MCP to your client’s stdio server configuration.
+      </p>
+      <TextBlock
+        text={JSON.stringify(
+          { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.0"] } } },
+          null,
+          2,
+        )}
+      />
       <h2 id="design-loop">Design loop</h2>
       <p>
         A button can look right at rest and still slip out from under the pointer on hover. Open the running page, find

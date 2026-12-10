@@ -66,7 +66,7 @@ export const GUIDE_META: GuideMeta[] = [
     title: "Sodium MCP",
     detail: "Inspect layout defects and compare Chromium interaction filmstrips",
     description:
-      "Sodium MCP is an open-source MCP server for agentic UI and motion design: inspect layout in Chromium, check hit-target stability and compare interaction filmstrips.",
+      "Record clicks, hovers and keypresses in local Chromium from your coding agent. Inspect layout shifts and compare the same interaction before and after a fix.",
     keywords: [
       "mcp",
       "inspect",

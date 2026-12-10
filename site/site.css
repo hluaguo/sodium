@@ -2287,6 +2287,12 @@ table.keys td:first-child {
   font-size: 1.125rem;
   line-height: 1.5;
 }
+.mcp-filmstrip {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--sd-radius);
+}
 .mcp-reference {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
