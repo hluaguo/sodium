@@ -170,6 +170,9 @@ try {
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
   const openFolio = scope(page).getByRole("button", { name: "Open folio" })
   await openFolio.focus()
+  // The visibility observer enables the leaf transition after the stage scrolls into view.
+  await sheets.scrollIntoViewIfNeeded()
+  await scope(page).locator('[data-slot="folio-turn"]:not([data-offscreen])').waitFor({ state: "visible" })
   const folioFrames = await sample(page, '.stage-demo [data-slot="folio-turn-leaf"]', () =>
     page.keyboard.press("Space"),
   )
