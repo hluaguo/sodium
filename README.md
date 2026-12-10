@@ -1,8 +1,13 @@
-# Sodium
+<h1>
+  <a href="https://sodium-ui.dev/blocks/flicker-grid">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sodium-flicker-grid.png">
+      <img src="docs/images/sodium-flicker-grid.gif" alt="Sodium" width="1024">
+    </picture>
+  </a>
+</h1>
 
 Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
-
-[![A walnut shelf with the middle door open, alongside its finish and width controls](docs/images/shelf-configurator.webp)](https://sodium-ui.dev/blocks/product-configurator)
 
 [Try the shelf configurator](https://sodium-ui.dev/blocks/product-configurator). Click a cabinet door or focus it and press Space. A coding agent can open the same door by name. The page includes the React and Solid source.
 

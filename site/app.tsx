@@ -11,6 +11,7 @@ import {
   familyItems,
 } from "./lib/discovery"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
+import { FlickerGrid } from "@/components/ui/flicker-grid"
 import { path } from "./router"
 import { ComponentPage } from "./pages/component"
 import { DOC_GUIDES, GUIDE_GROUPS, GuidePagination } from "./pages/guides"
@@ -453,6 +454,11 @@ function Footer() {
           </a>
         </nav>
       </div>
+      <a class="footer-field" href="/blocks/flicker-grid" aria-label="Explore the Flicker Grid demo">
+        <div aria-hidden="true">
+          <FlickerGrid text="SODIUM" />
+        </div>
+      </a>
     </footer>
   )
 }
