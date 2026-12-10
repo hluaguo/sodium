@@ -4,6 +4,7 @@ import { Button } from "./button"
 import { Input, InputClear, InputGroup } from "./input"
 import { Toggle } from "./toggle"
 import { flipKeyed } from "@/lib/sodium-flip"
+import { hoverCollection } from "@/lib/sodium-hover-collection"
 import {
   derivePlaceCategories,
   filterPlaces,
@@ -109,7 +110,8 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
   const [localCategory, setCategory] = createSignal<string | undefined>(undefined)
   const [localQuery, setQuery] = createSignal<string | undefined>(undefined)
   const [localSavedOnly, setSavedOnly] = createSignal<boolean | undefined>(undefined)
-  const [hover, setHover] = createSignal<string | null>(null)
+  const [pointerId, setHover] = createSignal<string | null>(null)
+  const [focusedId, setFocusedId] = createSignal<string | null>(null)
   let listEl: HTMLDivElement | undefined
   const flipPlaces = (fn: () => void) =>
     flipKeyed(listEl, "[data-pe-row]", "data-place-id", () => {
@@ -127,6 +129,10 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
   const visible = createMemo(() =>
     filterPlaces(props.places, { query: query(), category: category(), savedOnly: savedOnly(), savedIds: saved() }),
   )
+  const hover = createMemo(() => {
+    const id = pointerId() ?? focusedId()
+    return visible().some((place) => place.id === id) ? id : null
+  })
   const active = createMemo(() =>
     resolveActivePlace(
       visible(),
@@ -278,9 +284,11 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
                     aria-pressed={active()?.id === place.id ? "true" : "false"}
                     style={{ left: `${clampMapPercent(place.x)}%`, top: `${clampMapPercent(place.y)}%` }}
                     onPointerEnter={() => setHover(place.id)}
-                    onPointerLeave={() => setHover(null)}
-                    onFocus={() => setHover(place.id)}
-                    onBlur={() => setHover(null)}
+                    onPointerLeave={() => setHover((id) => (id === place.id ? null : id))}
+                    onFocus={(event) => {
+                      if (event.target.matches(":focus-visible")) setFocusedId(place.id)
+                    }}
+                    onBlur={() => setFocusedId((id) => (id === place.id ? null : id))}
                     onClick={() => selectPlace(place.id)}
                   >
                     <span data-pe-pin-visual="" aria-hidden="true">
@@ -366,6 +374,7 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
               listEl = el
             }}
             data-pe-list=""
+            {...hoverCollection((item) => setHover(item?.dataset.sdHoverItem ?? null))}
             role="list"
             aria-label="Places"
           >
@@ -383,11 +392,18 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
                   role="listitem"
                   data-pe-row=""
                   data-place-id={place.id}
+                  data-sd-hover-item={place.id}
                   data-active={active()?.id === place.id ? "" : undefined}
                   data-highlighted={hover() === place.id ? "" : undefined}
                   data-saved={saved().includes(place.id) ? "" : undefined}
-                  onPointerEnter={() => setHover(place.id)}
-                  onPointerLeave={() => setHover(null)}
+                  onFocusIn={(event) => {
+                    if ((event.target as HTMLElement).matches(":focus-visible")) setFocusedId(place.id)
+                  }}
+                  onFocusOut={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                      setFocusedId((id) => (id === place.id ? null : id))
+                    }
+                  }}
                 >
                   <Button
                     variant="ghost"
@@ -395,8 +411,6 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
                     aria-label={`Select ${place.name}`}
                     aria-pressed={active()?.id === place.id ? "true" : "false"}
                     onClick={() => selectPlace(place.id)}
-                    onFocus={() => setHover(place.id)}
-                    onBlur={() => setHover(null)}
                   >
                     <span data-pe-row-num="" aria-hidden="true">
                       {formatPinNumber(index())}

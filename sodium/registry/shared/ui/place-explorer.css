@@ -265,6 +265,7 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    pointer-events: none;
     transform: scale(1);
     transition:
       transform var(--sd-duration) var(--sd-ease),
@@ -478,7 +479,11 @@
     white-space: normal;
     font-weight: 400;
 
-    &:active {
+    &:hover:not([data-disabled], [data-pending]) {
+      background: transparent;
+    }
+
+    &:active:not([data-disabled], [data-pending]) {
       scale: none;
     }
   }
@@ -551,7 +556,7 @@
     }
   }
 
-  [data-pe-row]:is(:hover, :focus-within, [data-active], [data-saved]) [data-pe-row-save] {
+  [data-pe-row]:is(:hover, :focus-within, [data-highlighted], [data-active], [data-saved]) [data-pe-row-save] {
     opacity: 1;
   }
 

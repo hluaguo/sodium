@@ -1,0 +1,48 @@
+@layer sodium {
+  [data-slot="moire-print"] {
+    --sd-moire-offset: 22%;
+    --sd-moire-pitch: 0.5rem;
+    --sd-moire-ink: color-mix(in srgb, var(--sd-fg) 78%, transparent);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    aspect-ratio: 2 / 1;
+  }
+
+  [data-sd-moire-plate] {
+    grid-area: 1 / 1;
+    width: 46%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: repeating-radial-gradient(
+      circle closest-side,
+      transparent 0 calc(var(--sd-moire-pitch) - 2px),
+      var(--sd-moire-ink) calc(var(--sd-moire-pitch) - 1.5px) calc(var(--sd-moire-pitch) - 0.5px),
+      transparent var(--sd-moire-pitch)
+    );
+    transform: translateX(calc(-0.5 * var(--sd-moire-offset)));
+    pointer-events: none;
+  }
+
+  [data-sd-moire-overlay] {
+    transition: transform var(--sd-duration-scene) var(--sd-ease);
+  }
+  [data-separated] > [data-sd-moire-overlay] {
+    transform: translateX(calc(0.5 * var(--sd-moire-offset)));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="moire-print"] > [data-sd-moire-overlay] {
+      transform: translateX(calc(0.5 * var(--sd-moire-offset)));
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="moire-print"][data-separated] > [data-sd-moire-overlay] {
+      opacity: 1;
+    }
+  }
+}

@@ -1,0 +1,29 @@
+import { useState } from "react"
+import { SignalField } from "@/components/ui/signal-field"
+import { Button } from "@/components/ui/button"
+
+export function Example() {
+  const [paused, setPaused] = useState(false)
+  return (
+    <div style={{ width: "min(100%, 40rem, calc(100vw - 5.5rem))", display: "grid", gap: "1rem" }}>
+      <SignalField
+        label="Signal stage"
+        paused={paused}
+        onPausedChange={setPaused}
+        style={{ "--sd-signal-strength": 0.34 }}
+      >
+        <div style={{ display: "grid", justifyItems: "center", textAlign: "center", padding: "1.5rem 0", gap: "1rem" }}>
+          <h2
+            data-slot="signal-heading"
+            style={{ margin: 0, fontSize: "clamp(1.5rem, 5vw, 2.25rem)", fontWeight: 650 }}
+          >
+            Signal field
+          </h2>
+          <Button style={{ width: "8rem" }} onClick={() => setPaused((p) => !p)}>
+            {paused ? "Play field" : "Pause field"}
+          </Button>
+        </div>
+      </SignalField>
+    </div>
+  )
+}

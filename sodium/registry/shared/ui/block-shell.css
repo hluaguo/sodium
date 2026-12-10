@@ -503,12 +503,23 @@
   }
 
   [data-block-chart-col] {
+    position: relative;
     flex: 1;
     min-width: 0;
     height: 100%;
     display: flex;
     align-items: end;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  /* Keep the visual four-pixel gutters, but make them part of the column's
+     hover region so traversing the plot never restores all bars at once. */
+  [data-block-chart-col]:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 100%;
+    width: 0.25rem;
   }
 
   [data-block-chart-plot]:has([data-block-chart-col]:hover) [data-block-chart-col]:not(:hover) {

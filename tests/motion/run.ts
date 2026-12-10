@@ -38,6 +38,39 @@ async function sample(page: Page, selector: string, trigger: () => Promise<unkno
 
 const cases: { name: string; selector: string; trigger: (page: Page) => Promise<unknown> }[] = [
   {
+    name: "signal-field",
+    selector: "[data-sd-signal-head]",
+    trigger: async () => {},
+  },
+  {
+    name: "project-index",
+    selector: "[data-sd-project-art]",
+    trigger: (page) =>
+      scope(page)
+        .getByRole("link", { name: /scroll reveal/i })
+        .focus(),
+  },
+  {
+    name: "relief-field",
+    selector: '[data-sd-relief-exposure="right"]',
+    trigger: (page) => scope(page).getByRole("switch", { name: "Light from right" }).click(),
+  },
+  {
+    name: "perspective-grid",
+    selector: "[data-sd-perspective-lines]",
+    trigger: async () => {},
+  },
+  {
+    name: "type-ring",
+    selector: '[data-slot="type-ring-track"]',
+    trigger: async () => {},
+  },
+  {
+    name: "slat-reveal",
+    selector: '[data-slot="slat-reveal-slat"]',
+    trigger: (page) => scope(page).getByRole("button", { name: "Swap image" }).click(),
+  },
+  {
     name: "scroll-reveal",
     selector: '[data-slot="scroll-reveal-content"]',
     trigger: (page) =>
@@ -87,7 +120,7 @@ try {
   for (const entry of cases) {
     await page.goto(`${base}/blocks/${entry.name}`)
     const visual = scope(page).locator(entry.selector)
-    await visual.first().waitFor()
+    await visual.first().waitFor({ state: "attached" })
     await scope(page).scrollIntoViewIfNeeded()
     const frames = await sample(page, `.stage-demo ${entry.selector}`, () => entry.trigger(page))
     assert.ok(frames > 5, `${entry.name}: expected distinct visible animation frames, got ${frames}`)
@@ -108,6 +141,84 @@ try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
   }
+
+  await page.goto(`${base}/blocks/folio-turn`)
+  const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
+  const openFolio = scope(page).getByRole("button", { name: "Open folio" })
+  await openFolio.focus()
+  const folioFrames = await sample(page, '.stage-demo [data-slot="folio-turn-leaf"]', () =>
+    page.keyboard.press("Space"),
+  )
+  assert.ok(folioFrames > 5, "The leaf must turn through intermediate angles")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  assert.equal(await sheets.isVisible(), false)
+  assert.ok(await scope(page).locator('[data-slot="folio-turn-flat"]').isVisible())
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ folio-turn: ${folioFrames} hinged frames, flat print under reduced motion`)
+
+  await page.goto(`${base}/blocks/comparison-table`)
+  const table = scope(page).getByRole("table", { name: "Build benchmarks" })
+  await table.getByRole("button", { name: "Cold start, Candidate: 112 ms" }).focus()
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Space")
+  assert.ok(await table.getByRole("button", { name: "Peak memory, Target: 160 MB", pressed: true }).isVisible())
+  assert.equal(await table.locator("button[tabindex='0']").count(), 1)
+  const buildTarget = table.getByRole("button", { name: "Build time, Target: 25.0 s" })
+  const buildCell = table.getByRole("cell", { name: "Build time, Target: 25.0 s", exact: true })
+  await buildTarget.hover()
+  const box = await buildCell.boundingBox()
+  assert.ok(box)
+  const activeValue = () => table.locator("[data-sd-comparison-active]").getAttribute("aria-label")
+  // Traverse the button's surrounding padding, then cross into the next row's padding.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 1)
+  assert.equal(await activeValue(), "Build time, Target: 25.0 s")
+  await page.mouse.move(box.x + 1, box.y + box.height + 1)
+  assert.equal(await activeValue(), "Cold start, Target: 100 ms")
+  for (const value of await table
+    .locator("button:is([data-sd-comparison-active], [data-pressed]) [data-sd-comparison-value]")
+    .all()) {
+    const offsets = await value.evaluate((highlight) => {
+      const range = document.createRange()
+      range.selectNodeContents(highlight)
+      const text = range.getBoundingClientRect()
+      const fill = highlight.getBoundingClientRect()
+      const cell = highlight.closest("td")!.getBoundingClientRect()
+      return [
+        text.x + text.width / 2 - (fill.x + fill.width / 2),
+        text.y + text.height / 2 - (fill.y + fill.height / 2),
+        fill.x + fill.width / 2 - (cell.x + cell.width / 2),
+        fill.y + fill.height / 2 - (cell.y + cell.height / 2),
+      ]
+    })
+    assert.ok(
+      offsets.every((offset) => Math.abs(offset) <= 1),
+      `Cell, highlight and text centers differ by ${offsets}px`,
+    )
+  }
+  await page.mouse.move(box.x + box.width + 8, box.y + box.height + 1)
+  assert.equal(await activeValue(), "Peak memory, Target: 160 MB")
+  console.log("✓ comparison-table: bands track cell padding and return to the pinned keyboard selection on exit")
+
+  // Reduced motion changes the visible print without sweeping the rings across one another.
+  await page.goto(`${base}/blocks/moire-print`)
+  const plates = scope(page).getByRole("switch", { name: "Separate plates" })
+  const overlay = scope(page).locator("[data-sd-moire-overlay]")
+  await plates.focus()
+  const printFrames = await sample(page, ".stage-demo [data-sd-moire-overlay]", () => page.keyboard.press("Space"))
+  assert.ok(printFrames > 5, "Plate separation must present intermediate frames")
+  assert.equal(await plates.getAttribute("aria-checked"), "false")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const printTransform = () => overlay.evaluate((el) => getComputedStyle(el).transform)
+  const reducedTransform = await printTransform()
+  await page.keyboard.press("Space")
+  await page.waitForFunction(() => {
+    const overlay = document.querySelector(".stage-demo [data-sd-moire-overlay]")!
+    return getComputedStyle(overlay).opacity === "1" && overlay.getAnimations().length === 0
+  })
+  assert.equal(await printTransform(), reducedTransform)
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ moire-print: ${printFrames} separation frames, keyboard toggle and stationary reduced-motion plates`)
 
   // A lens tracks the image rather than moving the focusable hit target.
   await page.goto(`${base}/blocks/lens`)

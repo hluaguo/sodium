@@ -1,0 +1,51 @@
+@layer sodium {
+  [data-slot="relief-field"] {
+    display: grid;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: var(--sd-radius-lg);
+    background: #171717;
+    color: #fff;
+    aspect-ratio: 2 / 1;
+  }
+  [data-sd-relief-surface] {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--sd-relief-strength, 1);
+  }
+  [data-sd-relief-exposure] {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(160deg, #202020, #888 9%, #393939 11%, #181818 18%);
+  }
+  [data-sd-relief-exposure="right"] {
+    opacity: 0;
+    background: repeating-linear-gradient(160deg, #888, #202020 9%, #181818 11%, #888 18%);
+    transition: opacity var(--sd-relief-duration, var(--sd-duration-scene)) var(--sd-ease);
+  }
+  [data-slot="relief-field"][data-light="right"] [data-sd-relief-exposure="right"] {
+    opacity: 1;
+  }
+  [data-sd-relief-plate] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  [data-sd-relief-content] {
+    align-self: end;
+    padding: var(--sd-block-padding);
+    background: linear-gradient(transparent, #111b);
+  }
+  [data-sd-relief-content]:empty {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-relief-exposure="right"] {
+      transition-duration: var(--sd-duration-fast);
+    }
+  }
+}

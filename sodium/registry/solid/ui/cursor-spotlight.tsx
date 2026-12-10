@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { Toggle } from "./toggle"
-import { trackSpotlight, type CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
+import { clearSpotlight, trackSpotlight, type CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
 import "./cursor-spotlight.css"
 
 export type { CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
@@ -22,16 +22,21 @@ export function CursorSpotlight(props: CursorSpotlightProps) {
         <strong>{props.title ?? "Overview"}</strong>
         <span>{props.tiles.length} metrics</span>
       </header>
-      <div data-sd-spot-grid="">
+      <div
+        data-sd-spot-grid=""
+        onPointerMove={(event) => {
+          if (event.pointerType !== "touch") {
+            trackSpotlight(event.currentTarget, event.target, event.clientX, event.clientY)
+          }
+        }}
+        onPointerLeave={(event) => clearSpotlight(event.currentTarget)}
+      >
         <For each={props.tiles}>
           {(tile) => (
             <Toggle
               data-sd-spot-tile=""
               aria-label={tile.title}
               pressed={value() === tile.id}
-              onPointerMove={(event) => {
-                if (event.pointerType !== "touch") trackSpotlight(event.currentTarget, event.clientX, event.clientY)
-              }}
               onPressedChange={() => {
                 if (props.value === undefined) setInternal(tile.id)
                 props.onValueChange?.(tile.id)

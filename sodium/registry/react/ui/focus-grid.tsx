@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { focusFrameSize, measureFocusFrame, type FocusGridItem } from "@/lib/sodium-focus-grid"
+import { hoverCollection } from "@/lib/sodium-hover-collection"
 import { Toggle } from "./toggle"
 import "./focus-grid.css"
 
@@ -46,18 +47,15 @@ export function FocusGrid(props: FocusGridProps) {
       <header data-sd-focus-heading="">
         <strong>{props.title ?? "Specimens"}</strong>
       </header>
-      <div data-sd-focus-grid="" ref={grid}>
+      <div data-sd-focus-grid="" ref={grid} {...hoverCollection((item) => setHovered(item?.dataset.sdHoverItem))}>
         {props.items.map((item) => (
           <Toggle
             key={item.id}
             data-sd-focus-tile=""
+            data-sd-hover-item={item.id}
             data-sd-focus-active={item === active ? "" : undefined}
             aria-label={item.label}
             pressed={item === selected}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== "touch") setHovered(item.id)
-            }}
-            onPointerLeave={() => setHovered(undefined)}
             onFocus={() => {
               setHovered(undefined)
               setFocused(item.id)

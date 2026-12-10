@@ -1,0 +1,88 @@
+@layer sodium {
+  [data-slot="slat-reveal"] {
+    display: grid;
+    gap: 1rem;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    --_duration: var(--sd-slat-reveal-duration, calc(var(--sd-duration-scene) * 1.5));
+    --_stagger: var(--sd-slat-reveal-stagger, calc(var(--sd-stagger) * 2));
+    --_angle: var(--sd-slat-reveal-angle, 86deg);
+  }
+
+  [data-slot="slat-reveal-stage"] {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    aspect-ratio: var(--sd-slat-reveal-ratio, 16 / 10);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    border: 1px solid var(--sd-border);
+  }
+
+  [data-slot="slat-reveal-base"] {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+
+  [data-slot="slat-reveal-layer"] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: repeat(var(--_count), minmax(0, 1fr));
+    pointer-events: none;
+  }
+
+  [data-slot="slat-reveal-slat"] {
+    position: relative;
+    overflow: hidden;
+    transform: perspective(32rem) rotateX(var(--_angle)) scaleY(0);
+    opacity: 0;
+    transition:
+      transform var(--_duration) var(--sd-ease),
+      opacity var(--_duration) var(--sd-ease);
+    transition-delay: calc((var(--_count) - 1 - var(--_index)) * var(--_stagger));
+  }
+
+  [data-slot="slat-reveal-slat"] img {
+    position: absolute;
+    width: 100%;
+    height: calc(100% * var(--_count));
+    max-width: none;
+    max-height: none;
+    top: calc(-100% * var(--_index));
+    left: 0;
+    object-fit: cover;
+  }
+
+  [data-slot="slat-reveal"][data-revealed] [data-slot="slat-reveal-slat"] {
+    transform: perspective(32rem) rotateX(0deg) scaleY(1);
+    opacity: 1;
+    transition-delay: calc(var(--_index) * var(--_stagger));
+  }
+
+  [data-slot="slat-reveal-toolbar"] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-slot="slat-reveal"][data-offscreen] [data-slot="slat-reveal-slat"] {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="slat-reveal"] [data-slot="slat-reveal-slat"],
+    [data-slot="slat-reveal"][data-revealed] [data-slot="slat-reveal-slat"] {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      transition-delay: 0ms;
+    }
+  }
+}

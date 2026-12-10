@@ -131,7 +131,16 @@ function serialize(selector: string) {
     const attrs = [...el.attributes]
       .filter((a) => a.name !== "style" && !(isField && a.name === "value"))
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
-      .map((a) => `${a.name}="${ID_ATTRS.has(a.name) ? renameIds(a.value) : a.value}"`)
+      .map((a) => {
+        // SVG textPath/use reference generated instance IDs through local fragments.
+        // Normalize these like ARIA refs, but leave ordinary links and external URLs unchanged.
+        const svgRef =
+          el.namespaceURI === "http://www.w3.org/2000/svg" &&
+          (a.name === "href" || a.name === "xlink:href") &&
+          a.value.startsWith("#")
+        const value = ID_ATTRS.has(a.name) ? renameIds(a.value) : svgRef ? renameIds(a.value.slice(1)) : a.value
+        return `${a.name}="${value}"`
+      })
     const style = (el as HTMLElement).style
     if (style?.length)
       attrs.push(

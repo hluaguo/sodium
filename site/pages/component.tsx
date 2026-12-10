@@ -408,7 +408,15 @@ function PlaygroundView(props: {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ["aria-pressed", "aria-checked", "aria-expanded", "aria-selected", "data-state", "data-status"],
+      attributeFilter: [
+        "aria-label",
+        "aria-pressed",
+        "aria-checked",
+        "aria-expanded",
+        "aria-selected",
+        "data-state",
+        "data-status",
+      ],
     })
     const unsubscribe = agent.subscribe(() => setChanged(true))
     return () => {

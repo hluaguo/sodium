@@ -87,10 +87,12 @@
     );
   }
   @media (hover: hover) {
-    [data-sd-spot-grid]:has([data-sd-spot-tile]:hover) [data-sd-spot-tile]:not(:hover) [data-sd-spot-sheen] {
+    [data-sd-spot-grid]:has([data-sd-spot-hovered])
+      [data-sd-spot-tile]:not([data-sd-spot-hovered])
+      [data-sd-spot-sheen] {
       opacity: 0;
     }
-    [data-sd-spot-tile]:hover [data-sd-spot-sheen] {
+    [data-sd-spot-tile][data-sd-spot-hovered] [data-sd-spot-sheen] {
       opacity: var(--sd-cursor-spotlight-strength, 0.12);
       transform: translate3d(
         calc(var(--sd-spot-x, 0px) - var(--sd-cursor-spotlight-size, 18rem) / 2),

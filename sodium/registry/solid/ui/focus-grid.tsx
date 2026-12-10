@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { focusFrameSize, measureFocusFrame, type FocusGridItem } from "@/lib/sodium-focus-grid"
+import { hoverCollection } from "@/lib/sodium-hover-collection"
 import { Toggle } from "./toggle"
 import "./focus-grid.css"
 
@@ -56,18 +57,15 @@ export function FocusGrid(props: FocusGridProps) {
       <header data-sd-focus-heading="">
         <strong>{props.title ?? "Specimens"}</strong>
       </header>
-      <div data-sd-focus-grid="" ref={container}>
+      <div data-sd-focus-grid="" ref={container} {...hoverCollection((item) => setHovered(item?.dataset.sdHoverItem))}>
         <For each={props.items}>
           {(item) => (
             <Toggle
               data-sd-focus-tile=""
+              data-sd-hover-item={item.id}
               data-sd-focus-active={item === active() ? "" : undefined}
               aria-label={item.label}
               pressed={item === selected()}
-              onPointerEnter={(event) => {
-                if (event.pointerType !== "touch") setHovered(item.id)
-              }}
-              onPointerLeave={() => setHovered(undefined)}
               onFocus={() => {
                 setHovered(undefined)
                 setFocused(item.id)

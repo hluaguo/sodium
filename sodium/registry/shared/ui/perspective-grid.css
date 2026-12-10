@@ -1,0 +1,66 @@
+@layer sodium {
+  [data-slot="perspective-grid"] {
+    --sd-perspective-cell: 3rem;
+    --sd-perspective-angle: 58deg;
+    --sd-perspective-depth: 16rem;
+    --sd-perspective-strength: 0.32;
+    --sd-perspective-speed: 2.5;
+    --sd-perspective-tint: oklch(from var(--sd-fg) l 0 0);
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-content: start;
+    min-height: 18rem;
+    overflow: hidden;
+    padding: var(--sd-block-padding);
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    color: var(--sd-fg);
+    background: var(--sd-bg);
+  }
+  [data-sd-perspective-field] {
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset: 36% 0 0;
+    overflow: hidden;
+    perspective: var(--sd-perspective-depth);
+    perspective-origin: 50% 0;
+    mask-image: linear-gradient(to bottom, transparent, #000 70%);
+  }
+  [data-sd-perspective-plane] {
+    position: absolute;
+    inset: auto -100% 0;
+    height: 300%;
+    transform: rotateX(var(--sd-perspective-angle));
+    transform-origin: center bottom;
+    overflow: hidden;
+  }
+  [data-sd-perspective-lines] {
+    position: absolute;
+    inset: calc(var(--sd-perspective-cell) * -1) 0 0;
+    opacity: var(--sd-perspective-strength);
+    background-image:
+      linear-gradient(to right, var(--sd-perspective-tint) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--sd-perspective-tint) 1px, transparent 1px);
+    background-size: var(--sd-perspective-cell) var(--sd-perspective-cell);
+    /* Exactly one cell per cycle: the texture is identical at either endpoint. */
+    animation: sd-perspective-travel calc(var(--sd-duration-pulse) * var(--sd-perspective-speed)) linear infinite;
+  }
+  [data-slot="perspective-grid"]:is([data-paused], [data-offscreen]) [data-sd-perspective-lines] {
+    animation-play-state: paused;
+  }
+  @keyframes sd-perspective-travel {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(var(--sd-perspective-cell));
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-perspective-lines] {
+      animation: none;
+    }
+  }
+}
