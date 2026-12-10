@@ -1,7 +1,7 @@
 {
   "name": "sodium-mcp",
   "description": "Inspect, record and compare UI interactions and motion in a local browser, and look up Sodium components.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "Sodium contributors"
   },

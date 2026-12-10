@@ -342,7 +342,7 @@ function McpGuide() {
       </p>
       <TextBlock
         text={JSON.stringify(
-          { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.0"] } } },
+          { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.1"] } } },
           null,
           2,
         )}

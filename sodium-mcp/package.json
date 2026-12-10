@@ -1,6 +1,6 @@
 {
   "name": "sodium-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Record UI interactions frame by frame in Chromium. An MCP server for coding agents to inspect layout, compare motion, and find Sodium components.",
   "keywords": [
     "animation",

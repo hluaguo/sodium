@@ -2,7 +2,11 @@
 
 **Record UI interactions frame by frame from your coding agent.** A button jumps when you hover. A dialog clips on mobile. Give Sodium MCP the page and the interaction, and your agent can bring back a timestamped filmstrip, inspect the frame where the layout changes, and replay the same input after a fix.
 
-[![Three frames from a Sodium MCP recording of a cabinet door swinging open](https://sodium-ui.dev/brand/sodium-mcp-capture.jpg)](https://sodium-ui.dev/blocks/product-configurator)
+**One click, nine frames.** In [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), the **Swap image** button turns eight horizontal slats to reveal a wave. Read the frames from left to right. At 322 ms, the top slats show the wave while the orbital drawing is still visible below.
+
+[![Nine timestamped frames from before the click to 1039 ms afterward, showing the wave appearing one slat at a time.](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-frames.webp)](https://sodium-ui.dev/blocks/slat-reveal)
+
+[Watch the default and reduced-motion recordings side by side](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-comparison.gif).
 
 It runs in local Chromium and works across web frameworks. On pages with the UI SDK agent bridge, your agent can also find controls by accessible name, read their state changes, and look up the matching Sodium component.
 
@@ -15,7 +19,7 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
   "mcpServers": {
     "sodium-mcp": {
       "command": "npx",
-      "args": ["-y", "sodium-mcp@0.3.0"]
+      "args": ["-y", "sodium-mcp@0.3.1"]
     }
   }
 }
@@ -23,7 +27,7 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
 
 **Try a first recording.** Give your agent this prompt:
 
-> Open https://sodium-ui.dev/blocks/product-configurator and record a click on “Bay 2 door open.” Show me the filmstrip and tell me what changed in the button’s state.
+> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
 
 To try it on your own app, use your local development URL. To find an installable component, ask your agent to search the [Sodium registry](https://sodium-ui.dev/components).
 
