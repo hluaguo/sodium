@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { Toggle } from "./toggle"
-import { clearSpotlight, trackSpotlight, type CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
+import { trackSpotlight, type CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
+import { hoverCollection } from "@/lib/sodium-hover-collection"
 import "./cursor-spotlight.css"
 
 export type { CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
@@ -13,6 +14,7 @@ export type CursorSpotlightProps = {
 }
 
 export function CursorSpotlight(props: CursorSpotlightProps) {
+  const [hovered, setHovered] = createSignal<string>()
   const [internal, setInternal] = createSignal<string>()
   const value = createMemo(() => props.value ?? internal() ?? props.defaultValue ?? props.tiles[0]?.id)
   const selected = createMemo(() => props.tiles.find((tile) => tile.id === value()))
@@ -22,21 +24,18 @@ export function CursorSpotlight(props: CursorSpotlightProps) {
         <strong>{props.title ?? "Overview"}</strong>
         <span>{props.tiles.length} metrics</span>
       </header>
-      <div
-        data-sd-spot-grid=""
-        onPointerMove={(event) => {
-          if (event.pointerType !== "touch") {
-            trackSpotlight(event.currentTarget, event.target, event.clientX, event.clientY)
-          }
-        }}
-        onPointerLeave={(event) => clearSpotlight(event.currentTarget)}
-      >
+      <div data-sd-spot-grid="" {...hoverCollection((item) => setHovered(item?.dataset.sdHoverItem))}>
         <For each={props.tiles}>
           {(tile) => (
             <Toggle
               data-sd-spot-tile=""
+              data-sd-hover-item={tile.id}
+              data-sd-spot-hovered={hovered() === tile.id ? "" : undefined}
               aria-label={tile.title}
               pressed={value() === tile.id}
+              onPointerMove={(event) => {
+                if (event.pointerType !== "touch") trackSpotlight(event.currentTarget, event.clientX, event.clientY)
+              }}
               onPressedChange={() => {
                 if (props.value === undefined) setInternal(tile.id)
                 props.onValueChange?.(tile.id)

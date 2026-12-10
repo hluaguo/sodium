@@ -19,16 +19,20 @@ import "./research-workbench.css"
 export type { ResearchBrief, ResearchFinding, ResearchReview, ResearchSource }
 export type { FindingVerdict, ResearchReviewReason, ResearchSourceStatus } from "@/lib/sodium-research-workbench"
 
-const { Root, Source, SourceToggle, Finding, Keep, Drop, Submit, Reopen } = createParts(researchWorkbenchPrimitive, {
-  root: "section",
-  source: "li",
-  sourceToggle: "button",
-  finding: "li",
-  keep: "button",
-  drop: "button",
-  submit: "button",
-  reopen: "button",
-})
+const { Root, Body, Source, SourceToggle, Finding, Keep, Drop, Submit, Reopen } = createParts(
+  researchWorkbenchPrimitive,
+  {
+    root: "section",
+    body: "div",
+    source: "li",
+    sourceToggle: "button",
+    finding: "li",
+    keep: "button",
+    drop: "button",
+    submit: "button",
+    reopen: "button",
+  },
+)
 
 function host(url: string) {
   try {
@@ -83,7 +87,7 @@ export function ResearchWorkbench(props: ResearchWorkbenchProps) {
                 <strong>{props.question}</strong>
               </header>
             ) : null}
-            <div data-sd-research-body="">
+            <Body data-sd-research-body="">
               <section data-sd-research-column="sources" aria-label="Sources">
                 <div data-sd-research-label="" aria-hidden="true">
                   <span>Sources</span>
@@ -202,7 +206,7 @@ export function ResearchWorkbench(props: ResearchWorkbenchProps) {
                   })}
                 </ol>
               </section>
-            </div>
+            </Body>
             <footer data-sd-research-footer="">
               <span data-sd-research-readable="" role="status">
                 {state.submitted ? "Brief compiled. " : ""}

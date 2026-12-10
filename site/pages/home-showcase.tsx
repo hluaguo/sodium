@@ -3,7 +3,7 @@ import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, on
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
 import { getItem, usageFor, type RegistryItem } from "@registry/registry"
-import { COMPONENT_FAMILIES, familyItems, familyOf, PRIMITIVES } from "../lib/discovery"
+import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { CheckIcon, CopyIcon } from "../lib/copy"
@@ -108,7 +108,7 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
       const zoom = Number(getComputedStyle(natural).zoom) || 1
       const block = frame.dataset.block !== undefined
       // Blocks retain a desktop application layout even in the narrow carousel.
-      // Primitives receive the largest useful natural width without clipping.
+      // Components receive the largest useful natural width without clipping.
       const item = frame.dataset.item
       const compact = availableW < 500
       const blockLayouts: Record<string, number> = {
@@ -450,7 +450,7 @@ export function HomeShowcase() {
         <header class="workbench-heading" data-agent-hidden>
           <h2 id="showcase-title">Components</h2>
           <a class="home-link" href="/components">
-            View all {PRIMITIVES.length} <ArrowIcon />
+            View all {CATALOG_COMPONENTS.length} <ArrowIcon />
           </a>
         </header>
         <div class="workbench">
@@ -461,7 +461,7 @@ export function HomeShowcase() {
                 ref={search}
                 type="search"
                 aria-label="Search components"
-                placeholder={`Search ${PRIMITIVES.length} components`}
+                placeholder={`Search ${CATALOG_COMPONENTS.length} components`}
                 value={query()}
                 onInput={(event) => updateQuery(event.currentTarget.value)}
                 onKeyDown={onKeys}

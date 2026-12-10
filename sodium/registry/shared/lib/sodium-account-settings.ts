@@ -11,11 +11,7 @@ export type AccountSession = {
 }
 export type DeletionState = "idle" | "confirming" | "scheduled"
 
-export const accountProfile: AccountProfile = {
-  name: "Ada Lovelace",
-  email: "ada@example.com",
-  timeZone: "Europe/London",
-}
+export const emptyProfile: AccountProfile = { name: "", email: "", timeZone: "" }
 
 export const timeZones = [
   { value: "America/Los_Angeles", label: "Los Angeles" },
@@ -23,19 +19,6 @@ export const timeZones = [
   { value: "Europe/London", label: "London" },
   { value: "Europe/Berlin", label: "Berlin" },
   { value: "Asia/Tokyo", label: "Tokyo" },
-]
-
-export const accountSessions: AccountSession[] = [
-  {
-    id: "this",
-    device: "Firefox on macOS",
-    kind: "desktop",
-    location: "London",
-    lastActive: "Active now",
-    current: true,
-  },
-  { id: "iphone", device: "Safari on iPhone", kind: "phone", location: "London", lastActive: "2 hours ago" },
-  { id: "windows", device: "Chrome on Windows", kind: "desktop", location: "Lisbon", lastActive: "Mar 3" },
 ]
 
 /** The word a person types before the account can be deleted. */

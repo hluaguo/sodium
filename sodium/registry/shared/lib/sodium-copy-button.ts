@@ -1,4 +1,5 @@
 import { definePrimitive } from "@ui-sdk/core"
+import { copyText } from "./sodium-clipboard"
 
 export type CopyButtonProps = {
   text: string
@@ -35,20 +36,12 @@ export const copyButtonPrimitive = definePrimitive({
         pending = true
         clearTimeout(timer)
         const text = context.options().text
-        try {
-          await navigator.clipboard.writeText(text)
-        } catch {
-          if (alive) context.store.set({ value: "error" })
-          pending = false
-          if (alive)
-            timer = setTimeout(() => context.store.set({ value: "idle" }), context.options().resetAfter ?? 2000)
-          return
-        }
+        const copied = await copyText(text)
         pending = false
         if (!alive) return
-        context.store.set({ value: "copied" })
+        context.store.set({ value: copied ? "copied" : "error" })
         timer = setTimeout(() => context.store.set({ value: "idle" }), context.options().resetAfter ?? 2000)
-        context.options().onCopy?.(text)
+        if (copied) context.options().onCopy?.(text)
       },
     }
   },

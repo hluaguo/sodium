@@ -79,7 +79,7 @@ for (const framework of FRAMEWORKS) {
       dependencies: dependenciesFor(item, framework),
       registryDependencies: item.registryDependencies.map((dep) => registryUrl(SITE_URL, framework, dep)),
       files,
-      meta: { framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
+      meta: { layer: item.layer, framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
     }
     await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
     if (item.type === "registry:ui")
@@ -92,6 +92,7 @@ for (const framework of FRAMEWORKS) {
       type: item.type,
       title: item.title,
       description: item.description,
+      meta: { layer: item.layer },
       files: files.map(({ path, type, target }) => ({ path, type, target })),
     })
   }

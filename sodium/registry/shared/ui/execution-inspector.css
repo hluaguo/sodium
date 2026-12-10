@@ -1,0 +1,7 @@
+@layer sodium {
+  [data-block-shell][data-sodium-block="execution-inspector"] [data-slot="waterfall"] {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+}

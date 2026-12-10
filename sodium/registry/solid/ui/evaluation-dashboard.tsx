@@ -2,10 +2,17 @@ import { createSignal, For } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
 import { AnimatedNumber } from "@/components/ui/animated-number"
-import { cases, type EvalCase } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import type { EvalCase } from "@/lib/sodium-evaluation-dashboard"
+import "./block-layout.css"
+import "./evaluation-dashboard.css"
+
+export type { EvalCase } from "@/lib/sodium-evaluation-dashboard"
 
 export type EvaluationDashboardProps = {
+  title?: string
+  baselineLabel?: string
+  candidateLabel?: string
+  targetScore?: number
   initialCases?: EvalCase[]
   onReview?: (id: string, review: "pass" | "fail") => void
 }
@@ -27,12 +34,14 @@ function yForScore(score: number) {
 }
 
 export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
-  const [items, setItems] = createSignal(() => props.initialCases ?? cases)
+  const [items, setItems] = createSignal(() => props.initialCases ?? [])
   const [filter, setFilter] = createSignal(() => "all")
-  const [selected, setSelected] = createSignal(() => "EV-01")
+  const [selected, setSelected] = createSignal(() => "")
 
   const visible = () => items().filter((item) => filter() === "all" || item.review === filter())
   const current = () => visible().find((item) => item.id === selected()) ?? visible()[0]
+  const baseline = () => props.baselineLabel ?? "Baseline"
+  const candidate = () => props.candidateLabel ?? "Candidate"
   const average = (key: "baseline" | "candidate") =>
     items().length ? items().reduce((sum, row) => sum + row[key], 0) / items().length : 0
   const reviewedCount = () => items().filter((row) => row.review !== "pending").length
@@ -46,12 +55,12 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
   }
 
   return (
-    <section data-sodium-block="evaluation-dashboard" aria-label="Evaluation dashboard">
+    <section data-sodium-block="evaluation-dashboard" data-block-shell="" aria-label="Evaluation dashboard">
       <header data-block-topbar="">
         <div data-block-title-group="">
-          <h2>Summary evaluation</h2>
+          <h2>{props.title ?? "Evaluation"}</h2>
           <span data-block-mono="" data-block-xs="">
-            v1.4 → v1.5
+            {baseline()} → {candidate()}
           </span>
         </div>
         <div data-block-select="">
@@ -76,7 +85,7 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
           <strong>
             <AnimatedNumber value={average("baseline")} fractionDigits={1} suffix="%" label="Baseline score" />
           </strong>
-          <span data-block-xs="">v1.4</span>
+          <span data-block-xs="">{baseline()}</span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Candidate score</span>
@@ -104,7 +113,8 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
         <div data-block-row="">
           <span data-block-xs="">Score by case</span>
           <span data-block-xs="" data-block-mono="">
-            v1.4 → v1.5 · 80% target
+            {baseline()} → {candidate()}
+            {props.targetScore !== undefined ? ` · ${props.targetScore}% target` : ""}
           </span>
         </div>
         {/* Geometry stretches to the full width; strokes and round-capped dots keep their size. */}
@@ -113,18 +123,20 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
           viewBox="0 0 920 112"
           preserveAspectRatio="none"
           role="group"
-          aria-label="Score delta chart comparing baseline v1.4 and candidate v1.5"
+          aria-label={`Score delta chart comparing baseline ${baseline()} and candidate ${candidate()}`}
         >
-          <line
-            x1="24"
-            y1={yForScore(80)}
-            x2="896"
-            y2={yForScore(80)}
-            stroke="var(--sd-border)"
-            stroke-width="1"
-            stroke-dasharray="4 4"
-            vector-effect="non-scaling-stroke"
-          />
+          {props.targetScore !== undefined ? (
+            <line
+              x1="24"
+              y1={yForScore(props.targetScore)}
+              x2="896"
+              y2={yForScore(props.targetScore)}
+              stroke="var(--sd-border)"
+              stroke-width="1"
+              stroke-dasharray="4 4"
+              vector-effect="non-scaling-stroke"
+            />
+          ) : null}
           <For each={visible()}>
             {(item, idx) => {
               const x = () => columnX(idx(), visible().length)
@@ -218,8 +230,8 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
               <thead>
                 <tr>
                   <th>Test case</th>
-                  <th>v1.4</th>
-                  <th>v1.5</th>
+                  <th>{baseline()}</th>
+                  <th>{candidate()}</th>
                   <th>Review</th>
                 </tr>
               </thead>
@@ -299,7 +311,7 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
               {current()!.baselineOutput ? (
                 <div data-block-note="">
                   <span data-block-mono="" data-block-xs="">
-                    v1.4
+                    {baseline()}
                   </span>
                   <p data-block-xs="">{current()!.baselineOutput}</p>
                 </div>
@@ -308,7 +320,7 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
               {current()!.candidateOutput ? (
                 <div data-block-note={current()!.candidate >= current()!.baseline ? "success" : "danger"}>
                   <span data-block-mono="" data-block-xs="">
-                    v1.5
+                    {candidate()}
                   </span>
                   <p data-block-xs="">{current()!.candidateOutput}</p>
                 </div>

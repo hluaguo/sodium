@@ -1,0 +1,184 @@
+@layer sodium {
+  [data-block-code-lines] {
+    display: grid;
+    margin: 0;
+    padding: 0.75rem 0;
+    font: var(--sd-text-xs)/1.75 var(--sd-font-mono);
+    color: var(--sd-fg);
+    background: var(--sd-surface);
+  }
+
+  [data-block-code-line] {
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0 1rem 0 0.5rem;
+  }
+
+  [data-block-line-num] {
+    text-align: end;
+    color: var(--sd-muted-fg);
+    opacity: 0.5;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-block-line-text] {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  [data-block-dock] [data-slot="textarea"]:focus-visible {
+    outline: none;
+  }
+
+  [data-block-dock] [data-slot="textarea"] {
+    border: 0;
+    border-radius: var(--sd-radius-lg) var(--sd-radius-lg) 0 0;
+    background: transparent;
+    padding: 1rem 1.25rem;
+    resize: none;
+  }
+  [data-block-shell][data-sodium-block="agent-workspace"] [data-slot="tree"] {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  [data-block-shell][data-sodium-block="agent-workspace"] [data-slot="resizable"] {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  [data-block-shell][data-sodium-block="agent-workspace"] [data-slot="resizable-panel"] {
+    padding: 0;
+  }
+
+  [data-block-shell][data-sodium-block="agent-workspace"] [data-slot="resizable-handle"] {
+    width: 1px;
+    background: var(--sd-border);
+  }
+
+  [data-block-shell][data-sodium-block="agent-workspace"] [data-slot="resizable-handle"]::after {
+    width: 4px;
+    height: 1.5rem;
+  }
+
+  [data-block-shell][data-sodium-block="agent-workspace"] [data-slot="resizable-handle"][data-orientation="vertical"] {
+    width: auto;
+    height: 1px;
+  }
+
+  [data-block-shell][data-sodium-block="agent-workspace"]
+    [data-slot="resizable-handle"][data-orientation="vertical"]::after {
+    width: 1.5rem;
+    height: 4px;
+  }
+  [data-block-workspace] {
+    min-height: 28rem;
+    height: 30rem;
+  }
+
+  [data-block-workspace-files] {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100%;
+    background: var(--sd-block-rail);
+  }
+
+  [data-block-workspace-tree] {
+    padding: 1rem;
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  [data-block-workspace-preview] {
+    display: grid;
+    max-height: 13rem;
+    overflow-y: auto;
+    border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
+    background: var(--sd-surface);
+  }
+
+  [data-block-conversation] {
+    display: grid;
+    height: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 1.5rem;
+    gap: 1.25rem;
+    background: var(--sd-surface);
+  }
+
+  [data-block-thread] {
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  [data-block-conversation] [data-block-dock] {
+    max-width: none;
+  }
+  @media (max-width: 760px) {
+    [data-block-conversation] {
+      padding: 1rem;
+    }
+
+    [data-block-workspace] {
+      height: 44rem;
+    }
+
+    [data-block-workspace-preview] {
+      max-height: 8rem;
+    }
+  }
+}
+
+@layer sodium {
+  [data-block-workspace-mobile] {
+    gap: 0;
+    min-width: 0;
+  }
+  [data-block-workspace-mobile] [data-slot="tabs-list"] {
+    width: 100%;
+    justify-content: space-around;
+    gap: 0.25rem;
+    padding-inline: 1rem;
+  }
+  [data-block-workspace-mobile] [data-slot="tabs-tab"] {
+    flex: 1;
+    min-width: 0;
+  }
+  [data-block-workspace-mobile] [data-slot="tabs-panel"]:not([hidden]) {
+    min-width: 0;
+    min-height: 16rem;
+    display: grid;
+    align-content: start;
+  }
+  [data-block-workspace-mobile] [data-block-workspace-tree],
+  [data-block-workspace-mobile] [data-block-workspace-preview] {
+    max-height: none;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: 0;
+  }
+  [data-block-workspace-mobile] [data-block-conversation] {
+    height: auto;
+    display: grid;
+    grid-template-rows: auto auto;
+    padding: 1rem;
+    gap: 1rem;
+  }
+  [data-block-workspace-mobile] [data-block-thread] {
+    overflow: visible;
+  }
+  [data-block-workspace-mobile] [data-block-code-lines] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

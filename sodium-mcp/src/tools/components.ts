@@ -11,12 +11,15 @@ export const components = defineTool({
   name: "sodium_components",
   title: "Sodium components",
   description:
-    "Look up Sodium's registry. With query, list matching components and blocks; with name, return one item's " +
+    "Look up Sodium's registry. With query, list matching registry items; with name, return one item's " +
     "bridge actions and reads, dependencies, files and docs. Install items with the shadcn CLI from the item URL. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
     "Match framework to the project.",
   input: z.object({
-    query: z.string().optional().describe("Case-insensitive words matched against names, titles and descriptions."),
+    query: z
+      .string()
+      .optional()
+      .describe("Case-insensitive words matched against names, titles, descriptions and composition layers."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
     check: z.boolean().default(false),
     framework: z.enum(FRAMEWORKS).default("solid"),
@@ -41,10 +44,11 @@ export const components = defineTool({
           name: item.name,
           title: item.title,
           description: item.description,
+          layer: meta.layer,
           kind: kindOf(item.type, !!meta.block),
           framework: args.framework,
           url: registry.itemUrl(args.framework, item.name),
-          docs: registry.docsUrl(args.framework, item.name),
+          docs: item.type === "registry:lib" ? null : registry.docsUrl(args.framework, item.name),
           page: registry.pageUrl(item),
           ...(meta.agent ? { agent: meta.agent } : {}),
           ...(meta.block ? { block: meta.block } : {}),
@@ -57,7 +61,7 @@ export const components = defineTool({
     const words = (args.query ?? "").toLowerCase().split(/\s+/).filter(Boolean)
     const items = await registry.index(args.framework)
     const matches = items.filter((item) => {
-      const text = [item.name, item.title, item.description].join(" ").toLowerCase()
+      const text = [item.name, item.title, item.description, item.meta?.layer].join(" ").toLowerCase()
       return words.every((word) => text.includes(word))
     })
     const page = matches.slice(args.offset, args.offset + LIST_LIMIT)
@@ -66,7 +70,12 @@ export const components = defineTool({
       value: {
         framework: args.framework,
         total: matches.length,
-        items: page.map((item: IndexItem) => ({ name: item.name, title: item.title, description: item.description })),
+        items: page.map((item: IndexItem) => ({
+          name: item.name,
+          title: item.title,
+          description: item.description,
+          layer: item.meta?.layer,
+        })),
         nextOffset: next < matches.length ? next : null,
       },
     }
@@ -74,6 +83,7 @@ export const components = defineTool({
 })
 
 function kindOf(type: string, block: boolean) {
+  if (type === "registry:lib") return "utility"
   if (type === "registry:style") return "theme"
   return block ? "block" : "component"
 }

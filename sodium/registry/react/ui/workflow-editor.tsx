@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
-import { steps, moveStep, type Step } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import { moveStep, type Step } from "@/lib/sodium-workflow-editor"
+import "./block-layout.css"
+import "./workflow-editor.css"
+
+export type { Step } from "@/lib/sodium-workflow-editor"
 
 function useBlockState<T>(initial: () => T) {
   const [value, set] = useState(initial)
@@ -13,6 +16,8 @@ function useBlockState<T>(initial: () => T) {
 }
 
 export type WorkflowEditorProps = {
+  title?: string
+  defaultStep?: string
   initialSteps?: Step[]
   onSave?: (steps: Step[]) => void
   onPreview?: (steps: Step[]) => void
@@ -26,8 +31,8 @@ const kinds = [
 ]
 
 export function WorkflowEditor(props: WorkflowEditorProps = {}) {
-  const [items, setItems] = useBlockState(() => props.initialSteps ?? steps)
-  const [selected, setSelected] = useBlockState(() => "step-3")
+  const [items, setItems] = useBlockState(() => props.initialSteps ?? [])
+  const [selected, setSelected] = useBlockState(() => props.defaultStep ?? "")
   const [message, setMessage] = useBlockState(() => "")
   const [error, setError] = useBlockState(() => false)
   const ids = useRef(0)
@@ -42,7 +47,10 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
   }
 
   function add() {
-    const id = "new-" + ++ids.current
+    let id: string
+    do {
+      id = "new-" + ++ids.current
+    } while (items().some((item) => item.id === id))
     setItems((old) => [...old, { id, name: "New step", kind: "transform", instruction: "" }])
     setSelected(id)
     setMessage("")
@@ -78,10 +86,10 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
   }
 
   return (
-    <section data-sodium-block="workflow-editor" aria-label="Workflow editor">
+    <section data-sodium-block="workflow-editor" data-block-shell="" aria-label="Workflow editor">
       <header data-block-topbar="">
         <div data-block-title-group="">
-          <h2>Weekly report workflow</h2>
+          <h2>{props.title ?? "Workflow"}</h2>
           <span data-block-mono="" data-block-xs="">{`${items().length} steps`}</span>
         </div>
         <div data-block-actions="">

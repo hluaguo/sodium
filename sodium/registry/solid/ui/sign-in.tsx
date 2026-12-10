@@ -6,7 +6,6 @@ import { Field, FieldError, FieldLabel } from "./field"
 import { Input } from "./input"
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "./password-input"
 import {
-  demoSignIn,
   emailProblem,
   initialsFor,
   passwordProblem,
@@ -15,6 +14,7 @@ import {
   type SignInLinkReason,
   type SignInView,
 } from "@/lib/sodium-sign-in"
+import { createPendingAction } from "@/lib/sodium-pending-action"
 import "./sign-in.css"
 
 export type { SignInCredentials, SignInLinkReason }
@@ -25,11 +25,8 @@ export type SignInProps = {
   onSendLink?: (email: string, reason: SignInLinkReason) => unknown
   /** Signs in with a passkey. Return the account's email to show it. */
   onPasskey?: () => unknown
-  onSignOut?: () => void
+  onSignOut?: () => unknown
 }
-
-const failureMessage = (error: unknown) =>
-  error instanceof Error && error.message ? error.message : "Couldn't sign in. Try again."
 
 export function SignIn(props: SignInProps = {}) {
   const [view, setView] = createSignal<SignInView>("form")
@@ -39,53 +36,62 @@ export function SignIn(props: SignInProps = {}) {
   const [checkEmail, setCheckEmail] = createSignal(false)
   const [checkPassword, setCheckPassword] = createSignal(false)
   const [failure, setFailure] = createSignal("")
+  const [pending, setPending] = createSignal(false)
+  const runAction = createPendingAction(setPending, setFailure)
   const [reason, setReason] = createSignal<SignInLinkReason>("sign-in")
   const [resent, setResent] = createSignal(false)
   const [account, setAccount] = createSignal("")
   let emailField: HTMLInputElement | undefined
   let passwordField: HTMLInputElement | undefined
   const emailError = () => (checkEmail() ? emailProblem(email()) : undefined)
-  const passwordError = () => (checkPassword() ? passwordProblem(password()) : undefined) ?? (failure() || undefined)
+  const passwordError = () => (checkPassword() ? passwordProblem(password()) : undefined)
 
-  async function signIn() {
+  function signIn() {
+    const handle = props.onSignIn
+    if (!handle) return
     setCheckEmail(true)
     setCheckPassword(true)
-    setFailure("")
-    if (emailProblem(email())) return emailField?.focus()
+    const address = email().trim()
+    if (emailProblem(address)) return emailField?.focus()
     if (passwordProblem(password())) return passwordField?.focus()
-    try {
-      await (props.onSignIn ?? demoSignIn)({ email: email().trim(), password: password(), remember: remember() })
-      setAccount(email().trim())
+    return runAction(async () => {
+      await handle({ email: address, password: password(), remember: remember() })
+      setAccount(address)
       setView("done")
-    } catch (error) {
-      setFailure(failureMessage(error))
-      passwordField?.focus()
-    }
+    })
   }
-  async function sendLink(next: SignInLinkReason) {
+  function sendLink(next: SignInLinkReason, resend = false) {
+    const handle = props.onSendLink
+    if (!handle) return
+    const address = email().trim()
     setCheckEmail(true)
-    setFailure("")
-    if (emailProblem(email())) return emailField?.focus()
-    await props.onSendLink?.(email().trim(), next)
-    setReason(next)
-    setResent(false)
-    setView("sent")
+    if (emailProblem(address)) return emailField?.focus()
+    return runAction(async () => {
+      await handle(address, next)
+      setReason(next)
+      setResent(resend)
+      setView("sent")
+    })
   }
-  async function passkey() {
-    setFailure("")
-    try {
-      const result = await props.onPasskey?.()
-      setAccount(typeof result === "string" ? result : emailProblem(email()) ? "ada@example.com" : email().trim())
+  function passkey() {
+    const handle = props.onPasskey
+    if (!handle) return
+    return runAction(async () => {
+      const result = await handle()
+      setAccount(typeof result === "string" ? result : "")
       setView("done")
-    } catch (error) {
-      setFailure(failureMessage(error))
-    }
+    })
   }
   function signOut() {
-    props.onSignOut?.()
-    setPassword("")
-    setCheckPassword(false)
-    setView("form")
+    const handle = props.onSignOut
+    if (!handle) return
+    return runAction(async () => {
+      await handle()
+      setAccount("")
+      setPassword("")
+      setCheckPassword(false)
+      setView("form")
+    })
   }
 
   return (
@@ -100,6 +106,7 @@ export function SignIn(props: SignInProps = {}) {
                   <FieldLabel>Email</FieldLabel>
                   <Input
                     ref={emailField}
+                    disabled={pending()}
                     type="email"
                     autocomplete="email"
                     placeholder="you@example.com"
@@ -111,11 +118,17 @@ export function SignIn(props: SignInProps = {}) {
                 <Field name="password" invalid={!!passwordError()}>
                   <div data-si-label-row="">
                     <FieldLabel>Password</FieldLabel>
-                    <Button variant="ghost" size="sm" onClick={() => sendLink("reset")}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={pending() || !props.onSendLink}
+                      onClick={() => sendLink("reset")}
+                    >
                       Forgot password?
                     </Button>
                   </div>
                   <PasswordInput
+                    disabled={pending()}
                     autoComplete="current-password"
                     value={password()}
                     onValueChange={(value) => {
@@ -139,13 +152,13 @@ export function SignIn(props: SignInProps = {}) {
                   <Checkbox checked={remember()} onCheckedChange={(checked) => setRemember(checked === true)} />
                   Keep me signed in
                 </label>
-                <Button type="submit" data-si-submit="" onClick={signIn}>
+                <Button type="submit" data-si-submit="" disabled={pending() || !props.onSignIn} onClick={signIn}>
                   Sign in
                 </Button>
               </form>
               <p data-si-or="">or</p>
               <div data-si-alt="">
-                <Button variant="outline" onClick={passkey}>
+                <Button variant="outline" disabled={pending() || !props.onPasskey} onClick={passkey}>
                   <svg
                     viewBox="0 0 16 16"
                     fill="none"
@@ -159,7 +172,7 @@ export function SignIn(props: SignInProps = {}) {
                   </svg>
                   Continue with passkey
                 </Button>
-                <Button variant="ghost" onClick={() => sendLink("sign-in")}>
+                <Button variant="ghost" disabled={pending() || !props.onSendLink} onClick={() => sendLink("sign-in")}>
                   Email me a link
                 </Button>
               </div>
@@ -185,14 +198,19 @@ export function SignIn(props: SignInProps = {}) {
               <div data-si-actions="">
                 <Button
                   variant="outline"
-                  onClick={async () => {
-                    await props.onSendLink?.(email().trim(), reason())
-                    setResent(true)
-                  }}
+                  disabled={pending() || !props.onSendLink}
+                  onClick={() => sendLink(reason(), true)}
                 >
                   Resend link
                 </Button>
-                <Button variant="ghost" onClick={() => setView("form")}>
+                <Button
+                  variant="ghost"
+                  disabled={pending()}
+                  onClick={() => {
+                    setFailure("")
+                    setView("form")
+                  }}
+                >
                   Use a different email
                 </Button>
               </div>
@@ -205,10 +223,12 @@ export function SignIn(props: SignInProps = {}) {
               </Avatar>
               <h2>Signed in</h2>
               <p role="status">
-                Signed in as <strong>{account()}</strong>.
+                <Show when={account()} fallback="Signed in.">
+                  Signed in as <strong>{account()}</strong>.
+                </Show>
               </p>
               <div data-si-actions="">
-                <Button variant="outline" onClick={signOut}>
+                <Button variant="outline" disabled={pending() || !props.onSignOut} onClick={signOut}>
                   Sign out
                 </Button>
               </div>
@@ -216,6 +236,7 @@ export function SignIn(props: SignInProps = {}) {
           </Match>
         </Switch>
       </div>
+      <Show when={failure()}>{(message) => <p role="alert">{message()}</p>}</Show>
     </section>
   )
 }

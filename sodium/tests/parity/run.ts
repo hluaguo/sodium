@@ -285,10 +285,29 @@ async function open(page: Page, name: string) {
       return true
     }
     case "copy-button": {
-      await section.getByRole("button", { name: "Copy command" }).click()
+      const button = section.getByRole("button", { name: "Copy command" })
+      await button.click()
       await section.locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
-      assert.equal(await section.locator('[data-slot="copy-button"]').getAttribute("data-state"), "copied")
+      await page.evaluate(() => navigator.clipboard.writeText(""))
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined })
+        Object.defineProperty(document, "execCommand", {
+          configurable: true,
+          value: () => {
+            throw new Error("Copy denied")
+          },
+        })
+      })
+      await button.click()
+      await section.locator('[data-slot="copy-button"][data-state="error"]').waitFor()
+      assert.equal(await page.locator("body > textarea").count(), 0)
+      assert.ok(await button.evaluate((el) => el === document.activeElement))
+      await page.evaluate(() => Reflect.deleteProperty(document, "execCommand"))
+      await button.click()
+      await section.locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
+      await page.evaluate(() => Reflect.deleteProperty(navigator, "clipboard"))
+      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
       return true
     }
     case "fuse-undo-button": {

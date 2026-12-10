@@ -2,8 +2,12 @@ import { createSignal, For } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@/components/ui/file-input"
-import { documents, validFields, downloadFile, type DocumentRecord, type FieldValues } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import { validFields, type DocumentRecord, type FieldValues } from "@/lib/sodium-document-processing-desk"
+import { downloadText } from "@/lib/sodium-download-text"
+import "./block-layout.css"
+import "./document-processing-desk.css"
+
+export type { DocumentRecord } from "@/lib/sodium-document-processing-desk"
 
 export type DocumentProcessingDeskProps = {
   initialDocuments?: DocumentRecord[]
@@ -22,8 +26,8 @@ const fullFields = [
 ] as const
 
 export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) {
-  const [items, setItems] = createSignal(() => props.initialDocuments ?? documents)
-  const [selected, setSelected] = createSignal(() => "doc-1")
+  const [items, setItems] = createSignal(() => props.initialDocuments ?? [])
+  const [selected, setSelected] = createSignal(() => "")
   const [uploaded, setUploaded] = createSignal<File[]>(() => [])
   const [error, setError] = createSignal(() => "")
   const [busy, setBusy] = createSignal(() => false)
@@ -48,7 +52,10 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
     if (!file) return
     setBusy(true)
     setError("")
-    const id = "upload-" + ++counter.current
+    let id: string
+    do {
+      id = "upload-" + ++counter.current
+    } while (items().some((item) => item.id === id))
     try {
       const result = props.onExtract
         ? await props.onExtract(file)
@@ -84,7 +91,7 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
   function exportRecord() {
     const record = current()
     if (record?.validated) {
-      downloadFile(
+      downloadText(
         record.name.replace(/\.[^.]+$/, "") + ".json",
         JSON.stringify(record.fields, null, 2),
         "application/json",
@@ -93,7 +100,7 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
   }
 
   return (
-    <section data-sodium-block="document-processing-desk" aria-label="Document processing desk">
+    <section data-sodium-block="document-processing-desk" data-block-shell="" aria-label="Document processing desk">
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>Document review</h2>

@@ -3,8 +3,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
 import { StatusIndicator } from "@/components/ui/status-indicator"
-import { requests, type Request, type Decision } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import type { Request, Decision } from "@/lib/sodium-approval-inbox"
+import "./block-layout.css"
+import "./approval-inbox.css"
+
+export type { Request } from "@/lib/sodium-approval-inbox"
 
 export type ApprovalInboxProps = {
   initialRequests?: Request[]
@@ -18,10 +21,10 @@ const filters = [
 ]
 
 export function ApprovalInbox(props: ApprovalInboxProps = {}) {
-  const [items, setItems] = createSignal(() => props.initialRequests ?? requests)
+  const [items, setItems] = createSignal(() => props.initialRequests ?? [])
   const [filter, setFilter] = createSignal(() => "all")
   const [query, setQuery] = createSignal(() => "")
-  const [selected, setSelected] = createSignal(() => "AR-104")
+  const [selected, setSelected] = createSignal(() => "")
 
   const visible = () =>
     items().filter(
@@ -42,7 +45,7 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
   const tone = (state: Decision) => (state === "pending" ? "warning" : state === "approved" ? "success" : "error")
 
   return (
-    <section data-sodium-block="approval-inbox" aria-label="Approval inbox">
+    <section data-sodium-block="approval-inbox" data-block-shell="" aria-label="Approval inbox">
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>Approval inbox</h2>

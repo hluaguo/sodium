@@ -7,7 +7,6 @@ import "./interactive-accordion-gallery.css"
 import {
   navigate,
   prepareGalleryExit,
-  defaultPanels,
   type GalleryPanel,
   type InteractiveAccordionGalleryProps,
 } from "@/lib/sodium-interactive-accordion-gallery"
@@ -16,7 +15,7 @@ export type { GalleryPanel, InteractiveAccordionGalleryProps }
 export function InteractiveAccordionGallery(props: InteractiveAccordionGalleryProps) {
   const [active, setActive] = useState(0)
   const uid = useId()
-  const panels = props.panels ?? defaultPanels
+  const panels = props.panels ?? []
   const selected = Math.min(active, panels.length - 1)
   const list = useRef<HTMLDivElement>(null)
   const select = (next: number) => {
@@ -36,7 +35,7 @@ export function InteractiveAccordionGallery(props: InteractiveAccordionGalleryPr
   return (
     <div data-slot="interactive-accordion-gallery" data-sodium-block="">
       <div data-sd-interactive-accordion-gallery-bar="">
-        <span data-sd-interactive-accordion-gallery-title="">{props.label ?? "Studies in form"}</span>
+        <span data-sd-interactive-accordion-gallery-title="">{props.label ?? "Gallery"}</span>
         <span data-sd-gallery-counter="">
           {String(selected + 1).padStart(2, "0")} / {String(panels.length).padStart(2, "0")}
         </span>

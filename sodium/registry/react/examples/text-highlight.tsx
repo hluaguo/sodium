@@ -1,119 +1,97 @@
 "use client"
-import { useState, useEffect, useRef, type CSSProperties } from "react"
+import { useState, useEffect, useRef } from "react"
 import { TextHighlight, type HighlightVariant, type HighlightTone } from "@/components/ui/text-highlight"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select"
+
+const tones = [
+  { value: "neutral", label: "Neutral" },
+  { value: "warning", label: "Warning" },
+  { value: "success", label: "Success" },
+  { value: "danger", label: "Danger" },
+] satisfies { value: HighlightTone; label: string }[]
 
 export function Example() {
   const [variant, setVariant] = useState<HighlightVariant>("highlight")
   const [tone, setTone] = useState<HighlightTone>("neutral")
-  const [active, setActive] = useState([true, true, true])
-  const update = (index: number, value: boolean) =>
-    setActive((current) => current.map((mark, i) => (i === index ? value : mark)))
+  const [active, setActive] = useState(true)
   const replayTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(replayTimer.current), [])
   return (
-    <div style={{ display: "grid", gap: "1rem", maxWidth: "24rem", width: "min(100%, calc(100vw - 5rem))" }}>
-      <p style={{ lineHeight: "1.9", margin: "0" }}>
-        This release improves{" "}
+    <div data-sd-highlight-demo="">
+      <p data-sd-highlight-passage="">
+        {"Before you publish, review the "}
         <TextHighlight
-          style={{ "--sd-text-highlight-fill-strength": "0.4" } as CSSProperties}
           variant={variant}
           tone={tone}
           trigger="manual"
-          active={active[0]}
-          onActiveChange={(value) => {
-            update(0, value)
+          active={active}
+          onActiveChange={(next) => {
+            setActive(next)
           }}
         >
-          fast previews and accessible keyboard navigation
-        </TextHighlight>
-        . Review the{" "}
-        <TextHighlight
-          style={{ "--sd-text-highlight-fill-strength": "0.4" } as CSSProperties}
-          variant={variant}
-          tone="warning"
-          trigger="manual"
-          active={active[1]}
-          onActiveChange={(value) => {
-            update(1, value)
-          }}
-        >
-          breaking changes
-        </TextHighlight>{" "}
-        and confirm{" "}
-        <TextHighlight
-          style={{ "--sd-text-highlight-fill-strength": "0.4" } as CSSProperties}
-          variant={variant}
-          tone="success"
-          trigger="manual"
-          active={active[2]}
-          onActiveChange={(value) => {
-            update(2, value)
-          }}
-        >
-          migration readiness
+          changes that affect existing projects
         </TextHighlight>
         .
       </p>
-      <SegmentedControl
-        aria-label="Highlight variant"
-        value={variant}
-        onValueChange={(value) => {
-          if (value) setVariant(value)
-        }}
-      >
-        <SegmentedControlItem value="highlight">Highlight</SegmentedControlItem>
-        <SegmentedControlItem value="underline">Underline</SegmentedControlItem>
-        <SegmentedControlItem value="outline">Outline</SegmentedControlItem>
-      </SegmentedControl>
-      <SegmentedControl
-        aria-label="Highlight tone"
-        size="sm"
-        value={tone}
-        onValueChange={(value) => {
-          if (value) setTone(value)
-        }}
-      >
-        <SegmentedControlItem
-          value="neutral"
-          style={{ paddingInline: "4px", fontSize: "var(--sd-text-xs)", whiteSpace: "nowrap" }}
+      <div data-sd-highlight-tools="">
+        <SegmentedControl
+          size="sm"
+          aria-label="Highlight variant"
+          value={variant}
+          onValueChange={(value) => {
+            if (value) setVariant(value)
+          }}
         >
-          Neutral
-        </SegmentedControlItem>
-        <SegmentedControlItem
-          value="warning"
-          style={{ paddingInline: "4px", fontSize: "var(--sd-text-xs)", whiteSpace: "nowrap" }}
+          <SegmentedControlItem value="highlight">Highlight</SegmentedControlItem>
+          <SegmentedControlItem value="underline">Underline</SegmentedControlItem>
+          <SegmentedControlItem value="outline">Outline</SegmentedControlItem>
+        </SegmentedControl>
+        <Select
+          items={tones}
+          value={tone}
+          onValueChange={(value) => {
+            const chosen = tones.find((item) => item.value === value)
+            if (chosen) setTone(chosen.value)
+          }}
         >
-          Warning
-        </SegmentedControlItem>
-        <SegmentedControlItem
-          value="success"
-          style={{ paddingInline: "4px", fontSize: "var(--sd-text-xs)", whiteSpace: "nowrap" }}
+          <SelectTrigger aria-label="Highlight tone" />
+          <SelectContent>
+            {tones.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Replay highlights"
+          onClick={() => {
+            clearTimeout(replayTimer.current)
+            setActive(false)
+            const exit = getComputedStyle(document.documentElement).getPropertyValue("--sd-duration-exit").trim()
+            replayTimer.current = setTimeout(() => setActive(true), parseFloat(exit) * (exit.endsWith("ms") ? 1 : 1000))
+          }}
         >
-          Success
-        </SegmentedControlItem>
-        <SegmentedControlItem
-          value="danger"
-          style={{ paddingInline: "4px", fontSize: "var(--sd-text-xs)", whiteSpace: "nowrap" }}
-        >
-          Danger
-        </SegmentedControlItem>
-      </SegmentedControl>
-      <Button
-        variant="outline"
-        onClick={() => {
-          clearTimeout(replayTimer.current)
-          setActive([false, false, false])
-          const exit = getComputedStyle(document.documentElement).getPropertyValue("--sd-duration-exit").trim()
-          replayTimer.current = setTimeout(
-            () => setActive([true, true, true]),
-            parseFloat(exit) * (exit.endsWith("ms") ? 1 : 1000),
-          )
-        }}
-      >
-        Replay highlights
-      </Button>
+          <svg
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 7a5 5 0 1 1 .5 3.5M3 3v4h4" />
+          </svg>
+          Replay
+        </Button>
+      </div>
     </div>
   )
 }

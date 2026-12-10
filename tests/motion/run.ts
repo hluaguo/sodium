@@ -102,6 +102,11 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
     trigger: (page) => scope(page).getByRole("button", { name: "Next phrase" }).click(),
   },
   {
+    name: "text-highlight",
+    selector: "[data-sd-highlight-stroke]",
+    trigger: (page) => scope(page).getByRole("button", { name: "Replay highlights" }).click(),
+  },
+  {
     name: "text-morph",
     selector: "[data-sd-morph-char]",
     trigger: (page) => scope(page).getByRole("button", { name: "Signed" }).click(),
@@ -193,12 +198,34 @@ try {
     })
     assert.ok(
       offsets.every((offset) => Math.abs(offset) <= 1),
-      `Cell, highlight and text centers differ by ${offsets}px`,
+      `Cell, highlight and text centers differ by ${offsets.join(", ")}px`,
     )
   }
   await page.mouse.move(box.x + box.width + 8, box.y + box.height + 1)
   assert.equal(await activeValue(), "Peak memory, Target: 160 MB")
   console.log("✓ comparison-table: bands track cell padding and return to the pinned keyboard selection on exit")
+
+  await page.goto(`${base}/blocks/focus-grid`)
+  const tiles = scope(page).locator("[data-sd-focus-grid]")
+  const pyrite = tiles.getByRole("button", { name: "Pyrite" })
+  const calcite = tiles.getByRole("button", { name: "Calcite" })
+  await pyrite.hover()
+  const firstBox = await pyrite.boundingBox()
+  const nextBox = await calcite.boundingBox()
+  assert.ok(firstBox && nextBox)
+  const gapX = (firstBox.x + firstBox.width + nextBox.x) / 2
+  const midY = firstBox.y + firstBox.height / 2
+  const activeTile = () => tiles.locator("[data-sd-focus-active]").getAttribute("aria-label")
+  await page.mouse.move(gapX, midY)
+  assert.equal(await activeTile(), "Pyrite")
+  await calcite.hover()
+  await page.mouse.move(gapX, midY)
+  assert.equal(await activeTile(), "Calcite")
+  await pyrite.dispatchEvent("pointerover", { pointerType: "touch" })
+  assert.equal(await activeTile(), "Calcite")
+  await calcite.dispatchEvent("pointercancel", { pointerType: "pen" })
+  assert.equal(await activeTile(), "Quartz")
+  console.log("✓ hover collection: gutters retain the last item in both directions, touch and cancellation handled")
 
   // Reduced motion changes the visible print without sweeping the rings across one another.
   await page.goto(`${base}/blocks/moire-print`)

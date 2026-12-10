@@ -35,7 +35,7 @@ import { playgrounds } from "../playgrounds"
 import "./component-docs.css"
 
 const siteUrl = () => location.origin
-const orderedPrimitives = COMPONENT_FAMILIES.flatMap(familyItems)
+const orderedComponents = COMPONENT_FAMILIES.flatMap(familyItems)
 
 function ComponentPage(props: { name: string }) {
   const item = createMemo(() => getItem(props.name))
@@ -103,8 +103,8 @@ function ComponentDocs(props: { item: RegistryItem }) {
   }
   const variants = createMemo(() => variantsFor(props.item.name))
   const docs = () => all()?.[framework()] ?? null
-  // Step cleanly within the same collection (primitives stay with primitives; blocks stay with blocks).
-  const siblings = createMemo(() => (props.item.block ? orderedBlocks : orderedPrimitives))
+  // Step cleanly within the same collection.
+  const siblings = createMemo(() => (props.item.block ? orderedBlocks : orderedComponents))
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
   const prev = createMemo(() => siblings()[index() - 1])
   const next = createMemo(() => siblings()[index() + 1])
@@ -729,7 +729,7 @@ function CodeInstallPanel(props: {
                         {i() ? ", " : ""}
                         <a
                           href={
-                            d.type === "registry:style"
+                            d.type !== "registry:ui"
                               ? `/r/${framework()}/${d.name}.json`
                               : `/${d.block ? "blocks" : "components"}/${d.name}`
                           }

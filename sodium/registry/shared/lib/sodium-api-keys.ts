@@ -19,36 +19,6 @@ export const apiKeyScopes: { value: ApiKeyScope; label: string }[] = [
   { value: "admin", label: "Full access" },
 ]
 
-export const apiKeys: ApiKey[] = [
-  {
-    id: "production",
-    name: "Production server",
-    prefix: "sk_live",
-    last4: "4f2a",
-    scope: "write",
-    created: "Mar 2, 2026",
-    lastUsed: "2 minutes ago",
-  },
-  {
-    id: "analytics",
-    name: "Analytics export",
-    prefix: "sk_live",
-    last4: "9c1e",
-    scope: "read",
-    created: "Jan 18, 2026",
-    lastUsed: "Yesterday",
-  },
-  {
-    id: "staging",
-    name: "Staging",
-    prefix: "sk_test",
-    last4: "77d0",
-    scope: "admin",
-    created: "Nov 4, 2025",
-    lastUsed: "Never",
-  },
-]
-
 export function scopeLabel(scope: ApiKeyScope) {
   return apiKeyScopes.find((option) => option.value === scope)?.label ?? scope
 }
@@ -63,19 +33,6 @@ export function keyNameProblem(name: string, keys: readonly ApiKey[]): string | 
   if (keys.some((key) => !key.revoked && key.name.toLowerCase() === trimmed.toLowerCase()))
     return "An active key already has this name."
   return undefined
-}
-
-/** A stand-in secret for the demo, the same in every framework for the same name and count. */
-export function demoSecret(name: string, count: number) {
-  let seed = 2166136261
-  for (const char of `${name}:${count}`) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619)
-  const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
-  let secret = ""
-  for (let i = 0; i < 32; i++) {
-    seed = Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909)
-    secret += alphabet[(seed >>> 0) % alphabet.length]
-  }
-  return `sk_live_${secret}`
 }
 
 /** A listed key for a new secret: everything but the secret itself. */

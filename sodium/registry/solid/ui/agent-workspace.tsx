@@ -1,15 +1,24 @@
 import { createSignal, For, Show, onSettled } from "solid-js"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { Resizable, ResizablePanel, ResizableHandle } from "@/components/ui/resizable"
-import { Tree } from "@/components/ui/tree"
+import { Tree, type TreeItemData } from "@/components/ui/tree"
 import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import { StatusIndicator } from "@/components/ui/status-indicator"
-import { files, fileText } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import "./block-layout.css"
+import "./agent-dock.css"
+import "./agent-workspace.css"
 
 export type WorkspaceMessage = { id: number; request: string; file: string; reply: string }
-export type AgentWorkspaceProps = { onSend?: (message: string, file: string) => string }
+export type AgentWorkspaceProps = {
+  files?: TreeItemData[]
+  fileText?: Record<string, string>
+  defaultFile?: string
+  defaultExpanded?: string[]
+  initialDraft?: string
+  initialMessages?: WorkspaceMessage[]
+  onSend?: (message: string, file: string) => string
+}
 
 export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
   const [narrow, setNarrow] = createSignal(
@@ -22,27 +31,27 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
     observer.observe(root)
     return () => observer.disconnect()
   })
-  const [file, setFile] = createSignal(() => "brief.md")
-  const [draft, setDraft] = createSignal(() => "Summarize the brief.")
-  const [messages, setMessages] = createSignal<WorkspaceMessage[]>(() => [
-    {
-      id: 1,
-      request: "What is the goal?",
-      file: "brief.md",
-      reply: "Prepare a concise weekly summary with the next three actions.",
-    },
-  ])
+  const [selectedFile, setFile] = createSignal(() => props.defaultFile ?? "")
+  const [draft, setDraft] = createSignal(() => props.initialDraft ?? "")
+  const [messages, setMessages] = createSignal<WorkspaceMessage[]>(() => props.initialMessages ?? [])
 
-  const lines = () => (fileText[file()] ?? "").split("\n")
+  const file = () =>
+    props.fileText && Object.hasOwn(props.fileText, selectedFile())
+      ? selectedFile()
+      : (Object.keys(props.fileText ?? {})[0] ?? "")
+  const lines = () => props.fileText?.[file()]?.split("\n") ?? []
 
   function send() {
-    if (!draft().trim()) return
+    if (!props.onSend || !draft().trim()) return
     const thread = root?.querySelector<HTMLElement>("[data-block-thread]")
     const wasAtEnd = thread && thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 24
     const request = draft().trim()
     const context = file()
-    const reply = props.onSend?.(request, context) ?? "Context attached: " + context + ". Draft prepared for review."
-    setMessages((previous) => [...previous, { id: previous.length + 1, request, file: context, reply }])
+    const reply = props.onSend(request, context)
+    setMessages((previous) => [
+      ...previous,
+      { id: previous.reduce((max, message) => Math.max(max, message.id), 0) + 1, request, file: context, reply },
+    ])
     setDraft("")
     if (wasAtEnd)
       requestAnimationFrame(() => {
@@ -54,12 +63,12 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
     <div data-block-workspace-tree="">
       <Tree
         aria-label="Project files"
-        items={files}
+        items={props.files ?? []}
         value={file()}
         onValueChange={(value) => {
-          if (typeof value === "string" && fileText[value]) setFile(value)
+          if (typeof value === "string" && props.fileText && Object.hasOwn(props.fileText, value)) setFile(value)
         }}
-        defaultExpanded={["project"]}
+        defaultExpanded={props.defaultExpanded}
         expandOnPress
       />
     </div>
@@ -106,7 +115,7 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
           <span data-block-xs="" data-block-mono="">
             Context: {file()}
           </span>
-          <Button size="sm" disabled={!draft().trim()} onClick={send}>
+          <Button size="sm" disabled={!props.onSend || !draft().trim()} onClick={send}>
             Send message
           </Button>
         </div>
@@ -115,7 +124,7 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
   )
 
   return (
-    <section ref={root} data-sodium-block="agent-workspace" aria-label="Agent workspace">
+    <section ref={root} data-sodium-block="agent-workspace" data-block-shell="" aria-label="Agent workspace">
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>Project workspace</h2>

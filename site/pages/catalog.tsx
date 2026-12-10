@@ -3,7 +3,7 @@ import { Dynamic, type JSX } from "@solidjs/web"
 import { type RegistryItem } from "@registry/registry"
 import { packBento, promoteBentoShape, type BentoShape } from "@/lib/sodium-bento"
 import { naturalBentoShape } from "@/lib/sodium-bento-layout"
-import { COMPONENT_FAMILIES, familyItems, PRIMITIVES } from "../lib/discovery"
+import { COMPONENT_FAMILIES, familyItems, CATALOG_COMPONENTS } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
@@ -243,8 +243,8 @@ function Catalog() {
       <header class="showcase-head" data-agent-hidden>
         <h1 class="showcase-title">Components</h1>
         <p class="showcase-description">
-          {PRIMITIVES.length} free, accessible React and SolidJS UI components for Next.js, Vite and Tailwind CSS.
-          Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
+          {CATALOG_COMPONENTS.length} free, accessible React and SolidJS UI components for Next.js, Vite and Tailwind
+          CSS. Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
         </p>
       </header>
 

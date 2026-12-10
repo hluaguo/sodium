@@ -43,13 +43,17 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 ## Find Sodium components
 
-`sodium_components` reads Sodium's registry. Pass `query` to search names, titles and descriptions (40 per page, with `nextOffset`), or `name` for one item:
+Headless utilities appear as `kind: "utility"` with their installable registry URL and null page and docs links.
+
+`sodium_components` reads Sodium's registry. Pass `query` to search names, titles, descriptions and composition layers (40 per page, with `nextOffset`), or `name` for one item:
 
 ```json
 { "name": "dialog", "framework": "react" }
 ```
 
-An item reports its kind (component, block or theme), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. Install it with the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
+Registries with composition metadata also return a `layer` in search and detail results. Its values are `primitive`, `component`, `block` and `template`. Themes have a null layer.
+
+An item reports its kind (component, block, theme or utility), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. Install it with the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 

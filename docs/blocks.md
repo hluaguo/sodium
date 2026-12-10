@@ -1,0 +1,15 @@
+# Blocks
+
+A block composes an interface for one task. Give it the application data it needs and callbacks for the decisions the user makes. Keep sample records and demo defaults in the example so another application can supply its own.
+
+Comparison Table takes rows and columns and lets a reader inspect and pin their intersection. Hover Collection tracks the pointer across cell boundaries. Toggle exposes whether a value is pressed. The block connects those behaviors to the selected row and column, draws the guides, and reports the selected IDs through `onValueChange`. [Comparison Table](../sodium/registry/solid/ui/comparison-table.tsx) · [Example with benchmark data](../sodium/registry/solid/examples/comparison-table.tsx)
+
+Execution Inspector accepts an `ExecutionRun` with nested spans and an optional span to approve. It calculates the step count and elapsed time from those spans. Its weekly report lives in the example. Agent Composer and Agent Workspace likewise receive their reply handlers through `onSend`. [Execution Inspector example](../sodium/registry/solid/examples/execution-inspector.tsx) · [Agent Composer example](../sodium/registry/solid/examples/agent-composer.tsx)
+
+Sign In, API Keys, and Account Settings enable actions when the caller supplies the corresponding handler. They show success after the handler resolves. API key creation requires a nonempty secret string. Status Page shows an empty state until the caller supplies services.
+
+The eight blocks that use the shared layout install `block-layout.css` and their own styles. Agent Composer and Agent Workspace also share `agent-dock.css`. Older copies can keep using their installed `block-shell.css` during a gradual upgrade.
+
+Register a block with `freeBlock()`, which defaults to `layer: "block"`. List installable Sodium dependencies in `registryDependencies` and implementation helpers in `helpers`. The block’s example is the live preview for its catalog page. [Contribution guide](../sodium/AGENTS.md) · [Registry manifest](../sodium/registry/registry.ts)
+
+[All composition layers](layering.md)

@@ -1,5 +1,7 @@
 import { createChange, definePrimitive, dispatch, type ChangeDetails } from "@ui-sdk/core"
 
+import { hoverCollection } from "./sodium-hover-collection.ts"
+
 export type ResearchSourceStatus = "reading" | "read" | "failed"
 export type ResearchSource = {
   id: string
@@ -36,7 +38,7 @@ type ResearchWorkbenchOptions = {
   onSubmit?: (brief: ResearchBrief, details: { reason: "submit"; event?: Event }) => void
 }
 type Active = { kind: "source" | "finding"; id: string } | null
-type ResearchWorkbenchState = { value: ResearchReview; submitted: boolean; active: Active }
+type ResearchWorkbenchState = { value: ResearchReview; submitted: boolean; active: Active; focused: Active }
 
 const empty: ResearchReview = { excluded: [], verdicts: {} }
 
@@ -117,6 +119,7 @@ export const researchWorkbenchPrimitive = definePrimitive({
     value: options.value ?? options.defaultValue ?? empty,
     submitted: false,
     active: null,
+    focused: null,
   }),
   sync: (options) => (options.value === undefined ? {} : { value: options.value }),
   api: (context) => {
@@ -263,9 +266,12 @@ export const researchWorkbenchPrimitive = definePrimitive({
       },
       /** Cross-highlights a source and the findings that cite it, or a finding and its sources. */
       point: (kind: "source" | "finding", id: string | null) => {
-        const active = context.store.get().active
-        if (id === null ? !active : active?.kind === kind && active.id === id) return
-        context.store.set({ active: id === null ? null : { kind, id } })
+        const active = id === null ? null : { kind, id }
+        const current = context.store.get().active
+        if (current?.kind !== active?.kind || current?.id !== active?.id) context.store.set({ active })
+      },
+      focus: (focused: Active) => {
+        context.store.set(focused ? { active: null, focused } : { focused })
       },
     }
   },
@@ -284,21 +290,42 @@ export const researchWorkbenchPrimitive = definePrimitive({
   },
   slots: (slot) => ({
     root: slot<{}, { value: ResearchReview; submitted: boolean }>({
-      attrs: (state) => ({ "data-submitted": state.submitted ? "" : undefined, "data-linking": state.active?.kind }),
+      attrs: (state) => ({
+        "data-submitted": state.submitted ? "" : undefined,
+        "data-linking": (state.active ?? state.focused)?.kind,
+      }),
       state: (state) => ({ value: state.value, submitted: state.submitted }),
+    }),
+    body: slot({
+      attrs: () => ({ "data-sd-hover-collection": "" }),
+      bind: (el, { api }) => {
+        const hover = hoverCollection((item) => {
+          api.point(
+            item?.dataset.slot === "research-workbench-source" ? "source" : "finding",
+            item?.dataset.sdHoverItem ?? null,
+          )
+        })
+        el.addEventListener("pointerover", hover.onPointerOver)
+        el.addEventListener("pointerleave", hover.onPointerLeave)
+        el.addEventListener("pointercancel", hover.onPointerCancel)
+        return () => {
+          el.removeEventListener("pointerover", hover.onPointerOver)
+          el.removeEventListener("pointerleave", hover.onPointerLeave)
+          el.removeEventListener("pointercancel", hover.onPointerCancel)
+        }
+      },
     }),
     source: slot<{ value: string }>({
       props: { value: "string" },
       attrs: (state, part) => ({
         "data-excluded": state.value.excluded.includes(part.key) ? "" : undefined,
-        "data-linked": part.api.linked(state.active, "source", part.key) ? "" : undefined,
+        "data-sd-hover-item": part.key,
+        "data-linked": part.api.linked(state.active ?? state.focused, "source", part.key) ? "" : undefined,
       }),
       on: {
-        pointerenter: (_event, { api, key }) => api.point("source", key),
-        pointerleave: (_event, { api }) => api.point("source", null),
-        focusin: (_event, { api, key }) => api.point("source", key),
+        focusin: (_event, { api, key }) => api.focus({ kind: "source", id: key }),
         focusout: (event, { api, el }) => {
-          if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.point("source", null)
+          if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.focus(null)
         },
       },
     }),
@@ -318,14 +345,13 @@ export const researchWorkbenchPrimitive = definePrimitive({
       attrs: (state, part) => ({
         "data-verdict": state.value.verdicts[part.key] ?? "pending",
         "data-unsupported": part.api.supported(part.key, state.value) ? undefined : "",
-        "data-linked": part.api.linked(state.active, "finding", part.key) ? "" : undefined,
+        "data-sd-hover-item": part.key,
+        "data-linked": part.api.linked(state.active ?? state.focused, "finding", part.key) ? "" : undefined,
       }),
       on: {
-        pointerenter: (_event, { api, key }) => api.point("finding", key),
-        pointerleave: (_event, { api }) => api.point("finding", null),
-        focusin: (_event, { api, key }) => api.point("finding", key),
+        focusin: (_event, { api, key }) => api.focus({ kind: "finding", id: key }),
         focusout: (event, { api, el }) => {
-          if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.point("finding", null)
+          if (!el?.contains((event as FocusEvent).relatedTarget as Node | null)) api.focus(null)
         },
       },
     }),

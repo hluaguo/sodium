@@ -1,4 +1,5 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
+import { observeMotion } from "./sodium-ambient-motion"
 
 export type FlickerGridOptions = {
   text?: string
@@ -120,9 +121,7 @@ export const flickerGridPrimitive = definePrimitive({
           ctx.globalAlpha = 1
         }
         const running = () =>
-          visible &&
-          !document.hidden &&
-          ((!reduced.matches && !context.store.get().paused) || !!ripple || trail.size > 0)
+          visible && ((!reduced.matches && !context.store.get().paused) || !!ripple || trail.size > 0)
         const schedule = () => {
           if (!frame && running() && !disposed) frame = requestAnimationFrame(tick)
         }
@@ -251,8 +250,8 @@ export const flickerGridPrimitive = definePrimitive({
           }
           schedule()
         }
-        const io = new IntersectionObserver(([entry]) => {
-          visible = !!entry?.isIntersecting
+        const stopObserving = observeMotion(root, (active) => {
+          visible = active
           hold()
         })
         const ro = new ResizeObserver(resize)
@@ -260,7 +259,6 @@ export const flickerGridPrimitive = definePrimitive({
         const contentObserver = new MutationObserver(resize)
         const content = root.querySelector("[data-sd-flicker-content]")
         if (content) contentObserver.observe(content, { childList: true, characterData: true, subtree: true })
-        io.observe(root)
         ro.observe(root)
         theme.observe(root, { attributes: true, attributeFilter: ["style", "class"] })
         theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] })
@@ -268,7 +266,6 @@ export const flickerGridPrimitive = definePrimitive({
         context.onOptions(resize)
         dark.addEventListener("change", resize)
         reduced.addEventListener("change", resize)
-        document.addEventListener("visibilitychange", hold)
         window.addEventListener("resize", resize)
         void document.fonts.ready.then(resize)
         fire = (x, y) => {
@@ -287,14 +284,7 @@ export const flickerGridPrimitive = definePrimitive({
           fire?.((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height)
         }
         const move = (event: PointerEvent) => {
-          if (
-            !context.options().interactive ||
-            reduced.matches ||
-            event.pointerType === "touch" ||
-            !visible ||
-            document.hidden
-          )
-            return
+          if (!context.options().interactive || reduced.matches || event.pointerType === "touch" || !visible) return
           const rect = root.getBoundingClientRect()
           const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
           const from = previousPointer ?? point
@@ -325,14 +315,13 @@ export const flickerGridPrimitive = definePrimitive({
           disposed = true
           fire = undefined
           cancelAnimationFrame(frame)
-          io.disconnect()
+          stopObserving()
           ro.disconnect()
           theme.disconnect()
           contentObserver.disconnect()
           unsubscribe()
           dark.removeEventListener("change", resize)
           reduced.removeEventListener("change", resize)
-          document.removeEventListener("visibilitychange", hold)
           window.removeEventListener("resize", resize)
           root.removeEventListener("pointerdown", down)
           root.removeEventListener("pointermove", move)

@@ -9,12 +9,13 @@ import {
   FileInputItem,
   FileInputItemRemove,
 } from "@/components/ui/file-input"
-import { ModelSelector } from "@/components/ui/model-selector"
+import { ModelSelector, type ModelOption } from "@/components/ui/model-selector"
 import { EffortSelector, type Effort } from "@/components/ui/effort-selector"
 import { StatusIndicator } from "@/components/ui/status-indicator"
 import { Button } from "@/components/ui/button"
-import { models, people, promptStarters, sampleReply } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import "./block-layout.css"
+import "./agent-dock.css"
+import "./agent-composer.css"
 
 function useBlockState<T>(initial: () => T) {
   const [value, set] = useState(initial)
@@ -23,19 +24,22 @@ function useBlockState<T>(initial: () => T) {
 
 export type AgentRequest = { prompt: TokenInputValue; files: File[]; model: string; effort: Effort }
 export type AgentComposerProps = {
+  models?: ModelOption[]
+  defaultModel?: string
+  mentions?: { value: string; label: string }[]
+  promptStarters?: { label: string; text: string; file: string }[]
   initialPrompt?: TokenInputValue
   onSend?: (request: AgentRequest, signal: AbortSignal) => Promise<string>
 }
 
-const initial: TokenInputValue = [
-  "Summarize the latest milestones from ",
-  { type: "file", value: "brief.md", label: "brief.md" },
-]
-
 export function AgentComposer(props: AgentComposerProps = {}) {
-  const [prompt, setPrompt] = useBlockState<TokenInputValue>(() => props.initialPrompt ?? initial)
+  const [prompt, setPrompt] = useBlockState<TokenInputValue>(() => props.initialPrompt ?? [])
   const [attachments, setAttachments] = useBlockState<File[]>(() => [])
-  const [model, setModel] = useBlockState(() => "atlas")
+  const [selectedModel, setModel] = useBlockState(() => props.defaultModel ?? "")
+  const model = () =>
+    props.models?.find((item) => !item.disabled && item.value === selectedModel())?.value ??
+    props.models?.find((item) => !item.disabled)?.value ??
+    ""
   const [effort, setEffort] = useBlockState<Effort>(() => "balanced")
   const [status, setStatus] = useBlockState<"idle" | "running" | "success" | "error">(() => "idle")
   const [reply, setReply] = useBlockState(() => "")
@@ -45,7 +49,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
   useEffect(() => () => task.current?.abort(), [])
 
   async function send() {
-    if (task.current || !toLabel(prompt()).trim()) return
+    if (!props.onSend || task.current || !toLabel(prompt()).trim()) return
     const controller = new AbortController()
     task.current = controller
     const request = { prompt: prompt(), files: attachments(), model: model(), effort: effort() }
@@ -54,7 +58,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
     setError("")
     setStatus("running")
     try {
-      const response = await (props.onSend ? props.onSend(request, controller.signal) : sampleReply(controller.signal))
+      const response = await props.onSend(request, controller.signal)
       if (!controller.signal.aborted) {
         setReply(response)
         setStatus("success")
@@ -82,7 +86,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
   }
 
   return (
-    <section data-sodium-block="agent-composer" aria-label="Agent composer">
+    <section data-sodium-block="agent-composer" data-block-shell="" aria-label="Agent composer">
       <header data-block-topbar="">
         <h2>New request</h2>
         <StatusIndicator
@@ -124,7 +128,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
             </div>
           ) : (
             <div data-block-starters="">
-              {promptStarters.map((starter) => (
+              {(props.promptStarters ?? []).map((starter) => (
                 <button
                   key={starter.label}
                   type="button"
@@ -144,7 +148,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
         <div data-block-dock="">
           <TokenInput value={prompt()} onValueChange={(value) => setPrompt(value)} readOnly={status() === "running"}>
             <TokenInputEditor aria-label="Request" placeholder="Ask anything, or type @ to add context…" />
-            <TriggerMenu triggers={[{ char: "@", type: "file", items: people }]} />
+            <TriggerMenu triggers={[{ char: "@", type: "file", items: props.mentions ?? [] }]} />
           </TokenInput>
 
           <FileInput
@@ -185,7 +189,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                 </FileInputDropzone>
                 <div data-block-select="">
                   <ModelSelector
-                    models={models}
+                    models={props.models ?? []}
                     value={model()}
                     disabled={status() === "running"}
                     onValueChange={(v) => {
@@ -223,7 +227,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                 <Button
                   size="sm"
                   variant={status() === "running" ? "outline" : "primary"}
-                  disabled={status() !== "running" && !toLabel(prompt()).trim()}
+                  disabled={status() !== "running" && (!props.onSend || !toLabel(prompt()).trim())}
                   onClick={() => {
                     if (status() === "running") stop()
                     else void send()

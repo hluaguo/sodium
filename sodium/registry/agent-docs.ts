@@ -71,7 +71,9 @@ export function installPrompt(
   const info = FRAMEWORK_INFO[framework]
   return [
     `Add Sodium ${item.title} to this ${info.label} project.`,
-    `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${registryUrl(siteUrl, framework, name, "md")} for its API and examples.`,
+    item.type === "registry:ui"
+      ? `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${registryUrl(siteUrl, framework, name, "md")} for its API and examples.`
+      : `Use the target paths and npm dependencies in the registry JSON. See ${siteUrl}/llms.txt for project setup.`,
     "Install these registry items in order:",
     ...installItems(name, tokenSystem).map((dep) => `- ${registryUrl(siteUrl, framework, dep.name)}`),
     "Write each file to its target path; preserve existing files unless I ask you to replace them.",
@@ -93,12 +95,13 @@ export function componentMarkdown(
   const info = FRAMEWORK_INFO[framework]
   const other = FRAMEWORKS.find((f) => f !== framework)!
   const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
+  if (item.layer) out.push(`Composition layer: ${item.layer}`, "")
   out.push(`Also for ${FRAMEWORK_INFO[other].label}: ${registryUrl(siteUrl, other, item.name, "md")}`, "")
   if (item.block) {
     out.push(
-      item.category === "Motion" ? "## Free motion effect" : "## Free block",
+      item.layer === "component" ? "## Motion effect" : "## Application block",
       "",
-      `MIT-licensed ${item.category === "Motion" ? "presentation component" : "application composition"} · ${item.block.group}`,
+      `MIT-licensed · ${item.block.group}`,
       "",
       ...item.block.features.map((feature) => `- ${feature}`),
       "",
@@ -132,7 +135,7 @@ export function componentMarkdown(
       )
     }
     out.push("")
-    if (item.block)
+    if (item.layer === "block")
       out.push(
         "Supply application data and callbacks through these props. The examples use fictional local fixtures; no backend is bundled.",
         "",
@@ -203,6 +206,8 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "Copy source files into your project. React and Solid use the same stylesheet; all registry items are MIT-licensed.",
     "",
+    "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
+    "",
     "## Setup (once per project)",
     "",
     "1. Choose the matching framework and install its packages:",
@@ -249,7 +254,7 @@ export function llmsTxt(siteUrl: string): string {
     "## Foundation",
     "",
     ...registry
-      .filter((i) => i.type === "registry:style")
+      .filter((i) => i.category === "Foundation")
       .map(
         (i) =>
           `- ${i.title}: ${i.description} React: ${registryUrl(siteUrl, "react", i.name)} · Solid: ${registryUrl(siteUrl, "solid", i.name)}`,

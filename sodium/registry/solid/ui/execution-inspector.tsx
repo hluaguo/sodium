@@ -1,4 +1,4 @@
-import { createSignal, For } from "solid-js"
+import { createSignal, createMemo, For, Show } from "solid-js"
 import {
   Waterfall,
   WaterfallHeaderRow,
@@ -11,64 +11,81 @@ import {
 } from "@/components/ui/waterfall"
 import { StatusIndicator } from "@/components/ui/status-indicator"
 import { Button } from "@/components/ui/button"
-import { trace, traceDetails, traceMeta } from "@/lib/sodium-blocks-data"
-import "./block-shell.css"
+import { runStatuses, summarizeTrace, type ExecutionRun } from "@/lib/sodium-execution-inspector"
+import "./block-layout.css"
+import "./execution-inspector.css"
 
-export type ExecutionInspectorProps = { onDecision?: (decision: "approved" | "rejected") => void; onRetry?: () => void }
-const rows = trace.flatMap((span) => [span, ...(span.children ?? [])])
+export type { ExecutionRun, TraceSpan } from "@/lib/sodium-execution-inspector"
+
+export type ExecutionInspectorProps = {
+  run?: ExecutionRun
+  onDecision?: (decision: "approved" | "rejected") => void
+  onRetry?: () => void
+}
 
 export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
-  const [selected, setSelected] = createSignal(() => "review")
-  const [status, setStatus] = createSignal<"waiting" | "complete" | "failed">("waiting")
-  const detail = () => rows.find((row) => row.value === selected())
-  const meta = () => traceMeta[selected()] ?? []
+  return (
+    <section data-sodium-block="execution-inspector" data-block-shell="" aria-label="Execution inspector">
+      <Show when={props.run?.id} keyed fallback={<p data-block-muted="">No run selected.</p>}>
+        <RunInspector {...props} run={props.run!} />
+      </Show>
+    </section>
+  )
+}
+
+function RunInspector(props: ExecutionInspectorProps & { run: ExecutionRun }) {
+  const [selected, setSelected] = createSignal(() => "")
+  const [decision, setDecision] = createSignal<"complete" | "failed" | undefined>(() => undefined)
+  const trace = createMemo(() => summarizeTrace(props.run.spans))
+  const review = () => trace().rows.find((row) => row.value === props.run.reviewSpan)
+  const detail = () => trace().rows.find((row) => row.value === selected()) ?? review() ?? trace().rows[0]
+  const status = () => decision() ?? (review() ? "waiting" : "idle")
 
   const decide = (value: "approved" | "rejected") => {
     if (status() !== "waiting") return
     props.onDecision?.(value)
-    setStatus(value === "approved" ? "complete" : "failed")
+    setDecision(value === "approved" ? "complete" : "failed")
   }
 
   return (
-    <section data-sodium-block="execution-inspector" aria-label="Execution inspector">
+    <>
       <header data-block-topbar="">
         <div data-block-title-group="">
-          <h2>Weekly report run</h2>
+          <h2>{props.run.title}</h2>
           <span data-block-mono="" data-block-xs="">
-            RUN-0248
+            {props.run.id}
           </span>
         </div>
-        <StatusIndicator
-          status={status() === "waiting" ? "warning" : status() === "complete" ? "success" : "error"}
-          label={status() === "waiting" ? "Awaiting approval" : status() === "complete" ? "Complete" : "Rejected"}
-        />
+        <StatusIndicator {...runStatuses[status()]} />
       </header>
 
       <div data-block-kpi-band="">
         <div data-block-kpi="">
           <span data-block-xs="">Elapsed</span>
-          <strong>1.8s</strong>
+          <strong>{trace().elapsed < 1000 ? `${trace().elapsed} ms` : `${trace().elapsed / 1000}s`}</strong>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Steps</span>
-          <strong>6</strong>
+          <strong>{trace().rows.length}</strong>
         </div>
-        <div data-block-kpi="">
-          <span data-block-xs="">Context</span>
-          <strong>8.4K</strong>
-        </div>
+        {props.run.context !== undefined && (
+          <div data-block-kpi="">
+            <span data-block-xs="">Context</span>
+            <strong>{props.run.context}</strong>
+          </div>
+        )}
       </div>
 
       <div data-block-main-side="">
         <div data-block-pane="">
           <Waterfall
             aria-label="Execution trace"
-            items={trace}
-            value={selected()}
+            items={props.run.spans}
+            value={detail()?.value}
             onValueChange={(value) => {
               if (value) setSelected(value)
             }}
-            defaultExpanded={["retrieve"]}
+            defaultExpanded={props.run.defaultExpanded}
           >
             <WaterfallHeaderRow>
               <WaterfallColumnHeader>Step</WaterfallColumnHeader>
@@ -76,7 +93,7 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
                 <WaterfallAxis maxTicks={4} />
               </WaterfallColumnHeader>
             </WaterfallHeaderRow>
-            <For each={rows}>
+            <For each={trace().rows}>
               {(row) => (
                 <WaterfallRow value={row.value}>
                   <WaterfallRowHeader>
@@ -99,10 +116,10 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
               </span>
             </div>
 
-            <p data-block-muted="">{traceDetails[selected()]}</p>
+            <p data-block-muted="">{detail()?.detail}</p>
 
             <dl data-block-props="">
-              <For each={meta()}>
+              <For each={detail()?.metadata ?? []}>
                 {(entry) => (
                   <div data-block-prop="">
                     <dt>{entry[0]}</dt>
@@ -112,7 +129,7 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
               </For>
             </dl>
 
-            {selected() === "review" && status() === "waiting" ? (
+            {detail()?.value === props.run.reviewSpan && status() === "waiting" ? (
               <>
                 <div data-block-note="warning">
                   <p data-block-muted="">The next step requires your approval.</p>
@@ -123,7 +140,7 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
                   </Button>
                   <Button
                     size="sm"
-                    data-agent-confirm="Approve the proposed report changes after reviewing them."
+                    data-agent-confirm="Approve the selected run after reviewing its details."
                     onClick={() => decide("approved")}
                   >
                     Approve run
@@ -139,8 +156,8 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
                   size="sm"
                   onClick={() => {
                     props.onRetry?.()
-                    setStatus("waiting")
-                    setSelected("review")
+                    setDecision(undefined)
+                    setSelected(props.run.reviewSpan ?? "")
                   }}
                 >
                   Retry run
@@ -151,13 +168,13 @@ export function ExecutionInspector(props: ExecutionInspectorProps = {}) {
             {status() === "complete" ? (
               <div data-block-note="success">
                 <p data-block-success="" role="status">
-                  Report approved and completed.
+                  Run approved and completed.
                 </p>
               </div>
             ) : null}
           </div>
         </aside>
       </div>
-    </section>
+    </>
   )
 }

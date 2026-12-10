@@ -3,6 +3,7 @@ import { createParts } from "@ui-sdk/solid/primitive"
 import { Button } from "./button"
 import { StatusGlyph } from "./status-glyph"
 import { defineReadout } from "@/lib/sodium-readout"
+import { copyText } from "@/lib/sodium-clipboard"
 import "./terminal.css"
 
 export type TerminalStatus = "running" | "success" | "error"
@@ -47,13 +48,10 @@ export function Terminal(props: TerminalProps) {
         ? `exit ${props.exitCode ?? 1}`
         : (props.duration ?? "Done")
   const copy = async () => {
-    try {
-      await navigator.clipboard?.writeText(props.command)
-    } catch {
-      /* still confirm */
-    }
-    setCopied(true)
+    const ok = await copyText(props.command)
+    setCopied(ok)
     clearTimeout(timer)
+    if (!ok) return
     timer = setTimeout(() => setCopied(false), 1600)
   }
   return (

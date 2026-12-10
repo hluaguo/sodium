@@ -5,7 +5,7 @@ import type { BentoShape } from "./shared/lib/sodium-bento"
  *
  * Every component ships for React and Solid: thin wrappers over the same
  * ui-sdk parts (`solid/ui/<name>.tsx` and `react/ui/<name>.tsx`) sharing
- * one stylesheet (`shared/ui/<name>.css`). Everything else is generated from
+ * stylesheets in `shared/ui/`. Everything else is generated from
  * this file: the docs pages, the shadcn-compatible `/r/<framework>/<name>.json`
  * files, `/r/<framework>/<name>.md`, `llms.txt`, and the Copy-prompt text
  * agents use to install a component.
@@ -102,10 +102,15 @@ export type Control =
 
 export type RegistryFile = { path: string; target: string }
 
+export const REGISTRY_LAYERS = ["primitive", "component", "block", "template"] as const
+export type RegistryLayer = (typeof REGISTRY_LAYERS)[number]
+
 export type RegistryItem = {
+  /** Composition layer. Theme styles are shared by every layer. */
+  layer: RegistryLayer | null
   name: string
   title: string
-  type: "registry:ui" | "registry:style"
+  type: "registry:ui" | "registry:style" | "registry:lib"
   category: Category
   /** Preferred dimensions of the default live catalog preview. */
   preview?: BentoShape
@@ -138,60 +143,127 @@ export type RegistryItem = {
   keyboard?: [keys: string, action: string][]
 }
 
-const ui = (name: string, extra: string[] = [], helpers: string[] = []) => {
-  const names = [name, ...extra]
-  const implementation = (framework: Framework) =>
-    names.map((file) => ({
-      path: `${framework}/ui/${file}.tsx`,
-      target: `${TARGETS.ui}/${file}.tsx`,
-    }))
+const sharedLib = (name: string): RegistryFile => ({
+  path: `shared/lib/sodium-${name}.ts`,
+  target: `src/lib/sodium-${name}.ts`,
+})
+
+function primitive(
+  name: string,
+  title: string,
+  description: string,
+  requirements: Partial<Pick<RegistryItem, "dependencies" | "registryDependencies">> = {},
+): RegistryItem {
   return {
-    sharedFiles: [
-      ...names.map((file) => ({ path: `shared/ui/${file}.css`, target: `${TARGETS.ui}/${file}.css` })),
-      ...helpers.map((file) => ({ path: `shared/lib/sodium-${file}.ts`, target: `src/lib/sodium-${file}.ts` })),
-    ],
+    name,
+    title,
+    description,
+    type: "registry:lib",
+    layer: "primitive",
+    category: "Foundation",
+    sharedFiles: [sharedLib(name)],
+    dependencies: [],
+    registryDependencies: [],
+    ...requirements,
+  }
+}
+
+const ui = (name: string, helpers: string[] = [], styles: string[] = []) => {
+  const implementation = (framework: Framework) => [
+    { path: `${framework}/ui/${name}.tsx`, target: `${TARGETS.ui}/${name}.tsx` },
+  ]
+  const stylesheets = [...styles, name].map((css) => ({
+    path: `shared/ui/${css}.css`,
+    target: `${TARGETS.ui}/${css}.css`,
+  }))
+  return {
+    layer: "component" as const,
+    sharedFiles: [...stylesheets, ...helpers.map(sharedLib)],
     implementations: { react: implementation("react"), solid: implementation("solid") },
   }
 }
 
 type BlockDefinition = Omit<
   RegistryItem,
-  "type" | "category" | "sharedFiles" | "implementations" | "dependencies" | "registryDependencies"
+  "type" | "category" | "layer" | "sharedFiles" | "implementations" | "dependencies" | "registryDependencies"
 > & {
-  primitives: string[]
+  layer?: "component" | "block"
+  registryDependencies: string[]
   helpers?: string[]
-  css?: string
+  styles?: string[]
   category?: "Blocks" | "Motion"
 }
 const freeBlock = (definition: BlockDefinition): RegistryItem => {
-  const { primitives, helpers, css, category, ...item } = definition
-  const base = ui(item.name, [], helpers)
-  const sharedFiles = css
-    ? [
-        { path: `shared/ui/${css}.css`, target: `${TARGETS.ui}/${css}.css` },
-        ...(helpers ?? []).map((file) => ({
-          path: `shared/lib/sodium-${file}.ts`,
-          target: `src/lib/sodium-${file}.ts`,
-        })),
-      ]
-    : base.sharedFiles
+  const { registryDependencies, helpers, styles, category, layer = "block", ...item } = definition
   return {
     ...item,
-    sharedFiles,
-    implementations: base.implementations,
+    ...ui(item.name, helpers, styles),
+    layer,
     type: "registry:ui",
     category: category ?? "Blocks",
     dependencies: deps,
-    registryDependencies: ["theme", ...primitives],
+    registryDependencies: ["theme", ...registryDependencies],
     controls: [],
   }
 }
 
 export const registry: RegistryItem[] = [
+  primitive("bento", "Bento Packing", "Pack tiles into rows for a given track count with packBento(items, tracks)."),
+  primitive("bento-layout", "Bento Layout", "Observe intrinsic tile sizes and animate a responsive bento layout.", {
+    registryDependencies: ["bento", "flip"],
+  }),
+  primitive(
+    "pending-action",
+    "Pending Action",
+    "Run one asynchronous action at a time and report pending state and errors to the caller.",
+  ),
+  primitive(
+    "hover-collection",
+    "Hover Collection",
+    "Track the hovered item across collection gutters. Mark items with data-sd-hover-item and spread hoverCollection(onChange) on their common parent.",
+  ),
+  primitive(
+    "clipboard",
+    "Clipboard",
+    "Copy plain text with copyText(text). It returns a promise that resolves to whether the browser copied the text.",
+  ),
+  primitive(
+    "download-text",
+    "Download Text",
+    "Download a string as a file with downloadText(filename, content, mimeType).",
+  ),
+  primitive(
+    "csv",
+    "CSV",
+    "Serialize rows of strings and numbers with toCsv(rows). Delimiters and line breaks inside cells are escaped.",
+  ),
+  primitive(
+    "flip",
+    "FLIP",
+    "Animate keyed layout changes around a DOM update with flip or flipKeyed. Reorders respect reduced motion and can be interrupted.",
+    { registryDependencies: ["theme"] },
+  ),
+  primitive(
+    "ambient-motion",
+    "Ambient Motion",
+    "Use observeMotion(element, onChange) to track when an element is on screen in a visible tab. The returned function stops observation.",
+  ),
+  primitive(
+    "readout",
+    "Readout",
+    "Define a read-only UI SDK primitive with defineReadout(name). Its status is available to the agent bridge and through data-status.",
+    { dependencies: deps },
+  ),
+  primitive(
+    "stick-to-bottom",
+    "Stick to Bottom",
+    "Keep a growing log pinned until the reader scrolls away. stickToBottom exposes scrollToBottom to resume following and destroy to remove its observers.",
+  ),
   {
     name: "theme",
     title: "Theme",
     type: "registry:style",
+    layer: null,
     category: "Foundation",
     description:
       "Design tokens (color, type, radius, motion) and cascade layers every component reads. Light and dark.",
@@ -215,6 +287,7 @@ export const registry: RegistryItem[] = [
     name: "theme-tailwind",
     title: "Theme (Tailwind v4)",
     type: "registry:style",
+    layer: null,
     category: "Foundation",
     description: "Sodium tokens, state variants and utilities for Tailwind v4.",
     props: [
@@ -497,7 +570,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A graduated range control with a live numeric value and restrained elastic rail feedback.",
-    ...ui("elastic-slider", [], ["elastic-slider"]),
+    ...ui("elastic-slider", ["elastic-slider"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["ElasticSlider"],
@@ -525,9 +598,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Navigation",
     description: "Switch between panels with segmented or underline navigation.",
-    ...ui("tabs", [], ["flip"]),
+    ...ui("tabs"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "flip"],
     parts: ["Tabs", "TabsList", "TabsTab", "TabsPanel"],
     usage: `<Tabs defaultValue="overview">\n  <TabsList aria-label="Project">\n    <TabsTab value="overview">Overview</TabsTab>\n    <TabsTab value="settings">Settings</TabsTab>\n  </TabsList>\n  <TabsPanel value="overview">…</TabsPanel>\n  <TabsPanel value="settings">…</TabsPanel>\n</Tabs>`,
     props: [
@@ -744,9 +817,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Choice",
     description: "Pick one value from a list. Typeahead, keyboard navigation, and readable by agents while closed.",
-    ...ui("select", [], ["flip"]),
+    ...ui("select"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "flip"],
     parts: [
       "Select",
       "SelectLabel",
@@ -1284,9 +1357,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Action",
     description: "A dropdown of commands with groups, shortcuts, checkbox and radio items, and submenus.",
-    ...ui("menu", [], ["flip"]),
+    ...ui("menu"),
     dependencies: deps,
-    registryDependencies: ["theme", "button"],
+    registryDependencies: ["theme", "button", "flip"],
     parts: [
       "Menu",
       "MenuTrigger",
@@ -1603,9 +1676,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Input",
     description: "Filter and select values with keyboard and agent support.",
-    ...ui("combobox", [], ["flip"]),
+    ...ui("combobox"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "flip"],
     parts: [
       "Combobox",
       "ComboboxLabel",
@@ -1679,9 +1752,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Action",
     description: "Find and run commands with groups, shortcuts and nested pages.",
-    ...ui("command", [], ["flip"]),
+    ...ui("command"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "flip"],
     parts: [
       "Command",
       "CommandInput",
@@ -2158,7 +2231,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description: "Read structured data as a keyboard-navigable tree with folded counts, color swatches and copy.",
-    ...ui("json-viewer", [], ["json-viewer"]),
+    ...ui("json-viewer", ["json-viewer"]),
     dependencies: deps,
     registryDependencies: ["theme", "tree", "button", "copy-button", "toggle"],
     parts: ["JsonViewer"],
@@ -2209,7 +2282,7 @@ export const registry: RegistryItem[] = [
     category: "Display",
     description:
       "Show source code with a file header, copy, line numbers, marked lines and monochrome emphasis, folding long output.",
-    ...ui("code-block", [], ["code-block"]),
+    ...ui("code-block", ["code-block"]),
     dependencies: deps,
     registryDependencies: ["theme", "button", "copy-button"],
     parts: ["CodeBlock"],
@@ -2509,9 +2582,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Input",
     description: "Add and remove compact labels with keyboard entry and continuous chip reflow.",
-    ...ui("tag-input", [], ["flip"]),
+    ...ui("tag-input"),
     dependencies: deps,
-    registryDependencies: ["theme", "input"],
+    registryDependencies: ["theme", "input", "flip"],
     parts: ["TagInput"],
     usage: `<TagInput label="Release labels" defaultValue={["motion", "tokens"]} maxTags={6} />`,
     props: [
@@ -2606,7 +2679,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Input",
     description: "A private password field with a four-criterion checklist and animated score meter.",
-    ...ui("password-strength", [], ["password-strength"]),
+    ...ui("password-strength", ["password-strength"]),
     dependencies: deps,
     registryDependencies: ["theme", "password-input"],
     parts: ["PasswordStrength"],
@@ -2721,7 +2794,7 @@ export const registry: RegistryItem[] = [
     category: "Interaction",
     description:
       "A tabular number display with rolling digit transitions, locale-aware formatting and a screen-reader-readable value.",
-    ...ui("animated-number", [], ["animated-number"]),
+    ...ui("animated-number", ["animated-number"]),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
     parts: ["AnimatedNumber"],
@@ -2751,7 +2824,7 @@ export const registry: RegistryItem[] = [
     category: "Interaction",
     description:
       "A compact, semantic status pill with a motion cue when work begins and color reserved for meaningful outcomes.",
-    ...ui("status-indicator", [], ["status-indicator"]),
+    ...ui("status-indicator", ["status-indicator"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["StatusIndicator"],
@@ -2789,7 +2862,7 @@ export const registry: RegistryItem[] = [
     category: "Interaction",
     description:
       "A deliberate 900 ms hold with visible progress, cancel-on-release feedback, and a two-activation alternative for assistive technology.",
-    ...ui("hold-to-confirm", [], ["hold-to-confirm"]),
+    ...ui("hold-to-confirm", ["hold-to-confirm"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["HoldToConfirm"],
@@ -2826,9 +2899,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Copy text to the clipboard with a tactile icon swap, live confirmation and an automatic reset.",
-    ...ui("copy-button", [], ["copy-button"]),
+    ...ui("copy-button", ["copy-button"]),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "clipboard"],
     parts: ["CopyButton"],
     usage: `<CopyButton text="pnpm install" label="Copy command" />`,
     props: [
@@ -2867,7 +2940,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Stage a destructive action with a depleting countdown and a chance to undo before it commits.",
-    ...ui("fuse-undo-button", [], ["fuse-undo-button"]),
+    ...ui("fuse-undo-button", ["fuse-undo-button"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["FuseUndoButton"],
@@ -2905,7 +2978,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A stable action button that morphs between idle, loading, success and error feedback.",
-    ...ui("stateful-button", [], ["stateful-button"]),
+    ...ui("stateful-button", ["stateful-button"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["StatefulButton"],
@@ -2944,7 +3017,7 @@ export const registry: RegistryItem[] = [
     category: "Interaction",
     description:
       "A stationary action target with a visual plate that gently follows the pointer and settles back on leave.",
-    ...ui("magnetic-action", [], ["magnetic-action"]),
+    ...ui("magnetic-action", ["magnetic-action"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["MagneticAction"],
@@ -2973,7 +3046,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Set a rotation in whole degrees by dragging around a dial or using the keyboard.",
-    ...ui("rotation-dial", [], ["rotation-dial"]),
+    ...ui("rotation-dial", ["rotation-dial"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["RotationDial"],
@@ -3003,7 +3076,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A horizontal confirmation rail with a draggable thumb, proportional fill and a keyboard alternative.",
-    ...ui("slide-to-confirm", [], ["slide-to-confirm"]),
+    ...ui("slide-to-confirm", ["slide-to-confirm"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["SlideToConfirm"],
@@ -3112,9 +3185,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Three reasoning effort levels with an animated selection indicator and compact visual effort glyphs.",
-    ...ui("effort-selector", [], ["flip"]),
+    ...ui("effort-selector"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "flip"],
     parts: ["EffortSelector"],
     usage: `<EffortSelector defaultValue="balanced" onValueChange={(value) => console.log(value)} />`,
     props: [
@@ -3344,9 +3417,9 @@ export const registry: RegistryItem[] = [
     category: "Display",
     preview: "wide",
     description: "An adaptive grid that packs tiles into complete rows as the collection changes.",
-    ...ui("bento-grid", [], ["bento", "bento-layout", "flip"]),
+    ...ui("bento-grid"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "bento", "bento-layout"],
     parts: ["BentoGrid"],
     usage: `<BentoGrid label="Workspace" items={[
   { id: "workers", content: <strong>24 workers online</strong> },
@@ -3400,9 +3473,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A checklist with spatially continuous row reordering, completion toggles and keyboard shortcuts.",
-    ...ui("reorder-list", [], ["reorder-list", "flip"]),
+    ...ui("reorder-list", ["reorder-list"]),
     dependencies: deps,
-    registryDependencies: ["theme", "button", "checkbox"],
+    registryDependencies: ["theme", "button", "checkbox", "flip"],
     parts: ["ReorderList"],
     usage: `<ReorderList items={items} onItemsChange={setItems} label="Release checklist" />`,
     props: [
@@ -3466,9 +3539,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A compact layered notification deck that opens into a dismissible list.",
-    ...ui("collapsible-stack", [], ["flip"]),
+    ...ui("collapsible-stack"),
     dependencies: deps,
-    registryDependencies: ["theme", "button"],
+    registryDependencies: ["theme", "button", "flip"],
     parts: ["CollapsibleStack"],
     usage: `<CollapsibleStack items={alerts} label="Workspace alerts" />`,
     props: [
@@ -3588,7 +3661,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "An animated working label with elapsed time.",
-    ...ui("thinking-indicator", [], ["elapsed"]),
+    ...ui("thinking-indicator", ["elapsed"]),
     dependencies: deps,
     registryDependencies: ["theme", "animated-number"],
     parts: ["ThinkingIndicator"],
@@ -3627,7 +3700,7 @@ export const registry: RegistryItem[] = [
     category: "Agent",
     description:
       "A dot-grid loader that lights up along a path while work runs, then resolves into a check or a cross.",
-    ...ui("dot-matrix", [], ["dot-matrix"]),
+    ...ui("dot-matrix", ["dot-matrix"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["DotMatrix"],
@@ -3687,7 +3760,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "Round bars that show a voice agent connecting, listening, thinking or speaking, and how loud it is.",
-    ...ui("voice-visualizer", [], ["voice-visualizer"]),
+    ...ui("voice-visualizer", ["voice-visualizer"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["VoiceVisualizer"],
@@ -3765,9 +3838,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "Inspect a tool call’s status, input and output; group consecutive calls.",
-    ...ui("tool-call", [], ["readout"]),
+    ...ui("tool-call"),
     dependencies: deps,
-    registryDependencies: ["theme", "collapsible", "status-glyph"],
+    registryDependencies: ["theme", "collapsible", "status-glyph", "readout"],
     parts: ["ToolCall", "ToolCallGroup"],
     usage: `<ToolCallGroup label="Explored 2 files">\n  <ToolCall name="read_file" detail="src/app.ts" duration="18ms" />\n  <ToolCall name="grep" detail="useSession" duration="41ms" />\n</ToolCallGroup>\n<ToolCall name="run_tests" status="running" input={args} output={log} />`,
     props: [
@@ -3823,9 +3896,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "Reorder an agent’s plan and track its execution.",
-    ...ui("plan", [], ["plan", "flip"]),
+    ...ui("plan", ["plan"]),
     dependencies: deps,
-    registryDependencies: ["theme", "button", "status-glyph"],
+    registryDependencies: ["theme", "button", "status-glyph", "flip"],
     parts: ["Plan"],
     usage: `<Plan editable steps={steps} onRun={(ids) => run(ids)} />`,
     props: [
@@ -3988,7 +4061,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "Review edits hunk by hunk and keep or discard changes.",
-    ...ui("diff-review", [], ["diff-review"]),
+    ...ui("diff-review", ["diff-review"]),
     dependencies: deps,
     registryDependencies: ["theme", "animated-number", "status-glyph"],
     parts: ["DiffReview"],
@@ -4031,7 +4104,7 @@ export const registry: RegistryItem[] = [
     description: "One turn in a conversation, with copy, retry and a version picker that appear on intent.",
     ...ui("message"),
     dependencies: deps,
-    registryDependencies: ["theme", "button", "tooltip", "animated-number"],
+    registryDependencies: ["theme", "button", "tooltip", "animated-number", "clipboard"],
     parts: ["Message", "MessageAction", "MessageCopy", "BranchPicker"],
     usage: `<Message from="assistant" actions={<>\n  <MessageCopy text={reply} />\n  <BranchPicker index={2} count={3} onIndexChange={setVersion} />\n</>}>\n  {reply}\n</Message>`,
     props: [
@@ -4082,9 +4155,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "Follow streaming messages without interrupting reading or scroll position.",
-    ...ui("conversation", [], ["stick-to-bottom"]),
+    ...ui("conversation"),
     dependencies: deps,
-    registryDependencies: ["theme", "button"],
+    registryDependencies: ["theme", "button", "stick-to-bottom"],
     parts: ["Conversation"],
     usage: `<Conversation>\n  <For each={messages()}>{(m) => <Message from={m.from}>{m.text}</Message>}</For>\n</Conversation>`,
     usageReact: `<Conversation>\n  {messages.map((m) => <Message key={m.id} from={m.from}>{m.text}</Message>)}\n</Conversation>`,
@@ -4170,9 +4243,9 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description: "Inspect a command, streaming output and exit status.",
-    ...ui("terminal", [], ["readout"]),
+    ...ui("terminal"),
     dependencies: deps,
-    registryDependencies: ["theme", "button", "status-glyph"],
+    registryDependencies: ["theme", "button", "status-glyph", "readout", "clipboard"],
     parts: ["Terminal"],
     usage: `<Terminal command="pnpm test" status="running" output={log} />`,
     props: [
@@ -4293,7 +4366,7 @@ export const registry: RegistryItem[] = [
     category: "Interaction",
     description:
       "A proximity-responsive icon dock with fixed hit targets, active markers and roving keyboard navigation.",
-    ...ui("floating-dock", [], ["floating-dock"]),
+    ...ui("floating-dock", ["floating-dock"]),
     dependencies: deps,
     registryDependencies: ["theme", "toggle"],
     parts: ["FloatingDock"],
@@ -4346,7 +4419,7 @@ export const registry: RegistryItem[] = [
     title: "Dynamic Island",
     description: "An anchored status pill that morphs from standby to activity, timer and expanded session controls.",
     category: "Motion",
-    primitives: ["button", "toggle"],
+    registryDependencies: ["button", "toggle"],
     helpers: ["dynamic-island"],
     parts: ["DynamicIsland"],
     usage:
@@ -4381,8 +4454,8 @@ export const registry: RegistryItem[] = [
     description:
       "An anchored selection pill that expands into batch actions and an inline confirmation or note composer.",
     category: "Motion",
-    primitives: ["button", "toggle", "input"],
-    helpers: ["morph-bar", "flip"],
+    registryDependencies: ["button", "toggle", "input", "flip"],
+    helpers: ["morph-bar"],
     parts: ["MorphBar"],
     usage: "<MorphBar items={documents} defaultSelected={selectedIds} onAction={applyAction} />",
     props: [
@@ -4420,7 +4493,7 @@ export const registry: RegistryItem[] = [
     description:
       "A monochrome metric grid with a soft pointer-following surface highlight and an active tile detail readout.",
     category: "Motion",
-    primitives: ["toggle"],
+    registryDependencies: ["hover-collection", "toggle"],
     helpers: ["cursor-spotlight"],
     parts: ["CursorSpotlight"],
     usage:
@@ -4506,7 +4579,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Navigation",
     description: "Navigate a sequence of steps and track completion independently of the active panel.",
-    ...ui("stepper", [], ["stepper"]),
+    ...ui("stepper", ["stepper"]),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
     parts: ["Stepper"],
@@ -4567,7 +4640,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Expand a central trigger into a circular toolbar of named actions.",
-    ...ui("radial-menu", [], ["radial-menu"]),
+    ...ui("radial-menu", ["radial-menu"]),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
     parts: ["RadialMenu"],
@@ -4687,7 +4760,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Navigation",
     description: "Section navigation with a sliding selection pill and keyboard-accessible route panels.",
-    ...ui("navigation-rail", [], ["navigation-rail"]),
+    ...ui("navigation-rail", ["navigation-rail"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: ["NavigationRail"],
@@ -4728,7 +4801,7 @@ export const registry: RegistryItem[] = [
     type: "registry:ui",
     category: "Navigation",
     description: "A path with automatic middle-segment overflow and a menu for hidden ancestors.",
-    ...ui("breadcrumb-trail", [], ["breadcrumb-trail"]),
+    ...ui("breadcrumb-trail", ["breadcrumb-trail"]),
     dependencies: deps,
     registryDependencies: ["theme", "button", "menu"],
     parts: ["BreadcrumbTrail"],
@@ -4755,8 +4828,8 @@ export const registry: RegistryItem[] = [
     name: "deal-pipeline",
     title: "Deal Pipeline",
     description: "Track opportunity value, narrow the board by owner or account, and move deals between stages.",
-    primitives: ["button", "input"],
-    helpers: ["crm-deals", "flip"],
+    registryDependencies: ["button", "input", "flip"],
+    helpers: ["crm-deals"],
     parts: ["DealPipeline"],
     usage: `<DealPipeline deals={deals} currentOwner="Sam Lee" onMove={(id, stage) => move(id, stage)} />`,
     props: [
@@ -4801,7 +4874,7 @@ export const registry: RegistryItem[] = [
     name: "customer-directory",
     title: "Customer Directory",
     description: "Find accounts, examine contact and relationship details, and manage customer follow-ups.",
-    primitives: ["button", "input"],
+    registryDependencies: ["button", "input"],
     helpers: ["crm-customers"],
     parts: ["CustomerDirectory"],
     usage: `<CustomerDirectory customers={customers} onFollowUpChange={(id, required) => update(id, required)} />`,
@@ -4840,7 +4913,7 @@ export const registry: RegistryItem[] = [
     name: "meeting-planner",
     title: "Meeting Planner",
     description: "Pick an available meeting date and time, review the details, and confirm a booking.",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["meeting-planner"],
     parts: ["MeetingPlanner"],
     usage: `<MeetingPlanner title="Product sync" host="Mina Park" duration={30} location="Video call" timezone="UTC+08:00" weeks={weeks} onSchedule={book} />`,
@@ -4882,8 +4955,8 @@ export const registry: RegistryItem[] = [
     name: "project-board",
     title: "Project Board",
     description: "Keep a team milestone on track with grouped work, task details, filters and completion.",
-    primitives: ["button", "checkbox", "input"],
-    helpers: ["project-board", "flip"],
+    registryDependencies: ["button", "checkbox", "input", "flip"],
+    helpers: ["project-board"],
     parts: ["ProjectBoard"],
     usage: `<ProjectBoard title="Studio launch" milestone="December release" tasks={tasks} onStatusChange={changeStatus} onAdd={addTask} />`,
     props: [
@@ -4921,7 +4994,7 @@ export const registry: RegistryItem[] = [
     name: "research-workbench",
     title: "Research Workbench",
     description: "Trace collected findings to their sources, review the evidence, and compile a supported brief.",
-    primitives: ["button", "animated-number", "status-glyph"],
+    registryDependencies: ["hover-collection", "button", "animated-number", "status-glyph"],
     helpers: ["research-workbench"],
     parts: ["ResearchWorkbench"],
     usage: `<ResearchWorkbench question="Why do customers leave?" sources={sources} findings={findings} onSubmit={(brief) => save(brief)} />`,
@@ -4983,7 +5056,7 @@ export const registry: RegistryItem[] = [
     name: "artifact-review",
     title: "Artifact Review",
     description: "Inspect a generated document's versions, compare changes and approve it against a review checklist.",
-    primitives: ["button", "animated-number", "status-glyph"],
+    registryDependencies: ["button", "animated-number", "status-glyph"],
     helpers: ["artifact-review"],
     parts: ["ArtifactReview"],
     usage: `<ArtifactReview title="Release notes" versions={versions} checklist={checklist} onDecision={(decision, details) => review(decision, details)} />`,
@@ -5041,7 +5114,7 @@ export const registry: RegistryItem[] = [
     title: "Inbox Triage",
     description:
       "Work through prioritized messages, preview context, complete a queue or take an item-specific action.",
-    primitives: ["animated-number", "avatar", "button", "checkbox", "input", "status-glyph", "toggle"],
+    registryDependencies: ["animated-number", "avatar", "button", "checkbox", "input", "status-glyph", "toggle"],
     helpers: ["inbox-triage"],
     parts: ["InboxTriage"],
     usage: `<InboxTriage label="Inbox" items={messages} onCompletedChange={(ids) => save(ids)} onAction={(item, action) => perform(item, action)} />`,
@@ -5101,7 +5174,7 @@ export const registry: RegistryItem[] = [
     title: "Spatial Gallery",
     description:
       "Explore a collection in an interactive dimensional deck, switch projection, and shortlist selected artwork.",
-    primitives: ["button", "toggle"],
+    registryDependencies: ["button", "toggle"],
     helpers: ["spatial-gallery"],
     parts: ["SpatialGallery"],
     usage: `<SpatialGallery label="Architectural studies" items={items} defaultProjection="depth" onSelectedChange={(ids) => shortlist(ids)} />`,
@@ -5155,7 +5228,7 @@ export const registry: RegistryItem[] = [
     title: "Brand Kit",
     description:
       "Present original marks, a color palette, typography specifications and copyable design tokens in one workspace.",
-    primitives: ["button", "tabs", "toggle"],
+    registryDependencies: ["button", "tabs", "toggle", "clipboard"],
     helpers: ["brand-kit"],
     parts: ["BrandKit"],
     usage: `<BrandKit name="Kestrel" marks={marks} palette={palette} typography={typefaces} onCopy={(payload) => track(payload)} />`,
@@ -5217,7 +5290,7 @@ export const registry: RegistryItem[] = [
     name: "activity-heatmap",
     title: "Activity Heatmap",
     description: "Explore daily activity across calendar ranges, isolate peaks, and inspect the events behind a day.",
-    primitives: ["animated-number", "button", "select", "tabs", "toggle"],
+    registryDependencies: ["animated-number", "button", "select", "tabs", "toggle"],
     helpers: ["activity-heatmap"],
     parts: ["ActivityHeatmap"],
     usage: `<ActivityHeatmap title="Release activity" unit="deployments" data={activityData} defaultPeriod="180d" />`,
@@ -5285,7 +5358,7 @@ export const registry: RegistryItem[] = [
     name: "metric-explorer",
     title: "Metric Explorer",
     description: "Compare data series, inspect individual points, switch chart modes and review the underlying values.",
-    primitives: ["animated-number", "button", "collapsible", "select", "switch", "tabs", "toggle"],
+    registryDependencies: ["animated-number", "button", "collapsible", "select", "switch", "tabs", "toggle"],
     helpers: ["metric-explorer"],
     parts: ["MetricExplorer"],
     usage: `<MetricExplorer title="Service metrics" metrics={metrics} defaultMetricId="latency" defaultPeriod="14d" />`,
@@ -5351,7 +5424,7 @@ export const registry: RegistryItem[] = [
     name: "availability-grid",
     title: "Availability Grid",
     description: "See team capacity over working days, focus on a team or date, and inspect individual availability.",
-    primitives: ["animated-number", "avatar", "button", "select", "toggle"],
+    registryDependencies: ["animated-number", "avatar", "button", "select", "toggle"],
     helpers: ["availability-grid"],
     parts: ["AvailabilityGrid"],
     usage: `<AvailabilityGrid label="Team availability" people={people} entries={entries} onAction={(cell) => requestTime(cell)} />`,
@@ -5425,7 +5498,7 @@ export const registry: RegistryItem[] = [
     title: "Product Configurator",
     description:
       "Customize a modular product with a live visual preview, compatible options, quantity and a transparent quote.",
-    primitives: ["animated-number", "button", "status-glyph"],
+    registryDependencies: ["animated-number", "button", "status-glyph"],
     helpers: ["product-configurator"],
     parts: ["ProductConfigurator"],
     usage:
@@ -5484,7 +5557,7 @@ export const registry: RegistryItem[] = [
     title: "Study Session",
     description:
       "Practice recall with tactile flashcard reveals, confidence ratings, relearning and a useful review summary.",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["study-session"],
     parts: ["StudySession"],
     usage: '<StudySession label="Learning session" cards={cards} onReview={saveReview} onComplete={showSummary} />',
@@ -5532,7 +5605,7 @@ export const registry: RegistryItem[] = [
     title: "Reconciliation Desk",
     description:
       "Match cleared transactions to one or more invoices with suggested evidence, exact totals and undoable confirmations.",
-    primitives: ["animated-number", "button", "checkbox", "toggle"],
+    registryDependencies: ["animated-number", "button", "checkbox", "toggle"],
     helpers: ["reconciliation"],
     parts: ["ReconciliationDesk"],
     usage: "<ReconciliationDesk transactions={transactions} invoices={invoices} onConfirm={confirm} onUndo={undo} />",
@@ -5571,7 +5644,7 @@ export const registry: RegistryItem[] = [
     name: "subscription-plans",
     title: "Subscription Plans",
     description: "Compare plans, billing cycles and add-ons before confirming a quote.",
-    primitives: ["animated-number", "button", "checkbox", "radio", "toggle"],
+    registryDependencies: ["animated-number", "button", "checkbox", "radio", "toggle"],
     helpers: ["subscription-plans"],
     parts: ["SubscriptionPlans"],
     usage:
@@ -5624,7 +5697,7 @@ export const registry: RegistryItem[] = [
     name: "setup-checklist",
     title: "Setup Checklist",
     description: "Guide workspace setup with editable steps, live progress and an explicit, resumable completion flow.",
-    primitives: ["animated-number", "button", "input", "radio", "select", "switch"],
+    registryDependencies: ["animated-number", "button", "input", "radio", "select", "switch"],
     helpers: ["setup-checklist"],
     parts: ["SetupChecklist"],
     usage: '<SetupChecklist title="Workspace setup" steps={steps} onStepSave={saveStep} onComplete={finish} />',
@@ -5669,10 +5742,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "tilt-card",
+    layer: "component",
     title: "Tilt Card",
     description: "Inspect a layered artwork plane from bounded perspective angles.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["tilt-card"],
     parts: ["TiltCard"],
     usage: `<TiltCard artwork={() => <svg />} />`,
@@ -5711,11 +5785,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "morph-card",
+    layer: "component",
     title: "Morph Card",
     description: "Expand editorial cards into focused details with shared-element motion.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: ["flip"],
+    registryDependencies: ["button", "flip"],
     parts: ["MorphCard"],
     usage: `<MorphCard items={items} />`,
     props: [
@@ -5742,11 +5816,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "flip-card",
+    layer: "component",
     title: "Flip Card",
     description: "Turn a two-sided specimen plate around either axis.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: [],
+    registryDependencies: ["button"],
     parts: ["FlipCard"],
     usage: `<FlipCard front={() => <strong>Disc</strong>} back={() => <strong>112 mm</strong>} />`,
     props: [
@@ -5765,10 +5839,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "tactile-carousel",
+    layer: "component",
     title: "Tactile Carousel",
     description: "Page through recessed geometric slides with native swipe and loop controls.",
     category: "Motion",
-    primitives: ["button", "toggle"],
+    registryDependencies: ["button", "toggle"],
     helpers: ["tactile-carousel"],
     parts: ["TactileCarousel"],
     usage: `<TactileCarousel items={items} />`,
@@ -5799,11 +5874,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "scroll-reveal",
+    layer: "component",
     title: "Scroll Reveal",
     description:
       "Reveal an editorial grid as it enters a contained scroll viewport, with adjustable direction and motion style.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["scroll-reveal"],
     parts: ["ScrollReveal"],
     usage: '<ScrollReveal chapters={chapters} defaultEffect="rise" defaultDirection="up" />',
@@ -5844,11 +5920,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "scroll-scene",
+    layer: "component",
     title: "Scroll Scene",
     description:
       "Create a scroll-linked presentation with sticky artwork, layered depth and navigable narrative chapters.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["scroll-scene"],
     parts: ["ScrollScene", "scrollSceneArtwork"],
     usage: '<ScrollScene steps={steps} depth="layered" height="32rem" />',
@@ -5892,11 +5969,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "kinetic-headline",
+    layer: "component",
     title: "Kinetic Headline",
     description:
       "Present expressive headlines with masked word or line reveals, hinged transitions and optional autoplay.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["kinetic-headline"],
     parts: ["KineticHeadline"],
     usage: '<KineticHeadline lead="Made to" phrases={phrases} defaultEffect="rise" showEffectControl />',
@@ -5940,10 +6018,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "card-stack",
+    layer: "component",
     title: "Card Stack",
     category: "Motion",
     description: "Browse a layered deck by swiping a card, using the arrow buttons or selecting a card directly.",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["card-stack"],
     parts: ["CardStack"],
     usage: '<CardStack label="Section studies" items={cards} />',
@@ -5989,7 +6068,7 @@ export const registry: RegistryItem[] = [
     title: "Morph Tray",
     category: "Motion",
     description: "Move between nested action panels and return to the root with a confirmation message.",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["morph-tray"],
     parts: ["MorphTray"],
     usage: "<MorphTray views={views} onComplete={applyAction} />",
@@ -6043,7 +6122,7 @@ export const registry: RegistryItem[] = [
     category: "Motion",
     description:
       "Compare metrics across columns with a centered cell highlight, sliding header guides and a pinnable value.",
-    primitives: ["toggle"],
+    registryDependencies: ["hover-collection", "toggle"],
     helpers: ["comparison-table"],
     parts: ["ComparisonTable"],
     usage: '<ComparisonTable title="Build benchmarks" columns={columns} rows={rows} />',
@@ -6104,7 +6183,7 @@ export const registry: RegistryItem[] = [
     title: "Focus Grid",
     category: "Motion",
     description: "Trace a focus frame around specimen tiles and select one to pin its details.",
-    primitives: ["toggle"],
+    registryDependencies: ["hover-collection", "toggle"],
     helpers: ["focus-grid"],
     parts: ["FocusGrid"],
     usage: '<FocusGrid title="Mineral specimens" items={specimens} />',
@@ -6142,10 +6221,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "connection-beam",
+    layer: "component",
     title: "Connection Beam",
     category: "Motion",
     description: "Trace a signal from a source through a hub to a target, with reversible flow and playback controls.",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["connection-beam"],
     parts: ["ConnectionBeam"],
     usage: "<ConnectionBeam sources={sources} hub={hub} targets={targets} />",
@@ -6188,10 +6268,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "rolling-text",
+    layer: "component",
     title: "Rolling Text",
     description: "Roll individual graphemes through clipped vertical windows, with replay and phrase navigation.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["rolling-text"],
     parts: ["RollingText"],
     usage: '<RollingText phrases={["Make it clear.", "Make it move."]} />',
@@ -6211,10 +6292,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "text-scramble",
+    layer: "component",
     title: "Text Scramble",
     description: "Resolve a readout from deterministic intermediate glyphs to its final text, one character at a time.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["text-scramble"],
     parts: ["TextScramble"],
     usage: '<TextScramble phrases={["SIGNAL FOUND", "LINK ACTIVE"]} />',
@@ -6234,11 +6316,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "text-morph",
+    layer: "component",
     title: "Text Morph",
     description: "Glide shared characters into their new positions as unique characters enter and leave.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: ["text-morph", "flip"],
+    registryDependencies: ["button", "flip"],
+    helpers: ["text-morph"],
     parts: ["TextMorph"],
     usage: '<TextMorph phrases={["Design", "Signed", "Signal"]} />',
     props: [
@@ -6257,8 +6340,8 @@ export const registry: RegistryItem[] = [
     title: "Trip Itinerary",
     description:
       "Build a multi-day schedule with activity details, editable travel plans, and in-context day navigation.",
-    primitives: ["button", "input", "select", "tabs", "toggle"],
-    helpers: ["trip-itinerary", "flip"],
+    registryDependencies: ["button", "input", "select", "tabs", "toggle", "flip"],
+    helpers: ["trip-itinerary"],
     parts: ["TripItinerary"],
     usage: '<TripItinerary title="Weekend on the coast" defaultDays={days} onDaysChange={saveItinerary} />',
     props: [
@@ -6303,8 +6386,8 @@ export const registry: RegistryItem[] = [
     title: "Place Explorer",
     description:
       "Discover places with indexed map pins, category and text filters, and a synchronized saved shortlist.",
-    primitives: ["button", "input", "toggle"],
-    helpers: ["place-explorer", "flip"],
+    registryDependencies: ["hover-collection", "button", "input", "toggle", "flip"],
+    helpers: ["place-explorer"],
     parts: ["PlaceExplorer"],
     usage: '<PlaceExplorer title="Explore the harbor" places={places} onSavedChange={savePlaces} />',
     props: [
@@ -6363,8 +6446,8 @@ export const registry: RegistryItem[] = [
     name: "media-queue",
     title: "Media Queue",
     description: "Explore a playback queue with waveform seeking, transport controls, and editable track order.",
-    primitives: ["button", "slider"],
-    helpers: ["media-queue", "flip"],
+    registryDependencies: ["button", "slider", "flip"],
+    helpers: ["media-queue"],
     parts: ["MediaQueue"],
     usage:
       '<MediaQueue label="Listening session" tracks={tracks} onPlayingChange={setPlaying} onCurrentTimeChange={seek} />',
@@ -6431,7 +6514,7 @@ export const registry: RegistryItem[] = [
     title: "Permission Matrix",
     description:
       "Compare roles against permission groups, stage changes locally, and explicitly review or discard the diff.",
-    primitives: ["button", "input", "toggle", "animated-number"],
+    registryDependencies: ["button", "input", "toggle", "animated-number"],
     helpers: ["permission-matrix"],
     parts: ["PermissionMatrix"],
     usage:
@@ -6475,7 +6558,7 @@ export const registry: RegistryItem[] = [
     name: "order-tracker",
     title: "Order Tracker",
     description: "Track multiple parcels through delivery checkpoints, inspect individual items and request an update.",
-    primitives: ["button", "toggle"],
+    registryDependencies: ["button", "toggle"],
     helpers: ["order-tracker"],
     parts: ["OrderTracker"],
     usage: '<OrderTracker orderNumber="#4816" placed="4 Dec" shipments={shipments} onRequestUpdate={requestUpdate} />',
@@ -6518,7 +6601,7 @@ export const registry: RegistryItem[] = [
     name: "voice-session",
     title: "Voice Session",
     description: "Talk to a voice agent with live state, captions, barge-in, a transcript and call controls.",
-    primitives: ["voice-visualizer", "conversation", "button", "toggle", "input"],
+    registryDependencies: ["voice-visualizer", "conversation", "button", "toggle", "input"],
     helpers: ["voice-session"],
     parts: ["VoiceSession"],
     usage:
@@ -6567,12 +6650,29 @@ export const registry: RegistryItem[] = [
     name: "agent-composer",
     title: "Agent Composer",
     description: "Compose an agent request with mentions, attachments and model settings.",
-    primitives: ["token-input", "file-input", "model-selector", "effort-selector", "status-indicator", "button"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: [
+      "token-input",
+      "file-input",
+      "model-selector",
+      "effort-selector",
+      "status-indicator",
+      "button",
+    ],
+    styles: ["block-layout", "agent-dock"],
     parts: ["AgentComposer"],
-    usage: "<AgentComposer onSend={runAgent} />",
+    usage: "<AgentComposer models={models} mentions={files} onSend={runAgent} />",
     props: [
+      {
+        name: "models / defaultModel",
+        type: "ModelOption[] / string",
+        description: "Available models and the initially selected model ID.",
+      },
+      { name: "mentions", type: "{ value: string; label: string }[]", description: "Files available from the @ menu." },
+      {
+        name: "promptStarters",
+        type: "{ label: string; text: string; file: string }[]",
+        description: "Suggested prompts that insert a file mention.",
+      },
       { name: "initialPrompt", type: "TokenInputValue", description: "Initial prompt text and mention tokens." },
       {
         name: "onSend",
@@ -6610,12 +6710,18 @@ export const registry: RegistryItem[] = [
     name: "execution-inspector",
     title: "Execution Inspector",
     description: "Inspect a run's nested waterfall trace, step metadata, and human approval or recovery actions.",
-    primitives: ["waterfall", "status-indicator", "button"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: ["waterfall", "status-indicator", "button"],
+    helpers: ["execution-inspector"],
+    styles: ["block-layout"],
     parts: ["ExecutionInspector"],
-    usage: "<ExecutionInspector onDecision={handleDecision} onRetry={retryRun} />",
+    usage: "<ExecutionInspector run={run} onDecision={handleDecision} onRetry={retryRun} />",
     props: [
+      {
+        name: "run",
+        type: "ExecutionRun",
+        description:
+          "Run ID, title and nested spans with start and duration in milliseconds. Each span can include detail and metadata pairs. Set reviewSpan to the ID of an approvable span. Optional context labels the context metric and defaultExpanded lists initially open spans.",
+      },
       {
         name: "onDecision",
         type: '(decision: "approved" | "rejected") => void',
@@ -6642,12 +6748,26 @@ export const registry: RegistryItem[] = [
     name: "agent-workspace",
     title: "Agent Workspace",
     description: "Browse project files, preview code and converse with an agent.",
-    primitives: ["resizable", "tree", "textarea", "button", "status-indicator", "tabs"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: ["resizable", "tree", "textarea", "button", "status-indicator", "tabs"],
+    styles: ["block-layout", "agent-dock"],
     parts: ["AgentWorkspace"],
-    usage: "<AgentWorkspace onSend={(message, file) => reply(message, file)} />",
+    usage: "<AgentWorkspace files={files} fileText={contents} onSend={reply} />",
     props: [
+      {
+        name: "files / fileText",
+        type: "TreeItemData[] / Record<string, string>",
+        description: "Project tree and preview text keyed by file value.",
+      },
+      {
+        name: "defaultFile / defaultExpanded",
+        type: "string / string[]",
+        description: "Initial file and expanded folders.",
+      },
+      {
+        name: "initialDraft / initialMessages",
+        type: "string / WorkspaceMessage[]",
+        description: "Initial conversation draft and history.",
+      },
       {
         name: "onSend",
         type: "(message: string, file: string) => string",
@@ -6684,9 +6804,9 @@ export const registry: RegistryItem[] = [
     name: "approval-inbox",
     title: "Approval Inbox",
     description: "Filter and review pending agent requests with consequences before approving or rejecting.",
-    primitives: ["button", "input", "select", "status-indicator"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: ["button", "input", "select", "status-indicator"],
+    helpers: ["approval-inbox"],
+    styles: ["block-layout"],
     parts: ["ApprovalInbox"],
     usage: "<ApprovalInbox initialRequests={requests} onDecision={recordDecision} />",
     props: [
@@ -6716,12 +6836,15 @@ export const registry: RegistryItem[] = [
     title: "Evaluation Dashboard",
     description:
       "Compare baseline and candidate evaluation runs with a score delta chart, case table, and review decisions.",
-    primitives: ["button", "select", "animated-number"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: ["button", "select", "animated-number"],
+    helpers: ["evaluation-dashboard"],
+    styles: ["block-layout"],
     parts: ["EvaluationDashboard"],
     usage: "<EvaluationDashboard initialCases={cases} onReview={saveReview} />",
     props: [
+      { name: "title", type: "string", description: "Evaluation heading." },
+      { name: "baselineLabel / candidateLabel", type: "string", description: "Names of the two score series." },
+      { name: "targetScore", type: "number", description: "Optional percentage target drawn across the chart." },
       {
         name: "initialCases",
         type: "EvalCase[]",
@@ -6751,9 +6874,9 @@ export const registry: RegistryItem[] = [
     name: "document-processing-desk",
     title: "Document Processing Desk",
     description: "Review uploaded documents alongside editable extracted fields, validation rules, and JSON export.",
-    primitives: ["button", "input", "file-input"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: ["button", "input", "file-input", "download-text"],
+    helpers: ["document-processing-desk"],
+    styles: ["block-layout"],
     parts: ["DocumentProcessingDesk"],
     usage: "<DocumentProcessingDesk initialDocuments={docs} onValidate={saveRecord} />",
     props: [
@@ -6788,15 +6911,23 @@ export const registry: RegistryItem[] = [
     name: "usage-dashboard",
     title: "Usage Dashboard",
     description: "Track token consumption, costs, run counts, quota share, and daily history with CSV export.",
-    primitives: ["button", "select", "animated-number", "context-usage-meter"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: [
+      "hover-collection",
+      "button",
+      "select",
+      "animated-number",
+      "context-usage-meter",
+      "csv",
+      "download-text",
+    ],
+    helpers: ["usage-dashboard"],
+    styles: ["block-layout"],
     parts: ["UsageDashboard"],
-    usage: "<UsageDashboard onExport={exportCsv} />",
+    usage: "<UsageDashboard data={usage} onExport={exportCsv} />",
     props: [
       {
         name: "data",
-        type: "typeof usage",
+        type: "UsageData",
         description:
           "Period-keyed token, cost, run, breakdown metrics, and a series of dated daily token totals ({ date, tokens }).",
       },
@@ -6821,12 +6952,17 @@ export const registry: RegistryItem[] = [
     name: "workflow-editor",
     title: "Workflow Editor",
     description: "Configure, add, reorder, validate, and preview a multi-step agent workflow.",
-    primitives: ["button", "input", "textarea", "select"],
-    helpers: ["blocks-data"],
-    css: "block-shell",
+    registryDependencies: ["button", "input", "textarea", "select"],
+    helpers: ["workflow-editor"],
+    styles: ["block-layout"],
     parts: ["WorkflowEditor"],
     usage: "<WorkflowEditor initialSteps={steps} onSave={saveWorkflow} onPreview={previewWorkflow} />",
     props: [
+      {
+        name: "title / defaultStep",
+        type: "string / string",
+        description: "Workflow heading and initially selected step ID.",
+      },
       { name: "initialSteps", type: "Step[]", description: "Ordered workflow steps." },
       {
         name: "onSave",
@@ -6859,10 +6995,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "text-highlight",
+    layer: "component",
     title: "Text Highlight",
     category: "Motion",
     description: "Draw emphasis across wrapped text with a marker, underline or outline.",
-    primitives: ["button", "segmented-control"],
+    registryDependencies: ["button", "segmented-control", "select"],
     helpers: ["text-highlight"],
     parts: ["TextHighlight"],
     usage: '<TextHighlight tone="warning">Breaking changes</TextHighlight>',
@@ -6878,7 +7015,7 @@ export const registry: RegistryItem[] = [
         name: "--sd-text-highlight-stroke-width",
         type: "CSS length",
         default: "2px",
-        description: "Outline width; underline uses 1.5 times this width.",
+        description: "Thickness of the outline or underline.",
       },
       {
         name: "--sd-text-highlight-draw-duration",
@@ -6927,10 +7064,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "flicker-grid",
+    layer: "component",
     title: "Flicker Grid",
     category: "Motion",
     description: "A quiet monochrome canvas field with an optional lit word and interactive pulse.",
-    primitives: ["button"],
+    registryDependencies: ["button", "ambient-motion"],
     helpers: ["flicker-grid"],
     parts: ["FlickerGrid"],
     usage: '<FlickerGrid text="SODIUM" interactive showControls>Build with clarity.</FlickerGrid>',
@@ -7004,10 +7142,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "orbit",
+    layer: "component",
     title: "Orbit",
     category: "Motion",
     description: "Named integration items move on concentric rings, staying upright as the rings turn.",
-    primitives: ["button", "avatar"],
+    registryDependencies: ["button", "avatar", "ambient-motion"],
     helpers: ["orbit"],
     parts: ["Orbit"],
     usage: '<Orbit label="Integrations" rings={rings} center={() => <strong>Tools</strong>} />',
@@ -7067,10 +7206,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "split-flap",
+    layer: "component",
     title: "Split Flap",
     category: "Motion",
     description: "A mechanical departure-board readout with hinged character tiles and accessible message updates.",
-    primitives: ["button"],
+    registryDependencies: ["button", "ambient-motion"],
     helpers: ["split-flap"],
     parts: ["SplitFlap"],
     usage: '<SplitFlap messages={["GATE 12", "BOARDING"]} columns={12} />',
@@ -7121,10 +7261,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "lens",
+    layer: "component",
     title: "Lens",
     description: "Inspect image detail with a movable magnifier, precise zoom and keyboard navigation.",
     category: "Motion",
-    primitives: ["segmented-control"],
+    registryDependencies: ["segmented-control"],
     helpers: ["lens"],
     parts: ["Lens"],
     usage: '<Lens src={image} alt="Signal board" defaultZoom={2} />',
@@ -7198,11 +7339,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "type-ring",
+    layer: "component",
     title: "Type Ring",
     description: "Circular typography on a rotating path around a stationary center, with viewport-aware playback.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: ["type-ring", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["type-ring"],
     parts: ["TypeRing"],
     usage:
       '<TypeRing label="Circular typography" text="FIELD RECORDINGS · SIDE A" center={() => <strong>33⅓</strong>} />',
@@ -7259,11 +7401,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "shine-text",
+    layer: "component",
     title: "Shine Text",
     description: "A quiet achromatic sheen for readable presentation headlines, with sweep and drift modes.",
     category: "Motion",
-    primitives: ["button", "segmented-control"],
-    helpers: ["shine-text", "ambient-motion"],
+    registryDependencies: ["button", "segmented-control", "ambient-motion"],
+    helpers: ["shine-text"],
     parts: ["ShineText"],
     usage: '<ShineText mode="sweep" as="h1">Ship interfaces agents can use</ShineText>',
     props: [
@@ -7343,11 +7486,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "relief-field",
+    layer: "component",
     title: "Relief Field",
     description:
       "Grazing light changes the apparent depth of a monochrome fluted surface. WebGL bakes two exposures on first view.",
     category: "Motion",
-    primitives: ["switch"],
+    registryDependencies: ["switch"],
     helpers: ["relief-field"],
     parts: ["ReliefField"],
     usage: '<ReliefField light="right">Fold study</ReliefField>',
@@ -7382,10 +7526,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "moire-print",
+    layer: "component",
     title: "Moiré Print",
     description: "Two engraved discs form interference bands as their centers move apart.",
     category: "Motion",
-    primitives: ["switch"],
+    registryDependencies: ["switch"],
     parts: ["MoirePrint"],
     usage: "<MoirePrint separated={true} />",
     props: [
@@ -7419,11 +7564,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "perspective-grid",
+    layer: "component",
     title: "Perspective Grid",
     description: "A receding grid plane with seamless motion beneath static content.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: ["perspective-grid", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["perspective-grid"],
     parts: ["PerspectiveGrid"],
     usage: "<PerspectiveGrid>Grid plane</PerspectiveGrid>",
     props: [
@@ -7462,11 +7608,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "signal-field",
+    layer: "component",
     title: "Signal Field",
     description: "Independent luminance traces travel across a stationary waveform background.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: ["signal-field", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["signal-field"],
     parts: ["SignalField"],
     usage: "<SignalField>Signal field</SignalField>",
     props: [
@@ -7498,11 +7645,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "border-glow",
+    layer: "component",
     title: "Border Glow",
     description: "A restrained border-only arc that follows the pointer, with an optional one-shot trace.",
     category: "Motion",
-    primitives: ["button"],
-    helpers: ["border-glow", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["border-glow"],
     parts: ["BorderGlowGroup", "BorderGlowCard"],
     usage: '<BorderGlowGroup><BorderGlowCard id="registry" trace>Registry</BorderGlowCard></BorderGlowGroup>',
     props: [
@@ -7578,11 +7726,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "slat-reveal",
+    layer: "component",
     title: "Slat Reveal",
     category: "Motion",
     description: "Alternate artwork unfolds in staggered hinged strips, with stable controls and reversible motion.",
-    primitives: ["button"],
-    helpers: ["slat-reveal", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["slat-reveal"],
     parts: ["SlatReveal"],
     usage: '<SlatReveal front={{ src: first, alt: "First image" }} back={{ src: second, alt: "Second image" }} />',
     props: [
@@ -7629,11 +7778,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "folio-turn",
+    layer: "component",
     title: "Folio Turn",
     category: "Motion",
     description: "A two-sided articulated paper leaf opens in perspective to reveal a print spread.",
-    primitives: ["button"],
-    helpers: ["folio-turn", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["folio-turn"],
     parts: ["FolioTurn"],
     usage:
       '<FolioTurn cover={{ src: cover, alt: "Cover" }} inside={{ src: inside, alt: "Inside cover" }} page={{ src: page, alt: "Page" }} />',
@@ -7693,8 +7843,8 @@ export const registry: RegistryItem[] = [
     category: "Motion",
     description:
       "Stationary native project links preview artwork on hover or keyboard focus, with persistent thumbnails on touch.",
-    primitives: [],
-    helpers: ["project-index", "ambient-motion"],
+    registryDependencies: ["ambient-motion"],
+    helpers: ["project-index"],
     parts: ["ProjectIndex"],
     usage: '<ProjectIndex projects={projects} label="Selected projects" />',
     props: [
@@ -7730,11 +7880,12 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "aurora",
+    layer: "component",
     title: "Aurora",
     description: "Slow neutral luminance bands drift behind interactive content without moving hit targets.",
     category: "Motion",
-    primitives: ["button", "segmented-control"],
-    helpers: ["aurora", "ambient-motion"],
+    registryDependencies: ["button", "segmented-control", "ambient-motion"],
+    helpers: ["aurora"],
     parts: ["Aurora"],
     usage: '<Aurora edge="top" intensity="medium">Build with Sodium</Aurora>',
     props: [
@@ -7805,10 +7956,11 @@ export const registry: RegistryItem[] = [
   }),
   freeBlock({
     name: "marquee",
+    layer: "component",
     title: "Marquee",
     description: "Run a seamless ticker with selectable cadence, direction and a static reduced-motion grid.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     parts: ["Marquee"],
     usage: "<Marquee items={items} />",
     props: [
@@ -7829,10 +7981,11 @@ export const registry: RegistryItem[] = [
 
   freeBlock({
     name: "image-compare",
+    layer: "component",
     title: "Image Compare",
     description: "Compare images or custom visual plates with an accessible draggable or hover-follow divider.",
     category: "Motion",
-    primitives: ["segmented-control"],
+    registryDependencies: ["segmented-control"],
     helpers: ["image-compare"],
     parts: ["ImageCompare"],
     usage: '<ImageCompare before={before} after={after} title="Comparison" />',
@@ -7925,10 +8078,11 @@ export const registry: RegistryItem[] = [
 
   freeBlock({
     name: "scroll-progress",
+    layer: "component",
     title: "Scroll Progress",
     description: "Read an editorial narrative with a live progress rail and section navigation.",
     category: "Motion",
-    primitives: ["button"],
+    registryDependencies: ["button"],
     helpers: ["scroll-progress"],
     parts: ["ScrollProgress"],
     usage: "<ScrollProgress sections={sections} />",
@@ -7950,13 +8104,14 @@ export const registry: RegistryItem[] = [
 
   freeBlock({
     name: "interactive-accordion-gallery",
+    layer: "component",
     title: "Interactive Accordion Gallery",
     description: "Promote a geometric editorial plate in an expanding gallery with keyboard navigation.",
     category: "Blocks",
-    primitives: ["button"],
-    helpers: ["interactive-accordion-gallery", "flip"],
+    registryDependencies: ["button", "flip"],
+    helpers: ["interactive-accordion-gallery"],
     parts: ["InteractiveAccordionGallery"],
-    usage: "<InteractiveAccordionGallery />",
+    usage: "<InteractiveAccordionGallery panels={panels} />",
     props: [
       {
         name: "panels",
@@ -7976,8 +8131,8 @@ export const registry: RegistryItem[] = [
     name: "command-palette",
     title: "Command Palette",
     description: "Search grouped commands, open nested pages and run recent commands again, built on Command.",
-    primitives: ["command", "button"],
-    helpers: ["command-palette", "flip"],
+    registryDependencies: ["command", "button", "flip"],
+    helpers: ["command-palette"],
     parts: ["CommandPalette"],
     usage: "<CommandPalette commands={commands} onExecute={runCommand} />",
     props: [
@@ -8012,16 +8167,16 @@ export const registry: RegistryItem[] = [
     title: "Sign In",
     description:
       "Sign in with a password, a passkey or an emailed link, with inline validation and a clear signed-in state.",
-    primitives: ["avatar", "button", "checkbox", "field", "input", "password-input"],
+    registryDependencies: ["pending-action", "avatar", "button", "checkbox", "field", "input", "password-input"],
     helpers: ["sign-in"],
     parts: ["SignIn"],
-    usage: "<SignIn onSignIn={signIn} onSendLink={sendLink} onPasskey={usePasskey} />",
+    usage: "<SignIn onSignIn={signIn} onSendLink={sendLink} onPasskey={usePasskey} onSignOut={signOut} />",
     props: [
       {
         name: "onSignIn",
         type: "(credentials: SignInCredentials) => unknown",
         description:
-          "Checks email, password and the keep-me-signed-in choice. Throw or reject with an Error to show its message under the password.",
+          "Checks email, password and the keep-me-signed-in choice. Throw or reject with an Error to show its message in the form.",
       },
       {
         name: "onSendLink",
@@ -8033,7 +8188,11 @@ export const registry: RegistryItem[] = [
         type: "() => unknown",
         description: "Signs in with a passkey. Return the account's email to show it.",
       },
-      { name: "onSignOut", type: "() => void", description: "Called from the signed-in state." },
+      {
+        name: "onSignOut",
+        type: "() => unknown",
+        description: "Signs out and returns to the form after the handler succeeds.",
+      },
     ],
     agent: {
       actions: ["setValue", "clear", "setVisible", "toggleVisible", "setChecked", "press"],
@@ -8055,8 +8214,8 @@ export const registry: RegistryItem[] = [
     title: "Account Settings",
     description:
       "Edit a profile, turn on two-factor authentication, sign out other sessions and delete the account behind a typed confirmation.",
-    primitives: ["avatar", "button", "field", "input", "select", "switch"],
-    helpers: ["account-settings", "flip"],
+    registryDependencies: ["pending-action", "avatar", "button", "field", "input", "select", "switch", "flip"],
+    helpers: ["account-settings"],
     parts: ["AccountSettings"],
     usage:
       "<AccountSettings profile={profile} sessions={sessions} onSaveProfile={saveProfile} onTwoFactorChange={setTwoFactor} onSignOut={signOut} onDelete={scheduleDeletion} />",
@@ -8105,7 +8264,7 @@ export const registry: RegistryItem[] = [
     name: "api-keys",
     title: "API Keys",
     description: "Create scoped API keys, copy each secret once, and revoke keys with an inline confirmation.",
-    primitives: ["button", "copy-button", "field", "input", "select"],
+    registryDependencies: ["pending-action", "button", "copy-button", "field", "input", "select"],
     helpers: ["api-keys"],
     parts: ["ApiKeys"],
     usage: "<ApiKeys keys={keys} onCreate={createKey} onRevoke={revokeKey} />",
@@ -8117,7 +8276,7 @@ export const registry: RegistryItem[] = [
       },
       {
         name: "onCreate",
-        type: "(request: ApiKeyRequest) => unknown",
+        type: "(request: ApiKeyRequest) => string | Promise<string>",
         description: "Creates the key and returns its secret, shown once with a copy button.",
       },
       {
@@ -8146,8 +8305,8 @@ export const registry: RegistryItem[] = [
     title: "Team Members",
     description:
       "Invite people by email, change roles, resend or revoke invites, and remove members against a seat limit.",
-    primitives: ["avatar", "button", "field", "input", "select"],
-    helpers: ["team-members", "flip"],
+    registryDependencies: ["avatar", "button", "field", "input", "select", "flip"],
+    helpers: ["team-members"],
     parts: ["TeamMembers"],
     usage:
       "<TeamMembers members={members} invites={invites} seats={10} onInvite={invite} onRoleChange={changeRole} onRemove={removeMember} />",
@@ -8206,12 +8365,16 @@ export const registry: RegistryItem[] = [
     title: "Status Page",
     description:
       "Show live service status, ongoing incidents and 30 or 90 days of uptime, with each service's incident history.",
-    primitives: ["animated-number", "collapsible", "segmented-control"],
+    registryDependencies: ["animated-number", "collapsible", "segmented-control"],
     helpers: ["status-page"],
     parts: ["StatusPage"],
     usage: '<StatusPage services={services} incidents={incidents} defaultRange="90" />',
     props: [
-      { name: "services", type: "StatusService[]", description: "Services by id and name, in display order." },
+      {
+        name: "services",
+        type: "StatusService[]",
+        description: "Services by id and name, in display order. An empty list shows that no services are configured.",
+      },
       {
         name: "incidents",
         type: "StatusIncident[]",
@@ -8249,8 +8412,8 @@ export const registry: RegistryItem[] = [
     title: "Audit Log",
     description:
       "Search and filter who changed what, grouped by day, with each event's before and after values and CSV export.",
-    primitives: ["button", "collapsible", "input", "select"],
-    helpers: ["audit-log", "flip"],
+    registryDependencies: ["button", "collapsible", "input", "select", "flip", "csv", "download-text"],
+    helpers: ["audit-log"],
     parts: ["AuditLog"],
     usage: "<AuditLog events={events} onExport={saveCsv} />",
     props: [
@@ -8285,7 +8448,7 @@ export const registry: RegistryItem[] = [
     name: "usage-slider-calculator",
     title: "Usage Slider Calculator",
     description: "Estimate seat and event costs with live pricing, billing cadence, and a recommended tier.",
-    primitives: ["button", "slider", "animated-number"],
+    registryDependencies: ["button", "slider", "animated-number"],
     helpers: ["usage-slider-calculator"],
     parts: ["UsageSliderCalculator"],
     usage: "<UsageSliderCalculator onSelectPlan={selectPlan} />",
@@ -8311,8 +8474,8 @@ export const registry: RegistryItem[] = [
     name: "shortcut-cheatsheet",
     title: "Shortcut Cheatsheet",
     description: "Find, pin and test keyboard shortcuts in a filterable keycap directory.",
-    primitives: ["button", "input"],
-    helpers: ["shortcut-cheatsheet", "flip"],
+    registryDependencies: ["button", "input", "flip"],
+    helpers: ["shortcut-cheatsheet"],
     parts: ["ShortcutCheatsheet"],
     usage: "<ShortcutCheatsheet items={shortcuts} onTest={testShortcut} />",
     props: [
@@ -8338,8 +8501,8 @@ export const registry: RegistryItem[] = [
     name: "changelog-feed",
     title: "Changelog Feed",
     description: "Browse release updates by version and category, with expandable editorial details.",
-    primitives: ["button", "collapsible"],
-    helpers: ["changelog-feed", "flip"],
+    registryDependencies: ["button", "collapsible", "flip"],
+    helpers: ["changelog-feed"],
     parts: ["ChangelogFeed"],
     usage: "<ChangelogFeed items={releases} />",
     props: [

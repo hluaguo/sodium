@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
+import { copyText } from "@/lib/sodium-clipboard"
 import "./message.css"
 
 export type MessageProps = {
@@ -45,13 +46,10 @@ export function MessageCopy(props: { text: string; label?: string }) {
   let timer: ReturnType<typeof setTimeout> | undefined
   onSettled(() => () => clearTimeout(timer))
   const copy = async () => {
-    try {
-      await navigator.clipboard?.writeText(props.text)
-    } catch {
-      /* the check still confirms the press */
-    }
-    setCopied(true)
+    const ok = await copyText(props.text)
+    setCopied(ok)
     clearTimeout(timer)
+    if (!ok) return
     timer = setTimeout(() => setCopied(false), 1600)
   }
   return (

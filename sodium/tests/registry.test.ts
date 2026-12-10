@@ -11,6 +11,7 @@ import {
   FRAMEWORK_INFO,
   FRAMEWORKS,
   registry,
+  REGISTRY_LAYERS,
   resolveDependencies,
 } from "../registry/registry.ts"
 import { VARIANTS, variantPath, variantsFor } from "../registry/variants.ts"
@@ -21,6 +22,10 @@ import { packBento, type BentoItemSpec } from "../registry/shared/lib/sodium-ben
 import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
 import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
 import { researchBrief, findingSupported } from "../registry/shared/lib/sodium-research-workbench.ts"
+import { toCsv } from "../registry/shared/lib/sodium-csv.ts"
+import { summarizeTrace } from "../registry/shared/lib/sodium-execution-inspector.ts"
+
+import { createPendingAction } from "../registry/shared/lib/sodium-pending-action.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const source = (path: string) => readFileSync(join(root, "registry", path), "utf8")
@@ -30,6 +35,103 @@ const json = (path: string) => JSON.parse(publicFile(path))
 const unique = (values: string[], what: string) =>
   assert.equal(new Set(values).size, values.length, `Duplicate ${what}`)
 
+test("CSV exports preserve delimiters, quotes and line breaks inside cells", () => {
+  assert.equal(
+    toCsv([
+      ["model", "tokens"],
+      ['Atlas, "Pro"', 42],
+      ["a\rb\nc", 0],
+    ]),
+    'model,tokens\n"Atlas, ""Pro""",42\n"a\rb\nc",0',
+  )
+  assert.equal(toCsv([]), "")
+})
+
+test("trace metrics include nested spans and measure overlapping work once", () => {
+  const child = { value: "inner", label: "Inner", start: 200, duration: 50 }
+  const parent = { value: "outer", label: "Outer", start: 150, duration: 300, children: [child] }
+  assert.deepEqual(summarizeTrace([parent]), { rows: [parent, child], elapsed: 300 })
+  assert.deepEqual(summarizeTrace([]), { rows: [], elapsed: 0 })
+})
+
+test("pending actions reject duplicate submissions and recover after a provider failure", async () => {
+  const pending: boolean[] = []
+  const errors: string[] = []
+  const run = createPendingAction(
+    (value) => pending.push(value),
+    (message) => errors.push(message),
+  )
+  const waiting = run(async () => {
+    throw new Error("Service unavailable")
+  })
+  let calls = 0
+  await run(() => calls++)
+  assert.equal(calls, 0)
+  await waiting
+  await run(() => calls++)
+  assert.equal(calls, 1)
+  assert.deepEqual(pending, [true, false, true, false])
+  assert.deepEqual(errors, ["", "Service unavailable", ""])
+})
+
+test("each block installs its own styles alongside the common shell", () => {
+  const selectors = {
+    "agent-composer": "[data-block-composer-stage]",
+    "agent-workspace": "[data-block-workspace-tree]",
+    "approval-inbox": '[data-sodium-block="approval-inbox"]',
+    "document-processing-desk": "[data-block-tabs]",
+    "evaluation-dashboard": "[data-block-eval-svg]",
+    "execution-inspector": '[data-slot="waterfall"]',
+    "usage-dashboard": "[data-block-chart-plot]",
+    "workflow-editor": "[data-block-step-list]",
+  }
+  for (const [name, selector] of Object.entries(selectors)) {
+    const styles = registry.find((item) => item.name === name)!.sharedFiles.filter((file) => file.path.endsWith(".css"))
+    assert.ok(styles.some((file) => file.path === "shared/ui/block-layout.css"))
+    assert.ok(
+      styles.every((file) => !file.target.endsWith("/block-shell.css")),
+      "Preserve previously installed block styles",
+    )
+    assert.ok(styles.some((file) => file.path === `shared/ui/${name}.css` && source(file.path).includes(selector)))
+    const css = styles.map((file) => source(file.path)).join("\n")
+    for (const [other, marker] of Object.entries(selectors))
+      if (other !== name) assert.ok(!css.includes(marker), `${name} ships ${other} styles`)
+  }
+})
+
+test("block examples own their sample records and simulated replies", () => {
+  const fixtures = {
+    "agent-composer": "Draft prepared. Review the project milestones",
+    "agent-workspace": "Summarize the brief.",
+    "execution-inspector": "RUN-0248",
+    "approval-inbox": "AR-104",
+    "evaluation-dashboard": "EV-01",
+    "document-processing-desk": "invoice-1042.pdf",
+    "usage-dashboard": "684000",
+    "workflow-editor": "Receive request",
+    "audit-log": "evt_8f2a41",
+    "account-settings": "Firefox on macOS",
+    "api-keys": "Analytics export",
+    "status-page": "webhooks-delayed",
+    "sign-in": "demoSignIn",
+    "interactive-accordion-gallery": "Interlocking elliptical paths",
+  }
+  for (const framework of FRAMEWORKS) {
+    const installed = new Set<string>()
+    for (const [name, record] of Object.entries(fixtures)) {
+      assert.ok(source(`${framework}/examples/${name}.tsx`).includes(record), name)
+      for (const item of resolveDependencies(name)) {
+        for (const file of filesFor(item, framework)) installed.add(file.path)
+      }
+    }
+    for (const path of installed) {
+      const code = source(path)
+      for (const record of Object.values(fixtures))
+        assert.ok(!code.includes(record), `${path} contains fixture ${record}`)
+    }
+  }
+})
+
 test("copy prompts delegate shared setup to llms.txt and retain framework-specific dependency order", () => {
   const base = "https://sodium.example"
   const setup = llmsTxt(base)
@@ -38,10 +140,10 @@ test("copy prompts delegate shared setup to llms.txt and retain framework-specif
   assert.match(setup, /src\/styles\/sodium.css/)
   for (const framework of FRAMEWORKS) {
     assert.ok(setup.includes(registryUrl(base, framework, "theme")))
-    for (const item of components) {
+    for (const item of registry) {
       const prompt = installPrompt(item.name, base, framework)
       assert.ok(prompt.includes(`${base}/llms.txt`))
-      assert.ok(prompt.includes(registryUrl(base, framework, item.name, "md")))
+      assert.equal(prompt.includes(registryUrl(base, framework, item.name, "md")), item.type === "registry:ui")
       const urls = [...prompt.matchAll(/^- (https?:\/\/\S+\.json)$/gm)].map((match) => match[1])
       assert.deepEqual(
         urls,
@@ -52,7 +154,34 @@ test("copy prompts delegate shared setup to llms.txt and retain framework-specif
   }
 })
 
-test("one registry defines both implementations and a single shared stylesheet per component", () => {
+test("composition layers describe reuse independently of the catalog route", () => {
+  const byName = new Map(registry.map((item) => [item.name, item]))
+  assert.equal(byName.get("hover-collection")?.layer, "primitive")
+  assert.equal(byName.get("bento")?.layer, "primitive")
+  assert.equal(byName.get("interactive-accordion-gallery")?.layer, "component")
+  assert.equal(byName.get("toggle")?.layer, "component")
+  assert.equal(byName.get("text-highlight")?.layer, "component")
+  assert.equal(byName.get("comparison-table")?.layer, "block")
+  for (const item of registry) {
+    if (item.type === "registry:style") {
+      assert.equal(item.layer, null)
+      continue
+    }
+    assert.ok(item.layer && REGISTRY_LAYERS.includes(item.layer), item.name)
+    for (const name of item.registryDependencies) {
+      const dependency = byName.get(name)
+      assert.ok(dependency, name)
+      if (dependency.layer) {
+        assert.ok(
+          REGISTRY_LAYERS.indexOf(dependency.layer) <= REGISTRY_LAYERS.indexOf(item.layer),
+          `${item.name} depends on a higher layer: ${name}`,
+        )
+      }
+    }
+  }
+})
+
+test("one registry defines both implementations and their shared stylesheets", () => {
   unique(
     registry.map((item) => item.name),
     "registry item names",
@@ -137,6 +266,11 @@ for (const framework of FRAMEWORKS) {
   })
   test(`${framework}: generated registry contains exactly the public items and installs the selected adapter`, () => {
     const prefix = `r/${framework}`
+    const primitiveOwners = new Map(
+      registry
+        .filter((item) => item.layer === "primitive")
+        .flatMap((item) => filesFor(item, framework).map((file) => [file.target, item.name] as const)),
+    )
     const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
     const packages = { ...manifest.dependencies, ...manifest.devDependencies }
     const license = readFileSync(join(root, "LICENSE"), "utf8").trim()
@@ -157,6 +291,7 @@ for (const framework of FRAMEWORKS) {
         type: item.type,
         title: item.title,
         description: item.description,
+        meta: { layer: item.layer },
         files: filesFor(item, framework).map(({ path, target }) => ({
           path: `registry/${path}`,
           type: item.type,
@@ -165,8 +300,8 @@ for (const framework of FRAMEWORKS) {
       })),
     )
     assert.deepEqual(
-      index.items.map((item: { name: string }) => item.name),
-      registry.map((item) => item.name),
+      index.items.map((item: { name: string; meta: { layer: string | null } }) => [item.name, item.meta.layer]),
+      registry.map((item) => [item.name, item.layer]),
     )
     const expectedFiles = [
       "registry.json",
@@ -178,6 +313,7 @@ for (const framework of FRAMEWORKS) {
     assert.deepEqual(readdirSync(join(root, "dist", prefix)).sort(), expectedFiles.sort())
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
+      assert.equal(generated.meta.layer, item.layer)
       assert.deepEqual(generated.dependencies, dependenciesFor(item, framework))
       if (item.type === "registry:ui") {
         assert.ok(resolveDependencies(item.name).some((dep) => dep.name === "theme"))
@@ -204,6 +340,8 @@ for (const framework of FRAMEWORKS) {
       assert.equal(chain.at(-1)?.name, item.name)
       const installed = new Set(chain.flatMap((dep) => filesFor(dep, framework).map((file) => file.target)))
       for (const file of filesFor(item, framework)) {
+        const owner = primitiveOwners.get(file.target)
+        if (owner) assert.equal(item.name, owner, `${item.name} bundles the public primitive ${owner}`)
         if (!/\.tsx?$/.test(file.target)) continue
         for (const [, specifier] of source(file.path).matchAll(
           /(?:\bfrom\s+|\bimport\s*)["']((?:@\/|\.{1,2}\/)[^"']+)["']/g,
@@ -211,10 +349,12 @@ for (const framework of FRAMEWORKS) {
           const path = specifier.startsWith("@/")
             ? `src/${specifier.slice(2)}`
             : posix.join(posix.dirname(file.target), specifier)
-          assert.ok(
-            ["", ".ts", ".tsx"].some((ext) => installed.has(path + ext)),
-            `${file.path}: missing installed import ${specifier}`,
-          )
+          const target = ["", ".ts", ".tsx"].map((ext) => path + ext).find((candidate) => installed.has(candidate))
+          assert.ok(target, `${file.path}: missing installed import ${specifier}`)
+          const primitive = primitiveOwners.get(target)
+          if (primitive && primitive !== item.name) {
+            assert.ok(item.registryDependencies.includes(primitive), `${file.path}: declare dependency on ${primitive}`)
+          }
         }
       }
     }

@@ -1,4 +1,5 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
+import { observeMotion } from "./sodium-ambient-motion"
 
 export const flapAlphabet = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-!?'/&"
 export type SplitFlapOptions = {
@@ -95,7 +96,6 @@ export const splitFlapPrimitive = definePrimitive({
             get().playing &&
             get().settled &&
             visible &&
-            !document.hidden &&
             !reduced.matches &&
             context.options().messages.length > 1
           )
@@ -203,14 +203,12 @@ export const splitFlapPrimitive = definePrimitive({
           }
           schedule()
         }
-        const io = new IntersectionObserver(([entry]) => {
-          visible = !!entry?.isIntersecting
+        const stopObserving = observeMotion(board, (active) => {
+          visible = active
           schedule()
         })
-        io.observe(board)
         const unsubscribe = context.store.subscribe(reconcile)
         context.onOptions(reconcile)
-        document.addEventListener("visibilitychange", schedule)
         reduced.addEventListener("change", schedule)
         readTiming()
         build()
@@ -218,9 +216,8 @@ export const splitFlapPrimitive = definePrimitive({
           disposed = true
           clearTimeout(auto)
           tiles.forEach((tile) => clearTimeout(tile.timer))
-          io.disconnect()
+          stopObserving()
           unsubscribe()
-          document.removeEventListener("visibilitychange", schedule)
           reduced.removeEventListener("change", schedule)
         }
       },

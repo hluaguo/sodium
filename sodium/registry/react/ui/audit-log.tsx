@@ -7,7 +7,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "./select"
 import {
   auditCsv,
   auditDays,
-  auditEvents,
   auditFilters,
   auditIcons,
   downloadText,
@@ -28,7 +27,7 @@ export type AuditLogProps = {
   onExport?: (csv: string, events: AuditEvent[]) => unknown
 }
 
-export function AuditLog({ events = auditEvents, onExport }: AuditLogProps = {}) {
+export function AuditLog({ events = [], onExport }: AuditLogProps = {}) {
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<AuditFilter>("all")
   const list = useRef<HTMLDivElement>(null)

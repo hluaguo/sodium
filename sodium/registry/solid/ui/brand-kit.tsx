@@ -164,7 +164,11 @@ export function BrandKit(props: BrandKitProps) {
   })
 
   const triggerCopy = async (key: string, payload: BrandCopyPayload) => {
-    await copyBrandText(payload.value)
+    if (!(await copyBrandText(payload.value))) {
+      setCopiedKey(null)
+      setAnnouncement(`Could not copy ${payload.label}`)
+      return
+    }
     setCopiedKey(key)
     setAnnouncement(`Copied ${payload.label}`)
     props.onCopy?.(payload)

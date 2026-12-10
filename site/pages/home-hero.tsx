@@ -9,7 +9,7 @@ import { RadialMenu } from "@/components/ui/radial-menu"
 import { FitPreview } from "./home-showcase"
 import { moveDockPointer, clearDockPointer } from "@/lib/sodium-floating-dock"
 import { FRAMEWORK_INFO, getItem, usageFor } from "@registry/registry"
-import { PRIMITIVES, orderedBlocks } from "../lib/discovery"
+import { CATALOG_COMPONENTS, orderedBlocks } from "../lib/discovery"
 import {
   useVisibleMotion,
   useHomePointer,
@@ -176,9 +176,9 @@ function HeroCopy() {
         <a
           class="home-cta"
           href="/components"
-          aria-label={`Explore ${PRIMITIVES.length} components for ${FRAMEWORK_INFO[framework()].label}`}
+          aria-label={`Explore ${CATALOG_COMPONENTS.length} components for ${FRAMEWORK_INFO[framework()].label}`}
         >
-          {PRIMITIVES.length} components <ArrowRightIcon />
+          {CATALOG_COMPONENTS.length} components <ArrowRightIcon />
         </a>
         <a
           class="home-pill"

@@ -1,4 +1,5 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
+import { observeMotion } from "./sodium-ambient-motion"
 
 export type OrbitOptions = {
   paused?: boolean
@@ -43,21 +44,7 @@ export const orbitPrimitive = definePrimitive({
       role: "region",
       state: (state) => ({ paused: state.paused, items: state.items }),
       attrs: (state) => ({ "data-paused": state.paused ? "" : undefined }),
-      bind: (el) => {
-        let visible = false
-        const update = () => el.toggleAttribute("data-held", !visible || document.hidden)
-        const observer = new IntersectionObserver(([entry]) => {
-          visible = !!entry?.isIntersecting
-          update()
-        })
-        observer.observe(el)
-        document.addEventListener("visibilitychange", update)
-        update()
-        return () => {
-          observer.disconnect()
-          document.removeEventListener("visibilitychange", update)
-        }
-      },
+      bind: (el) => observeMotion(el, (visible) => el.toggleAttribute("data-held", !visible)),
     }),
     playback: slot({ press: ({ api, store }) => (store.get().paused ? api.play() : api.pause()) }),
   }),

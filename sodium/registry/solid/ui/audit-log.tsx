@@ -6,7 +6,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "./select"
 import {
   auditCsv,
   auditDays,
-  auditEvents,
   auditFilters,
   auditIcons,
   downloadText,
@@ -31,7 +30,7 @@ export function AuditLog(props: AuditLogProps = {}) {
   const [query, setQuery] = createSignal("")
   const [filter, setFilter] = createSignal<AuditFilter>("all")
   let list!: HTMLDivElement
-  const events = () => props.events ?? auditEvents
+  const events = () => props.events ?? []
   const shown = createMemo(() => filterAuditEvents(events(), query(), filter()))
   const visible = createMemo(() => new Set(shown().map((event) => event.id)))
   // Filtered-out rows stay mounted and hidden, so their collapsibles never unmount mid-step,

@@ -4,6 +4,8 @@ This is Sodium's public pnpm monorepo. Never commit secrets, credentials or pers
 
 **Before changing any code, read [`sodium/AGENTS.md`](./sodium/AGENTS.md).** Its Solid 2, ui-sdk, design and motion rules apply to the whole repository, including the site. This file adds only what's specific to the monorepo and the site. Before working in `sodium-mcp/`, read [`sodium-mcp/AGENTS.md`](./sodium-mcp/AGENTS.md).
 
+When adding or changing a registry item, follow the [composition layer guide](./docs/layering.md) to choose its layer and check its dependencies.
+
 ## Repository layout
 
 | Path                                                                | What it is                                         |

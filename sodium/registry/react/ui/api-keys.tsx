@@ -6,9 +6,7 @@ import { Field, FieldError, FieldLabel } from "./field"
 import { Input } from "./input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "./select"
 import {
-  apiKeys,
   apiKeyScopes,
-  demoSecret,
   keyFromSecret,
   keyNameProblem,
   maskKey,
@@ -17,17 +15,18 @@ import {
   type ApiKeyRequest,
   type ApiKeyScope,
 } from "@/lib/sodium-api-keys"
+import { createPendingAction } from "@/lib/sodium-pending-action"
 import "./api-keys.css"
 
 export type { ApiKey, ApiKeyRequest, ApiKeyScope }
 export type ApiKeysProps = {
   keys?: ApiKey[]
   /** Creates the key on your server and returns its secret, which is shown once. */
-  onCreate?: (request: ApiKeyRequest) => unknown
+  onCreate?: (request: ApiKeyRequest) => string | Promise<string>
   onRevoke?: (key: ApiKey) => unknown
 }
 
-export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeysProps = {}) {
+export function ApiKeys({ keys: initial = [], onCreate, onRevoke }: ApiKeysProps = {}) {
   const [created, setCreated] = useState<ApiKey[]>([])
   const [revoked, setRevoked] = useState<string[]>([])
   const [name, setName] = useState("")
@@ -35,6 +34,9 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
   const [check, setCheck] = useState(false)
   const [secret, setSecret] = useState<{ id: string; value: string } | null>(null)
   const [confirming, setConfirming] = useState("")
+  const [failure, setFailure] = useState("")
+  const [pending, setPending] = useState(false)
+  const [runAction] = useState(() => createPendingAction(setPending, setFailure))
   const [status, setStatus] = useState("")
   const body = useRef<HTMLDivElement>(null)
   const nameField = useRef<HTMLInputElement>(null)
@@ -45,26 +47,37 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
   const focusLater = (selector: string) =>
     requestAnimationFrame(() => body.current?.querySelector<HTMLElement>(selector)?.focus())
 
-  async function create() {
+  function create() {
+    const handle = onCreate
+    if (!handle) return
     setCheck(true)
     if (keyNameProblem(name, current)) return nameField.current?.focus()
     const request = { name: name.trim(), scope }
-    const result = await onCreate?.(request)
-    const value = typeof result === "string" ? result : demoSecret(request.name, created.length)
-    const key = keyFromSecret(request, value, `new-${created.length + 1}`)
-    // Commit the reveal and rows together; never clone a one-time secret.
-    setCreated((old) => [key, ...old])
-    setSecret({ id: key.id, value })
-    setName("")
-    setCheck(false)
-    setStatus(`Created ${key.name}. Copy its secret now.`)
+    return runAction(async () => {
+      const value = await handle(request)
+      if (typeof value !== "string" || !value.trim())
+        throw new Error("The key provider returned an empty or invalid secret.")
+      let number = created.length + 1
+      while (keys.some((item) => item.id === `new-${number}`)) number++
+      const key = keyFromSecret(request, value, `new-${number}`)
+      // Commit the reveal and rows together; never clone a one-time secret.
+      setCreated((old) => [key, ...old])
+      setSecret({ id: key.id, value })
+      setName("")
+      setCheck(false)
+      setStatus(`Created ${key.name}. Copy its secret now.`)
+    })
   }
-  async function revoke(key: ApiKey) {
-    await onRevoke?.(key)
-    setRevoked((old) => [...old, key.id])
-    setConfirming("")
-    if (secret?.id === key.id) setSecret(null)
-    setStatus(`Revoked ${key.name}.`)
+  function revoke(key: ApiKey) {
+    const handle = onRevoke
+    if (!handle) return
+    return runAction(async () => {
+      await handle(key)
+      setRevoked((old) => [...old, key.id])
+      setConfirming("")
+      if (secret?.id === key.id) setSecret(null)
+      setStatus(`Revoked ${key.name}.`)
+    })
   }
 
   return (
@@ -77,6 +90,7 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
         <Field name="key-name" invalid={!!nameError}>
           <FieldLabel>Key name</FieldLabel>
           <Input
+            disabled={pending}
             ref={nameField}
             autoComplete="off"
             placeholder="CI deploys"
@@ -87,6 +101,7 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
         </Field>
         <div data-ak-scope="">
           <Select
+            disabled={pending}
             items={apiKeyScopes}
             value={scope}
             onValueChange={(value) => {
@@ -104,7 +119,7 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
             </SelectContent>
           </Select>
         </div>
-        <Button type="submit" onClick={create}>
+        <Button type="submit" disabled={pending || !onCreate} onClick={create}>
           Create key
         </Button>
       </form>
@@ -144,12 +159,19 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
               <span data-ak-revoked="">Revoked</span>
             ) : confirming === key.id ? (
               <div data-ak-confirm="" role="group" aria-label={`Revoke ${key.name}?`}>
-                <Button variant="danger" size="sm" aria-label={`Revoke ${key.name} now`} onClick={() => revoke(key)}>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={pending || !onRevoke}
+                  aria-label={`Revoke ${key.name} now`}
+                  onClick={() => revoke(key)}
+                >
                   Revoke
                 </Button>
                 <Button
                   variant="ghost"
                   size="sm"
+                  disabled={pending}
                   aria-label={`Keep ${key.name}`}
                   onClick={() => {
                     setConfirming("")
@@ -163,6 +185,7 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={pending || !onRevoke}
                 data-ak-revoke=""
                 aria-label={`Revoke ${key.name}`}
                 onClick={() => {
@@ -179,6 +202,7 @@ export function ApiKeys({ keys: initial = apiKeys, onCreate, onRevoke }: ApiKeys
       <p data-ak-announce="" role="status">
         {status}
       </p>
+      {failure && <p role="alert">{failure}</p>}
     </section>
   )
 }

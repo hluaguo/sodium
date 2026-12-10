@@ -1,0 +1,11 @@
+@layer sodium {
+  [data-sodium-block="approval-inbox"] [data-block-topbar] [data-slot="input"] {
+    width: 13rem;
+    max-width: 100%;
+  }
+  @media (max-width: 760px) {
+    [data-sodium-block="approval-inbox"] [data-block-topbar] [data-slot="input"] {
+      width: 100%;
+    }
+  }
+}

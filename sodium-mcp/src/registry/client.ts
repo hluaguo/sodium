@@ -8,7 +8,13 @@ import { errorMessage, ToolError } from "../util/errors.ts"
 export const FRAMEWORKS = ["solid", "react"] as const
 export type Framework = (typeof FRAMEWORKS)[number]
 
-export type IndexItem = { name: string; type: string; title?: string; description?: string }
+export type IndexItem = {
+  name: string
+  type: string
+  title?: string
+  description?: string
+  meta?: { layer?: string | null }
+}
 
 export type AgentMeta = { actions?: string[]; reads?: string[]; note?: string }
 
@@ -43,7 +49,7 @@ export class RegistryClient {
   }
 
   pageUrl(item: RegistryItem) {
-    if (item.type === "registry:style") return null
+    if (item.type === "registry:style" || item.type === "registry:lib") return null
     return `${this.baseUrl}/${item.meta?.block ? "blocks" : "components"}/${encodeURIComponent(item.name)}`
   }
 

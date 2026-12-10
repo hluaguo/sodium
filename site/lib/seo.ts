@@ -5,7 +5,7 @@
  * extensions so Node can load this file.
  */
 import { getItem, type RegistryItem } from "../../sodium/registry/registry.ts"
-import { orderedBlocks, PRIMITIVES } from "./discovery.ts"
+import { orderedBlocks, CATALOG_COMPONENTS } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
@@ -97,8 +97,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "components",
       path,
-      title: `${PRIMITIVES.length} React and Solid components · Sodium`,
-      description: `Browse ${PRIMITIVES.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers and AI agent interfaces. Copy the source and style it with CSS tokens or Tailwind v4.`,
+      title: `${CATALOG_COMPONENTS.length} React and Solid components · Sodium`,
+      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers and AI agent interfaces. Copy the source and style it with CSS tokens or Tailwind v4.`,
       crumbs: [HOME, COMPONENTS],
       markdown: [LLMS],
     }
@@ -138,7 +138,7 @@ export function sitePaths(): string[] {
     "/",
     ...GUIDE_META.map((g) => g.href),
     COMPONENTS.path,
-    ...PRIMITIVES.map((item) => `/components/${item.name}`),
+    ...CATALOG_COMPONENTS.map((item) => `/components/${item.name}`),
     BLOCKS.path,
     ...orderedBlocks.map((item) => `/blocks/${item.name}`),
     "/brand",

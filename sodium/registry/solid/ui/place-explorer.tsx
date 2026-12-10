@@ -283,8 +283,11 @@ export function PlaceExplorer(props: PlaceExplorerProps) {
                     aria-label={`Map pin: ${place.name}`}
                     aria-pressed={active()?.id === place.id ? "true" : "false"}
                     style={{ left: `${clampMapPercent(place.x)}%`, top: `${clampMapPercent(place.y)}%` }}
-                    onPointerEnter={() => setHover(place.id)}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== "touch") setHover(place.id)
+                    }}
                     onPointerLeave={() => setHover((id) => (id === place.id ? null : id))}
+                    onPointerCancel={() => setHover((id) => (id === place.id ? null : id))}
                     onFocus={(event) => {
                       if (event.target.matches(":focus-visible")) setFocusedId(place.id)
                     }}

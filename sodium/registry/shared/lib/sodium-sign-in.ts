@@ -14,11 +14,6 @@ export function passwordProblem(password: string): string | undefined {
   return password ? undefined : "Enter your password."
 }
 
-/** The demo's own check: any password of 8 characters or more signs in. */
-export async function demoSignIn(credentials: SignInCredentials) {
-  if (credentials.password.length < 8) throw new Error("Incorrect email or password.")
-}
-
 /** "ada.lovelace@example.com" → "AL". */
 export function initialsFor(email: string): string {
   const name = email.split("@")[0] ?? ""

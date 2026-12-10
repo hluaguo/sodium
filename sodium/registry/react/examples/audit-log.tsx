@@ -1,5 +1,111 @@
-import { AuditLog } from "@/components/ui/audit-log"
+"use client"
+import { AuditLog, type AuditEvent } from "@/components/ui/audit-log"
+
+const auditEvents: AuditEvent[] = [
+  {
+    id: "evt_8f2a41",
+    actor: "Grace Hopper",
+    action: "changed the role of",
+    target: "Alan Turing",
+    category: "members",
+    day: "Today",
+    time: "10:42",
+    ip: "203.0.113.24",
+    changes: [{ field: "Role", before: "Member", after: "Admin" }],
+  },
+  {
+    id: "evt_7c19d3",
+    actor: "Ada Lovelace",
+    action: "created the API key",
+    target: "CI deploys",
+    category: "keys",
+    day: "Today",
+    time: "09:15",
+    ip: "198.51.100.7",
+    changes: [{ field: "Permission", after: "Read and write" }],
+  },
+  {
+    id: "evt_6b04e8",
+    actor: "Alan Turing",
+    action: "updated",
+    target: "Webhook endpoint",
+    category: "settings",
+    day: "Today",
+    time: "08:03",
+    ip: "192.0.2.51",
+    changes: [{ field: "URL", before: "https://hooks.example.com/v1", after: "https://hooks.example.com/v2" }],
+  },
+  {
+    id: "evt_5a9f12",
+    actor: "Ada Lovelace",
+    action: "invited",
+    target: "lin@example.com",
+    category: "members",
+    day: "Yesterday",
+    time: "17:20",
+    ip: "198.51.100.7",
+    changes: [{ field: "Role", after: "Member" }],
+  },
+  {
+    id: "evt_4e3c70",
+    actor: "Grace Hopper",
+    action: "revoked the API key",
+    target: "staging",
+    category: "keys",
+    day: "Yesterday",
+    time: "14:08",
+    ip: "203.0.113.24",
+    changes: [{ field: "Status", before: "Active", after: "Revoked" }],
+  },
+  {
+    id: "evt_3d8b25",
+    actor: "Katherine Johnson",
+    action: "changed",
+    target: "Billing email",
+    category: "billing",
+    day: "Yesterday",
+    time: "11:46",
+    ip: "192.0.2.18",
+    changes: [{ field: "Email", before: "billing@example.com", after: "finance@example.com" }],
+  },
+  {
+    id: "evt_2c6a94",
+    actor: "Ada Lovelace",
+    action: "removed",
+    target: "Edsger Dijkstra",
+    category: "members",
+    day: "Dec 6",
+    time: "16:30",
+    ip: "198.51.100.7",
+    changes: [{ field: "Role", before: "Viewer" }],
+  },
+  {
+    id: "evt_1b5e07",
+    actor: "Ada Lovelace",
+    action: "required",
+    target: "Two-factor authentication",
+    category: "settings",
+    day: "Dec 6",
+    time: "09:02",
+    ip: "198.51.100.7",
+    changes: [{ field: "Required for", before: "Admins", after: "Everyone" }],
+  },
+  {
+    id: "evt_0a4d66",
+    actor: "Grace Hopper",
+    action: "upgraded the plan to",
+    target: "Team",
+    category: "billing",
+    day: "Dec 6",
+    time: "08:55",
+    ip: "203.0.113.24",
+    changes: [
+      { field: "Plan", before: "Starter", after: "Team" },
+      { field: "Seats", before: "5", after: "8" },
+    ],
+  },
+]
 
 export function Example() {
-  return <AuditLog />
+  return <AuditLog events={auditEvents} />
 }

@@ -8,6 +8,7 @@ import {
   type ComparisonSelection,
   type ComparisonTableProps,
 } from "@/lib/sodium-comparison-table"
+import { hoverCollection } from "@/lib/sodium-hover-collection"
 import { Toggle } from "./toggle"
 import "./comparison-table.css"
 
@@ -74,7 +75,11 @@ export function ComparisonTable(props: ComparisonTableProps) {
               </>
             )}
           </Show>
-          <table onPointerLeave={() => setHovered(undefined)}>
+          <table
+            {...hoverCollection((item) =>
+              setHovered(item ? { row: item.dataset.row!, column: item.dataset.column! } : undefined),
+            )}
+          >
             <caption>{props.title ?? "Comparison"}</caption>
             <thead>
               <tr>
@@ -97,11 +102,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
                         const address = () => ({ row: row.id, column: column.id })
                         const metric = () => row.values[column.id] ?? "—"
                         return (
-                          <td
-                            onPointerEnter={(event) => {
-                              if (event.pointerType !== "touch") setHovered(address())
-                            }}
-                          >
+                          <td data-sd-hover-item="" data-row={row.id} data-column={column.id}>
                             <Toggle
                               size="sm"
                               data-sd-comparison-cell=""

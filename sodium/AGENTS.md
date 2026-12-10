@@ -37,6 +37,10 @@ This is the public Sodium registry: React 19 and Solid 2 components, application
 - Verify rendered alignment, wrapping, overlap, and frame-by-frame motion in a real browser.
 - When Sodium MCP is available, use it for UI and motion refinements: run the docs site (`pnpm dev` at the monorepo root serves this folder's components), open the page with `sodium_open`, find controls with `sodium_query`, set up ui-sdk state cheaply with `sodium_act`, record representative interactions with `sodium_capture`, inspect individual frames with `sodium_frame`, and compare named before/after captures with `sodium_compare`. Check hit-target stability, accessible state, mobile sizing and reduced motion. See the `sodium-mcp` README.
 
+## Composition layers
+
+Classify installable behavior in the registry by what the consumer reuses. A primitive owns one headless behavior, a component owns a reusable control or effect, a block composes a task, and a template composes blocks into a complete page. Theme files support every layer. A private helper becomes a public primitive when consumers can use it independently. Keep existing registry names, install targets and demo routes when classifying an item.
+
 ## Adding a component
 
 1. `registry/solid/ui/<name>.tsx`, `registry/react/ui/<name>.tsx` and `registry/shared/ui/<name>.css` (wrap matching ui-sdk parts; add `variant`/`size` as `data-*` attributes; import the shared CSS file).
@@ -48,7 +52,7 @@ This is the public Sodium registry: React 19 and Solid 2 components, application
 ## Adding a block or motion effect
 
 1. Use the same framework, CSS and example directories as a component. Keep application data and callbacks in the public API and put demo fixtures in the examples. See the [Deal Pipeline example](registry/solid/examples/deal-pipeline.tsx).
-2. Register the item with `freeBlock` in `registry/registry.ts`. List the Sodium components it uses in `primitives` and its shared helper files in `helpers`. Set `category: "Motion"` for a presentation effect.
+2. Register the item with `freeBlock` in `registry/registry.ts`. List the Sodium components it uses in `registryDependencies` and its shared helper files in `helpers`. Set `category: "Motion"` for a presentation effect and `layer: "component"` for a reusable effect with a block showcase.
 3. Set the catalog group, features and agent steps in `block`. Verify those steps against the Solid example through the agent bridge. The docs site's catalog and detail page both load that example automatically.
 4. Run the component checks above with the block's registry name.
 

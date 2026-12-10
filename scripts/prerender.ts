@@ -31,7 +31,7 @@ import {
   COMPONENT_FAMILIES,
   familyItems,
   orderedBlocks,
-  PRIMITIVES,
+  CATALOG_COMPONENTS,
 } from "../site/lib/discovery.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import { GUIDE_META } from "../site/lib/guide-list.ts"
@@ -125,7 +125,7 @@ function modified(meta: PageMeta): string | undefined {
       date = itemModified(meta.item!)
       break
     case "components":
-      date = newest(PRIMITIVES.map(itemModified))
+      date = newest(CATALOG_COMPONENTS.map(itemModified))
       break
     case "blocks":
       date = newest(orderedBlocks.map(itemModified))
@@ -297,7 +297,7 @@ function body(meta: PageMeta) {
       return [
         "<h1>UI components for humans &amp; agents</h1>",
         `<p>${esc(SITE_DESCRIPTION)}</p>`,
-        `<p>${link("/docs", "Get started")} · ${link("/components", `${PRIMITIVES.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
+        `<p>${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
         "<h2>Components</h2>",
@@ -431,7 +431,7 @@ function structuredData(meta: PageMeta) {
       )
       break
     case "components":
-      graph.push(webPage("CollectionPage", { mainEntity: itemList(PRIMITIVES) }))
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(CATALOG_COMPONENTS) }))
       break
     case "blocks":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(orderedBlocks) }))

@@ -121,14 +121,14 @@ const families: Record<string, string[]> = {
 const familyByName = new Map(
   Object.entries(families).flatMap(([family, names]) => names.map((name) => [name, family] as const)),
 )
-export const PRIMITIVES = components.filter((item) => !item.block)
+export const CATALOG_COMPONENTS = components.filter((item) => !item.block)
 export const familyOf = (item: RegistryItem) => familyByName.get(item.name) ?? item.category
-export const COMPONENT_FAMILIES = [...new Set([...Object.keys(families), ...PRIMITIVES.map(familyOf)])].filter(
-  (family) => PRIMITIVES.some((item) => familyOf(item) === family),
+export const COMPONENT_FAMILIES = [...new Set([...Object.keys(families), ...CATALOG_COMPONENTS.map(familyOf)])].filter(
+  (family) => CATALOG_COMPONENTS.some((item) => familyOf(item) === family),
 )
 export const familyItems = (family: string) => {
   const order = families[family] ?? []
-  return PRIMITIVES.filter((item) => familyOf(item) === family).sort(
+  return CATALOG_COMPONENTS.filter((item) => familyOf(item) === family).sort(
     (a, b) => order.indexOf(a.name) - order.indexOf(b.name),
   )
 }

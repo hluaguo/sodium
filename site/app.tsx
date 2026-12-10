@@ -2,7 +2,14 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid
 import { Dynamic } from "@solidjs/web"
 import { createEffect, createMemo, createSignal, For, Match, onSettled, Show, Switch } from "solid-js"
 import { type RegistryItem } from "@registry/registry"
-import { BLOCK_GROUPS, COMPONENT_FAMILIES, PRIMITIVES, orderedBlocks, blockItems, familyItems } from "./lib/discovery"
+import {
+  BLOCK_GROUPS,
+  COMPONENT_FAMILIES,
+  CATALOG_COMPONENTS,
+  orderedBlocks,
+  blockItems,
+  familyItems,
+} from "./lib/discovery"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { path } from "./router"
 import { ComponentPage } from "./pages/component"
@@ -334,7 +341,7 @@ function GuideSidebarLinks() {
       <GuideLinkGroups />
       <div class="sidebar-collections" role="group" aria-label="Components and blocks">
         <a href="/components">
-          Components <span class="nav-count">{PRIMITIVES.length}</span>
+          Components <span class="nav-count">{CATALOG_COMPONENTS.length}</span>
         </a>
         <a href="/blocks">
           Blocks <span class="nav-count">{orderedBlocks.length}</span>

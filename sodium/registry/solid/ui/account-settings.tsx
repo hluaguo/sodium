@@ -6,8 +6,7 @@ import { Input } from "./input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "./select"
 import { Switch } from "./switch"
 import {
-  accountProfile,
-  accountSessions,
+  emptyProfile,
   deleteWord,
   deviceIcons,
   graceDays,
@@ -20,6 +19,7 @@ import {
   type DeletionState,
 } from "@/lib/sodium-account-settings"
 import { flipPresence } from "@/lib/sodium-flip"
+import { createPendingAction } from "@/lib/sodium-pending-action"
 import "./account-settings.css"
 
 export type { AccountProfile, AccountSession }
@@ -47,16 +47,19 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
   const [signedOut, setSignedOut] = createSignal<string[]>([])
   const [deletion, setDeletion] = createSignal<DeletionState>("idle")
   const [typed, setTyped] = createSignal("")
+  const [failure, setFailure] = createSignal("")
+  const [pending, setPending] = createSignal(false)
+  const runAction = createPendingAction(setPending, setFailure)
   const [status, setStatus] = createSignal("")
   let root!: HTMLElement
   let nameField: HTMLInputElement | undefined
   let emailField: HTMLInputElement | undefined
-  const saved = () => stored() ?? props.profile ?? accountProfile
+  const saved = () => stored() ?? props.profile ?? emptyProfile
   const profile = (): AccountProfile => ({ ...saved(), ...draft() })
   const dirty = () => !sameProfile(profile(), saved())
   const problems = () => (check() ? profileProblems(profile()) : {})
   const twoFactor = () => twoFactorOn() ?? props.twoFactor ?? false
-  const sessions = () => (props.sessions ?? accountSessions).filter((session) => !signedOut().includes(session.id))
+  const sessions = () => (props.sessions ?? []).filter((session) => !signedOut().includes(session.id))
   const others = () => sessions().filter((session) => !session.current)
   const change = (update: () => void) =>
     flipPresence(root, "[data-as-item]", "data-as-item", () => {
@@ -70,27 +73,39 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
     setDraft((old) => ({ ...old, [key]: value }))
     setNote("")
   }
-  async function save() {
+  function save() {
+    const handle = props.onSaveProfile
+    if (!handle) return
     setCheck(true)
     const next = profile()
     const found = profileProblems(next)
     if (found.name) return nameField?.focus()
     if (found.email) return emailField?.focus()
-    await props.onSaveProfile?.(next)
-    setStored(next)
-    setDraft({})
-    setCheck(false)
-    setNote("Saved.")
+    return runAction(async () => {
+      await handle(next)
+      setStored(next)
+      setDraft({})
+      setCheck(false)
+      setNote("Saved.")
+    })
   }
-  async function toggleTwoFactor(on: boolean) {
-    await props.onTwoFactorChange?.(on)
-    setTwoFactorOn(on)
-    setStatus(on ? "Two-factor authentication is on." : "Two-factor authentication is off.")
+  function toggleTwoFactor(on: boolean) {
+    const handle = props.onTwoFactorChange
+    if (!handle) return
+    return runAction(async () => {
+      await handle(on)
+      setTwoFactorOn(on)
+      setStatus(on ? "Two-factor authentication is on." : "Two-factor authentication is off.")
+    })
   }
-  async function signOut(list: AccountSession[]) {
-    await props.onSignOut?.(list)
-    change(() => setSignedOut((old) => [...old, ...list.map((session) => session.id)]))
-    setStatus(list.length === 1 ? `Signed out of ${list[0].device}.` : `Signed out of ${list.length} sessions.`)
+  function signOut(list: AccountSession[]) {
+    const handle = props.onSignOut
+    if (!handle) return
+    return runAction(async () => {
+      await handle(list)
+      change(() => setSignedOut((old) => [...old, ...list.map((session) => session.id)]))
+      setStatus(list.length === 1 ? `Signed out of ${list[0].device}.` : `Signed out of ${list.length} sessions.`)
+    })
   }
   function startDelete() {
     change(() => setDeletion("confirming"))
@@ -103,21 +118,29 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
     })
     focusLater('[data-as-item="delete:idle"] button')
   }
-  async function confirmDelete() {
-    if (typed() !== deleteWord) return
-    await props.onDelete?.()
-    change(() => {
-      setDeletion("scheduled")
-      setTyped("")
+  function confirmDelete() {
+    const handle = props.onDelete
+    if (!handle) return
+    return runAction(async () => {
+      if (typed() !== deleteWord) return
+      await handle()
+      change(() => {
+        setDeletion("scheduled")
+        setTyped("")
+      })
+      setStatus(`Your account will be deleted in ${graceDays} days.`)
+      focusLater('[data-as-item="delete:scheduled"] button')
     })
-    setStatus(`Your account will be deleted in ${graceDays} days.`)
-    focusLater('[data-as-item="delete:scheduled"] button')
   }
-  async function keep() {
-    await props.onKeep?.()
-    change(() => setDeletion("idle"))
-    setStatus("Your account won't be deleted.")
-    focusLater('[data-as-item="delete:idle"] button')
+  function keep() {
+    const handle = props.onKeep
+    if (!handle) return
+    return runAction(async () => {
+      await handle()
+      change(() => setDeletion("idle"))
+      setStatus("Your account won't be deleted.")
+      focusLater('[data-as-item="delete:idle"] button')
+    })
   }
 
   return (
@@ -133,6 +156,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
             <Field name="name" invalid={!!problems().name}>
               <FieldLabel>Name</FieldLabel>
               <Input
+                disabled={pending() || !props.onSaveProfile}
                 ref={nameField}
                 autocomplete="name"
                 value={profile().name}
@@ -143,6 +167,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
             <Field name="email" invalid={!!problems().email}>
               <FieldLabel>Email</FieldLabel>
               <Input
+                disabled={pending() || !props.onSaveProfile}
                 ref={emailField}
                 type="email"
                 autocomplete="email"
@@ -153,6 +178,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
             </Field>
             <div data-as-zone="">
               <Select
+                disabled={pending() || !props.onSaveProfile}
                 items={timeZones}
                 value={profile().timeZone}
                 onValueChange={(value) => {
@@ -167,7 +193,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
               </Select>
             </div>
             <div data-as-actions="">
-              <Button type="submit" disabled={!dirty()} onClick={save}>
+              <Button type="submit" disabled={pending() || !props.onSaveProfile || !dirty()} onClick={save}>
                 Save changes
               </Button>
               <p data-as-note="" role="status">
@@ -183,6 +209,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
           <label data-as-label="">
             <span data-as-title="">Two-factor authentication</span>
             <Switch
+              disabled={pending() || !props.onTwoFactorChange}
               checked={twoFactor()}
               aria-describedby={hint}
               onCheckedChange={(checked) => toggleTwoFactor(checked)}
@@ -219,6 +246,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
                   <Button
                     variant="ghost"
                     size="sm"
+                    disabled={pending() || !props.onSignOut}
                     data-as-signout=""
                     aria-label={`Sign out of ${session.device}`}
                     onClick={() => signOut([session])}
@@ -231,7 +259,13 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
           </For>
         </div>
         <Show when={others().length > 1}>
-          <Button variant="outline" size="sm" data-as-item="sign-out-others" onClick={() => signOut(others())}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={pending() || !props.onSignOut}
+            data-as-item="sign-out-others"
+            onClick={() => signOut(others())}
+          >
             Sign out of other sessions
           </Button>
         </Show>
@@ -241,7 +275,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
         <Show when={deletion() === "idle"}>
           <div data-as-item="delete:idle" data-as-row="">
             <p>Delete your account and everything in it. You have {graceDays} days to change your mind.</p>
-            <Button variant="outline" onClick={startDelete}>
+            <Button variant="outline" disabled={pending() || !props.onDelete} onClick={startDelete}>
               Delete account
             </Button>
           </div>
@@ -255,12 +289,23 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
           >
             <Field name="confirm-delete">
               <FieldLabel>Type {deleteWord} to confirm</FieldLabel>
-              <Input autocomplete="off" spellcheck={false} value={typed()} onValueChange={(value) => setTyped(value)} />
+              <Input
+                autocomplete="off"
+                spellcheck={false}
+                disabled={pending()}
+                value={typed()}
+                onValueChange={(value) => setTyped(value)}
+              />
             </Field>
-            <Button type="submit" variant="danger" disabled={typed() !== deleteWord} onClick={confirmDelete}>
+            <Button
+              type="submit"
+              variant="danger"
+              disabled={pending() || !props.onDelete || typed() !== deleteWord}
+              onClick={confirmDelete}
+            >
               Delete account
             </Button>
-            <Button variant="ghost" onClick={cancelDelete}>
+            <Button variant="ghost" disabled={pending()} onClick={cancelDelete}>
               Cancel
             </Button>
           </form>
@@ -268,7 +313,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
         <Show when={deletion() === "scheduled"}>
           <div data-as-item="delete:scheduled" data-as-row="">
             <p>Your account will be deleted in {graceDays} days.</p>
-            <Button variant="outline" onClick={keep}>
+            <Button variant="outline" disabled={pending() || !props.onKeep} onClick={keep}>
               Keep account
             </Button>
           </div>
@@ -277,6 +322,7 @@ export function AccountSettings(props: AccountSettingsProps = {}) {
       <p data-as-announce="" role="status">
         {status()}
       </p>
+      <Show when={failure()}>{(message) => <p role="alert">{message()}</p>}</Show>
     </section>
   )
 }

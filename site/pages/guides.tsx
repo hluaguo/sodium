@@ -173,12 +173,27 @@ function Introduction() {
         </p>
       </header>
 
-      <h2 id="primitives-and-blocks">Primitives and blocks</h2>
-      <p>
-        Use a <a href="/components">primitive</a> when you need one control, such as a switch or a dialog. An{" "}
-        <a href="/blocks">application block</a> combines controls into a working interface. Copy either from your
-        framework’s registry and edit the source in your project.
-      </p>
+      <h2 id="primitives-and-blocks">Composition layers</h2>
+      <ul>
+        <li>
+          <strong>Primitives</strong> share one behavior.{" "}
+          <a href={`/r/${framework()}/hover-collection.json`}>Hover Collection</a> keeps the active item steady as the
+          pointer crosses a grid gap.
+        </li>
+        <li>
+          <strong>Components</strong> give a control or visual effect a reusable API.{" "}
+          <a href="/components/toggle">Toggle</a> exposes a pressed state, while{" "}
+          <a href="/blocks/text-highlight">Text Highlight</a> marks a phrase as it wraps.
+        </li>
+        <li>
+          <strong>Blocks</strong> compose a task. <a href="/blocks/comparison-table">Comparison Table</a> combines hover
+          tracking and toggles so a reader can compare and pin values.
+        </li>
+        <li>
+          <strong>Templates</strong> compose blocks into a complete page. This layer is reserved for future page
+          compositions.
+        </li>
+      </ul>
 
       <h2 id="styling-and-tokens">Styling and tokens</h2>
       <p>

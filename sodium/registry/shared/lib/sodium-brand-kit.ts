@@ -148,30 +148,4 @@ export function formatBrandTokensCss(
   return lines.join("\n")
 }
 
-/** Write text to the clipboard without throwing in restricted browser contexts. */
-export async function copyBrandText(text: string): Promise<boolean> {
-  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      // Fall through to execCommand fallback.
-    }
-  }
-  if (typeof document === "undefined") return false
-  try {
-    const field = document.createElement("textarea")
-    field.value = text
-    field.setAttribute("readonly", "")
-    field.style.position = "fixed"
-    field.style.opacity = "0"
-    field.style.pointerEvents = "none"
-    document.body.append(field)
-    field.select()
-    const ok = document.execCommand("copy")
-    field.remove()
-    return ok
-  } catch {
-    return false
-  }
-}
+export { copyText as copyBrandText } from "./sodium-clipboard"
