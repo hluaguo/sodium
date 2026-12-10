@@ -95,7 +95,7 @@ export const TOKEN_GROUPS = [
       // Interactive boundaries and selection surfaces are distinct from decorative separators.
       mapped(
         "--sd-border-control",
-        "oklch(0.60 0 0)",
+        "oklch(0.6 0 0)",
         "--color-sd-border-control",
         "border-sd-border-control",
         "oklch(0.55 0 0)",
