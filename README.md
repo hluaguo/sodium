@@ -42,15 +42,22 @@ Each demo includes source for both frameworks. Choose **React** or **Solid** to 
 
 ## Sodium MCP
 
-Record UI interactions frame by frame from your coding agent. Give it a page and a click, hover, or keypress. Sodium MCP captures the interaction in local Chromium so you can inspect a layout shift and replay the same input after a fix. It works with any web framework.
+Sodium MCP lets your coding agent click through a page in local Chromium and show you what happened between screenshots. It works with any web framework.
 
-[![Three timestamped frames of the middle cabinet door swinging open in the shelf configurator](public/brand/sodium-mcp-capture.jpg)](https://sodium-ui.dev/blocks/product-configurator)
+**What happens when someone turns on reduced motion?** We recorded the same **Swap image** click twice in [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal). By default, eight horizontal slats turn in sequence. With reduced motion enabled, the wave fades in as a single image over 150 ms. Both clicks reveal the same artwork.
+
+<a href="https://sodium-ui.dev/blocks/slat-reveal">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/slat-reveal-comparison.png">
+    <img src="docs/images/slat-reveal-comparison.gif" alt="Two recordings of the same click. On the left, strips of a wave appear over an orbital drawing. On the right, the whole wave fades in together." width="1000">
+  </picture>
+</a>
 
 With Node.js 22.18 or later and Chrome or Chromium installed, configure your MCP client to launch `npx -y sodium-mcp@0.3.0` over stdio. [npm package](https://www.npmjs.com/package/sodium-mcp) · [Copy the client configuration](https://sodium-ui.dev/docs/mcp#connect)
 
-Try this prompt to reproduce the filmstrip and see what the [UI SDK agent bridge](https://sodium-ui.dev/docs/agents) reports:
+**Try it with your agent**
 
-> Open https://sodium-ui.dev/blocks/product-configurator and record a click on “Bay 2 door open.” Show me the filmstrip and tell me how the button’s pressed state changed.
+> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Reopen the page with reduced motion enabled and record the same click. Show the two captures side by side. Which animations changed, and did both clicks reveal the wave?
 
 ## Develop locally
 
