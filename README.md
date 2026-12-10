@@ -44,7 +44,14 @@ Each demo includes source for both frameworks. Choose **React** or **Solid** to 
 
 Sodium MCP lets your coding agent click through a page in local Chromium and show you what happened between screenshots. It works with any web framework.
 
-**What happens when someone turns on reduced motion?** We recorded the same **Swap image** click twice in [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal). By default, eight horizontal slats turn in sequence. With reduced motion enabled, the wave fades in as a single image over 150 ms. Both clicks reveal the same artwork.
+**One click, nine frames.** Click **Swap image** in [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal) and watch the wave appear from top to bottom. Read the capture from left to right. At 322 ms, the top slats already show the wave while the orbital drawing is still visible below.
+
+![Nine frames of Slat Reveal, from before the click to 1039 ms afterward. Horizontal strips turn in sequence until the wave fills the image.](docs/images/slat-reveal-frames.webp)
+
+<details>
+<summary>Watch the replay alongside reduced motion</summary>
+
+With reduced motion enabled, the same click reveals the wave in a single 150 ms fade.
 
 <a href="https://sodium-ui.dev/blocks/slat-reveal">
   <picture>
@@ -53,11 +60,13 @@ Sodium MCP lets your coding agent click through a page in local Chromium and sho
   </picture>
 </a>
 
+</details>
+
 With Node.js 22.18 or later and Chrome or Chromium installed, configure your MCP client to launch `npx -y sodium-mcp@0.3.0` over stdio. [npm package](https://www.npmjs.com/package/sodium-mcp) · [Copy the client configuration](https://sodium-ui.dev/docs/mcp#connect)
 
 **Try it with your agent**
 
-> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Reopen the page with reduced motion enabled and record the same click. Show the two captures side by side. Which animations changed, and did both clicks reveal the wave?
+> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
 
 ## Develop locally
 
