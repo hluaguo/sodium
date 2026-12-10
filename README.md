@@ -77,7 +77,7 @@ pnpm dev
 
 Open `http://localhost:5173` for the docs and live playgrounds. Work on the site in [site/](site/), the registry in [sodium/](sodium/), or the MCP server in [sodium-mcp/](sodium-mcp/).
 
-Run `pnpm lint` and `pnpm build` for site changes. See the [contributor guide](AGENTS.md) for browser tests, package checks, and the release workflow, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
+Run `pnpm check` for changes since `origin/main`, including uncommitted work. Use `pnpm check --full` for every release check. See the [contributor guide](AGENTS.md) for browser tests, package checks, and the release workflow, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
 
 ## License
 

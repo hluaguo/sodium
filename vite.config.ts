@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto"
 import { existsSync } from "node:fs"
 import { readFile, realpath } from "node:fs/promises"
 import { extname, resolve, sep } from "node:path"
@@ -5,12 +6,13 @@ import { fileURLToPath } from "node:url"
 import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
 import { defineConfig, type Plugin } from "vite"
+import { cachedHighlighter } from "./scripts/highlight-cache.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 let highlighter: Promise<Highlighter> | undefined
-async function highlight(code: string, lang: "tsx" | "css" | "bash" | "json") {
+async function renderHighlight(code: string, lang: "tsx" | "css" | "bash" | "json") {
   highlighter ??= createHighlighter({
     themes: ["github-light", "github-dark"],
     langs: ["tsx", "css", "bash", "json"],
@@ -55,8 +57,20 @@ function sodiumDocs(): Plugin {
     return cachedVariants
   }
 
+  let highlight: (code: string, lang: "tsx" | "css", slot: string) => Promise<string> = renderHighlight
   return {
     name: "sodium:docs",
+    async configResolved(config) {
+      if (config.command !== "build") return
+      // Include the renderer settings and pinned grammar/theme dependencies in every entry's key.
+      const version = createHash("sha256").update(process.version)
+      for (const file of ["./vite.config.ts", "./pnpm-lock.yaml"]) version.update(await readFile(root(file)))
+      highlight = cachedHighlighter(
+        resolve(config.cacheDir, "sodium-highlights"),
+        version.digest("hex"),
+        renderHighlight,
+      )
+    },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?", 1)[0]
@@ -138,25 +152,29 @@ function sodiumDocs(): Plugin {
           filesFor(item, framework).map(async (file) => {
             const code = await read(root(`./sodium/registry/${file.path}`))
             const lang = file.path.endsWith(".css") ? "css" : "tsx"
-            return { target: file.target, lang, code, html: await highlight(code, lang) }
+            return { target: file.target, lang, code, html: await highlight(code, lang, file.path) }
           }),
         )
         const usageSource = usageFor(item, framework)
         const usageCode = usageSource
           ? `import { ${parts.join(", ")} } from "@/components/ui/${item.name}"\n\n${usageSource}`
           : ""
-        const usage = usageCode ? { code: usageCode, html: await highlight(usageCode, "tsx") } : null
+        const usage = usageCode
+          ? { code: usageCode, html: await highlight(usageCode, "tsx", `usage/${framework}/${item.name}`) }
+          : null
 
-        const examplePath = root(`./sodium/registry/${framework}/examples/${item.name}.tsx`)
+        const exampleSource = `${framework}/examples/${item.name}.tsx`
+        const examplePath = root(`./sodium/registry/${exampleSource}`)
         let example = null
         if (existsSync(examplePath)) {
           const code = await read(examplePath)
-          example = { code, html: await highlight(code, "tsx") }
+          example = { code, html: await highlight(code, "tsx", exampleSource) }
         }
         const variants = await Promise.all(
           variantsFor(item.name).map(async (variant) => {
-            const code = await read(root(`./sodium/registry/${variantPath(framework, item.name, variant.name)}`))
-            return { ...variant, code, html: await highlight(code, "tsx") }
+            const source = variantPath(framework, item.name, variant.name)
+            const code = await read(root(`./sodium/registry/${source}`))
+            return { ...variant, code, html: await highlight(code, "tsx", source) }
           }),
         )
         data[framework] = { usage, example, variants, files }

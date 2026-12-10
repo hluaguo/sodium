@@ -1,11 +1,15 @@
 /** Assert that changing the code framework never replaces or resets live previews. */
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
+import { availableParallelism } from "node:os"
 import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
 import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
 
+import { componentSelection } from "../component-selection.ts"
+
+const includes = componentSelection()
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
 const browser = await chromium.launch({
@@ -117,7 +121,7 @@ async function choose(page: Page, framework: Framework) {
   await panel.getByRole("button", { ...button, pressed: true }).waitFor()
 }
 
-try {
+async function openPage() {
   const page = await browser.newPage({ reducedMotion: "reduce" })
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
@@ -126,9 +130,15 @@ try {
   })
   await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
 
-  for (const item of components) {
-    if (item.name === "copy-button" || item.name === "code-block")
-      await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  return { page, errors }
+}
+
+const usesClipboard = (name: string) => name === "copy-button" || name === "code-block"
+
+async function checkPreviews(items: typeof components) {
+  const { page, errors } = await openPage()
+  for (const item of items) {
+    if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
     await page.goto(`${base}/${item.block ? "blocks" : "components"}/${item.name}`, { waitUntil: "domcontentloaded" })
     const demoPart = stage(page).locator("[data-slot]").first()
     await demoPart.waitFor({ state: "attached" })
@@ -412,6 +422,10 @@ try {
     console.log(`✓ ${item.name}: one live demo, both code frameworks, agent steps`)
   }
 
+  await page.close()
+}
+
+async function checkInput(page: Page) {
   await page.goto(`${base}/components/input`)
   const input = stage(page).locator('[data-slot="input"]')
   await input.fill("Retained value")
@@ -461,7 +475,9 @@ try {
     assert.ok((await page.evaluate(() => navigator.clipboard.readText())).includes(`/r/${fw}/input.json`))
     await page.getByRole("button", { name: "Copy prompt", exact: true }).waitFor()
   }
+}
 
+async function checkSelect(page: Page) {
   await page.goto(`${base}/components/select`)
   const previewNode = await stage(page).locator('[data-slot="select-trigger"]').elementHandle()
   assert.ok(previewNode)
@@ -498,7 +514,9 @@ try {
   await choose(page, "solid")
   assert.ok(await variantPart.evaluate((node, previous) => node === previous, variantNode))
   await variantNode?.dispose()
+}
 
+async function checkCatalogs(page: Page) {
   await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
@@ -566,6 +584,10 @@ try {
   await liveButton.waitFor()
   assert.equal(await page.locator('[data-card="input"]').count(), 0)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
+
+async function checkHoverCard(page: Page) {
+  await page.setViewportSize({ width: 320, height: 720 })
   await page.goto(`${base}/components/hover-card#variant-time-zones`)
   const timeTrigger = page.getByRole("button", { name: "Review at 18:00 UTC" })
   await timeTrigger.scrollIntoViewIfNeeded()
@@ -577,9 +599,26 @@ try {
     () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
   )
   assert.equal((await timeTrigger.boundingBox())!.width, restingWidth)
+}
+
+try {
+  const items = components.filter((item) => includes(item.name))
+  const workerCount = Math.min(3, availableParallelism(), items.length)
+  const batches = Array.from({ length: workerCount }, (): typeof components => [])
+  for (const [index, item] of items.entries()) {
+    // Clipboard reads and writes share a system clipboard even across browser contexts.
+    batches[usesClipboard(item.name) ? 0 : index % workerCount].push(item)
+  }
+  await Promise.all(batches.map(checkPreviews))
+
+  const { page, errors } = await openPage()
+  if (includes("input")) await checkInput(page)
+  if (includes("select")) await checkSelect(page)
+  await checkCatalogs(page)
+  if (includes("hover-card")) await checkHoverCard(page)
   assert.deepEqual(errors, [])
   await page.close()
-  console.log(`All ${components.length} live previews remained stable; code, prompts and links changed independently.`)
+  console.log(`Passed ${items.length} live preview checks and the shared catalog checks.`)
 } finally {
   await browser.close()
   await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))

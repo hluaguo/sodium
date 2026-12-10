@@ -22,9 +22,9 @@ When adding or changing a registry item, follow the [composition layer guide](./
 ## Branches
 
 - Commit and push to `dev` only. Never commit to `main` directly.
-- Release in batches from a clean `dev` checkout with `pnpm release`. It checks the code, builds once, fast-forwards `main`, pushes it to origin and deploys the site. There are no GitHub Actions.
+- Release in batches from a clean `dev` checkout with `pnpm release`. It checks the changes since `origin/main`, fast-forwards `main`, pushes it to origin and deploys the site when its inputs changed. There are no GitHub Actions.
 - Run `pnpm setup:hooks` in each clone to install the tracked pre-push guard. Only the release command may update or push `main`.
-- `pnpm release --dry-run` runs all checks against the last-fetched origin refs without pushes or deployment. `--skip-browser-tests` is an escape hatch; `--only=site` rebuilds and retries a failed site deployment when local `dev`, `origin/dev` and `origin/main` match.
+- `pnpm release --dry-run` previews the same checks using last-fetched origin refs without pushes or deployment. Add `--full` to run the complete gate and select a site deployment. The releasing clone remembers an interrupted deployment and retries it on the next release. `--skip-browser-tests` is an escape hatch; `--only=site` rebuilds and retries a failed site deployment when local `dev`, `origin/dev` and `origin/main` match.
 
 ## Dependencies
 
@@ -36,13 +36,14 @@ When adding or changing a registry item, follow the [composition layer guide](./
 
 - At the root, `pnpm lint` checks `site`, `scripts`, `tests` and `vite.config.ts` (oxlint with type-aware rules and TypeScript diagnostics; `pnpm typecheck` for types only). New top-level folders must be added to the lint paths in `package.json` and the tsconfig `include`.
 - `sodium/` and `sodium-mcp/` have their own lint configs and tests: run them from inside each folder.
-- The full release runs lint, formatting, registry tests and MCP unit tests in parallel, builds once, then runs both site browser suites in parallel.
-- Site browser checks: `node tests/playgrounds/run.ts` and `node tests/motion/run.ts` after `pnpm build`, and `pnpm test:mcp` for the MCP catalog sweep.
+- `pnpm check` checks the working tree against the merge base with the last-fetched `origin/main`. It includes local commits, working edits and untracked, non-ignored files. A root README edit runs formatting. Changes to the published MCP README also build the site. Component browser checks cover changed wrappers, styles, helpers, examples and variants, plus previews that consume them. The homepage and catalog integration checks also run because they compose registry previews. Shared site code, theme or registry metadata select all previews. Tooling and unknown paths select the full suite.
+- `pnpm check --changed` focuses on uncommitted work. Supply a ref such as `pnpm check --changed origin/dev` for a different base. Use `pnpm check --full` for every release check. The full gate runs formatting, lint, CI selection tests, registry tests and MCP unit tests/build. Both browser suites use one site build. Production builds reuse unchanged syntax-highlighted snippets in Vite’s local cache. Failed stages print their full log directory.
+- Site browser checks: `node tests/playgrounds/run.ts` and `node tests/motion/run.ts` after `pnpm build`, and `pnpm test:mcp` for the MCP catalog sweep. Both site browser runners also accept component names as positional arguments.
 
 ## Adding a component, block or variant
 
 1. Follow `sodium/AGENTS.md` to add the registry files, examples and variants, and run its checks from `sodium/` (`pnpm lint && pnpm test:registry && pnpm parity <name>`).
-2. For a component, add a canonical Solid playground in `site/playgrounds.tsx` and verify its steps through the agent bridge. Blocks and motion effects load their Solid example automatically. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews.
+2. For a component, add a canonical Solid playground in `site/playgrounds.tsx` and verify its steps through the agent bridge. Blocks and motion effects load their Solid example automatically. When a hand-written playground composes other controls, list them in `playgroundControls` in `scripts/component-checks.ts` for affected-component CI. Framework selection changes code, install prompts, and registry/Markdown links only, never live previews.
 3. Get `agent.actions` for `sodium/registry/registry.ts` from a real `sodiumAgent.snapshot()` on the running site (`pnpm dev`).
 4. At the root: `pnpm lint && pnpm build`, then `node tests/playgrounds/run.ts` (and `node tests/motion/run.ts` for motion changes).
 

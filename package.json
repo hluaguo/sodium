@@ -17,6 +17,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "inspect": "node scripts/inspect-motion.ts",
+    "check": "node scripts/check.ts",
     "release": "node scripts/release.ts",
     "setup:hooks": "git config core.hooksPath .githooks"
   },

@@ -4,6 +4,9 @@ import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
 
+import { componentSelection } from "../component-selection.ts"
+
+const includes = componentSelection()
 const server = process.env.SODIUM_TEST_URL
   ? undefined
   : await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
@@ -118,11 +121,8 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
   },
 ]
 
-try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
-  const errors: string[] = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  for (const entry of cases) {
+async function checkSampledMotion(page: Page) {
+  for (const entry of cases.filter((entry) => includes(entry.name))) {
     await page.goto(`${base}/blocks/${entry.name}`)
     const visual = scope(page).locator(entry.selector)
     await visual.first().waitFor({ state: "attached" })
@@ -146,7 +146,9 @@ try {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
   }
+}
 
+async function checkProductConfigurator(page: Page) {
   await page.goto(`${base}/blocks/product-configurator`)
   const door = scope(page).getByRole("button", { name: "Bay 2 door open" })
   const doorFace = door.locator("[data-tessel-leaf]")
@@ -165,7 +167,9 @@ try {
   assert.equal(await doorFace.evaluate((face) => face.getAnimations().length), 0)
   await page.emulateMedia({ reducedMotion: "no-preference" })
   console.log(`✓ product-configurator: ${swingFrames} hinge frames, clickable open door and keyboard operation`)
+}
 
+async function checkFolioTurn(page: Page) {
   await page.goto(`${base}/blocks/folio-turn`)
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
   const openFolio = scope(page).getByRole("button", { name: "Open folio" })
@@ -182,7 +186,9 @@ try {
   assert.ok(await scope(page).locator('[data-slot="folio-turn-flat"]').isVisible())
   await page.emulateMedia({ reducedMotion: "no-preference" })
   console.log(`✓ folio-turn: ${folioFrames} hinged frames, flat print under reduced motion`)
+}
 
+async function checkComparisonTable(page: Page) {
   await page.goto(`${base}/blocks/comparison-table`)
   const table = scope(page).getByRole("table", { name: "Build benchmarks" })
   await table.getByRole("button", { name: "Cold start, Candidate: 112 ms" }).focus()
@@ -226,7 +232,9 @@ try {
   await page.mouse.move(box.x + box.width + 8, box.y + box.height + 1)
   assert.equal(await activeValue(), "Peak memory, Target: 160 MB")
   console.log("✓ comparison-table: bands track cell padding and return to the pinned keyboard selection on exit")
+}
 
+async function checkFocusGrid(page: Page) {
   await page.goto(`${base}/blocks/focus-grid`)
   const tiles = scope(page).locator("[data-sd-focus-grid]")
   const pyrite = tiles.getByRole("button", { name: "Pyrite" })
@@ -248,7 +256,9 @@ try {
   await calcite.dispatchEvent("pointercancel", { pointerType: "pen" })
   assert.equal(await activeTile(), "Quartz")
   console.log("✓ hover collection: gutters retain the last item in both directions, touch and cancellation handled")
+}
 
+async function checkMoirePrint(page: Page) {
   // Reduced motion changes the visible print without sweeping the rings across one another.
   await page.goto(`${base}/blocks/moire-print`)
   const plates = scope(page).getByRole("switch", { name: "Separate plates" })
@@ -268,7 +278,9 @@ try {
   assert.equal(await printTransform(), reducedTransform)
   await page.emulateMedia({ reducedMotion: "no-preference" })
   console.log(`✓ moire-print: ${printFrames} separation frames, keyboard toggle and stationary reduced-motion plates`)
+}
 
+async function checkLens(page: Page) {
   // A lens tracks the image rather than moving the focusable hit target.
   await page.goto(`${base}/blocks/lens`)
   const lens = scope(page).locator('[data-slot="lens"]')
@@ -292,7 +304,9 @@ try {
   await page.keyboard.press("Escape")
   assert.equal(await lens.getAttribute("data-visible"), null)
   console.log("✓ lens: pointer and keyboard position, one accessible image, stationary target")
+}
 
+async function checkBorderGlow(page: Page) {
   // Border highlights change only the ring. Trace is a finite compositor turn.
   await page.goto(`${base}/blocks/border-glow`)
   const glow = scope(page).locator('[data-slot="border-glow"]')
@@ -312,7 +326,9 @@ try {
   assert.ok(noTraceRotation)
   await page.emulateMedia({ reducedMotion: "no-preference" })
   console.log(`✓ border-glow: ${glowFrames} trace frames, stationary target, no reduced-motion rotation`)
+}
 
+async function checkShineText(page: Page) {
   // Both counter-translated sheen layers move together; the actual glyphs stay put.
   await page.goto(`${base}/blocks/shine-text`)
   const shine = scope(page).locator('[data-slot="shine-text"]').first()
@@ -341,7 +357,9 @@ try {
   assert.equal(await shine.locator("[data-sd-shine-clip]").evaluate((el) => getComputedStyle(el).display), "none")
   await page.emulateMedia({ reducedMotion: "no-preference" })
   console.log(`✓ shine-text: ${shineFrames} transform frames, aligned glyphs, offscreen pause, plain reduced text`)
+}
 
+async function checkAurora(page: Page) {
   // An aurora moves only its visual layers, never the interactive children.
   await page.goto(`${base}/blocks/aurora`)
   const aurora = scope(page).locator('[data-slot="aurora"]')
@@ -369,7 +387,9 @@ try {
   )
   await page.emulateMedia({ reducedMotion: "no-preference" })
   console.log(`✓ aurora: ${auroraFrames} transform frames, stationary target, pause and static reduced motion`)
+}
 
+async function checkTextMorph(page: Page) {
   // Shared characters must travel, not merely fade a replacement word in.
   await page.goto(`${base}/blocks/text-morph`)
   const sharedChar = scope(page).locator("[data-sd-morph-char]").filter({ hasText: /^e$/ })
@@ -393,7 +413,9 @@ try {
   )
   await scope(page).locator("[data-sd-morph-exit]").first().waitFor({ state: "detached" })
   await beforeChar?.dispose()
+}
 
+async function checkTripItinerary(page: Page) {
   await page.goto(`${base}/blocks/trip-itinerary`)
   const stopRows = scope(page).locator("[data-stop-id]")
   await stopRows.first().waitFor()
@@ -417,7 +439,9 @@ try {
     initialOrder,
   )
   console.log(`✓ interrupted list reorder: ${reorderFrames} distinct frames, final order retained`)
+}
 
+async function checkCatalogAndHome(page: Page, errors: string[]) {
   await page.goto(`${base}/blocks`)
   await page.getByRole("button", { name: "Index", exact: true }).click()
   const indicator = page.locator(".blocks-filter-indicator")
@@ -585,6 +609,10 @@ try {
       assert.deepEqual(await transforms(), startTransforms, `${block} drag must not move the carousel`)
     }
   }
+  console.log("✓ theater: fixed arrow targets, viewport-fit sections, and isolated inner slider drags")
+}
+
+async function checkConnectionBeam(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.goto(`${base}/blocks/connection-beam`)
@@ -621,8 +649,33 @@ try {
     )
   }
   console.log("✓ connection beam: markers track the Bézier tangent in both directions")
+}
+
+const specializedCases = {
+  "product-configurator": checkProductConfigurator,
+  "folio-turn": checkFolioTurn,
+  "comparison-table": checkComparisonTable,
+  "focus-grid": checkFocusGrid,
+  "moire-print": checkMoirePrint,
+  lens: checkLens,
+  "border-glow": checkBorderGlow,
+  "shine-text": checkShineText,
+  aurora: checkAurora,
+  "text-morph": checkTextMorph,
+  "trip-itinerary": checkTripItinerary,
+}
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+  const errors: string[] = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  await checkSampledMotion(page)
+  for (const [name, check] of Object.entries(specializedCases)) {
+    if (includes(name)) await check(page)
+  }
+  await checkCatalogAndHome(page, errors)
+  if (includes("connection-beam")) await checkConnectionBeam(page)
   assert.deepEqual(errors, [])
-  console.log("✓ theater: fixed arrow targets, viewport-fit sections, and isolated inner slider drags")
 } finally {
   await browser.close()
   if (server) await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
