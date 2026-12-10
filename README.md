@@ -9,7 +9,7 @@
 
 **Sodium gives you UI components, application blocks, and motion effects for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
 
-[Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Read the setup guide](https://sodium-ui.dev/docs)
+[Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
 ## Try the banner in your app
 
@@ -40,11 +40,17 @@ export default function Banner() {
 
 Each demo includes source for both frameworks. Choose **React** or **Solid** to get the matching code, registry files, and install prompt for your coding agent.
 
-## Work with a coding agent
+## Sodium MCP
 
-The shelf doors also expose their state through the UI SDK agent bridge. For example, an agent can find **Bay 2 door open** by name, open the door, and read back its pressed state. [Agent bridge guide](https://sodium-ui.dev/docs/agents)
+Record UI interactions frame by frame from your coding agent. Give it a page and a click, hover, or keypress. Sodium MCP captures the interaction in local Chromium so you can inspect a layout shift and replay the same input after a fix. It works with any web framework.
 
-[Sodium MCP](https://sodium-ui.dev/docs/mcp) can inspect the running page and record the interaction frame by frame. To try it on your own app, follow the [MCP setup instructions](sodium-mcp/README.md).
+[![Three timestamped frames of the middle cabinet door swinging open in the shelf configurator](public/brand/sodium-mcp-capture.jpg)](https://sodium-ui.dev/blocks/product-configurator)
+
+With Node.js 22.18 or later and Chrome or Chromium installed, configure your MCP client to launch `npx -y sodium-mcp@0.3.0` over stdio. [npm package](https://www.npmjs.com/package/sodium-mcp) · [Copy the client configuration](https://sodium-ui.dev/docs/mcp#connect)
+
+Try this prompt to reproduce the filmstrip and see what the [UI SDK agent bridge](https://sodium-ui.dev/docs/agents) reports:
+
+> Open https://sodium-ui.dev/blocks/product-configurator and record a click on “Bay 2 door open.” Show me the filmstrip and tell me how the button’s pressed state changed.
 
 ## Develop locally
 
