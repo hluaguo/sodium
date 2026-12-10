@@ -147,6 +147,25 @@ try {
     console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
   }
 
+  await page.goto(`${base}/blocks/product-configurator`)
+  const door = scope(page).getByRole("button", { name: "Bay 2 door open" })
+  const doorFace = door.locator("[data-tessel-leaf]")
+  await doorFace.scrollIntoViewIfNeeded()
+  const swingFrames = await sample(page, '.stage-demo [data-tessel-door="1"] [data-tessel-leaf]', () =>
+    doorFace.click(),
+  )
+  assert.ok(swingFrames > 5, "The door should turn through intermediate hinge angles")
+  assert.equal(await door.getAttribute("aria-pressed"), "true")
+  await doorFace.click()
+  assert.equal(await door.getAttribute("aria-pressed"), "false")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await door.focus()
+  await page.keyboard.press("Space")
+  assert.equal(await door.getAttribute("aria-pressed"), "true")
+  assert.equal(await doorFace.evaluate((face) => face.getAnimations().length), 0)
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  console.log(`✓ product-configurator: ${swingFrames} hinge frames, clickable open door and keyboard operation`)
+
   await page.goto(`${base}/blocks/folio-turn`)
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
   const openFolio = scope(page).getByRole("button", { name: "Open folio" })

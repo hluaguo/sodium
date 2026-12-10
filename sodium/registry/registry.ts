@@ -5499,7 +5499,7 @@ export const registry: RegistryItem[] = [
     description:
       "Customize a modular product with a live visual preview, compatible options, quantity and a transparent quote.",
     registryDependencies: ["animated-number", "button", "status-glyph"],
-    helpers: ["product-configurator"],
+    helpers: ["product-configurator", "tessel-shelf"],
     parts: ["ProductConfigurator"],
     usage:
       '<ProductConfigurator name="Modular shelf" basePrice={480} options={options} addOns={addOns} preview={(state) => <ProductArt state={state} />} onAction={addToCart} />',
@@ -5544,10 +5544,15 @@ export const registry: RegistryItem[] = [
     },
     block: {
       group: "Commerce",
-      features: ["Animated product preview", "Compatible finishes and add-ons", "Quantity, discounts and quote"],
+      features: [
+        "3D shelf with clickable hinged doors",
+        "Compatible finishes and add-ons",
+        "Quantity, discounts and quote",
+      ],
       steps: [
         { ref: "Tessel Shelf", action: "choose", args: ["finish", "walnut"] },
         { ref: "Tessel Shelf", action: "setAddOn", args: ["doors", true] },
+        { ref: "Bay 2 door open", action: "setPressed", args: [true] },
         { ref: "Tessel Shelf", action: "setQuantity", args: [2] },
       ],
     },

@@ -54,6 +54,75 @@
     }
   }
 
+  [data-tessel-shelf] {
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+  }
+
+  [data-tessel-shelf] canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  [data-tessel-shelf] button[data-tessel-door] {
+    position: absolute;
+    display: block;
+    min-width: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    /* Project the local X, Y and depth axes with the same camera as the cabinet. */
+    transform: matrix3d(0.93, 0.115, 0.352, 0, 0, 0.951, -0.31, 0, -0.37, 0.286, 0.88, 0, 0, 0, 0, 1);
+    transform-origin: top left;
+    transform-style: preserve-3d;
+    &:is(:hover, :active, [data-pressed]) {
+      background: transparent;
+      scale: none;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    &[aria-pressed="true"] > [data-tessel-leaf] {
+      transform: rotateY(92deg);
+    }
+  }
+
+  [data-tessel-leaf] {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform-origin: right center;
+    transform-style: preserve-3d;
+    transition: transform var(--sd-duration-slow) var(--sd-ease);
+    & > canvas {
+      height: 100%;
+    }
+    /* Expose the thickness of the free edge as it swings toward the camera. */
+    &::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--door-thickness);
+      background: var(--door-edge);
+      content: "";
+      transform-origin: left;
+      transform: rotateY(90deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-tessel-leaf] {
+      transition: none;
+    }
+  }
+
   /* Pieces a preview render marks with data-sd-piece glide and fade; data-off hides one. */
   [data-sd-configurator-art] [data-sd-piece] {
     transform-box: fill-box;

@@ -1,5 +1,8 @@
 "use client"
 
+import { useLayoutEffect, useRef } from "react"
+import { Toggle } from "@ui-sdk/react/toggle"
+import { drawShelf } from "@/lib/sodium-tessel-shelf"
 import {
   ProductConfigurator,
   type ProductAddOn,
@@ -54,89 +57,35 @@ const options: ProductOption[] = [
 ]
 
 const addOns: ProductAddOn[] = [
-  { id: "doors", label: "Sliding doors", price: 90, detail: "Closes the lower shelf of every bay" },
+  { id: "doors", label: "Cabinet doors", price: 90, detail: "Click a door to swing it open or closed" },
   { id: "back", label: "Back panel", price: 35, detail: "For freestanding use in open rooms" },
 ]
 
-const edges: Record<string, string> = { chalk: "#A39E93", oak: "#8C6540", walnut: "#3F2A1D", graphite: "#18181A" }
-const BAY = 60
-const BAYS = [0, 1, 2, 3]
-
 function Shelf(props: { state: ProductPreviewState }) {
-  const count = () => Number(props.state.selections.width) / 40
-  const left = () => 160 - (count() * BAY) / 2
-  const fill = () => props.state.choices.finish?.swatch ?? "#E8E5DE"
-  const edge = () => edges[props.state.selections.finish] ?? "#A39E93"
-  const base = () => props.state.selections.base
-  const has = (id: string) => props.state.addOns.includes(id)
-  const x = (bay: number) => left() + Math.min(bay, count() - 1) * BAY
+  const root = useRef<HTMLDivElement>(null)
+  const { width, finish, base } = props.state.selections
+  const doors = props.state.addOns.includes("doors")
+  const back = props.state.addOns.includes("back")
+  useLayoutEffect(() => {
+    if (root.current) drawShelf(root.current, { width: Number(width), finish, base, doors, back })
+  }, [width, finish, base, doors, back])
   return (
-    <svg
-      viewBox="0 0 320 200"
-      fill="none"
-      role="img"
-      aria-label={`${props.state.choices.finish?.label} shelf, ${props.state.choices.width?.label} wide`}
-    >
-      <line x1="24" y1="176.75" x2="296" y2="176.75" stroke="currentColor" strokeOpacity="0.16" strokeWidth="1.5" />
-      <g data-sd-piece="" data-off={base() === "wall" ? undefined : ""}>
-        <line
-          x1="40"
-          y1="34.75"
-          x2="280"
-          y2="34.75"
-          stroke="currentColor"
-          strokeOpacity="0.32"
-          strokeWidth="1.5"
-          strokeDasharray="4 4"
-        />
-      </g>
-      <g data-sd-piece="" style={{ transform: `translate(0px, ${base() === "wall" ? -16 : 0}px)` }}>
-        {BAYS.map((bay) => (
-          <g
-            key={bay}
-            data-sd-piece=""
-            data-off={bay < count() ? undefined : ""}
-            style={{ transform: `translate(${x(bay)}px, 50px)` }}
-          >
-            <g data-sd-piece="" data-off={base() === "plinth" ? undefined : ""}>
-              <rect x="0" y="110" width={BAY} height="16" fill={edge()} />
-            </g>
-            <g data-sd-piece="" data-off={base() === "legs" ? undefined : ""}>
-              <rect x="5" y="110" width="3" height="16" rx="1.5" fill="currentColor" />
-              <rect x="52" y="110" width="3" height="16" rx="1.5" fill="currentColor" />
-            </g>
-            <rect
-              x="0.75"
-              y="0.75"
-              width={BAY - 1.5}
-              height="108.5"
-              rx="2"
-              fill={fill()}
-              stroke={edge()}
-              strokeWidth="1.5"
-            />
-            <g data-sd-piece="" data-off={has("back") ? undefined : ""}>
-              <rect x="5" y="5" width={BAY - 10} height="46" fill={edge()} fillOpacity="0.22" />
-              <rect x="5" y="59" width={BAY - 10} height="46" fill={edge()} fillOpacity="0.22" />
-            </g>
-            <line x1="0.75" y1="55" x2={BAY - 0.75} y2="55" stroke={edge()} strokeWidth="1.5" />
-            <g data-sd-piece="" data-off={has("doors") ? undefined : ""}>
-              <rect
-                x="3.75"
-                y="58.75"
-                width={BAY - 7.5}
-                height="47.5"
-                rx="1.5"
-                fill={fill()}
-                stroke={edge()}
-                strokeWidth="1.5"
-              />
-              <line x1={BAY / 2} y1="76" x2={BAY / 2} y2="88" stroke={edge()} strokeWidth="1.5" strokeLinecap="round" />
-            </g>
-          </g>
+    <div ref={root} data-tessel-shelf="">
+      <canvas
+        width={840}
+        height={600}
+        role="img"
+        aria-label={`${props.state.choices.finish?.label} shelf, ${props.state.choices.width?.label} wide, ${props.state.choices.base?.label}${props.state.addOns.includes("doors") ? ", hinged cabinet doors" : ""}${props.state.addOns.includes("back") ? ", back panel" : ""}`}
+      />
+      {doors &&
+        [0, 1, 2, 3].slice(0, Number(width) / 40).map((bay) => (
+          <Toggle key={bay} data-tessel-door={bay} aria-label={`Bay ${bay + 1} door open`}>
+            <span data-tessel-leaf="" aria-hidden="true">
+              <canvas />
+            </span>
+          </Toggle>
         ))}
-      </g>
-    </svg>
+    </div>
   )
 }
 
@@ -154,7 +103,7 @@ export function Example() {
           { minQuantity: 4, percent: 10 },
         ]}
         maxQuantity={6}
-        defaultValue={{ selections: { finish: "oak", width: "120", base: "legs" } }}
+        defaultValue={{ selections: { finish: "oak", width: "120", base: "legs" }, addOns: ["doors"] }}
         delivery="Ships in 2–3 weeks"
         preview={(state) => <Shelf state={state} />}
         onAction={(quote) =>
