@@ -105,9 +105,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const docs = () => all()?.[framework()] ?? null
   // Step cleanly within the same collection.
   const isTemplate = () => props.item.layer === "template"
-  const siblings = createMemo(() =>
-    isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents,
-  )
+  const siblings = createMemo(() => (isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents))
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
   const prev = createMemo(() => siblings()[index() - 1])
   const next = createMemo(() => siblings()[index() + 1])
@@ -739,13 +737,7 @@ function CodeInstallPanel(props: {
                     {(d, i) => (
                       <>
                         {i() ? ", " : ""}
-                        <a
-                          href={
-                            d.type !== "registry:ui"
-                              ? `/r/${framework()}/${d.name}.json`
-                              : itemHref(d)
-                          }
-                        >
+                        <a href={d.type !== "registry:ui" ? `/r/${framework()}/${d.name}.json` : itemHref(d)}>
                           {d.title}
                         </a>
                       </>

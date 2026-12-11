@@ -115,7 +115,13 @@ const TEMPLATE_ENTRIES: Entry[] = TEMPLATES.map((c) => ({
 
 const toItem = (entry: Entry): CommandDataItem => ({ value: entry.href, label: entry.title, keywords: entry.keywords })
 
-const STATIC_ENTRIES = [...GUIDES, ...RESOURCES, ...COMPONENT_GROUPS.flatMap((g) => g.entries), ...BLOCK_ENTRIES, ...TEMPLATE_ENTRIES]
+const STATIC_ENTRIES = [
+  ...GUIDES,
+  ...RESOURCES,
+  ...COMPONENT_GROUPS.flatMap((g) => g.entries),
+  ...BLOCK_ENTRIES,
+  ...TEMPLATE_ENTRIES,
+]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
 const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
 

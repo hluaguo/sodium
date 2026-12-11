@@ -20,7 +20,17 @@ export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, m
 export type Crumb = { name: string; path: string }
 export type Alternate = { href: string; title: string }
 export type PageMeta = {
-  kind: "home" | "guide" | "components" | "blocks" | "templates" | "primitives" | "component" | "block" | "template" | "brand"
+  kind:
+    | "home"
+    | "guide"
+    | "components"
+    | "blocks"
+    | "templates"
+    | "primitives"
+    | "component"
+    | "block"
+    | "template"
+    | "brand"
   /** Canonical path, without a trailing slash. */
   path: string
   title: string

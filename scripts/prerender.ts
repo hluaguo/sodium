@@ -343,11 +343,7 @@ function body(meta: PageMeta) {
     case "blocks":
       return [`<h1>Blocks</h1>`, `<p>${esc(meta.description)}</p>`, blockIndex(2)].join("\n")
     case "templates":
-      return [
-        `<h1>Templates</h1>`,
-        `<p>${esc(meta.description)}</p>`,
-        list(TEMPLATES.map(itemLink)),
-      ].join("\n")
+      return [`<h1>Templates</h1>`, `<p>${esc(meta.description)}</p>`, list(TEMPLATES.map(itemLink))].join("\n")
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
     case "brand":
