@@ -31,6 +31,7 @@ function chars(options: SplitFlapOptions, index: number) {
 const ms = (value: string) => parseFloat(value) * (value.trim().endsWith("ms") ? 1 : 1000)
 
 type Tile = {
+  el: HTMLElement
   top: HTMLElement
   bottom: HTMLElement
   flap: HTMLElement
@@ -126,8 +127,10 @@ export const splitFlapPrimitive = definePrimitive({
           // Alternate equivalent keyframes after animationend, without forcing layout
           // or cancelling the flap currently in flight.
           tile.phase = !tile.phase
-          tile.flap.toggleAttribute("data-alternate", tile.phase)
-          tile.flap.setAttribute("data-flipping", "")
+          tile.el.toggleAttribute("data-alternate", tile.phase)
+          // Intermediate characters fall straight through; the final one lands and rebounds.
+          tile.el.toggleAttribute("data-landing", next === tile.target)
+          tile.el.setAttribute("data-flipping", "")
         }
         function build() {
           tiles.forEach((tile) => clearTimeout(tile.timer))
@@ -157,14 +160,24 @@ export const splitFlapPrimitive = definePrimitive({
               const flap = make(tile, "flap")
               const front = make(make(flap, "front"), "glyph", char)
               const back = make(make(flap, "back"), "glyph", char)
-              const state: Tile = { top, bottom, flap, front, back, current: char, target: char, phase: false }
+              const state: Tile = {
+                el: tile,
+                top,
+                bottom,
+                flap,
+                front,
+                back,
+                current: char,
+                target: char,
+                phase: false,
+              }
               flap.addEventListener("animationend", (event) => {
                 if (disposed || event.target !== flap || event.pseudoElement || state.next === undefined) return
                 state.current = state.next
                 state.next = undefined
                 state.bottom.textContent = state.current
                 if (state.current === state.target) {
-                  state.flap.removeAttribute("data-flipping")
+                  state.el.removeAttribute("data-flipping")
                   settled()
                 } else advance(state)
               })

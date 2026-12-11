@@ -11,10 +11,30 @@
     min-width: 6rem;
   }
   [data-slot="split-flap"] {
-    --sd-split-flap-flip-duration: var(--sd-duration);
+    --sd-split-flap-flip-duration: var(--sd-duration-slow);
+    --sd-split-flap-step-duration: calc(var(--sd-duration) * 0.5);
     --sd-split-flap-stagger: var(--sd-stagger);
     --sd-split-flap-tile-contrast: 92%;
     --sd-split-flap-shade-strength: 0.65;
+    /* Gravity: a flap is released at the top and accelerates until it strikes the stop. */
+    --_flap-fall: cubic-bezier(0.45, 0.05, 0.8, 0.45);
+    /* The final flap falls, rebounds about 10deg off the stop and settles. */
+    --_flap-land: linear(
+      0,
+      0.026 10%,
+      0.104 20%,
+      0.234 30%,
+      0.416 40%,
+      0.65 50%,
+      0.83 56%,
+      1 62%,
+      0.955 70%,
+      0.94 76%,
+      0.962 84%,
+      1 92%,
+      0.994 96%,
+      1
+    );
     --_flap-face: color-mix(in srgb, var(--sd-fg) var(--sd-split-flap-tile-contrast), var(--sd-bg));
     display: grid;
     width: min(100%, 36rem);
@@ -32,7 +52,6 @@
     display: grid;
     grid-template-columns: repeat(var(--_columns), minmax(0, 1fr));
     gap: 4px;
-    perspective: 24rem;
   }
   [data-sd-flap-tile] {
     display: block;
@@ -45,7 +64,8 @@
     font-size: clamp(0.5rem, calc((100cqi - (var(--_columns) - 1) * 4px) / var(--_columns) * 0.75), 2rem);
     font-weight: 600;
     line-height: 1;
-    transform-style: preserve-3d;
+    /* Each tile has its own vanishing point, so edge tiles don't skew. */
+    perspective: 8em;
   }
   [data-sd-flap-tile]::after {
     content: "";
@@ -99,13 +119,11 @@
     transform: rotateX(180deg);
     border-radius: 0 0 var(--sd-radius-sm) var(--sd-radius-sm);
   }
-  [data-sd-flap-flap][data-flipping] {
-    visibility: visible;
-    animation: sd-flap-turn var(--sd-split-flap-flip-duration) var(--sd-ease) both;
-  }
-  [data-sd-flap-flap][data-flipping][data-alternate] {
-    animation-name: sd-flap-turn-alt;
-  }
+
+  /* Shading: the falling flap darkens as it turns edge-on and lightens as it lands;
+     the half it uncovers starts in its shadow and the half it covers falls into it. */
+  [data-sd-flap-top]::after,
+  [data-sd-flap-bottom]::after,
   [data-sd-flap-front]::after,
   [data-sd-flap-back]::after {
     content: "";
@@ -115,36 +133,139 @@
     opacity: 0;
     pointer-events: none;
   }
-  [data-sd-flap-flap][data-flipping] :is([data-sd-flap-front], [data-sd-flap-back])::after {
-    animation: sd-flap-shade var(--sd-split-flap-flip-duration) var(--sd-ease) both;
+  [data-sd-flap-top]::after,
+  [data-sd-flap-back]::after {
+    background: linear-gradient(0deg, transparent, #000);
   }
-  [data-sd-flap-flap][data-flipping][data-alternate] :is([data-sd-flap-front], [data-sd-flap-back])::after {
-    animation-name: sd-flap-shade-alt;
+
+  [data-sd-flap-tile][data-flipping] {
+    --_flap-duration: var(--sd-split-flap-step-duration);
+    --_flap-easing: var(--_flap-fall);
   }
-  @keyframes sd-flap-shade {
-    50% {
-      opacity: var(--sd-split-flap-shade-strength);
+  [data-sd-flap-tile][data-flipping][data-landing] {
+    --_flap-duration: var(--sd-split-flap-flip-duration);
+    --_flap-easing: var(--_flap-land);
+  }
+  [data-sd-flap-tile][data-flipping] [data-sd-flap-flap],
+  [data-sd-flap-tile][data-flipping]
+    :is([data-sd-flap-front], [data-sd-flap-back], [data-sd-flap-top], [data-sd-flap-bottom])::after {
+    animation-duration: var(--_flap-duration);
+    animation-timing-function: var(--_flap-easing);
+    animation-fill-mode: both;
+  }
+  [data-sd-flap-tile][data-flipping] [data-sd-flap-flap] {
+    visibility: visible;
+    animation-name: sd-flap-turn;
+  }
+  [data-sd-flap-tile][data-flipping] [data-sd-flap-front]::after {
+    animation-name: sd-flap-shade-front;
+  }
+  [data-sd-flap-tile][data-flipping] [data-sd-flap-back]::after {
+    animation-name: sd-flap-shade-back;
+  }
+  [data-sd-flap-tile][data-flipping] [data-sd-flap-top]::after {
+    animation-name: sd-flap-shade-uncover;
+  }
+  [data-sd-flap-tile][data-flipping] [data-sd-flap-bottom]::after {
+    animation-name: sd-flap-shade-cover;
+  }
+  /* Equivalent keyframes under a second name restart the animation for the next flap. */
+  [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-flap] {
+    animation-name: sd-flap-turn-alt;
+  }
+  [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-front]::after {
+    animation-name: sd-flap-shade-front-alt;
+  }
+  [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-back]::after {
+    animation-name: sd-flap-shade-back-alt;
+  }
+  [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-top]::after {
+    animation-name: sd-flap-shade-uncover-alt;
+  }
+  [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-bottom]::after {
+    animation-name: sd-flap-shade-cover-alt;
+  }
+
+  /* One segment each, so the easing spans the whole turn without stalling edge-on. */
+  @keyframes sd-flap-turn {
+    from {
+      transform: rotateX(0deg);
     }
-  }
-  @keyframes sd-flap-shade-alt {
-    50% {
-      opacity: var(--sd-split-flap-shade-strength);
+    to {
+      transform: rotateX(-180deg);
     }
   }
   @keyframes sd-flap-turn-alt {
-    50% {
-      transform: rotateX(-90deg);
+    from {
+      transform: rotateX(0deg);
     }
     to {
       transform: rotateX(-180deg);
     }
   }
-  @keyframes sd-flap-turn {
-    50% {
-      transform: rotateX(-90deg);
+  /* Shade tracks the angle: the front reaches full strength edge-on (halfway), the back starts there. */
+  @keyframes sd-flap-shade-front {
+    from {
+      opacity: 0;
     }
     to {
-      transform: rotateX(-180deg);
+      opacity: min(1, calc(var(--sd-split-flap-shade-strength) * 2));
+    }
+  }
+  @keyframes sd-flap-shade-front-alt {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: min(1, calc(var(--sd-split-flap-shade-strength) * 2));
+    }
+  }
+  @keyframes sd-flap-shade-back {
+    from {
+      opacity: min(1, calc(var(--sd-split-flap-shade-strength) * 2));
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sd-flap-shade-back-alt {
+    from {
+      opacity: min(1, calc(var(--sd-split-flap-shade-strength) * 2));
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sd-flap-shade-uncover {
+    from {
+      opacity: calc(var(--sd-split-flap-shade-strength) * 0.7);
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sd-flap-shade-uncover-alt {
+    from {
+      opacity: calc(var(--sd-split-flap-shade-strength) * 0.7);
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes sd-flap-shade-cover {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: calc(var(--sd-split-flap-shade-strength) * 0.7);
+    }
+  }
+  @keyframes sd-flap-shade-cover-alt {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: calc(var(--sd-split-flap-shade-strength) * 0.7);
     }
   }
   [data-sd-flap-controls] {
@@ -161,11 +282,14 @@
     white-space: nowrap;
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-flap-flap][data-flipping] {
+    [data-sd-flap-tile][data-flipping] [data-sd-flap-flap] {
       animation: sd-flap-fade var(--sd-duration-fast) var(--sd-ease) both;
       inset: 0;
     }
-    [data-sd-flap-flap] :is([data-sd-flap-front], [data-sd-flap-back])::after {
+    [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-flap] {
+      animation-name: sd-flap-fade-alt;
+    }
+    :is([data-sd-flap-top], [data-sd-flap-bottom], [data-sd-flap-front], [data-sd-flap-back])::after {
       display: none;
     }
     [data-sd-flap-front] {
@@ -177,9 +301,6 @@
     [data-sd-flap-back] {
       display: none;
       transform: none;
-    }
-    [data-sd-flap-flap][data-flipping][data-alternate] {
-      animation-name: sd-flap-fade-alt;
     }
     @keyframes sd-flap-fade-alt {
       to {
