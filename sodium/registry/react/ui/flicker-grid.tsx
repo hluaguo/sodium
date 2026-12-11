@@ -25,6 +25,7 @@ export function FlickerGrid(props: FlickerGridProps) {
       cellSize={props.cellSize}
       gap={props.gap}
       interactive={props.interactive}
+      trail={props.trail}
       paused={props.paused}
       defaultPaused={props.defaultPaused}
       onPausedChange={props.onPausedChange}

@@ -6,6 +6,8 @@ export type FlickerGridOptions = {
   cellSize?: number
   gap?: number
   interactive?: boolean
+  /** Light a decaying trail under the pointer without the pulse button or press ripple. */
+  trail?: boolean
   paused?: boolean
   defaultPaused?: boolean
   onPausedChange?: (paused: boolean) => void
@@ -23,6 +25,7 @@ export const flickerGridPrimitive = definePrimitive({
     cellSize: "number",
     gap: "number",
     interactive: "boolean",
+    trail: "boolean",
     paused: "boolean",
     defaultPaused: "boolean",
     onPausedChange: "callback",
@@ -284,9 +287,16 @@ export const flickerGridPrimitive = definePrimitive({
           fire?.((event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height)
         }
         const move = (event: PointerEvent) => {
-          if (!context.options().interactive || reduced.matches || event.pointerType === "touch" || !visible) return
+          const options = context.options()
+          if (!(options.interactive || options.trail) || reduced.matches || event.pointerType === "touch" || !visible)
+            return
+          // Map client pixels to canvas pixels so transformed (scaled) roots still track the pointer.
           const rect = root.getBoundingClientRect()
-          const point = { x: event.clientX - rect.left, y: event.clientY - rect.top }
+          if (!rect.width || !rect.height) return
+          const point = {
+            x: ((event.clientX - rect.left) * width) / rect.width,
+            y: ((event.clientY - rect.top) * height) / rect.height,
+          }
           const from = previousPointer ?? point
           const steps = Math.max(1, Math.ceil(Math.hypot(point.x - from.x, point.y - from.y) / pitch))
           const now = performance.now()

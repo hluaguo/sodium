@@ -456,7 +456,7 @@ function Footer() {
       </div>
       <a class="footer-field" href="/blocks/flicker-grid" aria-label="Explore the Flicker Grid demo">
         <div aria-hidden="true">
-          <FlickerGrid text="SODIUM" />
+          <FlickerGrid text="SODIUM" trail />
         </div>
       </a>
     </footer>

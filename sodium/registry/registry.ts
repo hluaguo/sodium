@@ -7128,7 +7128,16 @@ export const registry: RegistryItem[] = [
         default: "4",
         description: "Cell and spacing in pixels, rounded to the 4px grid.",
       },
-      { name: "interactive", type: "boolean", description: "Pulse on pointerdown or the focusable pulse button." },
+      {
+        name: "interactive",
+        type: "boolean",
+        description: "Pulse on pointerdown or the focusable pulse button, with a hover trail.",
+      },
+      {
+        name: "trail",
+        type: "boolean",
+        description: "Hover trail only, with no pulse button or press ripple. For decorative or linked fields.",
+      },
       { name: "paused / defaultPaused", type: "boolean", description: "Controlled or initial playback state." },
       { name: "onPausedChange", type: "(paused: boolean) => void", description: "Reports playback changes." },
       { name: "showControls", type: "boolean", description: "Show a playback button." },
@@ -7224,8 +7233,14 @@ export const registry: RegistryItem[] = [
       {
         name: "--sd-split-flap-flip-duration",
         type: "CSS time",
-        default: "var(--sd-duration)",
-        description: "Per-character flip step duration.",
+        default: "var(--sd-duration-slow)",
+        description: "Final flap duration, including its fall and rebound off the stop.",
+      },
+      {
+        name: "--sd-split-flap-step-duration",
+        type: "CSS time",
+        default: "calc(var(--sd-duration) * 0.5)",
+        description: "Duration of each intermediate character the flap falls through.",
       },
       {
         name: "--sd-split-flap-stagger",
