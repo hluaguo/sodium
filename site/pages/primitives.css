@@ -1,0 +1,261 @@
+/* Primitives have no live stage. The page is a flat ledger grouped by job:
+   name, behavior and relations on one row, with a rail that follows the reader.
+   Hover glides one surface between rows instead of boxing every row. */
+.primitives-showcase .showcase-description a {
+  color: var(--sd-fg);
+  text-underline-offset: 0.2em;
+}
+.primitives-layout {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  gap: 3rem;
+  align-items: start;
+  margin-top: 3rem;
+}
+
+/* Group rail */
+.primitives-rail {
+  position: sticky;
+  top: calc(var(--topbar-h) + 2rem);
+  isolation: isolate;
+  display: grid;
+  gap: 0.25rem;
+}
+.primitives-rail a {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 2.25rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--sd-duration-fast) var(--sd-ease);
+}
+.primitives-rail a:hover,
+.primitives-rail a[aria-current="true"] {
+  color: var(--sd-fg);
+}
+.primitives-rail a:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: -2px;
+}
+.primitives-rail .nav-count {
+  font: var(--sd-text-xs) / 1rem var(--sd-font-mono);
+}
+.primitives-rail .primitives-rail-indicator {
+  z-index: 0;
+  border-radius: var(--sd-radius-sm);
+}
+
+/* Ledger */
+.primitives-groups {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 3rem;
+  min-width: 0;
+}
+.primitives-groups .primitives-row-indicator {
+  z-index: -1;
+  border-radius: var(--sd-radius-lg);
+  background: color-mix(in oklch, var(--sd-muted) 70%, transparent);
+}
+.primitive-group {
+  scroll-margin-top: calc(var(--topbar-h) + 2rem);
+}
+.primitives-showcase .primitive-group .showcase-family-title {
+  margin: 0 0 0.5rem;
+  padding-inline: 1.25rem;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.primitive-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.primitive {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem 2rem;
+  padding: 1.25rem;
+  border-radius: var(--sd-radius-lg);
+  scroll-margin-top: calc(var(--topbar-h) + 2rem);
+}
+.primitive + .primitive::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 1.25rem;
+  border-top: 1px solid var(--hairline);
+  pointer-events: none;
+}
+.primitive:target {
+  background: var(--sd-muted);
+}
+.primitive-name {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.primitive-name h3:not([data-slot]) {
+  margin: 0;
+  color: var(--sd-fg);
+  font: 600 1.125rem/1.5rem var(--site-font-display);
+  letter-spacing: -0.02em;
+}
+.primitive-name code:not([data-slot]) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-muted-fg);
+  font: var(--sd-text-xs) / 1rem var(--sd-font-mono);
+}
+.primitive-body {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  max-width: 44rem;
+}
+.primitive-desc {
+  margin: 0;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+.primitive-desc code:not([data-slot]) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-fg);
+  font: 0.8125rem/1 var(--sd-font-mono);
+  white-space: nowrap;
+}
+.primitive-relations {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.primitive-relation {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  font-size: var(--sd-text-xs);
+  line-height: 1.25rem;
+}
+.primitive-relation dt {
+  color: var(--sd-muted-fg);
+}
+.primitive-relation dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+}
+.primitive-relation a,
+.primitive-more {
+  color: var(--sd-fg);
+  text-decoration: none;
+}
+.primitive-relation a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.primitive-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--sd-muted-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.primitive-more:hover {
+  color: var(--sd-fg);
+}
+.primitive-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block: -0.25rem;
+}
+.primitive-json {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-muted-fg);
+  font: var(--sd-text-xs) / 1rem var(--sd-font-mono);
+  text-decoration: none;
+}
+.primitive-json:hover {
+  color: var(--sd-fg);
+}
+/* The registry file is a secondary action: show it with intent on fine pointers. */
+@media (hover: hover) and (pointer: fine) {
+  .primitive-json {
+    opacity: 0;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  .primitive:is(:hover, :focus-within) .primitive-json {
+    opacity: 1;
+  }
+}
+.primitive-relation a:focus-visible,
+.primitive-more:focus-visible,
+.primitive-json:focus-visible,
+.primitives-showcase .showcase-description a:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+@media (max-width: 1100px) {
+  .primitive {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .primitive-name {
+    grid-column: 1;
+  }
+  .primitive-body {
+    grid-column: 1 / -1;
+  }
+  .primitive-actions {
+    grid-area: 1 / 2;
+  }
+}
+@media (max-width: 900px) {
+  .primitives-layout {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 2rem;
+  }
+  .primitives-rail {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .primitive {
+    padding: 1rem 0;
+  }
+  .primitive + .primitive::before {
+    inset-inline: 0;
+  }
+  .primitives-showcase .primitive-group .showcase-family-title {
+    padding-inline: 0;
+  }
+  .primitives-groups .primitives-row-indicator {
+    display: none;
+  }
+}

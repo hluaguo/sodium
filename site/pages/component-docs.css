@@ -436,3 +436,100 @@
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* While a demo's chunk loads, hold roughly its footprint so the code panel and API
+   below don't jump when it arrives. It stays invisible for loads that feel instant
+   and only fades in once the wait is noticeable. */
+.component-doc .stage-skeleton {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  width: min(100%, 18rem);
+  margin-inline: auto;
+  animation: stage-skeleton-in var(--sd-duration) var(--sd-ease) var(--sd-duration-scene) both;
+
+  & span {
+    display: block;
+    height: 2.25rem;
+    border-radius: 0.5rem;
+    /* A tint of the text color reads on both the stage and the block surface, in either theme. */
+    background: color-mix(in oklab, var(--sd-fg) 7%, transparent);
+  }
+  & > span:first-child {
+    width: 40%;
+    height: 0.75rem;
+  }
+}
+.component-doc .stage-skeleton:is([data-kind="motion"], [data-kind="block"]) {
+  width: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: var(--sd-block-radius);
+  background: var(--sd-surface);
+}
+.component-doc .stage-skeleton[data-kind="motion"] {
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 24rem;
+
+  & > span:first-child {
+    width: 20rem;
+    height: 2.5rem;
+  }
+  & > span:last-child {
+    width: 12rem;
+    height: 1rem;
+  }
+}
+.component-doc .stage-skeleton[data-kind="block"] {
+  gap: 1.5rem;
+  min-height: 34rem;
+  padding: 1.5rem;
+}
+.component-doc .stage-skeleton-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+
+  & span:first-child {
+    width: 12rem;
+    height: 1.5rem;
+  }
+  & span:last-child {
+    width: 16rem;
+  }
+}
+.component-doc .stage-skeleton-stats,
+.component-doc .stage-skeleton-body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.component-doc .stage-skeleton-stats span {
+  height: 3.5rem;
+}
+.component-doc .stage-skeleton-body > div {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+
+  & span {
+    height: 6.5rem;
+  }
+}
+@keyframes stage-skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes stage-skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .component-doc .stage-skeleton span {
+    animation: stage-skeleton-pulse var(--sd-duration-pulse) ease-in-out
+      calc(var(--sd-duration-scene) + var(--sd-duration)) infinite;
+  }
+}

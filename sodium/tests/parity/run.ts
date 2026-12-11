@@ -828,6 +828,11 @@ async function open(page: Page, name: string) {
     }
     return true
   }
+  // A narrow navbar hides its section triggers behind the menu.
+  if (name === "navbar" || name.startsWith("navbar/")) {
+    await section.locator('[data-slot$="-trigger"]:visible').first().click()
+    return true
+  }
   const trigger = section.locator('[data-slot$="-trigger"]').first()
   if (!(await trigger.count())) return false
   if (name === "tooltip") await trigger.focus()

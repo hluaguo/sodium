@@ -91,6 +91,9 @@ async function checkBlockLayout(page: Page, name: string) {
     document.documentElement.dataset.theme = "light"
   })
   await page.emulateMedia({ reducedMotion: "no-preference" })
+  const restingExpanded = await page.evaluate(
+    () => document.querySelectorAll('.stage-demo [aria-expanded="true"]').length,
+  )
   const enabled = stage(page).locator('button:not([disabled]):not([aria-disabled="true"]):not([inert]):not([inert] *)')
   const controls = kineticTypography.has(name) ? await enabled.all() : (await enabled.count()) ? [enabled.first()] : []
   for (const control of controls) {
@@ -117,6 +120,14 @@ async function checkBlockLayout(page: Page, name: string) {
         )
       }
   }
+  // Leave the demo and let hover-opened panels close before later checks read its resting state.
+  await page.mouse.move(0, 0)
+  await page.waitForFunction(
+    (count) =>
+      document.querySelectorAll('.stage-demo [aria-expanded="true"]').length <= count &&
+      !document.querySelector(".stage-demo [data-ending-style]"),
+    restingExpanded,
+  )
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.evaluate(() => window.scrollTo(0, 0))
@@ -529,6 +540,8 @@ async function checkSelect(page: Page) {
 }
 
 async function checkCatalogs(page: Page) {
+  // Templates have their own section at /templates.
+  const blocks = freeBlocks.filter((item) => item.layer !== "template")
   await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
@@ -544,22 +557,22 @@ async function checkCatalogs(page: Page) {
   const firstExhibitPreview = exhibits.first().locator(".exhibit-demo [data-slot]:visible").first()
   await exhibits.first().scrollIntoViewIfNeeded()
   await firstExhibitPreview.waitFor()
-  assert.equal(await exhibits.count(), freeBlocks.length)
+  assert.equal(await exhibits.count(), blocks.length)
   await page.getByRole("button", { name: "Index", exact: true }).click()
   await page.locator(".block-index-card").first().waitFor()
-  assert.equal(await page.locator(".block-index-card").count(), freeBlocks.length)
+  assert.equal(await page.locator(".block-index-card").count(), blocks.length)
   await page.getByRole("searchbox", { name: "Filter blocks" }).fill("research workbench")
   assert.equal(await page.locator(".block-index-card").count(), 1)
   assert.equal(await page.locator(".block-index-card").getAttribute("href"), "/blocks/research-workbench")
   await page.getByRole("searchbox", { name: "Filter blocks" }).fill("")
   await page.getByRole("button", { name: "Live", exact: true }).click()
   await firstExhibitPreview.waitFor()
-  assert.equal(await exhibits.count(), freeBlocks.length)
-  for (const group of new Set(freeBlocks.map((item) => item.block!.group))) {
+  assert.equal(await exhibits.count(), blocks.length)
+  for (const group of new Set(blocks.map((item) => item.block!.group))) {
     await page.getByRole("button", { name: new RegExp("^" + group) }).click()
     assert.equal(
       await page.locator(".block-showcase-item").count(),
-      freeBlocks.filter((item) => item.block!.group === group).length,
+      blocks.filter((item) => item.block!.group === group).length,
     )
   }
   await page.setViewportSize({ width: 320, height: 720 })

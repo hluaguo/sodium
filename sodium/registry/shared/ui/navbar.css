@@ -1,0 +1,603 @@
+@layer sodium {
+  [data-slot="navbar"] {
+    --_navbar-height: 3.5rem;
+    container-type: inline-size;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--sd-navbar-gutter, 1rem);
+    background: var(--sd-navbar-bg, var(--sd-bg));
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+    transition: translate var(--sd-duration-slow) var(--sd-ease);
+
+    /* A hairline appears once the page scrolls under the bar. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0;
+      height: 1px;
+      background: var(--sd-border);
+      opacity: 0;
+      transition: opacity var(--sd-duration) var(--sd-ease);
+      pointer-events: none;
+    }
+    &[data-scrolled]::after {
+      opacity: 1;
+    }
+  }
+
+  [data-slot="navbar-bar"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-sizing: border-box;
+    min-height: var(--_navbar-height);
+    min-width: 0;
+  }
+
+  [data-slot="navbar-brand"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    margin-inline-end: auto;
+    border-radius: var(--sd-radius-sm);
+    color: inherit;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 4px;
+    }
+  }
+  [data-slot="navbar-avatar"] + [data-slot="navbar-name"],
+  [data-slot="navbar-brand"] [data-slot="avatar"] {
+    margin-inline-end: 0.25rem;
+  }
+  [data-slot="navbar-logo"] {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+
+    & > svg {
+      width: 100%;
+      height: 100%;
+    }
+  }
+  [data-slot="navbar-name"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Links and section triggers. Scoped to the bar so Navigation Rail's styles never reach in. */
+  [data-slot="navbar-nav"] {
+    min-width: 0;
+
+    & [data-slot="navigation-menu"] {
+      width: auto;
+    }
+    & [data-slot="navigation-menu-list"] {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      width: auto;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      &::before {
+        content: none;
+      }
+    }
+    & [data-slot="navigation-menu-item"] {
+      min-width: 0;
+    }
+    & [data-slot="navigation-menu-trigger"],
+    & [data-slot="navigation-menu-item"] > [data-slot="navigation-menu-link"] {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      box-sizing: border-box;
+      width: auto;
+      height: auto;
+      min-height: 2.25rem;
+      padding: 0.5rem 0.75rem;
+      border: 0;
+      border-radius: var(--sd-radius-sm);
+      background: transparent;
+      color: var(--sd-muted-fg);
+      font: 500 var(--sd-text-sm)/1.25 var(--sd-font);
+      white-space: nowrap;
+      text-decoration: none;
+      cursor: pointer;
+
+      &:hover,
+      &[data-open],
+      &[data-current-section],
+      &[aria-current] {
+        background: transparent;
+        color: var(--sd-fg);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--sd-ring);
+        outline-offset: -2px;
+      }
+    }
+    & [data-slot="navigation-menu-trigger"] {
+      padding-inline-end: 0.5rem;
+
+      & svg {
+        flex: none;
+        width: 1rem;
+        height: 1rem;
+        transition: rotate var(--sd-duration-fast) var(--sd-ease);
+      }
+      &[data-open] svg {
+        rotate: 180deg;
+      }
+    }
+    /* The current link's rule grows from its centre; the link itself never moves. */
+    & [data-slot="navigation-menu-item"] > [data-slot="navigation-menu-link"]::after,
+    & [data-slot="navigation-menu-trigger"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 0.75rem 0.25rem;
+      height: 1.5px;
+      border-radius: 999px;
+      background: currentColor;
+      scale: 0 1;
+      transition: scale var(--sd-duration) var(--sd-ease);
+    }
+    & [data-slot="navigation-menu-item"] > [data-slot="navigation-menu-link"][aria-current]::after,
+    & [data-slot="navigation-menu-trigger"][data-current-section]::after {
+      scale: 1 1;
+    }
+    & [data-slot="navigation-menu-trigger"]::after {
+      inset-inline-end: 1.75rem;
+    }
+  }
+
+  /* Section panels: a dropdown under the trigger by default. */
+  [data-slot="navbar"] [data-slot="navigation-menu-content"] {
+    box-sizing: border-box;
+    width: 22rem;
+    max-width: min(var(--available-width, 100vw), calc(100vw - 1rem));
+    max-height: var(--available-height);
+    overflow: auto;
+    padding: 0.375rem;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    box-shadow: var(--sd-shadow-md);
+    font: var(--sd-text-sm)/1.5 var(--sd-font);
+    transform-origin: var(--transform-origin, top left);
+    transition:
+      opacity var(--sd-duration) var(--sd-ease),
+      translate var(--sd-duration) var(--sd-ease);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+    &[data-ending-style] {
+      transition-duration: var(--sd-duration-fast);
+    }
+    /* Moving between sections slides the incoming links the way the pointer went. */
+    &[data-motion="from-end"][data-starting-style] {
+      translate: 0.75rem 0;
+    }
+    &[data-motion="from-start"][data-starting-style] {
+      translate: -0.75rem 0;
+    }
+  }
+  [data-slot="navbar-section-links"] {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-slot="navbar-section-links"] [data-slot="navigation-menu-link"] {
+    display: grid;
+    gap: 0.125rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: var(--sd-radius-sm);
+    color: var(--sd-fg);
+    text-decoration: none;
+
+    &:hover,
+    &[data-current] {
+      background: var(--sd-muted);
+    }
+  }
+  [data-slot="navbar-link-label"] {
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+  [data-slot="navbar-link-description"] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    line-height: 1rem;
+  }
+
+  [data-slot="navbar-presence"],
+  [data-slot="navbar-actions"] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  [data-slot="navbar-presence"] {
+    gap: 0.75rem;
+  }
+  [data-slot="navbar-theme"] {
+    margin-inline-end: 0.25rem;
+  }
+  [data-slot="navbar-menu"] {
+    display: none;
+  }
+
+  /* The narrow menu. */
+  [data-sd-navbar-sheet] {
+    display: grid;
+    gap: 0.75rem;
+    width: min(18rem, calc(100vw - 2rem));
+    max-height: min(var(--available-height, 32rem), 32rem);
+    overflow: auto;
+  }
+  [data-slot="navbar-sheet-links"] {
+    display: grid;
+    gap: 0.125rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    & ul {
+      display: grid;
+      gap: 0.125rem;
+      margin: 0 0 0.5rem;
+      padding: 0;
+      list-style: none;
+    }
+    & [data-slot="navbar-link"] {
+      display: block;
+      padding: 0.5rem;
+      border-radius: var(--sd-radius-sm);
+      color: var(--sd-fg);
+      text-decoration: none;
+
+      &:hover,
+      &[aria-current] {
+        background: var(--sd-muted);
+      }
+      &:focus-visible {
+        outline: 2px solid var(--sd-ring);
+        outline-offset: -2px;
+      }
+    }
+  }
+  [data-slot="navbar-sheet-heading"] {
+    display: block;
+    padding: 0.5rem 0.5rem 0.25rem;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+  }
+  [data-slot="navbar-sheet-actions"] {
+    display: grid;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--sd-border);
+  }
+  [data-slot="navbar-sheet-presence"] {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem 0.25rem;
+    border-top: 1px solid var(--sd-border);
+  }
+
+  [data-slot="navbar-surface"] {
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+
+    & i {
+      position: absolute;
+      display: block;
+    }
+  }
+
+  /* expand: the bar's own surface grows into a full-width panel. The body scales
+     from a 100px layout height and the edge travels with its bottom, so nothing
+     but transform and opacity animates. */
+  [data-slot="navbar"][data-motion="expand"] {
+    --_navbar-panel-scale: 0;
+
+    & [data-slot="navbar-surface"] {
+      inset: 100% 0 auto;
+      height: 0;
+    }
+    & [data-piece="body"] {
+      inset: 0 0 auto;
+      height: 100px;
+      background: var(--sd-navbar-bg, var(--sd-bg));
+      transform-origin: top;
+      scale: 1 var(--_navbar-panel-scale);
+      transition: scale var(--sd-duration-scene) var(--sd-ease);
+    }
+    & [data-piece="edge"] {
+      inset: 0 0 auto;
+      height: 1px;
+      background: var(--sd-border);
+      box-shadow: 0 0.75rem 2rem -0.5rem oklch(0 0 0 / 0.16);
+      opacity: 0;
+      translate: 0 calc(var(--_navbar-panel-scale) * 100px);
+      transition:
+        translate var(--sd-duration-scene) var(--sd-ease),
+        opacity var(--sd-duration) var(--sd-ease);
+    }
+    &[data-open] [data-piece="edge"] {
+      opacity: 1;
+    }
+    &[data-open]::after {
+      opacity: 1;
+    }
+
+    & [data-slot="navigation-menu-content"] {
+      width: var(--anchor-width);
+      max-width: none;
+      max-height: none;
+      overflow: visible;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      /* Opening waits a beat so the links land on a surface that is already there. */
+      transition:
+        opacity var(--sd-duration-slow) var(--sd-ease) var(--sd-delay-enter),
+        translate var(--sd-duration-scene) var(--sd-ease);
+
+      &:is([data-starting-style], [data-ending-style]) {
+        opacity: 0;
+        translate: 0 -0.5rem;
+      }
+      &[data-motion] {
+        transition-delay: 0ms;
+      }
+      &[data-ending-style] {
+        transition-duration: var(--sd-duration-fast);
+        transition-delay: 0ms;
+      }
+      /* Switching sections slides the links the way the pointer moved. */
+      &[data-motion="from-end"][data-starting-style],
+      &[data-motion="to-end"][data-ending-style] {
+        translate: 2rem 0;
+      }
+      &[data-motion="from-start"][data-starting-style],
+      &[data-motion="to-start"][data-ending-style] {
+        translate: -2rem 0;
+      }
+    }
+    & [data-sd-navbar-panel-body] {
+      box-sizing: border-box;
+      padding: 1rem var(--sd-navbar-gutter, 1rem) 1.5rem;
+    }
+    & [data-slot="navbar-section-links"] {
+      grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+      gap: 0.25rem 1rem;
+    }
+  }
+
+  /* island: a flat full-width bar turns into a floating pill once the page
+     scrolls. Fixed caps travel inward while only the middle scales, so the pill
+     keeps true corners on every frame. */
+  [data-slot="navbar"][data-motion="island"] {
+    --_navbar-height: 4rem;
+    --_navbar-island-inset: 0px;
+    --_navbar-island-scale: 1;
+    --_navbar-pill: 3rem;
+    background: transparent;
+
+    &::after {
+      opacity: 0;
+    }
+    & [data-slot="navbar-bar"] {
+      width: min(100% - 1.5rem, var(--sd-navbar-island-width, 48rem) - 1.5rem);
+      margin-inline: auto;
+    }
+    & [data-slot="navbar-surface"] {
+      inset: 0;
+    }
+    & [data-piece="flat"] {
+      inset: 0;
+      border-bottom: 1px solid var(--sd-border);
+      background: var(--sd-navbar-bg, var(--sd-bg));
+      transition: opacity var(--sd-duration-slow) var(--sd-ease);
+    }
+    & :is([data-piece="start"], [data-piece="middle"], [data-piece="end"]) {
+      box-sizing: border-box;
+      top: calc((var(--_navbar-height) - var(--_navbar-pill)) / 2);
+      height: var(--_navbar-pill);
+      border: 1px solid var(--sd-border);
+      background: var(--sd-surface);
+      opacity: 0;
+      transition:
+        translate var(--sd-duration-scene) var(--sd-ease),
+        scale var(--sd-duration-scene) var(--sd-ease),
+        opacity var(--sd-duration) var(--sd-ease);
+    }
+    & :is([data-piece="start"], [data-piece="end"]) {
+      width: calc(var(--_navbar-pill) / 2);
+    }
+    & [data-piece="start"] {
+      left: 0;
+      border-right: 0;
+      border-radius: 999px 0 0 999px;
+    }
+    & [data-piece="end"] {
+      right: 0;
+      border-left: 0;
+      border-radius: 0 999px 999px 0;
+    }
+    & [data-piece="middle"] {
+      inset-inline: calc(var(--_navbar-pill) / 2);
+      border-inline: 0;
+      box-shadow: 0 0.5rem 1.5rem -0.75rem oklch(0 0 0 / 0.2);
+    }
+    &[data-scrolled] {
+      & [data-piece="flat"] {
+        opacity: 0;
+      }
+      & :is([data-piece="start"], [data-piece="middle"], [data-piece="end"]) {
+        opacity: 1;
+      }
+      & [data-piece="start"] {
+        translate: var(--_navbar-island-inset) 0;
+      }
+      & [data-piece="end"] {
+        translate: calc(-1 * var(--_navbar-island-inset)) 0;
+      }
+      & [data-piece="middle"] {
+        scale: var(--_navbar-island-scale) 1;
+      }
+    }
+  }
+  /* The pill's resting box, laid out by CSS and read once per resize. */
+  [data-sd-navbar-island-frame] {
+    position: absolute;
+    inset-inline: max(0.5rem, (100% - var(--sd-navbar-island-width, 48rem)) / 2);
+    top: 0;
+    height: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* hide: slides away while reading down, back on the way up or on focus. */
+  [data-slot="navbar"][data-motion="hide"][data-hidden]:not(:focus-within) {
+    translate: 0 -100%;
+  }
+
+  @container (max-width: 52rem) {
+    [data-slot="navbar-presence"] [data-slot="local-time"] {
+      display: none;
+    }
+  }
+
+  @container (max-width: 44rem) {
+    [data-slot="navbar-nav"],
+    [data-slot="navbar-presence"],
+    [data-slot="navbar-theme"],
+    [data-slot="navbar-actions"] > [data-sd-navbar-action]:not([data-sd-navbar-action="primary"]) {
+      display: none;
+    }
+    [data-slot="navbar-menu"] {
+      display: block;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="navbar"],
+    [data-slot="navbar"] [data-slot="navbar-surface"] i {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-slot="navbar-nav"]
+      :is(
+        [data-slot="navigation-menu-item"] > [data-slot="navigation-menu-link"],
+        [data-slot="navigation-menu-trigger"]
+      )::after {
+      transition: none;
+    }
+    [data-slot="navbar"][data-motion="expand"]
+      [data-slot="navigation-menu-content"]:is([data-starting-style], [data-ending-style]) {
+      translate: none;
+    }
+    [data-slot="navbar"][data-motion="hide"][data-hidden]:not(:focus-within) {
+      translate: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}
+
+@layer sodium {
+  /* pill: a highlight glides to the link under the pointer and rests on the
+     current one. Caps travel, the middle scales, the corners stay true. */
+  [data-slot="navbar-nav"] {
+    position: relative;
+    isolation: isolate;
+  }
+  [data-slot="navbar-pill"] {
+    --_pill-r: var(--sd-radius-sm);
+    position: absolute;
+    z-index: -1;
+    inset: 50% auto auto 0;
+    height: 2.25rem;
+    translate: 0 -50%;
+    opacity: 0;
+    transition: opacity var(--sd-duration) var(--sd-ease);
+    pointer-events: none;
+
+    & i {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      background: var(--sd-navbar-pill, var(--sd-muted));
+      transition:
+        translate var(--sd-duration-spring) var(--sd-spring-soft),
+        scale var(--sd-duration-spring) var(--sd-spring-soft);
+    }
+    & [data-piece="start"],
+    & [data-piece="end"] {
+      width: var(--_pill-r);
+    }
+    & [data-piece="start"] {
+      border-radius: var(--_pill-r) 0 0 var(--_pill-r);
+      translate: var(--_pill-x, 0) 0;
+    }
+    & [data-piece="end"] {
+      border-radius: 0 var(--_pill-r) var(--_pill-r) 0;
+      translate: var(--_pill-end, 0) 0;
+    }
+    & [data-piece="middle"] {
+      width: 100px;
+      transform-origin: left;
+      translate: calc(var(--_pill-x, 0px) + var(--_pill-r) - 0.5px) 0;
+      scale: var(--_pill-scale, 0) 1;
+    }
+    &[data-visible] {
+      opacity: 1;
+    }
+    &[data-jump] i {
+      transition: none;
+    }
+  }
+  [data-slot="navbar"][data-motion="pill"] [data-slot="navbar-nav"] {
+    &
+      :is(
+        [data-slot="navigation-menu-item"] > [data-slot="navigation-menu-link"],
+        [data-slot="navigation-menu-trigger"]
+      )::after {
+      content: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="navbar-pill"] i {
+      transition: none;
+    }
+  }
+}

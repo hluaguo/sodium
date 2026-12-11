@@ -10,9 +10,41 @@ const ARIA_SUMMARY_LENGTH = 2400
 const AUTO_SUMMARY_ABOVE = 15
 
 /** The page's bridge components, summarized on large pages, or its accessibility tree without a bridge. */
-export async function pageSnapshot(page: Page, mode: SnapshotMode = "full"): Promise<Record<string, unknown>> {
+export async function pageSnapshot(
+  page: Page,
+  mode: SnapshotMode = "full",
+  opening = false,
+): Promise<Record<string, unknown>> {
   if (mode === "none") return { url: page.url() }
   const view: Record<string, unknown> = { ...(await readState(page)) }
+  if (opening) {
+    const bridge = await page.evaluate(() => {
+      const agent = window.sodiumAgent
+      const methods = (["snapshot", "act", "query"] as const).filter((method) => typeof agent?.[method] === "function")
+      return methods.length
+        ? {
+            methods,
+            refTargets: typeof window.sodiumElementOf === "function",
+            ...(methods.includes("act")
+              ? {
+                  sodium_act:
+                    'Prepare state with {"steps":[{"ref":"REF","action":"ACTION","args":[]}]} using the arguments for that action.',
+                }
+              : {}),
+          }
+        : null
+    })
+    view.capabilities = {
+      browser: {
+        sodium_query:
+          'Find a target with {"role":"button","name":"NAME"}. Reuse its target, or supply {"by":"role","role":"button","name":"NAME"}.',
+        sodium_capture:
+          'Record physical input, motion and focus with {"action":{"kind":"hover","target":TARGET}}. For multiple inputs use {"action":{"kind":"sequence","steps":[{"action":INPUT},{"delay_ms":200,"action":INPUT}]}}.',
+        sodium_inspect: 'Inspect layout and the winning declaration with {"region":TARGET,"style_property":"color"}.',
+      },
+      uiSdk: bridge,
+    }
+  }
   const entries = view.components as BridgeEntry[] | null
   if (entries === null) {
     let tree = await page.ariaSnapshot()
@@ -23,24 +55,31 @@ export async function pageSnapshot(page: Page, mode: SnapshotMode = "full"): Pro
       view.ariaTruncated = true
     }
     view.ariaSnapshot = tree
-  } else if (mode === "summary" || (mode === "auto" && entries.length > AUTO_SUMMARY_ABOVE)) {
+  } else if (
+    mode === "summary" ||
+    (mode === "auto" && (entries.length > AUTO_SUMMARY_ABOVE || JSON.stringify(entries).length > 6000))
+  ) {
     delete view.components
     const byKind: Record<string, number> = {}
     for (const entry of entries) {
       const kind = String(entry.component ?? "unknown")
       byKind[kind] = (byKind[kind] ?? 0) + 1
     }
+    const actionable = (entry: BridgeEntry) => Array.isArray(entry.actions) && entry.actions.length > 0
+    const sample = opening ? [...entries.filter(actionable), ...entries.filter((entry) => !actionable(entry))] : entries
     Object.assign(view, {
       componentCount: entries.length,
       byKind,
-      sample: entries
+      sample: sample
         .slice(0, 8)
         .map((entry) =>
           Object.fromEntries(
-            (["ref", "component", "label"] as const).filter((key) => key in entry).map((key) => [key, entry[key]]),
+            (opening ? ["ref", "component", "label", "actions"] : ["ref", "component", "label"])
+              .filter((key) => key in entry)
+              .map((key) => [key, entry[key]]),
           ),
         ),
-      hint: "Use sodium_query for matching controls and their actions.",
+      hint: "Use sodium_snapshot for all refs and actions.",
     })
   }
   return view

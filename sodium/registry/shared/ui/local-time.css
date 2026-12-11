@@ -1,0 +1,81 @@
+@layer sodium {
+  [data-slot="local-time"] {
+    --_travel: var(--sd-local-time-travel, 0.5rem);
+
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    color: var(--sd-muted-fg);
+    font-family: var(--sd-font);
+    font-size: var(--sd-text-sm);
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+
+  [data-sd-local-time-value] {
+    color: var(--sd-fg);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* City and offset share one cell, so swapping them never moves neighbours. */
+  [data-sd-local-time-place] {
+    display: inline-grid;
+    overflow: clip;
+    overflow-clip-margin: 0.25rem;
+
+    & > * {
+      grid-area: 1 / 1;
+      transition:
+        opacity var(--sd-duration) var(--sd-ease),
+        translate var(--sd-duration) var(--sd-ease);
+    }
+  }
+
+  [data-slot="local-time"][data-offset="hover"] [data-sd-local-time-city] + [data-sd-local-time-offset] {
+    opacity: 0;
+    translate: 0 var(--_travel);
+  }
+
+  [data-slot="local-time"][data-offset="always"] [data-sd-local-time-place] {
+    display: inline-flex;
+    gap: 0.5rem;
+  }
+
+  [data-slot="local-time"][data-offset="always"] [data-sd-local-time-city]::after {
+    content: "·";
+    margin-inline-start: 0.5rem;
+  }
+
+  @media (hover: hover) {
+    [data-slot="local-time"][data-offset="hover"]:is(:hover, :focus-within) {
+      & [data-sd-local-time-city]:has(+ [data-sd-local-time-offset]) {
+        opacity: 0;
+        translate: 0 calc(var(--_travel) * -1);
+      }
+      & [data-sd-local-time-offset] {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+  }
+
+  /* Without hover, show the difference beside the place instead. */
+  @media (hover: none) {
+    [data-slot="local-time"][data-offset="hover"] [data-sd-local-time-place] {
+      display: inline-flex;
+      gap: 0.5rem;
+    }
+    [data-slot="local-time"][data-offset="hover"] [data-sd-local-time-city] + [data-sd-local-time-offset] {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-local-time-place] > * {
+      translate: none !important;
+    }
+  }
+}

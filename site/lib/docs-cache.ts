@@ -70,9 +70,12 @@ export function loadVariants(name: string): Promise<VariantComponents> {
   })
 }
 
-/** Warms code and reference docs on pointer/focus intent so clicks resolve instantaneously. */
+// The live demos' modules: the playgrounds import the same files, so a warmed module mounts without a skeleton.
+const exampleModules = import.meta.glob("../../sodium/registry/solid/examples/*.tsx")
+
+/** Warms the demo, code and reference docs on pointer/focus intent so clicks resolve instantaneously. */
 export function prefetchComponent(name: string) {
-  loadDocs(name).catch(() => {
-    // A failed warm-up is retried when the page itself asks.
-  })
+  // A failed warm-up is retried when the page itself asks.
+  exampleModules[`../../sodium/registry/solid/examples/${name}.tsx`]?.().catch(() => {})
+  loadDocs(name).catch(() => {})
 }

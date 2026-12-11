@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { installPrompt } from "@registry/agent-docs"
 import { components, FRAMEWORK_INFO } from "@registry/registry"
-import { COMPONENT_FAMILIES, familyItems, MOTION_GROUP } from "./discovery"
+import { COMPONENT_FAMILIES, familyItems, itemHref, MOTION_GROUP, TEMPLATES } from "./discovery"
 import {
   Command,
   CommandEmpty,
@@ -47,14 +47,28 @@ const GUIDES: Entry[] = [
     title: "All components",
     detail: "Browse the component catalog",
     kind: "Catalog",
-    keywords: ["catalog", "gallery", "index", "primitives"],
+    keywords: ["catalog", "gallery", "index"],
   },
   {
     href: "/blocks",
     title: "All blocks",
     detail: "Application screens and motion",
     kind: "Catalog",
-    keywords: ["templates", "screens", "showcase", "motion"],
+    keywords: ["screens", "showcase", "motion"],
+  },
+  {
+    href: "/templates",
+    title: "All templates",
+    detail: "Complete pages composed from blocks",
+    kind: "Catalog",
+    keywords: ["templates", "pages", "portfolio", "layout", "site"],
+  },
+  {
+    href: "/primitives",
+    title: "All primitives",
+    detail: "Headless behaviors behind components and blocks",
+    kind: "Catalog",
+    keywords: ["primitives", "headless", "hooks", "utilities", "lib", "behavior"],
   },
 ]
 
@@ -68,7 +82,7 @@ const RESOURCES: Entry[] = [
   },
 ]
 
-const hrefOf = (c: (typeof components)[number]) => `/${c.block ? "blocks" : "components"}/${c.name}`
+const hrefOf = itemHref
 
 const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
   category,
@@ -82,7 +96,7 @@ const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
 }))
 
 const BLOCK_ENTRIES: Entry[] = components
-  .filter((c) => c.block)
+  .filter((c) => c.block && c.layer !== "template")
   .map((c) => ({
     href: hrefOf(c),
     title: c.title,
@@ -91,11 +105,19 @@ const BLOCK_ENTRIES: Entry[] = components
     keywords: [c.name, "block", c.block!.group, ...c.block!.features],
   }))
 
+const TEMPLATE_ENTRIES: Entry[] = TEMPLATES.map((c) => ({
+  href: hrefOf(c),
+  title: c.title,
+  detail: c.description,
+  kind: "Template",
+  keywords: [c.name, "template", "page", ...c.block!.features],
+}))
+
 const toItem = (entry: Entry): CommandDataItem => ({ value: entry.href, label: entry.title, keywords: entry.keywords })
 
-const STATIC_ENTRIES = [...GUIDES, ...RESOURCES, ...COMPONENT_GROUPS.flatMap((g) => g.entries), ...BLOCK_ENTRIES]
+const STATIC_ENTRIES = [...GUIDES, ...RESOURCES, ...COMPONENT_GROUPS.flatMap((g) => g.entries), ...BLOCK_ENTRIES, ...TEMPLATE_ENTRIES]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
-const ITEM_HREF = /^\/(?:components|blocks)\/([\w-]+)$/
+const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
 
 /** Whether an href is a page the palette knows, for the recent-pages list. */
 const isKnownPage = (href: string) => META.has(href)
@@ -221,6 +243,7 @@ function SearchPalette() {
         label: MOTION_GROUP,
         items: BLOCK_ENTRIES.filter((entry) => entry.kind === MOTION_GROUP).map(toItem),
       },
+      { type: "group" as const, label: "Templates", items: TEMPLATE_ENTRIES.map(toItem) },
     ].filter((group) => group.items.length),
   )
 

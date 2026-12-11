@@ -11,6 +11,11 @@ export function readTheme(): Theme {
 /** The theme in effect, kept current for labels that name the other one. */
 const [theme, setTheme] = createSignal<Theme>(readTheme())
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTheme(readTheme()))
+// Theme Switch demos write `data-theme` directly; keep the docs toggle's label in step.
+new MutationObserver(() => setTheme(readTheme())).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-theme"],
+})
 export { theme }
 
 export function toggleSiteTheme() {

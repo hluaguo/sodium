@@ -1,0 +1,120 @@
+@layer sodium {
+  [data-slot="portfolio"] {
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    background: var(--sd-bg);
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+
+    & [data-slot="navbar"] {
+      --sd-navbar-gutter: var(--sd-portfolio-gutter, 1.5rem);
+    }
+  }
+
+  [data-slot="portfolio-main"] {
+    display: grid;
+    gap: 5rem;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(44rem + 2 * var(--sd-portfolio-gutter, 1.5rem));
+    min-width: 0;
+    margin-inline: auto;
+    padding: 3rem var(--sd-portfolio-gutter, 1.5rem) 4rem;
+
+    & > section {
+      scroll-margin-top: 5rem;
+    }
+    & > section:focus {
+      outline: none;
+    }
+    & h2 {
+      margin: 0 0 1.5rem;
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+  }
+
+  [data-slot="portfolio-intro"] {
+    display: grid;
+    gap: 1rem;
+    max-width: 36rem;
+    color: var(--sd-muted-fg);
+    font-size: 1rem;
+    line-height: 1.65;
+
+    & h1 {
+      margin: 0;
+      color: var(--sd-fg);
+      font-size: clamp(1.5rem, 5cqi, 2.25rem);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+    }
+    & p {
+      margin: 0;
+    }
+    & [data-sd-portfolio-role] {
+      margin-top: -0.5rem;
+      color: var(--sd-fg);
+    }
+  }
+
+  [data-sd-portfolio-muted] {
+    color: var(--sd-muted-fg);
+    font-weight: 400;
+  }
+
+  [data-slot="portfolio-contact"] {
+    display: grid;
+    justify-items: start;
+    gap: 1rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--sd-border);
+    font-size: var(--sd-text-sm);
+
+    & h2 {
+      margin-bottom: 0;
+    }
+    & a {
+      border-radius: var(--sd-radius-sm);
+      color: var(--sd-fg);
+      font-weight: 500;
+      text-decoration: underline;
+      text-decoration-color: var(--sd-border-control);
+      text-underline-offset: 0.25rem;
+    }
+    & a:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  [data-sd-portfolio-email] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  [data-sd-portfolio-links] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+@layer sodium {
+  @container (max-width: 30rem) {
+    [data-slot="portfolio"] > [data-slot="navbar"] {
+      --sd-navbar-gutter: var(--sd-portfolio-gutter-compact, 1rem);
+    }
+    [data-slot="portfolio-main"] {
+      padding-inline: var(--sd-portfolio-gutter-compact, 1rem);
+    }
+  }
+}

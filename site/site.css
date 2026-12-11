@@ -120,8 +120,13 @@ body {
   background: color-mix(in oklch, var(--sd-fg) 16%, transparent);
 }
 
-/* Links styled as Sodium buttons or site CTAs keep their own colors (zero-specificity base rule). */
-:where(a:not([data-sd-button])) {
+/* Links styled as Sodium buttons or site CTAs keep their own colors (zero-specificity base rule).
+   Unlayered, so it would beat component link colors: live demos are left out. */
+:where(
+  a:not([data-sd-button]):not(
+      :where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *
+    )
+) {
   color: inherit;
   text-decoration-color: color-mix(in oklch, currentColor 32%, transparent);
   text-underline-offset: 3px;
@@ -129,7 +134,11 @@ body {
     text-decoration-color var(--sd-duration-fast) var(--sd-ease),
     color var(--sd-duration-fast) var(--sd-ease);
 }
-:where(a:not([data-sd-button])):hover {
+:where(
+  a:not([data-sd-button]):not(
+      :where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-agent-root], [data-sodium-block]) *
+    )
+):hover {
   text-decoration-color: currentColor;
 }
 

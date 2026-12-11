@@ -10,7 +10,7 @@ export const open = defineTool({
   name: "sodium_open",
   title: "Open page",
   description:
-    "Open an HTTP(S) page in a fresh browser context. Set theme and scroll_y before inspection. Auto summarizes pages with over 15 refs.\n" +
+    "Open an HTTP(S) page in a fresh browser context. Set theme and scroll_y before inspection. Reports browser capabilities and optional ui-sdk methods, refs and actions.\n" +
     "fresh=false keeps the current context's storage, cookies and sodium_network rules, and reloads when the URL is unchanged.",
   input: z.object({
     url: z.string(),
@@ -33,6 +33,7 @@ export const open = defineTool({
     if (protocol !== "http:" && protocol !== "https:") throw new ToolError("Provide an http or https development URL.")
     if (!args.fresh) {
       const page = session.current()
+      await page.mouse.move(-1, -1)
       await page.setViewportSize({ width: args.width, height: args.height })
       await page.emulateMedia({
         reducedMotion: args.reduced_motion ? "reduce" : "no-preference",
@@ -44,18 +45,19 @@ export const open = defineTool({
       await applyTheme(page, args.theme)
       if (args.scroll_y) await scrollPage(page, args.scroll_y)
       session.captures.latest = null
-      return { value: await pageSnapshot(page, args.snapshot) }
+      return { value: await pageSnapshot(page, args.snapshot, true) }
     }
     const page = await session.openFresh(
       args.url,
       { width: args.width, height: args.height, reducedMotion: args.reduced_motion, theme: args.theme },
       async (page) => {
+        await page.mouse.move(-1, -1)
         await waitForRender(page)
         await applyTheme(page, args.theme)
         if (args.scroll_y) await scrollPage(page, args.scroll_y)
       },
     )
-    return { value: await pageSnapshot(page, args.snapshot) }
+    return { value: await pageSnapshot(page, args.snapshot, true) }
   },
 })
 

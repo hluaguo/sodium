@@ -8,14 +8,17 @@
   const describe = el => el?.getAttribute?.("data-slot") || el?.localName || "document"
   const ids = new WeakMap()
   let nextId = 1
+  function elementId(el) {
+    if (!ids.has(el)) ids.set(el, "e" + nextId++)
+    return ids.get(el)
+  }
   function identify(el) {
     if (!(el instanceof Element)) return null
-    if (!ids.has(el)) ids.set(el, "e" + nextId++)
     const references = attribute => {
       const value = el.getAttribute(attribute)
       return value ? value.trim().split(/\s+/).map(id => ({ id, exists: !!el.ownerDocument.getElementById(id) })) : []
     }
-    return { elementId: ids.get(el), tag: el.localName, id: el.id || null,
+    return { elementId: elementId(el), tag: el.localName, id: el.id || null,
       slot: el.getAttribute("data-slot"), role: el.getAttribute("role"), ariaLabel: el.getAttribute("aria-label"),
       labelledBy: references("aria-labelledby"), describedBy: references("aria-describedby") }
   }
@@ -31,7 +34,10 @@
   const samples = []
   const animations = []
   const changes = []
+  let virtualChanges = 0
   const inRegion = el => !region || (el instanceof Node && region.contains(el))
+  // A caller can explicitly crop a demo inside bridge-hidden documentation chrome.
+  const hiddenFromCapture = el => !region && el?.closest?.("[data-agent-hidden]")
   const regionRefs = new Set()
   function refInRegion(ref) {
     const el = window.sodiumElementOf?.(ref)
@@ -52,6 +58,7 @@
         if (!regionRefs.has(change.ref)) return
       } else if (!refInRegion(change.ref)) return
     }
+    if (change.source === "virtual") virtualChanges++
     if (changes.length < 80) changes.push({ ms: elapsed(), ref: change.ref, key: change.key, value: change.value, source: change.source })
   })
   const tracked = new Map()
@@ -88,6 +95,23 @@
     if (!el) return false
     return !!el.closest(actionableSelector) || getComputedStyle(el).cursor === "pointer"
   }
+  const endingSince = new Map()
+  let endingsDirty = true
+  const endings = new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === "childList") {
+        endingsDirty = true
+        for (const removed of record.removedNodes) {
+          for (const el of endingSince.keys()) if (removed.contains(el)) endingSince.delete(el)
+        }
+      } else if (record.attributeName === "data-ending-style") {
+        endingsDirty = true
+        if (!record.target.hasAttribute("data-ending-style") || record.oldValue === null) endingSince.delete(record.target)
+      }
+    }
+  })
+  endings.observe(region || document, {subtree: true, childList: true, attributes: true, attributeOldValue: true,
+    attributeFilter: ["data-ending-style"]})
   const commits = new MutationObserver(records => {
     if (!pendingClick || !records.some(record => inRegion(record.target))) return
     const latency = elapsed() - pendingClick.ms
@@ -145,7 +169,7 @@
     }
     for (const mutation of records) {
       const el = mutation.target
-      if (!inRegion(el) || el.closest("[data-agent-hidden]")) continue
+      if (!inRegion(el) || hiddenFromCapture(el)) continue
       if (domStateChanges.length >= 1200) {
         discardedDomStateChanges++
         continue
@@ -177,7 +201,7 @@
       commits.takeRecords()
       pendingClick = {ms: event.timeStamp - start, target: describe(event.target)}
     }
-    if (event.target?.closest?.("[data-agent-hidden]")) return
+    if (hiddenFromCapture(event.target)) return
     if (events.length >= 2400) {
       discardedEvents++
       return
@@ -231,7 +255,7 @@
   }
   function relevant(animation) {
     const effect = animation.effect
-    return effect instanceof KeyframeEffect && inRegion(effect.target) && !effect.target?.closest("[data-agent-hidden]")
+    return effect instanceof KeyframeEffect && inRegion(effect.target) && !hiddenFromCapture(effect.target)
   }
   function unfinished() {
     return document.getAnimations().filter(animation =>
@@ -270,8 +294,21 @@
       }
     }
   }
+  // Only count time the same mounted element was observed in its ending state.
+  function sampleEndings(ms) {
+    if (!endingsDirty && (!region || region.isConnected)) return
+    endingsDirty = false
+    const root = region || document
+    for (const el of endingSince.keys()) {
+      if (!el.isConnected || !root.contains(el) || !el.hasAttribute("data-ending-style")) endingSince.delete(el)
+    }
+    const ending = root.querySelectorAll("[data-ending-style]")
+    if (region?.isConnected && region.hasAttribute("data-ending-style") && !endingSince.has(region)) endingSince.set(region, ms)
+    for (const el of ending) if (el.isConnected && !endingSince.has(el)) endingSince.set(el, ms)
+  }
   function sample(final = false) {
     const ms = elapsed()
+    sampleEndings(ms)
     const el = watch ? document.querySelector(watch) : (target && inRegion(target) ? target : region)
     const rect = el?.isConnected ? el.getBoundingClientRect() : null
     const state = {
@@ -306,7 +343,9 @@
       const frames = effect.getKeyframes()
       const timing = effect.getTiming()
       const record = {
-        ms: elapsed(), target: describe(effect.target), element: identify(effect.target), name: animation.animationName || animation.transitionProperty || "WAAPI",
+        ms, target: describe(effect.target), element: identify(effect.target),
+        parentElementId: effect.target?.parentElement ? elementId(effect.target.parentElement) : null,
+        name: animation.animationName || animation.transitionProperty || "WAAPI",
         properties: [...new Set(frames.flatMap(frame => Object.keys(frame).filter(key => !metadata.has(key))))],
         durationMs: timing.duration, delayMs: timing.delay,
         easing: [...new Set([timing.easing, ...frames.map(frame => frame.easing)])],
@@ -333,6 +372,7 @@
       tracked.set(animation, record)
     }
     for (const [animation, record] of tracked) {
+      if (typeof animation.startTime === "number") record.timelineStartMs = round(animation.startTime - start)
       const timing = animation.effect?.getComputedTiming()
       const progress = timing?.progress ?? null
       const status = animation.pending ? "pending" : animation.playState
@@ -353,9 +393,14 @@
   const stop = () => {
     cancelAnimationFrame(raf)
     controller.abort()
+    endings.disconnect()
     stateObserver?.disconnect()
     unsubscribe?.()
     sample(true)
+    for (const [el, since] of endingSince) {
+      const observedMs = round(elapsed() - since)
+      if (observedMs >= 1000) interactionFindings.push({issue: "persistent-ending-style", element: identify(el), observedMs})
+    }
     collectShifts(shifts.takeRecords())
     shifts.disconnect()
     commits.disconnect()
@@ -369,6 +414,10 @@
     }
     return {
       interactionFindings,
+      ...(virtualChanges ? {bridgeSourceNote: {
+        source: "virtual", count: virtualChanges,
+        message: "The ui-sdk bridge classified these state changes as virtual. Trusted browser events can also receive this label."
+      }} : {}),
       events, discardedEvents, pointerTrace, discardedPointerEvents, samples, animations, discardedAnimations, changes,
       elementTracks: watchTracks.map(({ last, ...track }) => track),
       domStateChanges, discardedDomStateChanges,
@@ -378,7 +427,7 @@
   }
   stop.epochMs = performance.timeOrigin + start
   stop.markAction = () => { sample(); actionStartedMs = elapsed() }
-  stop.pending = () => unfinished().length > 0
+  stop.pending = () => unfinished().length > 0 || [...endingSince.values()].some(since => elapsed() - since < 1000)
   return stop
 
   function auditLayout(root) {

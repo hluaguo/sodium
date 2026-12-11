@@ -1,5 +1,5 @@
 // Relative with its extension, so the prerender script can load it from Node.
-import { components, freeBlocks, type RegistryItem } from "../../sodium/registry/registry.ts"
+import { components, freeBlocks, registry, type RegistryItem } from "../../sodium/registry/registry.ts"
 
 /** Discovery families describe the job a control does, not its implementation.
  * Registry names, categories and install URLs stay unchanged. */
@@ -39,6 +39,7 @@ const families: Record<string, string[]> = {
     "switch",
     "radio",
     "segmented-control",
+    "theme-switch",
     "rating",
     "select",
     "combobox",
@@ -94,6 +95,7 @@ const families: Record<string, string[]> = {
     "avatar",
     "waterfall",
     "timeline",
+    "local-time",
     "json-viewer",
     "code-block",
     "interactive-metric-card",
@@ -134,10 +136,50 @@ export const familyItems = (family: string) => {
 }
 
 export const MOTION_GROUP = "Motion & Presentation"
-const blockGroups = [...new Set(freeBlocks.map((item) => item.block!.group))]
+/** Complete pages composed from blocks. They have their own section at /templates. */
+export const TEMPLATES = freeBlocks.filter((item) => item.layer === "template")
+const blocksOnly = freeBlocks.filter((item) => item.layer !== "template")
+const blockGroups = [...new Set(blocksOnly.map((item) => item.block!.group))]
 export const BLOCK_GROUPS = [
   ...blockGroups.filter((group) => group !== MOTION_GROUP),
   ...blockGroups.filter((group) => group === MOTION_GROUP),
 ]
-export const blockItems = (group: string) => freeBlocks.filter((item) => item.block!.group === group)
+export const blockItems = (group: string) => blocksOnly.filter((item) => item.block!.group === group)
 export const orderedBlocks = BLOCK_GROUPS.flatMap(blockItems)
+
+/** The docs page of any registry item. */
+export const itemHref = (item: RegistryItem) =>
+  item.layer === "primitive"
+    ? `/primitives#${item.name}`
+    : item.layer === "template"
+      ? `/templates/${item.name}`
+      : `/${item.block ? "blocks" : "components"}/${item.name}`
+
+/** Headless behaviors consumers install on their own, in registry order. */
+export const PRIMITIVES = registry.filter((item) => item.layer === "primitive")
+/** Registry items that list a primitive as a direct dependency. */
+export const primitiveConsumers = (name: string) => registry.filter((item) => item.registryDependencies.includes(name))
+
+/** Primitives grouped by the job they do on a page. A new primitive shows under "Other" until it is placed. */
+const primitiveGroups: [title: string, names: string[]][] = [
+  ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion"]],
+  ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],
+  ["State", ["pending-action", "color-scheme", "clock", "readout"]],
+  ["Data & export", ["clipboard", "csv", "download-text"]],
+]
+const groupedPrimitives = new Set(primitiveGroups.flatMap(([, names]) => names))
+export const PRIMITIVE_GROUPS = [
+  ...primitiveGroups.map(([title, names]) => ({
+    title,
+    items: names.flatMap((name) => PRIMITIVES.filter((item) => item.name === name)),
+  })),
+  {
+    title: "Other",
+    items: PRIMITIVES.filter((item) => !groupedPrimitives.has(item.name)),
+  },
+]
+  .filter((group) => group.items.length)
+  .map((group) => ({
+    ...group,
+    id: `group-${group.title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+  }))

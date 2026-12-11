@@ -5,7 +5,7 @@
  * extensions so Node can load this file.
  */
 import { getItem, type RegistryItem } from "../../sodium/registry/registry.ts"
-import { orderedBlocks, CATALOG_COMPONENTS } from "./discovery.ts"
+import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
@@ -20,7 +20,7 @@ export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, m
 export type Crumb = { name: string; path: string }
 export type Alternate = { href: string; title: string }
 export type PageMeta = {
-  kind: "home" | "guide" | "components" | "blocks" | "component" | "block" | "brand"
+  kind: "home" | "guide" | "components" | "blocks" | "templates" | "primitives" | "component" | "block" | "template" | "brand"
   /** Canonical path, without a trailing slash. */
   path: string
   title: string
@@ -35,6 +35,8 @@ export type PageMeta = {
 const HOME: Crumb = { name: SITE_NAME, path: "/" }
 const COMPONENTS: Crumb = { name: "Components", path: "/components" }
 const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
+const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
+const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
 const DOCS: Crumb = { name: "Docs", path: "/docs" }
 const LLMS: Alternate = { href: "/llms.txt", title: "Sodium for agents (llms.txt)" }
 
@@ -52,6 +54,17 @@ function itemMeta(item: RegistryItem): PageMeta {
       title: `${item.title} · React and Solid component · Sodium`,
       description: `${item.description} Copy-in React and Solid source on UI SDK.`,
       crumbs: [HOME, COMPONENTS, { name: item.title, path: `/components/${item.name}` }],
+      markdown,
+      item,
+    }
+  }
+  if (item.layer === "template") {
+    return {
+      kind: "template",
+      path: `/templates/${item.name}`,
+      title: `${item.title} · React and Solid page template · Sodium`,
+      description: `${item.description} A free, MIT-licensed page template for React and Solid, composed from Sodium blocks.`,
+      crumbs: [HOME, TEMPLATES_CRUMB, { name: item.title, path: `/templates/${item.name}` }],
       markdown,
       item,
     }
@@ -113,6 +126,26 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [LLMS],
     }
   }
+  if (path === TEMPLATES_CRUMB.path) {
+    return {
+      kind: "templates",
+      path,
+      title: "Page templates for React and Solid · Sodium",
+      description: `${TEMPLATES.length === 1 ? "A complete page" : `${TEMPLATES.length} complete pages`} for React and Solid, composed from Sodium blocks: copy the layout and the state its blocks share.`,
+      crumbs: [HOME, TEMPLATES_CRUMB],
+      markdown: [LLMS],
+    }
+  }
+  if (path === PRIMITIVES_CRUMB.path) {
+    return {
+      kind: "primitives",
+      path,
+      title: "Headless primitives for React and Solid · Sodium",
+      description: `${PRIMITIVES.length} framework-free TypeScript behaviors behind Sodium components and blocks: FLIP layout animation, scroll spy, stick-to-bottom, clipboard, color scheme and more. Install each one on its own.`,
+      crumbs: [HOME, PRIMITIVES_CRUMB],
+      markdown: [LLMS],
+    }
+  }
   if (path === "/brand") {
     return {
       kind: "brand",
@@ -126,9 +159,10 @@ export function pageMeta(pathname: string): PageMeta | undefined {
   }
   const guide = GUIDE_META.find((g) => g.href === path)
   if (guide) return guideMeta(guide)
-  const match = path.match(/^\/(components|blocks)\/([\w-]+)$/)
+  const match = path.match(/^\/(components|blocks|templates)\/([\w-]+)$/)
   const item = match && getItem(match[2])
-  if (item && item.type === "registry:ui") return itemMeta(item)
+  if (item && item.type === "registry:ui" && (match[1] === "templates") === (item.layer === "template"))
+    return itemMeta(item)
   return undefined
 }
 
@@ -141,6 +175,9 @@ export function sitePaths(): string[] {
     ...CATALOG_COMPONENTS.map((item) => `/components/${item.name}`),
     BLOCKS.path,
     ...orderedBlocks.map((item) => `/blocks/${item.name}`),
+    TEMPLATES_CRUMB.path,
+    ...TEMPLATES.map((item) => `/templates/${item.name}`),
+    PRIMITIVES_CRUMB.path,
     "/brand",
   ]
 }

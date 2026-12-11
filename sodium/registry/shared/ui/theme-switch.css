@@ -1,0 +1,22 @@
+@layer sodium {
+  [data-sd-theme-switch] {
+    flex: none;
+    border-radius: 999px;
+
+    & > [data-slot="segmented-control-indicator"] {
+      border-radius: 999px;
+    }
+
+    & > [data-slot="segmented-control-item"] {
+      width: var(--sd-segment-height);
+      padding: 0;
+      border-radius: 999px;
+    }
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+      flex: none;
+    }
+  }
+}

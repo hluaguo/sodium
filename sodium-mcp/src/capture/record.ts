@@ -72,8 +72,10 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
       } catch (error) {
         return fail({ error: errorMessage(error), target: actionTargetSpec })
       }
-      await target.scrollIntoViewIfNeeded()
-      await nextFrames(page)
+      if (action.kind !== "scroll" || !action.container) {
+        await target.scrollIntoViewIfNeeded()
+        await nextFrames(page)
+      }
     }
     if (region === "target" && !target) {
       return fail({ error: "region='target' requires an action with a target; specify a separate region." })

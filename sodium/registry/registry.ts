@@ -187,7 +187,7 @@ type BlockDefinition = Omit<
   RegistryItem,
   "type" | "category" | "layer" | "sharedFiles" | "implementations" | "dependencies" | "registryDependencies"
 > & {
-  layer?: "component" | "block"
+  layer?: "component" | "block" | "template"
   registryDependencies: string[]
   helpers?: string[]
   styles?: string[]
@@ -258,6 +258,21 @@ export const registry: RegistryItem[] = [
     "stick-to-bottom",
     "Stick to Bottom",
     "Keep a growing log pinned until the reader scrolls away. stickToBottom exposes scrollToBottom to resume following and destroy to remove its observers.",
+  ),
+  primitive(
+    "clock",
+    "Clock",
+    "Read the time in any IANA zone with readClock(options) and tick on minute boundaries with watchClock(onTick). Ticks pause in hidden tabs.",
+  ),
+  primitive(
+    "color-scheme",
+    "Color Scheme",
+    "Keep a light, dark or system preference with createColorScheme(options). It persists the choice, follows the OS while set to system and syncs across tabs.",
+  ),
+  primitive(
+    "scroll-spy",
+    "Scroll Spy",
+    "Report the section a reader is in with scrollSpy(ids, onChange), in the window or any scroll container, and bring one into view with scrollToSection(id).",
   ),
   {
     name: "theme",
@@ -4392,6 +4407,87 @@ export const registry: RegistryItem[] = [
       ["Arrow keys / Home / End", "Move focus within the dock."],
       ["Enter / Space", "Select the focused destination."],
     ],
+  },
+  {
+    name: "local-time",
+    title: "Local Time",
+    type: "registry:ui",
+    category: "Display",
+    description: "The current time in a place, with the difference from the viewer's own time on hover.",
+    ...ui("local-time", ["local-time"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "clock"],
+    parts: ["LocalTime"],
+    usage: '<LocalTime timeZone="Europe/London" city="London" />',
+    props: [
+      { name: "timeZone", type: "string", description: "IANA time zone. Defaults to the viewer's zone." },
+      { name: "city", type: "string", description: "Place shown after the time." },
+      {
+        name: "offset",
+        type: '"hover" | "always" | "none"',
+        default: '"hover"',
+        description: "When the difference from the viewer's time shows. Touch screens show it beside the place.",
+      },
+      { name: "hour12", type: "boolean", description: "12- or 24-hour text. Defaults to the locale." },
+      { name: "seconds", type: "boolean", default: "false", description: "Include seconds and tick every second." },
+      { name: "locale", type: "string", description: "BCP 47 locale for the time text." },
+      {
+        name: "--sd-local-time-travel",
+        type: "CSS length",
+        default: "0.5rem",
+        description: "How far the place and offset roll when they swap.",
+      },
+    ],
+    attributes: [{ part: "local-time", attrs: ["data-offset"] }],
+    agent: {
+      actions: [],
+      reads: [],
+      note: "Read-only. The time text is in a <time> element with a datetime attribute that carries the zone offset.",
+    },
+    controls: [
+      { name: "offset", kind: "select", options: ["hover", "always", "none"], default: "hover" },
+      { name: "hour12", kind: "boolean", default: false },
+    ],
+  },
+  {
+    name: "theme-switch",
+    title: "Theme Switch",
+    type: "registry:ui",
+    category: "Choice",
+    description: "Choose light, system or dark from one radio group. The choice applies to the page and is remembered.",
+    ...ui("theme-switch"),
+    dependencies: deps,
+    registryDependencies: ["theme", "segmented-control", "color-scheme"],
+    parts: ["ThemeSwitch"],
+    usage: "<ThemeSwitch />",
+    props: [
+      {
+        name: "value / defaultValue",
+        type: '"light" | "system" | "dark"',
+        description: "Controlled or initial preference.",
+      },
+      {
+        name: "onValueChange",
+        type: '(scheme, resolved: "light" | "dark") => void',
+        description: "Reports a new preference and the scheme in effect.",
+      },
+      {
+        name: "storageKey",
+        type: "string | null",
+        default: '"theme"',
+        description: "Where the preference is stored. null keeps it in memory.",
+      },
+      { name: "system", type: "boolean", default: "true", description: "Offer System between Light and Dark." },
+      { name: "size", type: '"sm" | "md" | "lg"', default: '"sm"', description: "Control height." },
+      { name: "label", type: "string", default: '"Theme"', description: "Accessible name." },
+    ],
+    attributes: [{ part: "segmented-control-item", attrs: ["data-checked"] }],
+    agent: { actions: ["setValue"], reads: ["label", "value"] },
+    controls: [
+      { name: "system", kind: "boolean", default: true },
+      { name: "size", kind: "select", options: ["sm", "md", "lg"], default: "sm" },
+    ],
+    keyboard: [["Arrow keys", "Move to and choose the next scheme."]],
   },
   {
     name: "disclosure-pill",
@@ -8541,6 +8637,191 @@ export const registry: RegistryItem[] = [
         { ref: "Jump to v2.7.1", action: "press" },
         { ref: "Release v2.7.1 details", action: "setOpen", args: [true] },
       ],
+    },
+  }),
+  freeBlock({
+    name: "work-grid",
+    title: "Work Grid",
+    description:
+      "Projects as captioned artwork in a responsive grid, filtered by tag, with videos that play only on screen.",
+    registryDependencies: ["segmented-control", "flip", "ambient-motion"],
+    helpers: ["work-grid"],
+    parts: ["WorkGrid"],
+    usage: "<WorkGrid projects={projects} />",
+    props: [
+      {
+        name: "projects",
+        type: "WorkGridProject[]",
+        description:
+          'Projects with id, title, optional meta, href, tags and media ({ kind: "image" | "video", src, alt, poster? }).',
+      },
+      { name: "title", type: "string", default: '"Selected work"', description: "Section heading." },
+      {
+        name: "value / defaultValue / onValueChange",
+        type: "string / callback",
+        description: 'Tag filter; "all" shows everything.',
+      },
+      { name: "filter", type: "boolean", default: "true", description: "Show the tag filter when projects have tags." },
+      { name: "--sd-work-grid-ratio", type: "CSS ratio", default: "4 / 3", description: "Artwork aspect ratio." },
+      {
+        name: "--sd-work-grid-zoom",
+        type: "number",
+        default: "1.04",
+        description: "Artwork scale on hover and focus.",
+      },
+    ],
+    attributes: [{ part: "work-grid-list", attrs: [] }],
+    agent: { actions: ["setValue"], reads: ["label", "value"] },
+    block: {
+      group: "Portfolio",
+      features: ["Tag filter with FLIP reorder", "Artwork zoom inside a fixed frame", "Video plays only on screen"],
+      steps: [{ ref: "Filter work", action: "setValue", args: ["Mobile"] }],
+    },
+  }),
+  freeBlock({
+    name: "navbar",
+    title: "Navbar",
+    description:
+      "A site's top bar with links, dropdown sections and actions that glides, expands, floats or hides, folding into a menu when narrow.",
+    registryDependencies: [
+      "avatar",
+      "button",
+      "popover",
+      "status-indicator",
+      "local-time",
+      "theme-switch",
+      "hover-collection",
+      "scroll-spy",
+    ],
+    helpers: ["navbar"],
+    parts: ["Navbar"],
+    usage: '<Navbar name="Meridian" logo={<Logo />} items={items} actions={actions} current="pricing" motion="pill" />',
+    props: [
+      {
+        name: "name / href / logo / avatar",
+        type: "string / string / JSX / { src, alt? }",
+        description: "Who the site belongs to, where the name links, and a mark or portrait before it.",
+      },
+      {
+        name: "items",
+        type: "NavbarItem[]",
+        description:
+          "Links with id, label and href, and sections with id, label and links. Section links can carry a description.",
+      },
+      {
+        name: "current",
+        type: "string",
+        description: "Id of the current link or section link, marked with aria-current.",
+      },
+      {
+        name: "onNavigate",
+        type: "(id: string) => void",
+        description:
+          "Handle plain clicks on links and actions, for example to scroll to a section or route on the client.",
+      },
+      {
+        name: "actions",
+        type: "NavbarAction[]",
+        description: 'Button-styled links with id, label, href and variant ("primary", "outline" or "ghost").',
+      },
+      {
+        name: "motion",
+        type: '"none" | "pill" | "expand" | "island" | "hide"',
+        default: '"none"',
+        description:
+          "Glide a highlight between links, grow the bar into a full-width panel, turn it into a floating island on scroll, or hide it while scrolling down.",
+      },
+      {
+        name: "status / time",
+        type: "{ label, status? } / { timeZone, city? }",
+        description: "Availability and local time for a personal site.",
+      },
+      { name: "theme", type: "boolean | { storageKey? }", default: "false", description: "Show the theme switch." },
+      { name: "label", type: "string", default: '"Site"', description: "Accessible name of the navigation." },
+      { name: "--sd-navbar-gutter", type: "CSS length", default: "1rem", description: "Side padding of the bar." },
+      {
+        name: "--sd-navbar-bg",
+        type: "CSS color",
+        default: "var(--sd-bg)",
+        description: "Background of the bar and panel.",
+      },
+      {
+        name: "--sd-navbar-island-width",
+        type: "CSS length",
+        default: "48rem",
+        description: "Width of the floating island and of the content inside it.",
+      },
+      {
+        name: "--sd-navbar-pill",
+        type: "CSS color",
+        default: "var(--sd-muted)",
+        description: "Color of the gliding highlight.",
+      },
+    ],
+    attributes: [
+      { part: "navbar", attrs: ["data-motion", "data-scrolled", "data-hidden", "data-open"] },
+      { part: "navbar-link", attrs: ["aria-current"] },
+      { part: "navigation-menu-trigger", attrs: ["data-open", "data-current-section"] },
+    ],
+    keyboard: [
+      ["Tab", "Move through links, section triggers and actions."],
+      ["Enter / Space", "Open or close the focused section."],
+      ["Arrow keys", "Move between triggers and between a panel's links."],
+      ["Escape", "Close the open section."],
+    ],
+    agent: {
+      actions: ["setValue", "close"],
+      reads: ["label", "value"],
+      note: "Sections open through the navigation menu; links and actions are native anchors.",
+    },
+    block: {
+      group: "Navigation",
+      features: ["Gliding pill and expanding panels", "Floating island and hide on scroll", "Menu on narrow screens"],
+      steps: [{ ref: "Site", action: "setValue", args: ["resources"] }],
+    },
+  }),
+  freeBlock({
+    name: "portfolio",
+    layer: "template",
+    title: "Portfolio",
+    description:
+      "A minimal personal site: header, introduction, work, experience and contact, sharing one section state.",
+    registryDependencies: ["navbar", "work-grid", "timeline", "local-time", "copy-button", "scroll-spy"],
+    helpers: ["portfolio"],
+    parts: ["Portfolio"],
+    usage: "<Portfolio profile={profile} projects={projects} experience={roles} />",
+    props: [
+      {
+        name: "profile",
+        type: "PortfolioProfile",
+        description: "Name, role line, optional avatar, bio paragraphs, email and links.",
+      },
+      { name: "projects", type: "WorkGridProject[]", description: "Work shown in the Work Grid." },
+      {
+        name: "experience",
+        type: "PortfolioRole[]",
+        description: "Roles with id, org, role, period, optional summary and current, shown on a Timeline.",
+      },
+      { name: "status / time / theme", type: "NavbarProps", description: "Passed to the Navbar." },
+      {
+        name: "labels",
+        type: "Partial<Record<section, string>>",
+        description: "Rename the intro, work, experience and contact sections.",
+      },
+      { name: "idPrefix", type: "string", default: '"portfolio"', description: "Prefix for section ids." },
+      { name: "--sd-portfolio-gutter", type: "CSS length", default: "1.5rem", description: "Page side padding." },
+      {
+        name: "--sd-portfolio-gutter-compact",
+        type: "CSS length",
+        default: "1rem",
+        description: "Side padding when the page is narrower than 30rem.",
+      },
+    ],
+    agent: { actions: ["setValue", "copy"], reads: ["label", "value"] },
+    block: {
+      group: "Portfolio",
+      features: ["Header follows the section being read", "Work, experience and contact", "First page template"],
+      steps: [{ ref: "Filter work", action: "setValue", args: ["Experiments"] }],
     },
   }),
 ]

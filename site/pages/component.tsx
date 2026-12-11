@@ -28,7 +28,7 @@ import {
 import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
-import { COMPONENT_FAMILIES, familyItems, familyOf, orderedBlocks } from "../lib/discovery"
+import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEMPLATES } from "../lib/discovery"
 import { ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
@@ -104,13 +104,22 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const variants = createMemo(() => variantsFor(props.item.name))
   const docs = () => all()?.[framework()] ?? null
   // Step cleanly within the same collection.
-  const siblings = createMemo(() => (props.item.block ? orderedBlocks : orderedComponents))
+  const isTemplate = () => props.item.layer === "template"
+  const siblings = createMemo(() =>
+    isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents,
+  )
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
   const prev = createMemo(() => siblings()[index() - 1])
   const next = createMemo(() => siblings()[index() + 1])
   const group = () => props.item.block?.group ?? familyOf(props.item)
-  const hrefOf = (item: RegistryItem) => `/${item.block ? "blocks" : "components"}/${item.name}`
-  const kind = () => (props.item.block ? "block" : "component")
+  const hrefOf = itemHref
+  const kind = () => (isTemplate() ? "template" : props.item.block ? "block" : "component")
+  const collection = () =>
+    isTemplate()
+      ? { href: "/templates", title: "Templates" }
+      : props.item.block
+        ? { href: "/blocks", title: "Blocks" }
+        : { href: "/components", title: "Components" }
   usePageCommands(() => [
     ...(prev()
       ? [
@@ -176,9 +185,11 @@ function ComponentDocs(props: { item: RegistryItem }) {
     <article class={["doc", "component-doc", { "doc-block": !!props.item.block }]}>
       <header class="doc-head" data-agent-hidden>
         <p class="eyebrow">
-          <a href={props.item.block ? "/blocks" : "/components"}>{props.item.block ? "Blocks" : "Components"}</a>{" "}
-          <span aria-hidden="true">/</span>{" "}
-          <a href={`${props.item.block ? "/blocks" : "/components"}?group=${encodeURIComponent(group())}`}>{group()}</a>
+          <a href={collection().href}>{collection().title}</a>{" "}
+          <Show when={!isTemplate()}>
+            <span aria-hidden="true">/</span>{" "}
+            <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
+          </Show>
         </p>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -208,6 +219,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
             <For each={variants()}>
               {(variant) => (
                 <VariantView
+                  layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
                   variant={variant}
                   Example={variantComponents()?.[variant.name]}
                   source={docs()?.variants?.find((v) => v.name === variant.name)}
@@ -341,10 +353,10 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </section>
       </Show>
 
-      <nav class="pager reveal" aria-label={props.item.block ? "Blocks" : "Components"} data-agent-hidden>
+      <nav class="pager reveal" aria-label={collection().title} data-agent-hidden>
         <Show when={prev()} fallback={<span />}>
           {(p) => (
-            <a href={`/${p().block ? "blocks" : "components"}/${p().name}`}>
+            <a href={itemHref(p())}>
               <span class="pager-dir">
                 <ArrowLeftIcon /> Previous
               </span>
@@ -354,7 +366,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </Show>
         <Show when={next()}>
           {(n) => (
-            <a href={`/${n().block ? "blocks" : "components"}/${n().name}`} class="next">
+            <a href={itemHref(n())} class="next">
               <span class="pager-dir">
                 Next <ArrowRightIcon />
               </span>
@@ -500,7 +512,7 @@ function PlaygroundView(props: {
               <For each={[revision()]}>
                 {() => (
                   <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
-                    <Loading fallback={<div class="skeleton" />}>
+                    <Loading fallback={<StageSkeleton item={props.item} />}>
                       <Dynamic component={props.pg.Demo} v={values} />
                     </Loading>
                   </Errored>
@@ -731,7 +743,7 @@ function CodeInstallPanel(props: {
                           href={
                             d.type !== "registry:ui"
                               ? `/r/${framework()}/${d.name}.json`
-                              : `/${d.block ? "blocks" : "components"}/${d.name}`
+                              : itemHref(d)
                           }
                         >
                           {d.title}
@@ -790,11 +802,11 @@ function CodeInstallPanel(props: {
 }
 
 /** A variant stays live and framework-neutral; mount it when the visitor asks for it. */
-function VariantFit(props: { children: JSX.Element }) {
+function VariantFit(props: { layoutWidth: number; children: JSX.Element }) {
   let frame: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   onSettled(() => {
-    if (frame && fit) return fitPreview(frame, fit, { layoutWidth: 34 * 16 })
+    if (frame && fit) return fitPreview(frame, fit, { layoutWidth: props.layoutWidth })
   })
   return (
     <div class="fit-preview-frame" ref={frame}>
@@ -806,6 +818,7 @@ function VariantFit(props: { children: JSX.Element }) {
 }
 
 function VariantView(props: {
+  layoutWidth: number
   variant: Variant
   Example?: ExampleComponent
   source?: { code: string; html: string }
@@ -840,7 +853,7 @@ function VariantView(props: {
       <CollapsiblePanel class="variant-preview-panel">
         <div class="variant-details">
           <div class="preview preview-variant" data-agent-hidden>
-            <VariantFit>
+            <VariantFit layoutWidth={props.layoutWidth}>
               <Show
                 when={props.Example}
                 fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
@@ -903,6 +916,45 @@ function ControlField(props: { control: Control; value: any; onChange: (value: a
           <span class="control-label">{control().name}</span>
           <Input size="sm" value={props.value} onValueChange={(v) => props.onChange(v)} />
         </label>
+      </Show>
+    </div>
+  )
+}
+
+/** The demo's rough shape while its chunk loads, so the stage keeps its size when the demo arrives. */
+function StageSkeleton(props: { item: RegistryItem }) {
+  const kind = () => (!props.item.block ? "component" : props.item.category === "Motion" ? "motion" : "block")
+  return (
+    <div class="stage-skeleton" data-kind={kind()} role="status" aria-label="Loading demo" data-agent-hidden>
+      <Show
+        when={kind() === "block"}
+        fallback={
+          <>
+            <span />
+            <span />
+          </>
+        }
+      >
+        <div class="stage-skeleton-head">
+          <span />
+          <span />
+        </div>
+        <div class="stage-skeleton-stats">
+          <span />
+          <span />
+          <span />
+        </div>
+        <div class="stage-skeleton-body">
+          <For each={[0, 1, 2]}>
+            {() => (
+              <div>
+                <span />
+                <span />
+                <span />
+              </div>
+            )}
+          </For>
+        </div>
       </Show>
     </div>
   )

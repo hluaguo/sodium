@@ -64,6 +64,7 @@ try {
       duration_ms: 350,
       frames: 12,
       accessibility: true,
+      compact: false,
     })
     await writeFile(new URL(`${name}.json`, OUT), JSON.stringify(data, null, 2))
     await writeFile(new URL(`${name}.jpg`, OUT), jpegBytes(images))
@@ -77,7 +78,7 @@ try {
       }
       assert.ok(!truthy(findings), JSON.stringify(findings))
     }
-    console.log(`${name}: captured ${data.recordedFrames} browser frames`)
+    console.log(`${name}: captured ${data.recordedFrameTimesMs.length} browser frames`)
     return data
   }
 

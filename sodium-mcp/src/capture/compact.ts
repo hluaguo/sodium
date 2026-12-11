@@ -1,6 +1,6 @@
 /**
- * Compaction for capture reports: the default response keeps what the trace observed while
- * describing each element once and folding repeated rows. `compact: false` skips all of this.
+ * Compaction for capture reports: the default response summarizes observed motion, identifies elements
+ * once and retains endpoint samples. `compact: false` skips all of this.
  */
 import { tidyAct } from "../page/bridge.ts"
 import { deepEqual, isRecord, plain, rounded } from "../util/json.ts"
@@ -101,6 +101,7 @@ function mergedAnimations(animations: Row[]) {
     // Longhands of one transition are discovered in the same frame, a fraction of a millisecond apart.
     const group = key(
       animation.element,
+      animation.timelineStartMs,
       animation.durationMs,
       animation.delayMs,
       animation.easing,
@@ -138,33 +139,102 @@ function mergedAnimations(animations: Row[]) {
     if (keyframeEasing.length) row.keyframeEasing = keyframeEasing
     if (row.preexisting === false) delete row.preexisting
     if (row.finite === true) delete row.finite
-    const previous: Row = {}
-    for (const point of row.progress) {
-      for (const field of ["status", "iteration"]) {
-        if (field in previous && deepEqual(previous[field], point[field])) delete point[field]
-        else previous[field] = point[field]
-      }
-    }
+    delete row.progress
     for (const event of row.terminalEvents) if (event.currentTimeMs == null) delete event.currentTimeMs
   }
   return rows
 }
 
-/** Keep the first and last samples whole and the rest as changed fields. */
-function deltaSamples(samples: Row[]) {
-  return samples.map((sample, index) => {
-    const previous = index ? samples[index - 1] : null
-    if (
-      !previous ||
-      index === samples.length - 1 ||
-      !deepEqual(Object.keys(previous).sort(), Object.keys(sample).sort())
-    ) {
-      return sample
-    }
-    return Object.fromEntries(
-      Object.entries(sample).filter(([name, value]) => name === "ms" || !deepEqual(previous[name], value)),
+/** Sibling pieces with the same observed start, timing, properties and terminal outcome
+ * share one compact row. Each retarget has its own timeline start. */
+function groupPieces(rows: Row[]) {
+  const groups = new Map<string, Row>()
+  return rows.filter((row) => {
+    const { parentElementId, timelineStartMs } = row
+    delete row.parentElementId
+    delete row.timelineStartMs
+    if (!parentElementId || timelineStartMs == null) return true
+    const signature = key(
+      parentElementId,
+      timelineStartMs,
+      row.ms,
+      row.durationMs,
+      row.delayMs,
+      row.easing,
+      row.keyframeEasing,
+      row.properties,
+      row.names ?? row.name,
+      row.finite,
+      row.preexisting,
+      row.status,
+      row.terminalEvents.map((e: Row) => [e.type, e.nearestFrameIndex, e.currentTimeMs]),
     )
+    const first = groups.get(signature)
+    if (
+      first &&
+      first.element !== row.element &&
+      !first.additionalElements?.includes(row.element) &&
+      Math.abs((first.endedMs ?? 0) - (row.endedMs ?? 0)) < 2
+    ) {
+      ;(first.additionalElements ??= []).push(row.element)
+      return false
+    }
+    groups.set(signature, row)
+    return true
   })
+}
+
+/** Give repeated curves a short lookup key, including curves supplied on keyframes. */
+function internEasings(rows: Row[]) {
+  const counts = new Map<string, number>()
+  for (const row of rows)
+    for (const value of [row.easing, ...(row.keyframeEasing ?? [])]) {
+      if (typeof value === "string" && value.length > 12) counts.set(value, (counts.get(value) ?? 0) + 1)
+    }
+  const refs = new Map<string, string>()
+  for (const [value, count] of counts) if (count > 1) refs.set(value, "ease" + (refs.size + 1))
+  if (!refs.size) return undefined
+  for (const row of rows) {
+    if (refs.has(row.easing)) {
+      row.easingRef = refs.get(row.easing)
+      delete row.easing
+    }
+    if (row.keyframeEasing) row.keyframeEasing = row.keyframeEasing.map((value: string) => refs.get(value) ?? value)
+  }
+  return Object.fromEntries([...refs].map(([value, ref]) => [ref, value]))
+}
+
+/** A bounded preview keeps the endpoints, even on a long path. */
+function preview<T>(rows: T[], limit: number) {
+  if (rows.length <= limit) return rows
+  return Array.from({ length: limit }, (_, i) => rows[Math.round((i * (rows.length - 1)) / (limit - 1))])
+}
+
+/** Describe the full excursion even when an element returns to its starting position. */
+function summarizeSamples(points: Row[]) {
+  const rects: number[][] = points.flatMap((point) => (point.rect ? [point.rect] : []))
+  const opacities = points.flatMap((point) => (point.opacity == null ? [] : [Number(point.opacity)]))
+  const geometry = rects.length
+    ? {
+        rectMin: [0, 1, 2, 3].map((i) => Math.min(...rects.map((rect) => rect[i]))),
+        rectMax: [0, 1, 2, 3].map((i) => Math.max(...rects.map((rect) => rect[i]))),
+      }
+    : {}
+  const changeWindowsMs: Record<string, [number, number]> = {}
+  for (let i = 1; i < points.length; i++) {
+    for (const field of new Set([...Object.keys(points[i - 1]), ...Object.keys(points[i])])) {
+      if (field !== "ms" && field !== "nearestFrameIndex" && !deepEqual(points[i][field], points[i - 1][field])) {
+        const window = (changeWindowsMs[field] ??= [points[i].ms, points[i].ms])
+        window[1] = points[i].ms
+      }
+    }
+  }
+  return {
+    sampleCount: points.length,
+    changeWindowsMs,
+    ...geometry,
+    ...(opacities.length ? { opacityRange: [Math.min(...opacities), Math.max(...opacities)] } : {}),
+  }
 }
 
 function compactVisualMotion(motion: Row) {
@@ -176,6 +246,43 @@ function compactVisualMotion(motion: Row) {
   if (changes.length)
     motion.peak = changes.reduce((peak, change) => (change.changedPixels > peak.changedPixels ? change : peak))
   return motion
+}
+
+/** Keep package paths and the shortest distinct trailing path for each deployed script in this stack. */
+function shortStack(frames: string[]) {
+  const locations = frames.map((frame) => {
+    const match = /((?:https?|file):\/\/\S+):(\d+):(\d+)(\)?)$/.exec(frame)
+    const url = match && URL.parse(match[1])
+    if (!url || !match) return null
+    const marker = "/node_modules/"
+    const start = url.pathname.lastIndexOf(marker)
+    const path =
+      start >= 0
+        ? url.pathname.slice(start + marker.length).replace(/^((?:@[^/]+\/)?[^/]+)\/dist\//, "$1/")
+        : url.host + url.pathname
+    return { match, path, shorten: start < 0 && /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/i.test(url.pathname) }
+  })
+  return frames.map((frame, index) => {
+    const location = locations[index]
+    if (!location) return frame
+    const { match, path } = location
+    let label = path
+    if (location.shorten) {
+      const parts = path.split("/")
+      for (let i = parts.length - 1; i > 0; i--) {
+        const suffix = parts.slice(i).join("/")
+        if (
+          locations.every(
+            (other) => !other || other.path === path || (other.path !== suffix && !other.path.endsWith("/" + suffix)),
+          )
+        ) {
+          label = suffix
+          break
+        }
+      }
+    }
+    return frame.slice(0, match.index) + label + ":" + match[2] + ":" + match[3] + match[4]
+  })
 }
 
 export function compactCapture(raw: Row): Row {
@@ -204,9 +311,35 @@ export function compactCapture(raw: Row): Row {
       ),
     )
   }
-  if ("animations" in report) report.animations = mergedAnimations(report.animations)
-  if ("samples" in report) report.samples = deltaSamples(report.samples)
+  if ("animations" in report) {
+    report.animations = groupPieces(mergedAnimations(report.animations))
+    const easings = internEasings(report.animations)
+    if (easings) report.easings = easings
+  }
+  if (report.samples?.length) {
+    report.sampleSummary = summarizeSamples(report.samples)
+    report.samples = preview(report.samples, 2)
+  }
+  for (const track of report.elementTracks ?? []) {
+    Object.assign(track, summarizeSamples(track.samples))
+    track.samples = preview(track.samples, 2)
+  }
+  if (report.pointerTrace?.length > 8) {
+    report.pointerTraceCount = report.pointerTrace.length
+    report.pointerTrace = preview(report.pointerTrace, 8)
+  }
   report.actionResult = tidyAct(report.actionResult) ?? null
+  const results = [
+    report.actionResult,
+    ...(report.actionResult?.steps ?? []).filter((step: Row) => step.kind === "path").map((step: Row) => step.result),
+  ]
+  for (const result of results) {
+    const focus = result?.focusChange
+    if (focus?.stack?.length) {
+      focus.stack = shortStack(focus.stack)
+      focus.caller = focus.stack[0]
+    }
+  }
   report = Object.fromEntries(
     Object.entries(report).filter(
       ([name, value]) =>

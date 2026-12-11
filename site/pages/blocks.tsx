@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "@registry/registry"
-import { BLOCK_GROUPS, orderedBlocks } from "../lib/discovery"
+import { BLOCK_GROUPS, itemHref, orderedBlocks } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { playgrounds } from "../playgrounds"
 import { ArrowIcon, ClearIcon, FilterIcon, ResetIcon } from "../lib/icons"
@@ -22,7 +22,7 @@ const matches = (content: string, term: string) =>
 
 function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name: string, el: HTMLElement) => void }) {
   const [reset, setReset] = createSignal(0)
-  const href = () => `/blocks/${props.item.name}`
+  const href = () => itemHref(props.item)
   let frame: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   onSettled(() => {
@@ -296,4 +296,4 @@ function Blocks() {
   )
 }
 
-export { Blocks }
+export { Blocks, Exhibit }

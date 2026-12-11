@@ -7,7 +7,7 @@ description: Refine UI interactions and motion with the Sodium MCP tools (sodium
 
 Work in short loops against the running app: look, set up state, record one interaction, read the report, edit, record again and compare.
 
-1. **Open** the development URL with `sodium_open`. Set `width`/`height` for mobile (390×844), `theme`, and `reduced_motion` as needed. It waits for the page to render and returns a snapshot: ui-sdk bridge components with refs and actions when the page has a bridge, otherwise an accessibility tree.
+1. **Open** the development URL with `sodium_open`. Set `width`/`height` for mobile (390×844), `theme`, and `reduced_motion` as needed. The opening response lists browser tools for role/name lookup, physical input, motion, focus and CSS. Check `capabilities.uiSdk` for bridge methods and the returned refs for supported actions. For example, use an offered `setValue` to open a panel, then record a physical pointer path over its triggers. Plain pages return an accessibility tree.
 2. **Look** with `sodium_inspect`: one screenshot plus a layout audit (overflow, clipping, overlapping controls, mid-word breaks, grid holes, scaled-down content). Crop with `region` to a component.
 3. **Find** controls with `sodium_query` (`role` + `name`, or `text` on bridge pages). Pass a unique match's `target` straight to a capture. Any `target` may be a plain string: a live ref such as `"c4"` or a CSS selector.
 4. **Set up state** without recording with `sodium_act` (bridge steps such as `{"ref":"Rename project","action":"setOpen","args":[true]}`), so the capture shows only the interaction you care about.

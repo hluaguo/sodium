@@ -9,8 +9,8 @@ import { tools } from "./tools/index.ts"
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }
 
 const INSTRUCTIONS =
-  "Open the development URL, then use sodium_inspect for a screenshot and layout audit. " +
-  "Query by role/name or bridge ref. Set up ui-sdk state with sodium_act, record inputs with sodium_capture " +
+  "Start with sodium_open to discover browser tools and any ui-sdk bridge. Use sodium_inspect for a screenshot and layout audit. " +
+  "Query by role/name. When the bridge offers actions, you can prepare state with sodium_act, then record physical inputs with sodium_capture " +
   "and compare named iterations. Test error and offline states with sodium_network, read storage, URL or " +
   "clipboard with sodium_evaluate, and reload with storage kept via sodium_open fresh=false. " +
   "sodium_components looks up Sodium components and checks a page's bridge against the registry. " +

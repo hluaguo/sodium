@@ -116,6 +116,10 @@ const DisclosurePillDemo = lazy(() =>
 const AnimatedNumberDemo = lazy(() =>
   import("@registry/solid/examples/animated-number").then((m) => ({ default: m.Example })),
 )
+const LocalTimeDemo = lazy(() => import("@registry/solid/examples/local-time").then((m) => ({ default: m.Example })))
+const ThemeSwitchDemo = lazy(() =>
+  import("@registry/solid/examples/theme-switch").then((m) => ({ default: m.Example })),
+)
 const StatusIndicatorDemo = lazy(() =>
   import("@registry/solid/examples/status-indicator").then((m) => ({ default: m.Example })),
 )
@@ -995,6 +999,20 @@ export const playgrounds: Record<string, Playground> = {
       `<AnimatedNumber label="Processed tokens" value={${v.value}} fractionDigits={${v.fractionDigits}} />`,
     steps: `[
   {"ref": "Add tokens", "action": "press"}
+]`,
+  },
+  "local-time": {
+    Demo: (props) => <LocalTimeDemo offset={props.v.offset} hour12={props.v.hour12} />,
+    snippet: (v) =>
+      `<LocalTime timeZone="Europe/London" city="London"${v.offset === "hover" ? "" : ` offset="${v.offset}"`}${v.hour12 ? " hour12" : ""} />`,
+    steps: `[]`,
+  },
+  "theme-switch": {
+    Demo: (props) => <ThemeSwitchDemo system={props.v.system} size={props.v.size} />,
+    snippet: (v) => `<ThemeSwitch${v.system ? "" : " system={false}"}${v.size === "sm" ? "" : ` size="${v.size}"`} />`,
+    steps: `[
+  {"ref": "Theme", "action": "setValue", "args": ["dark"]},
+  {"ref": "Theme", "action": "setValue", "args": ["light"]}
 ]`,
   },
   "status-indicator": {

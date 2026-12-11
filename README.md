@@ -29,6 +29,19 @@ lets a coding agent do. Give me one prompt I can use to record an
 interaction in the demo you recommended and inspect it frame by frame.
 ```
 
+## Design skills
+
+- [extract-taste](sodium-mcp/skills/extract-taste/SKILL.md) turns a visual reference into editable tokens and specimens, then applies them to a new example. Try “Extract the design language from this screenshot and use it for a settings panel.”
+- [improve-ui](sodium-mcp/skills/improve-ui/SKILL.md) traces a user task, identifies friction, and verifies requested fixes in the running interface. Try “Improve the keyboard flow for this filter menu and check where focus lands when it closes.”
+
+From your app directory, point the skills CLI at your local Sodium checkout.
+
+```sh
+npx skills add /path/to/sodium/sodium-mcp/skills --skill extract-taste improve-ui
+```
+
+Connect [Sodium MCP](#sodium-mcp) for live inspection, interaction recordings and registry lookup. Both skills can also work from screenshots or source.
+
 ## Explore the demos
 
 - **[Button](https://sodium-ui.dev/components/button)** — Press **Save changes** to try an async action. The button shows pending feedback and guards against repeat presses.

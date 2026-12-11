@@ -1,6 +1,7 @@
 /** Pure helpers that shape every report. These run without a browser. */
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { compactCapture } from "../../src/capture/compact.ts"
 import { filmstripIndices } from "../../src/capture/record.ts"
 import { CaptureStore, MAX_SAVED_CAPTURES, type CaptureRecord } from "../../src/capture/store.ts"
 import { stateDelta } from "../../src/page/bridge.ts"
@@ -68,4 +69,82 @@ test("CaptureStore keeps twelve named captures and reports the one it evicts", (
   assert.equal(records.at(-1)!.report.evictedCapture, "c0")
   assert.throws(() => store.get("c0"), /Capture 'c0' is unavailable/)
   assert.equal(store.get("latest"), records.at(-1))
+})
+
+test("compact watches retain the timing and range of movement between identical endpoints", () => {
+  const points = Array.from({ length: 101 }, (_, i) => ({
+    ms: i * 10,
+    rect: [Math.min(i, 100 - i), 0, 20, 20],
+    opacity: i >= 25 && i < 75 ? "1" : "0",
+  }))
+  const raw = { samples: points, elementTracks: [{ label: "panel", samples: points }], pointerTrace: points }
+  const report = compactCapture(raw)
+  const summary = report.elementTracks[0]
+  assert.deepEqual(summary.rectMax, [50, 0, 20, 20])
+  assert.deepEqual(summary.opacityRange, [0, 1])
+  assert.deepEqual(summary.changeWindowsMs.opacity, [250, 750])
+  assert.deepEqual(summary.samples, [points[0], points.at(-1)])
+  assert.equal(report.pointerTraceCount, 101)
+  assert.equal(report.pointerTrace.length, 8)
+  assert.equal(raw.elementTracks[0].samples.length, 101)
+  assert.ok(JSON.stringify(report).length < JSON.stringify(raw).length / 5)
+})
+
+test("compact motion groups sibling pieces per run and shares repeated easing curves", () => {
+  const easing = "cubic-bezier(0.32, 0.72, 0, 1)"
+  const piece = (element: string, parentElementId: string, ms: number) => ({
+    element,
+    parentElementId,
+    target: "span",
+    name: "transform",
+    properties: ["transform"],
+    durationMs: 220,
+    delayMs: 0,
+    easing: [easing],
+    preexisting: false,
+    finite: true,
+    progress: [],
+    ms,
+    timelineStartMs: ms,
+    endedMs: ms + 220,
+    status: "finished",
+    terminalEvents: [{ type: "finish", nearestFrameIndex: 8, currentTimeMs: 220 }],
+  })
+  const animations = [piece("a", "p", 20), piece("b", "p", 20), piece("c", "q", 20), piece("a", "p", 240)]
+  const compact = compactCapture({ animations })
+  assert.equal(compact.animations.length, 3)
+  assert.deepEqual(compact.animations[0].additionalElements, ["b"])
+  assert.equal(compact.easings[compact.animations[0].easingRef], easing)
+  assert.equal(JSON.stringify(compact).split(easing).length, 2)
+  assert.equal(animations.length, 4)
+})
+
+test("compact focus stacks shorten dependency URLs for paths and sequence steps and preserve the raw frames", () => {
+  const frame =
+    "restoreFocus (http://localhost:5173/node_modules/.pnpm/@ui-sdk+core@abc/node_modules/@ui-sdk/core/dist/foundation/kernel/modality.js?v=abc:119:8)"
+  const result = { focusChange: { caller: frame, stack: [frame, "https://cdn.example/a.js?v=2:1:758"] } }
+  const expected = ["restoreFocus (@ui-sdk/core/foundation/kernel/modality.js:119:8)", "a.js:1:758"]
+  const direct = compactCapture({ actionResult: result }).actionResult.focusChange
+  assert.deepEqual(direct.stack, expected)
+  assert.equal(direct.caller, expected[0])
+  const sequence = compactCapture({ actionResult: { steps: [{ kind: "path", result }] } })
+  assert.deepEqual(sequence.actionResult.steps[0].result.focusChange, direct)
+  assert.equal(result.focusChange.stack[0], frame)
+})
+
+test("compact production stacks keep enough of each path to distinguish same-named bundles", () => {
+  const stack = [
+    "open (https://example.com/_next/static/chunks/main.js?v=1:1:83)",
+    "https://example.com/assets/main.js:7:21",
+    "https://cdn.example/assets/main.js:1:9",
+    "hover (https://cdn.example/assets/navigation.18fa6.mjs:4:73)",
+  ]
+  const { focusChange } = compactCapture({ actionResult: { focusChange: { stack } } }).actionResult
+  assert.deepEqual(focusChange.stack, [
+    "open (chunks/main.js:1:83)",
+    "example.com/assets/main.js:7:21",
+    "cdn.example/assets/main.js:1:9",
+    "hover (navigation.18fa6.mjs:4:73)",
+  ])
+  assert.equal(focusChange.caller, focusChange.stack[0])
 })

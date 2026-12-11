@@ -2,7 +2,7 @@
 import type { ElementHandle, Page } from "playwright-core"
 import { z } from "zod"
 import { bridgeAct, failedOutcome, type Step as BridgeStep } from "../page/bridge.ts"
-import { visibleRegion } from "../page/scripts.ts"
+import { scrollNearest, trackPathFocus, visibleRegion } from "../page/scripts.ts"
 import { ensureReachable, resolve, Target } from "../page/targets.ts"
 import { conciseError, errorMessage, ToolError } from "../util/errors.ts"
 import { DeadlineError, monotonic, sleep, withDeadline } from "../util/time.ts"
@@ -35,6 +35,7 @@ const Scroll = z
     dy: z.number().int(),
     dx: z.number().int().default(0),
     target: Target.optional(),
+    container: z.literal("nearest").optional(),
   })
   .strict()
 const Move = z.object({ kind: z.literal("move"), x: z.number().int(), y: z.number().int() }).strict()
@@ -104,8 +105,7 @@ export async function interact(page: Page, action: InputAction, target: ElementH
       await page.mouse.move(action.x, action.y)
       return null
     case "path":
-      await tracePointerPath(page, action, target)
-      return null
+      return tracePointerPath(page, action, target)
     case "key":
       await page.keyboard.press(action.key)
       return null
@@ -113,6 +113,10 @@ export async function interact(page: Page, action: InputAction, target: ElementH
       await page.keyboard.type(action.text, { delay: action.delay_ms })
       return null
     case "scroll":
+      if (action.container) {
+        if (!target) throw new ToolError("container='nearest' requires a scroll target.")
+        return target.evaluate(scrollNearest, { dx: action.dx, dy: action.dy })
+      }
       if (target) await target.hover()
       await page.mouse.wheel(action.dx, action.dy)
       return null
@@ -142,18 +146,25 @@ async function tracePointerPath(page: Page, action: PathAction, target: ElementH
   if (points.some(([x, y]) => !(x >= 0 && x < viewport.width && y >= 0 && y < viewport.height))) {
     throw new ToolError("All pointer path waypoints must be inside the viewport.")
   }
-  await page.mouse.move(...points[0])
-  const segmentSeconds = action.duration_ms / 1000 / (points.length - 1)
-  const ticks = Math.max(1, Math.ceil(segmentSeconds * 60))
-  const start = monotonic()
-  for (let segment = 0; segment < points.length - 1; segment++) {
-    const [x0, y0] = points[segment]
-    const [x1, y1] = points[segment + 1]
-    for (let tick = 1; tick <= ticks; tick++) {
-      const fraction = tick / ticks
-      await sleep((start + (segment + fraction) * segmentSeconds - monotonic()) * 1000)
-      await page.mouse.move(x0 + (x1 - x0) * fraction, y0 + (y1 - y0) * fraction)
+  const focus = await page.evaluateHandle(trackPathFocus)
+  try {
+    await page.mouse.move(...points[0])
+    const segmentSeconds = action.duration_ms / 1000 / (points.length - 1)
+    const ticks = Math.max(1, Math.ceil(segmentSeconds * 60))
+    const start = monotonic()
+    for (let segment = 0; segment < points.length - 1; segment++) {
+      const [x0, y0] = points[segment]
+      const [x1, y1] = points[segment + 1]
+      for (let tick = 1; tick <= ticks; tick++) {
+        const fraction = tick / ticks
+        await sleep((start + (segment + fraction) * segmentSeconds - monotonic()) * 1000)
+        await page.mouse.move(x0 + (x1 - x0) * fraction, y0 + (y1 - y0) * fraction)
+      }
     }
+    return await focus.evaluate((track) => track.result())
+  } finally {
+    await focus.evaluate((track) => track.stop()).catch(() => {})
+    await focus.dispose()
   }
 }
 

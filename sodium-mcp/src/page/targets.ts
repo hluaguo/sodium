@@ -6,7 +6,7 @@ import type { ElementHandle, Locator, Page } from "playwright-core"
 import { z } from "zod"
 import { ToolError } from "../util/errors.ts"
 import { sleep } from "../util/time.ts"
-import { blockedReason } from "./scripts.ts"
+import { blockedReason, nextFrames, settle } from "./scripts.ts"
 
 const ValueTarget = z
   .object({
@@ -122,4 +122,37 @@ export async function ensureReachable(target: ElementHandle) {
     reason = await target.evaluate(blockedReason)
   }
   if (reason) throw new ToolError(reason)
+}
+
+/** Opt-in inspection of a disclosure or a role inside its uniquely named scope. */
+export async function resolveInspection(page: Page, target: Target, expand: boolean) {
+  if (!expand) return resolve(page, target)
+  const scoped = typeof target === "object" && target.by === "role" && target.scope
+  const anchor = await resolve(page, scoped ? { by: "css", value: scoped } : target)
+  try {
+    const opened = await anchor.evaluate((el: Element) => {
+      let changed = false
+      const details: HTMLDetailsElement[] = []
+      for (let parent: Element | null = el; parent; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement && !parent.open) details.push(parent)
+      }
+      for (const disclosure of details.reverse()) {
+        disclosure.open = true
+        changed = true
+      }
+      const buttons = el.matches("button[aria-expanded]") ? [el] : el.querySelectorAll(":scope > button[aria-expanded]")
+      if (buttons.length === 1 && buttons[0].getAttribute("aria-expanded") === "false") {
+        ;(buttons[0] as HTMLButtonElement).click()
+        changed = true
+      }
+      return changed
+    })
+    if (opened) {
+      await nextFrames(page)
+      await settle(page)
+    }
+  } finally {
+    await anchor.dispose()
+  }
+  return resolve(page, target)
 }

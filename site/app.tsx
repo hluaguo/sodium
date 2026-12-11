@@ -9,6 +9,8 @@ import {
   orderedBlocks,
   blockItems,
   familyItems,
+  PRIMITIVES,
+  TEMPLATES,
 } from "./lib/discovery"
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
 import { FlickerGrid } from "@/components/ui/flicker-grid"
@@ -18,6 +20,8 @@ import { DOC_GUIDES, GUIDE_GROUPS, GuidePagination } from "./pages/guides"
 import { Catalog } from "./pages/catalog"
 import { Home } from "./pages/home"
 import { Blocks } from "./pages/blocks"
+import { Primitives } from "./pages/primitives"
+import { Templates } from "./pages/templates"
 import { BrandPage } from "./pages/brand"
 import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
@@ -75,9 +79,11 @@ function Logo() {
 }
 
 const SECTIONS = [
-  { href: "/docs", label: "Docs", match: (p: string) => p === "/docs" || p.startsWith("/docs/") },
+  { href: "/primitives", label: "Primitives", match: (p: string) => p.startsWith("/primitives") },
   { href: "/components", label: "Components", match: (p: string) => p.startsWith("/components") },
   { href: "/blocks", label: "Blocks", match: (p: string) => p.startsWith("/blocks") },
+  { href: "/templates", label: "Templates", match: (p: string) => p.startsWith("/templates") },
+  { href: "/docs", label: "Docs", match: (p: string) => p === "/docs" || p.startsWith("/docs/") },
 ]
 
 function GuideLinkGroups() {
@@ -287,7 +293,7 @@ function TopBar() {
 
 /** A route-local family stays open; other families start collapsed and can
  * be explored without leaving the current page. */
-function SidebarGroup(props: { title: string; items: RegistryItem[]; prefix: "components" | "blocks" }) {
+function SidebarGroup(props: { title: string; items: RegistryItem[]; prefix: "components" | "blocks" | "templates" }) {
   const href = (item: RegistryItem) => `/${props.prefix}/${item.name}`
   const active = () => props.items.some((item) => path().replace(/\/$/, "") === href(item))
   const [expanded, setExpanded] = createSignal(() => active())
@@ -340,12 +346,18 @@ function GuideSidebarLinks() {
   return (
     <>
       <GuideLinkGroups />
-      <div class="sidebar-collections" role="group" aria-label="Components and blocks">
+      <div class="sidebar-collections" role="group" aria-label="Collections">
         <a href="/components">
           Components <span class="nav-count">{CATALOG_COMPONENTS.length}</span>
         </a>
         <a href="/blocks">
           Blocks <span class="nav-count">{orderedBlocks.length}</span>
+        </a>
+        <a href="/templates">
+          Templates <span class="nav-count">{TEMPLATES.length}</span>
+        </a>
+        <a href="/primitives">
+          Primitives <span class="nav-count">{PRIMITIVES.length}</span>
         </a>
       </div>
     </>
@@ -353,7 +365,7 @@ function GuideSidebarLinks() {
 }
 
 /** Keep only the relevant collection or guide navigation on screen. */
-function Sidebar(props: { mode: "docs" | "components" | "blocks" }) {
+function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
   let nav: HTMLElement | undefined
   let pill: HTMLSpanElement | undefined
   useIndicator(
@@ -392,7 +404,15 @@ function Sidebar(props: { mode: "docs" | "components" | "blocks" }) {
     <div class="sidebar-wrap" data-agent-hidden>
       <nav
         class="sidebar"
-        aria-label={props.mode === "blocks" ? "Blocks" : props.mode === "components" ? "Components" : "Docs"}
+        aria-label={
+          props.mode === "blocks"
+            ? "Blocks"
+            : props.mode === "templates"
+              ? "Templates"
+              : props.mode === "components"
+                ? "Components"
+                : "Docs"
+        }
         ref={nav}
       >
         <span class="nav-indicator sidebar-glide" aria-hidden="true" ref={pill} />
@@ -414,6 +434,13 @@ function Sidebar(props: { mode: "docs" | "components" | "blocks" }) {
             <For each={BLOCK_GROUPS}>
               {(group) => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}
             </For>
+          </Match>
+          <Match when={props.mode === "templates"}>
+            <a class="sidebar-back-link" href="/templates">
+              <ArrowLeftIcon />
+              <span>All templates</span>
+            </a>
+            <SidebarGroup title="Pages" items={TEMPLATES} prefix="templates" />
           </Match>
         </Switch>
       </nav>
@@ -469,11 +496,15 @@ function App() {
   createEffect(() => pageMeta(path()), applyHead)
   const componentName = createMemo(() => path().match(/^\/components\/([\w-]+)\/?$/)?.[1])
   const blockName = createMemo(() => path().match(/^\/blocks\/([\w-]+)\/?$/)?.[1])
+  const templateName = createMemo(() => path().match(/^\/templates\/([\w-]+)\/?$/)?.[1])
   const isHome = () => path() === "/"
   const isBlocksIndex = () => path() === "/blocks" || path() === "/blocks/"
   const isBrand = () => path() === "/brand" || path() === "/brand/"
   const isCatalog = () => path() === "/components" || path() === "/components/"
-  const isFullWidth = () => isHome() || isBlocksIndex() || isBrand() || isCatalog()
+  const isPrimitives = () => path() === "/primitives" || path() === "/primitives/"
+  const isTemplatesIndex = () => path() === "/templates" || path() === "/templates/"
+  const isFullWidth = () =>
+    isHome() || isBlocksIndex() || isBrand() || isCatalog() || isPrimitives() || isTemplatesIndex()
 
   return (
     <div class="shell" data-sd-shell="">
@@ -495,12 +526,20 @@ function App() {
               <Match when={isBrand()}>
                 <BrandPage />
               </Match>
+              <Match when={isPrimitives()}>
+                <Primitives />
+              </Match>
+              <Match when={isTemplatesIndex()}>
+                <Templates />
+              </Match>
             </Switch>
           </main>
         }
       >
-        <div class={["layout", { "layout-block": Boolean(blockName()) }]}>
-          <Sidebar mode={blockName() ? "blocks" : componentName() ? "components" : "docs"} />
+        <div class={["layout", { "layout-block": Boolean(blockName() || templateName()) }]}>
+          <Sidebar
+            mode={blockName() ? "blocks" : templateName() ? "templates" : componentName() ? "components" : "docs"}
+          />
           <main class="main">
             <Switch fallback={<NotFound />}>
               <Match when={activeGuide()}>
@@ -513,6 +552,7 @@ function App() {
               </Match>
               <Match when={componentName()}>{(name) => <ComponentPage name={name()} />}</Match>
               <Match when={blockName()}>{(name) => <ComponentPage name={name()} />}</Match>
+              <Match when={templateName()}>{(name) => <ComponentPage name={name()} />}</Match>
             </Switch>
           </main>
           <Toc />

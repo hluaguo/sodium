@@ -32,6 +32,10 @@ import {
   familyItems,
   orderedBlocks,
   CATALOG_COMPONENTS,
+  PRIMITIVES,
+  primitiveConsumers,
+  itemHref,
+  TEMPLATES,
 } from "../site/lib/discovery.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import { GUIDE_META } from "../site/lib/guide-list.ts"
@@ -58,11 +62,17 @@ const inline = (text: string) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code
 const code = (text: string, lang = "tsx") => `<pre><code class="language-${lang}">${esc(text)}</code></pre>`
 const link = (href: string, text: string) => `<a href="${esc(href)}">${esc(text)}</a>`
 const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>` : "")
-const itemPath = (item: RegistryItem) => `/${item.block ? "blocks" : "components"}/${item.name}`
+const itemPath = itemHref
 const itemLink = (item: RegistryItem) => `${link(itemPath(item), item.title)}: ${inline(item.description)}`
 const label = (framework: Framework) => FRAMEWORK_INFO[framework].label
 const noun = (item: RegistryItem) =>
-  item.category === "Motion" ? "motion effect" : item.block ? "application block" : "component"
+  item.layer === "template"
+    ? "page template"
+    : item.category === "Motion"
+      ? "motion effect"
+      : item.block
+        ? "application block"
+        : "component"
 
 // ── Last modified ──────────────────────────────────────────────────────────
 
@@ -122,13 +132,20 @@ function modified(meta: PageMeta): string | undefined {
   switch (meta.kind) {
     case "component":
     case "block":
+    case "template":
       date = itemModified(meta.item!)
+      break
+    case "templates":
+      date = newest(TEMPLATES.map(itemModified))
       break
     case "components":
       date = newest(CATALOG_COMPONENTS.map(itemModified))
       break
     case "blocks":
       date = newest(orderedBlocks.map(itemModified))
+      break
+    case "primitives":
+      date = newest([lastCommit(["site/pages/primitives.tsx"]), ...PRIMITIVES.map(itemModified)])
       break
     case "guide":
       date = lastCommit(["site/pages/guides.tsx", "site/lib/guide-list.ts"])
@@ -291,6 +308,20 @@ function guideBody(meta: PageMeta) {
   return out.join("\n")
 }
 
+function primitiveIndex() {
+  return PRIMITIVES.map((item) => {
+    const usedBy = primitiveConsumers(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
+    return [
+      `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
+      `<p>${esc(item.description)}</p>`,
+      usedBy.length ? `<p>Used by: ${usedBy.join(", ")}</p>` : "",
+      `<p>Registry: ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
+    ]
+      .filter(Boolean)
+      .join("\n")
+  }).join("\n")
+}
+
 function body(meta: PageMeta) {
   switch (meta.kind) {
     case "home":
@@ -311,6 +342,14 @@ function body(meta: PageMeta) {
       return [`<h1>Components</h1>`, `<p>${esc(meta.description)}</p>`, componentIndex(2)].join("\n")
     case "blocks":
       return [`<h1>Blocks</h1>`, `<p>${esc(meta.description)}</p>`, blockIndex(2)].join("\n")
+    case "templates":
+      return [
+        `<h1>Templates</h1>`,
+        `<p>${esc(meta.description)}</p>`,
+        list(TEMPLATES.map(itemLink)),
+      ].join("\n")
+    case "primitives":
+      return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -338,7 +377,7 @@ function page(meta: PageMeta) {
     ? `<nav aria-label="Breadcrumb"><ol>${meta.crumbs.map((c) => `<li>${link(c.path, c.name)}</li>`).join("")}</ol></nav>`
     : ""
   return `<div data-prerender>
-<header>${link("/", SITE_NAME)} <nav aria-label="Main">${link("/docs", "Docs")} ${link("/components", "Components")} ${link("/blocks", "Blocks")}</nav></header>
+<header>${link("/", SITE_NAME)} <nav aria-label="Main">${link("/primitives", "Primitives")} ${link("/components", "Components")} ${link("/blocks", "Blocks")} ${link("/templates", "Templates")} ${link("/docs", "Docs")}</nav></header>
 ${crumbs}
 <main><article>
 ${body(meta)}
@@ -436,6 +475,12 @@ function structuredData(meta: PageMeta) {
     case "blocks":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(orderedBlocks) }))
       break
+    case "primitives":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(PRIMITIVES) }))
+      break
+    case "templates":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
+      break
     case "guide":
       graph.push(
         webPage("TechArticle", {
@@ -447,6 +492,7 @@ function structuredData(meta: PageMeta) {
       break
     case "component":
     case "block":
+    case "template":
       graph.push(webPage("WebPage", { mainEntity: { "@id": `${url}#source` } }), {
         "@type": "SoftwareSourceCode",
         "@id": `${url}#source`,

@@ -1,0 +1,223 @@
+/* A template is a whole page: show it live at full size, never scaled, with
+   the parts it is built from beside it. Pointing at a part outlines it. */
+.templates {
+  display: grid;
+  gap: 5rem;
+  margin-top: 2.5rem;
+}
+.template {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.template-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title actions" "desc actions";
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+.templates-showcase .template-title:not([data-slot]) {
+  grid-area: title;
+  margin: 0;
+  color: var(--sd-fg);
+  font: 600 1.5rem/2rem var(--site-font-display);
+  letter-spacing: -0.03em;
+}
+.template-desc {
+  grid-area: desc;
+  max-width: 40rem;
+  margin: 0;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  line-height: 1.5rem;
+}
+.template-actions {
+  grid-area: actions;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.template-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    color var(--sd-duration-fast) var(--sd-ease),
+    background-color var(--sd-duration-fast) var(--sd-ease);
+}
+.template-open svg {
+  width: 1rem;
+  height: 1rem;
+}
+.template-open:hover {
+  background: var(--sd-muted);
+  color: var(--sd-fg);
+}
+
+.template-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14rem;
+  gap: 2rem;
+  align-items: start;
+}
+
+/* Concentric with the example's own --sd-radius-xl corners: 24px + 16px padding. */
+.template-stage {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: var(--sd-radius-2xl);
+  background: var(--stage);
+}
+/* Marks are clipped to the page's scroller in script; sit above its sticky header. */
+.template-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+}
+.template-mark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1.5px solid var(--sd-fg);
+  border-radius: var(--sd-radius);
+  animation: template-mark-in var(--sd-duration-fast) var(--sd-ease);
+}
+.template-mark > span {
+  position: absolute;
+  top: 0;
+  left: 0.75rem;
+  transform: translateY(-50%);
+  padding: 0 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--sd-fg);
+  color: var(--sd-bg);
+  font: 500 var(--sd-text-xs) / 1.25rem var(--sd-font);
+  white-space: nowrap;
+}
+@keyframes template-mark-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Built from */
+.template-anatomy {
+  position: sticky;
+  top: calc(var(--topbar-h) + 1.5rem);
+  isolation: isolate;
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.template-anatomy .template-anatomy-indicator {
+  z-index: -1;
+  border-radius: var(--sd-radius-sm);
+}
+.templates-showcase .template-anatomy-title:not([data-slot]) {
+  margin: 0;
+  padding-inline: 0.75rem;
+  color: var(--sd-fg);
+  font-size: var(--sd-text-sm);
+  font-weight: 600;
+}
+.template-layer {
+  display: grid;
+  gap: 0.25rem;
+}
+.template-layer-label {
+  padding-inline: 0.75rem;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-xs);
+  line-height: 1.25rem;
+}
+.template-layer ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.template-layer a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--sd-radius-sm);
+  color: var(--sd-fg);
+  font-size: var(--sd-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+.template-layer a svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  color: var(--sd-muted-fg);
+  opacity: 0;
+  transition:
+    opacity var(--sd-duration-fast) var(--sd-ease),
+    transform var(--sd-duration) var(--sd-ease);
+}
+.template-layer a:is(:hover, :focus-visible) svg {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+.template-layer a:focus-visible,
+.template-open:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: -2px;
+}
+@media (hover: none) {
+  .template-layer a svg {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .template-layer a:is(:hover, :focus-visible) svg {
+    transform: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .template-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .template-anatomy {
+    position: static;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1rem;
+  }
+  .template-anatomy-title {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 760px) {
+  .templates {
+    gap: 3rem;
+    margin-top: 1.5rem;
+  }
+  .template-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "desc" "actions";
+  }
+  .template-actions {
+    margin-top: 0.5rem;
+  }
+  .template-stage {
+    padding: 0.5rem;
+    border-radius: calc(var(--sd-radius-xl) + 0.5rem);
+  }
+}

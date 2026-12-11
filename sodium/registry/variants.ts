@@ -62,6 +62,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   "shine-text": { "link-hover": "Link hover", "announcement-pill": "Announcement pill" },
   "border-glow": { pricing: "Pricing cards", "single-card": "Single card" },
   aurora: { card: "Card", "empty-state": "Empty state" },
+  navbar: { expand: "Expanding panel", island: "Floating island", hide: "Hide on scroll", personal: "Personal site" },
   "dot-matrix": { patterns: "Patterns", resolve: "Resolving to a result", "in-a-button": "In a button" },
 }
 

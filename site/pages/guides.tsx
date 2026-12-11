@@ -190,8 +190,8 @@ function Introduction() {
           tracking and toggles so a reader can compare and pin values.
         </li>
         <li>
-          <strong>Templates</strong> compose blocks into a complete page. This layer is reserved for future page
-          compositions.
+          <strong>Templates</strong> compose blocks into a complete page. <a href="/templates/portfolio">Portfolio</a>{" "}
+          shares the section being read between its header and its content.
         </li>
       </ul>
 
