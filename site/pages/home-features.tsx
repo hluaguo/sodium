@@ -1,8 +1,9 @@
-import { createEffect, createSignal, onSettled } from "solid-js"
+import { createEffect, createSignal, For, onSettled } from "solid-js"
 import { agent } from "../agent"
 import { Switch } from "@/components/ui/switch"
 import { FrameworkSwitch, framework } from "../lib/framework"
-import { ArrowIcon } from "../lib/icons"
+import { ArrowIcon, ArrowRightIcon } from "../lib/icons"
+import { homeMotionDuration } from "../lib/home-feel"
 import "./home-features.css"
 
 function FrameworkVisual() {
@@ -105,21 +106,117 @@ function SnapshotVisual() {
   )
 }
 
+type MotionFrame = { ms: number; position: number }
+
 function McpUsage() {
+  let track!: HTMLDivElement
+  let marker!: HTMLSpanElement
+  let animation: Animation | undefined
+  let raf = 0
+  let target = 0
+  const [frames, setFrames] = createSignal<MotionFrame[]>([{ ms: 0, position: 0 }])
+  const [selected, setSelected] = createSignal(0)
+  const [recording, setRecording] = createSignal(false)
+  const travel = () => Math.max(1, track.clientWidth - marker.offsetWidth - 8)
+  const position = () => {
+    const transform = getComputedStyle(marker).transform
+    return transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41
+  }
+  const showFrame = (index: number) => {
+    if (recording()) return
+    setSelected(index)
+    marker.style.transform = `translateX(${frames()[index].position * travel()}px)`
+  }
+  const run = () => {
+    cancelAnimationFrame(raf)
+    const from = position()
+    animation?.cancel()
+    target = recording() ? (target ? 0 : 1) : from >= travel() / 2 ? 0 : 1
+    const end = target * travel()
+    const duration = homeMotionDuration(marker, true)
+    const easing = getComputedStyle(marker).getPropertyValue("--sd-ease").trim()
+    setRecording(true)
+    setSelected(0)
+    setFrames([{ ms: 0, position: from / travel() }])
+    marker.style.transform = `translateX(${end}px)`
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
+    animation = marker.animate(
+      reduced
+        ? [{ opacity: 0.55 }, { opacity: 1 }]
+        : [{ transform: `translateX(${from}px)` }, { transform: `translateX(${end}px)` }],
+      { duration, easing },
+    )
+    const sample = () => {
+      const ms = Math.min(duration, Number(animation?.currentTime ?? 0))
+      const count = frames().length
+      if (ms >= (count * duration) / 3 || ms === duration) {
+        setFrames((previous) => [...previous, { ms: Math.round(ms), position: position() / travel() }])
+        setSelected(count)
+      }
+      if (ms < duration) raf = requestAnimationFrame(sample)
+      else setRecording(false)
+    }
+    raf = requestAnimationFrame(sample)
+  }
+  onSettled(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        run()
+      },
+      { threshold: 0.5 },
+    )
+    observer.observe(track)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(raf)
+      animation?.cancel()
+    }
+  })
   return (
-    <div class="feature-mcp-usage" data-agent-hidden>
-      <p>Let your agent truly understand motion.</p>
-      <ul class="feature-mcp-prompts" aria-label="Example requests">
-        <li>“Why does the dialog jump when it opens?”</li>
-        <li>“Make the drawer feel like it has weight.”</li>
-      </ul>
+    <div class="feature-mcp-usage">
+      <div class="feature-motion-track" ref={track} aria-hidden="true">
+        <span class="feature-motion-marker" ref={marker} />
+      </div>
+      <div class="feature-motion-controls">
+        <button type="button" class="feature-motion-run" onClick={run}>
+          {recording() ? "Replay motion" : "Run motion"} <ArrowRightIcon />
+        </button>
+        <span class="feature-motion-time" aria-live="off">
+          {frames()[selected()]?.ms ?? 0}ms
+        </span>
+      </div>
+      <div class="feature-motion-frames" role="group" aria-label="Captured frames">
+        <For each={frames()}>
+          {(frame, index) => (
+            <button
+              type="button"
+              aria-label={`View captured frame at ${frame.ms} milliseconds`}
+              aria-pressed={selected() === index() ? "true" : "false"}
+              disabled={recording()}
+              onClick={() => showFrame(index())}
+            >
+              <span class="feature-motion-thumbnail" aria-hidden="true">
+                <i style={{ "--frame-position": frame.position }} />
+              </span>
+              {frame.ms}ms
+            </button>
+          )}
+        </For>
+      </div>
     </div>
   )
 }
 
-function Card(props: { title: string; href: string; visual: () => import("@solidjs/web").JSX.Element }) {
+function Card(props: {
+  title: string
+  href: string
+  visual: () => import("@solidjs/web").JSX.Element
+  active: boolean
+}) {
   return (
-    <article class="home-feature-card" data-home-reveal>
+    <article class="home-feature-card" data-active={props.active ? "" : undefined}>
       <div class="feature-copy" data-agent-hidden>
         <h3>
           <a href={props.href}>
@@ -134,17 +231,39 @@ function Card(props: { title: string; href: string; visual: () => import("@solid
   )
 }
 
+const FEATURES = [
+  { title: "React and Solid", href: "/docs", visual: FrameworkVisual },
+  { title: "Agent bridge", href: "/docs/agents", visual: SnapshotVisual },
+  { title: "Sodium MCP", href: "/docs/mcp", visual: McpUsage },
+]
+
 export function HomeFeatures() {
+  const [active, setActive] = createSignal(0)
   return (
     <section class="home-band home-features" aria-labelledby="home-features-title">
       <div class="home-band-inner">
         <header class="home-editorial-head" data-agent-hidden>
           <h2 id="home-features-title">Frameworks and tools</h2>
         </header>
-        <div class="home-feature-grid" role="region" aria-label="Framework and tool previews" tabindex={0}>
-          <Card title="React and Solid" href="/docs" visual={FrameworkVisual} />
-          <Card title="Agent bridge" href="/docs/agents" visual={SnapshotVisual} />
-          <Card title="Sodium MCP" href="/docs/mcp" visual={McpUsage} />
+        <div class="home-feature-tabs" role="group" aria-label="Select a tool preview" data-agent-hidden>
+          <For each={FEATURES}>
+            {(item, index) => (
+              <button
+                type="button"
+                aria-pressed={active() === index() ? "true" : "false"}
+                onClick={() => setActive(index())}
+              >
+                {item.title}
+              </button>
+            )}
+          </For>
+        </div>
+        <div class="home-feature-grid" data-home-reveal role="region" aria-label="Framework and tool previews">
+          <For each={FEATURES}>
+            {(item, index) => (
+              <Card title={item.title} href={item.href} visual={item.visual} active={active() === index()} />
+            )}
+          </For>
         </div>
       </div>
     </section>

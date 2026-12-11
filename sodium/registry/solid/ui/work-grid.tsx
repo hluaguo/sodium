@@ -7,17 +7,13 @@ import "./work-grid.css"
 export type { WorkGridMedia, WorkGridProject } from "@/lib/sodium-work-grid"
 export type WorkGridProps = {
   projects: WorkGridProject[]
-  /** Section heading. Default "Selected work". */
   title?: string
-  /** Controlled tag filter; "all" shows every project. */
   value?: string
   defaultValue?: string
   onValueChange?: (tag: string) => void
-  /** Show the tag filter when projects have tags. Default true. */
   filter?: boolean
 }
 
-/** Projects as captioned artwork in a responsive grid, filtered by tag. */
 export function WorkGrid(props: WorkGridProps) {
   const [local, setLocal] = createSignal(() => props.defaultValue ?? ALL_WORK)
   const tag = () => props.value ?? local()

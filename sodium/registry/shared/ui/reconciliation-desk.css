@@ -29,8 +29,6 @@
     white-space: nowrap;
   }
 
-  /* ---------- Header and progress ---------- */
-
   [data-slot="reconciliation-desk-header"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -100,8 +98,6 @@
     }
   }
 
-  /* ---------- Body ---------- */
-
   [data-slot="reconciliation-desk-body"] {
     display: grid;
     grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
@@ -139,7 +135,6 @@
     position: relative;
     border-radius: var(--sd-radius-sm);
 
-    /* Selection and hover wash: an opacity-only layer under the row button. */
     &::before {
       position: absolute;
       inset: 0;
@@ -224,8 +219,6 @@
     color: var(--sd-muted-fg);
     text-align: center;
   }
-
-  /* ---------- Detail ---------- */
 
   [data-slot="reconciliation-desk-detail"] {
     min-width: 0;
@@ -423,8 +416,6 @@
     justify-content: flex-end;
     gap: 0.5rem;
   }
-
-  /* ---------- Narrow containers ---------- */
 
   @container sd-recon (max-width: 40rem) {
     [data-slot="reconciliation-desk-body"] {

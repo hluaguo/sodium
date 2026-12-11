@@ -27,18 +27,12 @@ const sign = { add: "+", del: "−", ctx: " " } as const
 
 export type DiffReviewProps = {
   files: DiffFile[]
-  /** Accessible name. Defaults to "Proposed changes". */
   label?: string
-  /** Hunk id → "kept" | "discarded". Hunks without an entry are pending. */
   value?: DiffDecisions
   defaultValue?: DiffDecisions
   onValueChange?: (value: DiffDecisions, details: ChangeDetails<DiffReviewReason>) => void
 }
 
-/**
- * Review an agent's edits hunk by hunk. Keep or discard each change; the
- * totals at the top roll to what will actually apply.
- */
 export function DiffReview(props: DiffReviewProps) {
   return (
     <Root

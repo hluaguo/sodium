@@ -2,12 +2,6 @@ import type { AgentComponent } from "@ui-sdk/solid/agent"
 import { agent } from "../agent"
 import { prefersReducedMotion } from "./motion"
 
-/**
- * A visible stand-in for the agent: a cursor that glides to each component a
- * step targets, shows the typed call, clicks, and runs it through the real bridge.
- * Also supports hover-highlighting any component ref from the snapshot view.
- */
-
 export type Step = { ref: string; action: string; args?: unknown[] }
 export type ActResponse = Awaited<ReturnType<typeof agent.act>>
 
@@ -31,7 +25,6 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
-/** Waits until window scrolling and the element's viewport rect have actually settled. */
 function waitForScrollSettled(el: HTMLElement, signal?: AbortSignal, maxMs = 900): Promise<void> {
   if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException("Aborted", "AbortError"))
   return new Promise((resolve, reject) => {
@@ -43,7 +36,7 @@ function waitForScrollSettled(el: HTMLElement, signal?: AbortSignal, maxMs = 900
 
     const cleanup = () => {
       cancelAnimationFrame(rafId)
-      window.removeEventListener("scrollend", onScrollEnd)
+      window.removeEventListener("scrollend", done)
       signal?.removeEventListener("abort", onAbort)
     }
     const done = () => {
@@ -53,10 +46,6 @@ function waitForScrollSettled(el: HTMLElement, signal?: AbortSignal, maxMs = 900
     const onAbort = () => {
       cleanup()
       reject(signal?.reason ?? new DOMException("Aborted", "AbortError"))
-    }
-    const onScrollEnd = () => {
-      // One more frame ensures layout/paint reflects the final scroll offset.
-      rafId = requestAnimationFrame(done)
     }
     const tick = () => {
       const y = window.scrollY
@@ -75,7 +64,7 @@ function waitForScrollSettled(el: HTMLElement, signal?: AbortSignal, maxMs = 900
       rafId = requestAnimationFrame(tick)
     }
 
-    window.addEventListener("scrollend", onScrollEnd, { once: true })
+    window.addEventListener("scrollend", done, { once: true })
     signal?.addEventListener("abort", onAbort, { once: true })
     rafId = requestAnimationFrame(tick)
   })
@@ -95,7 +84,6 @@ async function scrollTargetIntoView(el: HTMLElement, signal?: AbortSignal) {
     await waitForScrollSettled(el, signal)
   }
 
-  // Fallback if the target lives inside a nested scrollable container.
   const after = el.getBoundingClientRect()
   if (after.top < TOP_CLEARANCE || after.bottom > innerHeight - BOTTOM_CLEARANCE) {
     el.scrollIntoView({ block: "nearest", behavior })
@@ -229,7 +217,6 @@ function nameOf(el: HTMLElement): string {
   return normalize(el.textContent)
 }
 
-/** Finds the element a step's ref names: a label like "Region", or a snapshot ref like "c3". */
 export function findTarget(ref: string, scope?: HTMLElement | null): HTMLElement | null {
   let name = ref
   if (/^c\d+$/.test(ref)) {
@@ -247,7 +234,6 @@ export function findTarget(ref: string, scope?: HTMLElement | null): HTMLElement
   return loose.find(interactive) ?? loose[0] ?? null
 }
 
-/** Highlights a live target element (e.g., when hovering a row in the Snapshot view). */
 export function highlightTarget(ref: string | null, scope?: HTMLElement | null) {
   if (activeRun) return
   if (!ref) {
@@ -285,7 +271,6 @@ async function moveTo(el: HTMLElement, label: string, signal?: AbortSignal) {
   const rect = el.getBoundingClientRect()
   const needsScroll = rect.top < TOP_CLEARANCE || rect.bottom > innerHeight - BOTTOM_CLEARANCE
   if (needsScroll) {
-    // Hide stale indicator while scrolling so it never floats detached during smooth scroll.
     stopTracking()
     cursor!.removeAttribute("data-visible")
     focus!.removeAttribute("data-visible")
@@ -303,7 +288,6 @@ async function moveTo(el: HTMLElement, label: string, signal?: AbortSignal) {
 
   if (cursorLabel) cursorLabel.textContent = label
   if (wasCursorHidden) {
-    // Enter from slightly below the target rather than flying across the whole viewport.
     const { x, y } = cursorCoords(box)
     cursor!.style.transition = "none"
     cursor!.style.translate = `${x}px ${Math.min(innerHeight - 16, y + 48)}px`
@@ -314,7 +298,6 @@ async function moveTo(el: HTMLElement, label: string, signal?: AbortSignal) {
   positionCursor(box, false)
 
   await wait(prefersReducedMotion() ? 0 : 300, signal)
-  // Snap once glide completes and lock onto the target across any subsequent layout/scroll shifts.
   const landedBox = positionFocus(el, true)
   positionCursor(landedBox, true)
   startTracking(el, true)
@@ -334,7 +317,6 @@ function hideSoon() {
   }, 1200)
 }
 
-/** Runs one step with the cursor: glide, show typed call, click, act. */
 export async function actStep(step: Step, signal?: AbortSignal, scope?: HTMLElement | null): Promise<ActResponse> {
   signal?.throwIfAborted()
   activeRun = true
@@ -360,7 +342,6 @@ export async function actStep(step: Step, signal?: AbortSignal, scope?: HTMLElem
   }
 }
 
-/** Runs steps one at a time with the cursor, stopping at the first failure. */
 export async function actSteps(
   steps: Step[],
   signal?: AbortSignal,

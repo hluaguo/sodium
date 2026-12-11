@@ -3,10 +3,6 @@ import type { JSX } from "@solidjs/web"
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button"
 import { copyText } from "./clipboard"
 
-/**
- * A button that copies text. It says "Copied" on press, without waiting for
- * the clipboard, and owns up if the browser refuses.
- */
 function CopyButton(props: {
   text: () => string
   label?: string

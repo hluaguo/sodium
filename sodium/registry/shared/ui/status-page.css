@@ -42,7 +42,6 @@
     gap: 0.75rem;
   }
 
-  /* Color only marks state: green while operational, amber when degraded, red for an outage. */
   [data-sp-tone] {
     --sp-tone: var(--sd-success);
   }
@@ -73,7 +72,6 @@
     font-weight: 500;
   }
 
-  /* Ongoing incidents line up with the summary text, past its dot. */
   [data-sp-current] {
     display: grid;
     gap: 0.25rem;
@@ -131,7 +129,6 @@
     font-weight: 400;
   }
 
-  /* Every strip holds the longest range; a shorter one zooms in on its last days. */
   [data-sp-strip] {
     height: 2rem;
     overflow: clip;
@@ -194,7 +191,6 @@
     padding-top: 1rem;
   }
 
-  /* The dot hangs in the indent, so wrapped details line up with the title. */
   [data-sp-incident-head] {
     position: relative;
     display: flex;
@@ -217,7 +213,6 @@
     }
   }
 
-  /* A log: time, then the stage leading its update. */
   [data-sp-updates] {
     display: grid;
     gap: 0.5rem;

@@ -46,8 +46,6 @@
     outline-offset: 0.25rem;
   }
 
-  /* Only the active panel contributes to layout. Inert panels remain as
-     outgoing visual layers until their crossfade completes. */
   [data-sd-tray-stage] {
     position: relative;
     display: grid;
@@ -63,24 +61,21 @@
     gap: 0.25rem;
     opacity: 1;
     transform: translateX(0);
-    transition:
-      transform var(--sd-duration-slow) var(--sd-ease),
-      opacity var(--sd-duration-fast) var(--sd-ease) calc(var(--sd-duration-exit) * 0.7);
+    transition: transform var(--sd-duration-slow) var(--sd-ease);
   }
 
   [data-sd-tray-panel][inert] {
     position: absolute;
     inset: 0 0 auto;
     pointer-events: none;
+    visibility: hidden;
     opacity: 0;
-    transform: translateX(var(--sd-morph-tray-travel, 1.5rem));
-    transition:
-      transform var(--sd-duration-slow) var(--sd-ease),
-      opacity var(--sd-duration-fast) var(--sd-ease);
+    transform: translateX(var(--sd-morph-tray-travel, 0.5rem));
+    transition: none;
   }
 
   [data-sd-tray-panel][inert][data-ancestor] {
-    transform: translateX(calc(-1 * var(--sd-morph-tray-travel, 1.5rem)));
+    transform: translateX(calc(-1 * var(--sd-morph-tray-travel, 0.5rem)));
   }
 
   [data-slot="morph-tray"] [data-slot="button"] {

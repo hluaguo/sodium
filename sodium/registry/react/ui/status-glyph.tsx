@@ -4,10 +4,6 @@ import "./status-glyph.css"
 export type GlyphStatus = "pending" | "running" | "waiting" | "complete" | "error" | "skipped"
 export type StatusGlyphProps = { status: GlyphStatus }
 
-/**
- * A 16px status mark whose shapes morph in place: a dashed ring waits, an arc
- * spins, a check draws itself. Decorative; name the status next to it.
- */
 export function StatusGlyph(props: StatusGlyphProps) {
   return (
     <svg data-slot="status-glyph" data-status={props.status} viewBox="0 0 16 16" aria-hidden="true">

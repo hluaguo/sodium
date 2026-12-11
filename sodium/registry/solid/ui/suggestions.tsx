@@ -4,12 +4,10 @@ import "./suggestions.css"
 
 export type SuggestionsProps = {
   items: string[]
-  /** Accessible name. Defaults to "Suggestions". */
   label?: string
   onSelect?: (text: string) => void
 }
 
-/** Follow-up prompts that arrive one after another and send with one press. */
 export function Suggestions(props: SuggestionsProps) {
   return (
     <div data-slot="suggestions" role="group" aria-label={props.label ?? "Suggestions"}>

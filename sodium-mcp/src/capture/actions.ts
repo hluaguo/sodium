@@ -1,4 +1,3 @@
-/** Inputs a capture can record: physical pointer and keyboard input, bridge steps and timed sequences. */
 import type { ElementHandle, Page } from "playwright-core"
 import { z } from "zod"
 import { bridgeAct, failedOutcome, type Step as BridgeStep } from "../page/bridge.ts"
@@ -70,7 +69,6 @@ export function actionTarget(action: Action): Target | undefined {
   return "target" in action ? action.target : undefined
 }
 
-/** Dispatch one input. Returns the bridge result for `act`. */
 export async function interact(page: Page, action: InputAction, target: ElementHandle | null): Promise<unknown> {
   switch (action.kind) {
     case "idle":
@@ -125,7 +123,6 @@ export async function interact(page: Page, action: InputAction, target: ElementH
   }
 }
 
-/** Move through the waypoints at about 60 inputs per second. */
 async function tracePointerPath(page: Page, action: PathAction, target: ElementHandle | null) {
   let points = action.points.map(({ x, y }) => [x, y] as [number, number])
   const viewport = page.viewportSize()
@@ -170,7 +167,6 @@ async function tracePointerPath(page: Page, action: PathAction, target: ElementH
 
 const SEQUENCE_WINDOW_MS = 12000
 
-/** Run a sequence's steps in order inside a 12-second input window, stopping at the first failure. */
 export async function runSequence(page: Page, action: SequenceAction, epochMs: number) {
   const steps: Record<string, unknown>[] = []
   const deadline = monotonic() * 1000 + SEQUENCE_WINDOW_MS

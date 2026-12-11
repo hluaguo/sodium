@@ -56,7 +56,6 @@
     min-width: 0;
   }
 
-  /* Send and Stop share one button; the glyphs trade places with a turn and a settle. */
   [data-sd-composer-send] {
     --_h: var(--sd-control-md);
 
@@ -191,7 +190,6 @@
     opacity: 1;
   }
 
-  /* An attachment's remove control takes the file glyph's place on intent, so the chip never carries an empty lane. */
   [data-sd-composer-attachments] > li > [data-slot="button"] {
     position: absolute;
     inset-block: 0;

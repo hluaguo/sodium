@@ -1,4 +1,3 @@
-/** Builds the MCP server: one shared browser session, the registry client and every tool. */
 import { readFileSync } from "node:fs"
 import { McpServer } from "@modelcontextprotocol/server"
 import { Session } from "./browser/session.ts"

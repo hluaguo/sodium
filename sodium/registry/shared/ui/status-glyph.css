@@ -34,6 +34,7 @@
     }
     & [data-sd-glyph-disc] {
       fill: var(--sd-glyph-color);
+      transition: none;
     }
     & [data-sd-glyph-dot] {
       fill: var(--sd-glyph-color);
@@ -41,27 +42,23 @@
     & [data-sd-glyph-check] {
       stroke: var(--sd-surface);
       stroke-width: 1.75;
-      stroke-dasharray: 1;
-      stroke-dashoffset: 1;
       scale: 1;
-      transition:
-        opacity var(--sd-duration-fast) var(--sd-ease),
-        stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) calc(var(--sd-stagger) * 2);
+      transition: none;
     }
     & [data-sd-glyph-cross] {
       stroke: var(--sd-surface);
       stroke-width: 1.75;
+      scale: 1;
+      transition: none;
     }
     & [data-sd-glyph-slash] {
       stroke: var(--sd-glyph-color);
     }
 
-    /* pending: a dashed ring */
     &[data-status="pending"] [data-sd-glyph-track] {
       opacity: 1;
     }
 
-    /* running: a quiet track and a spinning arc */
     &[data-status="running"] {
       --sd-glyph-color: var(--sd-border);
     }
@@ -74,7 +71,6 @@
       animation: sd-spin var(--sd-duration-spin) linear infinite;
     }
 
-    /* waiting on a person: a ring and a breathing center */
     &[data-status="waiting"] {
       --sd-glyph-color: var(--sd-warning);
     }
@@ -88,7 +84,6 @@
       animation: sd-glyph-breathe var(--sd-duration-pulse) var(--sd-ease-in-out) infinite alternate;
     }
 
-    /* complete: a disc, then the check draws itself */
     &[data-status="complete"] {
       --sd-glyph-color: var(--sd-fg);
     }
@@ -96,10 +91,10 @@
     &[data-status="error"] [data-sd-glyph-disc] {
       opacity: 1;
       scale: 1;
+      transition: none;
     }
     &[data-status="complete"] [data-sd-glyph-check] {
       opacity: 1;
-      stroke-dashoffset: 0;
     }
 
     &[data-status="error"] {
@@ -108,7 +103,6 @@
     &[data-status="error"] [data-sd-glyph-cross] {
       opacity: 1;
       scale: 1;
-      transition-delay: calc(var(--sd-stagger) * 2);
     }
 
     &[data-status="skipped"] [data-sd-glyph-track] {
@@ -133,10 +127,10 @@
   @media (prefers-reduced-motion: reduce) {
     [data-slot="status-glyph"] > * {
       scale: 1;
-    }
-    [data-slot="status-glyph"] [data-sd-glyph-check] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
-      stroke-dashoffset: 0;
+    }
+    [data-slot="status-glyph"] :is([data-sd-glyph-check], [data-sd-glyph-cross], [data-sd-glyph-disc]) {
+      transition: none;
     }
     [data-slot="status-glyph"][data-status="running"] [data-sd-glyph-arc] {
       animation: none;

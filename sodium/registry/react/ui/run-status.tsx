@@ -35,19 +35,13 @@ export function runSummary(runs: BackgroundRun[]) {
 
 export type RunStatusProps = {
   runs: BackgroundRun[]
-  /** Accessible name. Defaults to "Background runs". */
   label?: string
-  /** Makes each run a button, for jumping to it. */
   onOpenRun?: (id: string) => void
 }
 
-/**
- * Agent work running in the background, in one pill. It tells "working"
- * apart from "waiting on you", and opens to the list of runs.
- */
 export function RunStatus(props: RunStatusProps) {
   const summary = runSummary(props.runs)
-  const sorted = [...props.runs].sort((a, b) => order[a.status] - order[b.status])
+  const sorted = props.runs.toSorted((a, b) => order[a.status] - order[b.status])
   return (
     <Popover>
       <PopoverTrigger data-sd-run-status="" data-tone={summary.tone} aria-label={props.label ?? "Background runs"}>

@@ -8,7 +8,6 @@ import "./orbit.css"
 
 export type OrbitItem = { id: string; label: string; icon: () => JSX.Element; href?: string; onSelect?: () => void }
 export type OrbitRing = {
-  /** Full-size radius in pixels. Allow room for the centre's half-diagonal plus an icon. */
   radius?: number
   items: OrbitItem[]
   direction?: "forward" | "reverse"

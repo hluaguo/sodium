@@ -129,7 +129,6 @@
     left: -100%;
   }
 
-  /* A fixed neutral paper edge on the fold, not an animated shadow. */
   [data-sd-folio-panel="spine"] [data-sd-folio-face="front"]::after,
   [data-sd-folio-panel="spine"] [data-sd-folio-face="back"]::after {
     content: "";
@@ -159,7 +158,6 @@
     font-size: var(--sd-text-sm);
   }
 
-  /* Both labels participate in width calculation; only the current one is exposed. */
   [data-sd-folio-control-label] {
     display: grid;
   }

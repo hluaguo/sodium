@@ -1,6 +1,3 @@
-/* Agent cursors that live inside a stage (site/lib/stage-cursor.ts): the home
-   demo and the catalog's agent tour share them. */
-
 .stage-overlay {
   position: absolute;
   inset: 0;
@@ -49,7 +46,6 @@
   }
 }
 
-/* Near a right edge, the call reads to the left of the arrow. */
 .stage-cursor[data-flip] .stage-cursor-label {
   position: absolute;
   top: 0;
@@ -72,7 +68,6 @@
   & b {
     font-weight: 600;
   }
-  /* Two classes outrank the docs' inline-code styling. */
   & .stage-call {
     padding: 0;
     border: 0;
@@ -108,7 +103,6 @@
   opacity: 0;
 }
 
-/* Four corner brackets frame the control an agent is about to touch. */
 .stage-frame {
   position: absolute;
   inset: 0;

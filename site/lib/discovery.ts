@@ -1,55 +1,23 @@
-// Relative with its extension, so the prerender script can load it from Node.
 import { components, freeBlocks, registry, type RegistryItem } from "../../sodium/registry/registry.ts"
 
-/** Discovery families describe the job a control does, not its implementation.
- * Registry names, categories and install URLs stay unchanged. */
 const families: Record<string, string[]> = {
-  "Motion & Presentation": [
-    "lens",
-    "shine-text",
-    "border-glow",
-    "aurora",
-    "flicker-grid",
-    "orbit",
-    "text-highlight",
-    "split-flap",
-  ],
-  "Buttons & actions": [
+  "Actions & confirmation": [
     "button",
     "stateful-button",
     "copy-button",
     "magnetic-action",
     "radial-menu",
-    "toggle",
     "menu",
     "command",
     "toolbar",
     "reaction-bar",
-  ],
-  Confirmation: [
     "alert-dialog",
     "inline-confirm",
     "hold-to-confirm",
     "slide-to-confirm",
     "fuse-undo-button",
-    "approval-request",
   ],
-  Selection: [
-    "checkbox",
-    "switch",
-    "radio",
-    "segmented-control",
-    "theme-switch",
-    "rating",
-    "select",
-    "combobox",
-    "multi-select-tags",
-    "tag-input",
-    "token-input",
-    "model-selector",
-    "effort-selector",
-  ],
-  "Form inputs": [
+  "Form fields & editing": [
     "input",
     "field",
     "textarea",
@@ -63,13 +31,41 @@ const families: Record<string, string[]> = {
     "otp-input",
     "inline-search",
     "inline-editable-text",
+    "number-input",
+    "token-input",
+    "tag-input",
   ],
-  "Numbers & ranges": ["slider", "rotation-dial", "elastic-slider", "number-input", "animated-number"],
-  Navigation: ["tabs", "stepper", "tree", "pagination", "navigation-rail", "breadcrumb-trail", "floating-dock"],
+  "Choices & ranges": [
+    "checkbox",
+    "switch",
+    "radio",
+    "toggle",
+    "segmented-control",
+    "theme-switch",
+    "rating",
+    "select",
+    "combobox",
+    "multi-select-tags",
+    "slider",
+    "rotation-dial",
+    "elastic-slider",
+  ],
+  "Navigation & layout": [
+    "tabs",
+    "stepper",
+    "tree",
+    "pagination",
+    "navigation-rail",
+    "breadcrumb-trail",
+    "floating-dock",
+    "resizable",
+    "bento-grid",
+    "separator",
+    "reorder-list",
+  ],
   "Disclosure & overlays": [
     "accordion",
     "collapsible",
-    "resizable",
     "dialog",
     "popover",
     "tooltip",
@@ -77,21 +73,20 @@ const families: Record<string, string[]> = {
     "drawer",
     "disclosure-pill",
   ],
-  "Status & progress": [
+  "Feedback & progress": [
     "status-glyph",
     "status-indicator",
     "thinking-indicator",
     "dot-matrix",
-    "run-status",
     "progress",
     "progress-ring",
     "meter",
-    "context-usage-meter",
     "upload-progress-card",
+    "toast",
+    "expandable-notification",
+    "collapsible-stack",
   ],
-  Notifications: ["toast", "expandable-notification", "collapsible-stack"],
   "Data & display": [
-    "separator",
     "avatar",
     "waterfall",
     "timeline",
@@ -99,55 +94,217 @@ const families: Record<string, string[]> = {
     "json-viewer",
     "code-block",
     "interactive-metric-card",
-    "reorder-list",
-    "bento-grid",
+    "animated-number",
   ],
-  "Agent interfaces": [
+  "Agent interaction": [
+    "prompt-composer",
+    "conversation",
+    "message",
+    "suggestions",
+    "model-selector",
+    "effort-selector",
+    "question-card",
+    "voice-visualizer",
+    "citation",
+  ],
+  "Agent execution & review": [
     "reasoning",
     "tool-call",
     "plan",
-    "prompt-composer",
     "diff-review",
-    "message",
-    "conversation",
-    "voice-visualizer",
-    "citation",
-    "question-card",
     "terminal",
     "outcome-summary",
     "action-log",
-    "suggestions",
+    "approval-request",
+    "run-status",
+    "context-usage-meter",
   ],
+}
+
+const blockOrder: Record<string, string[]> = {
+  "Work & planning": [
+    "deal-pipeline",
+    "customer-directory",
+    "meeting-planner",
+    "feedback-roadmap",
+    "project-board",
+    "inbox-triage",
+    "availability-grid",
+    "document-processing-desk",
+    "trip-itinerary",
+    "study-session",
+  ],
+  "AI & developer tools": [
+    "research-workbench",
+    "artifact-review",
+    "voice-session",
+    "agent-composer",
+    "prompt-library",
+    "execution-inspector",
+    "approval-inbox",
+    "agent-workspace",
+    "workflow-editor",
+    "command-palette",
+    "shortcut-cheatsheet",
+  ],
+  "Data & operations": [
+    "activity-heatmap",
+    "metric-explorer",
+    "evaluation-dashboard",
+    "usage-dashboard",
+    "reconciliation-desk",
+    "status-page",
+    "audit-log",
+    "comparison-table",
+  ],
+  "Accounts & commerce": [
+    "setup-checklist",
+    "permission-matrix",
+    "team-members",
+    "api-keys",
+    "sign-in",
+    "account-settings",
+    "product-configurator",
+    "order-tracker",
+    "usage-slider-calculator",
+    "subscription-plans",
+  ],
+  "Sites & content": [
+    "navbar",
+    "brand-kit",
+    "work-grid",
+    "project-index",
+    "place-explorer",
+    "changelog-feed",
+    "media-queue",
+  ],
+  "Text & typography": [
+    "kinetic-headline",
+    "rolling-text",
+    "text-scramble",
+    "text-morph",
+    "text-highlight",
+    "split-flap",
+    "type-ring",
+    "shine-text",
+    "marquee",
+  ],
+  "Fields & backgrounds": [
+    "flicker-grid",
+    "orbit",
+    "relief-field",
+    "moire-print",
+    "perspective-grid",
+    "signal-field",
+    "aurora",
+    "connection-beam",
+    "textured-progress",
+  ],
+  "Cards & image effects": [
+    "spatial-gallery",
+    "tilt-card",
+    "morph-card",
+    "flip-card",
+    "tactile-carousel",
+    "card-stack",
+    "lens",
+    "mosaic-reveal",
+    "slat-reveal",
+    "folio-turn",
+    "image-compare",
+    "interactive-accordion-gallery",
+  ],
+  "Scroll & interactive motion": [
+    "dynamic-island",
+    "morph-bar",
+    "cursor-spotlight",
+    "scroll-reveal",
+    "scroll-scene",
+    "morph-tray",
+    "focus-grid",
+    "border-glow",
+    "scroll-progress",
+  ],
+}
+
+function validateGroups(groups: Record<string, string[]>, items: RegistryItem[]) {
+  const names = Object.values(groups).flat()
+  const itemNames = new Set(items.map((item) => item.name))
+  const duplicates = names.filter((name, index) => names.indexOf(name) !== index)
+  const unknown = names.filter((name) => !itemNames.has(name))
+  const ungrouped = items.map((item) => item.name).filter((name) => !names.includes(name))
+  if (duplicates.length || unknown.length || ungrouped.length) {
+    throw new Error(
+      `Invalid discovery taxonomy (duplicates: ${duplicates.join(", ")}; unknown: ${unknown.join(", ")}; ungrouped: ${ungrouped.join(", ")})`,
+    )
+  }
+  const byName = new Map(items.map((item) => [item.name, item]))
+  return (group: string) => (groups[group] ?? []).map((name) => byName.get(name)!)
 }
 
 const familyByName = new Map(
   Object.entries(families).flatMap(([family, names]) => names.map((name) => [name, family] as const)),
 )
-export const CATALOG_COMPONENTS = components.filter((item) => !item.block)
+const catalogItems = components.filter((item) => !item.block)
+export const COMPONENT_FAMILIES = Object.keys(families)
+export const familyItems = validateGroups(families, catalogItems)
+export const CATALOG_COMPONENTS = COMPONENT_FAMILIES.flatMap(familyItems)
 export const familyOf = (item: RegistryItem) => familyByName.get(item.name) ?? item.category
-export const COMPONENT_FAMILIES = [...new Set([...Object.keys(families), ...CATALOG_COMPONENTS.map(familyOf)])].filter(
-  (family) => CATALOG_COMPONENTS.some((item) => familyOf(item) === family),
-)
-export const familyItems = (family: string) => {
-  const order = families[family] ?? []
-  return CATALOG_COMPONENTS.filter((item) => familyOf(item) === family).sort(
-    (a, b) => order.indexOf(a.name) - order.indexOf(b.name),
-  )
-}
 
-export const MOTION_GROUP = "Motion & Presentation"
-/** Complete pages composed from blocks. They have their own section at /templates. */
 export const TEMPLATES = freeBlocks.filter((item) => item.layer === "template")
 const blocksOnly = freeBlocks.filter((item) => item.layer !== "template")
-const blockGroups = [...new Set(blocksOnly.map((item) => item.block!.group))]
-export const BLOCK_GROUPS = [
-  ...blockGroups.filter((group) => group !== MOTION_GROUP),
-  ...blockGroups.filter((group) => group === MOTION_GROUP),
-]
-export const blockItems = (group: string) => blocksOnly.filter((item) => item.block!.group === group)
+export const BLOCK_GROUPS = Object.keys(blockOrder)
+export const MOTION_GROUPS = BLOCK_GROUPS.slice(-4)
+export const blockItems = validateGroups(blockOrder, blocksOnly)
 export const orderedBlocks = BLOCK_GROUPS.flatMap(blockItems)
+for (const group of BLOCK_GROUPS) {
+  if (blockItems(group).some((item) => item.block?.group !== group))
+    throw new Error(`Registry block group does not match discovery group: ${group}`)
+}
 
-/** The docs page of any registry item. */
+const componentAliases: Record<string, string> = {
+  "Motion & Presentation": "All",
+  "Buttons & actions": "Actions & confirmation",
+  Confirmation: "Actions & confirmation",
+  Selection: "Choices & ranges",
+  "Form inputs": "Form fields & editing",
+  "Numbers & ranges": "Choices & ranges",
+  Navigation: "Navigation & layout",
+  "Status & progress": "Feedback & progress",
+  Notifications: "Feedback & progress",
+  "Agent interfaces": "Agent interaction",
+}
+const blockAliases: Record<string, string> = {
+  "Motion & Presentation": "Scroll & interactive motion",
+  "CRM & Sales": "Work & planning",
+  Productivity: "Work & planning",
+  "AI & Agents": "AI & developer tools",
+  "Developer Tools": "AI & developer tools",
+  "Data & Analytics": "Data & operations",
+  Commerce: "Accounts & commerce",
+  Learning: "Work & planning",
+  Finance: "Data & operations",
+  Administration: "Accounts & commerce",
+  Travel: "Work & planning",
+  Media: "Sites & content",
+  Account: "Accounts & commerce",
+  Portfolio: "Sites & content",
+  Navigation: "Sites & content",
+}
+export function resolveCollectionGroup(value: string | null, noun: string, groups: readonly string[]) {
+  const aliases = noun === "components" ? componentAliases : blockAliases
+  const group = value && (groups.includes(value) ? value : aliases[value])
+  return group && groups.includes(group) ? group : "All"
+}
+
+export const matchesCollection = (content: string, term: string) => {
+  const normalize = (text: string) => text.toLowerCase().replace(/&/g, " and ").trim()
+  const hay = normalize(content)
+  return normalize(term)
+    .split(/\s+/)
+    .every((word) => hay.includes(word))
+}
+
 export const itemHref = (item: RegistryItem) =>
   item.layer === "primitive"
     ? `/primitives#${item.name}`
@@ -155,12 +312,9 @@ export const itemHref = (item: RegistryItem) =>
       ? `/templates/${item.name}`
       : `/${item.block ? "blocks" : "components"}/${item.name}`
 
-/** Headless behaviors consumers install on their own, in registry order. */
 export const PRIMITIVES = registry.filter((item) => item.layer === "primitive")
-/** Registry items that list a primitive as a direct dependency. */
 export const primitiveConsumers = (name: string) => registry.filter((item) => item.registryDependencies.includes(name))
 
-/** Primitives grouped by the job they do on a page. A new primitive shows under "Other" until it is placed. */
 const primitiveGroups: [title: string, names: string[]][] = [
   ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion"]],
   ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],

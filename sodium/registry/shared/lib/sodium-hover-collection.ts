@@ -4,11 +4,6 @@ type HoverEvent = {
   pointerType: string
 }
 
-/**
- * Spread on a collection and mark each item with data-sd-hover-item.
- * Reports the hovered element, retains it across gutters, and reports null
- * when the pointer exits or is cancelled. Focus and selection belong to the caller.
- */
 export function hoverCollection(onChange: (item: HTMLElement | null) => void) {
   const owner = "[data-sd-hover-collection]"
   const itemFrom = (target: EventTarget | null, root: EventTarget | null) => {

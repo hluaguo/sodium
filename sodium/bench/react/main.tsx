@@ -1,8 +1,3 @@
-/**
- * The React side: Sodium's React wrappers (registry/react) on @ui-sdk/react,
- * the same version and CSS as the Solid side. Only the framework differs.
- * Rows use React.memo and stable callbacks, the usual React optimizations.
- */
 import { memo, useCallback, useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
@@ -18,8 +13,6 @@ import { install, label } from "../shared"
 import { mode, REGIONS, type TaskState } from "../task"
 
 const agent = createAgent()
-
-// ---- Render benchmark app ----
 
 type Row = { id: number; selected: boolean; enabled: boolean; name: string }
 type Option = { value: string; label: string }
@@ -78,8 +71,6 @@ function App() {
     </main>
   )
 }
-
-// ---- Agent task app: the same settings form as the Solid side ----
 
 function TaskApp() {
   const [s, set] = useState<TaskState>({

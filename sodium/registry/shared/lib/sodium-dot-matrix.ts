@@ -1,15 +1,9 @@
-/**
- * Dot matrix patterns as data: every cell gets a phase (0–1 of one cycle), so the
- * whole loader runs as one CSS opacity keyframe with per-dot delays on the compositor.
- */
-
 export type DotMatrixPattern = "spiral" | "orbit" | "columns" | "ripple" | "sweep" | "scan"
 export type DotMatrixStatus = "loading" | "success" | "error"
 export type DotMatrixSize = "sm" | "md" | "lg"
 
 export const dotMatrixPatterns: DotMatrixPattern[] = ["spiral", "orbit", "columns", "ripple", "sweep", "scan"]
 
-/** "trail": a bright head with a fading tail. "wave": a soft band that rises and falls. */
 export const dotMatrixMotion: Record<DotMatrixPattern, "trail" | "wave"> = {
   spiral: "trail",
   orbit: "trail",
@@ -20,17 +14,13 @@ export const dotMatrixMotion: Record<DotMatrixPattern, "trail" | "wave"> = {
 }
 
 export type DotMatrixCell = {
-  /** Fraction of the cycle at which this dot peaks; null for a dot that stays dim. */
   phase: number | null
-  /** Lit when the matrix resolves into the success or error glyph. */
   success: boolean
   error: boolean
 }
 
-/** `sm` is a 3×3 grid for inline use; `md` and `lg` are 5×5. */
 export const dotMatrixGridSize = (size: DotMatrixSize = "md") => (size === "sm" ? 3 : 5)
 
-/** Cells in clockwise order around the edge of an n×n grid, starting top-left. */
 function ring(n: number, inset = 0) {
   const last = n - 1 - inset
   const cells: [number, number][] = []
@@ -97,7 +87,6 @@ const glyphs: Record<number, Record<"success" | "error", [number, number][]>> = 
   },
 }
 
-/** Row-major cells for one pattern on an n×n grid (n is 3 or 5). */
 export function dotMatrixCells(pattern: DotMatrixPattern = "spiral", n = 5): DotMatrixCell[] {
   const grid = phases(pattern, n)
   const has = (list: [number, number][], r: number, c: number) => list.some(([gr, gc]) => gr === r && gc === c)

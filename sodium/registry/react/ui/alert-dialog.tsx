@@ -24,7 +24,6 @@ function AlertDialogTrigger({
   return <AlertDialogTriggerPrimitive {...buttonAttrs(variant, size)} {...props} />
 }
 
-/** Closes the dialog. `value="confirm"` makes `confirm()` resolve true. */
 function AlertDialogClose({
   variant = "outline",
   size,
@@ -33,7 +32,6 @@ function AlertDialogClose({
   return <AlertDialogClosePrimitive {...buttonAttrs(variant, size)} {...props} />
 }
 
-/** The panel and its backdrop. Escape and outside presses don't close it: a person has to choose. */
 function AlertDialogContent(props: ComponentProps<typeof AlertDialogContentPrimitive>) {
   return (
     <>

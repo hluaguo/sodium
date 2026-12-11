@@ -25,7 +25,6 @@
     }
   }
 
-  /* Commit each view immediately; never cross-fade overlapping form text. */
   [data-si-scene] {
     position: relative;
     overflow: clip;

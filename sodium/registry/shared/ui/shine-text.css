@@ -30,8 +30,6 @@
     overflow: hidden;
     visibility: hidden;
   }
-  /* Translate a pre-rendered mask over a counter-translated text copy. The
-     glyphs never change position, even when the text wraps onto another line. */
   [data-sd-shine-band] {
     mask-image: linear-gradient(
       105deg,
@@ -67,7 +65,8 @@
   }
   [data-slot="shine-text"]:is([data-active], [data-paused])[data-mode="drift"]:not([data-pass])
     :is([data-sd-shine-band], [data-sd-shine-layer]) {
-    animation: sd-shine-drift var(--sd-shine-drift-duration) linear infinite alternate var(--_play-state, running);
+    animation: sd-shine-drift var(--sd-shine-drift-duration) var(--sd-ease-in-out) infinite alternate
+      var(--_play-state, running);
   }
   [data-slot="shine-text"][data-pass] :is([data-sd-shine-band], [data-sd-shine-layer]) {
     animation: sd-shine-pass calc(var(--sd-shine-period) / 3) var(--sd-ease-in-out) both var(--_play-state, running);

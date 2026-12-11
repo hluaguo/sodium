@@ -30,7 +30,6 @@
       }
     }
 
-    /* Show edit affordance by intent (hover or focus). */
     &:is(:hover, :focus-within) [data-sd-inline-pencil] {
       opacity: 1;
     }

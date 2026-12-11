@@ -48,8 +48,6 @@ export const holdToConfirmPrimitive = definePrimitive({
       },
       cancel,
       disabled: () => !!context.options().disabled,
-      // A screen reader can emit a trusted virtual click rather than a sustained key.
-      // Two trusted activations are required. Synthetic agent clicks never confirm.
       activate(event: Event) {
         if (!event.isTrusted || (event as MouseEvent).detail !== 0 || context.options().disabled || holding) return
         if (context.store.get().value === "armed") confirm()

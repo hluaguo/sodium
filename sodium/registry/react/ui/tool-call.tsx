@@ -27,14 +27,10 @@ const glyph: Record<ToolCallStatus, GlyphStatus> = {
 const { Root } = createParts(defineReadout("tool-call"), { root: "div" })
 
 export type ToolCallProps = {
-  /** The tool's name, shown in mono. */
   name: string
-  /** What it acted on: a path, a query, a command. Truncates first. */
   detail?: string
   status?: ToolCallStatus
-  /** Shown once complete, like "120ms". */
   duration?: string
-  /** Arguments and result. With either, the row opens to show them. */
   input?: string
   output?: string
   defaultOpen?: boolean
@@ -54,7 +50,6 @@ function Summary(props: ToolCallProps) {
   )
 }
 
-/** One tool invocation: a quiet row with a live status that opens to its input and output. */
 export function ToolCall(props: ToolCallProps) {
   return (
     <Root
@@ -62,13 +57,25 @@ export function ToolCall(props: ToolCallProps) {
       role="group"
       aria-label={props.detail ? `${props.name} ${props.detail}` : props.name}
     >
-      {props.input !== undefined || props.output !== undefined ? (
+      {props.input !== undefined || props.output !== undefined || !!props.detail ? (
         <Collapsible defaultOpen={props.defaultOpen}>
-          <CollapsibleTrigger aria-label={`${props.name} details`}>
+          <CollapsibleTrigger
+            aria-label={
+              props.input === undefined && props.output === undefined && props.detail
+                ? `${props.name} ${props.detail} details`
+                : `${props.name} details`
+            }
+          >
             <Summary {...props} />
           </CollapsibleTrigger>
           <CollapsiblePanel>
             <div data-sd-tool-io="">
+              {props.detail ? (
+                <div>
+                  <span>Target</span>
+                  <pre>{props.detail}</pre>
+                </div>
+              ) : null}
               {props.input !== undefined ? (
                 <div>
                   <span>Input</span>
@@ -94,14 +101,12 @@ export function ToolCall(props: ToolCallProps) {
 }
 
 export type ToolCallGroupProps = {
-  /** A summary of the calls, like "Read 4 files". */
   label: string
   status?: ToolCallStatus
   defaultOpen?: boolean
   children?: ReactNode
 }
 
-/** Consecutive tool calls folded into one line, unfolding with a short stagger. */
 export function ToolCallGroup(props: ToolCallGroupProps) {
   return (
     <div data-slot="tool-call-group">

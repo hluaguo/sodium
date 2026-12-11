@@ -3,13 +3,9 @@ import { StatusGlyph, type GlyphStatus } from "./status-glyph"
 import "./outcome-summary.css"
 
 export type OutcomeSummaryProps = {
-  /** Checked against something real: tests, a query, a source. */
   verified?: string[]
-  /** Taken as true without checking. */
   assumed?: string[]
-  /** Left undone, and why. */
   incomplete?: string[]
-  /** Accessible name. Defaults to "Outcome". */
   label?: string
 }
 
@@ -19,7 +15,6 @@ const sections: { key: "verified" | "assumed" | "incomplete"; title: string; gly
   { key: "incomplete", title: "Couldn't do", glyph: "skipped" },
 ]
 
-/** How sure an agent is about its result: what it checked, what it assumed, what it couldn't do. */
 export function OutcomeSummary(props: OutcomeSummaryProps) {
   return (
     <section data-slot="outcome-summary" aria-label={props.label ?? "Outcome"}>

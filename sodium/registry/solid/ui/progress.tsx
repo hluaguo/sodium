@@ -9,13 +9,10 @@ import {
 import "./progress.css"
 
 type ProgressProps = Parameters<typeof ProgressPrimitive>[0] & {
-  /** Visible label. Also names the bar for screen readers and agents. */
   label?: string
-  /** Show the value, like "40%". */
   showValue?: boolean
 }
 
-/** A bar for a task's progress. `value={null}` shows it as under way with no known end. */
 function Progress(props: ProgressProps) {
   const rest = omit(props, "label", "showValue", "children")
   return (

@@ -23,7 +23,6 @@ export type { InviteRole, TeamInvite, TeamMember, TeamRole }
 export type TeamMembersProps = {
   members?: TeamMember[]
   invites?: TeamInvite[]
-  /** Seats on the plan. Members and pending invites both take one. */
   seats?: number
   onInvite?: (invite: TeamInvite) => unknown
   onRoleChange?: (member: TeamMember, role: InviteRole) => unknown
@@ -69,7 +68,6 @@ export function TeamMembers(props: TeamMembersProps = {}) {
       sent: "Sent just now",
     }
     await props.onInvite?.(next)
-    // Insert at full opacity without sliding the previous invite through the new row.
     setAdded((old) => [next, ...old])
     setEmail("")
     setCheck(false)

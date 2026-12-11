@@ -45,8 +45,6 @@ export type ScrollRevealProps = {
   showControls?: boolean
 }
 
-/** A contained editorial scroll surface. Each card has a stationary layout
- * wrapper and one scroll-timeline-driven artwork/caption layer. */
 export function ScrollReveal(props: ScrollRevealProps) {
   const [active, setActive] = useState<string | undefined>(undefined)
   const [internalEffect, setEffect] = useState<ScrollRevealEffect | undefined>(undefined)
@@ -88,7 +86,6 @@ export function ScrollReveal(props: ScrollRevealProps) {
   }
   useEffect(() => {
     if (chapterId !== props.chapters[0]?.id) scrollViewportToChapter(viewport.current, chapterId)
-    // initial placement
   }, [])
   useEffect(() => {
     if (props.value !== undefined && props.value !== chapterId) goTo(props.value)

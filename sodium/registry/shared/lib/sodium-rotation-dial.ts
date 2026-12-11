@@ -74,7 +74,6 @@ export const rotationDialPrimitive = definePrimitive({
           const rect = el.getBoundingClientRect()
           const x = event.clientX - rect.left - rect.width / 2
           const y = event.clientY - rect.top - rect.height / 2
-          // The readout at the center has no meaningful direction.
           if (Math.hypot(x, y) >= 4) api.setValue((Math.atan2(x, -y) * 180) / Math.PI)
         }
         let pointer: number | undefined

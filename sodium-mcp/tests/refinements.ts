@@ -1,7 +1,3 @@
-/**
- * Motion regressions over real Sodium MCP stdio (requires a running docs site).
- * Usage: node tests/refinements.ts [site URL, default http://127.0.0.1:5173] [viewport width, default 1280]
- */
 import assert from "node:assert/strict"
 import { mkdir, writeFile } from "node:fs/promises"
 import { connect, jpegBytes, truthy, type Report } from "./harness.ts"
@@ -36,7 +32,6 @@ function noGhosts(report: Report) {
   )
 }
 
-/** Watch tracks only emit on changes: carry each last sample forward. */
 function noOverlap(report: Report, left: string, right: string) {
   const a = track(report, left)
   const b = track(report, right)
@@ -70,8 +65,6 @@ try {
     await writeFile(new URL(`${name}.jpg`, OUT), jpegBytes(images))
     assert.ok(data.actionResult?.ok ?? true, JSON.stringify(data.actionResult))
     if (reduced) {
-      // A bridge-driven disclosure has no recent physical input. Chromium
-      // counts its intended reflow toward CLS even when it opens instantly.
       let findings: Report[] = data.findings
       if (action.kind === "act" && ["tree", "reasoning", "collapsible", "accordion"].includes(name)) {
         findings = findings.filter((f) => f.issue !== "layout-shift")

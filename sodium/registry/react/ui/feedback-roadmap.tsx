@@ -17,7 +17,6 @@ import "./feedback-roadmap.css"
 
 export type { FeedbackRequest, FeedbackRoadmapProps, FeedbackSort, FeedbackStatus } from "@/lib/sodium-feedback-roadmap"
 
-/** A controlled feature backlog with reversible votes and stable ranking. */
 export function FeedbackRoadmap(props: FeedbackRoadmapProps) {
   const [localSort, setLocalSort] = useState<FeedbackSort>(props.defaultSort ?? "votes")
   const sort = props.sort ?? localSort

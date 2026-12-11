@@ -25,15 +25,12 @@ import "./account-settings.css"
 export type { AccountProfile, AccountSession }
 export type AccountSettingsProps = {
   profile?: AccountProfile
-  /** Whether two-factor authentication starts on. */
   twoFactor?: boolean
   sessions?: AccountSession[]
   onSaveProfile?: (profile: AccountProfile) => unknown
   onTwoFactorChange?: (enabled: boolean) => unknown
   onSignOut?: (sessions: AccountSession[]) => unknown
-  /** Schedules the deletion after the person types the confirmation word. */
   onDelete?: () => unknown
-  /** Cancels a scheduled deletion. */
   onKeep?: () => unknown
 }
 

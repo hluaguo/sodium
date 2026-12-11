@@ -1,5 +1,4 @@
 #!/bin/sh
-# The monorepo's main is released from dev, never developed directly.
 set -eu
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ "$remote_ref" = refs/heads/main ] || continue

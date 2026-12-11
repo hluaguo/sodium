@@ -5,7 +5,6 @@ import { defineConfig } from "vite"
 import type { Framework } from "../registry/registry.ts"
 import { registryResolver, registryDirs } from "./registry-resolver.ts"
 
-/** Shared configuration for isolated framework apps (tests and benchmarks). */
 export function frameworkAppConfig(framework: Framework, root: string, outDir: string) {
   return defineConfig({
     root,

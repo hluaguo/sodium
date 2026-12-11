@@ -201,6 +201,7 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                   <Button
                     variant="ghost"
                     data-block-clear-request=""
+                    aria-label="Clear request"
                     size="sm"
                     disabled={status() === "running"}
                     onClick={() => {
@@ -212,10 +213,11 @@ export function AgentComposer(props: AgentComposerProps = {}) {
                       setStatus("idle")
                     }}
                   >
-                    Clear request
+                    Clear
                   </Button>
                 ) : null}
                 <Button
+                  data-block-send-request=""
                   size="sm"
                   variant={status() === "running" ? "outline" : "primary"}
                   disabled={status() !== "running" && (!props.onSend || !toLabel(prompt()).trim())}

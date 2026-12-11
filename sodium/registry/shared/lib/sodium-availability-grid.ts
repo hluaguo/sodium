@@ -1,28 +1,18 @@
-/** Framework-independent model for the Availability Grid block. Dates are plain `YYYY-MM-DD` days. */
-
 export type AvailabilityPerson = {
   id: string
   name: string
   role?: string
-  /** Team or discipline; enables the team filter. */
   group?: string
-  /** Image URL; initials show until it loads. */
   avatar?: string
-  /** Bookable hours per day. Defaults to the grid's `capacity`. */
   capacity?: number
 }
 
 export type AvailabilityEntry = {
   person: string
-  /** `YYYY-MM-DD`. */
   date: string
-  /** Hours already committed that day. */
   booked?: number
-  /** Not working: leave, holiday, travel. */
   off?: boolean
-  /** Why, or anything worth knowing, like "Half day" or "Parental leave". */
   note?: string
-  /** What the hours are spent on. */
   work?: string[]
 }
 
@@ -35,7 +25,6 @@ export type AvailabilityCell = {
   capacity: number
   booked: number
   free: number
-  /** Booked share of capacity, 0 to 1 (over-booking clamps to 1). */
   load: number
   status: AvailabilityStatus
   note?: string
@@ -45,39 +34,27 @@ export type AvailabilityCell = {
 export type AvailabilityGridProps = {
   people: AvailabilityPerson[]
   entries: AvailabilityEntry[]
-  /** Heading and accessible name. Defaults to "Availability". */
   label?: string
-  /** First visible day. Defaults to the Monday of `today`'s week. */
   start?: string
   defaultStart?: string
   onStartChange?: (start: string) => void
-  /** Visible days. Defaults to 10 (two working weeks). */
   days?: number
-  /** Show Saturdays and Sundays. */
   weekends?: boolean
-  /** Marks the current day and powers the Today button. Defaults to the local date. */
   today?: string
-  /** Hours per person per day when a person has no `capacity`. Defaults to 8. */
   capacity?: number
-  /** A focused day: its column stands out and the capacity filter checks only that day. */
   day?: string | null
   defaultDay?: string | null
   onDayChange?: (day: string | null) => void
-  /** Show one team. `null` shows everyone. */
   group?: string | null
   defaultGroup?: string | null
   onGroupChange?: (group: string | null) => void
-  /** Hide people without free hours in view (or on the focused day). */
   availableOnly?: boolean
   defaultAvailableOnly?: boolean
   onAvailableOnlyChange?: (availableOnly: boolean) => void
-  /** The person and day shown in the details. */
   selected?: AvailabilitySelection | null
   defaultSelected?: AvailabilitySelection | null
   onSelectedChange?: (selected: AvailabilitySelection | null) => void
-  /** Label of the details action, like "Request time". Defaults to "Request time". */
   actionLabel?: string
-  /** Shows the details action. Return a Promise to keep the button pending. */
   onAction?: (cell: AvailabilityCell) => unknown
   locale?: string
 }
@@ -103,7 +80,6 @@ export function availabilityWeekStart(day: string) {
   return availabilityAdd(day, -((weekday(day) + 6) % 7))
 }
 
-/** The visible days from `start`, skipping weekends unless asked. */
 export function availabilityDates(start: string, days = 10, weekends = false) {
   const dates: string[] = []
   let day = start
@@ -115,7 +91,6 @@ export function availabilityDates(start: string, days = 10, weekends = false) {
   return dates
 }
 
-/** The start of the previous or next page of the same length. */
 export function availabilityShift(start: string, days = 10, weekends = false, direction: 1 | -1 = 1) {
   if (direction === 1) {
     const dates = availabilityDates(start, days, weekends)
@@ -222,7 +197,6 @@ export function availabilityInitials(name: string) {
     .join("")
 }
 
-/** Arrow, Home and End movement between grid cells; returns the cell button to focus. */
 export function availabilityGridKey(event: KeyboardEvent, table: HTMLElement | undefined | null) {
   if (!table || event.altKey || event.ctrlKey || event.metaKey) return null
   const current = (event.target as HTMLElement | null)?.closest?.<HTMLElement>("[data-sd-avail-cell]")

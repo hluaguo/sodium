@@ -19,7 +19,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* City and offset share one cell, so swapping them never moves neighbours. */
   [data-sd-local-time-place] {
     display: inline-grid;
     overflow: clip;
@@ -61,7 +60,6 @@
     }
   }
 
-  /* Without hover, show the difference beside the place instead. */
   @media (hover: none) {
     [data-slot="local-time"][data-offset="hover"] [data-sd-local-time-place] {
       display: inline-flex;

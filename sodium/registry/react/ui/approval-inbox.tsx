@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
@@ -31,6 +31,8 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
   const [filter, setFilter] = useBlockState(() => "all")
   const [query, setQuery] = useBlockState(() => "")
   const [selected, setSelected] = useBlockState(() => "")
+  const [acknowledged, setAcknowledged] = useBlockState(() => "")
+  const root = useRef<HTMLElement>(null)
 
   const visible = () =>
     items().filter(
@@ -38,20 +40,40 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
         (filter() === "all" || item.state === filter()) &&
         (item.title + " " + item.actor + " " + item.id).toLowerCase().includes(query().toLowerCase()),
     )
-  const current = () => visible().find((item) => item.id === selected()) ?? visible()[0]
+  const current = () =>
+    items().find((item) => item.id === acknowledged()) ??
+    visible().find((item) => item.id === selected()) ??
+    visible()[0]
+  function select(id: string) {
+    setAcknowledged("")
+    setSelected(id)
+  }
+  function next() {
+    const others = visible().filter((item) => item.id !== current()?.id)
+    const id = (others.find((item) => item.state === "pending") ?? others[0])?.id
+    if (!id) return
+    select(id)
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("[data-block-decision-title]")?.focus())
+  }
+  function acknowledge(id: string) {
+    setSelected(id)
+    setAcknowledged(id)
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("[data-block-decision]")?.focus())
+  }
   const pendingCount = () => items().filter((item) => item.state === "pending").length
 
   function decide(decision: "approved" | "rejected") {
     const item = current()
     if (!item || item.state !== "pending") return
     props.onDecision?.(item.id, decision)
+    acknowledge(item.id)
     setItems((old) => old.map((entry) => (entry.id === item.id ? { ...entry, state: decision } : entry)))
   }
 
   const tone = (state: Decision) => (state === "pending" ? "warning" : state === "approved" ? "success" : "error")
 
   return (
-    <section data-sodium-block="approval-inbox" data-block-shell="" aria-label="Approval inbox">
+    <section ref={root} data-sodium-block="approval-inbox" data-block-shell="" aria-label="Approval inbox">
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>Approval inbox</h2>
@@ -63,7 +85,10 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
               items={filters}
               value={filter()}
               onValueChange={(value) => {
-                if (value) setFilter(value)
+                if (value) {
+                  setAcknowledged("")
+                  setFilter(value)
+                }
               }}
             >
               <SelectTrigger aria-label="Request filter" />
@@ -80,7 +105,10 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
             aria-label="Search requests"
             placeholder="Search requests"
             value={query()}
-            onValueChange={(value) => setQuery(value)}
+            onValueChange={(value) => {
+              setAcknowledged("")
+              setQuery(value)
+            }}
           />
         </div>
       </header>
@@ -95,7 +123,7 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
                 aria-label={"Review " + item.title}
                 aria-current={current()?.id === item.id ? "true" : undefined}
                 data-current={current()?.id === item.id ? "" : undefined}
-                onClick={() => setSelected(item.id)}
+                onClick={() => select(item.id)}
               >
                 <span data-block-compact="">
                   <strong>{item.title}</strong>
@@ -125,7 +153,9 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
               </div>
 
               <div data-block-compact="">
-                <h3>{current()!.title}</h3>
+                <h3 data-block-decision-title="" tabIndex={-1}>
+                  {current()!.title}
+                </h3>
                 <p data-block-muted="">{current()!.detail}</p>
               </div>
 
@@ -169,9 +199,16 @@ export function ApprovalInbox(props: ApprovalInboxProps = {}) {
                   </Button>
                 </div>
               ) : (
-                <p role="status" data-block-muted="">
-                  Decision recorded.
-                </p>
+                <div data-block-compact="">
+                  <p role="status" data-block-muted="" data-block-decision="" tabIndex={-1}>
+                    {current()!.state === "approved" ? "Request approved." : "Request rejected."}
+                  </p>
+                  {acknowledged() && visible().some((item) => item.id !== current()!.id) ? (
+                    <Button size="sm" variant="outline" onClick={next}>
+                      Next request
+                    </Button>
+                  ) : null}
+                </div>
               )}
             </div>
           ) : (

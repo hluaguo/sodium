@@ -16,9 +16,7 @@
     --sd-split-flap-stagger: var(--sd-stagger);
     --sd-split-flap-tile-contrast: 92%;
     --sd-split-flap-shade-strength: 0.65;
-    /* Gravity: a flap is released at the top and accelerates until it strikes the stop. */
     --_flap-fall: cubic-bezier(0.45, 0.05, 0.8, 0.45);
-    /* The final flap falls, rebounds about 10deg off the stop and settles. */
     --_flap-land: linear(
       0,
       0.026 10%,
@@ -64,7 +62,6 @@
     font-size: clamp(0.5rem, calc((100cqi - (var(--_columns) - 1) * 4px) / var(--_columns) * 0.75), 2rem);
     font-weight: 600;
     line-height: 1;
-    /* Each tile has its own vanishing point, so edge tiles don't skew. */
     perspective: 8em;
   }
   [data-sd-flap-tile]::after {
@@ -120,8 +117,6 @@
     border-radius: 0 0 var(--sd-radius-sm) var(--sd-radius-sm);
   }
 
-  /* Shading: the falling flap darkens as it turns edge-on and lightens as it lands;
-     the half it uncovers starts in its shadow and the half it covers falls into it. */
   [data-sd-flap-top]::after,
   [data-sd-flap-bottom]::after,
   [data-sd-flap-front]::after,
@@ -169,7 +164,6 @@
   [data-sd-flap-tile][data-flipping] [data-sd-flap-bottom]::after {
     animation-name: sd-flap-shade-cover;
   }
-  /* Equivalent keyframes under a second name restart the animation for the next flap. */
   [data-sd-flap-tile][data-flipping][data-alternate] [data-sd-flap-flap] {
     animation-name: sd-flap-turn-alt;
   }
@@ -186,7 +180,12 @@
     animation-name: sd-flap-shade-cover-alt;
   }
 
-  /* One segment each, so the easing spans the whole turn without stalling edge-on. */
+  [data-slot="split-flap-board"][data-offscreen] [data-sd-flap-flap],
+  [data-slot="split-flap-board"][data-offscreen]
+    :is([data-sd-flap-front], [data-sd-flap-back], [data-sd-flap-top], [data-sd-flap-bottom])::after {
+    animation-play-state: paused;
+  }
+
   @keyframes sd-flap-turn {
     from {
       transform: rotateX(0deg);
@@ -203,7 +202,6 @@
       transform: rotateX(-180deg);
     }
   }
-  /* Shade tracks the angle: the front reaches full strength edge-on (halfway), the back starts there. */
   @keyframes sd-flap-shade-front {
     from {
       opacity: 0;

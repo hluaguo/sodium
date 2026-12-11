@@ -21,7 +21,6 @@ import "./place-explorer.css"
 
 export type { PlaceItem, PlaceExplorerMapContext }
 export type PlaceExplorerProps = PlaceExplorerBaseProps & {
-  /** Optional map artwork factory. Draw a schematic SVG; interactive pins render above it. */
   renderMap?: (context: PlaceExplorerMapContext) => ReactNode
 }
 
@@ -56,7 +55,6 @@ function SaveIcon(props: { saved: boolean }) {
   )
 }
 
-/** Neutral schematic artwork, not a geographic map or real navigation service. */
 function MapArtwork() {
   return (
     <svg data-pe-map-svg="" viewBox="0 0 600 380" preserveAspectRatio="none" aria-hidden="true">

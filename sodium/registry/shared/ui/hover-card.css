@@ -56,7 +56,8 @@
       translate: var(--_from, 0 -0.25rem);
     }
     &[data-ending-style] {
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
+      transition-timing-function: var(--sd-ease-in);
     }
   }
 

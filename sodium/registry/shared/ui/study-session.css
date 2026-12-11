@@ -33,8 +33,6 @@
     white-space: nowrap;
   }
 
-  /* ---------- Header ---------- */
-
   [data-slot="study-session-header"] {
     display: flex;
     align-items: center;
@@ -96,8 +94,6 @@
       width: var(--sd-control-sm);
     }
   }
-
-  /* ---------- Progress: one segment per card, filled with its latest rating ---------- */
 
   [data-slot="study-session-progress"] {
     display: flex;
@@ -182,8 +178,6 @@
     height: 0.5rem;
     border-radius: 50%;
   }
-
-  /* ---------- Card: the artwork turns, the hit target above it stays still ---------- */
 
   [data-slot="study-session-stage"] {
     position: relative;
@@ -307,8 +301,6 @@
     color: var(--sd-fg);
   }
 
-  /* ---------- Ratings ---------- */
-
   [data-slot="study-session-ratings"] {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -355,8 +347,6 @@
     line-height: 1rem;
     font-variant-numeric: tabular-nums;
   }
-
-  /* ---------- Summary ---------- */
 
   [data-slot="study-session-summary"] {
     display: grid;
@@ -463,8 +453,6 @@
     font-weight: 400;
   }
 
-  /* ---------- Narrow ---------- */
-
   @container sd-study (max-width: 26rem) {
     [data-slot="study-session"] {
       padding: var(--sd-block-padding-compact);
@@ -487,8 +475,6 @@
       gap: 0.5rem;
     }
   }
-
-  /* ---------- Reduced motion: no turning, sliding or scaling; a quick fade between faces ---------- */
 
   @media (prefers-reduced-motion: reduce) {
     [data-sd-study-flip],

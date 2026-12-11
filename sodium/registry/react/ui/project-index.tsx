@@ -11,7 +11,6 @@ export type ProjectIndexProps = ProjectIndexOptions & {
 }
 const { Root, Link } = createParts(projectIndexPrimitive, { root: "section", link: "a" })
 
-/** Native project links with one stationary desktop preview and persistent touch thumbnails. */
 export function ProjectIndex(props: ProjectIndexProps) {
   return (
     <Root

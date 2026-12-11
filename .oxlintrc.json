@@ -11,9 +11,7 @@
   },
   "ignorePatterns": ["dist/**", "public/r/**", "sodium/**", "sodium-mcp/**"],
   "rules": {
-    // Solid assigns `let el!: HTMLElement` through `ref={el}` at compile time.
     "no-unassigned-vars": "off",
-    // `void el.offsetWidth` forces a reflow before restarting CSS animations.
     "typescript/no-meaningless-void-operator": "off",
     "no-unused-vars": [
       "error",
@@ -27,7 +25,6 @@
   },
   "overrides": [
     {
-      // node:test's `test()` returns a promise the runner already tracks.
       "files": ["tests/**/*.test.ts"],
       "rules": {
         "typescript/no-floating-promises": "off"

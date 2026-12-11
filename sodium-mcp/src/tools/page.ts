@@ -1,4 +1,3 @@
-/** Page lifecycle and environment: open, network rules and evaluation. */
 import { z } from "zod"
 import type { Route } from "playwright-core"
 import { pageSnapshot } from "../page/bridge.ts"
@@ -116,9 +115,7 @@ export const evaluate = defineTool({
     const page = session.current()
     let value: unknown
     try {
-      // Like Playwright's own string evaluation: an expression, or a function source that is then called.
       value = await page.evaluate((source) => {
-        // oxlint-disable-next-line no-eval -- the agent's expression, evaluated in the page's global scope
         const result: unknown = globalThis.eval(source)
         return typeof result === "function" ? (result as () => unknown)() : result
       }, args.expression)

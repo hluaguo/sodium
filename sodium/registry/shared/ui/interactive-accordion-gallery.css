@@ -59,8 +59,6 @@
     grid-template: "stack" 1fr / minmax(0, 1fr);
     box-sizing: border-box;
   }
-  /* FLIP the frame independently of its contents to keep type and artwork
-     from stretching as a wide panel becomes a narrow strip. */
   [data-sd-accordion-gallery-frame] {
     position: relative;
     grid-area: stack;
@@ -99,6 +97,7 @@
     gap: 1rem;
   }
   [data-sd-gallery-content] {
+    transform-origin: top left;
     min-width: 0;
     display: grid;
     align-content: space-between;
@@ -108,14 +107,11 @@
     opacity: 1;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
   }
-  /* Keep the exiting plate painted while the frame contracts. The inactive
-     region is removed from the accessibility tree and does not affect layout. */
   [data-sd-gallery-content][aria-hidden="true"] {
     position: absolute;
     inset: 0 auto auto 0;
     width: var(--_gallery-exit-width, 100%);
-    transform-origin: top left;
-    scale: var(--_gallery-exit-x, 1) var(--_gallery-exit-y, 1);
+
     opacity: 0;
     pointer-events: none;
     user-select: none;
@@ -148,9 +144,6 @@
     }
     [data-sd-gallery-content] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    }
-    [data-sd-gallery-content][aria-hidden="true"] {
-      scale: none;
     }
   }
 }

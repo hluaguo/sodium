@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./select"
@@ -7,6 +7,7 @@ import { Tabs, TabsList, TabsTab } from "./tabs"
 import { Toggle, ToggleGroup } from "./toggle"
 import {
   buildDateSelectItems,
+  revealHeatmapDate,
   buildHeatmapGrid,
   DEFAULT_HEATMAP_PERIODS,
   defaultSelectedCell,
@@ -39,10 +40,6 @@ export type {
 
 const LEVELS: ActivityIntensity[] = [0, 1, 2, 3, 4]
 
-/**
- * A monochrome calendar activity heatmap with period switching, intensity
- * filtering, keyboard grid navigation, and an accessible day inspector.
- */
 export function ActivityHeatmap(props: ActivityHeatmapProps) {
   const [internalPeriod, setInternalPeriod] = useState<string | null>(null)
   const [internalDate, setInternalDate] = useState<string | null>(null)
@@ -86,6 +83,11 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
     }
     return defaultSelectedCell(grid)
   }, [grid, props.selectedDate, internalDate, props.defaultSelectedDate])
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => revealHeatmapDate(gridRef.current, activeCell?.date))
+    return () => cancelAnimationFrame(raf)
+  }, [activeCell?.date, activePeriodValue])
 
   const activeDateIndex = useMemo(() => {
     if (!activeCell) return -1
@@ -294,6 +296,9 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
             {summary.busiestWeekday
               ? `Most active on ${summary.busiestWeekday} · avg ${summary.averageActiveDay} / active day`
               : `Avg ${summary.averagePerDay} / day`}
+          </span>
+          <span data-ah-overflow-hint="" aria-hidden="true">
+            Scroll dates ↔
           </span>
           <span data-ah-scale="" aria-hidden="true">
             <span>Less</span>

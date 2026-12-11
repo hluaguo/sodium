@@ -1,6 +1,5 @@
 import { components } from "@registry/registry"
 
-/** Pages a mistyped or renamed address most likely meant, best first. */
 type Suggestion = { href: string; title: string; detail: string }
 
 const PAGES: (Suggestion & { name: string })[] = components.map((item) => ({

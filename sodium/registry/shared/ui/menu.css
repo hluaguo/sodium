@@ -37,7 +37,7 @@
     &[data-ending-style] {
       opacity: 0;
       scale: 0.98;
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
       transition-timing-function: var(--sd-ease-in);
     }
   }
@@ -48,7 +48,7 @@
     left: 0;
     z-index: 0;
     border-radius: var(--sd-radius-sm);
-    background: var(--sd-muted);
+    background: var(--sd-accent);
     opacity: 0;
     pointer-events: none;
     transform-origin: top left;
@@ -57,6 +57,11 @@
     &[data-visible] {
       opacity: 1;
     }
+  }
+
+  [data-slot="menu-content"]:has([data-highlighted]:is(:not(:hover), :focus-visible)) > [data-sd-highlight] {
+    opacity: 0;
+    transition: none;
   }
 
   :is([data-slot="menu-item"], [data-slot="menu-checkbox-item"], [data-slot="menu-radio-item"]),
@@ -78,21 +83,23 @@
     outline: none;
     cursor: default;
     user-select: none;
-    transition:
-      background-color var(--sd-duration-fast) var(--sd-ease),
-      color var(--sd-duration-fast) var(--sd-ease);
 
     &[data-open] {
       background: var(--sd-muted);
     }
+    &[data-highlighted] {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+    &[data-highlighted]:is(:not(:hover), :focus-visible),
     [data-slot="menu-content"]:not(:has(> [data-sd-highlight])) &[data-highlighted] {
-      background: var(--sd-muted);
+      background: var(--sd-accent);
     }
     &[data-disabled] {
       opacity: 0.5;
     }
     &[data-destructive] {
-      color: var(--sd-danger);
+      color: color-mix(in oklch, var(--sd-danger) 85%, var(--sd-fg));
     }
     & > svg {
       flex-shrink: 0;
@@ -136,6 +143,10 @@
     font-family: var(--sd-font-mono);
     font-size: var(--sd-text-xs);
     letter-spacing: 0.04em;
+
+    [data-highlighted] & {
+      color: var(--sd-fg);
+    }
   }
 
   [data-slot="menu-group-label"] {
@@ -158,7 +169,6 @@
     }
   }
 
-  /* An area that opens the menu on right-click, long press or Shift+F10. Give it a tab stop. */
   [data-slot="menu-context-trigger"] {
     -webkit-touch-callout: none;
     user-select: none;

@@ -14,7 +14,6 @@
     font: 400 var(--sd-text-md)/1.5 var(--sd-font);
   }
 
-  /* Strict compositor-only transitions inside this block (no color/width/height animations). */
   [data-slot="place-explorer"]
     :is([data-slot="button"], [data-slot="toggle"], [data-slot="input"], [data-slot="input-clear"]) {
     transition:
@@ -22,7 +21,6 @@
       scale var(--sd-duration-fast) var(--sd-ease);
   }
 
-  /* Header & filter bar */
   [data-pe-header] {
     display: grid;
     gap: 1rem;
@@ -138,7 +136,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Split layout: schematic map + detail column on left, synchronized list on right */
   [data-pe-layout] {
     display: grid;
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
@@ -187,7 +184,6 @@
     stroke-linejoin: round;
   }
 
-  /* Compositor-gliding focus reticle over exact percentage map coordinates */
   [data-pe-reticle-layer] {
     position: absolute;
     inset: 0;
@@ -214,7 +210,6 @@
     opacity: 0.32;
   }
 
-  /* Interactive pins overlay: static hit targets, compositor-scaled inner visual mark */
   [data-pe-pins] {
     position: absolute;
     inset: 0;
@@ -335,7 +330,6 @@
     border-bottom: 1.5px solid currentColor;
   }
 
-  /* Selected place detail panel directly beneath the map */
   [data-pe-detail] {
     display: grid;
     gap: 1rem;
@@ -430,7 +424,6 @@
     color: var(--sd-primary-fg);
   }
 
-  /* Synchronized accessible place list */
   [data-pe-list-column] {
     display: grid;
     align-content: start;
@@ -579,7 +572,6 @@
     }
   }
 
-  /* Responsive stacking for tablet and 320px narrow containers */
   @container (max-width: 46rem) {
     [data-pe-layout] {
       grid-template-columns: minmax(0, 1fr);

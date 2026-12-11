@@ -25,7 +25,6 @@ function MosaicFrame(props: MosaicRevealProps) {
     [props.onLoad, props.onError],
   )
 
-  // A cached or server-rendered image may complete before event listeners attach.
   useEffect(() => {
     if (image.current?.complete) finish(image.current, image.current.naturalWidth ? "ready" : "error")
   }, [finish])
@@ -70,8 +69,6 @@ function MosaicFrame(props: MosaicRevealProps) {
   )
 }
 
-/** Reveal an actual image behind a static mosaic when both the source and application are ready. */
 export function MosaicReveal(props: MosaicRevealProps) {
-  // Key only by source, not status. Replay/hold never refetches the existing image.
   return <MosaicFrame key={props.src ? `source:${props.src}` : "empty"} {...props} />
 }

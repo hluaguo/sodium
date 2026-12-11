@@ -16,8 +16,6 @@ export function cancelComparisonHint(stage: HTMLElement) {
   stage.removeAttribute("data-hint-active")
 }
 
-/** Cache caption extents on resize; value updates never measure layout. The hint is
- * artwork-only, so it never sends unsolicited value changes to a controlled slider. */
 export function observeComparison(stage: HTMLElement) {
   const before = stage.querySelector<HTMLElement>('[data-side="before"]')
   const after = stage.querySelector<HTMLElement>('[data-side="after"]')

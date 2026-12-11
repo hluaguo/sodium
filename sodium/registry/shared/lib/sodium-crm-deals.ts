@@ -1,4 +1,3 @@
-/** Data and calculations shared by the React and Solid pipeline blocks. */
 export const dealStages = [
   { id: "qualified", label: "Qualified", next: "proposal" },
   { id: "proposal", label: "Proposal", next: "won" },
@@ -16,7 +15,6 @@ export type Deal = {
 }
 export type DealPipelineProps = {
   deals: readonly Deal[]
-  /** When present, the toolbar can narrow the board to this owner. */
   currentOwner?: string
   currency?: string
   onMove?: (id: string, stage: DealStage) => void

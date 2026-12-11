@@ -21,7 +21,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-/* Generated from registry/tokens.ts by scripts/generate-themes.ts. */
 @import "@ui-sdk/core/layer.css";
 @layer ui-sdk, sodium;
 
@@ -29,7 +28,6 @@ SOFTWARE.
   :root {
     color-scheme: light;
 
-    /* Typography */
     --sd-font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --sd-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --sd-text-xs: 0.75rem;
@@ -37,7 +35,6 @@ SOFTWARE.
     --sd-text-md: 0.875rem;
     --sd-text-lg: 1rem;
 
-    /* Radii */
     --sd-radius-sm: 0.5rem;
     --sd-radius: 0.75rem;
     --sd-radius-lg: 1rem;
@@ -45,7 +42,6 @@ SOFTWARE.
     --sd-radius-2xl: 2.5rem;
     --sd-block-radius: var(--sd-radius-xl);
 
-    /* Spacing */
     --sd-control-sm: 1.75rem;
     --sd-control-md: 2.25rem;
     --sd-control-lg: 2.75rem;
@@ -53,7 +49,6 @@ SOFTWARE.
     --sd-block-padding-compact: 1rem;
     --sd-block-gap: 1.5rem;
 
-    /* Color */
     --sd-bg: oklch(1 0 0);
     --sd-fg: oklch(0.209 0 0);
     --sd-surface: oklch(1 0 0);
@@ -76,12 +71,10 @@ SOFTWARE.
     --sd-ring: oklch(0.524 0 0);
     --sd-overlay: oklch(0.12 0 0 / 0.3);
 
-    /* Elevation */
     --sd-shadow-sm: 0 1px 2px oklch(0 0 0 / 0.04);
     --sd-shadow-md: 0 4px 12px oklch(0 0 0 / 0.06);
     --sd-shadow-lg: 0 12px 32px oklch(0 0 0 / 0.1);
 
-    /* Easing */
     --sd-ease: cubic-bezier(0.32, 0.72, 0, 1);
     --sd-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
     --sd-ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -116,7 +109,6 @@ SOFTWARE.
       1
     );
 
-    /* Timing */
     --sd-duration-fast: 150ms;
     --sd-duration: 220ms;
     --sd-duration-slow: 300ms;
@@ -148,6 +140,7 @@ SOFTWARE.
     --sd-accent: oklch(0.27 0 0);
     --sd-accent-fg: oklch(0.96 0 0);
     --sd-danger: oklch(0.65 0.2 25);
+    --sd-danger-fg: oklch(0.16 0 0);
     --sd-success: oklch(0.68 0.15 152);
     --sd-warning: oklch(0.76 0.15 75);
     --sd-ring: oklch(0.68 0 0);
@@ -176,6 +169,7 @@ SOFTWARE.
       --sd-accent: oklch(0.27 0 0);
       --sd-accent-fg: oklch(0.96 0 0);
       --sd-danger: oklch(0.65 0.2 25);
+      --sd-danger-fg: oklch(0.16 0 0);
       --sd-success: oklch(0.68 0.15 152);
       --sd-warning: oklch(0.76 0.15 75);
       --sd-ring: oklch(0.68 0 0);
@@ -198,12 +192,11 @@ SOFTWARE.
     }
   }
 
-  /* Opt-in background viewport recession behind bottom sheets/drawers (never html or body). */
   [data-sd-shell] {
     transform-origin: center top;
     transition: scale var(--sd-duration-slow) var(--sd-ease);
   }
-  @media (max-width: 640px) {
+  @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
     body:has(
         [data-slot="dialog-content"][data-presentation="sheet"]:not([data-ending-style]),
         [data-slot="drawer-content"][data-side="bottom"]:not([data-ending-style])
@@ -213,7 +206,6 @@ SOFTWARE.
     }
   }
 
-  /* Shared keyframes: compositor-only, zero blur. */
   @keyframes sd-item-in {
     from {
       opacity: 0;

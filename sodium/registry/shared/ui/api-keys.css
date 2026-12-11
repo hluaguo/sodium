@@ -45,7 +45,6 @@
     }
   }
 
-  /* Labels, controls and errors share rows, so the button lines up with the fields. */
   [data-ak-create] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 11rem auto;
@@ -64,7 +63,6 @@
       grid-column: 3;
       grid-row: 2;
     }
-    /* Match the field label, so both columns space the same way. */
     & [data-slot="select-label"] {
       margin-bottom: 0;
       line-height: 1.4;
@@ -157,7 +155,6 @@
     gap: 0.25rem;
   }
 
-  /* Revoke shows with intent; it stays focusable, and touch screens always show it. */
   [data-ak-revoke] {
     opacity: 0;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);

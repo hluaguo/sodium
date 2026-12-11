@@ -1,4 +1,4 @@
-import { createSignal, For } from "solid-js"
+import { createSignal, For, onSettled } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
 import { AnimatedNumber } from "@/components/ui/animated-number"
@@ -23,7 +23,6 @@ const filters = [
   { value: "fail", label: "Failed" },
 ]
 
-/** Centers of equal columns across the 920-unit chart, so the HTML labels below line up exactly. */
 function columnX(index: number, count: number) {
   return (920 * (2 * index + 1)) / (2 * count)
 }
@@ -37,9 +36,30 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
   const [items, setItems] = createSignal(() => props.initialCases ?? [])
   const [filter, setFilter] = createSignal(() => "all")
   const [selected, setSelected] = createSignal(() => "")
+  const [acknowledged, setAcknowledged] = createSignal(() => "")
+  let root: HTMLElement | undefined
 
   const visible = () => items().filter((item) => filter() === "all" || item.review === filter())
-  const current = () => visible().find((item) => item.id === selected()) ?? visible()[0]
+  const current = () =>
+    items().find((item) => item.id === acknowledged()) ??
+    visible().find((item) => item.id === selected()) ??
+    visible()[0]
+  function select(id: string) {
+    setAcknowledged("")
+    setSelected(id)
+  }
+  function next() {
+    const others = visible().filter((item) => item.id !== current()?.id)
+    const id = (others.find((item) => item.review === "pending") ?? others[0])?.id
+    if (!id) return
+    select(id)
+    onSettled(() => root?.querySelector<HTMLElement>("[data-block-decision-title]")?.focus())
+  }
+  function acknowledge(id: string) {
+    setSelected(id)
+    setAcknowledged(id)
+    onSettled(() => root?.querySelector<HTMLElement>("[data-block-decision]")?.focus())
+  }
   const baseline = () => props.baselineLabel ?? "Baseline"
   const candidate = () => props.candidateLabel ?? "Candidate"
   const average = (key: "baseline" | "candidate") =>
@@ -49,13 +69,14 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
 
   function review(value: "pass" | "fail") {
     const id = current()?.id
-    if (!id) return
+    if (!id || acknowledged()) return
     props.onReview?.(id, value)
+    acknowledge(id)
     setItems((old) => old.map((row) => (row.id === id ? { ...row, review: value } : row)))
   }
 
   return (
-    <section data-sodium-block="evaluation-dashboard" data-block-shell="" aria-label="Evaluation dashboard">
+    <section ref={root} data-sodium-block="evaluation-dashboard" data-block-shell="" aria-label="Evaluation dashboard">
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>{props.title ?? "Evaluation"}</h2>
@@ -63,23 +84,10 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
             {baseline()} → {candidate()}
           </span>
         </div>
-        <div data-block-select="">
-          <Select
-            items={filters}
-            value={filter()}
-            onValueChange={(value) => {
-              if (value) setFilter(value)
-            }}
-          >
-            <SelectTrigger aria-label="Case filter" />
-            <SelectContent>
-              <For each={filters}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
-            </SelectContent>
-          </Select>
-        </div>
       </header>
 
-      <div data-block-kpi-band="">
+      <h3 data-block-eval-summary="">Full-run summary</h3>
+      <div data-block-kpi-band="" aria-label="Full-run summary">
         <div data-block-kpi="">
           <span data-block-xs="">Baseline score</span>
           <strong>
@@ -111,13 +119,29 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
 
       <div data-block-eval-chart="">
         <div data-block-row="">
-          <span data-block-xs="">Score by case</span>
+          <h3>Score by case</h3>
+          <div data-block-select="">
+            <Select
+              items={filters}
+              value={filter()}
+              onValueChange={(value) => {
+                if (value) {
+                  setAcknowledged("")
+                  setFilter(value)
+                }
+              }}
+            >
+              <SelectTrigger aria-label="Case filter" />
+              <SelectContent>
+                <For each={filters}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
+              </SelectContent>
+            </Select>
+          </div>
           <span data-block-xs="" data-block-mono="">
             {baseline()} → {candidate()}
             {props.targetScore !== undefined ? ` · ${props.targetScore}% target` : ""}
           </span>
         </div>
-        {/* Geometry stretches to the full width; strokes and round-capped dots keep their size. */}
         <svg
           data-block-eval-svg=""
           viewBox="0 0 920 112"
@@ -150,11 +174,11 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
                   tabindex="0"
                   aria-label={`Inspect ${item.id}, ${item.name}, ${item.baseline}% to ${item.candidate}%`}
                   aria-pressed={current()?.id === item.id ? "true" : "false"}
-                  onClick={() => setSelected(item.id)}
+                  onClick={() => select(item.id)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter" || event.key === " ") {
                       event.preventDefault()
-                      setSelected(item.id)
+                      select(item.id)
                     }
                   }}
                 >
@@ -245,12 +269,16 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
                         data-regressed={delta() < 0 ? "" : undefined}
                       >
                         <td>
-                          <Button variant="ghost" onClick={() => setSelected(item.id)}>
+                          <Button variant="ghost" onClick={() => select(item.id)}>
                             {item.name}
                           </Button>
                         </td>
                         <td data-block-mono="" data-block-muted="">
                           {item.baseline}%
+                          <span data-block-eval-arrow="" aria-hidden="true">
+                            {" "}
+                            →{" "}
+                          </span>
                         </td>
                         <td
                           data-block-mono=""
@@ -304,7 +332,9 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
               </div>
 
               <div data-block-compact="">
-                <h3>{current()!.name}</h3>
+                <h3 data-block-decision-title="" tabindex="-1">
+                  {current()!.name}
+                </h3>
                 <p data-block-muted="">{current()!.detail}</p>
               </div>
 
@@ -326,14 +356,27 @@ export function EvaluationDashboard(props: EvaluationDashboardProps = {}) {
                 </div>
               ) : null}
 
-              <div data-block-actions="">
-                <Button variant="outline" size="sm" onClick={() => review("fail")}>
-                  Mark fail
-                </Button>
-                <Button size="sm" onClick={() => review("pass")}>
-                  Mark pass
-                </Button>
-              </div>
+              {acknowledged() ? (
+                <div data-block-compact="">
+                  <p role="status" data-block-muted="" data-block-decision="" tabindex="-1">
+                    {current()!.review === "pass" ? "Case marked pass." : "Case marked fail."}
+                  </p>
+                  {visible().some((item) => item.id !== current()!.id) ? (
+                    <Button size="sm" variant="outline" onClick={next}>
+                      Next case
+                    </Button>
+                  ) : null}
+                </div>
+              ) : (
+                <div data-block-actions="">
+                  <Button variant="outline" size="sm" onClick={() => review("fail")}>
+                    Mark fail
+                  </Button>
+                  <Button size="sm" onClick={() => review("pass")}>
+                    Mark pass
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <p data-block-muted="">Select a case to review.</p>

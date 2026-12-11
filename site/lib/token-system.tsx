@@ -19,9 +19,7 @@ export function setTokenSystem(next: TokenSystem) {
   setSignal(next)
   try {
     localStorage.setItem(KEY, next)
-  } catch {
-    // The signal retains the choice for this page when storage is unavailable.
-  }
+  } catch {}
 }
 
 export function TokenSystemSwitch(props: { class?: string }) {

@@ -1,4 +1,3 @@
-/** IDs are unique within a stepper and stay stable when steps are reordered. */
 export type StepperStep<Content = unknown> = {
   id: string
   title: string
@@ -18,7 +17,6 @@ export type StepperOptions<Content> = {
   onCompletedChange?: (ids: string[]) => void
   onComplete?: () => void
   orientation?: StepperOrientation
-  /** Require earlier steps to be completed before jumping ahead. */
   linear?: boolean
   label?: string
 }

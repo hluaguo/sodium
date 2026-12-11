@@ -1,28 +1,15 @@
-/**
- * Framework-free helpers and types for PlaceExplorer.
- * Filtering, category derivation, saved selection toggling, and schematic coordinates.
- */
-
 export type PlaceItem = {
   id: string
   name: string
   category: string
   neighborhood: string
-  /** Horizontal pin coordinate on the schematic map (`0` to `100`). */
   x: number
-  /** Vertical pin coordinate on the schematic map (`0` to `100`). */
   y: number
-  /** Concise location summary shown in the detail panel. */
   description: string
-  /** Optional walking distance or travel distance label (e.g. `"320 m"`). */
   distance?: string
-  /** Optional open hours label (e.g. `"07:00 – 17:00"`). */
   hours?: string
-  /** Optional score or rating text (e.g. `"4.8"`). */
   rating?: string
-  /** Optional coordinate readout (e.g. `"44.12° N, 124.09° W"`). */
   coordinates?: string
-  /** Optional searchable keywords. */
   tags?: readonly string[]
 }
 
@@ -38,44 +25,27 @@ export type PlaceExplorerMapContext = {
 }
 
 export type PlaceExplorerBaseProps = {
-  /** Heading displayed above the explorer. Defaults to `"Place explorer"`. */
   title?: string
-  /** Optional map region label (e.g. `"Maren Harbor"`). */
   region?: string
-  /** Accessible name for the explorer region. Defaults to `title`. */
   label?: string
-  /** Collection of places plotted on the map and synchronized list. */
   places: readonly PlaceItem[]
-  /** Optional explicit category filter order; defaults to unique categories in `places`. */
   categories?: readonly string[]
-  /** Controlled active place id. */
   activeId?: string | null
-  /** Initial active place id when uncontrolled. */
   defaultActiveId?: string | null
   onActiveChange?: (id: string | null) => void
-  /** Controlled saved place ids. */
   savedIds?: readonly string[]
-  /** Initial saved place ids when uncontrolled. */
   defaultSavedIds?: readonly string[]
   onSavedChange?: (ids: string[]) => void
-  /** Controlled active category (`"all"` or a category name). */
   category?: string
-  /** Initial category filter when uncontrolled. Defaults to `"all"`. */
   defaultCategory?: string
   onCategoryChange?: (category: string) => void
-  /** Controlled search query. */
   query?: string
-  /** Initial search query when uncontrolled. */
   defaultQuery?: string
   onQueryChange?: (query: string) => void
-  /** Controlled toggle showing only saved places. */
   savedOnly?: boolean
-  /** Initial saved-only filter state when uncontrolled. */
   defaultSavedOnly?: boolean
   onSavedOnlyChange?: (savedOnly: boolean) => void
-  /** Optional label for the detail panel's primary action button. */
   actionLabel?: string
-  /** Optional callback triggered by the detail panel action; supports Promise pending state. */
   onPlaceAction?: (place: PlaceItem) => unknown
 }
 
@@ -135,7 +105,6 @@ export function formatPinNumber(index: number): string {
   return String(index + 1).padStart(2, "0")
 }
 
-/** Schematic polyline connecting saved visible places on the `600 x 380` SVG base map. */
 export function savedTrailPath(visiblePlaces: readonly PlaceItem[], savedIds: readonly string[]): string {
   const saved = visiblePlaces.filter((place) => savedIds.includes(place.id))
   if (saved.length < 2) return ""

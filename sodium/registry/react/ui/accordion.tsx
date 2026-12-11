@@ -9,7 +9,6 @@ import {
 } from "@ui-sdk/react/accordion"
 import "./accordion.css"
 
-/** The item's heading button, wrapped in its heading, with a chevron. */
 function AccordionTrigger({ children, ...props }: ComponentProps<typeof AccordionTriggerPrimitive>) {
   return (
     <AccordionHeader>
@@ -36,7 +35,6 @@ function AccordionTrigger({ children, ...props }: ComponentProps<typeof Accordio
   )
 }
 
-/** The item's content. Animates its height; padding lives on an inner element so the animation stays exact. */
 function AccordionPanel({ children, ...props }: ComponentProps<typeof AccordionPanelPrimitive>) {
   return (
     <AccordionPanelPrimitive {...props}>

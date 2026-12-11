@@ -210,8 +210,10 @@
     }
     & [data-sd-deal-action] {
       margin-inline-start: auto;
-      padding: 0;
-      width: 1.75rem;
+      padding-inline: 0.25rem;
+      width: auto;
+      font-size: var(--sd-text-xs);
+      flex: none;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
       --_hover: var(--sd-muted);
     }
@@ -236,6 +238,15 @@
   @media (hover: hover) and (pointer: fine) {
     [data-slot="deal-pipeline-card"]:not(:hover, :focus-within) [data-sd-deal-action] {
       opacity: 0.6;
+    }
+  }
+  @container (max-width: 44rem) {
+    [data-sd-deal-action-label] {
+      display: none;
+    }
+    [data-slot="deal-pipeline"] [data-sd-deal-action] {
+      width: 1.75rem;
+      padding: 0;
     }
   }
   @container (max-width: 29rem) {

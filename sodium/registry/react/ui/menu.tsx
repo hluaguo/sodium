@@ -36,17 +36,14 @@ function attachHighlight(userRef: Ref<HTMLDivElement> | undefined) {
 
 type Look = { variant?: ButtonVariant; size?: ButtonSize }
 
-/** Opens the menu. Looks like an outline Button unless you pass `variant`. */
 function MenuTrigger({ variant = "outline", size, ...props }: ComponentProps<typeof MenuTriggerPrimitive> & Look) {
   return <MenuTriggerPrimitive {...buttonAttrs(variant, size)} {...props} />
 }
 
-/** The list of commands. Handle choices with `onAction` on `Menu`, or `onSelect` per item. */
 function MenuContent({ ref, ...props }: ComponentProps<typeof MenuContentPrimitive>) {
   return <MenuContentPrimitive sideOffset={8} ref={attachHighlight(ref)} {...props} />
 }
 
-/** Nested submenu panel with 4px offset and ui-sdk safe-triangle traversal. */
 function MenuSubContent({ ref, ...props }: ComponentProps<typeof MenuSubContentPrimitive>) {
   return <MenuSubContentPrimitive sideOffset={4} ref={attachHighlight(ref)} {...props} />
 }
@@ -65,7 +62,6 @@ const Check = () => (
   </svg>
 )
 
-/** An item that toggles a setting, with a check mark. */
 function MenuCheckboxItem({ children, ...props }: ComponentProps<typeof MenuCheckboxItemPrimitive>) {
   return (
     <MenuCheckboxItemPrimitive {...props}>
@@ -81,7 +77,6 @@ function MenuCheckboxItem({ children, ...props }: ComponentProps<typeof MenuChec
   )
 }
 
-/** One choice in a `MenuRadioGroup`, with a dot. */
 function MenuRadioItem({ children, ...props }: ComponentProps<typeof MenuRadioItemPrimitive>) {
   return (
     <MenuRadioItemPrimitive {...props}>

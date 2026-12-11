@@ -19,15 +19,12 @@ const LAYERS = [
   ["primitive", "Primitives"],
 ] as const
 
-/** Hover intent before the preview scrolls to a part, so sweeping the list doesn't jolt it. */
 const LOCATE_DELAY = 160
 
 type Mark = { x: number; y: number; w: number; h: number; label: string }
 
-/** Outline offset around a part, so the outline and its label clear the part's content. */
 const MARK_GAP = 6
 
-/** The nearest vertically scrolling element between a part and the stage. */
 function scrollerOf(el: HTMLElement, stage: HTMLElement) {
   for (let node = el.parentElement; node && node !== stage; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node)
@@ -36,10 +33,6 @@ function scrollerOf(el: HTMLElement, stage: HTMLElement) {
   return null
 }
 
-/**
- * A complete page, live at full size, beside the blocks, components and
- * primitives it is built from. Pointing at a part outlines it in the page.
- */
 function Template(props: { item: RegistryItem }) {
   const parts = () =>
     props.item.registryDependencies.flatMap((name) => registry.filter((item) => item.name === name && item.layer))
@@ -102,7 +95,6 @@ function Template(props: { item: RegistryItem }) {
       const view = area.getBoundingClientRect()
       const rect = first.getBoundingClientRect()
       if (rect.top >= view.top && rect.bottom <= view.bottom) return
-      // Leave room for a sticky header at the top of the page.
       const top = area.scrollTop + rect.top - view.top - Math.min(128, view.height / 4)
       area.scrollTo({
         top: Math.max(0, top),
@@ -124,6 +116,39 @@ function Template(props: { item: RegistryItem }) {
   const enter = (item: RegistryItem) => {
     if (item.layer !== "primitive") prefetchComponent(item.name)
     locate(item)
+  }
+
+  function AnatomyLinks() {
+    return (
+      <>
+        <For each={LAYERS}>
+          {([layer, label]) => (
+            <Show when={parts().some((part) => part.layer === layer)}>
+              <div class="template-layer">
+                <span class="template-layer-label">{label}</span>
+                <ul>
+                  <For each={parts().filter((part) => part.layer === layer)}>
+                    {(part) => (
+                      <li>
+                        <a
+                          href={itemHref(part)}
+                          onPointerEnter={() => enter(part)}
+                          onFocus={() => enter(part)}
+                          onBlur={() => locate(null)}
+                        >
+                          <span>{part.title}</span>
+                          <ArrowIcon />
+                        </a>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </div>
+            </Show>
+          )}
+        </For>
+      </>
+    )
   }
 
   return (
@@ -152,6 +177,14 @@ function Template(props: { item: RegistryItem }) {
         </div>
       </header>
       <div class="template-body">
+        <details class="template-mobile-anatomy" data-agent-hidden>
+          <summary>
+            Built from <span>{parts().length} parts</span>
+          </summary>
+          <nav aria-label={`Built from, ${props.item.title}`}>
+            <AnatomyLinks />
+          </nav>
+        </details>
         <div class="template-stage" data-sodium-block ref={stage}>
           <Loading fallback={null}>
             <Dynamic component={playgrounds[props.item.name].Demo} v={{}} />
@@ -182,39 +215,13 @@ function Template(props: { item: RegistryItem }) {
         >
           <span class="nav-indicator template-anatomy-indicator" ref={glide} aria-hidden="true" />
           <h3 class="template-anatomy-title">Built from</h3>
-          <For each={LAYERS}>
-            {([layer, label]) => (
-              <Show when={parts().some((part) => part.layer === layer)}>
-                <div class="template-layer">
-                  <span class="template-layer-label">{label}</span>
-                  <ul>
-                    <For each={parts().filter((part) => part.layer === layer)}>
-                      {(part) => (
-                        <li>
-                          <a
-                            href={itemHref(part)}
-                            onPointerEnter={() => enter(part)}
-                            onFocus={() => enter(part)}
-                            onBlur={() => locate(null)}
-                          >
-                            <span>{part.title}</span>
-                            <ArrowIcon />
-                          </a>
-                        </li>
-                      )}
-                    </For>
-                  </ul>
-                </div>
-              </Show>
-            )}
-          </For>
+          <AnatomyLinks />
         </nav>
       </div>
     </section>
   )
 }
 
-/** Complete pages composed from blocks, each live at full size and ready to copy. */
 function Templates() {
   return (
     <article class="showcase templates-showcase">

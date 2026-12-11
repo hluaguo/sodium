@@ -3,20 +3,14 @@ import { Input as InputPrimitive, InputClear as InputClearPrimitive, InputGroup 
 import "./input.css"
 
 type InputProps = Parameters<typeof InputPrimitive>[0] & {
-  /** Height. Defaults to `"md"`. */
   size?: "sm" | "md" | "lg"
 }
 
-/**
- * A text field. Give it a label: wrap it in `<label>`, or pass `aria-label`.
- * Agents can read its value and call `setValue` and `clear`.
- */
 function Input(props: InputProps) {
   const rest = omit(props, "size")
   return <InputPrimitive data-size={props.size ?? "md"} {...rest} />
 }
 
-/** A button that empties the input in its `InputGroup`. Shows only while there's text. */
 function InputClear(props: Parameters<typeof InputClearPrimitive>[0]) {
   return (
     <InputClearPrimitive aria-label="Clear" {...props}>

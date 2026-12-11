@@ -1,7 +1,6 @@
 import { createEffect, createSignal } from "solid-js"
 import { path } from "../router"
 
-/** The last few docs pages this browser opened, newest first, for the palette. */
 const KEY = "sodium:recent"
 const LIMIT = 6
 
@@ -16,7 +15,6 @@ function read(): string[] {
 
 const [recent, setRecent] = createSignal<string[]>(read())
 
-/** Remembers every detail page as it opens. Call once from the app shell. */
 function trackRecentPages(isKnown: (href: string) => boolean) {
   createEffect(
     () => path().replace(/\/$/, "") || "/",
@@ -26,9 +24,7 @@ function trackRecentPages(isKnown: (href: string) => boolean) {
       setRecent(next)
       try {
         localStorage.setItem(KEY, JSON.stringify(next))
-      } catch {
-        // Blocked storage: history lasts for this visit.
-      }
+      } catch {}
     },
   )
 }

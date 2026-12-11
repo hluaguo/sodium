@@ -70,7 +70,6 @@ function App() {
   )
 }
 
-/** The agent task: the same settings form as the React side. */
 function TaskApp() {
   const [s, set] = createStore({
     name: "Apollo",

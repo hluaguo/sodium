@@ -20,18 +20,14 @@ export type { PromptDraft, PromptTemplate }
 export type PromptLibraryProps = {
   prompts: readonly PromptTemplate[]
   label?: string
-  /** Optional receiving editor or draft controls, anchored beneath the preview. */
   children?: JSX.Element
   onInsert: (prompt: PromptTemplate) => void | Promise<void>
-  /** Store the supplied draft and return its new stable ID. */
   onCreate?: (draft: PromptDraft) => string | Promise<string>
-  /** Remove this ID from the caller's records after explicit confirmation. */
   onRemove?: (id: string) => void | Promise<void>
 }
 
 const emptyDraft: PromptDraft = { title: "", category: "", text: "" }
 
-/** Browse caller-owned saved prompts and insert, create or remove them. */
 export function PromptLibrary(props: PromptLibraryProps) {
   const [query, setQuery] = createSignal("")
   const [category, setCategory] = createSignal(allPrompts)

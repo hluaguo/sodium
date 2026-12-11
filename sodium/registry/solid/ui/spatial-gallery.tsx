@@ -32,46 +32,29 @@ import "./spatial-gallery.css"
 export type { SpatialGalleryMeta, SpatialGalleryProjection, SpatialGallerySelectionMode }
 
 export type SpatialGalleryItem = SpatialGalleryItemBase & {
-  /** Custom visual artwork rendered inside the frame in place of `image`. */
   preview?: () => JSX.Element
 }
 
 export type SpatialGalleryProps = {
   items: SpatialGalleryItem[]
-  /** Accessible name for the gallery region. Defaults to `"Spatial gallery"`. */
   label?: string
-  /** Controlled active item id. */
   value?: string
-  /** Starting active item id when uncontrolled. Defaults to the first item. */
   defaultValue?: string
-  /** Called when the active item changes through buttons, indicators, keys, or swipes. */
   onValueChange?: (id: string, details: ChangeDetails<CarouselPageChangeReason>) => void
-  /** Controlled projection mode: `"depth"` (perspective deck) or `"flat"` (planar strip). */
   projection?: SpatialGalleryProjection
-  /** Starting projection when uncontrolled. Defaults to `"depth"`. */
   defaultProjection?: SpatialGalleryProjection
   onProjectionChange?: (
     projection: SpatialGalleryProjection,
     details: ChangeDetails<SegmentedControlValueChangeReason>,
   ) => void
-  /** Show the Depth / Flat projection control. Defaults to `true`. */
   showProjectionToggle?: boolean
-  /** Shortlist selection mode for the active frame: `"multiple"` (default), `"single"`, or `"none"`. */
   selectionMode?: SpatialGallerySelectionMode
-  /** Controlled selected item ids. */
   selected?: string[]
-  /** Initial selected item ids when uncontrolled. */
   defaultSelected?: string[]
   onSelectedChange?: (selected: string[]) => void
-  /** Loop seamlessly from the last item back to the first. */
   loop?: boolean
 }
 
-/**
- * An interactive dimensional gallery powered by ui-sdk Carousel. Frames angle along
- * a CSS-only perspective plane driven by `--carousel-item-progress`, with stable
- * keyboard/pointer navigation, Depth/Flat projection switching, and item selection.
- */
 export function SpatialGallery(props: SpatialGalleryProps) {
   const carousel = createCarouselController()
   const [internalId, setInternalId] = createSignal<string | undefined>(undefined)

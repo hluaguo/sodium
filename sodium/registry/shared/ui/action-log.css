@@ -42,7 +42,6 @@
     }
   }
 
-  /* An undone action is struck through by a line drawn left to right. */
   [data-sd-action-title] {
     position: relative;
     justify-self: start;
@@ -126,7 +125,6 @@
     }
   }
 
-  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
   @media (prefers-reduced-motion: reduce) {
     [data-sd-action-title]::after {
       transition: none;

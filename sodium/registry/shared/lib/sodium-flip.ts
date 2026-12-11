@@ -1,11 +1,21 @@
-/**
- * FLIP for keyed lists, framework-free. Call flip(rows, mutate) around a
- * reorder: measure the current *visual* positions, commit layout, then let
- * the compositor settle the inverse translation. Repeated input interrupts
- * an in-flight animation from its actual current frame.
- */
 const running = new WeakMap<HTMLElement, Animation>()
 const pending = new WeakMap<HTMLElement, () => void>()
+
+export function afterCommit(target: HTMLElement, observe: MutationObserverInit, play: () => void) {
+  const win = target.ownerDocument.defaultView!
+  const run = () => {
+    stop()
+    play()
+  }
+  const observer = new MutationObserver(run)
+  const frame = win.requestAnimationFrame(run)
+  const stop = () => {
+    observer.disconnect()
+    win.cancelAnimationFrame(frame)
+  }
+  observer.observe(target, observe)
+  return stop
+}
 
 function durationMs(value: string) {
   const token = value.trim()
@@ -24,17 +34,14 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
     return mutate()
   }
 
-  // Cancel an uncommitted observation from a previous reorder. Do not cancel
-  // active transitions until their current visual positions have been measured.
   pending.get(parent)?.()
   const active = parent.ownerDocument.activeElement as HTMLElement | null
   const first = new Map(rows.map(({ el }) => [el, el.getBoundingClientRect()]))
   let done = false
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let stop = () => {}
   const cleanup = () => {
     done = true
-    observer.disconnect()
-    if (timer !== undefined) clearTimeout(timer)
+    stop()
     if (pending.get(parent) === cleanup) pending.delete(parent)
   }
   const play = () => {
@@ -82,24 +89,13 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
     }
     if (active?.isConnected && parent.ownerDocument.activeElement !== active) active.focus({ preventScroll: true })
   }
-  const observer = new MutationObserver(play)
-  observer.observe(parent, { childList: true })
+  stop = afterCommit(parent, { childList: true }, play)
   pending.set(parent, cleanup)
-  timer = setTimeout(play, 120)
   const changed = mutate()
   if (!changed) cleanup()
   return changed
 }
 
-/**
- * Subtree FLIP keyed by an element attribute (e.g. `data-task-id`), so items
- * that move across groups or filter views glide from their previous coordinates
- * even when re-mounted inside a different group container. With scale enabled,
- * also interpolate visual surface dimensions and observe expansion attributes;
- * keep interactive controls outside those animated surfaces. Additional state
- * attributes that commit the new layout may be supplied in options.attributes
- * or options.observeAttributes.
- */
 export function flipKeyed(
   container: HTMLElement | undefined | null,
   selector: string,
@@ -124,11 +120,10 @@ export function flipKeyed(
     if (key) first.set(key, el.getBoundingClientRect())
   }
   let done = false
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let stop = () => {}
   const cleanup = () => {
     done = true
-    observer.disconnect()
-    if (timer !== undefined) clearTimeout(timer)
+    stop()
     if (pending.get(container) === cleanup) pending.delete(container)
   }
   const play = () => {
@@ -172,39 +167,28 @@ export function flipKeyed(
       void animation.finished.then(clear, clear)
     }
   }
-  const observer = new MutationObserver(play)
   const extraAttrs = [...(options?.attributes ?? []), ...(options?.observeAttributes ?? [])]
   const attributeFilter = options?.scale
     ? [...new Set(["hidden", "data-expanded", ...extraAttrs])]
     : extraAttrs.length
       ? [...new Set(extraAttrs)]
       : undefined
-  observer.observe(container, {
-    childList: true,
-    subtree: true,
-    ...(attributeFilter ? { attributes: true, attributeFilter } : {}),
-  })
+  stop = afterCommit(
+    container,
+    { childList: true, subtree: true, ...(attributeFilter ? { attributes: true, attributeFilter } : {}) },
+    play,
+  )
   pending.set(container, cleanup)
-  timer = setTimeout(play, 120)
   const changed = mutate()
   if (!changed) cleanup()
   return changed
 }
 
-/**
- * Observes a positioned selection indicator (e.g. TabsIndicator or
- * SegmentedControlIndicator) whose resting box is set via CSS variables, and
- * animates switches on the compositor using `transform` only — with a subtle
- * leading-edge stretch and ~15% height squash on horizontal pill travel.
- * Resizes update the cached box without animating (static exemption).
- */
 export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }): () => void {
   const win = el.ownerDocument.defaultView
   if (!win) return () => {}
   const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-  // Cache the resting box in the list's layout coordinates. Scrolling, moving
-  // the list, or scaling a catalog preview must not count as selection travel.
   const measure = () => {
     const parent = el.parentElement
     if (!parent || !el.hasAttribute("data-visible")) return null
@@ -256,8 +240,6 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
 
     let from = lastRect
     if (activeAnim) {
-      // The SDK has already moved the resting box. Apply the current animation
-      // transform to its previous destination to recover the interrupted frame.
       const transform = new DOMMatrixReadOnly(win.getComputedStyle(el).transform)
       from = new DOMRect(
         from.x + transform.e,
@@ -331,10 +313,6 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
   }
 }
 
-/**
- * Slides a shared highlight backdrop across `[data-highlighted]` items inside a
- * menu, select, combobox, or command container using compositor-only `transform`.
- */
 export function observeHighlight(container: HTMLElement, itemSelector: string): () => void {
   const win = container.ownerDocument.defaultView
   if (!win) return () => {}
@@ -439,8 +417,6 @@ export function observeHighlight(container: HTMLElement, itemSelector: string): 
   }
 
   const mo = new MutationObserver((records) => {
-    // Filter changes commit text and highlight together, not a glide from an
-    // item that may no longer be visible.
     const filtered = records.some((record) => record.attributeName === "hidden" || record.type === "childList")
     sync(filtered)
   })
@@ -463,11 +439,6 @@ export function observeHighlight(container: HTMLElement, itemSelector: string): 
   }
 }
 
-/**
- * Tracks visible items in a filterable list (such as Command) and FLIP-animates
- * surviving items into their new coordinates whenever items are hidden/shown or
- * inserted/removed.
- */
 export function observeFilterFlip(container: HTMLElement, itemSelector: string): () => void {
   const win = container.ownerDocument.defaultView
   if (!win) return () => {}
@@ -517,8 +488,6 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
       next.set(el, after)
       const before = prev.get(el)
       if (!before || hasHighlight) continue
-      // Don't send a surviving row through an empty or clipped part of a
-      // shortened list. Keep non-highlighted list reflows inside its bounds.
       if (before.top < bounds.top || before.bottom > bounds.bottom) continue
       const dx = before.left - after.left
       const dy = before.top - after.top
@@ -545,12 +514,6 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
   }
 }
 
-/**
- * Filter and scene changes with keyed continuity, including the items that
- * leave the layout. Exits are inert, short-lived visual copies; the live DOM
- * (and its accessible controls) commits immediately. Put the list in a
- * positioned container and clip it when using directional scene changes.
- */
 const pendingPresence = new WeakMap<HTMLElement, () => void>()
 
 export function flipPresence(
@@ -566,7 +529,6 @@ export function flipPresence(
   const items = () =>
     [...container.querySelectorAll<HTMLElement>(selector)].filter((el) => !el.closest("[data-sd-flip-exit]"))
   pendingPresence.get(container)?.()
-  // Interrupt outgoing visual copies on repeated input.
   for (const exit of container.querySelectorAll("[data-sd-flip-exit]")) exit.remove()
   const liveSelector = `${selector}:not([data-sd-flip-exit] *)`
   const before = new Map(
@@ -578,9 +540,9 @@ export function flipPresence(
       },
     ]),
   )
+  let stop = () => {}
   const cleanup = () => {
-    observer.disconnect()
-    clearTimeout(timer)
+    stop()
     if (pendingPresence.get(container) === cleanup) pendingPresence.delete(container)
   }
   const play = () => {
@@ -621,7 +583,6 @@ export function flipPresence(
     }
     for (const [key, { rect, copy }] of before) {
       if (remaining.has(key) || !rect.width || !rect.height) continue
-      // Keep the copy out of layout, hit testing, focus and agent discovery.
       const exit = container.ownerDocument.createElement("div")
       exit.setAttribute("data-sd-flip-exit", "")
       exit.setAttribute("data-agent-hidden", "")
@@ -636,7 +597,6 @@ export function flipPresence(
         width: `${rect.width}px`,
         height: `${rect.height}px`,
       })
-      // Avoid duplicate document IDs even during the short exit.
       for (const nested of copy.querySelectorAll("[data-sd-flip-exit]")) nested.remove()
       copy.removeAttribute("id")
       for (const child of copy.querySelectorAll("[id]")) child.removeAttribute("id")
@@ -664,9 +624,7 @@ export function flipPresence(
       void animation.finished.then(clear, clear)
     }
   }
-  const observer = new MutationObserver(play)
-  observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: [keyAttr] })
-  const timer = setTimeout(play, 120)
+  stop = afterCommit(container, { childList: true, subtree: true, attributes: true, attributeFilter: [keyAttr] }, play)
   pendingPresence.set(container, cleanup)
   const changed = direction ? mutate() : flipKeyed(container, liveSelector, keyAttr, mutate)
   if (!changed) cleanup()

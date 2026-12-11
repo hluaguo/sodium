@@ -1,4 +1,3 @@
-/** Collects console errors and uncaught exceptions so every tool response can report new ones. */
 import type { ConsoleMessage, Page } from "playwright-core"
 
 const KEPT_MESSAGES = 5
@@ -21,7 +20,6 @@ export class ConsoleLog {
     if (type === "warning") this.#warnings++
     if (type !== "error") return
     const { url, lineNumber } = message.location()
-    // The browser requests the favicon on its own; a missing one says nothing about the page.
     if (/\/favicon\.ico(\?|$)/.test(url)) return
     const where = url ? ` (${url}${lineNumber ? `:${lineNumber + 1}` : ""})` : ""
     this.#record(message.text() + where)
@@ -33,7 +31,6 @@ export class ConsoleLog {
     this.#messages = [...this.#messages.slice(1 - KEPT_MESSAGES), line]
   }
 
-  /** Errors and warnings since the previous call, or undefined when there were none. */
   take(): ConsoleReport | undefined {
     if (!this.#errors && !this.#warnings) return undefined
     const report = { errors: this.#errors, warnings: this.#warnings, messages: this.#messages }

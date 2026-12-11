@@ -19,7 +19,6 @@ type NavigationRailProps = {
   label?: string
 }
 
-/** Route selection is independent of the temporary disclosure state. */
 function NavigationRail(props: NavigationRailProps) {
   const [open, setOpen] = useState<string | null>(null)
   const activeIndex = props.sections.findIndex((section) =>

@@ -2,11 +2,6 @@ import { createEffect, createSignal, For, onSettled, Show } from "solid-js"
 import { path } from "../router"
 import { prefersReducedMotion } from "./motion"
 
-/**
- * "On this page": the docs pane's h2s, with a thin rail whose marker follows the
- * section you are reading. The marker moves with transform only.
- */
-
 type Heading = { id: string; text: string }
 
 const slug = (text: string) =>

@@ -81,7 +81,6 @@
     list-style: none;
   }
 
-  /* Rows: enter in a short capped stagger; dim what isn't linked to the row being pointed at. */
   [data-slot="research-workbench-source"],
   [data-slot="research-workbench-finding"] {
     display: grid;
@@ -171,6 +170,10 @@
     -webkit-line-clamp: 2;
   }
 
+  [data-slot="research-workbench-source"]:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: -2px;
+  }
   [data-slot="research-workbench-source"][data-excluded] [data-sd-research-copy],
   [data-slot="research-workbench-source"][data-excluded] [data-sd-research-index] {
     opacity: 0.45;
@@ -180,7 +183,6 @@
     text-decoration-thickness: 1px;
   }
 
-  /* Include toggle: shown on intent, always shown while a source is left out or on touch. */
   [data-slot="research-workbench-sourceToggle"] {
     display: grid;
     place-items: center;
@@ -192,7 +194,7 @@
     background: transparent;
     color: var(--sd-muted-fg);
     cursor: pointer;
-    opacity: 0;
+    opacity: 0.75;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     & svg {
@@ -240,7 +242,6 @@
     scale: 1;
   }
 
-  /* Findings */
   [data-slot="research-workbench-finding"] {
     grid-template-columns: 1rem minmax(0, 1fr);
   }
@@ -286,6 +287,14 @@
     font-size: var(--sd-text-xs);
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    cursor: pointer;
+    &:hover {
+      color: var(--sd-fg);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
 
     &[data-excluded] {
       background: transparent;
@@ -365,7 +374,6 @@
     border-color: var(--sd-input);
     color: var(--sd-fg);
   }
-  /* Once compiled, only the decisions remain. */
   [data-submitted]
     :is([data-slot="research-workbench-keep"], [data-slot="research-workbench-drop"]):is([aria-pressed="false"]) {
     opacity: 0;
@@ -377,7 +385,6 @@
     pointer-events: none;
   }
 
-  /* Footer */
   [data-sd-research-footer] {
     display: flex;
     align-items: center;

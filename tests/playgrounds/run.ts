@@ -1,4 +1,3 @@
-/** Assert that changing the code framework never replaces or resets live previews. */
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
 import { availableParallelism } from "node:os"
@@ -28,17 +27,16 @@ async function checkBlockLayout(page: Page, name: string) {
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme
     }, theme)
-    // The fit observer updates the canvas on a later frame. Wait for the requested
-    // viewport and mobile canvas before sampling geometry, even under renderer load.
     await page
       .waitForFunction(
         (width) => {
           const frame = document.querySelector<HTMLElement>(".stage-demo")!
           const canvas = frame.querySelector<HTMLElement>(".fit-preview-content")!
+          const inset = frame.classList.contains("fit-preview-frame") ? 8 : 0
           return (
             innerWidth === width &&
             document.fonts.status === "loaded" &&
-            (width >= 680 || canvas.offsetWidth === frame.clientWidth - 8)
+            (width >= 680 || canvas.offsetWidth === frame.clientWidth - inset)
           )
         },
         width,
@@ -52,8 +50,6 @@ async function checkBlockLayout(page: Page, name: string) {
       const frame = el.getBoundingClientRect()
       const canvas = el.querySelector<HTMLElement>(".fit-preview-content")!
       const scale = new DOMMatrix(getComputedStyle(canvas).transform).a
-      // Only the explicit mobile fallback may exceed the visible stage, and
-      // its content must remain reachable via the local horizontal scroller.
       const scrollable = el.hasAttribute("data-fit-scroll") && getComputedStyle(el).overflowX === "auto"
       const scroll = scrollable ? el.scrollWidth - el.clientWidth : 0
       const offset = scrollable ? el.scrollLeft : 0
@@ -71,6 +67,7 @@ async function checkBlockLayout(page: Page, name: string) {
         scale,
         layoutWidth: canvas.offsetWidth,
         stageWidth: el.clientWidth,
+        inset: el.classList.contains("fit-preview-frame") ? 8 : 0,
         page: document.documentElement.scrollWidth,
         viewport: innerWidth,
       }
@@ -78,7 +75,11 @@ async function checkBlockLayout(page: Page, name: string) {
     assert.ok(dimensions.fits, `${name}: stage overflows at ${width}px: ${JSON.stringify(dimensions)}`)
     if (width < 680) {
       assert.ok(dimensions.scale >= 0.8, `${name}: mobile controls shrink below the readable scale floor`)
-      assert.equal(dimensions.layoutWidth, dimensions.stageWidth - 8, `${name}: mobile canvas must reflow`)
+      assert.equal(
+        dimensions.layoutWidth,
+        dimensions.stageWidth - dimensions.inset,
+        `${name}: mobile canvas must reflow`,
+      )
     }
     assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
     await stage(page).screenshot({
@@ -120,7 +121,6 @@ async function checkBlockLayout(page: Page, name: string) {
         )
       }
   }
-  // Leave the demo and let hover-opened panels close before later checks read its resting state.
   await page.mouse.move(0, 0)
   await page.waitForFunction(
     (count) =>
@@ -298,22 +298,23 @@ async function checkVariantMobileFit(page: Page, selector: string, width: number
   await page.setViewportSize({ width, height: 844 })
   await page.waitForFunction(
     ({ selector, width }) => {
-      const frame = document.querySelector<HTMLElement>(`${selector} .fit-preview-frame`)
-      const canvas = frame?.querySelector<HTMLElement>(".fit-preview-content")
+      const canvas = document.querySelector<HTMLElement>(`${selector} .fit-preview-content`)
+      const frame = canvas?.parentElement
+      const inset = frame?.classList.contains("fit-preview-frame") ? 8 : 0
       return (
         innerWidth === width &&
         frame &&
         canvas &&
         document.fonts.status === "loaded" &&
-        canvas.offsetWidth === frame.clientWidth - 8
+        canvas.offsetWidth === frame.clientWidth - inset
       )
     },
     { selector, width },
   )
   const fit = await page.locator(selector).evaluate(async (variant) => {
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-    const frame = variant.querySelector<HTMLElement>(".fit-preview-frame")!
-    const canvas = frame.querySelector<HTMLElement>(".fit-preview-content")!
+    const canvas = variant.querySelector<HTMLElement>(".fit-preview-content")!
+    const frame = canvas.parentElement!
     const bounds = frame.getBoundingClientRect()
     const child = canvas.firstElementChild!.getBoundingClientRect()
     return {
@@ -627,7 +628,6 @@ async function checkPreviews(items: typeof components) {
           `${item.name}: agent steps should visibly change the demo`,
         )
         if (item.name === "voice-session") {
-          // A line said while connecting is buffered, then answered once the call connects.
           const turns = stage(page).locator('[data-slot="voice-session-turn"]')
           await turns.filter({ hasText: "Move my cleaning to Friday" }).waitFor({ state: "attached" })
           await stage(page)
@@ -642,8 +642,6 @@ async function checkPreviews(items: typeof components) {
         )
       }
     }
-    // Wave 2's higher-level interactions must change the actual live component,
-    // not just return an apparently successful bridge response.
     if (item.name === "copy-button") {
       await stage(page).locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
@@ -865,7 +863,6 @@ async function checkInput(page: Page) {
   }
   await inputNode.dispose()
 
-  // Both framework-specific prompts are still available from the same install area.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   for (const fw of ["solid", "react"] as const) {
     await choose(page, fw)
@@ -915,7 +912,6 @@ async function checkSelect(page: Page) {
 }
 
 async function checkCatalogs(page: Page) {
-  // Templates have their own section at /templates.
   const blocks = freeBlocks.filter((item) => item.layer !== "template")
   await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
@@ -933,18 +929,24 @@ async function checkCatalogs(page: Page) {
   await exhibits.first().scrollIntoViewIfNeeded()
   await firstExhibitPreview.waitFor()
   assert.equal(await exhibits.count(), blocks.length)
-  await page.getByRole("button", { name: "Index", exact: true }).click()
+  await page.getByRole("button", { name: "List", exact: true }).click()
   await page.locator(".block-index-card").first().waitFor()
   assert.equal(await page.locator(".block-index-card").count(), blocks.length)
   await page.getByRole("searchbox", { name: "Filter blocks" }).fill("research workbench")
   assert.equal(await page.locator(".block-index-card").count(), 1)
   assert.equal(await page.locator(".block-index-card").getAttribute("href"), "/blocks/research-workbench")
   await page.getByRole("searchbox", { name: "Filter blocks" }).fill("")
-  await page.getByRole("button", { name: "Live", exact: true }).click()
+  await page.getByRole("button", { name: "Demos", exact: true }).click()
   await firstExhibitPreview.waitFor()
   assert.equal(await exhibits.count(), blocks.length)
   for (const group of new Set(blocks.map((item) => item.block!.group))) {
-    await page.getByRole("button", { name: new RegExp("^" + group) }).click()
+    const filter = page.getByRole("button", { name: group, exact: true })
+    await filter.click()
+    await page.waitForFunction(
+      (group) =>
+        document.querySelector(".blocks-category-filters [aria-pressed='true']")?.textContent?.trim() === group,
+      group,
+    )
     assert.equal(
       await page.locator(".block-showcase-item").count(),
       blocks.filter((item) => item.block!.group === group).length,
@@ -967,7 +969,7 @@ async function checkCatalogs(page: Page) {
       `Live catalog overflows at ${width}px`,
     )
   }
-  await page.getByRole("button", { name: "Index", exact: true }).click()
+  await page.getByRole("button", { name: "List", exact: true }).click()
   await page.locator(".catalog-index-row").first().waitFor()
   assert.equal(await page.locator(".catalog-index-row").count(), primitiveCount)
   assert.ok(
@@ -976,14 +978,23 @@ async function checkCatalogs(page: Page) {
   )
   await page
     .getByRole("group", { name: "Filter by family" })
-    .getByRole("button", { name: "Buttons & actions", exact: true })
+    .getByRole("button", { name: "Actions & confirmation", exact: true })
     .click()
   assert.ok(await page.locator('[data-index-component="button"]').isVisible())
   assert.equal(await page.locator('[data-index-component="input"]').count(), 0)
-  await page.getByRole("button", { name: "Live", exact: true }).click()
+  await page.getByRole("button", { name: "Demos", exact: true }).click()
   await liveButton.waitFor()
   assert.equal(await page.locator('[data-card="input"]').count(), 0)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto(`${base}/components?group=Buttons+%26+actions&q=actions+and+confirmation&view=index`)
+  await page.locator(".catalog-index-row").first().waitFor()
+  assert.equal(await page.locator(".catalog-index-row").count(), 14)
+  await page.locator('.topnav a[href="/components"]').click()
+  await liveButton.waitFor()
+  assert.equal(new URL(page.url()).search, "")
+  assert.equal(await page.locator(".cat-card").count(), primitiveCount)
 }
 
 async function checkHoverCard(page: Page) {
@@ -994,7 +1005,6 @@ async function checkHoverCard(page: Page) {
   const restingWidth = (await timeTrigger.boundingBox())!.width
   await timeTrigger.hover()
   await page.getByText("Tue 19 Jan, 03:00").waitFor()
-  // The floating content is outside the fitted canvas even when it is a DOM sibling.
   await timeTrigger.evaluate(
     () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
   )
@@ -1002,7 +1012,6 @@ async function checkHoverCard(page: Page) {
 }
 
 async function checkSharedPages(clipboardItems: typeof components) {
-  // The system clipboard is shared across Chromium contexts, including checkInput's copy prompts.
   await checkPreviews(clipboardItems)
   const { page, errors } = await openPage()
   if (includes("input")) await checkInput(page)

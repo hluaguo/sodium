@@ -20,7 +20,6 @@ import "./api-keys.css"
 export type { ApiKey, ApiKeyRequest, ApiKeyScope }
 export type ApiKeysProps = {
   keys?: ApiKey[]
-  /** Creates the key on your server and returns its secret, which is shown once. */
   onCreate?: (request: ApiKeyRequest) => string | Promise<string>
   onRevoke?: (key: ApiKey) => unknown
 }
@@ -59,7 +58,6 @@ export function ApiKeys(props: ApiKeysProps = {}) {
       let number = created().length + 1
       while (keys().some((item) => item.id === `new-${number}`)) number++
       const key = keyFromSecret(request, value, `new-${number}`)
-      // Commit the reveal and rows together; never clone a one-time secret.
       setCreated((old) => [key, ...old])
       setSecret({ id: key.id, value })
       setName("")

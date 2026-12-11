@@ -1,21 +1,11 @@
-/**
- * Report which section a reader is in, framework-free. Works for the window or
- * any scrolling ancestor of the sections, which it finds on its own. A section
- * becomes active once its top passes `offset` of the way down the viewport; at
- * the end of the scroll range the last section is active.
- */
-
 export type ScrollSpyOptions = {
-  /** Fraction of the viewport height used as the reading line. Default 0.25. */
   offset?: number
-  /** The scrolling element. Defaults to the nearest scrolling ancestor of the first section. */
   root?: HTMLElement | null
 }
 
 const reduced = (win: Window) => win.matchMedia("(prefers-reduced-motion: reduce)").matches
-const busy = new WeakMap<object, number>()
+const busy = new WeakMap<object, () => void>()
 
-/** The nearest ancestor that scrolls vertically, or `null` for the document. */
 export function scrollParent(el: Element | null | undefined): HTMLElement | null {
   for (let node = el?.parentElement; node; node = node.parentElement) {
     if (node === node.ownerDocument.body || node === node.ownerDocument.documentElement) return null
@@ -29,7 +19,6 @@ export function scrollParent(el: Element | null | undefined): HTMLElement | null
   return null
 }
 
-/** Rendered size over layout size, for scrollers inside a CSS-scaled container. */
 const scaleOf = (root: HTMLElement | null) => {
   if (!root || !root.offsetHeight) return 1
   return root.getBoundingClientRect().height / root.offsetHeight || 1
@@ -39,7 +28,6 @@ function sectionsFor(ids: readonly string[], doc: Document) {
   return ids.map((id) => doc.getElementById(id)).filter((el): el is HTMLElement => !!el)
 }
 
-/** The id of the section the reading line is in. */
 export function activeSection(ids: readonly string[], options: ScrollSpyOptions & { document?: Document } = {}) {
   const doc = options.document ?? document
   const sections = sectionsFor(ids, doc)
@@ -57,11 +45,6 @@ export function activeSection(ids: readonly string[], options: ScrollSpyOptions 
   return active
 }
 
-/**
- * Call `onChange` with the active section id now and whenever it changes.
- * While `scrollToSection` is moving the view, changes wait until it lands.
- * Returns a function that stops observing.
- */
 export function scrollSpy(
   ids: readonly string[],
   onChange: (id: string) => void,
@@ -97,10 +80,6 @@ export function scrollSpy(
   }
 }
 
-/**
- * Bring a section to the top of its scroller, smoothly unless the reader
- * prefers reduced motion, then move focus to it without scrolling again.
- */
 export function scrollToSection(id: string, options: ScrollSpyOptions & { document?: Document; focus?: boolean } = {}) {
   const doc = options.document ?? document
   const win = doc.defaultView ?? window
@@ -119,22 +98,20 @@ export function scrollToSection(id: string, options: ScrollSpyOptions & { docume
     if (!section.hasAttribute("tabindex")) section.setAttribute("tabindex", "-1")
     section.focus({ preventScroll: true })
   }
-  win.clearTimeout(busy.get(target))
-  // Move focus once the view lands: focusing mid-flight can cut a smooth scroll short.
+  const previous = busy.get(target)
+  if (previous) target.removeEventListener("scrollend", previous)
   const land = () => {
-    win.clearTimeout(busy.get(target))
     busy.delete(target)
-    target.removeEventListener("scrollend", land)
     focus()
     target.dispatchEvent(new Event("scroll"))
   }
-  const destination = Math.max(0, top)
+  const destination = Math.min(Math.max(0, top), scroller.scrollHeight - scroller.clientHeight)
   if (instant || Math.abs(scroller.scrollTop - destination) < 1) {
     target.scrollTo({ top: destination, behavior: "instant" })
     land()
     return
   }
-  busy.set(target, win.setTimeout(land, 1200))
+  busy.set(target, land)
   target.addEventListener("scrollend", land, { once: true })
   target.scrollTo({ top: destination, behavior: "smooth" })
 }

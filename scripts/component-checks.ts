@@ -2,8 +2,6 @@ import { existsSync, readFileSync } from "node:fs"
 import { components, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../sodium/registry/registry.ts"
 import { variantPath, variantsFor } from "../sodium/registry/variants.ts"
 
-// These hand-written playgrounds compose extra controls in site/playgrounds.tsx.
-// The remaining demo dependencies come from the shipped examples and variants.
 const playgroundControls: Record<string, string[]> = {
   collapsible: ["switch"],
   dialog: ["input"],
@@ -32,7 +30,6 @@ export function affectedComponents(paths: string[]): string[] | undefined {
       .filter((item) => resolveDependencies(item.name).some((dep) => owners.has(dep.name)))
       .map((item) => item.name),
   )
-  // Every live stage uses the shared theme and fit observer (including its dependencies).
   if (affected.has("bento-layout")) return undefined
   const imports = new Set<string>()
   for (const item of registry.filter((item) => affected.has(item.name))) {
@@ -56,7 +53,6 @@ export function affectedComponents(paths: string[]): string[] | undefined {
           names.add(item.name)
         }
         if (names.has(item.name)) continue
-        // Demo imports (for example Input in a Field variant) are separate from install dependencies.
         const url = new URL(`../sodium/registry/${demo}`, import.meta.url)
         if (!existsSync(url)) return undefined
         const source = readFileSync(url, "utf8")

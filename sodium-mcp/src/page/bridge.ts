@@ -1,4 +1,3 @@
-/** The optional ui-sdk agent bridge: window.sodiumAgent's snapshot, act and query. */
 import type { Page } from "playwright-core"
 import { deepEqual, isRecord } from "../util/json.ts"
 import { readState, type BridgeEntry, type PageState } from "./scripts.ts"
@@ -9,7 +8,6 @@ export type Step = { ref: string; action: string; args: unknown[] }
 const ARIA_SUMMARY_LENGTH = 2400
 const AUTO_SUMMARY_ABOVE = 15
 
-/** The page's bridge components, summarized on large pages, or its accessibility tree without a bridge. */
 export async function pageSnapshot(
   page: Page,
   mode: SnapshotMode = "full",
@@ -85,7 +83,6 @@ export async function pageSnapshot(
   return view
 }
 
-/** Added entries, removed refs and changed fields between two bridge snapshots. */
 export function stateDelta(before: PageState, after: PageState) {
   const previous = new Map((before.components ?? []).map((entry) => [entry.ref, entry]))
   const current = new Map((after.components ?? []).map((entry) => [entry.ref, entry]))
@@ -131,12 +128,10 @@ export function bridgeQuery(page: Page, query: Record<string, unknown>): Promise
   return page.evaluate((q) => window.sodiumAgent!.query!(q, { signal: AbortSignal.timeout(10000) }), query)
 }
 
-/** A bridge or sequence result failed when it says `ok: false`. */
 export function failedOutcome(outcome: unknown) {
   return isRecord(outcome) && outcome.ok === false
 }
 
-/** Drop empty bridge lists and keep values only for components the steps named. */
 export function tidyAct(outcome: unknown): unknown {
   if (!isRecord(outcome)) return outcome
   const steps = outcome.steps

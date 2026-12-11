@@ -1,6 +1,4 @@
 @layer sodium {
-  /* Inherit the nearest explicit writing direction, including nested LTR
-     content inside RTL pages. Keep this independent of language selectors. */
   :where([dir="rtl" i]) {
     --_sd-textured-progress-direction: -1;
   }
@@ -70,11 +68,8 @@
     display: block;
     pointer-events: none;
     background: var(--_fill);
-    /* Move a full-size texture without stretching or changing its layout. */
     translate: calc(var(--_direction) * (var(--progress-value, 0%) - 100% + var(--_nudge, 0%))) 0;
     transition: translate var(--_duration) var(--sd-ease);
-    /* Head motion is independent of the value-to-position translation. Taper
-       its range as each individual texture approaches either endpoint. */
     --_head-travel: max(
       0%,
       min(
@@ -87,7 +82,6 @@
 
   [data-slot="textured-progress"][data-preset="bands"] [data-slot="textured-progress-track"] {
     grid-template-rows: repeat(8, minmax(0, 1fr));
-    /* Taper the ragged edge to zero at both endpoints. */
     --_spread: max(
       0%,
       min(var(--progress-value, 0%), calc(100% - var(--progress-value, 0%)), var(--sd-textured-progress-spread, 6%))
@@ -147,8 +141,6 @@
     --_phase: 3;
   }
 
-  /* The edge masks sit on a slightly oversized plane so at 0% the whole
-     plane is outside the track and at 100% the rough edge clears the track. */
   :is([data-sd-textured-progress-layer="grain"], [data-sd-textured-progress-layer^="liquid"]) {
     position: absolute;
     inset-block: 0;
@@ -159,7 +151,6 @@
 
   [data-sd-textured-progress-layer="grain"] {
     mask-image: linear-gradient(to right, black calc(100% - var(--_edge)), transparent 100%);
-    /* A static, local tile. No filter or texture is recalculated in motion. */
     --_noise-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cfilter id='grain' x='0%25' y='0%25' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23grain)'/%3E%3C/svg%3E");
   }
 
@@ -172,9 +163,6 @@
     background-size: 6rem 6rem;
   }
 
-  /* An independent, feathered grain plume moves only at the leading edge;
-     the texture over all completed work stays fixed. The parent mask also
-     mirrors this physical-right overlay into the correct RTL edge. */
   [data-sd-textured-progress-head-motion="grain"] {
     position: absolute;
     inset: 0 0 0 auto;
@@ -189,7 +177,6 @@
   }
 
   [data-sd-textured-progress-layer^="liquid"] {
-    /* An opaque rectangle joined to a fixed-width curved edge. */
     mask-image:
       linear-gradient(black, black),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 32' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H9 C17 4 15 8 7 14 S1 24 13 32 H0 Z'/%3E%3C/svg%3E");

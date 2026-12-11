@@ -1,16 +1,3 @@
-/**
- * Builds the public registry from registry/registry.ts, once per framework:
- *   <out>/r/<framework>/<name>.json   shadcn-compatible item, with file contents
- *   <out>/r/<framework>/<name>.md     Markdown docs for agents
- *   <out>/r/<framework>/registry.json shadcn catalog
- *   <out>/r/<framework>/index.json    compact index with item URLs
- *   <out>/r/<framework>/llms-full.txt every doc in one file
- * and <out>/llms.txt (the index) and <out>/llms-full.txt (both frameworks).
- *
- * <out> is `dist/` in this repository; pass `--out <dir>` (relative to the
- * working directory) to write elsewhere, e.g. a docs site's `public/`.
- * SITE_URL sets the absolute URLs inside prompts and docs.
- */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
@@ -35,7 +22,6 @@ async function removeStaleEntries(dir: string, keep: ReadonlySet<string>) {
   }
 }
 
-// Variant sources per framework, for the Markdown docs.
 const variantSources = new Map<string, VariantSource[]>()
 for (const framework of FRAMEWORKS) {
   for (const item of components) {

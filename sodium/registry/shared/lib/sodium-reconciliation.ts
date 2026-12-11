@@ -1,29 +1,20 @@
-/** Data, matching and formatting shared by the React and Solid reconciliation desks. */
-
-/** A cleared line from a bank or ledger feed. Positive amounts are money received. */
 export type ReconTransaction = {
   id: string
-  /** ISO date, `YYYY-MM-DD`. */
   date: string
   description: string
   amount: number
-  /** Remittance text or a payer reference, used to suggest invoices. */
   reference?: string
 }
-/** An open receivable that a transaction can settle. */
 export type ReconInvoice = {
   id: string
   number: string
   customer: string
-  /** ISO date, `YYYY-MM-DD`. */
   issued: string
   amount: number
 }
-/** One confirmed pairing: a transaction settles one or more invoices. */
 export type ReconMatch = {
   transactionId: string
   invoiceIds: readonly string[]
-  /** Transaction amount minus the invoice total: negative is short, positive is over. */
   difference: number
 }
 export type ReconFilter = "open" | "matched"
@@ -32,19 +23,14 @@ export type ReconCandidate = { invoice: ReconInvoice; score: number; reasons: st
 export type ReconciliationDeskProps = {
   transactions: readonly ReconTransaction[]
   invoices: readonly ReconInvoice[]
-  /** Controlled confirmed matches. Leave unset to keep them inside the block. */
   matches?: readonly ReconMatch[]
   defaultMatches?: readonly ReconMatch[]
-  /** Largest absolute difference that can still be confirmed. Defaults to 0 (exact). */
   tolerance?: number
   currency?: string
   locale?: string
   label?: string
-  /** Confirm a pairing. Return a Promise to show pending; reject to keep it unmatched. */
   onConfirm?: (match: ReconMatch) => unknown
-  /** Undo a confirmed pairing. Return a Promise to show pending; reject to keep it. */
   onUndo?: (match: ReconMatch) => unknown
-  /** Every change to the confirmed matches. */
   onMatchesChange?: (matches: ReconMatch[]) => void
 }
 
@@ -73,13 +59,11 @@ export function reconWithin(difference: number, tolerance = 0) {
   return Math.abs(cents(difference)) <= cents(Math.max(0, tolerance))
 }
 
-/** Invoices not claimed by any confirmed match. */
 export function reconOpenInvoices(invoices: readonly ReconInvoice[], matches: readonly ReconMatch[]) {
   const used = new Set(matches.flatMap((match) => match.invoiceIds))
   return invoices.filter((invoice) => !used.has(invoice.id))
 }
 
-/** Ranks open invoices for a transaction by amount, reference, payer and date. */
 export function reconCandidates(
   transaction: ReconTransaction,
   invoices: readonly ReconInvoice[],
@@ -118,7 +102,6 @@ export function reconCandidates(
     )
 }
 
-/** The invoice set the desk proposes first: one exact invoice, two that add up, or the referenced one. */
 export function reconSuggest(
   transaction: ReconTransaction,
   candidates: readonly ReconCandidate[],
@@ -151,7 +134,6 @@ export function reconMoney(amount: number, currency = "USD", locale = "en-US") {
     maximumFractionDigits: 2,
   }).format(amount)
 }
-/** Currency symbol placement for an animated figure. */
 export function reconMoneyParts(currency = "USD", locale = "en-US") {
   const parts = new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(1)
   const first = parts.findIndex((part) => part.type === "integer")
@@ -173,7 +155,6 @@ export function reconDate(date: string, locale = "en-US") {
     ? date
     : new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(value)
 }
-/** Plain-language difference: "Balanced", "$10.00 short", "$2.50 over". */
 export function reconDifferenceLabel(difference: number, currency?: string, locale?: string) {
   if (cents(difference) === 0) return "Balanced"
   return `${reconMoney(Math.abs(difference), currency, locale)} ${difference < 0 ? "short" : "over"}`

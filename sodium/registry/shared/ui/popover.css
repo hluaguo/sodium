@@ -39,7 +39,7 @@
     &[data-ending-style] {
       opacity: 0;
       scale: 0.98;
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
       transition-timing-function: var(--sd-ease-in);
     }
   }

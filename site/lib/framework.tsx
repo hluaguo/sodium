@@ -3,10 +3,6 @@ import { FRAMEWORK_INFO, FRAMEWORKS, type Framework } from "@registry/registry"
 import { useSegmentedIndicator } from "./motion"
 import { FrameworkIcon } from "./icons"
 
-/**
- * Which framework the docs show code for. One choice for the whole site,
- * remembered per browser. React by default.
- */
 const KEY = "sodium:framework"
 
 function stored(): Framework {
@@ -23,9 +19,7 @@ function setFramework(next: Framework) {
   setSignal(next)
   try {
     localStorage.setItem(KEY, next)
-  } catch {
-    // Private mode or blocked storage: the choice lasts for this page view.
-  }
+  } catch {}
 }
 
 function FrameworkSwitch(props: { class?: string }) {

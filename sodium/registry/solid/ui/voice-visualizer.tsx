@@ -6,19 +6,13 @@ import "./voice-visualizer.css"
 export type { VoiceState }
 
 export type VoiceVisualizerProps = {
-  /** What the agent is doing. Defaults to `"listening"`. */
   state?: VoiceState
-  /** Loudness per bar (0–1) while speaking. Any length is resampled to `bars`. */
   levels?: readonly number[]
-  /** Number of bars. Defaults to 5. */
   bars?: number
-  /** Defaults to `"md"`. */
   size?: "sm" | "md" | "lg"
-  /** Who is speaking, for the announced status. Defaults to `"Agent"`. */
   label?: string
 }
 
-/** Round bars that show a voice agent's state and, while it speaks, how loud it is. */
 export function VoiceVisualizer(props: VoiceVisualizerProps) {
   const count = () => Math.max(1, Math.round(props.bars ?? 5))
   const state = () => props.state ?? "listening"

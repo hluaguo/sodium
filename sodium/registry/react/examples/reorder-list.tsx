@@ -12,7 +12,7 @@ export function Example() {
   return (
     <div style={{ width: "min(100%, 24rem)", display: "grid", gap: "0.75rem" }}>
       <ReorderList label="Release checklist" items={items} onItemsChange={setItems} />
-      <span role="status" style={{ color: "var(--sd-muted-fg)", fontSize: "var(--sd-text-xs)" }}>
+      <span role="status" data-sd-reorder-status="">
         {items.map((item) => item.label).join(" → ")}
       </span>
     </div>

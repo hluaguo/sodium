@@ -34,12 +34,6 @@ export type {
   SubscriptionPlansProps,
 } from "@/lib/sodium-subscription-plans"
 
-/**
- * Compare plans and billing cycles with every price spelled out, pick optional
- * add-ons, and confirm a reviewed quote. Nothing is preselected beyond the
- * current plan, annual savings are computed rather than claimed, and the block
- * never takes payment: `onConfirm` hands the quote to the application.
- */
 export function SubscriptionPlans(props: SubscriptionPlansProps) {
   const id = createUniqueId()
   const [inner, setInner] = createSignal<PlanSelection>(

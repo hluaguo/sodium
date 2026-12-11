@@ -14,7 +14,6 @@ export type ContextUsageMeterProps = {
   segments: readonly ContextSegment[]
   capacity: number
   label?: string
-  /** Optional snapshot taken before compaction; categories match by label. */
   previousSegments?: readonly ContextSegment[]
 }
 

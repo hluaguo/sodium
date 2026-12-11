@@ -9,6 +9,10 @@
     &:is([data-starting-style], [data-ending-style]) {
       opacity: 0;
     }
+    &[data-ending-style] {
+      transition-duration: var(--sd-duration-exit);
+      transition-timing-function: var(--sd-ease-in);
+    }
   }
 
   [data-slot="dialog-content"] {
@@ -47,7 +51,7 @@
       scale: 0.98;
       translate: 0 0.25rem;
       transition-timing-function: var(--sd-ease-in);
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
     }
     &[data-presentation="sheet"] {
       inset: auto 0 0;
@@ -126,7 +130,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="dialog-content"]:is([data-starting-style], [data-ending-style]) {
+    [data-slot="dialog-content"]:is([data-starting-style], [data-ending-style]),
+    [data-slot="dialog-content"][data-presentation="sheet"]:is([data-starting-style], [data-ending-style]) {
       scale: none;
       translate: none;
     }

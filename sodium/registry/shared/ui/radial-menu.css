@@ -61,7 +61,7 @@
     height: 1rem;
     stroke-width: 1.5px;
   }
-  [data-sd-radial-item]:is(:hover, :focus-visible) {
+  [data-sd-radial-item]:is(:hover, :focus) {
     z-index: 1;
   }
 
@@ -88,10 +88,20 @@
     font-family: var(--sd-font-mono);
   }
   [data-sd-radial-item]:hover [data-sd-radial-label],
-  [data-slot="radial-menu"]:not(:has([data-sd-radial-item]:hover))
-    [data-sd-radial-item]:focus-visible
-    [data-sd-radial-label] {
+  [data-slot="radial-menu"]:not(:has([data-sd-radial-item]:hover)) [data-sd-radial-item]:focus [data-sd-radial-label] {
     opacity: 1;
+  }
+
+  @media (max-width: 640px), (pointer: coarse), (hover: none) {
+    [data-slot="radial-menu"][data-state="open"] [data-sd-radial-label] {
+      opacity: 1;
+      padding: 0.25rem 0;
+      background: var(--sd-surface);
+      color: var(--sd-fg);
+    }
+    [data-sd-radial-label] kbd {
+      display: none;
+    }
   }
 
   [data-sd-radial-example] {

@@ -1,23 +1,42 @@
+import { lazy } from "solid-js"
+import type { JSX } from "@solidjs/web"
 import { observeBentoContent } from "@/lib/sodium-bento-layout"
 
 type FitOptions = {
-  /** Minimum desktop layout canvas, before scaling. */
   layoutWidth: number
-  /** Opt in to a larger mobile canvas only for examples that cannot reflow. */
   mobileLayoutWidth?: number
-  /** Catalog tiles have a fixed height on wider screens; detail stages grow with their content. */
   bounded?: () => boolean
   maxLayoutWidth?: number
   onMeasure?: (content: HTMLElement) => void
   reserveHeight?: boolean
+  measurementKey?: string
+  initialHeight?: number
 }
 
 const MOBILE_MIN_SCALE = 0.8
+const previewHeights = new Map<string, number>()
 
-/** Keep the live DOM at layout size while reserving just its fitted visual footprint.
- * Native top-layer popups escape the stage; no clone or interaction proxy is needed. */
+const exampleModules = import.meta.glob<{ Example: () => JSX.Element }>("../../sodium/registry/solid/examples/*.tsx")
+export const previewDemos = Object.fromEntries(
+  Object.entries(exampleModules).map(([path, load]) => [
+    path.split("/").at(-1)!.replace(".tsx", ""),
+    lazy(() => load().then((module) => ({ default: module.Example }))),
+  ]),
+)
+const warmed = new Set<string>()
+export const previewReady = (name: string) => warmed.has(name) || !previewDemos[name]
+export function preloadPreview(name: string) {
+  return (
+    previewDemos[name]?.preload().then(
+      () => {
+        warmed.add(name)
+      },
+      () => {},
+    ) ?? Promise.resolve()
+  )
+}
+
 export function fitPreview(frame: HTMLElement, content: HTMLElement, options: FitOptions) {
-  // Match the catalog's unbounded single-column layout.
   const mobileViewport = matchMedia("(width < 680px)")
   let raf = 0
   let scale = 1
@@ -37,6 +56,12 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
     if (!available) return
     const mobile = mobileViewport.matches
     const child = content.firstElementChild
+    const key = options.measurementKey && `${options.measurementKey}:${available}`
+    if (!child || child.hasAttribute("data-preview-loading")) {
+      const estimate = (key && previewHeights.get(key)) || options.initialHeight
+      if (estimate) frame.style.setProperty("--fit-height", `${estimate}px`)
+      return
+    }
     const boundedHeight = !mobile && options.bounded?.() ? frame.clientHeight : 0
     const resized =
       previousWidth !== available ||
@@ -59,14 +84,11 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
     )
     content.style.width = `${width}px`
 
-    // The canvas can contain a small button or a full-width application. Measure
-    // its children, not the empty space around them, so small controls stay 1:1.
     const canvas = content.getBoundingClientRect()
     let left = Infinity
     let right = -Infinity
     for (const child of content.children) {
       if (!(child instanceof HTMLElement) || !child.offsetWidth || !child.offsetHeight) continue
-      // Top-layer overlays use viewport coordinates and don't occupy space on the canvas.
       if (child.matches(":popover-open, :modal")) continue
       const rect = child.getBoundingClientRect()
       const start = (rect.left - canvas.left) / scale
@@ -86,12 +108,9 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
       content.style.minHeight = `${reservedHeight}px`
     }
 
-    // Four pixels of breathing room on each edge for focus rings.
     if (remeasure) {
       widthScale = Math.min(1, Math.max(1, available - 8) / naturalWidth)
       const heightScale = boundedHeight ? Math.max(1, boundedHeight - 8) / naturalHeight : 1
-      // Prefer a local horizontal scroll at actual size to an unreadably tiny
-      // application. Keep modest fitting for a genuinely oversized canvas.
       scrolling = mobile && widthScale < MOBILE_MIN_SCALE
       if (scrolling) widthScale = 1
       scale = Math.min(widthScale, heightScale)
@@ -99,9 +118,6 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
     frame.toggleAttribute("data-fit-scroll", scrolling)
     if (scrolling) frame.style.setProperty("--fit-scroll-end", `${Math.ceil(naturalWidth) + 4}px`)
     else frame.style.removeProperty("--fit-scroll-end")
-    // When the frame's height follows the content, pin the content to its top edge.
-    // Centering would move it by half of every height change, and since the frame
-    // catches up a frame later, a growing disclosure would bounce on every frame.
     const pinned = !boundedHeight
     content.style.top = pinned ? "4px" : ""
     content.style.left = scrolling ? "0" : ""
@@ -110,7 +126,9 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
       ? `translateX(${4 - leftEdge}px)`
       : `translate(-50%, ${pinned ? "0" : "-50%"}) translateX(${(width / 2 - center) * scale}px) scale(${scale})`
     const scrollbarHeight = scrolling ? frame.offsetHeight - frame.clientHeight : 0
-    frame.style.setProperty("--fit-height", `${Math.ceil(naturalHeight * widthScale) + 8 + scrollbarHeight}px`)
+    const fittedHeight = Math.ceil(naturalHeight * widthScale) + 8 + scrollbarHeight
+    frame.style.setProperty("--fit-height", `${fittedHeight}px`)
+    if (key && !boundedHeight) previewHeights.set(key, fittedHeight)
     if (remeasure) options.onMeasure?.(content)
   }
   const schedule = () => {
@@ -120,17 +138,20 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
   observer.observe(frame)
   mobileViewport.addEventListener("change", schedule)
   const stop = observeBentoContent(content, observer)
-  // Allow lazy examples and fonts to settle before the first input. Once the
-  // visitor takes control, content-driven observations cannot shrink or recenter
-  // the surface. Frame/viewport changes remain a new layout constraint.
   const lock = () => {
     locked = true
   }
   content.addEventListener("pointerdown", lock, true)
   content.addEventListener("keydown", lock, true)
   content.addEventListener("input", lock, true)
-  schedule()
+  const mounted = new MutationObserver(() => {
+    if (raf) cancelAnimationFrame(raf)
+    update()
+  })
+  mounted.observe(content, { childList: true })
+  update()
   return () => {
+    mounted.disconnect()
     cancelAnimationFrame(raf)
     observer.disconnect()
     mobileViewport.removeEventListener("change", schedule)

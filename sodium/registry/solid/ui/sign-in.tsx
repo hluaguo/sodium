@@ -19,11 +19,8 @@ import "./sign-in.css"
 
 export type { SignInCredentials, SignInLinkReason }
 export type SignInProps = {
-  /** Checks the credentials. Throw or reject with an Error to show its message. */
   onSignIn?: (credentials: SignInCredentials) => unknown
-  /** Sends a sign-in or password reset link. */
   onSendLink?: (email: string, reason: SignInLinkReason) => unknown
-  /** Signs in with a passkey. Return the account's email to show it. */
   onPasskey?: () => unknown
   onSignOut?: () => unknown
 }

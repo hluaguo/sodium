@@ -1,4 +1,3 @@
-/** Targeted spatial-block regression checks. Run after pnpm build: node tests/playgrounds/batch8.ts */
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"

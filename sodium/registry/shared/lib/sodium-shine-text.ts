@@ -94,7 +94,6 @@ export const shineTextPrimitive = definePrimitive({
         }
         api.setReplay(() => {
           const layers = el.querySelectorAll<HTMLElement>("[data-sd-shine-band], [data-sd-shine-layer]")
-          // Restart both counter-translated layers in the same frame.
           layers.forEach((layer) => {
             layer.style.animationName = "none"
           })

@@ -35,31 +35,18 @@ import "./navbar.css"
 
 export type { NavbarAction, NavbarItem, NavbarLink, NavbarMotion, NavbarSection } from "@/lib/sodium-navbar"
 export type NavbarProps = {
-  /** The site or product name, shown beside the logo or avatar. */
   name: string
-  /** Where the name links to. Default "/". */
   href?: string
-  /** A mark drawn before the name. */
   logo?: JSX.Element
-  /** A portrait drawn before the name, for a personal site. */
   avatar?: { src: string; alt?: string }
-  /** Links, and sections whose links open from one trigger. */
   items: NavbarItem[]
-  /** Id of the link for the current page or section. */
   current?: string
-  /** Handle a plain click on a link, for example to scroll to a section or route on the client. */
   onNavigate?: (id: string) => void
-  /** Button-styled links at the end of the bar, like "Sign in" and "Get started". */
   actions?: NavbarAction[]
-  /** Availability, like { label: "Available for work", status: "success" }. */
   status?: { label: string; status?: Status }
-  /** Local time shown beside the status. */
   time?: { timeZone: string; city?: string }
-  /** Show the theme switch. Pass an object to set its storage key. Default false. */
   theme?: boolean | { storageKey?: string | null }
-  /** How the bar moves: expand into a panel, float as an island, or hide on scroll. Default "none". */
   motion?: NavbarMotion
-  /** Accessible name of the navigation. Default "Site". */
   label?: string
 }
 
@@ -77,7 +64,6 @@ const Chevron = () => (
   </svg>
 )
 
-/** A site's top bar: brand, links and sections, actions and presence. Folds into a menu when narrow. */
 export function Navbar(props: NavbarProps) {
   const [open, setOpen] = createSignal<string | null>(null)
   const [menu, setMenu] = createSignal(false)
@@ -93,7 +79,6 @@ export function Navbar(props: NavbarProps) {
   let pillCap: HTMLElement | undefined
   let hovered: HTMLElement | null = null
 
-  /** The pill rests on the hovered item, then the open section, then the current link. */
   const syncPill = () => {
     if (!pill || !pillCap) return
     const target =

@@ -3,10 +3,6 @@ import { createToaster, Toaster } from "@/components/ui/toast"
 import { copyText } from "./clipboard"
 import { isSiteShortcut, modLabel } from "./keys"
 
-/**
- * One quiet notification queue for the docs chrome. Changes apply at once;
- * a toast confirms what happened and offers Undo instead of asking first.
- */
 const toaster = createToaster({ duration: 5000 })
 
 let latest: { id: string; undo: () => void } | null = null
@@ -16,7 +12,6 @@ function notify(title: string, options: { description?: string; error?: boolean 
   return show(title, { description: options.description })
 }
 
-/** Says "copied" at once, and corrects itself if the browser refuses the clipboard. */
 function notifyCopy(text: string, title: string) {
   const id = toaster(title)
   void copyText(text).then((ok) => {
@@ -30,7 +25,6 @@ function notifyCopy(text: string, title: string) {
   return id
 }
 
-/** Reports a change that already happened and lets it be taken back, by button or ⌘Z. */
 function notifyUndoable(title: string, undo: () => void, options: { description?: string } = {}) {
   const run = () => {
     if (latest?.id === id) latest = null
@@ -47,7 +41,6 @@ function notifyUndoable(title: string, undo: () => void, options: { description?
   return id
 }
 
-/** Takes back the most recent undoable change, if its toast is still showing. */
 function undoLatest() {
   if (!latest) return false
   const { id, undo } = latest

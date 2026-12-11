@@ -1,4 +1,3 @@
-/** Convert a pointer position to gentle, bounded inspection angles. */
 export function inspectionAngles(
   x: number,
   y: number,
@@ -6,7 +5,7 @@ export function inspectionAngles(
   maxAngle = 16,
 ) {
   const axis = (v: number, start: number, length: number) =>
-    Math.round(Math.max(-1, Math.min(1, ((v - start) / Math.max(1, length)) * 2 - 1)) * maxAngle) || 0
+    Math.max(-1, Math.min(1, ((v - start) / Math.max(1, length)) * 2 - 1)) * maxAngle || 0
   return { x: -axis(y, rect.top, rect.height) || 0, y: axis(x, rect.left, rect.width) }
 }
 

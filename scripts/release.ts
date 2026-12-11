@@ -78,7 +78,6 @@ async function release() {
   })
 
   const plan = siteOnly ? { checks: ["build" as const], deploySite: true } : full ? fullPlan : planSince(main, commit)
-  // main advances before Wrangler runs. Keep a failed or interrupted deploy eligible on the next release.
   const pendingDeploy = git("for-each-ref", "--format=%(objectname)", pendingDeployRef)
   const deploySite = plan.deploySite || Boolean(pendingDeploy)
   const selected = plan.checks.filter((id) => !skipBrowserTests || (id !== "motion" && id !== "playgrounds"))

@@ -22,7 +22,9 @@
     "bench/run.ts",
     "bench/vite.config.ts",
     "tests/parity/vite.config.ts",
-    "tests/registry.test.ts"
+    "tests/registry.test.ts",
+    "tests/house-rules.test.ts",
+    "tests/bundler-resolution.ts"
   ],
   "extends": "./tsconfig.base.json"
 }

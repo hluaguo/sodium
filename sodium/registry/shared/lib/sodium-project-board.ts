@@ -7,7 +7,6 @@ export type ProjectTask = {
   status: ProjectTaskStatus
   priority: ProjectTaskPriority
   assignee: string
-  /** A human-readable due date, formatted by the application. */
   due: string
 }
 export type ProjectBoardProps = {
@@ -15,7 +14,6 @@ export type ProjectBoardProps = {
   milestone: string
   tasks: readonly ProjectTask[]
   onStatusChange: (id: string, status: ProjectTaskStatus) => void
-  /** If supplied, the board renders an add-task field. */
   onAdd?: (title: string) => void
 }
 export const projectFilters = [

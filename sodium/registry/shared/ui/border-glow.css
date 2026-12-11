@@ -45,8 +45,6 @@
       linear-gradient(black 0 0);
     mask-composite: exclude;
   }
-  /* Pre-blurred outer ring kept out of the content area by a second mask.
-     The angular layers still only rotate and fade. */
   [data-sd-glow-halo] {
     position: absolute;
     inset: calc(var(--sd-glow-spread) * -1);

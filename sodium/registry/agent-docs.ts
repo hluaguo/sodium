@@ -1,8 +1,3 @@
-/**
- * Text written for coding agents: the Copy-prompt for each component, its
- * Markdown docs, and llms.txt. Pure functions, shared by the docs site and the
- * registry build script. Everything framework-specific takes a `framework`.
- */
 import {
   CATEGORIES,
   components,
@@ -31,7 +26,6 @@ const TOKEN_RULE =
 const DESIGN_RULE =
   "Follow Sodium's Spatially Continuous Kinetic Minimalism rules: pure monochrome surfaces with semantic status colors only, flat hierarchy (no nested boxes, resting shadows, or decorative gradients), strict 4px spacing grid, progressive disclosure by intent, compositor-only motion with viewport-scaled tokens, and 150ms fade-only reduced motion."
 
-/** Rules that keep agents writing the right framework's code. */
 export const RULES: Record<Framework, string[]> = {
   react: [
     'This is React 19. Sodium files start with "use client", so they work in the Next.js App Router as client components.',
@@ -59,7 +53,6 @@ function importLine(item: RegistryItem) {
   return `import { ${(item.parts ?? [item.title]).join(", ")} } from "@/components/ui/${item.name}"`
 }
 
-/** The copyable prompt is an entry point, not a duplicate of the reference. */
 export function installPrompt(
   name: string,
   siteUrl: string,
@@ -80,10 +73,8 @@ export function installPrompt(
   ].join("\n")
 }
 
-/** A variant's title and complete source, for one framework. */
 export type VariantSource = { title: string; code: string }
 
-/** The Markdown twin of a component page, for agents. */
 export function componentMarkdown(
   name: string,
   siteUrl: string,
@@ -197,7 +188,6 @@ export function componentMarkdown(
   return out.join("\n")
 }
 
-/** /llms.txt: the index an agent reads first. */
 export function llmsTxt(siteUrl: string): string {
   return [
     "# Sodium",

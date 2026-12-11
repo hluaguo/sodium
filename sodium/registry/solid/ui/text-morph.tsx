@@ -1,8 +1,7 @@
 import { createMemo, createSignal, For } from "solid-js"
 import { createParts } from "@ui-sdk/solid/primitive"
 import { Button } from "./button"
-import { morphCharacters, prepareMorphExit, textMorphPrimitive } from "@/lib/sodium-text-morph"
-import { flipKeyed } from "@/lib/sodium-flip"
+import { animateMorph, morphCharacters, prepareMorphExit, textMorphPrimitive } from "@/lib/sodium-text-morph"
 import "./text-morph.css"
 
 const { Root } = createParts(textMorphPrimitive, { root: "div" })
@@ -17,10 +16,7 @@ export function TextMorph(props: TextMorphProps) {
   const select = (next: number) => {
     if (next === index()) return
     prepareMorphExit(stage, props.phrases[next] ?? "")
-    flipKeyed(stage, "[data-sd-morph-char]", "data-sd-morph-char", () => {
-      setIndex(next)
-      return true
-    })
+    animateMorph(stage, () => setIndex(next))
   }
 
   return (

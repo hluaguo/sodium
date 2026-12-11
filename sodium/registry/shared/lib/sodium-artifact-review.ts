@@ -7,9 +7,7 @@ export type ArtifactCheck = { id: string; label: string }
 export type ArtifactDecision = "approved" | "changes-requested"
 export type ArtifactDecisionDetails = {
   reason: "approve" | "request-changes"
-  /** The version the decision is about. */
   version: ArtifactVersion
-  /** Checklist items still open, which a change request asks to address. */
   open: ArtifactCheck[]
   event?: Event
 }
@@ -44,18 +42,15 @@ type ArtifactReviewState = {
 
 const words = (text: string) => text.match(/\s+|[^\s]+/g) ?? []
 
-/** Word-level changes between two strings, merged into runs. */
 export function diffWords(before: string, after: string): ArtifactSegment[] {
   const a = words(before)
   const b = words(after)
   if (before === after) return before ? [{ type: "same", text: before }] : []
-  // A very large edited block should never stall the interface building a quadratic table.
   if (a.length * b.length > 4_000_000)
     return [
       ...(before ? [{ type: "del" as const, text: before }] : []),
       ...(after ? [{ type: "add" as const, text: after }] : []),
     ]
-  // Longest common subsequence table, from the end so the walk reads forwards.
   const table = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1))
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) {
@@ -80,8 +75,6 @@ export function diffWords(before: string, after: string): ArtifactSegment[] {
   }
   while (i < a.length) push("del", a[i++]!)
   while (j < b.length) push("add", b[j++]!)
-  // Read each run of changes as one removal followed by one addition, rather
-  // than words interleaved around the spaces they happen to share.
   const runs: ArtifactSegment[] = []
   let del = ""
   let add = ""
@@ -114,10 +107,6 @@ export function diffWords(before: string, after: string): ArtifactSegment[] {
   return runs
 }
 
-/**
- * The blocks of `next`, each marked against `base`: added, changed (with
- * word changes) or the same. Removed blocks stay where they were.
- */
 export function compareVersions(base: ArtifactVersion | undefined, next: ArtifactVersion): ArtifactRow[] {
   const kind = (block: ArtifactBlock) => block.kind ?? "paragraph"
   if (!base)
@@ -157,7 +146,6 @@ export function compareVersions(base: ArtifactVersion | undefined, next: Artifac
   return rows
 }
 
-/** Words added and removed, and blocks touched, across a comparison. */
 export function comparisonStats(rows: ArtifactRow[]) {
   let added = 0
   let removed = 0
@@ -173,11 +161,6 @@ export function comparisonStats(rows: ArtifactRow[]) {
   return { added, removed, blocks }
 }
 
-/**
- * Review of a generated artifact across its versions. People and agents pick
- * a version to compare with the one before it, work through a checklist, and
- * approve it once every item holds, or send it back with the open items.
- */
 export const artifactReviewPrimitive = definePrimitive({
   name: "artifact-review",
   options: {
@@ -262,14 +245,12 @@ export const artifactReviewPrimitive = definePrimitive({
     return {
       versions,
       checklist,
-      /** The selected version compared with the one before it. */
       rows: () => {
         const all = versions()
         const version = current()
         if (!version) return []
         return compareVersions(all[all.indexOf(version) - 1], version)
       },
-      /** Versions and checklist items with their state, for agents. */
       items: () => {
         const { version, checked } = context.store.get()
         return [
@@ -287,30 +268,24 @@ export const artifactReviewPrimitive = definePrimitive({
           })),
         ]
       },
-      /** Show a version (by id, label or number) compared with the one before it. */
       selectVersion: (version: string | number, event?: Event) => {
         const { id } = resolveVersion(version)
         if (context.store.get().version === id) return false
         return change("version", id, { reason: "select", event })
       },
-      /** Mark the changes inline, or read the version clean. */
       showChanges: (show: boolean = true) => {
         if (context.store.get().changes === show) return false
         context.store.set({ changes: show })
         return true
       },
       toggleChanges: () => context.store.set({ changes: !context.store.get().changes }),
-      /** Tick a checklist item (by id, label or number). */
       checkItem: (item: string | number, event?: Event) => setCheck(item, true, event),
       uncheckItem: (item: string | number, event?: Event) => setCheck(item, false, event),
       toggleItem: (item: string, event?: Event) =>
         setCheck(item, !context.store.get().checked.includes(resolveCheck(item).id), event),
       openItems,
-      /** Approve the selected version. Every checklist item must be checked. */
       approve: (event?: Event) => decide("approved", event),
-      /** Send the selected version back with the checklist items still open. */
       requestChanges: (event?: Event) => decide("changes-requested", event),
-      /** Undo a decision so the review can continue. */
       reopen: () => {
         if (!context.store.get().decision) return false
         context.store.set({ decision: null, decided: null })

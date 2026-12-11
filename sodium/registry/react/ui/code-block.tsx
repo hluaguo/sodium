@@ -9,10 +9,6 @@ import { codeBlockPrimitive, codeHighlightSet, codeLines, type CodeBlockProps } 
 export type { CodeBlockProps }
 const { Root, Toggle } = createParts(codeBlockPrimitive, { root: "figure", toggle: "button" })
 
-/**
- * Source code with an optional file header, copy, line numbers and marked lines.
- * Emphasis is monochrome: comments recede, keywords carry weight, nothing is tinted.
- */
 export function CodeBlock(props: CodeBlockProps) {
   const lines = useMemo(() => codeLines(props.code, props.language), [props.code, props.language])
   const marked = useMemo(() => codeHighlightSet(props.highlight), [props.highlight])
@@ -20,8 +16,6 @@ export function CodeBlock(props: CodeBlockProps) {
   const name = props.label ?? props.filename ?? (props.language ? `${props.language} code` : "Code")
   const limit = props.collapsedLines ?? Number.POSITIVE_INFINITY
   const folds = lines.length > limit
-  // The copy button sits beside the root, not inside it, so both frameworks
-  // register the code block before its button on the agent bridge.
   return (
     <div data-sd-code-frame="">
       <Root

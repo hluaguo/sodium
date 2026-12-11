@@ -1,8 +1,3 @@
-/**
- * Framework-independent state, validation, summary, and indicator math
- * for Sodium's SetupChecklist block.
- */
-
 export type SetupFieldOption = {
   value: string
   label: string
@@ -47,28 +42,17 @@ export type SetupChecklistCompletion = {
 }
 
 export type SetupChecklistProps = {
-  /** Heading and accessible name. Defaults to `"Workspace setup"`. */
   title?: string
-  /** Ordered onboarding steps with editable fields and initial values. */
   steps: SetupStep[]
-  /** Controlled active step id. */
   activeStepId?: string
-  /** Initial active step id when uncontrolled. Defaults to the first pending step. */
   defaultActiveStepId?: string
   onActiveStepChange?: (stepId: string) => void
-  /** Controlled completion state. */
   completed?: boolean
-  /** Initial completion state when uncontrolled. */
   defaultCompleted?: boolean
-  /** Called when a step is saved or updated. Return a Promise for pending button feedback. */
   onStepSave?: (stepId: string, values: SetupValues, state: Record<string, SetupStepState>) => unknown
-  /** Called when an optional step is skipped. */
   onStepSkip?: (stepId: string, state: Record<string, SetupStepState>) => void
-  /** Called when a completed or skipped step is reopened. */
   onStepReopen?: (stepId: string, state: Record<string, SetupStepState>) => void
-  /** Label for the final completion button. Defaults to `"Finish setup"`. */
   completeLabel?: string
-  /** Called when setup is completed. Return a Promise for pending button feedback. */
   onComplete?: (payload: SetupChecklistCompletion) => unknown
 }
 

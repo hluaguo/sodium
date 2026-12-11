@@ -58,7 +58,6 @@
       height: 1rem;
     }
 
-    /* Variants */
     &[data-variant="secondary"] {
       --_bg: var(--sd-secondary);
       --_fg: var(--sd-secondary-fg);
@@ -82,7 +81,7 @@
     &[data-variant="danger"] {
       --_bg: var(--sd-danger);
       --_fg: var(--sd-danger-fg);
-      --_hover: color-mix(in oklch, var(--sd-danger) 88%, var(--sd-bg));
+      --_hover: color-mix(in oklch, var(--sd-danger) 88%, var(--sd-fg));
     }
     &[data-variant="accent"] {
       --_bg: var(--sd-accent);
@@ -90,7 +89,6 @@
       --_hover: color-mix(in oklch, var(--sd-accent) 90%, var(--sd-fg));
     }
 
-    /* Sizes (strict 4px grid) */
     &[data-size="sm"] {
       --_h: var(--sd-control-sm);
       --_px: 0.75rem;
@@ -109,7 +107,6 @@
     }
   }
 
-  /* Pending content: mark children with data-show="idle" or data-show="pending". */
   :is([data-slot="button"], [data-sd-button]):not([data-pending]) [data-show="pending"],
   :is([data-slot="button"], [data-sd-button])[data-pending] [data-show="idle"] {
     display: none;
@@ -119,7 +116,6 @@
     animation: sd-spin var(--sd-duration-spin) linear infinite;
   }
 
-  /* Arrow: the stem draws in and the head steps forward; the button itself never moves. */
   [data-sd-button-arrow] {
     overflow: visible;
 

@@ -7,14 +7,11 @@ import { copyText } from "@/lib/sodium-clipboard"
 import "./message.css"
 
 export type MessageProps = {
-  /** Who said it: a person's message sits in a bubble, the agent's reads as plain text. */
   from: "user" | "assistant"
-  /** Message actions, shown under the message on hover or focus. */
   actions?: ReactNode
   children?: ReactNode
 }
 
-/** One turn in a conversation. Its actions stay out of the way until someone reaches for them. */
 export function Message(props: MessageProps) {
   return (
     <div data-slot="message" data-from={props.from}>
@@ -26,7 +23,6 @@ export function Message(props: MessageProps) {
 
 export type MessageActionProps = { label: string; onClick?: () => void; children?: ReactNode }
 
-/** An icon button with a tooltip, for the row under a message. */
 export function MessageAction(props: MessageActionProps) {
   return (
     <Tooltip>
@@ -38,7 +34,6 @@ export function MessageAction(props: MessageActionProps) {
   )
 }
 
-/** Copies `text`; the icon turns into a check for a moment to confirm. */
 export function MessageCopy(props: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -91,13 +86,11 @@ export function MessageCopy(props: { text: string; label?: string }) {
 }
 
 export type BranchPickerProps = {
-  /** The version shown, from 1. */
   index: number
   count: number
   onIndexChange?: (index: number) => void
 }
 
-/** Steps between regenerated versions of a reply: ‹ 2 / 3 ›, with the number rolling. */
 export function BranchPicker(props: BranchPickerProps) {
   const go = (index: number) => props.onIndexChange?.(Math.min(Math.max(index, 1), props.count))
   if (props.count <= 1) return null
@@ -107,6 +100,7 @@ export function BranchPicker(props: BranchPickerProps) {
         variant="ghost"
         size="icon"
         aria-label="Previous version"
+        focusableWhenDisabled
         disabled={props.index <= 1}
         onClick={() => go(props.index - 1)}
       >
@@ -134,6 +128,7 @@ export function BranchPicker(props: BranchPickerProps) {
         variant="ghost"
         size="icon"
         aria-label="Next version"
+        focusableWhenDisabled
         disabled={props.index >= props.count}
         onClick={() => go(props.index + 1)}
       >

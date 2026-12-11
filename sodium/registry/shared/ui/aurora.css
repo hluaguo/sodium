@@ -35,7 +35,6 @@
     z-index: -1;
     inset: 0;
     overflow: hidden;
-    /* Keep the strongest part at the edge and the copy area quieter. */
     mask-image: radial-gradient(ellipse 100% 95% at var(--_anchor), black 0% 24%, transparent 80%);
   }
   [data-slot="aurora"][data-edge="center"] [data-sd-aurora-field] {
@@ -45,7 +44,6 @@
     position: absolute;
     inset: -35%;
     opacity: calc(var(--sd-aurora-strength) * var(--_intensity));
-    /* Distinct ribbon edges and a luminous inner core, baked into the layer. */
     background: repeating-linear-gradient(
       118deg,
       transparent 0% 12%,
@@ -54,7 +52,8 @@
       color-mix(in srgb, var(--sd-aurora-ribbon) 60%, transparent) 23%,
       transparent 29% 43%
     );
-    animation: sd-aurora-drift calc(var(--sd-duration-pulse) * var(--sd-aurora-speed)) linear infinite alternate;
+    animation: sd-aurora-drift calc(var(--sd-duration-pulse) * var(--sd-aurora-speed)) var(--sd-ease-in-out) infinite
+      alternate;
     animation-delay: calc(var(--sd-duration-pulse) * -3);
   }
   [data-sd-aurora-layer]:nth-child(2) {
@@ -67,8 +66,8 @@
       transparent 37% 51%
     );
     opacity: calc(var(--sd-aurora-strength) * var(--_intensity) * var(--sd-aurora-secondary-strength));
-    animation: sd-aurora-drift-reverse calc(var(--sd-duration-pulse) * var(--sd-aurora-speed) * 1.5) linear infinite
-      alternate;
+    animation: sd-aurora-drift-reverse calc(var(--sd-duration-pulse) * var(--sd-aurora-speed) * 1.5)
+      var(--sd-ease-in-out) infinite alternate;
     animation-delay: calc(var(--sd-duration-pulse) * -8);
   }
   [data-slot="aurora"]:is([data-paused], [data-offscreen]) [data-sd-aurora-layer] {

@@ -1,4 +1,3 @@
-/** Measurements sodium_compare derives from two retained captures. */
 import { comparisonSheet } from "../images/sheets.ts"
 import { deepEqual } from "../util/json.ts"
 import type { CaptureRecord, CaptureStore } from "./store.ts"

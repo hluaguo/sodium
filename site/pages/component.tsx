@@ -103,7 +103,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
   }
   const variants = createMemo(() => variantsFor(props.item.name))
   const docs = () => all()?.[framework()] ?? null
-  // Step cleanly within the same collection.
   const isTemplate = () => props.item.layer === "template"
   const siblings = createMemo(() => (isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents))
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
@@ -218,6 +217,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
               {(variant) => (
                 <VariantView
                   layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
+                  reflow={!!props.item.block && props.item.category !== "Motion"}
                   variant={variant}
                   Example={variantComponents()?.[variant.name]}
                   source={docs()?.variants?.find((v) => v.name === variant.name)}
@@ -398,14 +398,14 @@ function PlaygroundView(props: {
   let demo: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   const hasControls = () => Boolean(props.item.controls?.length)
+  const reflow = () => !!props.item.block && props.item.category !== "Motion"
 
   onSettled(() => {
     const stage = fit
     if (!stage || !demo) return
-    const stopFit = fitPreview(demo, stage, { layoutWidth: props.item.block ? 64 * 16 : 34 * 16 })
+    const stopFit = reflow() ? () => {} : fitPreview(demo, stage, { layoutWidth: props.item.block ? 64 * 16 : 34 * 16 })
     let root = stage.firstElementChild
     let ready = !!stage.querySelector("[data-slot]")
-    // Composite actions can update rendered content without publishing a value change.
     const observer = new MutationObserver(() => {
       const nextRoot = stage.firstElementChild
       const nextReady = !!stage.querySelector("[data-slot]")
@@ -476,7 +476,7 @@ function PlaygroundView(props: {
       <div class={["frame", { "frame-block": !!props.item.block, "frame-solo": !props.item.block }]}>
         <div class="stage">
           <div
-            class="stage-demo fit-preview-frame"
+            class={["stage-demo", { "fit-preview-frame": !reflow() }]}
             data-sodium-block={props.item.block ? "" : undefined}
             ref={demo}
             onPointerDown={(event) => {
@@ -506,7 +506,11 @@ function PlaygroundView(props: {
                 setChanged(true)
             }}
           >
-            <div class="fit-preview-content" ref={fit}>
+            <div
+              class="fit-preview-content"
+              style={reflow() ? { position: "static", transform: "none", width: "100%", "min-width": "0" } : undefined}
+              ref={fit}
+            >
               <For each={[revision()]}>
                 {() => (
                   <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
@@ -581,7 +585,6 @@ function Chevron() {
   )
 }
 
-/** One source and installation area: code variants don't remount the preview. */
 function CodeInstallPanel(props: {
   item: RegistryItem
   docs: FrameworkDocs | null
@@ -660,7 +663,6 @@ function CodeInstallPanel(props: {
   const revealPanel = () => requestAnimationFrame(() => root?.scrollIntoView({ block: "nearest", behavior: "smooth" }))
 
   onSettled(() => {
-    // Existing component deep links resolve to the consolidated viewer.
     const syncHash = () => {
       if (location.hash === "#installation") {
         setMode("install")
@@ -793,16 +795,23 @@ function CodeInstallPanel(props: {
   )
 }
 
-/** A variant stays live and framework-neutral; mount it when the visitor asks for it. */
-function VariantFit(props: { layoutWidth: number; children: JSX.Element }) {
+function VariantFit(props: { layoutWidth: number; reflow: boolean; children: JSX.Element }) {
   let frame: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   onSettled(() => {
-    if (frame && fit) return fitPreview(frame, fit, { layoutWidth: props.layoutWidth })
+    if (!props.reflow && frame && fit) return fitPreview(frame, fit, { layoutWidth: props.layoutWidth })
   })
   return (
-    <div class="fit-preview-frame" ref={frame}>
-      <div class="fit-preview-content" ref={fit}>
+    <div
+      class={props.reflow ? undefined : "fit-preview-frame"}
+      style={props.reflow ? { width: "100%", "min-width": "0" } : undefined}
+      ref={frame}
+    >
+      <div
+        class="fit-preview-content"
+        style={props.reflow ? { position: "static", transform: "none", width: "100%", "min-width": "0" } : undefined}
+        ref={fit}
+      >
         {props.children}
       </div>
     </div>
@@ -811,6 +820,7 @@ function VariantFit(props: { layoutWidth: number; children: JSX.Element }) {
 
 function VariantView(props: {
   layoutWidth: number
+  reflow: boolean
   variant: Variant
   Example?: ExampleComponent
   source?: { code: string; html: string }
@@ -845,7 +855,7 @@ function VariantView(props: {
       <CollapsiblePanel class="variant-preview-panel">
         <div class="variant-details">
           <div class="preview preview-variant" data-agent-hidden>
-            <VariantFit layoutWidth={props.layoutWidth}>
+            <VariantFit layoutWidth={props.layoutWidth} reflow={props.reflow}>
               <Show
                 when={props.Example}
                 fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
@@ -913,7 +923,6 @@ function ControlField(props: { control: Control; value: any; onChange: (value: a
   )
 }
 
-/** The demo's rough shape while its chunk loads, so the stage keeps its size when the demo arrives. */
 function StageSkeleton(props: { item: RegistryItem }) {
   const kind = () => (!props.item.block ? "component" : props.item.category === "Motion" ? "motion" : "block")
   return (
@@ -952,7 +961,6 @@ function StageSkeleton(props: { item: RegistryItem }) {
   )
 }
 
-/** While docs load, a skeleton; if they can't, say so in place and offer another try. */
 function LoadFallback(props: { failed: boolean; retry: () => void; class?: string }) {
   return (
     <Show when={props.failed} fallback={<div class={["skeleton", props.class]} />}>
@@ -967,7 +975,6 @@ function LoadFallback(props: { failed: boolean; retry: () => void; class?: strin
   )
 }
 
-/** A demo that throws keeps the rest of the page usable. */
 function DemoError(props: { error: unknown; retry: () => void }) {
   const offline = () => typeof navigator !== "undefined" && !navigator.onLine
   return (

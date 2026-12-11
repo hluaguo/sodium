@@ -1,4 +1,4 @@
-import { For } from "solid-js"
+import { createSignal, For } from "solid-js"
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import type { JSX } from "@solidjs/web"
 import { FAQ } from "../lib/faq"
@@ -38,6 +38,7 @@ function navigateQuestions(event: Parameters<JSX.EventHandler<HTMLDivElement, Ke
 }
 
 export function HomeFaq() {
+  const [value, setValue] = createSignal<string[]>(matchMedia("(max-width: 800px)").matches ? [] : ["what"])
   return (
     <section class="home-band home-faq" aria-labelledby="home-faq-title" data-agent-hidden>
       <div class="home-band-inner">
@@ -45,22 +46,18 @@ export function HomeFaq() {
           <h2 id="home-faq-title">Frequently asked questions</h2>
         </div>
         <div class="home-faq-grid" onKeyDown={navigateQuestions}>
-          <For each={[FAQ.slice(0, 7), FAQ.slice(7)]}>
-            {(column, index) => (
-              <Accordion multiple keepMounted hiddenUntilFound defaultValue={index() === 0 ? ["what"] : []}>
-                <For each={column}>
-                  {(item) => (
-                    <AccordionItem value={item.id}>
-                      <AccordionTrigger>{item.question}</AccordionTrigger>
-                      <AccordionPanel>
-                        <p>{item.answer}</p>
-                      </AccordionPanel>
-                    </AccordionItem>
-                  )}
-                </For>
-              </Accordion>
-            )}
-          </For>
+          <Accordion value={value()} onValueChange={setValue} keepMounted hiddenUntilFound>
+            <For each={FAQ}>
+              {(item) => (
+                <AccordionItem value={item.id}>
+                  <AccordionTrigger>{item.question}</AccordionTrigger>
+                  <AccordionPanel>
+                    <p>{item.answer}</p>
+                  </AccordionPanel>
+                </AccordionItem>
+              )}
+            </For>
+          </Accordion>
         </div>
       </div>
     </section>

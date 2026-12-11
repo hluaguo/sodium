@@ -1,4 +1,3 @@
-/** Pure helpers that shape every report. These run without a browser. */
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { compactCapture } from "../../src/capture/compact.ts"

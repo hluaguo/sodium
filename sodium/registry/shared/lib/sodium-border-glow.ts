@@ -54,9 +54,13 @@ export const borderGlowPrimitive = definePrimitive({
         let x = 0,
           y = 0,
           frame = 0
+        const angles = new Map<string, number>()
+        let lastFrame = 0
         const reset = () => {
           cancelAnimationFrame(frame)
           frame = 0
+          lastFrame = 0
+          angles.clear()
           api.cards.forEach((card) => card.style.setProperty("--sd-glow-opacity", "0"))
           if (![...api.cards.values()].some((card) => card.getAttribute("data-state") === "tracing")) api.active("")
         }
@@ -65,12 +69,15 @@ export const borderGlowPrimitive = definePrimitive({
           if (!v) reset()
         })
         const media = matchMedia("(prefers-reduced-motion: reduce)")
-        const update = () => {
+        const update = (now: number) => {
           frame = 0
           if (!visible || media.matches) return
           el.style.setProperty("--sd-glow-x", `${x}px`)
           el.style.setProperty("--sd-glow-y", `${y}px`)
           const reach = Math.max(1, Number.parseFloat(getComputedStyle(el).getPropertyValue("--sd-glow-reach")) || 120)
+          const amount = 1 - Math.pow(0.72, lastFrame ? Math.max(1, now - lastFrame) / (1000 / 60) : 1)
+          lastFrame = now
+          let settling = false
           let nearest = reach
           let active = ""
           api.cards.forEach((card, id) => {
@@ -79,7 +86,13 @@ export const borderGlowPrimitive = definePrimitive({
             api.rects.set(id, r)
             const distance = Math.hypot(Math.max(r.left - x, x - r.right, 0), Math.max(r.top - y, y - r.bottom, 0))
             const angle = (Math.atan2(y - (r.top + r.height / 2), x - (r.left + r.width / 2)) * 180) / Math.PI + 90
-            card.style.setProperty("--sd-glow-angle", `${angle}deg`)
+            const current = angles.get(id) ?? angle
+            const delta = ((angle - current + 540) % 360) - 180
+            const next = Math.abs(delta) <= 0.5 ? current + delta : current + delta * amount
+            const normalized = ((next % 360) + 360) % 360
+            angles.set(id, normalized)
+            settling ||= Math.abs(delta) > 0.5
+            card.style.setProperty("--sd-glow-angle", `${normalized}deg`)
             card.style.setProperty("--sd-glow-opacity", String(Math.max(0, 1 - distance / reach)))
             if (distance < nearest) {
               nearest = distance
@@ -87,6 +100,8 @@ export const borderGlowPrimitive = definePrimitive({
             }
           })
           if (![...api.cards.values()].some((card) => card.getAttribute("data-state") === "tracing")) api.active(active)
+          if (settling) frame = requestAnimationFrame(update)
+          else lastFrame = 0
         }
         const invalidate = () => api.rects.clear()
         const move = (e: PointerEvent) => {

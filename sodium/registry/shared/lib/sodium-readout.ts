@@ -1,10 +1,5 @@
 import { definePrimitive } from "@ui-sdk/core"
 
-/**
- * A read-only primitive: it publishes one status string to the agent bridge
- * (`value`) and mirrors it as `data-status`, so agents can see what a tool
- * call, command or background run is doing without being able to change it.
- */
 export function defineReadout(name: string) {
   return definePrimitive({
     name,

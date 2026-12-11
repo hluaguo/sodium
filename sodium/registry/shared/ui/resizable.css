@@ -34,7 +34,6 @@
     cursor: col-resize;
     transition: background-color var(--sd-duration-fast) var(--sd-ease);
 
-    /* Keep the divider visually thin, but extend its pointer target to 24px. */
     &::before {
       content: "";
       position: absolute;
@@ -88,7 +87,6 @@
     }
   }
 
-  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
   @media (prefers-reduced-motion: reduce) {
     [data-slot="resizable-handle"][data-dragging]::after {
       scale: none;

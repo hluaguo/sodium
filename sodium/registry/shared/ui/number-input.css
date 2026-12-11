@@ -20,8 +20,11 @@
   }
 
   [data-slot="number-input-group"] {
+    box-sizing: border-box;
     display: grid;
     grid-template-columns: var(--sd-control-md) minmax(0, 1fr) var(--sd-control-md);
+    grid-template-rows: minmax(0, 1fr);
+    height: var(--sd-control-md);
     align-items: center;
     border: 1px solid var(--sd-border-control);
     border-radius: var(--sd-radius);
@@ -41,7 +44,8 @@
   [data-slot="number-input-control"] {
     width: 100%;
     min-width: 0;
-    height: var(--sd-control-md);
+    box-sizing: border-box;
+    height: 100%;
     border: 0;
     background: transparent;
     color: inherit;
@@ -54,7 +58,8 @@
   :is([data-slot="number-input-decrement"], [data-slot="number-input-increment"]) {
     display: grid;
     place-items: center;
-    height: var(--sd-control-md);
+    box-sizing: border-box;
+    height: 100%;
     padding: 0;
     border: 0;
     border-radius: var(--sd-radius-sm);
@@ -97,7 +102,6 @@
     color: var(--sd-primary-fg);
   }
 
-  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
   @media (prefers-reduced-motion: reduce) {
     :is([data-slot="number-input-decrement"], [data-slot="number-input-increment"]):active:not([data-disabled]) {
       scale: none;

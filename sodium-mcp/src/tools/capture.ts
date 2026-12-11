@@ -1,4 +1,3 @@
-/** Seeing the UI: a still inspection, a recorded capture, single frames and comparisons. */
 import type { ElementHandle } from "playwright-core"
 import { z } from "zod"
 import { Action } from "../capture/actions.ts"

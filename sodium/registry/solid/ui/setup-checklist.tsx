@@ -76,10 +76,6 @@ const skipIcon = () => (
   </svg>
 )
 
-/**
- * Multi-step onboarding checklist with live progress, resumable editable steps,
- * preserved per-step drafts, and an explicit completion handoff.
- */
 export function SetupChecklist(props: SetupChecklistProps) {
   const id = createUniqueId()
   const [stepState, setStepState] = createSignal<Record<string, SetupStepState>>(() => setupInitialState(props.steps))

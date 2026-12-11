@@ -1,9 +1,3 @@
-/**
- * What each URL is called, how it is described and where it is canonical.
- * The app applies it on navigation; scripts/prerender.ts writes it into each
- * page's static HTML, sitemap and structured data. Imports stay relative with
- * extensions so Node can load this file.
- */
 import { getItem, type RegistryItem } from "../../sodium/registry/registry.ts"
 import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
@@ -14,7 +8,6 @@ export const SITE_TITLE = "Sodium · React and Solid UI components for humans & 
 export const SITE_DESCRIPTION =
   "MIT-licensed, copy-in React 19 and Solid 2 components, application blocks and motion effects on UI SDK. Style them with CSS tokens or Tailwind v4; AI agents can read and operate every control."
 export const NOT_FOUND_TITLE = "Page not found · Sodium"
-/** Indexable pages allow full-length snippets and large image previews in search and answer results. */
 export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 
 export type Crumb = { name: string; path: string }
@@ -31,12 +24,10 @@ export type PageMeta = {
     | "block"
     | "template"
     | "brand"
-  /** Canonical path, without a trailing slash. */
   path: string
   title: string
   description: string
   crumbs: Crumb[]
-  /** Markdown twins of the page, for agents. */
   markdown: Alternate[]
   item?: RegistryItem
   guide?: GuideMeta
@@ -103,7 +94,6 @@ function guideMeta(guide: GuideMeta): PageMeta {
   }
 }
 
-/** Metadata for a pathname, or undefined when the app shows its not-found page. */
 export function pageMeta(pathname: string): PageMeta | undefined {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
   if (path === "/") {
@@ -176,7 +166,6 @@ export function pageMeta(pathname: string): PageMeta | undefined {
   return undefined
 }
 
-/** Every canonical page, in sitemap order. */
 export function sitePaths(): string[] {
   return [
     "/",
@@ -194,7 +183,6 @@ export function sitePaths(): string[] {
 
 export const absoluteUrl = (path: string) => SITE_ORIGIN + (path === "/" ? "/" : path)
 
-/** Set a head tag's value, creating it when the page shipped without one (404.html). */
 function setAttr(selector: string, attr: string, value: string) {
   let el = document.head.querySelector(selector)
   if (!el) {
@@ -205,7 +193,6 @@ function setAttr(selector: string, attr: string, value: string) {
   el.setAttribute(attr, value)
 }
 
-/** Keep the document head in step with client-side navigation. */
 export function applyHead(meta: PageMeta | undefined) {
   const title = meta?.title ?? NOT_FOUND_TITLE
   const description = meta?.description ?? SITE_DESCRIPTION

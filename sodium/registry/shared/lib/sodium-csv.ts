@@ -1,4 +1,3 @@
-/** Serialize rows, preserving commas, quotes and line breaks inside a cell. */
 export function toCsv(rows: readonly (readonly (string | number)[])[]): string {
   const cell = (value: string | number) => {
     const text = String(value)

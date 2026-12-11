@@ -1,7 +1,6 @@
 import { createSignal } from "solid-js"
 import { CollaboratorAvatarGroup, type CollaboratorAvatar } from "@/components/ui/avatar"
 
-// Original monochrome editorial portraits, kept local to this example.
 const portrait = (background: string, drawing: string) =>
   "data:image/svg+xml," +
   encodeURIComponent(

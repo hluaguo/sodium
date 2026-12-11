@@ -1,7 +1,3 @@
-/**
- * Targets name one element: by ARIA role and accessible name, by CSS selector, or by a live ui-sdk ref.
- * A plain string is shorthand for a mounted bridge ref when the page has one, and a CSS selector otherwise.
- */
 import type { ElementHandle, Locator, Page } from "playwright-core"
 import { z } from "zod"
 import { ToolError } from "../util/errors.ts"
@@ -40,7 +36,6 @@ export type ObjectTarget = z.output<typeof ObjectTarget>
 export type RoleTarget = z.output<typeof RoleTarget>
 export type Target = z.output<typeof Target>
 
-/** Expand the string shorthand against the live page. */
 export async function normalizeTarget(page: Page, target: Target): Promise<ObjectTarget> {
   if (typeof target !== "string") return target
   const mounted = await page.evaluate((ref) => !!window.sodiumElementOf?.(ref)?.isConnected, target)
@@ -55,11 +50,9 @@ export async function roleRoot(page: Page, scope: string | undefined): Promise<P
   return container
 }
 
-/** Resolve a target that must exist now. Role lookups are strict and wait up to the page's timeout. */
 export async function resolve(page: Page, target: Target): Promise<ElementHandle> {
   const resolved = await normalizeTarget(page, target)
   if (resolved.by === "role") {
-    // Strict lookup pins the same element for both the recorder and the physical input.
     const root = await roleRoot(page, resolved.scope)
     return await root
       .getByRole(resolved.role as Parameters<Page["getByRole"]>[0], { name: resolved.name, exact: true })
@@ -70,7 +63,6 @@ export async function resolve(page: Page, target: Target): Promise<ElementHandle
       if (!window.sodiumElementOf) throw Error("Expose sodiumElementOf or use a role or CSS target")
       const element = window.sodiumElementOf(value)
       if (!element?.isConnected) throw Error("No mounted element for ref " + value)
-      // ui-sdk can bind a toggle ref to the hidden form input immediately after its visible control.
       const control = element.previousElementSibling
       const role = control?.getAttribute("role")
       if (
@@ -90,7 +82,6 @@ export async function resolve(page: Page, target: Target): Promise<ElementHandle
   return handle.asElement()!
 }
 
-/** Resolve a target that may not exist yet, without waiting for it to appear. */
 export async function present(page: Page, target: Target): Promise<ElementHandle | null> {
   const resolved = await normalizeTarget(page, target)
   if (resolved.by === "role") {
@@ -113,7 +104,6 @@ export async function present(page: Page, target: Target): Promise<ElementHandle
   return resolve(page, resolved)
 }
 
-/** Fail fast when an open modal makes the target inert. Playwright would retry until its timeout. */
 export async function ensureReachable(target: ElementHandle) {
   const deadline = performance.now() + 500
   let reason = await target.evaluate(blockedReason)
@@ -124,7 +114,6 @@ export async function ensureReachable(target: ElementHandle) {
   if (reason) throw new ToolError(reason)
 }
 
-/** Opt-in inspection of a disclosure or a role inside its uniquely named scope. */
 export async function resolveInspection(page: Page, target: Target, expand: boolean) {
   if (!expand) return resolve(page, target)
   const scoped = typeof target === "object" && target.by === "role" && target.scope

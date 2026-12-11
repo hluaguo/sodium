@@ -30,13 +30,10 @@ export type PortfolioProps = {
   status?: NavbarProps["status"]
   time?: NavbarProps["time"]
   theme?: NavbarProps["theme"]
-  /** Section names, in case the defaults don't fit. */
   labels?: PortfolioSectionLabels
-  /** Prefix for section ids, so two portfolios can share a page. Default "portfolio". */
   idPrefix?: string
 }
 
-/** A minimal personal site: header, introduction, work, experience and contact. The header follows the section being read. */
 export function Portfolio(props: PortfolioProps) {
   const sections = portfolioSections(props.idPrefix, props.labels)
   const section = (key: string) => sections.find((item) => item.key === key)!

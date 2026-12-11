@@ -30,7 +30,6 @@
     }
   }
 
-  /* Versions: a segmented track, concentric with its pills (12px = 8px + 4px). */
   [data-sd-artifact-versions] {
     display: inline-flex;
     gap: 0.25rem;
@@ -99,7 +98,6 @@
     }
   }
 
-  /* Comparison bar */
   [data-sd-artifact-compare] {
     display: flex;
     align-items: center;
@@ -169,7 +167,6 @@
     }
   }
 
-  /* The document, with its changes marked inline. */
   [data-sd-artifact-blocks] {
     display: grid;
     gap: 0.75rem;
@@ -236,7 +233,6 @@
     }
   }
 
-  /* Clean reading: drop removals, keep additions as plain text. */
   [data-slot="artifact-review"]:not([data-changes]) [data-sd-artifact-block] {
     &[data-change="removed"],
     & del {
@@ -247,7 +243,6 @@
     }
   }
 
-  /* Checklist */
   [data-sd-artifact-label] {
     display: flex;
     align-items: baseline;
@@ -336,7 +331,6 @@
     }
   }
 
-  /* Decision */
   [data-sd-artifact-actions] {
     display: flex;
     flex-wrap: wrap;

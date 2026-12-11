@@ -1,7 +1,6 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { freeBlocks, getItem, usageFor, type Framework } from "@registry/registry"
-// The first catalog family is visible in the initial route snapshot.
 import { Example as CommandDemo } from "@registry/solid/examples/command"
 import { Example as CopyButtonDemo } from "@registry/solid/examples/copy-button"
 import { Example as MagneticActionDemo } from "@registry/solid/examples/magnetic-action"
@@ -221,15 +220,11 @@ const BreadcrumbTrailDemo = lazy(() =>
 )
 
 type Playground = {
-  /** Renders the component from the current control values. */
   Demo: (props: { v: Values }) => JSX.Element
-  /** The JSX for the current values, shown under the preview. */
   snippet: (v: Values, framework?: Framework) => string
-  /** A starting `act` call for the Agent console. */
   steps: string
 }
 
-/** Renders `name="value"` / `name` / nothing, skipping defaults. */
 function attrs(v: Values, defaults: Values, keys: string[]) {
   return keys
     .map((key) => {
@@ -1338,8 +1333,6 @@ export const playgrounds: Record<string, Playground> = {
   },
 }
 
-// Free blocks use exactly the same canonical example in the catalog and its docs.
-// Code selection changes the displayed framework, never the live Solid stage.
 const blockExamples = import.meta.glob<{ Example: () => JSX.Element }>("../sodium/registry/solid/examples/*.tsx")
 for (const item of freeBlocks) {
   const load = blockExamples[`../sodium/registry/solid/examples/${item.name}.tsx`]!

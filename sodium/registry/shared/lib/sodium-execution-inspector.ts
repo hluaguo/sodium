@@ -4,9 +4,7 @@ export type TraceSpan = Omit<WaterfallDataItem, "children"> & {
   children?: TraceSpan[]
   detail?: string
   metadata?: [string, string][]
-  /** ID of the agent lane. Child spans inherit this from their parent. */
   lane?: string
-  /** Distinguishes actual work from orchestration intervals. */
   kind?: "work" | "fork" | "wait" | "join"
 }
 
@@ -24,7 +22,6 @@ export type ExecutionRun = {
   context?: string
   reviewSpan?: string
   defaultExpanded?: string[]
-  /** Provide lanes to show spans on a shared parallel-agent timeline. */
   lanes?: readonly TraceLane[]
 }
 
@@ -61,10 +58,8 @@ export type TraceLaneSpan = {
   kind: NonNullable<TraceSpan["kind"]>
   start: number
   duration: number
-  /** Actual interval as a fraction of the shared timeline. */
   offset: number
   size: number
-  /** A separate minimum-width hit target, without changing the drawn interval. */
   hitOffset: number
   hitSize: number
 }
@@ -78,8 +73,6 @@ export const tracePhaseLabels = {
   join: "Join",
 } as const
 
-/** Keep lane work on one shared elapsed-time axis. Overlapping spans (including
- * their enlarged hit targets) occupy separate tracks within the same lane. */
 export function layoutTraceLanes(spans: readonly TraceSpan[], lanes: readonly TraceLane[]) {
   const groups = new Map<string, { lane: TraceLane; spans: TraceSpan[] }>()
   for (const lane of lanes) {
@@ -112,8 +105,6 @@ export function layoutTraceLanes(spans: readonly TraceSpan[], lanes: readonly Tr
         const timing = spanTiming(span)
         const offset = (timing.start - start) / extent
         const size = timing.duration / extent
-        // On a 15rem minimum plot, a tenth of the axis provides a 24px target.
-        // Center short targets over their intervals, clamping at the extremes.
         const hitSize = Math.max(0.1, size)
         const hitOffset = Math.min(1 - hitSize, Math.max(0, offset - (hitSize - size) / 2))
         return {

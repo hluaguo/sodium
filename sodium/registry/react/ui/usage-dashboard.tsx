@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
@@ -8,6 +8,7 @@ import { ContextUsageMeter } from "@/components/ui/context-usage-meter"
 import { type UsageData, usageDate, usageHistory, compact, money } from "@/lib/sodium-usage-dashboard"
 import { downloadText } from "@/lib/sodium-download-text"
 import { toCsv } from "@/lib/sodium-csv"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { hoverCollection } from "@/lib/sodium-hover-collection"
 import "./block-layout.css"
 import "./usage-dashboard.css"
@@ -41,6 +42,21 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
 function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
   const [period, setPeriod] = useBlockState<"7" | "30">(() => "7")
   const [hovered, setHovered] = useState<string>()
+  const plot = useRef<HTMLDivElement>(null)
+  function changePeriod(value: "7" | "30") {
+    if (period() === value) return
+    flipKeyed(
+      plot.current,
+      "[data-block-chart-col]",
+      "data-sd-hover-item",
+      () => {
+        setHovered(undefined)
+        setPeriod(value)
+        return true
+      },
+      { scale: true },
+    )
+  }
   const current = () => props.data[period()]
   const history = () => usageHistory(current().series)
   const quotaPct = () => (current().quota ? Math.round((current().tokens / current().quota) * 100) : 0)
@@ -64,7 +80,7 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
               items={periods}
               value={period()}
               onValueChange={(value) => {
-                if (value === "7" || value === "30") setPeriod(value)
+                if (value === "7" || value === "30") changePeriod(value)
               }}
             >
               <SelectTrigger aria-label="Usage period" />
@@ -115,6 +131,7 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
           </div>
           <div data-block-chart-frame="">
             <div
+              ref={plot}
               data-block-chart-plot=""
               role="img"
               aria-label={"Daily token usage over " + period() + " days"}
@@ -131,7 +148,7 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
                 >
                   <span
                     data-block-chart-bar=""
-                    style={{ "--block-bar": history().percent(point.tokens) + "%" } as CSSProperties}
+                    style={{ "--block-bar": history().percent(point.tokens) / 100 } as CSSProperties}
                     aria-hidden="true"
                   />
                 </div>
@@ -169,11 +186,16 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
             </tr>
           </thead>
           <tbody>
-            {current().breakdown.map((row) => {
+            {current().breakdown.map((row, index) => {
               const share = current().tokens ? row.tokens / current().tokens : 0
               return (
                 <tr key={row.label}>
-                  <td>{row.label}</td>
+                  <td>
+                    <span data-block-inline="">
+                      <i data-sd-context-segment="" data-sd-context-tone={index % 5} aria-hidden="true" />
+                      {row.label}
+                    </span>
+                  </td>
                   <td data-block-mono="" data-block-muted="">{`${Math.round(share * 100)}%`}</td>
                   <td data-block-mono="">{compact(row.tokens)}</td>
                   <td data-block-mono="">{money(row.cost)}</td>

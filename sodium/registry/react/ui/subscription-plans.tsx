@@ -36,7 +36,6 @@ export type {
   SubscriptionPlansProps,
 } from "@/lib/sodium-subscription-plans"
 
-/** Review a transparent, data-driven plan quote. No payment is taken by the block. */
 export function SubscriptionPlans(props: SubscriptionPlansProps) {
   const id = useId()
   const [inner, setInner] = useState<PlanSelection>(() => props.defaultValue ?? planDefault(props.plans, props.current))

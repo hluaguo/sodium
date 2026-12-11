@@ -1,8 +1,3 @@
-/**
- * Reads Sodium's public registry: shadcn-format JSON at <base>/r/<framework>/<name>.json, with an index
- * per framework. Installing is left to the shadcn CLI or MCP; this client exists so agents can see what
- * each component's agent bridge offers and check a running page against it.
- */
 import { errorMessage, ToolError } from "../util/errors.ts"
 
 export const FRAMEWORKS = ["solid", "react"] as const
@@ -59,7 +54,6 @@ export class RegistryClient {
     return index.items
   }
 
-  /** The item, or null when the registry has no item of that name. */
   async item(framework: Framework, name: string): Promise<RegistryItem | null> {
     const items = await this.index(framework)
     if (!items.some((item) => item.name === name)) return null

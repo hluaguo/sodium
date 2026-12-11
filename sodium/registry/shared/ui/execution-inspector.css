@@ -21,8 +21,6 @@
     container-type: inline-size;
   }
 
-  /* Keep the axis readable and the individual hit targets at least 24px.
-     A narrow container may scroll this chart without widening the inspector. */
   [data-execution-lanes] {
     display: grid;
     min-width: 15rem;
@@ -96,9 +94,6 @@
     }
   }
 
-  /* The selected span never changes geometry. Its real-time bar is drawn
-     inside a separate, occasionally larger hit target so brief intervals
-     remain reachable without exaggerating their measured duration. */
   [data-execution-lane-track] [data-execution-span][data-slot="button"] {
     position: absolute;
     inset-block: 0;
@@ -178,11 +173,22 @@
     border-color: var(--sd-fg);
   }
 
-  @media (max-width: 760px) {
+  [data-block-shell][data-sodium-block="execution-inspector"] {
+    container: sd-block sd-execution-inspector / inline-size;
+  }
+  [data-sodium-block="execution-inspector"] > [data-block-kpi-band] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @container sd-execution-inspector (max-width: 25rem) {
+    [data-sodium-block="execution-inspector"] > [data-block-kpi-band] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     [data-sodium-block="execution-inspector"] > [data-block-kpi-band] > [data-block-kpi]:last-child:nth-child(3) {
       grid-column: 1 / -1;
     }
+  }
 
+  @container sd-execution-inspector (max-width: 760px) {
     [data-execution-parallel] > [data-block-pane]:not([data-block-pane="rail"]) {
       padding-inline: 0.75rem;
     }

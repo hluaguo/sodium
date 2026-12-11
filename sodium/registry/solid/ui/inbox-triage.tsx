@@ -1,4 +1,4 @@
-import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, createUniqueId, For, Show } from "solid-js"
 import { AnimatedNumber } from "./animated-number"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 import { Button } from "./button"
@@ -49,16 +49,12 @@ function controlled<T>(value: () => T | undefined, initial: () => T, onChange: (
   return [get, set] as const
 }
 
-/**
- * A priority inbox: filter and search messages, check several to finish them
- * together, and work through one at a time in the preview. Finishing the open
- * message moves straight to the next one.
- */
 export function InboxTriage(props: InboxTriageProps) {
   const id = createUniqueId()
   const [overrides, setOverrides] = createSignal<Record<string, boolean>>({})
   const [query, setQuery] = createSignal("")
   const [view, setView] = createSignal<"list" | "detail">("list")
+  const [navigated, setNavigated] = createSignal(false)
   const [announcement, setAnnouncement] = createSignal("")
   const [filter, setFilter] = controlled<InboxFilter>(
     () => props.filter,
@@ -100,9 +96,20 @@ export function InboxTriage(props: InboxTriageProps) {
       list?.closest("[data-slot='inbox-triage']")?.querySelector<HTMLElement>(selector)?.focus()
     })
 
+  createEffect(
+    () => view() === "detail" && visible().length === 0,
+    (empty) => {
+      if (!empty) return
+      setNavigated(true)
+      setView("list")
+      focusPart("[aria-label='Search messages']")
+    },
+  )
+
   function open(target: string, show: boolean) {
     if (target !== current()?.id) setActive(target)
     if (show) {
+      setNavigated(true)
       setView("detail")
       focusPart("[data-sd-inbox-back]")
     }
@@ -122,6 +129,7 @@ export function InboxTriage(props: InboxTriageProps) {
     const activeElement = list?.ownerDocument.activeElement
     const focused = activeElement?.closest<HTMLElement>("[data-slot='inbox-triage-item']")?.dataset.id
 
+    const shown = current()?.id ?? null
     if (props.completed === undefined)
       setOverrides((old) => ({ ...old, ...Object.fromEntries(changed.map((item) => [item, value])) }))
     props.onCompletedChange?.(
@@ -131,9 +139,12 @@ export function InboxTriage(props: InboxTriageProps) {
     if (checked().some((item) => changed.includes(item)))
       setSelected(selected().filter((item) => !changed.includes(item)))
 
-    const shown = current()?.id ?? null
     if (shown && !after.includes(shown)) setActive(inboxNextActive(before, after, shown))
-    if (focused && !after.includes(focused)) focusRow(inboxNextActive(before, after, focused))
+    if (!after.length) {
+      setNavigated(true)
+      setView("list")
+      focusPart("[aria-label='Search messages']")
+    } else if (focused && !after.includes(focused)) focusRow(inboxNextActive(before, after, focused))
     else if (activeElement?.closest("[data-slot='inbox-triage-bulk']"))
       focusPart("[data-slot='inbox-triage-bulk'] [data-slot='checkbox']")
     else if (activeElement?.closest("[data-sd-inbox-preview]")) focusPart("[data-sd-inbox-complete]")
@@ -151,8 +162,10 @@ export function InboxTriage(props: InboxTriageProps) {
 
   function back() {
     const target = current()?.id ?? null
+    setNavigated(true)
     setView("list")
-    focusRow(target)
+    if (target) focusRow(target)
+    else focusPart("[aria-label='Search messages']")
   }
 
   function onListKeyDown(event: KeyboardEvent) {
@@ -165,7 +178,13 @@ export function InboxTriage(props: InboxTriageProps) {
   }
 
   return (
-    <section data-slot="inbox-triage" data-sodium-block="" data-view={view()} aria-labelledby={`${id}-title`}>
+    <section
+      data-slot="inbox-triage"
+      data-sodium-block=""
+      data-view={view()}
+      data-navigated={navigated() ? "" : undefined}
+      aria-labelledby={`${id}-title`}
+    >
       <header data-slot="inbox-triage-header">
         <div data-slot="inbox-triage-heading">
           <h2 id={`${id}-title`} data-slot="inbox-triage-title">
@@ -342,6 +361,20 @@ export function InboxTriage(props: InboxTriageProps) {
         </CheckboxGroup>
 
         <article data-slot="inbox-triage-preview" aria-label="Message">
+          <Button data-sd-inbox-back="" variant="ghost" size="sm" aria-label="Back to messages" onClick={back}>
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10 3.5 5.5 8l4.5 4.5" />
+            </svg>
+            Messages
+          </Button>
           <Show when={current()} keyed fallback={<p data-slot="inbox-triage-empty">No message selected</p>}>
             {(item) => {
               const isDone = () => done().has(item.id)
@@ -349,26 +382,6 @@ export function InboxTriage(props: InboxTriageProps) {
               return (
                 <div data-sd-inbox-preview="" data-priority={inboxPriority(item)} data-done={isDone() ? "" : undefined}>
                   <div data-sd-inbox-preview-bar="">
-                    <Button
-                      data-sd-inbox-back=""
-                      variant="ghost"
-                      size="sm"
-                      aria-label="Back to messages"
-                      onClick={back}
-                    >
-                      <svg
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M10 3.5 5.5 8l4.5 4.5" />
-                      </svg>
-                      Messages
-                    </Button>
                     <span data-sd-inbox-priority="">
                       <Show when={isDone()} fallback={<span data-sd-inbox-dot="" aria-hidden="true" />}>
                         <StatusGlyph status="complete" />

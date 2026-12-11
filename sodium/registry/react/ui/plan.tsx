@@ -33,23 +33,15 @@ const Icon = (props: { d: string }) => (
 
 export type PlanProps = {
   steps: PlanStep[]
-  /** Accessible name. Defaults to "Plan". */
   label?: string
-  /** Review mode: steps can be reordered and removed before running. */
   editable?: boolean
-  /** Ordered ids of the steps that will run. */
   value?: string[]
   defaultValue?: string[]
   onValueChange?: (value: string[], details: ChangeDetails<PlanChangeReason>) => void
-  /** Shows a Run button while editable; receives the final order. */
   onRun?: (ids: string[]) => void
   runLabel?: string
 }
 
-/**
- * An agent's plan, reviewed before it runs and tracked while it does. The
- * same list becomes the run's ledger: a rail fills step by step as work completes.
- */
 export function Plan(props: PlanProps) {
   return (
     <Root

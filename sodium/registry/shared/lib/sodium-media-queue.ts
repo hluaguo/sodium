@@ -5,15 +5,10 @@ export type MediaTrackBase = {
   id: string
   title: string
   artist: string
-  /** Optional album, collection, or recording session title. */
   album?: string
-  /** Track duration in seconds. */
   duration: number
-  /** Optional concise technical metadata (e.g. `"108 BPM · 24-bit WAV"`). */
   detail?: string
-  /** Optional normalized waveform peak amplitudes in `[0, 1]`. Synthesized deterministically when omitted. */
   peaks?: readonly number[]
-  /** Optional accessible description for custom artwork. */
   artworkAlt?: string
 }
 
@@ -82,19 +77,16 @@ type MediaQueueState = {
   editable: boolean
 }
 
-/** Create an imperative controller for a `MediaQueue` instance. */
 export function createMediaQueueController(): MediaQueueController {
   return createController<MediaQueueController>()
 }
 
-/** Clamp playback time in whole seconds to `[0, duration]`. */
 export function clampTime(seconds: number, duration: number): number {
   const max = Number.isFinite(duration) ? Math.max(0, Math.round(duration)) : 0
   if (!Number.isFinite(seconds)) return 0
   return Math.min(Math.max(Math.round(seconds), 0), max)
 }
 
-/** Format seconds into `m:ss` (or `h:mm:ss` for tracks over an hour). */
 export function formatDuration(seconds: number): string {
   const whole = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0
   const hours = Math.floor(whole / 3600)
@@ -105,7 +97,6 @@ export function formatDuration(seconds: number): string {
   return `${minutes}:${secStr}`
 }
 
-/** Format a 0-based active index and total count into `"02 / 05"`. */
 export function formatQueuePosition(index: number, total: number): string {
   if (total <= 0 || index < 0) return "00 / 00"
   const width = Math.max(2, String(total).length)
@@ -113,7 +104,6 @@ export function formatQueuePosition(index: number, total: number): string {
   return `${String(clamped + 1).padStart(width, "0")} / ${String(total).padStart(width, "0")}`
 }
 
-/** Sum the total duration of the provided tracks in seconds. */
 export function totalQueueDuration(tracks: readonly MediaTrackBase[]): number {
   let sum = 0
   for (const track of tracks) {
@@ -122,7 +112,6 @@ export function totalQueueDuration(tracks: readonly MediaTrackBase[]): number {
   return sum
 }
 
-/** Deterministic string hash for synthesizing repeatable waveform envelopes. */
 function hashString(text: string): number {
   let hash = 2166136261
   for (let i = 0; i < text.length; i++) {
@@ -132,10 +121,6 @@ function hashString(text: string): number {
   return hash >>> 0
 }
 
-/**
- * Resolve `count` normalized waveform bar amplitudes in `[0.16, 1]` for a track.
- * Resamples supplied `track.peaks`, or synthesizes a deterministic musical envelope from `track.id`.
- */
 export function resolveWaveformPeaks(
   track: Pick<MediaTrackBase, "id" | "duration" | "peaks"> | undefined,
   count: number = 40,
@@ -199,11 +184,6 @@ function durationOf(tracks: readonly MediaTrackBase[] | undefined, id: string | 
   return tracks.find((track) => track.id === id)?.duration ?? 0
 }
 
-/**
- * Headless ui-sdk primitive powering `MediaQueue`.
- * Manages transport playback, deterministic seeking, track selection,
- * queue reordering with FLIP transitions, removal, and restoration.
- */
 export const mediaQueuePrimitive = definePrimitive({
   name: "media-queue",
   options: {
@@ -262,7 +242,6 @@ export const mediaQueuePrimitive = definePrimitive({
     const order = () => context.store.get().order
     const rows = () => elements(context, "track")
 
-    // Keep uncontrolled queue order and active track aligned if the caller updates `tracks`.
     context.onOptions((options) => {
       const known = trackIds(options.tracks)
       const knownSet = new Set(known)

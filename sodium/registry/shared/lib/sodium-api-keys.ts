@@ -2,9 +2,7 @@ export type ApiKeyScope = "read" | "write" | "admin"
 export type ApiKey = {
   id: string
   name: string
-  /** The secret's visible start, like "sk_live". */
   prefix: string
-  /** The secret's last four characters. */
   last4: string
   scope: ApiKeyScope
   created: string
@@ -35,7 +33,6 @@ export function keyNameProblem(name: string, keys: readonly ApiKey[]): string | 
   return undefined
 }
 
-/** A listed key for a new secret: everything but the secret itself. */
 export function keyFromSecret(request: ApiKeyRequest, secret: string, id: string): ApiKey {
   const cut = secret.lastIndexOf("_")
   return {

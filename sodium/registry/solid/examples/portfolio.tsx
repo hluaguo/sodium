@@ -101,7 +101,7 @@ const profile: PortfolioProfile = {
 
 export function Example() {
   return (
-    <div style={{ height: "40rem", width: "100%", "overflow-y": "auto", "border-radius": "var(--sd-radius-xl)" }}>
+    <div style={{ width: "100%", "border-radius": "var(--sd-radius-xl)" }}>
       <Portfolio
         profile={profile}
         projects={projects}

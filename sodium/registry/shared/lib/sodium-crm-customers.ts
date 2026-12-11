@@ -1,4 +1,3 @@
-/** Shared directory data shape and search behavior. */
 export type CustomerActivity = { id: string; title: string; date: string; detail?: string }
 export type Customer = {
   id: string

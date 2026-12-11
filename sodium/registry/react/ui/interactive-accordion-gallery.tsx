@@ -1,10 +1,10 @@
 "use client"
 import { useState, useId, useRef } from "react"
 import { Button } from "./button"
-import { flipKeyed } from "@/lib/sodium-flip"
 import "./interactive-accordion-gallery.css"
 
 import {
+  flipGallery,
   navigate,
   prepareGalleryExit,
   type GalleryPanel,
@@ -20,17 +20,10 @@ export function InteractiveAccordionGallery(props: InteractiveAccordionGalleryPr
   const list = useRef<HTMLDivElement>(null)
   const select = (next: number) => {
     if (next === selected) return
-    flipKeyed(
-      list.current,
-      "[data-sd-gallery-motion]",
-      "data-sd-gallery-motion",
-      () => {
-        prepareGalleryExit(list.current, selected, next)
-        setActive(next)
-        return true
-      },
-      { scale: true, attributes: ["data-active"] },
-    )
+    flipGallery(list.current, () => {
+      prepareGalleryExit(list.current, selected)
+      setActive(next)
+    })
   }
   return (
     <div data-slot="interactive-accordion-gallery" data-sodium-block="">

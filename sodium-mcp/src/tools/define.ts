@@ -1,8 +1,3 @@
-/**
- * The tool contract. Each tool declares its schema and annotations and returns a JSON value,
- * optionally with one JPEG. The wrapper serializes calls (they share one page, pointer and focus),
- * turns thrown errors into `{"error": ...}` results, and appends new console errors from the page.
- */
 import type { McpServer } from "@modelcontextprotocol/server"
 import type { z } from "zod"
 import type { Session } from "../browser/session.ts"

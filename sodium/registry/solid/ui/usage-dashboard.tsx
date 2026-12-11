@@ -6,6 +6,7 @@ import { ContextUsageMeter } from "@/components/ui/context-usage-meter"
 import { type UsageData, usageDate, usageHistory, compact, money } from "@/lib/sodium-usage-dashboard"
 import { downloadText } from "@/lib/sodium-download-text"
 import { toCsv } from "@/lib/sodium-csv"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { hoverCollection } from "@/lib/sodium-hover-collection"
 import "./block-layout.css"
 import "./usage-dashboard.css"
@@ -32,6 +33,21 @@ export function UsageDashboard(props: UsageDashboardProps = {}) {
 function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
   const [period, setPeriod] = createSignal<"7" | "30">("7")
   const [hovered, setHovered] = createSignal<string>()
+  let plot: HTMLDivElement | undefined
+  function changePeriod(value: "7" | "30") {
+    if (period() === value) return
+    flipKeyed(
+      plot,
+      "[data-block-chart-col]",
+      "data-sd-hover-item",
+      () => {
+        setHovered(undefined)
+        setPeriod(value)
+        return true
+      },
+      { scale: true },
+    )
+  }
   const current = () => props.data[period()]
   const history = () => usageHistory(current().series)
   const quotaPct = () => (current().quota ? Math.round((current().tokens / current().quota) * 100) : 0)
@@ -55,7 +71,7 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
               items={periods}
               value={period()}
               onValueChange={(value) => {
-                if (value === "7" || value === "30") setPeriod(value)
+                if (value === "7" || value === "30") changePeriod(value)
               }}
             >
               <SelectTrigger aria-label="Usage period" />
@@ -102,23 +118,24 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
           </div>
           <div data-block-chart-frame="">
             <div
+              ref={plot}
               data-block-chart-plot=""
               role="img"
               aria-label={"Daily token usage over " + period() + " days"}
               {...hoverCollection((item) => setHovered(item?.dataset.sdHoverItem))}
             >
-              <For each={current().series}>
+              <For each={current().series} keyed={(point) => point.date}>
                 {(point) => (
                   <div
                     data-block-chart-col=""
-                    data-sd-hover-item={point.date}
-                    data-hovered={hovered() === point.date ? "" : undefined}
-                    title={usageDate(point.date) + " · " + compact(point.tokens)}
-                    data-peak={point.date === history().peak?.date ? "" : undefined}
+                    data-sd-hover-item={point().date}
+                    data-hovered={hovered() === point().date ? "" : undefined}
+                    title={usageDate(point().date) + " · " + compact(point().tokens)}
+                    data-peak={point().date === history().peak?.date ? "" : undefined}
                   >
                     <span
                       data-block-chart-bar=""
-                      style={{ "--block-bar": history().percent(point.tokens) + "%" }}
+                      style={{ "--block-bar": history().percent(point().tokens) / 100 }}
                       aria-hidden="true"
                     />
                   </div>
@@ -156,11 +173,16 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
           </thead>
           <tbody>
             <For each={current().breakdown}>
-              {(row) => {
+              {(row, index) => {
                 const share = () => (current().tokens ? row.tokens / current().tokens : 0)
                 return (
                   <tr>
-                    <td>{row.label}</td>
+                    <td>
+                      <span data-block-inline="">
+                        <i data-sd-context-segment="" data-sd-context-tone={index() % 5} aria-hidden="true" />
+                        {row.label}
+                      </span>
+                    </td>
                     <td data-block-mono="" data-block-muted="">{`${Math.round(share() * 100)}%`}</td>
                     <td data-block-mono="">{compact(row.tokens)}</td>
                     <td data-block-mono="">{money(row.cost)}</td>

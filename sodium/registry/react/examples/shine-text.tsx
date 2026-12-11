@@ -18,17 +18,20 @@ export function Example() {
     >
       <div style={{ display: "grid", gap: "0.5rem" }}>
         <div style={{ fontSize: "clamp(1.5rem, 5vw, 2.5rem)", fontWeight: 650, lineHeight: 1.15 }}>
-          <ShineText as="h1" mode={mode} replayKey={replay}>
+          <ShineText
+            as="h1"
+            mode={mode}
+            replayKey={replay}
+            style={{
+              "--sd-shine-width": "44%",
+              "--sd-shine-contrast": "light-dark(oklch(0.55 0 0), white)",
+              "--sd-shine-period": "calc(var(--sd-duration-pulse) * 2)",
+            }}
+          >
             Ship interfaces agents can use
           </ShineText>
         </div>
-        <ShineText
-          as="p"
-          mode="drift"
-          style={{ "--sd-shine-contrast": "light-dark(oklch(0.61 0 0), oklch(0.90 0 0))" }}
-        >
-          Accessible primitives, shared across frameworks.
-        </ShineText>
+        <p style={{ margin: 0, color: "var(--sd-muted-fg)" }}>Accessible primitives, shared across frameworks.</p>
       </div>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
         <SegmentedControl

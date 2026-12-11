@@ -7,7 +7,6 @@ export interface Linearizer {
   isCurrent(token: number): boolean
 }
 
-/** Only the latest intent may commit an asynchronous result. */
 export function createLinearizer(): Linearizer {
   let seq = 0
   return {
@@ -52,7 +51,6 @@ export function triggerImpact(el: HTMLElement | null | undefined, durationMs = 2
   )
 }
 
-/** Open immediately on intent, then give the pointer a short grace period to return. */
 export function useCoyoteHover(
   container: () => HTMLElement | undefined,
   selector = "[data-coyote]",
@@ -131,7 +129,6 @@ export function useCoyoteHover(
   })
 }
 
-/** One-shot, viewport-batched entrances; content is visible until observation is ready. */
 export function useScrollReveal(container: () => HTMLElement | undefined, selector = "[data-reveal]"): void {
   onSettled(() => {
     const root = container()
@@ -168,12 +165,11 @@ export function useScrollReveal(container: () => HTMLElement | undefined, select
           if (entry.isIntersecting && remaining.has(el)) revealRemaining(el, index++)
         }
       },
-      { rootMargin: "0px 0px 12% 0px", threshold: 0.01 },
+      { rootMargin: "0px 0px 45% 0px", threshold: 0.01 },
     )
-    // Fast scroll jumps can pass an entire element between observer samples.
     const scan = () => {
       frame = undefined
-      const edge = window.innerHeight * 1.04
+      const edge = window.innerHeight * 1.45
       const visible = [...remaining].filter((el) => el.getBoundingClientRect().top <= edge)
       visible.forEach(revealRemaining)
     }
@@ -187,7 +183,6 @@ export function useScrollReveal(container: () => HTMLElement | undefined, select
     if (!remaining.size) stop()
     root.dataset.revealArmed = "true"
 
-    // Keyboard and agent focus must never land on invisible controls.
     const focusIn = (event: FocusEvent) => {
       const el = (event.target as Element | null)?.closest<HTMLElement>(selector)
       if (el) revealRemaining(el)
@@ -210,7 +205,6 @@ export function useScrollReveal(container: () => HTMLElement | undefined, select
   })
 }
 
-/** Gate ambient choreography on visibility, tab focus and motion preference. */
 export function useVisibleMotion(container: () => HTMLElement | undefined, apply: (active: boolean) => void): void {
   onSettled(() => {
     const root = container()
@@ -243,7 +237,6 @@ export function useVisibleMotion(container: () => HTMLElement | undefined, apply
   })
 }
 
-/** Reuse the surface at its new bounds, starting from the current visual frame. */
 export function flipHomeSurface(el: HTMLElement, from: DOMRect, keyboard = false): void {
   for (const animation of el.getAnimations()) animation.cancel()
   if (prefersReducedMotion()) {
@@ -272,7 +265,6 @@ export function homeMotionDuration(el: HTMLElement, keyboard = false): number {
   return Number.isFinite(duration) ? duration : 300
 }
 
-/** Leave failed clipboard writes selected for the platform's native copy shortcut. */
 export function selectHomeText(el?: HTMLElement): void {
   if (!el) return
   el.focus({ preventScroll: true })
@@ -283,8 +275,6 @@ export function selectHomeText(el?: HTMLElement): void {
   selection?.addRange(range)
 }
 
-/** Pointer input is always measured against the untransformed stage, not its artwork.
- * Leaving gets a short grace period; crossing a transformed child cannot reset the state. */
 export function useHomePointer(
   container: () => HTMLElement | undefined,
   apply?: (point?: { x: number; y: number }) => void,

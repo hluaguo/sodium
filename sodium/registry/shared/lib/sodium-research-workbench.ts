@@ -6,24 +6,18 @@ export type ResearchSourceStatus = "reading" | "read" | "failed"
 export type ResearchSource = {
   id: string
   title: string
-  /** Shown as the source's host; the title links to it. */
   url?: string
-  /** A short quote or note from the source. */
   excerpt?: string
-  /** `"reading"` while the agent is still collecting from it; `"failed"` can't support findings. */
   status?: ResearchSourceStatus
 }
 export type ResearchFinding = {
   id: string
   text: string
-  /** Ids of the sources that support it. */
   sources: string[]
 }
 export type FindingVerdict = "kept" | "dropped"
 export type ResearchReview = {
-  /** Ids of sources left out of the brief. */
   excluded: string[]
-  /** Finding id → "kept" | "dropped". Findings without an entry are pending. */
   verdicts: Record<string, FindingVerdict>
 }
 export type ResearchReviewReason = "exclude-source" | "include-source" | "keep" | "drop" | "reset" | "keep-supported"
@@ -42,7 +36,6 @@ type ResearchWorkbenchState = { value: ResearchReview; submitted: boolean; activ
 
 const empty: ResearchReview = { excluded: [], verdicts: {} }
 
-/** Whether a finding still has a usable source: cited, read and not excluded. */
 export function findingSupported(finding: ResearchFinding, sources: ResearchSource[], review: ResearchReview) {
   return finding.sources.some((id) => {
     const source = sources.find((item) => item.id === id)
@@ -50,10 +43,6 @@ export function findingSupported(finding: ResearchFinding, sources: ResearchSour
   })
 }
 
-/**
- * What the brief would hold right now: kept findings that still have a
- * usable source, and the included sources they cite, in source order.
- */
 export function researchBrief(
   sources: ResearchSource[],
   findings: ResearchFinding[],
@@ -74,7 +63,6 @@ export function researchBrief(
   }
 }
 
-/** Counts for the summary line. */
 export function researchStats(sources: ResearchSource[], findings: ResearchFinding[], review: ResearchReview) {
   let kept = 0
   let dropped = 0
@@ -99,11 +87,6 @@ export function researchStats(sources: ResearchSource[], findings: ResearchFindi
   }
 }
 
-/**
- * A research session under review. People and agents include or exclude
- * sources, keep or drop each finding, and compile the brief: the kept
- * findings that a remaining source still supports.
- */
 export const researchWorkbenchPrimitive = definePrimitive({
   name: "research-workbench",
   options: {
@@ -191,7 +174,6 @@ export const researchWorkbenchPrimitive = definePrimitive({
       )
     }
     return {
-      /** Sources and findings with their review state, for agents. */
       items: () => {
         const current = review()
         return [
@@ -213,32 +195,26 @@ export const researchWorkbenchPrimitive = definePrimitive({
       },
       sources,
       findings,
-      /** Whether a finding (by id) still has a usable source under a review. */
       supported: (id: string, value: ResearchReview = review()) => {
         const finding = findings().find((item) => item.id === id)
         return !!finding && findingSupported(finding, sources(), value)
       },
-      /** Whether a source or finding is linked to the one being pointed at. */
       linked: (active: Active, kind: "source" | "finding", id: string) => {
         if (!active) return false
         if (active.kind === kind) return active.id === id
         const finding = findings().find((item) => item.id === (kind === "finding" ? id : active.id))
         return !!finding?.sources.includes(kind === "source" ? id : active.id)
       },
-      /** The brief that `submit` would send. */
       brief: () => researchBrief(sources(), findings(), review()),
-      /** Leave a source (by id, title or number) out of the brief. */
       excludeSource: (source: string | number, event?: Event) => setExcluded(source, true, event),
       includeSource: (source: string | number, event?: Event) => setExcluded(source, false, event),
       toggleSource: (source: string, event?: Event) =>
         setExcluded(source, !review().excluded.includes(resolveSource(source).id), event),
-      /** Keep a finding (by id, text or number). It needs an included source. */
       keepFinding: (finding: string | number, event?: Event) => decide(finding, "kept", event),
       dropFinding: (finding: string | number, event?: Event) => decide(finding, "dropped", event),
       resetFinding: (finding: string | number, event?: Event) => decide(finding, undefined, event),
       toggleFinding: (finding: string, verdict: FindingVerdict, event?: Event) =>
         decide(finding, review().verdicts[resolveFinding(finding).id] === verdict ? undefined : verdict, event),
-      /** Keep every pending finding that still has an included source. */
       keepSupported: (event?: Event) => {
         open()
         const current = review()
@@ -248,7 +224,6 @@ export const researchWorkbenchPrimitive = definePrimitive({
         if (Object.keys(verdicts).length === Object.keys(current.verdicts).length) return false
         return change("value", { ...current, verdicts }, { reason: "keep-supported", event })
       },
-      /** Compile the brief from the kept, supported findings. */
       submit: (event?: Event) => {
         open()
         const brief = researchBrief(sources(), findings(), review())
@@ -258,13 +233,11 @@ export const researchWorkbenchPrimitive = definePrimitive({
         context.store.set({ submitted: true })
         return true
       },
-      /** Unlock a compiled brief for more review. */
       reopen: () => {
         if (!context.store.get().submitted) return false
         context.store.set({ submitted: false })
         return true
       },
-      /** Cross-highlights a source and the findings that cite it, or a finding and its sources. */
       point: (kind: "source" | "finding", id: string | null) => {
         const active = id === null ? null : { kind, id }
         const current = context.store.get().active

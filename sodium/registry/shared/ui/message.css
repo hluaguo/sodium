@@ -31,7 +31,6 @@
     }
   }
 
-  /* Actions are there for keyboards and agents at all times; they show for pointers on intent. */
   [data-sd-message-actions] {
     display: flex;
     align-items: center;
@@ -112,7 +111,7 @@
     & > [data-slot="button"]:hover:not([data-disabled]) {
       --_fg: var(--sd-fg);
     }
-    & > [data-slot="button"][data-disabled] {
+    & > [data-slot="button"]:is([data-disabled], [aria-disabled="true"]) {
       opacity: 0.35;
       cursor: default;
     }

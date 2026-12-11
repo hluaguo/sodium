@@ -5,7 +5,6 @@ import { syntheticLevels } from "@/lib/sodium-voice-visualizer"
 export function Example(props: { state?: VoiceState } = {}) {
   const [levels, setLevels] = useState<number[]>([])
   useEffect(() => {
-    // Reduced motion holds the bars at one height, so there's nothing to drive.
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const start = performance.now()
     const timer = setInterval(() => setLevels(syntheticLevels(performance.now() - start, 5)), 80)

@@ -1,10 +1,4 @@
 @layer sodium {
-  /*
-   * ScrollReveal: pure-CSS view-timeline presentation primitive and editorial
-   * masonry showcase. Outer items hold a stable layout box and view timeline;
-   * inner content animates GPU-composited transform and opacity only.
-   */
-
   @keyframes sd-reveal-enter {
     from {
       opacity: 0;
@@ -19,7 +13,7 @@
 
   @keyframes sd-reveal-replay-a {
     from {
-      opacity: 0;
+      opacity: 0.3;
       transform: translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
         rotateX(calc(var(--_rx) * var(--_tilt))) rotateY(calc(var(--_ry) * var(--_tilt))) scale(var(--_scale));
     }
@@ -31,7 +25,7 @@
 
   @keyframes sd-reveal-replay-b {
     from {
-      opacity: 0;
+      opacity: 0.3;
       transform: translate3d(calc(var(--_dx) * var(--_move)), calc(var(--_dy) * var(--_move)), var(--_z))
         rotateX(calc(var(--_rx) * var(--_tilt))) rotateY(calc(var(--_ry) * var(--_tilt))) scale(var(--_scale));
     }
@@ -43,7 +37,7 @@
 
   @keyframes sd-reveal-reduced-a {
     from {
-      opacity: 0;
+      opacity: 0.3;
     }
     to {
       opacity: 1;
@@ -52,7 +46,7 @@
 
   @keyframes sd-reveal-reduced-b {
     from {
-      opacity: 0;
+      opacity: 0.3;
     }
     to {
       opacity: 1;
@@ -68,7 +62,6 @@
     }
   }
 
-  /* Root container: defines default motion vectors and multipliers. */
   [data-slot="scroll-reveal"] {
     box-sizing: border-box;
     container-type: inline-size;
@@ -84,20 +77,17 @@
     font-family: var(--sd-font);
     font-size: var(--sd-text-sm);
 
-    /* Direction vector defaults ("up"). */
     --_dx: 0px;
     --_dy: 2rem;
     --_rx: 14deg;
     --_ry: 0deg;
 
-    /* Effect scalar defaults ("rise"). */
     --_move: 1;
     --_tilt: 0;
     --_z: 0px;
     --_scale: 1;
   }
 
-  /* Direction presets on root or per-item override. */
   :is([data-slot="scroll-reveal"], [data-slot="scroll-reveal-item"])[data-direction="up"] {
     --_dx: 0px;
     --_dy: 2rem;
@@ -126,7 +116,6 @@
     --_ry: 14deg;
   }
 
-  /* Effect presets on root or per-item override. */
   :is([data-slot="scroll-reveal"], [data-slot="scroll-reveal-item"])[data-effect="rise"] {
     --_move: 1;
     --_tilt: 0;
@@ -155,7 +144,6 @@
     --_scale: 1;
   }
 
-  /* ---------- Showcase Controls Bar ---------- */
   [data-sd-reveal-toolbar] {
     display: grid;
     gap: 0.75rem;
@@ -221,7 +209,6 @@
     min-width: 0;
   }
 
-  /* Compact monochrome segmented control matching Sodium's visual primitives. */
   [data-slot="segmented-control"][data-sd-reveal-segmented] {
     position: relative;
     isolation: isolate;
@@ -298,7 +285,6 @@
     flex-shrink: 0;
   }
 
-  /* ---------- Scrollable Stage & Pure-CSS Progress Rail ---------- */
   [data-sd-reveal-stage] {
     position: relative;
     display: grid;
@@ -345,7 +331,6 @@
     }
   }
 
-  /* ---------- Editorial Chapters & Masonry Layout ---------- */
   [data-sd-reveal-chapter] {
     display: grid;
     gap: 1rem;
@@ -397,7 +382,6 @@
     line-height: 1.4;
   }
 
-  /* Group layouts: editorial masonry, even grid, or single stack. */
   [data-slot="scroll-reveal-group"] {
     display: grid;
     gap: 1rem;
@@ -419,7 +403,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* ---------- Stable Layout Item & Animated Content ---------- */
   [data-slot="scroll-reveal-item"] {
     --_stagger: 0;
 
@@ -453,10 +436,6 @@
     grid-row: span 2;
   }
 
-  /*
-   * Default (fallback) state: always fully visible and readable when CSS
-   * view-timeline is unsupported.
-   */
   [data-slot="scroll-reveal-content"] {
     display: grid;
     min-width: 0;
@@ -466,7 +445,6 @@
     backface-visibility: hidden;
   }
 
-  /* ---------- Showcase Plate Styling ---------- */
   [data-sd-reveal-plate] {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
@@ -582,7 +560,6 @@
     }
   }
 
-  /* ---------- Progressive Enhancement: CSS View Timelines ---------- */
   @supports (animation-timeline: view()) {
     [data-slot="scroll-reveal-item"] {
       view-timeline-name: --sd-reveal-item;
@@ -599,7 +576,6 @@
     }
   }
 
-  /* Progressive Enhancement: Named Scroll Progress Timeline */
   @supports (animation-timeline: scroll()) and (timeline-scope: --sd-reveal-scroll) {
     [data-slot="scroll-reveal"] {
       timeline-scope: --sd-reveal-scroll;
@@ -620,7 +596,6 @@
     }
   }
 
-  /* ---------- Deterministic CSS Replay (Active Chapter or Standalone) ---------- */
   [data-slot="scroll-reveal"][data-replay="a"]
     [data-slot="scroll-reveal-group"][data-active]
     [data-slot="scroll-reveal-content"],
@@ -649,7 +624,6 @@
     animation-range: normal;
   }
 
-  /* ---------- Responsive Collapse (down to 320px) ---------- */
   @container (max-width: 28rem) {
     [data-slot="scroll-reveal-viewport"] {
       height: 26rem;
@@ -681,7 +655,6 @@
     }
   }
 
-  /* ---------- Reduced Motion: Static Visible on Scroll, 150ms Opacity Fade on Replay ---------- */
   @media (prefers-reduced-motion: reduce) {
     [data-sd-reveal-segmented] [data-slot="segmented-control-indicator"] {
       transition: none;

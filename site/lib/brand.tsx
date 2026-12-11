@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web"
 import { Show } from "solid-js"
 
-/** Canonical 32x32 Spectral Doublet vector paths (180-deg symmetric kinetic S-rails + 589 nm D-line dot). */
 export const DOUBLET_UPPER_PATH =
   "M25.6 4A1.9 1.9 0 0 1 25.6 7.8H9.5A1.7 1.7 0 0 0 9.5 11.2H19.8A1.9 1.9 0 0 1 19.8 15H9.5A5.5 5.5 0 0 1 9.5 4H25.6Z"
 export const DOUBLET_LOWER_PATH =
@@ -15,7 +14,6 @@ export type SodiumMarkProps = {
   "aria-label"?: string
 }
 
-/** Sodium's Spectral Doublet brand mark. */
 export function SodiumMark(props: SodiumMarkProps): JSX.Element {
   return (
     <svg

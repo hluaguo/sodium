@@ -8,8 +8,6 @@ import {
 } from "./sodium-bento"
 import { flipKeyed } from "./sodium-flip"
 
-/** A fluid wrapper can be wider or narrower than its content. Read its intrinsic
- * size without cloning the live controls or leaving the wrapper unconstrained. */
 export function naturalBentoShape(content: HTMLElement): BentoShape {
   const width = content.style.width
   content.style.width = "max-content"
@@ -18,8 +16,6 @@ export function naturalBentoShape(content: HTMLElement): BentoShape {
   return shape
 }
 
-/** A child can grow horizontally without resizing its fluid wrapper. Keep the
- * same ResizeObserver attached to the current children, including lazy mounts. */
 export function observeBentoContent(body: HTMLElement, observer: ResizeObserver) {
   let children = Array.from(body.children)
   observer.observe(body)
@@ -30,7 +26,6 @@ export function observeBentoContent(body: HTMLElement, observer: ResizeObserver)
       children = Array.from(body.children)
       for (const child of children) observer.observe(child)
     }
-    // A text replacement can change intrinsic width inside a fixed-width child.
     observer.unobserve(body)
     observer.observe(body)
   })
@@ -38,12 +33,9 @@ export function observeBentoContent(body: HTMLElement, observer: ResizeObserver)
   return () => mutations.disconnect()
 }
 
-// Embedded tiles remain readable at roughly 15rem each, including the gaps.
 const embeddedBreakpoints = { twoColumns: 480, threeColumns: 768 }
 const measured = new WeakMap<HTMLElement, BentoShape>()
 
-/** Both renderers retain keyed tiles at their old explicit grid coordinates.
- * Move them to the new coordinates together, after the children commit. */
 export function observeBentoLayout(
   root: HTMLElement,
   items: readonly (BentoItemSpec & { id: string })[],

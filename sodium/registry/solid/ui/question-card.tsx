@@ -9,20 +9,13 @@ export type QuestionOption = { value: string; label: string; description?: strin
 const OTHER = "__other"
 
 export type QuestionCardProps = {
-  /** What the agent needs to know before it continues. */
   question: string
   options: QuestionOption[]
-  /** Offer a free-text answer as the last option. */
   allowOther?: boolean
   defaultValue?: string
-  /** Receives the chosen option's value, or the typed text for "Other". */
   onAnswer?: (answer: string) => void
 }
 
-/**
- * An agent pauses to ask. The person picks an option (or writes their own),
- * and the card keeps their answer in place as a record of the decision.
- */
 export function QuestionCard(props: QuestionCardProps) {
   const [choice, setChoice] = createSignal<string | null>(props.defaultValue ?? null)
   const [other, setOther] = createSignal("")

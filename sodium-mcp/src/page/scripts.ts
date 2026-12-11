@@ -1,7 +1,3 @@
-/**
- * Small functions that run inside the inspected page. Playwright serializes each one with
- * toString(), so they must not close over anything from this module.
- */
 import { readFileSync } from "node:fs"
 import type { ElementHandle, JSHandle, Page } from "playwright-core"
 
@@ -16,10 +12,6 @@ declare global {
   }
 }
 
-/**
- * The in-page recorder and layout audit (observe.js), as a function Playwright serializes with toString().
- * A plain string would be evaluated as an expression that returns the function instead of calling it.
- */
 const OBSERVER_SOURCE = readFileSync(new URL("./observe.js", import.meta.url), "utf8")
 const OBSERVER = Object.assign((_: unknown): unknown => undefined, { toString: () => OBSERVER_SOURCE })
 
@@ -33,7 +25,6 @@ export type ObserverOptions = {
   bridgeSnapshots?: boolean
 }
 
-/** Start recording. The returned handle is a function that stops it and returns telemetry. */
 export function startObserver(page: Page, options: ObserverOptions): Promise<JSHandle> {
   return page.evaluateHandle(OBSERVER, options)
 }
@@ -54,7 +45,6 @@ export function readState(page: Page): Promise<PageState> {
   }))
 }
 
-/** history.replaceState and pushState change the address without a navigation event. */
 export async function currentUrl(page: Page): Promise<string> {
   try {
     return await page.evaluate(() => location.href)
@@ -67,7 +57,6 @@ export function scrollPage(page: Page, y: number) {
   return page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y)
 }
 
-/** Sodium-style pages switch themes with data-theme; everything else follows prefers-color-scheme. */
 export async function applyTheme(page: Page, theme: "light" | "dark" | undefined) {
   if (!theme) return
   await page.evaluate((value) => {
@@ -88,7 +77,6 @@ export function pageMedia(page: Page) {
   }))
 }
 
-/** Wait for finite animations that are running now, such as a popup entrance. */
 export async function settle(page: Page, timeoutMs = 2000): Promise<boolean> {
   try {
     await page.waitForFunction(
@@ -109,7 +97,6 @@ export async function settle(page: Page, timeoutMs = 2000): Promise<boolean> {
   }
 }
 
-/** Why pointer input cannot reach `el`, or null. An open modal makes everything outside it inert. */
 export function blockedReason(el: Element): string | null {
   const modal = document.querySelector(":modal")
   if (!el.closest("[inert]") && (!modal || modal.contains(el))) return null
@@ -126,7 +113,6 @@ export function blockedReason(el: Element): string | null {
   return "Target is inert behind the open modal " + JSON.stringify(name) + ". Close it first, e.g. key Escape."
 }
 
-/** The part of `el` that paints: a scrolling or overflowing child's layout box can be much wider. */
 export function visibleRegion(el: Element) {
   const rect = el.getBoundingClientRect()
   let { left, right, top, bottom } = rect
@@ -145,10 +131,6 @@ export function visibleRegion(el: Element) {
   return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }
 }
 
-/**
- * After `load`, wait for lazily loaded chunks and the first render they trigger: network idle
- * (500 ms without requests, at most 3 s), then 100 ms without DOM mutations (at most 1 s).
- */
 export async function waitForRender(page: Page) {
   await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {})
   await page
@@ -174,8 +156,6 @@ export async function waitForRender(page: Page) {
     .catch(() => {})
 }
 
-/** Focus events are synchronous. A page caller still appears on the stack when focus moves
- * from JavaScript, including a timer callback. Observing the event preserves native focus(). */
 export function trackPathFocus() {
   const before = document.activeElement
   let focused: EventTarget | null = null
@@ -223,7 +203,6 @@ export function trackPathFocus() {
   }
 }
 
-/** Scroll the first ancestor that supports the requested axis, crossing shadow boundaries. */
 export function scrollNearest(el: Element, { dx, dy }: { dx: number; dy: number }) {
   let container: Element | null = el
   while (container) {
@@ -253,14 +232,12 @@ export function scrollNearest(el: Element, { dx, dy }: { dx: number; dy: number 
       return names
     }
     const own = landmarks(node)
-    // A scrolling viewport often exposes its own boolean data attribute.
     const markers = node
       .getAttributeNames()
       .filter((name) => name.startsWith("data-") && node.getAttribute(name) === "")
     const names = [...own, ...markers.map((name) => "[" + CSS.escape(name) + "]")]
     for (const name of names) if (identifies(name, node)) return name
 
-    // Prefer an authored landmark over a generated ordinal ID or a coincidentally unique wrapper chain.
     let anchor = ""
     let semanticAnchor = ""
     let ordinalAnchor = ""
@@ -285,7 +262,6 @@ export function scrollNearest(el: Element, { dx, dy }: { dx: number; dy: number 
     const prefix = anchor ? anchor + " " : ""
     const tag = CSS.escape(node.localName)
     for (const name of [...names, tag]) if (identifies(prefix + name, node)) return prefix + name
-    // An anonymous scroller can still be identified by a named direct child.
     for (const child of node.children) {
       for (const name of landmarks(child)) {
         const selector = prefix + tag + ":has(> " + name + ")"

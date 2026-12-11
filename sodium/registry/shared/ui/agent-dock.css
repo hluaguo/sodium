@@ -57,4 +57,28 @@
     flex-wrap: wrap;
     padding: 0.5rem 0.75rem;
   }
+
+  [data-sodium-block="agent-composer"] [data-block-dock-bar] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.25rem;
+    align-items: end;
+  }
+  [data-sodium-block="agent-composer"] [data-block-dock-bar] > [data-block-actions] {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  [data-sodium-block="agent-composer"] [data-block-clear-request] {
+    padding-inline: 0.5rem;
+  }
+  [data-sodium-block="agent-composer"] [data-block-send-request] {
+    min-width: 6.5rem;
+  }
+  @container sd-agent-composer (max-width: 23rem) {
+    [data-sodium-block="agent-composer"] [data-block-dock-bar] {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+  }
 }

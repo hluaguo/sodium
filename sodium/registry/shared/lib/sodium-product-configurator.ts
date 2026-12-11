@@ -1,31 +1,22 @@
 import { createChange, definePrimitive, elements, type ChangeDetails } from "@ui-sdk/core"
 
-/** One selectable value of a product option, like a finish or a width. */
 export type ProductChoice = {
   value: string
   label: string
-  /** Added to the base unit price. Negative values reduce it. */
   price?: number
-  /** CSS color painted in the swatch when the option displays swatches. */
   swatch?: string
-  /** Short description shown while this choice is selected. */
   detail?: string
-  /** Units left. `0` marks the choice sold out; low numbers show a stock note. */
   stock?: number
-  /** Selections that exclude this choice, by option id: `{ width: ["160"] }`. */
   unavailableWith?: Record<string, string[]>
 }
 
-/** A required single choice, rendered as a radio group. */
 export type ProductOption = {
   id: string
   label: string
-  /** `"swatch"` paints each choice's color; `"text"` shows labeled pills. Defaults to `"text"`. */
   display?: "swatch" | "text"
   choices: ProductChoice[]
 }
 
-/** An optional extra that can be added on top of the selected options. */
 export type ProductAddOn = {
   id: string
   label: string
@@ -33,13 +24,11 @@ export type ProductAddOn = {
   detail?: string
 }
 
-/** Quantity breaks applied to the configured subtotal. */
 export type ProductVolumeDiscount = {
   minQuantity: number
   percent: number
 }
 
-/** The full configuration: one choice per option, chosen add-ons and a quantity. */
 export type ProductConfiguration = {
   selections: Record<string, string>
   addOns: string[]
@@ -50,7 +39,6 @@ export type ProductQuoteLine = {
   id: string
   kind: "base" | "option" | "add-on" | "discount"
   label: string
-  /** Amount per unit for base, options and add-ons; the whole reduction for a discount. */
   amount: number
 }
 
@@ -62,18 +50,13 @@ export type ProductQuote = {
   discountPercent: number
   total: number
   lines: ProductQuoteLine[]
-  /** Highest quantity the current selections allow. */
   maxQuantity: number
-  /** The scarcest selected choice when five or fewer remain. */
   lowStock: { option: string; choice: string; stock: number } | null
-  /** The next quantity break the shopper could reach. */
   nextDiscount: ProductVolumeDiscount | null
 }
 
-/** What a preview render function receives to draw the configured product. */
 export type ProductPreviewState = {
   selections: Record<string, string>
-  /** The selected choice of each option, by option id. */
   choices: Record<string, ProductChoice>
   addOns: string[]
   quantity: number
@@ -97,7 +80,6 @@ export type ProductConfiguratorOptions = {
   value?: ProductConfiguration
   defaultValue?: Partial<ProductConfiguration>
   onValueChange?: (value: ProductConfiguration, details: ChangeDetails<ProductConfiguratorReason>) => void
-  /** Runs the primary action. Return a Promise to show progress; resolve a string to replace the confirmation. */
   onAction?: (quote: ProductQuote, details: ProductActionDetails) => unknown
 }
 
@@ -113,7 +95,6 @@ const LOW_STOCK = 5
 
 const normalizeText = (value: string | number) => String(value).trim().toLowerCase()
 
-/** The part key of a choice: option id and choice value, escaped and joined. */
 export function choiceKey(option: string, value: string): string {
   return `${encodeURIComponent(option)}/${encodeURIComponent(value)}`
 }
@@ -123,7 +104,6 @@ function parseChoiceKey(key: string): [string, string] {
   return [decodeURIComponent(option), decodeURIComponent(value)]
 }
 
-/** Why a choice can't be selected with the other selections, or `null` when it can. */
 export function unavailableReason(
   choice: ProductChoice,
   selections: Record<string, string>,
@@ -141,7 +121,6 @@ export function unavailableReason(
   return null
 }
 
-/** Keeps every selection valid: unknown or excluded choices fall back to the first one that fits. */
 export function normalizeConfiguration(
   options: readonly ProductOption[],
   addOns: readonly ProductAddOn[],
@@ -152,7 +131,6 @@ export function normalizeConfiguration(
   const selections: Record<string, string> = {}
   const adjusted: string[] = []
   const wanted = config?.selections ?? {}
-  // The option the shopper just changed wins; the others adapt around it.
   const order = changedOption
     ? [...options.filter((item) => item.id === changedOption), ...options.filter((item) => item.id !== changedOption)]
     : [...options]
@@ -195,7 +173,6 @@ function quantityLimit(options: readonly ProductOption[], selections: Record<str
   return max
 }
 
-/** The selected choice of each option, for preview render functions. */
 export function previewState(options: readonly ProductOption[], value: ProductConfiguration): ProductPreviewState {
   const choices: Record<string, ProductChoice> = {}
   for (const option of options) {
@@ -205,7 +182,6 @@ export function previewState(options: readonly ProductOption[], value: ProductCo
   return { selections: value.selections, choices, addOns: value.addOns, quantity: value.quantity }
 }
 
-/** Unit price, quantity break and total for a configuration. */
 export function quoteProduct(
   basePrice: number,
   options: readonly ProductOption[],
@@ -243,7 +219,7 @@ export function quoteProduct(
     unitPrice += addOn.price
     lines.push({ id: `add-on:${addOn.id}`, kind: "add-on", label: addOn.label, amount: addOn.price })
   }
-  const sorted = [...discounts].sort((a, b) => a.minQuantity - b.minQuantity)
+  const sorted = discounts.toSorted((a, b) => a.minQuantity - b.minQuantity)
   const tier = sorted.filter((item) => value.quantity >= item.minQuantity).at(-1)
   const subtotal = unitPrice * value.quantity
   const discountPercent = tier?.percent ?? 0
@@ -271,7 +247,6 @@ export function quoteProduct(
   }
 }
 
-/** Prefix, suffix and fraction digits of a currency, to render prices digit by digit. */
 export function currencyParts(
   currency = "USD",
   locale?: string,
@@ -291,7 +266,6 @@ export function currencyParts(
   }
 }
 
-/** Formats an amount, dropping zero cents. `signed` adds a `+` to positive deltas. */
 export function formatPrice(amount: number, currency = "USD", locale?: string, signed = false): string {
   const whole = Number.isInteger(amount)
   const text = new Intl.NumberFormat(locale, {
@@ -304,19 +278,12 @@ export function formatPrice(amount: number, currency = "USD", locale?: string, s
   return signed && amount > 0 ? `+${text}` : text
 }
 
-/** Whether a price has cents, so animated totals keep two decimals only when needed. */
 export function hasCents(...amounts: number[]): boolean {
   return amounts.some((amount) => !Number.isInteger(Math.round(amount * 100) / 100))
 }
 
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"] as const
 
-/**
- * Configure a product: one choice per option, optional add-ons and a
- * quantity, with the price recalculated as selections change. Choices that
- * conflict with the rest are disabled with a reason, and selections that stop
- * fitting move to the first choice that does.
- */
 export const productConfiguratorPrimitive = definePrimitive({
   name: "product-configurator",
   options: {
@@ -422,7 +389,6 @@ export const productConfiguratorPrimitive = definePrimitive({
     return {
       quote,
       productOptions,
-      /** Options with their choices, add-ons and quantity, for agents. */
       items: () => {
         const { selections, addOns, quantity } = value()
         return [
@@ -447,7 +413,6 @@ export const productConfiguratorPrimitive = definePrimitive({
           { value: "quantity", label: "Quantity", kind: "quantity", quantity, max: quote().maxQuantity },
         ]
       },
-      /** Select a choice of an option, both by id or label: `choose("Finish", "Oak")`. */
       choose: (option: string | number, choice: string | number, event?: Event) => {
         const target = resolveOption(option)
         const picked = resolveChoice(target, choice)
@@ -456,7 +421,6 @@ export const productConfiguratorPrimitive = definePrimitive({
         if (value().selections[target.id] === picked.value) return false
         return commit({ selections: { ...value().selections, [target.id]: picked.value } }, "choose", event, target.id)
       },
-      /** Add or remove an add-on by id or label. */
       setAddOn: (addOn: string | number, on: boolean = true, event?: Event) => {
         const { id } = resolveAddOn(addOn)
         const current = value().addOns
@@ -475,18 +439,15 @@ export const productConfiguratorPrimitive = definePrimitive({
           event,
         )
       },
-      /** Set how many to order, clamped to stock and the maximum. */
       setQuantity,
       increment: (event?: Event) => setQuantity(value().quantity + 1, event),
       decrement: (event?: Event) => setQuantity(value().quantity - 1, event),
-      /** Go back to the starting configuration. */
       reset: (event?: Event) =>
         commit(
           normalizeConfiguration(productOptions(), addOnList(), context.options().defaultValue, max()).value,
           "reset",
           event,
         ),
-      /** Run the primary action, like adding the configuration to a cart. */
       submit: (event?: Event) => {
         if (context.store.get().status === "pending") return false
         const handler = context.options().onAction
@@ -512,7 +473,6 @@ export const productConfiguratorPrimitive = definePrimitive({
         settle("done", typeof result === "string" ? result : "")
         return true
       },
-      /** Arrow keys move the selection inside one option, skipping unavailable choices. */
       keydown: (event: KeyboardEvent, option: string) => {
         if (!(ARROWS as readonly string[]).includes(event.key)) return
         const target = productOptions().find((item) => item.id === option)
@@ -569,7 +529,6 @@ export const productConfiguratorPrimitive = definePrimitive({
     stage: slot({
       attrs: () => ({}),
       bind: (el, part) => {
-        // Restart a short settle animation on every change by alternating two identical keyframes.
         let last = JSON.stringify(part.store.get().value)
         return part.store.subscribe(() => {
           const next = JSON.stringify(part.store.get().value)
@@ -615,9 +574,7 @@ export const productConfiguratorPrimitive = definePrimitive({
         const [option, choice] = parseChoiceKey(key)
         try {
           api.choose(option, choice, event)
-        } catch {
-          /* unavailable choices explain themselves */
-        }
+        } catch {}
       },
     }),
     addOn: slot<{ value: string }>({

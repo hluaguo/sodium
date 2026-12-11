@@ -16,7 +16,7 @@
       position: absolute;
       inset: 0;
       z-index: -1;
-      border: 1px solid var(--sd-input);
+      border: 1px solid var(--sd-border-control);
       border-radius: calc(var(--sd-radius) * 4) / var(--sd-radius);
       background: var(--sd-surface);
       transform: scaleX(0.25);

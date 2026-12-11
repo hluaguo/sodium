@@ -64,9 +64,7 @@
     color: var(--sd-fg);
     font: inherit;
     cursor: pointer;
-    transition:
-      background-color var(--sd-duration-fast) var(--sd-ease),
-      scale var(--sd-duration-fast) var(--sd-ease);
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([data-disabled]) {
       background: var(--sd-muted);
@@ -127,7 +125,7 @@
     &[data-ending-style] {
       opacity: 0;
       scale: 0.98;
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
       transition-timing-function: var(--sd-ease-in);
     }
     & > div:first-child {
@@ -216,6 +214,14 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    :is(
+        [data-slot="date-picker-trigger"],
+        [data-slot="date-picker-clear"],
+        [data-slot="calendar-previous"],
+        [data-slot="calendar-next"]
+      ):active:not([data-disabled]) {
+      scale: none;
+    }
     [data-slot="date-picker-content"]:is([data-starting-style], [data-ending-style]) {
       scale: none;
       translate: none;

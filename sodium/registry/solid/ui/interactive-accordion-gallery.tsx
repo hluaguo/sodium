@@ -1,9 +1,9 @@
 import { createSignal, For, createUniqueId } from "solid-js"
 import { Button } from "./button"
-import { flipKeyed } from "@/lib/sodium-flip"
 import "./interactive-accordion-gallery.css"
 
 import {
+  flipGallery,
   navigate,
   prepareGalleryExit,
   type GalleryPanel,
@@ -19,17 +19,10 @@ export function InteractiveAccordionGallery(props: InteractiveAccordionGalleryPr
   let list!: HTMLDivElement
   const select = (next: number) => {
     if (next === selected()) return
-    flipKeyed(
-      list,
-      "[data-sd-gallery-motion]",
-      "data-sd-gallery-motion",
-      () => {
-        prepareGalleryExit(list, selected(), next)
-        setActive(next)
-        return true
-      },
-      { scale: true, attributes: ["data-active"] },
-    )
+    flipGallery(list, () => {
+      prepareGalleryExit(list, selected())
+      setActive(next)
+    })
   }
   return (
     <div data-slot="interactive-accordion-gallery" data-sodium-block="">

@@ -56,11 +56,6 @@ const closeIcon = (
 )
 const load = (value: number) => ({ "--sd-avail-load": String(value) }) as CSSProperties
 
-/**
- * Team capacity over the next working days. Page through time, narrow to a
- * team or to people with room, focus a day, and open any person's day for
- * what fills it.
- */
 export function AvailabilityGrid(props: AvailabilityGridProps) {
   const id = useId()
   const today = props.today ?? availabilityToday()

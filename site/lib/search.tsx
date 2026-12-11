@@ -1,7 +1,16 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { installPrompt } from "@registry/agent-docs"
-import { components, FRAMEWORK_INFO } from "@registry/registry"
-import { COMPONENT_FAMILIES, familyItems, itemHref, MOTION_GROUP, TEMPLATES } from "./discovery"
+import { FRAMEWORK_INFO } from "@registry/registry"
+import {
+  COMPONENT_FAMILIES,
+  familyItems,
+  itemHref,
+  BLOCK_GROUPS,
+  blockItems,
+  MOTION_GROUPS,
+  PRIMITIVE_GROUPS,
+  TEMPLATES,
+} from "./discovery"
 import {
   Command,
   CommandEmpty,
@@ -26,12 +35,6 @@ import { isMac, isSiteShortcut, modLabel } from "./keys"
 import { notifyCopy, notifyUndoable } from "./notify"
 import { recent } from "./recent"
 
-/**
- * Site search: a single ⌘K palette built from Sodium's own Dialog and Command.
- * Every page, component, block and global preference lives here — never
- * duplicated in sidebars or page chrome.
- */
-
 type Entry = { href: string; title: string; detail: string; kind: string; keywords: string[] }
 
 const GUIDES: Entry[] = [
@@ -42,6 +45,13 @@ const GUIDES: Entry[] = [
     kind: "Guide",
     keywords: ["docs", group, ...keywords],
   })),
+  {
+    href: "/primitives",
+    title: "All primitives",
+    detail: "Headless behaviors behind components and blocks",
+    kind: "Catalog",
+    keywords: ["primitives", "headless", "hooks", "utilities", "lib", "behavior"],
+  },
   {
     href: "/components",
     title: "All components",
@@ -62,13 +72,6 @@ const GUIDES: Entry[] = [
     detail: "Complete pages composed from blocks",
     kind: "Catalog",
     keywords: ["templates", "pages", "portfolio", "layout", "site"],
-  },
-  {
-    href: "/primitives",
-    title: "All primitives",
-    detail: "Headless behaviors behind components and blocks",
-    kind: "Catalog",
-    keywords: ["primitives", "headless", "hooks", "utilities", "lib", "behavior"],
   },
 ]
 
@@ -91,19 +94,37 @@ const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
     title: c.title,
     detail: c.description,
     kind: c.category,
-    keywords: [c.name, c.category, category, "component"],
+    keywords: [c.name, c.category, category, category.replace("&", "and"), "component"],
   })),
 }))
 
-const BLOCK_ENTRIES: Entry[] = components
-  .filter((c) => c.block && c.layer !== "template")
-  .map((c) => ({
+const BLOCK_ENTRIES = BLOCK_GROUPS.map((group) => ({
+  group,
+  entries: blockItems(group).map<Entry>((c) => ({
     href: hrefOf(c),
     title: c.title,
     detail: c.description,
-    kind: c.block!.group,
-    keywords: [c.name, "block", c.block!.group, ...c.block!.features],
-  }))
+    kind: group,
+    keywords: [
+      c.name,
+      "block",
+      group,
+      group.replace("&", "and"),
+      ...(MOTION_GROUPS.includes(group) ? ["motion"] : []),
+      ...c.block!.features,
+    ],
+  })),
+}))
+
+const PRIMITIVE_ENTRIES = PRIMITIVE_GROUPS.flatMap((group) =>
+  group.items.map<Entry>((item) => ({
+    href: hrefOf(item),
+    title: item.title,
+    detail: item.description,
+    kind: "Primitive",
+    keywords: [item.name, "primitive", "headless", group.title],
+  })),
+)
 
 const TEMPLATE_ENTRIES: Entry[] = TEMPLATES.map((c) => ({
   href: hrefOf(c),
@@ -119,13 +140,13 @@ const STATIC_ENTRIES = [
   ...GUIDES,
   ...RESOURCES,
   ...COMPONENT_GROUPS.flatMap((g) => g.entries),
-  ...BLOCK_ENTRIES,
+  ...BLOCK_ENTRIES.flatMap((g) => g.entries),
+  ...PRIMITIVE_ENTRIES,
   ...TEMPLATE_ENTRIES,
 ]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
 const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
 
-/** Whether an href is a page the palette knows, for the recent-pages list. */
 const isKnownPage = (href: string) => META.has(href)
 
 type Meta = { detail: string; key?: string }
@@ -134,7 +155,6 @@ const [open, setOpen] = createSignal(false)
 const [initialQuery, setInitialQuery] = createSignal("")
 const [query, setQuery] = createSignal("")
 
-/** Opens the palette, optionally already searching for something. */
 function openSearch(query = "") {
   setInitialQuery(query)
   setQuery(query)
@@ -164,7 +184,6 @@ function SearchPalette() {
         return
       }
       if (open()) return
-      // The page's own keys first: on a catalog, "/" filters the collection in place.
       if (runPageShortcut(event)) return
       if ((event.key === "/" || event.key === "?") && isSiteShortcut(event)) {
         event.preventDefault()
@@ -238,23 +257,13 @@ function SearchPalette() {
       { type: "group" as const, label: "Docs", items: GUIDES.map(toItem) },
       { type: "group" as const, label: "Resources", items: RESOURCES.map(toItem) },
       { type: "group" as const, label: "Actions", items: strip(quickActions()) },
+      { type: "group" as const, label: "Primitives", items: PRIMITIVE_ENTRIES.map(toItem) },
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),
-      {
-        type: "group" as const,
-        label: "Application blocks",
-        items: BLOCK_ENTRIES.filter((entry) => entry.kind !== MOTION_GROUP).map(toItem),
-      },
-      {
-        type: "group" as const,
-        label: MOTION_GROUP,
-        items: BLOCK_ENTRIES.filter((entry) => entry.kind === MOTION_GROUP).map(toItem),
-      },
+      ...BLOCK_ENTRIES.map((g) => ({ type: "group" as const, label: g.group, items: g.entries.map(toItem) })),
       { type: "group" as const, label: "Templates", items: TEMPLATE_ENTRIES.map(toItem) },
     ].filter((group) => group.items.length),
   )
 
-  // Before anything is typed, show only what fits this moment: the page's own
-  // commands, where you've just been, and the few global actions.
   const suggestions = createMemo<CommandData>(() => {
     const current = here()
     const recentItems = recent()
@@ -316,7 +325,6 @@ function SearchPalette() {
   }
 
   const highlightKind = () => {
-    // Before the highlight first moves, the top suggestion is the one Enter runs.
     const firstSuggestion = () => {
       const group = suggestions()[0]
       const item = group && typeof group === "object" && "items" in group ? group.items?.[0] : undefined
@@ -367,7 +375,7 @@ function SearchPalette() {
               <path d="m12.5 12.5 4 4" />
             </svg>
             <CommandInput
-              aria-label="Search pages, components, blocks and actions"
+              aria-label="Search pages, primitives, components, blocks and actions"
               placeholder="Search or run a command…"
             />
             <kbd class="site-search-esc">esc</kbd>
@@ -377,7 +385,9 @@ function SearchPalette() {
               <p>
                 No results for “<strong>{query().trim()}</strong>”
               </p>
-              <p class="site-search-hint">Try a component like “dialog”, a family like “Selection”, or “theme”.</p>
+              <p class="site-search-hint">
+                Try a component like “dialog”, a family like “Choices & ranges”, or “theme”.
+              </p>
             </Show>
           </CommandEmpty>
           <CommandList class="site-search-list" ref={list}>
@@ -430,7 +440,6 @@ function SearchItems(props: { items: CommandData; meta: ReadonlyMap<string, Meta
   )
 }
 
-/** The single global search trigger, living only in the top bar. */
 function SearchTrigger(props: { class?: string; compact?: boolean }) {
   return (
     <button

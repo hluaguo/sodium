@@ -221,7 +221,6 @@
     }
   }
 
-  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
   @media (prefers-reduced-motion: reduce) {
     [data-slot="diff-review-discard"]:active {
       scale: none;

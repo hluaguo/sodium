@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useState, type CSSProperties } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import {
   BEAM_VIEWBOX,
   layoutConnectionDiagram,
@@ -7,6 +7,7 @@ import {
   type ConnectionDirection,
   type ConnectionRoute,
 } from "@/lib/sodium-connection-beam"
+import { observeMotion } from "@/lib/sodium-ambient-motion"
 import { Button } from "./button"
 import "./connection-beam.css"
 
@@ -40,8 +41,11 @@ export function ConnectionBeam(props: ConnectionBeamProps) {
     else setTargetId(route.node.id)
   }
 
+  const root = useRef<HTMLElement>(null)
+  useEffect(() => (root.current ? observeMotion(root.current) : undefined), [])
   return (
     <section
+      ref={root}
       data-slot="connection-beam"
       data-sodium-block=""
       aria-label={props.label ?? "Signal routing"}

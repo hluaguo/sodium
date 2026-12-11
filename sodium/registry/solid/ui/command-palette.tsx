@@ -46,7 +46,6 @@ export function CommandPalette(props: CommandPaletteProps = {}) {
     return command ? (command.items ? "Open" : "Run") : ""
   }
 
-  // The first highlight comes with the list, before any change to report.
   onSettled(() => {
     setHighlighted(palette.getValue() ?? null)
   })

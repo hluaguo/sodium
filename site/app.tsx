@@ -105,7 +105,6 @@ function GuideLinkGroups() {
   )
 }
 
-/** A pill under the active link that slides to the next one on navigation. */
 function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLElement | undefined) {
   onSettled(() => {
     const el = nav()!
@@ -113,12 +112,19 @@ function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLE
     const onResize = () => slideIndicator(el, pill, el.querySelector("[data-glide]") ? "[data-glide]" : undefined)(true)
     const ro = new ResizeObserver(onResize)
     ro.observe(el)
+    const content = el.querySelector(".sidebar-content")
+    if (content) ro.observe(content)
+    let live = true
+    void document.fonts.ready.then(() => live && onResize())
     const frame = requestAnimationFrame(onResize)
     addEventListener("resize", onResize)
+    el.addEventListener("transitionend", onResize)
     return () => {
+      live = false
       cancelAnimationFrame(frame)
       ro.disconnect()
       removeEventListener("resize", onResize)
+      el.removeEventListener("transitionend", onResize)
     }
   })
   createEffect(
@@ -128,7 +134,6 @@ function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLE
       const i = indicator()
       if (!n || !i) return
       const frame = requestAnimationFrame(() => {
-        // Pointer or keyboard focus already owns the pill, including an in-flight glide.
         if (!n.querySelector("[data-glide]")) slideIndicator(n, i)()
       })
       return () => cancelAnimationFrame(frame)
@@ -136,10 +141,6 @@ function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLE
   )
 }
 
-/**
- * The top bar's pill rests under the current section and follows the pointer
- * (or keyboard focus) across the others, then glides home when it leaves.
- */
 function TopNav() {
   let nav: HTMLElement | undefined
   let indicator: HTMLElement | undefined
@@ -165,7 +166,6 @@ function TopNav() {
   )
 }
 
-/** Tracks whether the page has scrolled and normalized reading progress (0..1) via rAF. */
 function useScrollState() {
   const [scrolled, setScrolled] = createSignal(false)
   const [progress, setProgress] = createSignal(0)
@@ -216,8 +216,21 @@ function MenuIcon() {
   )
 }
 
-/** Small screens: destination links and utilities in a short bottom sheet. */
 function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const collection = createMemo(() => {
+    const match = path().match(/^\/(components|blocks|templates)\/[^/]+/)
+    return match?.[1] as "components" | "blocks" | "templates" | undefined
+  })
+  let local: HTMLDivElement | undefined
+  createEffect(
+    () => props.open,
+    (open) => {
+      if (open)
+        requestAnimationFrame(() => {
+          local?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", behavior: "instant" })
+        })
+    },
+  )
   return (
     <Drawer open={props.open} onOpenChange={props.onOpenChange}>
       <DrawerContent class="mobile-menu" data-agent-hidden>
@@ -236,9 +249,18 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
               )}
             </For>
           </div>
-          <div class="mobile-menu-guides" role="group" aria-label="Docs guides">
-            <GuideLinkGroups />
-          </div>
+          <Show
+            when={collection()}
+            fallback={
+              <div class="mobile-menu-guides" role="group" aria-label="Docs guides">
+                <GuideLinkGroups />
+              </div>
+            }
+          >
+            <div class="mobile-collection-nav sidebar" ref={local} role="group" aria-label="Collection navigation">
+              <CollectionLinks mode={collection()!} />
+            </div>
+          </Show>
           <div class="mobile-menu-meta">
             <a href="/llms.txt" target="_blank" class="llms-pill">
               <span class="signal-dot" aria-hidden="true" />
@@ -291,8 +313,6 @@ function TopBar() {
   )
 }
 
-/** A route-local family stays open; other families start collapsed and can
- * be explored without leaving the current page. */
 function SidebarGroup(props: { title: string; items: RegistryItem[]; prefix: "components" | "blocks" | "templates" }) {
   const href = (item: RegistryItem) => `/${props.prefix}/${item.name}`
   const active = () => props.items.some((item) => path().replace(/\/$/, "") === href(item))
@@ -347,6 +367,9 @@ function GuideSidebarLinks() {
     <>
       <GuideLinkGroups />
       <div class="sidebar-collections" role="group" aria-label="Collections">
+        <a href="/primitives">
+          Primitives <span class="nav-count">{PRIMITIVES.length}</span>
+        </a>
         <a href="/components">
           Components <span class="nav-count">{CATALOG_COMPONENTS.length}</span>
         </a>
@@ -356,15 +379,43 @@ function GuideSidebarLinks() {
         <a href="/templates">
           Templates <span class="nav-count">{TEMPLATES.length}</span>
         </a>
-        <a href="/primitives">
-          Primitives <span class="nav-count">{PRIMITIVES.length}</span>
-        </a>
       </div>
     </>
   )
 }
 
-/** Keep only the relevant collection or guide navigation on screen. */
+function CollectionLinks(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
+  return (
+    <Switch fallback={<GuideSidebarLinks />}>
+      <Match when={props.mode === "components"}>
+        <a class="sidebar-back-link" href="/components">
+          <ArrowLeftIcon />
+          <span>All components</span>
+        </a>
+        <For each={COMPONENT_FAMILIES}>
+          {(family) => <SidebarGroup title={family} items={familyItems(family)} prefix="components" />}
+        </For>
+      </Match>
+      <Match when={props.mode === "blocks"}>
+        <a class="sidebar-back-link" href="/blocks">
+          <ArrowLeftIcon />
+          <span>All blocks</span>
+        </a>
+        <For each={BLOCK_GROUPS}>
+          {(group) => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}
+        </For>
+      </Match>
+      <Match when={props.mode === "templates"}>
+        <a class="sidebar-back-link" href="/templates">
+          <ArrowLeftIcon />
+          <span>All templates</span>
+        </a>
+        <SidebarGroup title="Pages" items={TEMPLATES} prefix="templates" />
+      </Match>
+    </Switch>
+  )
+}
+
 function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
   let nav: HTMLElement | undefined
   let pill: HTMLSpanElement | undefined
@@ -386,13 +437,6 @@ function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }
   }
   onSettled(() => {
     scrollActiveIntoView()
-    const el = nav!
-    const sync = (event: TransitionEvent) => {
-      if (event.propertyName === "height" && pill)
-        slideIndicator(el, pill, el.querySelector("[data-glide]") ? "[data-glide]" : undefined)(true)
-    }
-    el.addEventListener("transitionend", sync)
-    return () => el.removeEventListener("transitionend", sync)
   })
   createEffect(
     () => [path(), props.mode] as const,
@@ -416,33 +460,9 @@ function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }
         ref={nav}
       >
         <span class="nav-indicator sidebar-glide" aria-hidden="true" ref={pill} />
-        <Switch fallback={<GuideSidebarLinks />}>
-          <Match when={props.mode === "components"}>
-            <a class="sidebar-back-link" href="/components">
-              <ArrowLeftIcon />
-              <span>All components</span>
-            </a>
-            <For each={COMPONENT_FAMILIES}>
-              {(family) => <SidebarGroup title={family} items={familyItems(family)} prefix="components" />}
-            </For>
-          </Match>
-          <Match when={props.mode === "blocks"}>
-            <a class="sidebar-back-link" href="/blocks">
-              <ArrowLeftIcon />
-              <span>All blocks</span>
-            </a>
-            <For each={BLOCK_GROUPS}>
-              {(group) => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}
-            </For>
-          </Match>
-          <Match when={props.mode === "templates"}>
-            <a class="sidebar-back-link" href="/templates">
-              <ArrowLeftIcon />
-              <span>All templates</span>
-            </a>
-            <SidebarGroup title="Pages" items={TEMPLATES} prefix="templates" />
-          </Match>
-        </Switch>
+        <div class="sidebar-content">
+          <CollectionLinks mode={props.mode} />
+        </div>
       </nav>
     </div>
   )
@@ -475,17 +495,16 @@ function Footer() {
           .
         </p>
         <nav class="footer-links" aria-label="Footer">
+          <a href="/blocks/flicker-grid">Explore Flicker Grid</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
           </a>
         </nav>
       </div>
-      <a class="footer-field" href="/blocks/flicker-grid" aria-label="Explore the Flicker Grid demo">
-        <div aria-hidden="true">
-          <FlickerGrid text="SODIUM" trail />
-        </div>
-      </a>
+      <div class="footer-field" aria-hidden="true">
+        <FlickerGrid text="SODIUM" trail />
+      </div>
     </footer>
   )
 }

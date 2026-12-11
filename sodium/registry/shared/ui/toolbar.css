@@ -38,12 +38,12 @@
       cursor: pointer;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
-      &:hover:not([data-disabled]) {
+      &:hover:not([data-disabled], [data-pressed]) {
         color: var(--sd-fg);
         background: var(--sd-muted);
       }
       &[data-pressed] {
-        background: var(--sd-accent);
+        background: var(--sd-selected);
         color: var(--sd-fg);
       }
       &[data-disabled] {

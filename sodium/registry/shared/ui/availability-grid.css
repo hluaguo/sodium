@@ -38,8 +38,6 @@
     white-space: nowrap;
   }
 
-  /* ---------- Header and toolbar ---------- */
-
   [data-slot="availability-grid-header"] {
     display: flex;
     flex-wrap: wrap;
@@ -119,8 +117,6 @@
     font-size: var(--sd-text-xs);
     font-weight: 500;
   }
-
-  /* ---------- Table ---------- */
 
   [data-slot="availability-grid-scroll"] {
     min-width: 0;
@@ -206,7 +202,6 @@
     color: var(--sd-muted-fg);
   }
 
-  /* Day headers */
   [data-slot="availability-grid"] [data-slot="toggle"][data-sd-avail-day] {
     display: inline-grid;
     justify-items: center;
@@ -241,7 +236,6 @@
     color: var(--sd-primary-fg);
   }
 
-  /* Cells */
   [data-slot="availability-grid-table"] tbody td {
     --sd-avail-col: sibling-index();
   }
@@ -336,7 +330,6 @@
     font-size: var(--sd-text-sm);
   }
 
-  /* Totals */
   [data-slot="availability-grid-table"] tfoot :is(th, td) {
     padding-block: 0.5rem;
     border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
@@ -352,8 +345,6 @@
       font-weight: 500;
     }
   }
-
-  /* ---------- Details ---------- */
 
   [data-slot="availability-grid-details"] {
     border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
@@ -492,8 +483,6 @@
       gap: 0.5rem;
     }
   }
-
-  /* ---------- Narrow ---------- */
 
   @container sd-avail (max-width: 40rem) {
     [data-slot="availability-grid"] {

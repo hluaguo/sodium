@@ -1,7 +1,3 @@
-/**
- * The browser session every tool shares: one headless browser, one current page and its context,
- * network rules, console log and retained captures. Tool calls run one at a time (see tools/define.ts).
- */
 import type { Browser, Page } from "playwright-core"
 import { CaptureStore } from "../capture/store.ts"
 import { ToolError } from "../util/errors.ts"
@@ -50,10 +46,8 @@ export class Session {
     return this.#browser
   }
 
-  /** Open `url` in a new context, then replace the current page with it. */
   async openFresh(url: string, options: PageOptions, prepare: (page: Page) => Promise<void>): Promise<Page> {
     const browser = await this.#connect()
-    // Clipboard access lets sodium_evaluate confirm what a copy action wrote.
     const context = await browser.newContext({
       viewport: { width: options.width, height: options.height },
       ...(options.theme ? { colorScheme: options.theme } : {}),

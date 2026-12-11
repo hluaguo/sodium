@@ -120,11 +120,11 @@ export function affectedPlan(files: string[]): CheckPlan {
     )
       continue
     if (file === "sodium-mcp/README.md") {
-      selected.add("build") // The site publishes this file as /sodium-mcp.md.
+      selected.add("build")
       deploySite = true
     } else if (/^sodium-mcp\/(src|tests)\//.test(file)) {
       selected.add("mcp")
-      selected.add("site") // The root catalog test imports the MCP test harness.
+      selected.add("site")
     } else if (file.startsWith("tests/motion/") || file.startsWith("tests/playgrounds/")) {
       selected.add("site")
       selected.add("build")
@@ -145,7 +145,6 @@ export function affectedPlan(files: string[]): CheckPlan {
       for (const id of ["site", "build", "motion", "playgrounds"] as const) selected.add(id)
       deploySite = true
     } else {
-      // Tooling, dependency manifests and unknown paths get the entire suite.
       return fullPlan
     }
   }
@@ -210,14 +209,12 @@ function browserJob(
       console.warn("Could not save browser passes.", error)
     }
   }
-  // A failed or interrupted fresh run must not leave its previous pass available.
   save([...passed], cache.shared)
   const args = !missing.length ? ["--shared-only"] : [...(cache.shared ? ["--components-only"] : []), ...missing]
   return {
     ...tasks[suite],
     args,
     passed: () => {
-      // Another check or working-tree edit can replace the build or harness mid-run.
       const current = cacheInputs()
       if (current && JSON.stringify(current[suite]) === JSON.stringify(inputs[suite]) && buildDigest() === build)
         save([...passed, ...missing], true)

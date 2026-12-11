@@ -40,11 +40,6 @@ export type {
   MetricSeries,
 }
 
-/**
- * Interactive multi-metric time-series explorer with selectable metrics,
- * period windows, line/bar chart modes, baseline overlay, keyboard scrubbing,
- * and an expandable data table.
- */
 export function MetricExplorer(props: MetricExplorerProps) {
   const [internalMetricId, setInternalMetricId] = createSignal<string | null>(null)
   const [internalPeriod, setInternalPeriod] = createSignal<string | null>(null)

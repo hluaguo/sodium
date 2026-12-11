@@ -1,11 +1,9 @@
 import { createEffect, onSettled } from "solid-js"
-
-/** Site-only motion helpers. Components animate with CSS alone. */
+import { flipKeyed } from "@/lib/sodium-flip"
 
 export const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches
 
 const indicatorAnims = new WeakMap<HTMLElement, Animation>()
-// Pointer grace period, not an animation duration.
 const hoverExitDelay = 120
 
 function durationMs(value: string, fallback = 300) {
@@ -15,12 +13,6 @@ function durationMs(value: string, fallback = 300) {
   return token.endsWith("ms") ? n : token.endsWith("s") ? n * 1000 : n
 }
 
-/**
- * Moves an indicator element onto the active item of a nav or segmented group,
- * gliding via transform-only FLIP with a subtle horizontal stretch-and-settle
- * (~15% cross-axis compression at peak travel). Pass `immediate = true` for
- * static exemptions such as window resize.
- */
 export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selector = '[aria-current="page"]') {
   return (immediate = false) => {
     const active = nav.querySelector<HTMLElement>(selector)
@@ -31,23 +23,15 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
     }
     const skip = immediate || indicator.style.opacity !== "1" || prefersReducedMotion()
     const from = skip ? undefined : indicator.getBoundingClientRect()
-    // Cancel any in-flight WAAPI animation AFTER reading its current visual rect
-    // so interrupted switches resume seamlessly from the current frame.
     indicatorAnims.get(indicator)?.cancel()
     indicatorAnims.delete(indicator)
 
-    let x = active.offsetLeft
-    let y = active.offsetTop
-    // A nested disclosure can introduce another offset parent. Convert its
-    // coordinates to the same scroll space used by direct rail children.
-    if (active.offsetParent !== nav) {
-      const bounds = nav.getBoundingClientRect()
-      const target = active.getBoundingClientRect()
-      x = target.left - bounds.left - nav.clientLeft + nav.scrollLeft
-      y = target.top - bounds.top - nav.clientTop + nav.scrollTop
-    }
-    const w = active.offsetWidth
-    const h = active.offsetHeight
+    const bounds = nav.getBoundingClientRect()
+    const target = active.getBoundingClientRect()
+    const x = target.left - bounds.left - nav.clientLeft + nav.scrollLeft
+    const y = target.top - bounds.top - nav.clientTop + nav.scrollTop
+    const w = target.width
+    const h = target.height
 
     indicator.style.transition = "none"
     indicator.style.setProperty("--x", `${x}px`)
@@ -114,11 +98,6 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
   }
 }
 
-/**
- * Glides an indicator onto whichever item the mouse or keyboard focus is on,
- * then back to the current item (or out of sight) when it leaves. The topnav
- * and the blocks index use it; touch never triggers it.
- */
 export function useGlide(
   container: () => HTMLElement | undefined,
   indicator: () => HTMLElement | undefined,
@@ -157,8 +136,6 @@ export function useGlide(
       if (event.pointerType !== "mouse") return
       cancelExit()
       const next = itemFrom(event.target)
-      // Padding and gaps belong to the same group. Keep the last item until
-      // another real hit target is entered or the pointer leaves the group.
       if (next) go(next)
     }
     const leave = (event: PointerEvent) => {
@@ -190,10 +167,6 @@ export function useGlide(
   })
 }
 
-/**
- * Attaches `slideIndicator` to a reactive segmented group, keeping resize
- * updates instant (static exemption) and state transitions continuous.
- */
 export function useSegmentedIndicator(
   container: () => HTMLElement | undefined,
   indicator: () => HTMLElement | undefined,
@@ -208,8 +181,6 @@ export function useSegmentedIndicator(
     const sync = () => update(true)
     const ro = new ResizeObserver(sync)
     ro.observe(el)
-    // Labels change width when the webfont arrives without resizing the group;
-    // a restored, non-first selection must still land on its button.
     let live = true
     void document.fonts?.ready.then(() => live && sync())
     const frame = requestAnimationFrame(sync)
@@ -224,13 +195,27 @@ export function useSegmentedIndicator(
     const ind = indicator()
     if (el && ind) {
       requestAnimationFrame(() => {
-        if (el.isConnected && ind.isConnected) slideIndicator(el, ind, selector)()
+        if (!el.isConnected || !ind.isConnected) return
+        const active = el.querySelector<HTMLElement>(selector)
+        const wrapped =
+          el.classList.contains("showcase-filters") &&
+          !!active &&
+          ind.style.opacity === "1" &&
+          Math.abs(active.getBoundingClientRect().top - ind.getBoundingClientRect().top) > 4
+        const narrow = el.classList.contains("showcase-filters") && matchMedia("(max-width: 760px)").matches
+        if (narrow && active) {
+          const bounds = el.getBoundingClientRect()
+          const target = active.getBoundingClientRect()
+          if (target.left < bounds.left || target.right > bounds.right) {
+            el.scrollLeft += target.left - bounds.left - (bounds.width - target.width) / 2
+          }
+        }
+        slideIndicator(el, ind, selector)(narrow || wrapped)
       })
     }
   })
 }
 
-/** One non-interactive lens per gallery. Only its transform changes as the pointer moves. */
 export function useSpotlight(container: () => HTMLElement | undefined) {
   onSettled(() => {
     const root = container()
@@ -266,8 +251,6 @@ export function useSpotlight(container: () => HTMLElement | undefined) {
       cancelExit()
       const next = (event.target as Element).closest<HTMLElement>("[data-spotlight]")
       if (!next || !root.contains(next)) {
-        // Keep the clipped lens on its last card through collection gaps.
-        // A removed card, unlike a gap, no longer has a valid hit target.
         if (card && !root.contains(card)) clear()
         return
       }
@@ -298,4 +281,36 @@ export function useSpotlight(container: () => HTMLElement | undefined) {
       window.removeEventListener("scroll", clear, true)
     }
   })
+}
+
+export function flipVisibleCollection(container: HTMLElement | undefined, mutate: () => boolean) {
+  if (!container) return mutate()
+  const keyAttr = "data-collection-key"
+  const marker = "data-collection-flip"
+  const selector = `[${keyAttr}]`
+  if (prefersReducedMotion()) return flipKeyed(container, selector, keyAttr, mutate)
+  const first = new Map<HTMLElement, DOMRect>()
+  const visible = (box: DOMRect) => box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth
+  for (const el of container.querySelectorAll<HTMLElement>(selector)) {
+    const rect = el.getBoundingClientRect()
+    el.toggleAttribute(marker, visible(rect))
+    if (visible(rect)) first.set(el, rect)
+  }
+  const observer = new MutationObserver(() => {
+    observer.disconnect()
+    for (const [el, before] of first) {
+      if (!el.isConnected) continue
+      const after = el.getBoundingClientRect()
+      if (
+        !visible(after) ||
+        Math.hypot(after.x - before.x, after.y - before.y) > Math.min(innerWidth, innerHeight) * 0.75
+      )
+        el.removeAttribute(marker)
+    }
+  })
+  observer.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] })
+  const changed = flipKeyed(container, `[${marker}]`, keyAttr, mutate, { attributes: ["style"] })
+  if (!changed) observer.disconnect()
+  else setTimeout(() => observer.disconnect(), 120)
+  return changed
 }

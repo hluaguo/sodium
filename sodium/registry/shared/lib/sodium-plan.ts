@@ -15,11 +15,6 @@ type PlanState = { value: string[]; removed: string[]; editable: boolean }
 
 const ids = (steps?: PlanStep[]) => (steps ?? []).map((step) => step.id)
 
-/**
- * A plan's order. `value` is the ordered ids of the steps that will run;
- * removed steps are kept aside so they can be restored. While `editable`,
- * people and agents can reorder and remove steps; afterwards the order is fixed.
- */
 export const planPrimitive = definePrimitive({
   name: "plan",
   options: { steps: "value", value: "value", defaultValue: "value", editable: "boolean", onValueChange: "callback" },
@@ -38,7 +33,6 @@ export const planPrimitive = definePrimitive({
     const steps = () => context.options().steps ?? []
     const title = (id: string) => steps().find((step) => step.id === id)?.title ?? id
     const order = () => context.store.get().value
-    // New steps from the app join the end of an uncontrolled plan; vanished ones leave it.
     context.onOptions((options) => {
       if (options.value !== undefined) return
       const known = ids(options.steps)
@@ -72,9 +66,7 @@ export const planPrimitive = definePrimitive({
       return flip(rows(), () => change("value", value, { reason: "reorder", event }))
     }
     return {
-      /** Steps in their current order, for agents. */
       items: () => order().map((id, index) => ({ value: id, label: title(id), position: index + 1 })),
-      /** Move a step (by id or title) to a 1-based position. */
       moveStep: (step: string, position: number) => moveTo(step, position),
       moveUp: (id: string, event?: Event) => moveTo(id, order().indexOf(id), event),
       moveDown: (id: string, event?: Event) => moveTo(id, order().indexOf(id) + 2, event),

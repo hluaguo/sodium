@@ -1,21 +1,10 @@
-/**
- * Light, dark or system color scheme, framework-free. The preference is kept
- * in storage when it is available, follows the operating system while set to
- * "system", and stays in step across tabs. Sodium's theme reads
- * `:root[data-theme]`; "system" removes the attribute so the media query applies.
- */
-
 export type ColorScheme = "light" | "dark" | "system"
 export type ResolvedColorScheme = "light" | "dark"
 
 export type ColorSchemeOptions = {
-  /** Storage key for the preference. Pass `null` to keep it in memory only. Default "theme". */
   storageKey?: string | null
-  /** Used when nothing is stored. Default "system". */
   defaultScheme?: ColorScheme
-  /** The element that carries `data-theme`. Default `document.documentElement`. */
   target?: HTMLElement
-  /** Reports the preference and the scheme in effect after every change, including system changes. */
   onChange?: (scheme: ColorScheme, resolved: ResolvedColorScheme) => void
 }
 
@@ -39,7 +28,6 @@ function readStored(key: string | null | undefined): ColorScheme | undefined {
   }
 }
 
-/** The stored preference, or the explicit `data-theme` on the target, or `fallback`. */
 export function readColorScheme(options: Pick<ColorSchemeOptions, "storageKey" | "target" | "defaultScheme"> = {}) {
   const stored = readStored(options.storageKey === undefined ? "theme" : options.storageKey)
   if (stored) return stored
@@ -81,7 +69,6 @@ export function createColorScheme(options: ColorSchemeOptions = {}): ColorScheme
     scheme = event.newValue
     apply()
   }
-  // Another switch on this page changed the theme: adopt its stored preference.
   const attribute = new MutationObserver(() => {
     const stored = readStored(key)
     if (!stored || stored === scheme) return

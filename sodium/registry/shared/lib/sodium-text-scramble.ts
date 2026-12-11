@@ -1,8 +1,7 @@
 import { definePrimitive } from "@ui-sdk/core"
 
-const alphabet = "[]<>/\\+-=:#*"
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
-/** Four deterministic intermediate glyphs, followed by the actual character. */
 export function scrambleCharacters(text: string) {
   return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), ({ segment }, index) => ({
     text: segment,
@@ -11,7 +10,11 @@ export function scrambleCharacters(text: string) {
       : [
           ...Array.from(
             { length: 4 },
-            (_, frame) => alphabet[(segment.codePointAt(0)! + index * 7 + frame * 5) % alphabet.length]!,
+            (_, frame) =>
+              alphabet[
+                (alphabet.indexOf(segment.toUpperCase()) + (4 - frame) * 3 + (index % 3) + alphabet.length) %
+                  alphabet.length
+              ]!,
           ),
           segment,
         ],

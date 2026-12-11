@@ -52,7 +52,6 @@
     align-items: center;
 
     & > [data-slot="avatar"] {
-      /* A ring in the surface color separates overlapping faces. Set --sd-avatar-ring to match yours. */
       box-shadow: 0 0 0 2px var(--sd-avatar-ring, var(--sd-surface));
     }
     & > [data-slot="avatar"] + [data-slot="avatar"] {
@@ -76,7 +75,6 @@
     max-width: 100%;
   }
 
-  /* The complete touch target never overlaps: only its inset face is drawn. */
   :is([data-sd-collaborator-group], [data-sd-collaborator-panel]) [data-sd-collaborator-trigger],
   [data-sd-collaborator-group] [data-sd-collaborator-overflow] {
     position: relative;

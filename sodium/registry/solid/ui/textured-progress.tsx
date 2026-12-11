@@ -5,19 +5,15 @@ import { observeMotion } from "@/lib/sodium-ambient-motion"
 import "./textured-progress.css"
 
 export type TexturedProgressProps = {
-  /** Task completion percentage, clamped to 0–100. */
   value: number
-  /** Visible and accessible task name. */
   label: string
   preset?: "bands" | "grain" | "liquid"
-  /** Enable idle leading-edge motion while the task is in progress. Defaults to true. */
   animated?: boolean
   style?: JSX.CSSProperties
 }
 
 const bands = [0, 1, 2, 3, 4, 5, 6, 7]
 
-/** A determinate progress reading with a translating, monochrome texture. */
 export function TexturedProgress(props: TexturedProgressProps) {
   const value = () => (Number.isFinite(props.value) ? Math.min(100, Math.max(0, props.value)) : 0)
   const preset = () => props.preset ?? "bands"

@@ -1,16 +1,6 @@
 import { prefersReducedMotion } from "./motion"
 import "./stage-cursor.css"
 
-/**
- * Agent cursors that live inside one stage element (the home hero).
- *
- * Unlike `agent-cursor.ts`, which follows the viewport, these sit in an overlay
- * positioned in the stage's own layout space, so scrolling never detaches them.
- * Each cursor glides along a shallow arc, types its call into a label, clicks,
- * and frames its target with four corner brackets. Everything moves with
- * `translate`/`scale`/`opacity` only.
- */
-
 export type CursorTone = "solid" | "line"
 export type CursorStatus = "ok" | "fail" | "guard" | null
 
@@ -42,7 +32,6 @@ function token(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
 }
 
-/** A target's box in the stage's untransformed layout space. */
 function boxIn(stage: HTMLElement, el: Element): Box {
   const s = stage.getBoundingClientRect()
   const r = el.getBoundingClientRect()
@@ -91,7 +80,6 @@ export class StageCursor {
     overlay.append(this.frame, this.root)
   }
 
-  /** Puts the cursor somewhere without moving it there, like an entrance point. */
   place(x: number, y: number) {
     this.travel?.cancel()
     this.x = x
@@ -109,7 +97,6 @@ export class StageCursor {
     this.target = null
   }
 
-  /** Frames an element with the corner brackets. */
   frameTarget(el: Element, snap = false) {
     this.target = el
     const b = boxIn(this.stage, el)
@@ -137,7 +124,6 @@ export class StageCursor {
     this.frame.dataset.visible = ""
   }
 
-  /** Re-frames the current target after layout changes, without animating. */
   sync() {
     if (this.target?.isConnected) this.frameTarget(this.target, true)
   }
@@ -153,7 +139,6 @@ export class StageCursor {
       this.call.textContent = text
       return
     }
-    // Type the call while travelling: text updates in place, never flashes.
     const started = performance.now()
     const perChar = 14
     const step = () => {
@@ -165,7 +150,6 @@ export class StageCursor {
     this.typing = requestAnimationFrame(step)
   }
 
-  /** Glides to an element along a shallow arc while typing the call it will make. */
   async moveTo(el: Element, text: string, signal?: AbortSignal) {
     const b = boxIn(this.stage, el)
     const tx = Math.round(b.x + Math.min(b.w * 0.62, b.w - 10))
@@ -186,7 +170,6 @@ export class StageCursor {
     const dist = Math.hypot(dx, dy)
     const scene = tokenMs(this.root, "--sd-duration-scene", 420)
     const duration = Math.round(scene * (1 + Math.min(1, dist / 640) * 0.9))
-    // Control point sits off the straight line, perpendicular to it.
     const lift = Math.min(72, dist * 0.18) * this.bend
     const cx = this.x + dx / 2 + (dist ? (-dy / dist) * lift : 0)
     const cy = this.y + dy / 2 + (dist ? (dx / dist) * lift : 0)
@@ -212,7 +195,6 @@ export class StageCursor {
     try {
       await anim.finished
     } catch {
-      // Cancelled mid-flight: freeze() kept the cursor where it was.
     } finally {
       signal?.removeEventListener("abort", abort)
     }
@@ -220,7 +202,6 @@ export class StageCursor {
     this.sync()
   }
 
-  /** Stops a glide where it is, so a pause never makes the cursor jump. */
   freeze() {
     const anim = this.travel
     if (!anim || anim.playState !== "running") return
@@ -231,7 +212,6 @@ export class StageCursor {
     if (Number.isFinite(x) && Number.isFinite(y)) this.place(x, y)
   }
 
-  /** Presses: the arrow dips and a ring spreads from its tip. */
   async click(signal?: AbortSignal) {
     this.root.removeAttribute("data-click")
     void this.root.offsetWidth

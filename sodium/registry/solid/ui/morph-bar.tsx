@@ -9,7 +9,6 @@ import {
   type MorphBarItem,
   type MorphBarMode,
 } from "@/lib/sodium-morph-bar"
-import { flipKeyed } from "@/lib/sodium-flip"
 import "./morph-bar.css"
 
 export type { MorphBarItem, MorphBarAction, MorphBarMode } from "@/lib/sodium-morph-bar"
@@ -32,20 +31,7 @@ export function MorphBar(props: MorphBarProps) {
     ),
   )
   const currentMode = createMemo(() => (selected().length ? mode() : "summary"))
-  let shell: HTMLDivElement | undefined
-  const changeMode = (next: MorphBarMode) => {
-    if (mode() === next) return
-    flipKeyed(
-      shell,
-      "[data-sd-morph-summary]",
-      "data-sd-morph-summary",
-      () => {
-        setMode(next)
-        return true
-      },
-      { scale: true },
-    )
-  }
+  const changeMode = (next: MorphBarMode) => setMode(next)
   const select = (id: string) => {
     const next = selected().includes(id) ? selected().filter((value) => value !== id) : [...selected(), id]
     if (props.selected === undefined) setInternal(next)
@@ -92,8 +78,30 @@ export function MorphBar(props: MorphBarProps) {
         </For>
       </div>
       <div data-sd-morph-stage="">
-        <div ref={shell} data-sd-morph-shell="" data-expanded={currentMode()}>
+        <div data-sd-morph-shell="" data-expanded={currentMode()}>
           <div data-sd-morph-content="">
+            <Button
+              data-sd-morph-summary="summary"
+              size="sm"
+              variant="ghost"
+              disabled={!selected().length}
+              aria-label="Selection actions"
+              aria-expanded={currentMode() !== "summary" ? "true" : "false"}
+              onClick={() => changeMode(currentMode() === "summary" ? "actions" : "summary")}
+            >
+              <span>{selected().length} selected</span>
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </Button>
             <div
               data-sd-morph-panel=""
               data-sd-morph-actions=""
@@ -149,28 +157,6 @@ export function MorphBar(props: MorphBarProps) {
                 </div>
               )}
             </For>
-            <Button
-              data-sd-morph-summary="summary"
-              size="sm"
-              variant="ghost"
-              disabled={!selected().length}
-              aria-label="Selection actions"
-              aria-expanded={currentMode() !== "summary" ? "true" : "false"}
-              onClick={() => changeMode(currentMode() === "summary" ? "actions" : "summary")}
-            >
-              <span>{selected().length} selected</span>
-              <svg
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m4 10 4-4 4 4" />
-              </svg>
-            </Button>
           </div>
         </div>
       </div>

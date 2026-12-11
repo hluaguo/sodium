@@ -7,19 +7,16 @@ export type LoggedAction = {
   title: string
   detail?: string
   time: string
-  /** Defaults to true. Permanent actions show a lock instead of Undo. */
   reversible?: boolean
   undone?: boolean
 }
 
 export type ActionLogProps = {
   items: LoggedAction[]
-  /** Accessible name. Defaults to "Actions". */
   label?: string
   onUndo?: (id: string) => void
 }
 
-/** Every action an agent took, newest first, each one undoable where it can be. */
 export function ActionLog(props: ActionLogProps) {
   return (
     <ol data-slot="action-log" aria-label={props.label ?? "Actions"}>

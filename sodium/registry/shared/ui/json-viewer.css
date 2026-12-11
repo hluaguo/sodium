@@ -31,11 +31,9 @@
       &[data-branch] {
         cursor: pointer;
       }
-      /* A wrapped value keeps its key on the first line. */
       &:is([data-sd-json-wrapped], [data-slot="json-viewer"][data-wrap] *) {
         align-items: baseline;
       }
-      /* Leaves have no indicator: hold its column so keys line up. */
       &:not([data-branch]) {
         padding-inline-start: calc(1.75rem + (var(--tree-level, 1) - 1) * 1rem);
       }
@@ -54,7 +52,6 @@
       }
     }
 
-    /* Folding: the group's measured height drives the flow, its rows fade with it. */
     & [data-slot="tree-group"] {
       height: var(--tree-group-height);
       transition: height var(--sd-duration-slow) var(--sd-ease);

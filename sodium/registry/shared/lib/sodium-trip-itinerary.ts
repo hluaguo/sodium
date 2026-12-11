@@ -1,8 +1,3 @@
-/**
- * Framework-free helpers and types for TripItinerary.
- * Pure data transforms, time formatting, and schematic route geometry.
- */
-
 export type TripActivityCategory = "sight" | "dining" | "culture" | "transit" | "stay"
 
 export type TripActivityStatus = "confirmed" | "flexible"
@@ -10,66 +5,41 @@ export type TripActivityStatus = "confirmed" | "flexible"
 export type TripActivity = {
   id: string
   title: string
-  /** Local start time in 24-hour `HH:MM` format (e.g. `"09:30"`). */
   time: string
-  /** Planned duration in minutes. */
   durationMinutes: number
   category: TripActivityCategory
-  /** Neighborhood, landmark, or stop area. */
   area: string
-  /** Concise story or practical note for the stop. */
   note?: string
-  /** Optional travel connector from the previous stop (e.g. `"12 min walk"`). */
   transit?: string
-  /** Reservation or commitment state. Defaults to `"flexible"`. */
   status?: TripActivityStatus
 }
 
 export type TripDay = {
   id: string
-  /** Short tab label, e.g. `"Day 1"`. */
   label: string
-  /** Short calendar date, e.g. `"Oct 14"`. */
   date: string
-  /** Optional chapter or district theme for the day. */
   theme?: string
   activities: TripActivity[]
 }
 
 export type TripItineraryProps = {
-  /** Trip heading shown in the block header. */
   title: string
-  /** Optional region or route subtitle (e.g. `"Maren & Solis Bay"`). */
   location?: string
-  /** Optional date span (e.g. `"Oct 14 – 16"`). */
   dateRange?: string
-  /** Accessible name for the itinerary region. Defaults to `title`. */
   label?: string
-  /** Controlled multi-day schedule. */
   days?: readonly TripDay[]
-  /** Initial multi-day schedule when uncontrolled. */
   defaultDays?: readonly TripDay[]
-  /** Called whenever activities are reordered, moved across days, added, updated, or removed. */
   onDaysChange?: (days: TripDay[]) => void
-  /** Controlled active day id. */
   dayId?: string
-  /** Starting active day id when uncontrolled. Defaults to the first day. */
   defaultDayId?: string
   onDayChange?: (dayId: string) => void
-  /** Controlled selected activity id. */
   selectedActivityId?: string | null
-  /** Starting selected activity id when uncontrolled. */
   defaultSelectedActivityId?: string | null
   onSelectActivity?: (activityId: string | null) => void
-  /** Called after an activity is reordered within a day. */
   onReorderActivity?: (dayId: string, activityId: string, fromIndex: number, toIndex: number) => void
-  /** Called after an activity is added to a day. */
   onAddActivity?: (dayId: string, activity: TripActivity) => void
-  /** Called after an activity is removed from a day. */
   onRemoveActivity?: (dayId: string, activityId: string) => void
-  /** Show the inline add-activity composer. Defaults to `true`. */
   allowAdd?: boolean
-  /** Show reorder and cross-day move controls. Defaults to `true`. */
   allowReorder?: boolean
 }
 
@@ -147,7 +117,6 @@ export function reorderDayActivities(
     const next = day.activities.slice()
     const [moved] = next.splice(fromIndex, 1)
     next.splice(toIndex, 0, moved)
-    // Keep the schedule's time slots in order as activities move between them.
     return {
       ...day,
       activities: next.map((activity, index) => ({
@@ -274,10 +243,6 @@ export function tripTotalActivities(days: readonly TripDay[]): number {
 
 export type RoutePoint = { x: number; y: number }
 
-/**
- * Deterministic schematic coordinates (percentage 0..100) along a calm coastal wave
- * so the route continuity ribbon stays balanced for 1 to 12+ stops.
- */
 export function routeNodePositions(count: number): RoutePoint[] {
   if (count <= 0) return []
   if (count === 1) return [{ x: 50, y: 50 }]
@@ -293,7 +258,6 @@ export function routeNodePositions(count: number): RoutePoint[] {
   })
 }
 
-/** Smooth SVG cubic path inside a `1000 x 120` schematic route canvas. */
 export function routeSvgPath(points: readonly RoutePoint[]): string {
   if (!points.length) return ""
   const toSvg = (point: RoutePoint) => ({

@@ -7,7 +7,7 @@
   [data-slot="token-input-editor"] {
     min-height: 6rem;
     padding: 1rem;
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border-control);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-surface);
     color: var(--sd-fg);

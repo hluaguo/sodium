@@ -178,8 +178,22 @@
 }
 
 @layer sodium {
-  [data-sodium-block="agent-composer"] {
-    container: sd-agent-composer / inline-size;
+  [data-block-shell][data-sodium-block="agent-composer"] {
+    container: sd-block sd-agent-composer / inline-size;
+  }
+  [data-sodium-block="agent-composer"] [data-block-composer-stage] {
+    grid-template-rows: var(--sd-composer-output-height, 10rem) auto;
+  }
+  [data-sodium-block="agent-composer"] [data-block-composer-inner] {
+    align-content: safe end;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    min-height: 0;
+  }
+  [data-sodium-block="agent-composer"] [data-block-message],
+  [data-sodium-block="agent-composer"] [data-block-response] {
+    overflow-wrap: anywhere;
   }
   [data-sodium-block="agent-composer"] [data-block-dock] [data-slot="file-input-list"]:empty {
     display: none;
@@ -219,14 +233,14 @@
       opacity: 1;
     }
   }
-  @container sd-agent-composer (max-width: 32rem) {
+  @container sd-agent-composer (max-width: 36rem) {
     [data-sodium-block="agent-composer"] [data-block-dock-left] {
-      flex: 1;
-      flex-wrap: nowrap;
+      flex: 1 1 auto;
+      flex-wrap: wrap;
       gap: 0.25rem;
     }
     [data-sodium-block="agent-composer"] [data-block-dock] [data-block-select] {
-      flex: 1;
+      flex: 0 1 7.5rem;
       width: auto;
       min-width: 5rem;
     }
@@ -247,7 +261,8 @@
       gap: 0.25rem;
     }
     [data-sodium-block="agent-composer"] [data-block-dock-bar] > [data-block-actions] {
-      flex: 1 0 100%;
+      flex: none;
+      margin-inline-start: auto;
       justify-content: flex-end;
     }
     [data-sodium-block="agent-composer"] [data-sd-model-mark] {

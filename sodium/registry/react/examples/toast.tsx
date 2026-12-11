@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button"
 import { createToaster, Toaster } from "@/components/ui/toast"
 
-// Most apps render one <Toaster /> and call `toast()`. This example keeps its own queue.
 const toaster = createToaster()
 
 function Example() {

@@ -1,5 +1,3 @@
-/* Catalogs: immediate discovery, a quiet filter rail, and a choice of dense
-   index or size-aware live previews. No entrance gaps when filtering. */
 .showcase {
   width: 100%;
   max-width: var(--site-wide);
@@ -22,7 +20,6 @@
   line-height: 1.5rem;
 }
 
-/* Local filters narrow results; the global search jumps to a specific page. */
 .showcase-toolbar {
   display: grid;
   gap: 0.75rem;
@@ -120,6 +117,17 @@
   border-radius: var(--sd-radius-sm);
 }
 
+.showcase-result-count {
+  order: 1;
+  flex: none;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.preview-loading {
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+}
 .showcase-filter-input {
   position: relative;
   display: flex;
@@ -178,7 +186,6 @@
   width: 0.75rem;
   height: 0.75rem;
 }
-/* The "/" hint shows while the field is idle and gives way to the clear button. */
 .showcase-filter-key {
   position: absolute;
   right: 0.5rem;
@@ -390,7 +397,41 @@
   .showcase {
     padding: 1.5rem 1rem 3rem;
   }
+  .showcase-head .showcase-description {
+    font-size: var(--sd-text-sm);
+    line-height: 1.25rem;
+  }
   .showcase-toolbar {
+    margin-top: 1rem;
+    gap: 0.5rem;
+  }
+  .showcase-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-block: 0.25rem;
+  }
+  .showcase-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .showcase-filter {
+    height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
+  .showcase .showcase-filters .showcase-filter-indicator {
+    display: none;
+  }
+  .showcase-filter[aria-pressed="true"] {
+    background: var(--sd-muted);
+    color: var(--sd-fg);
+  }
+  .showcase-result-count {
+    grid-column: 1 / -1;
+  }
+  .catalog-stage,
+  .blocks-showcase .exhibit-families,
+  .blocks-showcase .block-index {
     margin-top: 1rem;
   }
   .showcase-subbar {
@@ -404,20 +445,20 @@
     padding: 1rem;
   }
   .catalog-index-row {
-    grid-template-columns: minmax(0, 1fr) 1rem;
-    gap: 0.25rem 0.5rem;
-    padding-inline: 0.5rem;
-  }
-  .catalog-index-row span {
-    grid-column: 1;
-    grid-row: 2;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    padding-inline: 0.5rem 2rem;
   }
   .catalog-index-row svg {
-    grid-column: 2;
-    grid-row: 1;
+    position: absolute;
+    inset-inline-end: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
   }
-  .catalog-index-row span,
-  .block-index-desc {
+  .catalog-index-row span {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
@@ -425,19 +466,14 @@
   }
 }
 
-/* The inner canvas retains its natural layout and native pointer coordinates.
-   Clip only its unscaled layout overflow; the measured visual content fits. */
 .fit-preview-frame {
   position: relative;
   width: 100%;
   min-width: 0;
   height: var(--fit-height, 8rem);
   overflow: clip;
-  /* Leave paint space for focus outlines that extend beyond the fitted canvas. */
   overflow-clip-margin: 4px;
 }
-/* Non-reflowing canvases remain readable and reachable rather than shrinking
-   below the mobile scale floor. Preserve room for the final focus outline. */
 .fit-preview-frame[data-fit-scroll] {
   overflow-x: auto;
   overflow-y: hidden;
@@ -478,9 +514,6 @@
   }
 }
 
-/* In the examples, expose the full finite list rather than a nested scrollbar.
-   Scrolling demonstrations (conversation, carousels and scroll effects) retain
-   their own viewport and behavior. These overrides never affect the registry. */
 .fit-preview-content [data-slot="command-list"] {
   max-height: none;
 }

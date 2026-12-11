@@ -1,6 +1,5 @@
 @layer sodium {
   [data-slot="kinetic-headline"] {
-    /* Motion timing: an editorial entrance, a quick exit, and a capped per-unit stagger. */
     --sd-kinetic-enter: var(--sd-duration-scene);
     --sd-kinetic-exit: var(--sd-duration-fast);
     --sd-kinetic-stagger: var(--sd-stagger);
@@ -42,7 +41,6 @@
     font-weight: 500;
   }
 
-  /* Every phrase shares one grid cell; invisible sizers reserve the tallest so nothing below moves. */
   [data-sd-kinetic-stage] {
     display: grid;
     min-width: 0;
@@ -63,7 +61,6 @@
     display: block;
   }
 
-  /* A static mask; only the unit inside it moves. The bleed keeps descenders and accents unclipped at rest. */
   [data-sd-kinetic-mask] {
     display: inline-block;
     max-width: 100%;
@@ -83,78 +80,75 @@
       opacity calc(var(--sd-kinetic-enter) * 0.5) var(--sd-ease) calc(var(--_i) * var(--sd-kinetic-stagger));
   }
 
-  [data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+  [data-sd-kinetic-phrase][data-phrase-phase="exit"] [data-sd-kinetic-unit] {
     transition:
       translate var(--sd-kinetic-exit) var(--sd-ease-in) calc(var(--_i) * var(--sd-kinetic-stagger) * 0.5),
       rotate var(--sd-kinetic-exit) var(--sd-ease-in) calc(var(--_i) * var(--sd-kinetic-stagger) * 0.5),
       opacity var(--sd-kinetic-exit) var(--sd-ease-in) calc(var(--_i) * var(--sd-kinetic-stagger) * 0.5);
   }
 
-  [data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+  [data-sd-kinetic-phrase][data-phrase-phase="pending"] [data-sd-kinetic-unit] {
     transition: none;
   }
 
-  /* Rise: units travel through the mask, up on next and down on previous. */
   [data-slot="kinetic-headline"][data-effect="rise"] {
-    &[data-phase="enter"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="enter"] [data-sd-kinetic-unit] {
       @starting-style {
         translate: 0 calc(108% * var(--sd-kinetic-sign));
         opacity: 0;
       }
     }
 
-    &[data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="pending"] [data-sd-kinetic-unit] {
       translate: 0 108%;
       opacity: 0;
     }
 
-    &[data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="exit"] [data-sd-kinetic-unit] {
       translate: 0 calc(-108% * var(--sd-kinetic-sign));
       opacity: 0;
     }
   }
 
-  /* Flip: units hinge in from their baseline and tip away from their cap height. */
   [data-slot="kinetic-headline"][data-effect="flip"] {
     [data-sd-kinetic-mask] {
       overflow: visible;
       perspective: 32rem;
     }
 
-    &[data-phase="enter"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="enter"] [data-sd-kinetic-unit] {
       @starting-style {
         rotate: x calc(-84deg * var(--sd-kinetic-sign));
         opacity: 0;
       }
     }
 
-    &[data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="pending"] [data-sd-kinetic-unit] {
       rotate: x -84deg;
       opacity: 0;
     }
 
-    &[data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="exit"] [data-sd-kinetic-unit] {
       transform-origin: 50% 0;
       rotate: x calc(84deg * var(--sd-kinetic-sign));
       opacity: 0;
     }
   }
 
-  /* Fade: a short drift with opacity, the quietest of the three. */
   [data-slot="kinetic-headline"][data-effect="fade"] {
-    &[data-phase="enter"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="enter"] [data-sd-kinetic-unit] {
       @starting-style {
         translate: 0 calc(0.12em * var(--sd-kinetic-sign));
         opacity: 0;
       }
     }
 
-    &[data-phase="pending"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="pending"] [data-sd-kinetic-unit] {
       translate: 0 0.12em;
       opacity: 0;
     }
 
-    &[data-phase="exit"] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {
+    & [data-sd-kinetic-phrase][data-phrase-phase="exit"] [data-sd-kinetic-unit] {
       translate: 0 calc(-0.08em * var(--sd-kinetic-sign));
       opacity: 0;
     }
@@ -195,7 +189,6 @@
     }
   }
 
-  /* Compact monochrome segmented control for the motion picker. */
   [data-sd-kinetic-effects] {
     position: relative;
     isolation: isolate;
@@ -255,7 +248,6 @@
     }
   }
 
-  /* Reduce Motion: no travel, hinge or stagger, only a 150ms opacity fade. */
   @media (prefers-reduced-motion: reduce) {
     [data-slot="kinetic-headline"] [data-sd-kinetic-unit],
     [data-slot="kinetic-headline"][data-effect][data-phase] [data-sd-kinetic-phrase] [data-sd-kinetic-unit] {

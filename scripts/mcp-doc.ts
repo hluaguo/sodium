@@ -1,4 +1,3 @@
-/** Serves the Sodium MCP README at /sodium-mcp.md. */
 import { readFile, writeFile } from "node:fs/promises"
 
 const readme = await readFile(new URL("../sodium-mcp/README.md", import.meta.url), "utf8")

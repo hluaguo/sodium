@@ -45,8 +45,6 @@ export type ScrollRevealProps = {
   showControls?: boolean
 }
 
-/** A contained editorial scroll surface. Each card has a stationary layout
- * wrapper and one scroll-timeline-driven artwork/caption layer. */
 export function ScrollReveal(props: ScrollRevealProps) {
   const [active, setActive] = createSignal<string | undefined>(undefined)
   const [internalEffect, setEffect] = createSignal<ScrollRevealEffect | undefined>(undefined)

@@ -11,18 +11,12 @@ import "./theme-switch.css"
 
 export type { ColorScheme, ResolvedColorScheme }
 export type ThemeSwitchProps = {
-  /** Controlled preference. The switch applies it to the page. */
   value?: ColorScheme
-  /** Preference used when nothing is stored. Default "system". */
   defaultValue?: ColorScheme
-  /** Reports a new preference and the scheme in effect. */
   onValueChange?: (scheme: ColorScheme, resolved: ResolvedColorScheme) => void
-  /** Storage key for the preference, or `null` to keep it in memory. Default "theme". */
   storageKey?: string | null
-  /** Offer "System" between Light and Dark. Default true. */
   system?: boolean
   size?: "sm" | "md" | "lg"
-  /** Accessible name. Default "Theme". */
   label?: string
 }
 
@@ -34,7 +28,6 @@ const paths: Record<ColorScheme, string> = {
   dark: "M13.25 9.4A5.25 5.25 0 1 1 6.6 2.75a4.25 4.25 0 0 0 6.65 6.65Z",
 }
 
-/** Light, System and Dark as one radio group. Applies the choice to the page and remembers it. */
 export function ThemeSwitch(props: ThemeSwitchProps) {
   const [scheme, setScheme] = createSignal<ColorScheme>(() => props.value ?? props.defaultValue ?? "system")
   let controller: ColorSchemeController | undefined

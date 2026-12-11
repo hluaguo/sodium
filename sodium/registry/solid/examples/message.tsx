@@ -1,13 +1,28 @@
 import { createSignal } from "solid-js"
 import { BranchPicker, Message, MessageAction, MessageCopy } from "@/components/ui/message"
 
-const replies = [
+const initialReplies = [
   "The session expires because the refresh check compares against the expiry time itself. I added a one-minute margin so the token renews before it lapses.",
   "Sessions expire because refresh only runs after expiry. Renewing a minute early fixes it, and a regression test now covers the edge.",
 ]
 
+const regeneratedReplies = [
+  "The refresh timer needs to renew the session before the expiry boundary, not at it. A 60-second buffer keeps requests authenticated; the new test checks that refresh happens in time.",
+  "Refreshing at the deadline leaves a window where a request can use an expired session. Refreshing one minute earlier closes that window, and the test now exercises the boundary.",
+  "I would schedule renewal while the current session is still valid, using a one-minute safety margin. That avoids the lapse between expiry and refresh.",
+]
+
 export function Example() {
   const [version, setVersion] = createSignal(2)
+  const [replies, setReplies] = createSignal(initialReplies)
+  const retry = () => {
+    const next = [
+      ...replies(),
+      regeneratedReplies[(replies().length - initialReplies.length) % regeneratedReplies.length],
+    ]
+    setReplies(next)
+    setVersion(next.length)
+  }
   return (
     <div style={{ display: "grid", gap: "1.5rem", width: "min(100%, 32rem)", "min-width": "0" }}>
       <Message from="user" actions={<MessageCopy text="Why do sessions expire early?" />}>
@@ -17,8 +32,8 @@ export function Example() {
         from="assistant"
         actions={
           <>
-            <MessageCopy text={replies[version() - 1]} />
-            <MessageAction label="Retry">
+            <MessageCopy text={replies()[version() - 1]} />
+            <MessageAction label="Retry" onClick={retry}>
               <svg
                 viewBox="0 0 16 16"
                 fill="none"
@@ -32,11 +47,11 @@ export function Example() {
                 <path d="M3.25 3.25v2.5h2.5" />
               </svg>
             </MessageAction>
-            <BranchPicker index={version()} count={replies.length} onIndexChange={setVersion} />
+            <BranchPicker index={version()} count={replies().length} onIndexChange={setVersion} />
           </>
         }
       >
-        <p>{replies[version() - 1]}</p>
+        <p>{replies()[version() - 1]}</p>
       </Message>
     </div>
   )

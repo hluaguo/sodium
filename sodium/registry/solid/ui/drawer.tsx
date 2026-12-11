@@ -26,14 +26,9 @@ function DrawerClose(props: Parameters<typeof DrawerClosePrimitive>[0] & Look) {
 }
 
 type DrawerContentProps = Parameters<typeof DrawerContentPrimitive>[0] & {
-  /** The grab handle at the top of a bottom sheet. Defaults to `true`. */
   handle?: boolean
 }
 
-/**
- * A panel that slides in from an edge (`side` on `Drawer`, bottom by default).
- * Drag or swipe to dismiss; it moves itself, so its styles never touch translate.
- */
 function DrawerContent(props: DrawerContentProps) {
   const rest = omit(props, "handle", "children")
   return (

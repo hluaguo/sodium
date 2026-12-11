@@ -7,7 +7,6 @@ import {
 } from "@ui-sdk/react/collapsible"
 import "./collapsible.css"
 
-/** Shows or hides the panel, with a chevron. */
 function CollapsibleTrigger({ children, ...props }: ComponentProps<typeof CollapsibleTriggerPrimitive>) {
   return (
     <CollapsibleTriggerPrimitive {...props}>
@@ -32,7 +31,6 @@ function CollapsibleTrigger({ children, ...props }: ComponentProps<typeof Collap
   )
 }
 
-/** The content. Animates its height; padding lives on an inner element so the animation stays exact. */
 function CollapsiblePanel({ children, ...props }: ComponentProps<typeof CollapsiblePanelPrimitive>) {
   return (
     <CollapsiblePanelPrimitive {...props}>

@@ -45,7 +45,6 @@ export function CommandPalette({ commands = paletteCommands, onExecute }: Comman
   const command = find(highlighted)
   const action = command ? (command.items ? "Open" : "Run") : ""
 
-  // The first highlight comes with the list, before any change to report.
   useEffect(() => {
     setHighlighted(palette.getValue() ?? null)
   }, [palette])

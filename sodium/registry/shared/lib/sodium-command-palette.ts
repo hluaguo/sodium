@@ -1,18 +1,10 @@
-/**
- * Commands for the Command Palette block. The shape matches ui-sdk's
- * `CommandData`, so the list can be passed straight to `Command`'s `items`.
- */
 export type PaletteCommand = {
   value: string
   label: string
-  /** SVG path data for a 16 × 16 icon drawn with a 1.5px stroke. */
   icon?: string
-  /** More words the search matches. */
   keywords?: string[]
-  /** A key hint shown at the end of the row, like "G P". Display only. */
   keys?: string
   disabled?: boolean
-  /** Commands on a page of their own. Choosing this command opens the page. */
   items?: PaletteCommand[]
 }
 export type PaletteGroup = { type: "group"; label: string; items: PaletteCommand[] }
@@ -74,7 +66,6 @@ export function isPaletteCommand(entry: PaletteEntry): entry is PaletteCommand {
   return !("type" in entry)
 }
 
-/** Finds a command by value in groups and pages. */
 export function findPaletteCommand(entries: readonly PaletteEntry[], value: string): PaletteCommand | undefined {
   for (const entry of entries) {
     if ("type" in entry) {
@@ -93,16 +84,10 @@ export function findPaletteCommand(entries: readonly PaletteEntry[], value: stri
   return undefined
 }
 
-/** The most recent commands first, without repeats. */
 export function pushRecent(recent: readonly PaletteCommand[], command: PaletteCommand, limit = 3): PaletteCommand[] {
   return [command, ...recent.filter((other) => other.value !== command.value)].slice(0, limit)
 }
 
-/**
- * The first page while the search is empty: recent commands in their own
- * group, then everything else. Recent commands leave their usual group so
- * every value stays unique.
- */
 export function withRecent(
   entries: readonly PaletteEntry[],
   recent: readonly PaletteCommand[],
@@ -119,7 +104,6 @@ export function withRecent(
   return [{ type: "group", label, items: [...recent] }, ...rest]
 }
 
-/** A fallback icon: a chevron for pages, a prompt for commands. */
 export function paletteIcon(command: PaletteCommand): string {
   return command.icon ?? (command.items ? "M3 3h10v10H3Zm3 3h4M6 8h4m-4 2h4" : "m5 4-4 4 4 4m6-8 4 4-4 4")
 }

@@ -1,14 +1,14 @@
 @layer sodium {
   [data-slot="thinking-indicator"] {
-    --sd-thinking-indicator-min-opacity: 0.65;
+    --sd-thinking-indicator-stagger: calc(var(--sd-stagger) * 3);
     display: inline-flex;
     align-items: baseline;
     gap: 0.5rem;
     min-width: 0;
     color: var(--sd-fg);
-    font-size: var(--sd-text-sm);
+    font-size: var(--sd-thinking-indicator-size, var(--sd-text-sm));
     font-weight: 500;
-    line-height: 1.25rem;
+    line-height: 1.4;
     white-space: nowrap;
   }
 
@@ -30,10 +30,9 @@
     }
   }
 
-  /* An opacity wave travels across the letters: no gradients, no sweeping shine. */
   [data-slot="thinking-indicator"][data-state="active"] [data-sd-thinking-letters] > span {
     animation: sd-thinking-wave var(--sd-duration-pulse) var(--sd-ease-in-out) infinite;
-    animation-delay: calc(sibling-index() * var(--sd-stagger) * 2);
+    animation-delay: calc(sibling-index() * var(--sd-thinking-indicator-stagger));
   }
 
   [data-slot="thinking-indicator"][data-state="done"] {
@@ -54,7 +53,7 @@
     0%,
     60%,
     100% {
-      opacity: var(--sd-thinking-indicator-min-opacity);
+      opacity: var(--sd-thinking-indicator-min-opacity, 0.65);
     }
     25% {
       opacity: 1;
@@ -64,7 +63,7 @@
   @media (prefers-reduced-motion: reduce) {
     [data-slot="thinking-indicator"][data-state="active"] [data-sd-thinking-letters] > span {
       animation: none;
-      opacity: var(--sd-thinking-indicator-min-opacity);
+      opacity: 1;
     }
   }
 }

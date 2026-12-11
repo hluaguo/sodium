@@ -18,11 +18,8 @@ import "./voice-session.css"
 export type { VoiceTurn }
 
 export type VoiceSessionProps = Pick<VoiceSessionOptions, "greeting" | "respond" | "connect" | "onStart" | "onEnd"> & {
-  /** The agent's name: heading, accessible name and transcript speaker. Defaults to `"Voice agent"`. */
   title?: string
-  /** Things the person can say during a call, as buttons. Disabled while the microphone is off. */
   suggestions?: string[]
-  /** Open the transcript to start. */
   defaultTranscriptOpen?: boolean
 }
 
@@ -35,7 +32,6 @@ const icon = {
   "aria-hidden": true,
 } as const
 
-/** A live voice call with an agent: state visualizer, live caption, transcript and call controls. */
 export function VoiceSession(props: VoiceSessionProps) {
   const id = useId()
   const latest = useRef(props)
@@ -55,7 +51,6 @@ export function VoiceSession(props: VoiceSessionProps) {
 
   const live = snap.state !== "disconnected"
   const name = props.title ?? "Voice agent"
-  // The latest line with words in it: a reply that hasn't started yet keeps the previous caption.
   const last = snap.turns.findLast((turn) => turn.shown !== "")
   const caption =
     snap.state === "connecting" && !last
@@ -63,7 +58,7 @@ export function VoiceSession(props: VoiceSessionProps) {
       : !live
         ? snap.ended
           ? "Call ended"
-          : ""
+          : "Ready to call"
         : last
           ? last.shown + (last.interrupted ? "…" : "")
           : ""

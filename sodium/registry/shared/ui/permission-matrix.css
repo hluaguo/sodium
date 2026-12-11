@@ -33,7 +33,6 @@
     white-space: nowrap;
   }
 
-  /* Ensure block buttons and toggles never animate color/layout on hover */
   [data-slot="permission-matrix"] :is([data-slot="button"], [data-slot="toggle"]) {
     transition:
       opacity var(--sd-duration-fast) var(--sd-ease),
@@ -45,8 +44,6 @@
     scale: none;
     transform: scale(0.98);
   }
-
-  /* ---------- Header ---------- */
 
   [data-slot="permission-matrix-header"] {
     display: flex;
@@ -107,8 +104,6 @@
     pointer-events: none;
   }
 
-  /* ---------- Toolbar ---------- */
-
   [data-slot="permission-matrix-toolbar"] {
     display: flex;
     flex-wrap: wrap;
@@ -138,8 +133,6 @@
     font-variant-numeric: tabular-nums;
     color: var(--sd-muted-fg);
   }
-
-  /* ---------- Table ---------- */
 
   [data-slot="permission-matrix-scroll"] {
     width: 100%;
@@ -221,7 +214,6 @@
     font-weight: 500;
   }
 
-  /* Group divider row */
   [data-sd-pm-group-row] th {
     padding: 0.75rem 1.5rem 0.25rem;
     background: var(--sd-surface);
@@ -233,7 +225,6 @@
     border-bottom: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
 
-  /* Permission rows */
   [data-slot="permission-matrix-row"] {
     & > th[scope="row"],
     & > td {
@@ -284,8 +275,6 @@
     padding: 0.5rem;
     text-align: center;
   }
-
-  /* ---------- Signature cell toggle ---------- */
 
   [data-slot="permission-matrix"] [data-slot="toggle"][data-sd-pm-cell] {
     position: relative;
@@ -412,8 +401,6 @@
     font-size: var(--sd-text-sm);
   }
 
-  /* ---------- Staged review / apply / discard bar ---------- */
-
   [data-slot="permission-matrix-review"] {
     display: grid;
     gap: 0.75rem;
@@ -539,8 +526,6 @@
     font-size: var(--sd-text-xs);
   }
 
-  /* ---------- Responsive (down to 320px) ---------- */
-
   @container sd-pm (max-width: 42rem) {
     [data-slot="permission-matrix"] {
       --_perm-col: 12.5rem;
@@ -594,8 +579,6 @@
       justify-content: flex-end;
     }
   }
-
-  /* ---------- Reduced motion (150ms opacity fade, zero movement/scaling) ---------- */
 
   @media (prefers-reduced-motion: reduce) {
     [data-sd-pm-mark] {

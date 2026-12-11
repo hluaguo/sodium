@@ -29,12 +29,9 @@
     height: 0.25rem;
     overflow: hidden;
     border-radius: 999px;
-    /* A translucent tint, so the track reads on muted surfaces too. */
     background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
   }
 
-  /* ui-sdk sets an inline percentage width; use the same root value only
-     for compositor scaling, on a full-width indicator. */
   [data-slot="progress-indicator"] {
     position: absolute;
     inset: 0;

@@ -1,5 +1,6 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { observeMarquee } from "@/lib/sodium-marquee"
 import { Button } from "./button"
 import "./marquee.css"
 
@@ -15,8 +16,11 @@ export function Marquee(props: MarqueeProps) {
   const [paused, setPaused] = useState(false)
   const [reverse, setReverse] = useState(false)
   const [speed, setSpeed] = useState<Speed>("Normal")
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => (root.current ? observeMarquee(root.current) : undefined), [])
   return (
     <div
+      ref={root}
       data-slot="marquee"
       data-sodium-block=""
       data-paused={paused ? "" : undefined}

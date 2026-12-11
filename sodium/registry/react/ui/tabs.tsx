@@ -5,11 +5,9 @@ import { observeIndicator } from "@/lib/sodium-flip"
 import "./tabs.css"
 
 type TabsListProps = ComponentProps<typeof TabsListPrimitive> & {
-  /** `"segmented"` (default) slides a raised pill; `"underline"` slides a bar. */
   variant?: "segmented" | "underline"
 }
 
-/** The row of tabs, with a sliding indicator. Arrow keys move between tabs; agents call `setValue` on `Tabs`. */
 function TabsList({ variant = "segmented", children, ...props }: TabsListProps) {
   const indicatorRef = useRef<HTMLSpanElement | null>(null)
   useEffect(() => {

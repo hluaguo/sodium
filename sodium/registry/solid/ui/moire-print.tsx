@@ -7,7 +7,6 @@ export type MoirePrintProps = {
   style?: JSX.CSSProperties
 }
 
-/** Superimpose two engraved plates. The second plate moves when separation changes. */
 export function MoirePrint(props: MoirePrintProps) {
   return (
     <div

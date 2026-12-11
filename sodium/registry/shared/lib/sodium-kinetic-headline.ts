@@ -1,13 +1,10 @@
+import { observeMotion } from "./sodium-ambient-motion"
 import { createChange, definePrimitive, type ChangeDetails } from "@ui-sdk/core"
 
-/** One headline phrase. A `\n` in `text` forces a line break. */
 export type KineticPhrase = { id: string; text: string }
-/** How each unit enters and leaves: masked rise, hinged flip, or a soft fade. */
 export type KineticEffect = "rise" | "flip" | "fade"
-/** Which units move together: each word, or each `\n`-separated line. */
 export type KineticSplit = "word" | "line"
 export type KineticDirection = "forward" | "backward"
-/** `idle` at rest, `exit` while the shown phrase leaves, `enter` while the next one arrives, `pending` before a reveal. */
 export type KineticPhase = "idle" | "exit" | "enter" | "pending"
 export type KineticChangeReason = "next" | "previous" | "select" | "autoplay"
 
@@ -16,7 +13,6 @@ export const kineticEffects: readonly KineticEffect[] = ["rise", "flip", "fade"]
 export type KineticUnit = { text: string; index: number }
 export type KineticLine = { units: KineticUnit[] }
 
-/** Splits a phrase into lines of motion units. Indices run across lines, so staggers continue on the next line. */
 export function splitKineticPhrase(text: string, split: KineticSplit = "word"): KineticLine[] {
   let index = 0
   return text.split("\n").map((line) => {
@@ -27,10 +23,8 @@ export function splitKineticPhrase(text: string, split: KineticSplit = "word"): 
   })
 }
 
-/** A phrase's text on one line, for names and agent labels. */
 export const kineticLabel = (text: string) => text.replace(/\s*\n\s*/g, " ").trim()
 
-/** `01 / 04` */
 export const formatKineticCounter = (index: number, count: number) => {
   const width = Math.max(2, String(count).length)
   return `${String(index + 1).padStart(width, "0")} / ${String(count).padStart(width, "0")}`
@@ -44,21 +38,16 @@ type KineticOptions = {
   effect?: KineticEffect
   defaultEffect?: KineticEffect
   onEffectChange?: (effect: KineticEffect, details: ChangeDetails<"select">) => void
-  /** Wrap from the last phrase to the first. Defaults to `true`. */
   loop?: boolean
-  /** Milliseconds between automatic advances. Off unless set; pauses on hover, focus and Reduce Motion. */
   interval?: number
-  /** Play the entrance once the headline first scrolls into view. */
   reveal?: boolean
 }
 
 type KineticState = {
-  /** The phrase the headline is heading to. */
   value: string
-  /** The phrase on screen right now; trails `value` while the old one exits. */
   shown: string
-  /** Bumps whenever units should mount fresh, so they enter from their starting style. */
   cycle: number
+  outgoing?: { shown: string; cycle: number }
   phase: KineticPhase
   direction: KineticDirection
   effect: KineticEffect
@@ -69,13 +58,6 @@ const firstId = (options: KineticOptions) => options.phrases?.[0]?.id ?? ""
 const asEffect = (effect: unknown): KineticEffect | undefined =>
   kineticEffects.includes(effect as KineticEffect) ? (effect as KineticEffect) : undefined
 
-/**
- * A headline that moves between phrases. Only one phrase is ever in the page:
- * the shown phrase exits, its text swaps once the exit settles, and the new
- * units enter from their starting style. Timing comes from the stylesheet's
- * own transitions (`getAnimations`), so tokens and Reduce Motion stay the
- * single source of truth, and every step can be interrupted from its current frame.
- */
 export const kineticHeadlinePrimitive = definePrimitive({
   name: "kinetic-headline",
   options: {
@@ -121,17 +103,31 @@ export const kineticHeadlinePrimitive = definePrimitive({
     let intent: KineticDirection | undefined
     let replaying = false
     let held = false
+    let visible = false
+    let overlapTimer: ReturnType<typeof setTimeout> | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     let frame = 0
 
-    /** Runs `then` once every transition the last state change started has finished. A newer step cancels it. */
-    const settle = (then: () => void) => {
+    const settle = (then: () => void, overlap = false) => {
       const id = ++token
+      clearTimeout(overlapTimer)
       if (typeof requestAnimationFrame !== "function") return then()
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const stage = context.element("root")?.querySelector<HTMLElement>("[data-sd-kinetic-stage]")
         const running = stage?.getAnimations?.({ subtree: true }) ?? []
+        if (overlap && running.length) {
+          const end = Math.max(
+            ...running.map((animation) => Number(animation.effect?.getComputedTiming().endTime ?? 0)),
+          )
+          overlapTimer = setTimeout(
+            () => {
+              if (id === token) then()
+            },
+            Math.max(0, end * 0.8),
+          )
+          return
+        }
         void Promise.allSettled(running.map((animation) => animation.finished)).then(() => {
           if (id === token) then()
         })
@@ -145,12 +141,12 @@ export const kineticHeadlinePrimitive = definePrimitive({
     const schedule = () => {
       stopTimer()
       const s = get()
-      if (!s.playing || held || interval() === 0 || s.phase !== "idle" || phrases().length < 2) return
+      if (!s.playing || !visible || held || interval() === 0 || s.phase !== "idle" || phrases().length < 2) return
       timer = setTimeout(() => step(1, "autoplay"), interval())
     }
 
     const rest = () => {
-      set({ phase: "idle" })
+      set({ phase: "idle", outgoing: undefined })
       schedule()
     }
     const enter = () => {
@@ -158,27 +154,31 @@ export const kineticHeadlinePrimitive = definePrimitive({
       replaying = false
       const direction = intent ?? (indexOf(s.value) < indexOf(s.shown) ? "backward" : "forward")
       intent = undefined
-      set({ shown: s.value, cycle: s.cycle + 1, phase: "enter", direction })
+      set({
+        shown: s.value,
+        cycle: s.cycle + 1,
+        outgoing: { shown: s.shown, cycle: s.cycle },
+        phase: "enter",
+        direction,
+      })
       settle(rest)
     }
     const exit = (direction: KineticDirection) => {
       stopTimer()
-      set({ phase: "exit", direction })
-      settle(enter)
+      set({ phase: "exit", outgoing: undefined, direction })
+      settle(enter, true)
     }
 
-    // Reduced Motion keeps a single stable phase. Swap the phrase immediately;
-    // the newly mounted units fade through CSS starting-style. No async phase
-    // bookkeeping or second exit animation can race a new selection.
     const reducedEnter = () => {
       stopTimer()
       token++
+      clearTimeout(overlapTimer)
       if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame)
       const s = get()
       const direction = intent ?? (indexOf(s.value) < indexOf(s.shown) ? "backward" : "forward")
       intent = undefined
       replaying = false
-      set({ shown: s.value, cycle: s.cycle + 1, phase: "idle", direction })
+      set({ shown: s.value, cycle: s.cycle + 1, outgoing: undefined, phase: "idle", direction })
     }
 
     const replay = () => {
@@ -192,7 +192,6 @@ export const kineticHeadlinePrimitive = definePrimitive({
       return true
     }
 
-    /** Keeps the screen heading toward `value`, whichever way `value` changed. */
     let lastEffect = get().effect
     const reconcile = () => {
       const s = get()
@@ -204,12 +203,10 @@ export const kineticHeadlinePrimitive = definePrimitive({
       }
       if (effectChanged) {
         lastEffect = s.effect
-        // A new effect shows itself on the phrase already on screen.
         if (s.phase === "idle" && s.value === s.shown && !replaying) return void replay()
       }
       if (s.phase === "pending" || replaying) return
       if (s.value === s.shown) {
-        // Turned back mid-exit: the same units return from where they are.
         if (s.phase === "exit") {
           intent = undefined
           set({ phase: "enter" })
@@ -267,18 +264,17 @@ export const kineticHeadlinePrimitive = definePrimitive({
 
     context.onDestroy(() => {
       token++
+      clearTimeout(overlapTimer)
       stopTimer()
       unsubscribe()
       if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(frame)
     })
 
     return {
-      /** Every phrase, for the agent bridge. */
       items: () =>
         phrases().map((phrase, index) => ({ value: phrase.id, label: kineticLabel(phrase.text), position: index + 1 })),
       next: (event?: Event) => step(1, "next", event),
       previous: (event?: Event) => step(-1, "previous", event),
-      /** Moves to a phrase by id, text or 1-based position. */
       setValue: (ref: string, event?: Event) => {
         const id = resolve(ref)
         const from = indexOf(get().value)
@@ -289,14 +285,12 @@ export const kineticHeadlinePrimitive = definePrimitive({
         if (!next) throw new Error(`No effect "${effect}". Effects: ${kineticEffects.join(", ")}.`)
         return change("effect", next, { reason: "select", event })
       },
-      /** Plays the current phrase's entrance again, for example after a new effect. */
       replay,
       play,
       pause,
       hasPrevious: (value: string) => (loop() ? phrases().length > 1 : indexOf(value) > 0),
       hasNext: (value: string) => (loop() ? phrases().length > 1 : indexOf(value) < phrases().length - 1),
       canPlay: () => interval() > 0 && phrases().length > 1,
-      /** Hover and focus hold autoplay without changing `playing`. */
       hold: (next: boolean) => {
         if (held === next) return
         held = next
@@ -311,8 +305,16 @@ export const kineticHeadlinePrimitive = definePrimitive({
         }
         media?.addEventListener("change", onMotion)
         onMotion()
-        schedule()
-        const cleanup = () => media?.removeEventListener("change", onMotion)
+        const stopObserving = observeMotion(el, (active) => {
+          visible = active
+          schedule()
+        })
+        const cleanup = () => {
+          stopObserving()
+          visible = false
+          stopTimer()
+          media?.removeEventListener("change", onMotion)
+        }
         if (media?.matches || !context.options().reveal || typeof IntersectionObserver !== "function") return cleanup
         set({ phase: "pending" })
         const observer = new IntersectionObserver(

@@ -18,7 +18,6 @@ export type FolioTurnProps = FolioTurnOptions & {
 
 const { Root, Toggle } = createParts(folioTurnPrimitive, { root: "div", toggle: "button" })
 
-/** A two-sided articulated sheet rotating around a fixed spine. */
 export function FolioTurn(props: FolioTurnProps) {
   return (
     <Root

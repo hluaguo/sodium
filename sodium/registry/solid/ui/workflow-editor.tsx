@@ -1,8 +1,9 @@
-import { createSignal, For } from "solid-js"
+import { createSignal, For, onSettled, createUniqueId } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
+import { flipKeyed } from "@/lib/sodium-flip"
 import { moveStep, type Step } from "@/lib/sodium-workflow-editor"
 import "./block-layout.css"
 import "./workflow-editor.css"
@@ -29,10 +30,22 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
   const [selected, setSelected] = createSignal(() => props.defaultStep ?? "")
   const [message, setMessage] = createSignal(() => "")
   const [error, setError] = createSignal(() => false)
+  const [validated, setValidated] = createSignal(() => false)
+  const fieldId = createUniqueId()
+  let root: HTMLElement | undefined
+  const focus = (selector: string) => onSettled(() => root?.querySelector<HTMLElement>(selector)?.focus())
+  const update = (change: (old: Step[]) => Step[]) =>
+    flipKeyed(root, "[data-step-id]", "data-step-id", () => {
+      setItems(change)
+      return true
+    })
   const ids = { current: 0 }
 
   const current = () => items().find((item) => item.id === selected()) ?? items()[0]
   const index = () => items().findIndex((item) => item.id === current()?.id)
+
+  const nameInvalid = () => validated() && !current()?.name.trim()
+  const instructionInvalid = () => validated() && !current()?.instruction.trim()
 
   function edit(patch: Partial<Step>) {
     const id = current()?.id
@@ -45,28 +58,41 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
     do {
       id = "new-" + ++ids.current
     } while (items().some((item) => item.id === id))
-    setItems((old) => [...old, { id, name: "New step", kind: "transform", instruction: "" }])
+    update((old) => [...old, { id, name: "New step", kind: "transform", instruction: "" }])
     setSelected(id)
     setMessage("")
+    focus("[aria-label='Step name']")
   }
 
   function remove() {
     const id = current()?.id
-    setItems((old) => old.filter((item) => item.id !== id))
+    const next = items()[index() + 1] ?? items()[index() - 1]
+    update((old) => old.filter((item) => item.id !== id))
+    setSelected(next?.id ?? "")
+    focus(next ? "[data-current] [data-step-edit]" : "[data-step-add]")
     setMessage("")
   }
 
   function reorder(direction: -1 | 1) {
     const id = current()?.id
-    if (id) setItems((old) => moveStep(old, id, direction))
+    const destination = index() + direction
+    if (!id || destination < 0 || destination >= items().length) return
+    update((old) => moveStep(old, id, direction))
+    if (destination === 0 || destination === items().length - 1) focus("[data-current] [data-step-edit]")
     setMessage("")
   }
 
   function validate(action: "save" | "preview") {
     const list = items()
-    if (!list.length || list.some((item) => !item.name.trim() || !item.instruction.trim())) {
+    const invalid = list.find((item) => !item.name.trim() || !item.instruction.trim())
+    setValidated(true)
+    if (!list.length || invalid) {
       setError(true)
-      setMessage(list.length ? "Each step needs a name and instruction." : "Add at least one step before continuing.")
+      setMessage(list.length ? "" : "Add at least one step before continuing.")
+      if (invalid) {
+        setSelected(invalid.id)
+        focus(invalid.name.trim() ? "[aria-label='Step instruction']" : "[aria-label='Step name']")
+      } else focus("[data-step-add]")
       return
     }
     setError(false)
@@ -80,7 +106,7 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
   }
 
   return (
-    <section data-sodium-block="workflow-editor" data-block-shell="" aria-label="Workflow editor">
+    <section ref={root} data-sodium-block="workflow-editor" data-block-shell="" aria-label="Workflow editor">
       <header data-block-topbar="">
         <div data-block-title-group="">
           <h2>{props.title ?? "Workflow"}</h2>
@@ -100,27 +126,78 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
         <div data-block-pane="rail-start">
           <div data-block-row="">
             <h3>Steps</h3>
-            <Button variant="outline" size="sm" onClick={add}>
+            <Button data-step-add="" variant="outline" size="sm" onClick={add}>
               Add step
             </Button>
           </div>
           <div data-block-list="" data-block-step-list="">
-            <For each={items()}>
+            <For each={items()} keyed={(item) => item.id}>
               {(item, idx) => (
-                <Button
-                  variant="ghost"
-                  aria-label={"Edit " + item.name}
-                  data-current={current()?.id === item.id ? "" : undefined}
-                  onClick={() => setSelected(item.id)}
-                >
-                  <span data-block-inline="">
-                    <span data-block-step-number="">{idx() + 1}</span>
-                    <strong>{item.name || "Untitled step"}</strong>
-                  </span>
-                  <span data-block-mono="" data-block-xs="">
-                    {item.kind}
-                  </span>
-                </Button>
+                <div data-step-id={item().id} data-current={current()?.id === item().id ? "" : undefined}>
+                  <Button
+                    data-step-edit=""
+                    variant="ghost"
+                    aria-label={"Edit " + (item().name || "Untitled step")}
+                    onClick={() => setSelected(item().id)}
+                    onFocus={() => setSelected(item().id)}
+                  >
+                    <span data-block-inline="">
+                      <span data-block-step-number="">{idx() + 1}</span>
+                      <strong>{item().name || "Untitled step"}</strong>
+                    </span>
+                    <span data-block-mono="" data-block-xs="">
+                      {item().kind}
+                    </span>
+                  </Button>
+                  <div data-step-arrows="">
+                    {current()?.id === item().id ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label="Move step up"
+                          disabled={index() <= 0}
+                          onClick={() => reorder(-1)}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7" />
+                          </svg>
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          aria-label="Move step down"
+                          disabled={index() >= items().length - 1}
+                          onClick={() => reorder(1)}
+                        >
+                          <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M8 3.5v9M4.5 9L8 12.5 11.5 9" />
+                          </svg>
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+                </div>
               )}
             </For>
           </div>
@@ -132,48 +209,6 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
               <div data-block-row="">
                 <h3>Step settings</h3>
                 <div data-block-actions="">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label="Move step up"
-                    disabled={index() <= 0}
-                    onClick={() => reorder(-1)}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M8 12.5v-9M4.5 7L8 3.5 11.5 7" />
-                    </svg>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label="Move step down"
-                    disabled={index() >= items().length - 1}
-                    onClick={() => reorder(1)}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M8 3.5v9M4.5 9L8 12.5 11.5 9" />
-                    </svg>
-                  </Button>
                   <Button size="sm" variant="ghost" onClick={remove}>
                     Remove step
                   </Button>
@@ -182,8 +217,20 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
 
               <div data-block-field-grid="">
                 <div data-block-field="">
-                  <label>Step name</label>
-                  <Input aria-label="Step name" value={current()!.name} onValueChange={(name) => edit({ name })} />
+                  <label for={fieldId + "-name"}>Step name</label>
+                  <Input
+                    id={fieldId + "-name"}
+                    aria-label="Step name"
+                    aria-invalid={nameInvalid() ? "true" : undefined}
+                    aria-describedby={nameInvalid() ? fieldId + "-name-error" : undefined}
+                    value={current()!.name}
+                    onValueChange={(name) => edit({ name })}
+                  />
+                  {nameInvalid() ? (
+                    <p data-block-xs="" data-block-danger="" id={fieldId + "-name-error"}>
+                      Enter a step name.
+                    </p>
+                  ) : null}
                 </div>
                 <div data-block-field="">
                   <label>Step type</label>
@@ -203,13 +250,21 @@ export function WorkflowEditor(props: WorkflowEditorProps = {}) {
               </div>
 
               <div data-block-field="">
-                <label>Instruction</label>
+                <label for={fieldId + "-instruction"}>Instruction</label>
                 <Textarea
+                  id={fieldId + "-instruction"}
                   aria-label="Step instruction"
+                  aria-invalid={instructionInvalid() ? "true" : undefined}
+                  aria-describedby={instructionInvalid() ? fieldId + "-instruction-error" : undefined}
                   value={current()!.instruction}
                   onValueChange={(instruction) => edit({ instruction })}
                   rows={4}
                 />
+                {instructionInvalid() ? (
+                  <p data-block-xs="" data-block-danger="" id={fieldId + "-instruction-error"}>
+                    Enter an instruction.
+                  </p>
+                ) : null}
               </div>
 
               <p data-block-xs="" data-block-mono="">

@@ -50,16 +50,7 @@
     min-width: 200%;
     animation: sd-marquee-loop calc(var(--sd-duration-pulse) * 14) linear infinite;
   }
-  [data-slot="marquee"][data-speed="slow"] [data-sd-marquee-track] {
-    animation-duration: calc(var(--sd-duration-pulse) * 24);
-  }
-  [data-slot="marquee"][data-speed="fast"] [data-sd-marquee-track] {
-    animation-duration: calc(var(--sd-duration-pulse) * 8);
-  }
-  [data-slot="marquee"][data-direction="reverse"] [data-sd-marquee-track] {
-    animation-direction: reverse;
-  }
-  [data-slot="marquee"][data-paused] [data-sd-marquee-track],
+  [data-slot="marquee"]:is([data-offscreen], [data-paused]) [data-sd-marquee-track],
   [data-sd-marquee-window]:hover [data-sd-marquee-track],
   [data-sd-marquee-window]:focus-within [data-sd-marquee-track] {
     animation-play-state: paused;

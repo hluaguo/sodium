@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** Serves Sodium MCP over stdio. The browser starts on the first sodium_open and closes with the client. */
 import { serveStdio } from "@modelcontextprotocol/server/stdio"
 import { createContext, createServer } from "./server.ts"
 

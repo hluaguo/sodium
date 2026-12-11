@@ -1,10 +1,3 @@
-/**
- * Discover canonical public demo interactions, then record them in both motion modes over Sodium MCP.
- *
- * The findings are diagnostic, not automatic design verdicts. A static demo can legitimately have no
- * animation; measured accordion heights are allowed in normal motion. Review the saved filmstrips and
- * reports before editing.
- */
 import { mkdir, writeFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium } from "playwright-core"
@@ -65,7 +58,6 @@ try {
                   return r.width && r.height && getComputedStyle(node).visibility !== "hidden"
                 })
                 if (!match) continue
-                // A stage-scoped exact selector also works for duplicate or unnamed targets.
                 let node = match
                 const parts: string[] = []
                 while (node !== el) {
@@ -97,7 +89,6 @@ try {
 
 type Action = Record<string, unknown>
 
-/** The representative interaction for a demo, and the region to film (the viewport when undefined). */
 function plan(item: Entry): [Action, Target | undefined] {
   if (item.name === "hold-to-confirm") return [{ kind: "click", target: item.first, hold_ms: 1200 }, STAGE]
   if (item.name === "tooltip" || item.name === "hover-card") {

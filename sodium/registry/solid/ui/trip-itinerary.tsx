@@ -171,11 +171,6 @@ function TransitConnectorIcon() {
   )
 }
 
-/**
- * Multi-day travel schedule with sliding day tabs, animated schematic route
- * continuity, compositor FLIP activity reordering, cross-day moves, and inline
- * stop creation.
- */
 export function TripItinerary(props: TripItineraryProps) {
   const [internalDays, setInternalDays] = createSignal<TripDay[] | undefined>(undefined)
   const [internalDayId, setInternalDayId] = createSignal<string | undefined>(undefined)

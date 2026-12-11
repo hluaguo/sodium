@@ -6,7 +6,6 @@ export type WorkGridMedia =
 export type WorkGridProject = {
   id: string
   title: string
-  /** Short context after the title, like "Shipped 2025". */
   meta?: string
   href: string
   tags?: string[]
@@ -15,7 +14,6 @@ export type WorkGridProject = {
 
 export const ALL_WORK = "all"
 
-/** Unique tags in first-seen order. */
 export const workTags = (projects: readonly WorkGridProject[]) => [
   ...new Set(projects.flatMap((project) => project.tags ?? [])),
 ]
@@ -23,10 +21,6 @@ export const workTags = (projects: readonly WorkGridProject[]) => [
 export const visibleWork = (projects: readonly WorkGridProject[], tag: string) =>
   tag === ALL_WORK ? [...projects] : projects.filter((project) => project.tags?.includes(tag))
 
-/**
- * Play the grid's videos only while it is on screen in a visible tab, and never
- * when the reader prefers reduced motion. Returns a function that stops.
- */
 export function playWhenVisible(root: HTMLElement) {
   const win = root.ownerDocument.defaultView ?? window
   const reduced = win.matchMedia("(prefers-reduced-motion: reduce)")

@@ -1,4 +1,3 @@
-/* Layout shared by both apps, so they lay out identically. */
 body {
   margin: 0;
   background: var(--sd-bg);

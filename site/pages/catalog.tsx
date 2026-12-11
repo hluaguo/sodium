@@ -1,34 +1,47 @@
-import { createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { type RegistryItem } from "@registry/registry"
-import { packBento, promoteBentoShape, type BentoShape } from "@/lib/sodium-bento"
-import { naturalBentoShape } from "@/lib/sodium-bento-layout"
-import { COMPONENT_FAMILIES, familyItems, CATALOG_COMPONENTS } from "../lib/discovery"
+import { packBento, type BentoShape } from "@/lib/sodium-bento"
+import {
+  COMPONENT_FAMILIES,
+  familyItems,
+  familyOf,
+  CATALOG_COMPONENTS,
+  itemHref,
+  matchesCollection,
+} from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
-import { fitPreview } from "../lib/fit-preview"
+import { fitPreview, preloadPreview } from "../lib/fit-preview"
 import { openSearch } from "../lib/search"
-import { useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
+import { flipVisibleCollection, useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import "./showcase.css"
 
 const FILTERS = ["All", ...COMPONENT_FAMILIES]
 
-const matches = (item: RegistryItem, term: string) => {
-  const hay = [item.title, item.name, item.description, item.category].join(" ").toLowerCase()
-  return term
-    .trim()
-    .toLowerCase()
-    .split(/\s+/)
-    .every((word) => hay.includes(word))
-}
+const matches = (item: RegistryItem, term: string) =>
+  matchesCollection([item.title, item.name, item.description, item.category, familyOf(item)].join(" "), term)
 
-/** One live card. The demo mounts once the card nears the screen. */
+const previewShapes: Record<string, BentoShape> = {
+  "radial-menu": "standard",
+  "file-input": "wide",
+  "code-block": "wide",
+  "json-viewer": "tall",
+  "date-picker": "tall",
+  tree: "tall",
+  "navigation-rail": "tall",
+  "reorder-list": "tall",
+  "upload-progress-card": "wide",
+  "expandable-notification": "wide",
+  "collapsible-stack": "wide",
+}
+const previewShape = (item: RegistryItem) => previewShapes[item.name] ?? item.preview ?? "standard"
+
 function LiveCard(props: {
   item: RegistryItem
   shape: BentoShape
-  onMeasure: (name: string, shape: BentoShape) => void
   placement?: JSX.CSSProperties
   mounted: boolean
   register: (name: string, el: HTMLElement) => void
@@ -38,19 +51,17 @@ function LiveCard(props: {
   const href = () => `/components/${props.item.name}`
   const defaults = () => Object.fromEntries((props.item.controls ?? []).map((c) => [c.name, c.default]))
 
-  // Scale demos that are bigger than their tile, so every card reads as a whole.
   onSettled(() => {
     if (!stage || !fit) return
     const bento = props.item.name === "bento-grid"
+    const width = (bento ? 52 : props.item.name === "radial-menu" ? 24 : 34) * 16
     return fitPreview(stage, fit, {
-      layoutWidth: (bento ? 52 : 34) * 16,
-      maxLayoutWidth: (bento ? 52 : 34) * 16,
+      layoutWidth: width,
+      maxLayoutWidth: width,
       bounded: () => matchMedia("(min-width: 680px)").matches,
       reserveHeight: bento,
-      onMeasure: (content) => {
-        if (props.mounted && !props.item.preview && content.offsetHeight)
-          props.onMeasure(props.item.name, naturalBentoShape(content))
-      },
+      measurementKey: props.item.name,
+      initialHeight: props.shape === "tall" || props.shape === "broad-tall" ? 320 : 128,
     })
   })
 
@@ -59,6 +70,7 @@ function LiveCard(props: {
       class="cat-card"
       data-spotlight
       data-card={props.item.name}
+      data-collection-key={props.item.name}
       data-preview-size={props.shape}
       style={props.placement}
       ref={(el) => props.register(props.item.name, el)}
@@ -67,7 +79,13 @@ function LiveCard(props: {
         <div class="cat-card-fit fit-preview-frame" ref={stage}>
           <div class="cat-card-stage-inner fit-preview-content" ref={fit}>
             <Show when={props.mounted}>
-              <Loading fallback={null}>
+              <Loading
+                fallback={
+                  <span class="preview-loading" data-preview-loading data-agent-hidden>
+                    Loading preview…
+                  </span>
+                }
+              >
                 <Dynamic component={playgrounds[props.item.name].Demo} v={defaults()} />
               </Loading>
             </Show>
@@ -95,11 +113,9 @@ function LiveCard(props: {
 function CatalogGrid(props: {
   items: RegistryItem[]
   mounted: ReadonlySet<string>
-  measuredShapes: ReadonlyMap<string, BentoShape>
-  onMeasure: (name: string, shape: BentoShape) => void
   register: (name: string, el: HTMLElement) => void
 }) {
-  const shape = (item: RegistryItem) => item.preview ?? props.measuredShapes.get(item.name) ?? "standard"
+  const shape = previewShape
   const placements = createMemo(() => {
     const specs = props.items.map((item) => ({ shape: shape(item), compactTall: item.previewCompactTall }))
     const desktop = packBento(specs, 6)
@@ -119,7 +135,6 @@ function CatalogGrid(props: {
             item={item}
             shape={shape(item)}
             placement={placements()[index()]}
-            onMeasure={props.onMeasure}
             mounted={props.mounted.has(item.name)}
             register={props.register}
           />
@@ -129,7 +144,7 @@ function CatalogGrid(props: {
   )
 }
 
-function CatalogIndex(props: { items: RegistryItem[] }) {
+function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean }) {
   let list: HTMLDivElement | undefined
   let pill: HTMLSpanElement | undefined
   useGlide(
@@ -142,10 +157,14 @@ function CatalogIndex(props: { items: RegistryItem[] }) {
       <ul class="catalog-index">
         <For each={props.items}>
           {(item) => (
-            <li data-index-component={item.name}>
+            <li
+              data-index-component={props.blocks ? undefined : item.name}
+              data-block-key={props.blocks ? item.name : undefined}
+              data-collection-key={item.name}
+            >
               <a
-                class="catalog-index-row"
-                href={`/components/${item.name}`}
+                class={["catalog-index-row", props.blocks && "block-index-card"]}
+                href={itemHref(item)}
                 onPointerEnter={() => prefetchComponent(item.name)}
                 onFocus={() => prefetchComponent(item.name)}
               >
@@ -162,6 +181,7 @@ function CatalogIndex(props: { items: RegistryItem[] }) {
 }
 
 function Catalog() {
+  let stage: HTMLDivElement | undefined
   const {
     group: filter,
     setGroup: setFilter,
@@ -171,17 +191,11 @@ function Catalog() {
     setView,
     onFilterKeyDown,
     filterRef,
-  } = useCollectionState({ groups: FILTERS, noun: "components" })
-  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
-    new Set(familyItems(COMPONENT_FAMILIES[0]).map((item) => item.name)),
-  )
-  const [measuredShapes, setMeasuredShapes] = createSignal<ReadonlyMap<string, BentoShape>>(new Map())
-  const onMeasure = (name: string, shape: BentoShape) =>
-    setMeasuredShapes((previous) => {
-      const current = previous.get(name) ?? "standard"
-      const next = promoteBentoShape(current, shape)
-      return current === next ? previous : new Map(previous).set(name, next)
-    })
+  } = useCollectionState({
+    groups: FILTERS,
+    noun: "components",
+    onFilterChange: (mutate) => flipVisibleCollection(stage, mutate),
+  })
   const visibleFamilies = createMemo(() =>
     COMPONENT_FAMILIES.filter(
       (family) =>
@@ -190,14 +204,31 @@ function Catalog() {
   )
   const itemsFor = (family: string) => familyItems(family).filter((item) => matches(item, query()))
   const visible = createMemo(() => visibleFamilies().flatMap(itemsFor))
-  // Matches the family filter is hiding, so an empty result can point to them.
+  const leading = (group: string) =>
+    (group === "All" ? CATALOG_COMPONENTS : familyItems(group)).filter((item) => matches(item, query())).slice(0, 8)
+  const warm = (group: string) => {
+    for (const item of leading(group)) void preloadPreview(item.name)
+  }
+  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
+    () => new Set(leading(filter()).map((item) => item.name)),
+  )
+  const selectFamily = (family: string) => {
+    setMounted((previous) => new Set([...previous, ...leading(family).map((item) => item.name)]))
+    setFilter(family)
+  }
+  createEffect(
+    () => visible().slice(0, 8),
+    (items) => {
+      setMounted((previous) => new Set([...previous, ...items.map((item) => item.name)]))
+      for (const item of items) void preloadPreview(item.name)
+    },
+  )
   const elsewhere = createMemo(() =>
     filter() === "All" ? 0 : COMPONENT_FAMILIES.flatMap(itemsFor).length - visible().length,
   )
 
   let filters: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
-  let stage: HTMLDivElement | undefined
   useSpotlight(() => stage)
   let viewGroup: HTMLDivElement | undefined
   let viewIndicator: HTMLSpanElement | undefined
@@ -257,7 +288,10 @@ function Catalog() {
                 type="button"
                 class="showcase-filter"
                 aria-pressed={filter() === cat ? "true" : "false"}
-                onClick={() => setFilter(cat)}
+                onPointerEnter={() => warm(cat)}
+                onFocus={() => warm(cat)}
+                onPointerDown={() => warm(cat)}
+                onClick={() => selectFamily(cat)}
               >
                 {cat}
               </button>
@@ -289,14 +323,14 @@ function Catalog() {
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
             <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
-              Live
+              Demos
             </button>
             <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
-              Index
+              List
             </button>
           </div>
-          <span class="sr-only" role="status" aria-live="polite">
-            {visible().length} {visible().length === 1 ? "component" : "components"}
+          <span class="showcase-result-count" role="status" aria-live="polite">
+            {visible().length} of {CATALOG_COMPONENTS.length} components
           </span>
         </div>
       </div>
@@ -325,13 +359,7 @@ function Catalog() {
                     </h2>
                   </Show>
                   <Show when={view() === "live"} fallback={<CatalogIndex items={itemsFor(family)} />}>
-                    <CatalogGrid
-                      items={itemsFor(family)}
-                      mounted={mounted()}
-                      register={register}
-                      measuredShapes={measuredShapes()}
-                      onMeasure={onMeasure}
-                    />
+                    <CatalogGrid items={itemsFor(family)} mounted={mounted()} register={register} />
                   </Show>
                 </section>
               )}
@@ -343,10 +371,6 @@ function Catalog() {
   )
 }
 
-/**
- * Says why the list is empty and offers the one step most likely wanted:
- * widen the group when matches sit outside it, otherwise clear or search the site.
- */
 function EmptyResult(props: {
   query: string
   group: string
@@ -389,4 +413,4 @@ function EmptyResult(props: {
   )
 }
 
-export { Catalog, EmptyResult, LiveCard }
+export { Catalog, EmptyResult, LiveCard, CatalogIndex }

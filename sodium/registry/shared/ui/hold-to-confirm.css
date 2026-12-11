@@ -1,6 +1,7 @@
 @layer sodium {
   [data-slot="hold-to-confirm"] {
     --sd-hold-color: var(--sd-danger);
+    --sd-hold-fill-intensity: 32%;
 
     position: relative;
     isolation: isolate;
@@ -15,16 +16,14 @@
     border: 1px solid color-mix(in oklch, var(--sd-hold-color) 45%, var(--sd-border));
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
-    color: var(--sd-hold-color);
+    color: var(--sd-fg);
     font: inherit;
     font-size: var(--sd-text-sm);
     font-weight: 600;
     cursor: pointer;
     user-select: none;
     touch-action: none;
-    transition:
-      scale var(--sd-duration-fast) var(--sd-ease),
-      border-color var(--sd-duration-fast) var(--sd-ease);
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
 
     &[data-variant="neutral"] {
       --sd-hold-color: var(--sd-fg);
@@ -62,7 +61,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: color-mix(in oklch, var(--sd-hold-color) 15%, var(--sd-surface));
+    background: color-mix(in oklch, var(--sd-hold-color) var(--sd-hold-fill-intensity), var(--sd-surface));
     transform-origin: left;
     scale: 0 1;
     transition: scale var(--sd-duration) var(--sd-ease);
@@ -73,8 +72,6 @@
       scale: none;
     }
 
-    /* Keep the fill stationary during hold, cancellation and confirmation.
-       Feedback is a color/opacity change, not a spatial progress sweep. */
     [data-slot="hold-to-confirm"] [data-sd-hold-fill],
     [data-slot="hold-to-confirm"]:is([data-state="holding"], [data-state="confirmed"]) [data-sd-hold-fill] {
       scale: none;

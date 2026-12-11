@@ -1,6 +1,3 @@
-/* Primitives have no live stage. The page is a flat ledger grouped by job:
-   name, behavior and relations on one row, with a rail that follows the reader.
-   Hover glides one surface between rows instead of boxing every row. */
 .primitives-showcase .showcase-description a {
   color: var(--sd-fg);
   text-underline-offset: 0.2em;
@@ -13,7 +10,6 @@
   margin-top: 3rem;
 }
 
-/* Group rail */
 .primitives-rail {
   position: sticky;
   top: calc(var(--topbar-h) + 2rem);
@@ -53,7 +49,6 @@
   border-radius: var(--sd-radius-sm);
 }
 
-/* Ledger */
 .primitives-groups {
   position: relative;
   isolation: isolate;
@@ -181,6 +176,36 @@
   font: inherit;
   cursor: pointer;
 }
+.primitive-extra-links {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  animation: primitive-disclose var(--sd-duration) var(--sd-ease);
+}
+@keyframes primitive-disclose {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .primitive-extra-links {
+    animation: primitive-disclose-fade var(--sd-duration-fast) var(--sd-ease);
+  }
+  @keyframes primitive-disclose-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
 .primitive-more:hover {
   color: var(--sd-fg);
 }
@@ -203,7 +228,6 @@
 .primitive-json:hover {
   color: var(--sd-fg);
 }
-/* The registry file is a secondary action: show it with intent on fine pointers. */
 @media (hover: hover) and (pointer: fine) {
   .primitive-json {
     opacity: 0;
@@ -242,7 +266,27 @@
     margin-top: 2rem;
   }
   .primitives-rail {
+    display: flex;
+    top: var(--topbar-h);
+    z-index: 3;
+    min-width: 0;
+    overflow-x: auto;
+    padding: 0.25rem;
+    background: var(--sd-bg);
+    scrollbar-width: thin;
+  }
+  .primitives-rail a {
+    flex: none;
+    white-space: nowrap;
+  }
+  .primitives-rail a[aria-current="true"] {
+    background: var(--sd-muted);
+  }
+  .primitives-rail .primitives-rail-indicator {
     display: none;
+  }
+  .primitive-group {
+    scroll-margin-top: calc(var(--topbar-h) + 3rem);
   }
 }
 @media (max-width: 760px) {

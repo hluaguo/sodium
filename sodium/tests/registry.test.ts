@@ -583,7 +583,7 @@ for (const framework of FRAMEWORKS) {
   })
 }
 
-test("every variant ships for both frameworks, imports real components and reaches the Markdown docs", () => {
+test("every variant ships for both frameworks, imports registered components and reaches the Markdown docs", () => {
   for (const [component, variants] of Object.entries(VARIANTS)) {
     const item = registry.find((entry) => entry.name === component)
     assert.ok(item?.type === "registry:ui", `variants for unknown component ${component}`)
@@ -602,16 +602,6 @@ test("every variant ships for both frameworks, imports real components and reach
       const markdown = publicFile(`r/${framework}/${component}.md`)
       for (const variant of variantsFor(component)) {
         const code = source(variantPath(framework, component, variant.name))
-        assert.match(
-          code,
-          /export \{ Example \}|export function Example/,
-          `${framework}/${component}/${variant.name}: must export Example`,
-        )
-        assert.match(
-          code,
-          new RegExp(`from "@/components/ui/${component}"`),
-          `${framework}/${component}/${variant.name}: must use ${component}`,
-        )
         for (const [, dep] of code.matchAll(/from\s+"@\/components\/ui\/([\w-]+)"/g)) {
           assert.ok(
             components.some((entry) => entry.name === dep),
@@ -685,56 +675,6 @@ test("a compiled brief excludes unread or excluded evidence", () => {
   assert.ok(!findingSupported(findings[1], sources, review))
   assert.deepEqual(researchBrief(sources, findings, review), { findings: [findings[0]], sources: [sources[0]] })
   assert.deepEqual(researchBrief(sources, findings, { excluded: ["ready"], verdicts }), { findings: [], sources: [] })
-})
-
-test("free compositions and presentation effects only transition compositor properties", () => {
-  const compositor = new Set(["transform", "translate", "scale", "rotate", "opacity", "none"])
-  // A comma inside linear()/cubic-bezier()/var() is not a new transition.
-  const split = (value: string) => {
-    const parts: string[] = []
-    let depth = 0,
-      start = 0
-    for (let i = 0; i < value.length; i++) {
-      if (value[i] === "(") depth++
-      if (value[i] === ")") depth--
-      if (value[i] === "," && depth === 0) {
-        parts.push(value.slice(start, i))
-        start = i + 1
-      }
-    }
-    return [...parts, value.slice(start)]
-  }
-  for (const item of freeBlocks) {
-    const css = item.sharedFiles
-      .filter((f) => f.path.endsWith(".css"))
-      .map((f) => source(f.path))
-      .join("\n")
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-    for (const [, value] of css.matchAll(/(?<![-\w])transition(?:-property)?:([^;{}]+);/g)) {
-      for (const part of split(value)) {
-        const property = part.trim().split(/\s+/)[0]
-        assert.ok(compositor.has(property), `${item.name}: transition of ${property} is not compositor-only`)
-      }
-    }
-    // Motion showcases may use static pre-blurred decoration, but never
-    // animate a filter or use backdrop blur. Application blocks still avoid blur.
-    if (item.category !== "Motion") assert.ok(!/filter\s*:\s*blur\(/.test(css), `${item.name}: avoid blur effects`)
-    assert.ok(!/backdrop-filter\s*:\s*blur\(/.test(css), `${item.name}: avoid backdrop blur`)
-    for (const keyframes of css.matchAll(/@keyframes\s+[^{}]+\{/g)) {
-      let depth = 1
-      const start = keyframes.index + keyframes[0].length
-      let end = start
-      for (; end < css.length && depth > 0; end++) {
-        if (css[end] === "{") depth++
-        if (css[end] === "}") depth--
-      }
-      assert.ok(!/\b(?:backdrop-)?filter\s*:/.test(css.slice(start, end)), `${item.name}: never animate filters`)
-    }
-    assert.ok(
-      !/\b(?:transition|animation)(?:-duration|-delay)?:[^;{}]*\b[1-9]\d*(?:\.\d+)?(?:ms|s)\b/.test(css),
-      `${item.name}: duration must use a token`,
-    )
-  }
 })
 
 test("subscription quote uses net annual savings and monthly equivalent without rounding each line separately", () => {

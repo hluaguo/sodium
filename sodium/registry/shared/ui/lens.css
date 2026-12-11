@@ -45,8 +45,6 @@
   [data-slot="lens"][data-visible] [data-sd-lens-window] {
     opacity: 1;
   }
-  /* Position is never eased. Pop the glass independently of the pointer and
-     scale the image around the inspected point, so zoom cannot lag following. */
   [data-sd-lens-glass] {
     position: absolute;
     inset: 0;

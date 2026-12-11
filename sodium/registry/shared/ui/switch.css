@@ -50,7 +50,6 @@
     }
   }
 
-  /* Pure compositor transform: translate only, no width layout reflow. */
   [data-slot="switch-thumb"] {
     display: block;
     width: var(--_thumb);
@@ -72,13 +71,8 @@
     }
   }
 
-  :root[data-theme="dark"] [data-slot="switch-thumb"][data-checked] {
-    background: var(--sd-primary-fg);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) [data-slot="switch-thumb"][data-checked] {
-      background: var(--sd-primary-fg);
-    }
+  [data-slot="switch-thumb"][data-checked] {
+    background: light-dark(white, var(--sd-primary-fg));
   }
 
   label:has(> [data-slot="switch"]) {

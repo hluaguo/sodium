@@ -1,6 +1,5 @@
 export type BreadcrumbSegment = { value: string; label: string }
 
-/** Always preserve the first segment and the tail, with one overflow entry. */
 export function breadcrumbRange(segments: BreadcrumbSegment[], maxVisible = 3) {
   const limit = Math.max(2, Math.floor(maxVisible))
   if (segments.length <= limit) return { first: [], hidden: [], tail: segments }

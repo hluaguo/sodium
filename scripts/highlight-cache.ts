@@ -5,7 +5,6 @@ import { gunzipSync, gzipSync } from "node:zlib"
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 
-/** Keep one compressed result per source in Vite's local cache. */
 export function cachedHighlighter<Lang extends string>(
   directory: string,
   rendererVersion: string,
@@ -23,16 +22,13 @@ export function cachedHighlighter<Lang extends string>(
     try {
       const cached = gunzipSync(await readFile(file)).toString("utf8")
       if (cached.startsWith(key + "\n")) return cached.slice(key.length + 1)
-    } catch {
-      // A missing or damaged entry is rebuilt from source.
-    }
+    } catch {}
     const html = await render(code, lang)
     const temporary = file + "." + randomUUID() + ".tmp"
     try {
       await writeFile(temporary, gzipSync(key + "\n" + html, { level: 1 }))
       await rename(temporary, file)
     } catch {
-      // A read-only or full cache must still produce a normal build.
       await rm(temporary, { force: true }).catch(() => {})
     }
     return html

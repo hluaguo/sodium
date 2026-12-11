@@ -114,8 +114,6 @@
     font-size: var(--sd-text-xs);
     line-height: 1.5;
   }
-  /* Keep the original grid slots in place as the selected plane expands above
-     them; only the visual plane participates in the shared-element motion. */
   [data-morph-item][data-recent] {
     z-index: 1;
   }

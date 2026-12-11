@@ -22,7 +22,7 @@ export function TiltCard(props: TiltCardProps) {
       <header data-tilt-header="">
         <strong>{props.label ?? "Surface inspection"}</strong>
         <span data-tilt-readout="" aria-live="polite">
-          {angle().x}° / {angle().y}°
+          {Math.round(angle().x)}° / {Math.round(angle().y)}°
         </span>
       </header>
       <div

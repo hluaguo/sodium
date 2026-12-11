@@ -16,7 +16,6 @@ import "./deal-pipeline.css"
 
 export type { Deal, DealPipelineProps, DealStage } from "@/lib/sodium-crm-deals"
 
-/** A small, controlled opportunity board with searchable deals and explicit stage transitions. */
 export function DealPipeline(props: DealPipelineProps) {
   const [query, setQuery] = useState("")
   const [mine, setMine] = useState(false)
@@ -168,6 +167,9 @@ export function DealPipeline(props: DealPipelineProps) {
                             }
                             onClick={() => move(deal, stage.next)}
                           >
+                            <span data-sd-deal-action-label="">
+                              {stage.id === "won" ? "Reopen" : stage.id === "qualified" ? "Proposal" : "Mark won"}
+                            </span>
                             <svg
                               viewBox="0 0 20 20"
                               fill="none"

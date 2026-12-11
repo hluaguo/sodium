@@ -2,20 +2,47 @@
   [data-slot="inline-confirm"] {
     display: inline-grid;
     gap: 0.5rem;
+    width: min(100%, var(--sd-confirm-track-width, 14rem));
     max-width: 100%;
     min-width: 0;
   }
+
   [data-sd-confirm-track] {
+    position: relative;
     display: grid;
     align-items: center;
-    justify-items: start;
+    justify-items: stretch;
     min-width: 0;
+    padding: 0.25rem;
+    box-sizing: border-box;
     isolation: isolate;
   }
+
+  [data-sd-confirm-track]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--sd-input);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-surface);
+    pointer-events: none;
+    transform-origin: left center;
+    transform: scaleX(var(--sd-confirm-surface-scale, 0.86));
+    opacity: calc(1 - var(--sd-confirm-surface-opacity, 0.2));
+    transition:
+      transform var(--sd-confirm-surface-duration, var(--sd-duration)) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+
+  [data-slot="inline-confirm"][data-confirming] [data-sd-confirm-track]::before {
+    transform: none;
+    opacity: 1;
+  }
+
   [data-sd-confirm-track] > * {
     grid-area: 1 / 1;
     max-width: 100%;
-    transform-origin: left center;
   }
   [data-sd-confirm-pair] {
     display: flex;
@@ -23,51 +50,36 @@
     flex-wrap: wrap;
     gap: 0.25rem;
   }
+  [data-sd-confirm-pair] > [data-slot="button"]:first-child {
+    flex: 1 1 auto;
+  }
   [data-sd-confirm-track] > [inert] {
     visibility: hidden;
     pointer-events: none;
-  }
-  [data-sd-confirm-track] > :not([inert]) {
-    z-index: 1;
   }
   [data-slot="inline-confirm"] [data-slot="button"] {
     transition: none;
     scale: none;
   }
   [data-slot="inline-confirm"] [data-sd-confirm-trigger] {
+    justify-self: start;
+    width: calc(100% * var(--sd-confirm-surface-scale, 0.86));
+    min-height: var(--sd-control-md);
+    height: auto;
+    padding-block: 0.5rem;
     white-space: normal;
-  }
-  [data-sd-confirm-pair]:not([inert]) [data-slot="button"]::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: currentColor;
-    pointer-events: none;
-    animation: sd-confirm-surface var(--sd-confirm-surface-duration, var(--sd-duration)) var(--sd-ease) both;
-  }
-  @keyframes sd-confirm-surface {
-    from {
-      opacity: var(--sd-confirm-surface-opacity, 0.2);
-      transform: scale(0.85);
-    }
-    to {
-      opacity: 0;
-      transform: none;
-    }
   }
   [data-sd-confirm-error] {
     color: var(--sd-danger);
     font-size: var(--sd-text-xs);
   }
   @media (prefers-reduced-motion: reduce) {
-    @keyframes sd-confirm-surface {
-      from {
-        opacity: var(--sd-confirm-surface-opacity, 0.2);
-      }
-      to {
-        opacity: 0;
-      }
+    [data-slot="inline-confirm"] [data-sd-confirm-trigger] {
+      width: 100%;
+    }
+    [data-slot="inline-confirm"] [data-sd-confirm-track]::before {
+      transform: none;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }
 }

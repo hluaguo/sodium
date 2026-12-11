@@ -1,4 +1,3 @@
-/** Browser acceptance for interactive card surfaces and carousel motion. */
 import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { mkdir } from "node:fs/promises"
@@ -145,7 +144,6 @@ try {
       await visual.evaluateAll((els) => els.every((el) => getComputedStyle(el).transform === "none")),
       `${name}: spatial movement survived reduced motion`,
     )
-    // Verify the registered agent actions on a fresh canonical playground.
     await page.reload()
     await visual.first().waitFor()
     const before = await stage(page).innerText()

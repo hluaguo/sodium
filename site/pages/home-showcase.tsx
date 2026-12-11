@@ -11,7 +11,6 @@ import { copyText } from "../lib/clipboard"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { modLabel } from "../lib/keys"
 import { prefersReducedMotion } from "../lib/motion"
-import { navigate } from "../router"
 import { selectHomeText } from "../lib/home-feel"
 import { usePageCommands } from "../lib/commands"
 
@@ -22,6 +21,10 @@ const examples = Object.fromEntries(
     lazy(() => load().then((mod) => ({ default: mod.Example }))),
   ]),
 )
+
+export async function preloadExample(item: RegistryItem): Promise<void> {
+  await examples[item.name]?.preload()
+}
 
 export function LiveExample(props: { item: RegistryItem; block?: boolean }) {
   return (
@@ -69,11 +72,6 @@ export function DemoSkeleton(props: { block?: boolean }) {
   )
 }
 
-/**
- * Measure the demo's untransformed layout, then fit the complete surface into
- * the available well. A sized, centered chassis prevents the natural box from
- * creating a second scroll area. Pointer hit-testing follows the transform.
- */
 export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?: number; children: JSX.Element }) {
   let frame!: HTMLDivElement
   let natural!: HTMLDivElement
@@ -102,20 +100,18 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
       const child = natural.firstElementChild
       const size = `${availableW}x${availableH}`
       const stable = stableItems.has(frame.dataset.item ?? "")
-      if (stable && child === measuredChild && lastSize === size) return
+      if (stable && frame.clientWidth >= 500 && child === measuredChild && lastSize === size) return
       lastSize = size
       measuredChild = child
       const zoom = Number(getComputedStyle(natural).zoom) || 1
       const block = frame.dataset.block !== undefined
-      // Blocks retain a desktop application layout even in the narrow carousel.
-      // Components receive the largest useful natural width without clipping.
       const item = frame.dataset.item
       const compact = availableW < 500
       const blockLayouts: Record<string, number> = {
-        "product-configurator": compact ? 720 : 896,
+        "product-configurator": compact ? availableW : 896,
         "media-queue": compact ? 420 : Math.max(600, Math.min(900, availableW)),
         "execution-inspector": compact ? 480 : 900,
-        "image-compare": Math.max(360, Math.min(840, availableW)),
+        "image-compare": Math.min(840, availableW),
         "morph-card": compact ? 440 : 600,
         "connection-beam": compact ? 400 : Math.max(600, Math.min(704, availableW)),
         "activity-heatmap": compact ? 520 : 768,
@@ -130,7 +126,6 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
       const width = `${layoutW}px`
       if (natural.style.width !== width) natural.style.width = width
       const naturalW = Math.max(1, natural.offsetWidth, natural.scrollWidth) * zoom
-      // Tag input can wrap to several rows; reserve room at mount instead of shrinking on each keystroke.
       const extraH = frame.dataset.item === "tag-input" ? 64 : 0
       const naturalH = (Math.max(1, natural.offsetHeight, natural.scrollHeight) + extraH) * zoom
       const scale = Math.min(1, availableW / naturalW, availableH / naturalH)
@@ -166,7 +161,6 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
   )
 }
 
-/** Keep heavy, animated examples out of the tree until the section approaches the viewport. */
 export function usePreviewVisibility(root: () => HTMLElement | undefined) {
   const [near, setNear] = createSignal(false)
   const [visible, setVisible] = createSignal(false)
@@ -184,7 +178,7 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
         approaching = entry.isIntersecting
         sync()
       },
-      { rootMargin: "160px" },
+      { rootMargin: "400px" },
     )
     const observe = new IntersectionObserver(
       ([entry]) => {
@@ -215,20 +209,19 @@ export function HomeShowcase() {
   let search!: HTMLInputElement
   let list!: HTMLDivElement
   let codeEl!: HTMLPreElement
+  let selector!: HTMLSpanElement
   const { near, visible } = usePreviewVisibility(() => root)
   const [query, setQuery] = createSignal("")
   const [scene, setScene] = createSignal<Scene>({ item: getItem(FEATURED[0])!, id: 0 })
-  const [previous, setPrevious] = createSignal<Scene>()
   const [opened, setOpened] = createSignal(false)
   const [touched, setTouched] = createSignal(false)
   const [hovered, setHovered] = createSignal(false)
   const [focused, setFocused] = createSignal(false)
   const [reduced, setReduced] = createSignal(prefersReducedMotion())
   const [status, setStatus] = createSignal<"idle" | "copied" | "failed">("idle")
-  let finish: ReturnType<typeof setTimeout> | undefined
   let copyTimer: ReturnType<typeof setTimeout> | undefined
   let attempt = 0
-  let previewTap = false
+  let selection = 0
   let hoverTimer: ReturnType<typeof setTimeout> | undefined
   let leaveTimer: ReturnType<typeof setTimeout> | undefined
   let pointerCandidate: string | undefined
@@ -250,7 +243,6 @@ export function HomeShowcase() {
     )
   })
   const reveal = (item: RegistryItem) => {
-    // Scroll the index itself, never the page or stage.
     requestAnimationFrame(() => {
       const el = list?.querySelector<HTMLElement>(`[data-name="${item.name}"]`)
       if (!el || !list.isConnected) return
@@ -260,8 +252,6 @@ export function HomeShowcase() {
         if (bounds.left < parent.left || bounds.right > parent.right) list.scrollLeft += bounds.left - parent.left - 8
       } else if (bounds.top < parent.top || bounds.bottom > parent.bottom) {
         list.scrollTop = Math.ceil(list.scrollTop + bounds.top - parent.top)
-        // Near the end of the list, the desired scroll position can be
-        // clamped. Keep the first row whole when the selection still fits.
         const partial = Array.from(list.querySelectorAll<HTMLElement>("[data-name]")).find((row) => {
           const rect = row.getBoundingClientRect()
           return rect.top < parent.top && rect.bottom > parent.top
@@ -275,15 +265,37 @@ export function HomeShowcase() {
   }
   const select = (item: RegistryItem, user = true, scroll = false) => {
     if (user) setTouched(true)
+    const intent = ++selection
     if (scroll) reveal(item)
     if (active().name === item.name) return
-    attempt++
-    setStatus("idle")
-    clearTimeout(finish)
-    const old = scene()
-    setPrevious(prefersReducedMotion() || !near() ? undefined : old)
-    setScene({ item, id: old.id + 1 })
-    finish = setTimeout(() => setPrevious(undefined), 560)
+    const commit = () => {
+      if (intent !== selection) return
+      attempt++
+      setStatus("idle")
+      setScene((old) => ({ item, id: old.id + 1 }))
+    }
+    void preloadExample(item).then(commit, commit)
+  }
+  const moveSelector = (instant = false) => {
+    if (!list || !selector) return
+    const button = list.querySelector<HTMLButtonElement>('[aria-current="true"]')
+    if (!button) {
+      selector.style.opacity = "0"
+      return
+    }
+    const snap = instant || selector.dataset.placed !== "true"
+    if (snap) selector.style.transition = "none"
+    const bounds = list.getBoundingClientRect()
+    const target = button.getBoundingClientRect()
+    selector.style.width = `${target.width}px`
+    selector.style.height = `${target.height}px`
+    selector.style.transform = `translate3d(${target.left - bounds.left + list.scrollLeft - list.clientLeft}px, ${target.top - bounds.top + list.scrollTop - list.clientTop}px, 0)`
+    selector.style.opacity = "1"
+    selector.dataset.placed = "true"
+    if (snap) {
+      selector.getBoundingClientRect()
+      selector.style.transition = ""
+    }
   }
   const cancelHover = () => {
     clearTimeout(hoverTimer)
@@ -302,12 +314,12 @@ export function HomeShowcase() {
     const link = (event.target as HTMLElement).closest<HTMLElement>("[data-name]")
     const name = link?.dataset.name
     if (!name) {
-      // The gap retains the displayed selection, not a pending hover switch.
       cancelHover()
       return
     }
     if (active().name === name) {
       cancelHover()
+      selection++
       return
     }
     if (pointerCandidate === name) return
@@ -329,6 +341,7 @@ export function HomeShowcase() {
   const onListScroll = () => {
     scrollQuietUntil = performance.now() + 120
     cancelHover()
+    moveSelector(true)
   }
   const updateQuery = (value: string) => {
     cancelHover()
@@ -337,13 +350,12 @@ export function HomeShowcase() {
     const found = filterItems(value)
     if (found.length && !found.includes(active())) select(found[0], true, true)
   }
-  const openDocs = (item: RegistryItem) => navigate(`/components/${item.name}`)
   const onKeys: JSX.EventHandler<HTMLElement, KeyboardEvent> = (event) => {
     cancelHover()
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && event.target === search) {
       if (!matches().length) return
       event.preventDefault()
-      openDocs(active())
+      select(matches().find((item) => item.name === active().name) ?? matches()[0], true, true)
     } else if (
       event.key === "ArrowDown" ||
       event.key === "ArrowUp" ||
@@ -385,10 +397,17 @@ export function HomeShowcase() {
   onSettled(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)")
     const sync = () => setReduced(media.matches)
+    const observer = new ResizeObserver(() => moveSelector(true))
+    observer.observe(list)
+    moveSelector(true)
+    void document.fonts.ready.then(() => {
+      if (list.isConnected) moveSelector(true)
+    })
     media.addEventListener("change", sync)
     return () => {
       media.removeEventListener("change", sync)
-      clearTimeout(finish)
+      observer.disconnect()
+      selection++
       clearTimeout(hoverTimer)
       clearTimeout(leaveTimer)
       clearTimeout(copyTimer)
@@ -406,6 +425,16 @@ export function HomeShowcase() {
       return () => clearInterval(timer)
     },
   )
+  createEffect(
+    () => ({ scene: scene(), query: query() }),
+    () => {
+      const frame = requestAnimationFrame(() => moveSelector())
+      return () => cancelAnimationFrame(frame)
+    },
+  )
+  createEffect(near, (approaching) => {
+    if (approaching) for (const name of FEATURED) void preloadExample(getItem(name)!).catch(() => undefined)
+  })
   createEffect(
     () => ({ isNear: near(), item: active() }),
     ({ isNear, item }) => {
@@ -432,7 +461,6 @@ export function HomeShowcase() {
         }, 1500)
     })
   }
-  const scenes = () => (previous() ? [previous()!, scene()] : [scene()])
   return (
     <section
       class="home-band home-showcase"
@@ -490,34 +518,24 @@ export function HomeShowcase() {
               onScroll={onListScroll}
               onWheel={() => setTouched(true)}
             >
+              <span class="workbench-selector" ref={selector} aria-hidden="true" />
               <For each={groups()}>
                 {(group) => (
                   <div class="workbench-group">
                     <h3>{group.family}</h3>
                     <For each={group.items}>
                       {(item) => (
-                        <a
-                          href={`/components/${item.name}`}
+                        <button
+                          type="button"
                           data-name={item.name}
                           aria-current={active().name === item.name ? "true" : undefined}
+                          aria-pressed={active().name === item.name ? "true" : "false"}
                           tabindex={active().name === item.name ? 0 : -1}
-                          onPointerDown={(event) => {
-                            previewTap = event.pointerType === "touch" && active().name !== item.name
-                          }}
                           onFocus={() => select(item)}
-                          onClick={(event) => {
-                            if (previewTap) {
-                              event.preventDefault()
-                              select(item)
-                            }
-                            previewTap = false
-                          }}
+                          onClick={() => select(item)}
                         >
                           {item.title}
-                          <span aria-hidden="true">
-                            <ArrowIcon />
-                          </span>
-                        </a>
+                        </button>
                       )}
                     </For>
                   </div>
@@ -543,15 +561,9 @@ export function HomeShowcase() {
             </div>
             <div class="workbench-viewport stage-demo">
               <Show when={near()} fallback={<DemoSkeleton />}>
-                <For each={scenes()}>
+                <For each={[scene()]}>
                   {(entry) => (
-                    <div
-                      class="workbench-preview"
-                      data-exit={entry.id !== scene().id ? "" : undefined}
-                      data-initial={entry.id === 0 ? "" : undefined}
-                      inert={entry.id !== scene().id}
-                      data-agent-hidden={entry.id !== scene().id ? "" : undefined}
-                    >
+                    <div class="workbench-preview">
                       <FitPreview item={entry.item.name}>
                         <LiveExample item={entry.item} />
                       </FitPreview>

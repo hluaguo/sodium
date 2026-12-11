@@ -1,6 +1,5 @@
 import { FlickerGrid } from "@/components/ui/flicker-grid"
 
-// A twisted ring sampled as light, not a texture bitmap.
 function fold(x: number, y: number) {
   const u = x * 0.94 + y * 0.34
   const v = (-x * 0.34 + y * 0.94) * 1.25

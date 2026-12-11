@@ -1,24 +1,18 @@
-/**
- * Docs guides without their pages, so the build can read them from Node:
- * sidebar, search, page titles, sitemap and the prerendered HTML all share it.
- */
-export const GUIDE_GROUPS = ["Overview", "Tools"] as const
+export const GUIDE_GROUPS = ["Start here", "Agent tools"] as const
 
 export type GuideMeta = {
   group: (typeof GUIDE_GROUPS)[number]
   href: string
   title: string
   detail: string
-  /** Search-result and link-preview summary: one or two full sentences. */
   description: string
   keywords: string[]
-  /** The Markdown agents should read for the same content. */
   markdown: string
 }
 
 export const GUIDE_META: GuideMeta[] = [
   {
-    group: "Overview",
+    group: "Start here",
     href: "/docs",
     title: "Get Started",
     detail: "Set up Sodium by hand or with an agent",
@@ -28,7 +22,7 @@ export const GUIDE_META: GuideMeta[] = [
     markdown: "/llms.txt",
   },
   {
-    group: "Overview",
+    group: "Start here",
     href: "/docs/introduction",
     title: "Introduction",
     detail: "How primitives, components, blocks and templates fit together",
@@ -51,7 +45,7 @@ export const GUIDE_META: GuideMeta[] = [
     markdown: "/llms.txt",
   },
   {
-    group: "Overview",
+    group: "Agent tools",
     href: "/docs/agents",
     title: "Agent Bridge",
     detail: "Inspect component state and run actions by accessible name",
@@ -61,7 +55,7 @@ export const GUIDE_META: GuideMeta[] = [
     markdown: "/llms.txt",
   },
   {
-    group: "Tools",
+    group: "Agent tools",
     href: "/docs/mcp",
     title: "Sodium MCP",
     detail: "Inspect layout defects and compare Chromium interaction filmstrips",

@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, createEffect, For, Show } from "solid-js"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./select"
@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTab } from "./tabs"
 import { Toggle, ToggleGroup } from "./toggle"
 import {
   buildDateSelectItems,
+  revealHeatmapDate,
   buildHeatmapGrid,
   DEFAULT_HEATMAP_PERIODS,
   defaultSelectedCell,
@@ -38,10 +39,6 @@ export type {
 
 const LEVELS: ActivityIntensity[] = [0, 1, 2, 3, 4]
 
-/**
- * A monochrome calendar activity heatmap with period switching, intensity
- * filtering, keyboard grid navigation, and an accessible day inspector.
- */
 export function ActivityHeatmap(props: ActivityHeatmapProps) {
   const [internalPeriod, setInternalPeriod] = createSignal<string | null>(null)
   const [internalDate, setInternalDate] = createSignal<string | null>(null)
@@ -88,6 +85,13 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
     }
     return defaultSelectedCell(currentGrid)
   })
+
+  createEffect(
+    () => [activeCell()?.date, activePeriodValue()] as const,
+    ([date]) => {
+      requestAnimationFrame(() => revealHeatmapDate(gridRef, date))
+    },
+  )
 
   const activeDateIndex = createMemo(() => {
     const current = activeCell()
@@ -296,6 +300,9 @@ export function ActivityHeatmap(props: ActivityHeatmapProps) {
             {summary().busiestWeekday
               ? `Most active on ${summary().busiestWeekday} · avg ${summary().averageActiveDay} / active day`
               : `Avg ${summary().averagePerDay} / day`}
+          </span>
+          <span data-ah-overflow-hint="" aria-hidden="true">
+            Scroll dates ↔
           </span>
           <span data-ah-scale="" aria-hidden="true">
             <span>Less</span>

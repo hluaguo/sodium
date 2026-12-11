@@ -60,7 +60,6 @@
     border-radius: 999px;
     background: var(--sd-border-control);
 
-    /* The control stays a row, so the track must not grow across it. */
     &[data-orientation="vertical"] {
       flex: none;
       width: 0.25rem;
@@ -106,7 +105,7 @@
     &:dir(rtl) {
       translate: 50% -50%;
     }
-    &:focus-visible {
+    &:is(:focus-visible, :has(:focus-visible)) {
       outline: 2px solid var(--sd-ring);
       outline-offset: 2px;
     }

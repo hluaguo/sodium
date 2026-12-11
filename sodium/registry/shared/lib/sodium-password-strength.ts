@@ -1,4 +1,3 @@
-/** A checklist score, not a prediction of password entropy. */
 export const passwordRequirements = [
   { label: "At least 12 characters", test: (value: string) => value.length >= 12 },
   { label: "An uppercase letter", test: (value: string) => /\p{Lu}/u.test(value) },

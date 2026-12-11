@@ -1,4 +1,3 @@
-/** Browser-level motion acceptance: sample actual composited frames, not CSS strings alone. */
 import assert from "node:assert/strict"
 import { availableParallelism } from "node:os"
 import type { AddressInfo } from "node:net"
@@ -20,7 +19,6 @@ const scope = (page: Page) => page.locator(".stage-demo")
 const frameCount = 45
 
 async function sample(page: Page, selector: string, trigger: () => Promise<unknown>) {
-  // Begin capturing before the action and preserve exactly the presented transform state.
   const sampled = page.evaluate(
     async ({ selector, frameCount }) => {
       const frames: string[] = []
@@ -173,7 +171,6 @@ async function checkFolioTurn(page: Page) {
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
   const openFolio = scope(page).getByRole("button", { name: "Open folio" })
   await openFolio.focus()
-  // The visibility observer enables the leaf transition after the stage scrolls into view.
   await sheets.scrollIntoViewIfNeeded()
   await scope(page).locator('[data-slot="folio-turn"]:not([data-offscreen])').waitFor({ state: "visible" })
   const folioFrames = await sample(page, '.stage-demo [data-slot="folio-turn-leaf"]', () =>
@@ -202,7 +199,6 @@ async function checkComparisonTable(page: Page) {
   const box = await buildCell.boundingBox()
   assert.ok(box)
   const activeValue = () => table.locator("[data-sd-comparison-active]").getAttribute("aria-label")
-  // Traverse the button's surrounding padding, then cross into the next row's padding.
   await page.mouse.move(box.x + box.width / 2, box.y + box.height - 1)
   assert.equal(await activeValue(), "Build time, Target: 25.0 s")
   await page.mouse.move(box.x + 1, box.y + box.height + 1)
@@ -258,7 +254,6 @@ async function checkFocusGrid(page: Page) {
 }
 
 async function checkMoirePrint(page: Page) {
-  // Reduced motion changes the visible print without sweeping the rings across one another.
   await page.goto(`${base}/blocks/moire-print`)
   const plates = scope(page).getByRole("switch", { name: "Separate plates" })
   const overlay = scope(page).locator("[data-sd-moire-overlay]")
@@ -280,7 +275,6 @@ async function checkMoirePrint(page: Page) {
 }
 
 async function checkLens(page: Page) {
-  // A lens tracks the image rather than moving the focusable hit target.
   await page.goto(`${base}/blocks/lens`)
   const lens = scope(page).locator('[data-slot="lens"]')
   await lens.waitFor()
@@ -306,7 +300,6 @@ async function checkLens(page: Page) {
 }
 
 async function checkBorderGlow(page: Page) {
-  // Border highlights change only the ring. Trace is a finite compositor turn.
   await page.goto(`${base}/blocks/border-glow`)
   const glow = scope(page).locator('[data-slot="border-glow"]')
   await glow.waitFor()
@@ -328,7 +321,6 @@ async function checkBorderGlow(page: Page) {
 }
 
 async function checkShineText(page: Page) {
-  // Both counter-translated sheen layers move together; the actual glyphs stay put.
   await page.goto(`${base}/blocks/shine-text`)
   const shine = scope(page).locator('[data-slot="shine-text"]').first()
   await shine.waitFor()
@@ -480,8 +472,6 @@ async function checkFlickerArtwork(page: Page) {
   await pause.press("Space")
   assert.equal(await field.getAttribute("data-paused"), "")
   await pulse.focus()
-  // The site's expandable variant may scroll the document to a focused
-  // control. Measure within the variant and field, independently of scroll.
   const stageGeometry = () =>
     field.evaluate((el) => {
       const box = el.getBoundingClientRect()
@@ -496,8 +486,6 @@ async function checkFlickerArtwork(page: Page) {
     })
   const stageBox = await stageGeometry()
   const pulseBox = await pulseGeometry()
-  // Pause ambient flicker first, so the changing pixels below belong only to
-  // the directional light pass. Sample the actual drawable cells, not CSS.
   const capture = canvas.evaluate(async (element) => {
     const canvas = element as HTMLCanvasElement
     const ctx = canvas.getContext("2d")!
@@ -638,8 +626,6 @@ async function checkTexturedProgress(page: Page) {
   await checkNoLoops("The pause control must remove all three idle loops")
   assert.deepEqual(await animationToggle.boundingBox(), toggleBox)
 
-  // Disabling idle motion here verifies the value-to-position transitions
-  // independently, rather than counting ambient frames as progress animation.
   const control = demo.locator('[data-slot="slider-control"]')
   const sliderBox = await control.boundingBox()
   const trackBoxes = await tracks.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()))
@@ -670,7 +656,6 @@ async function checkTexturedProgress(page: Page) {
     "Texture layers must translate without stretching",
   )
 
-  // Re-enable idle heads. Neither exact endpoint has a moving edge.
   await animationToggle.press("Space")
   await checkValue(100)
   assert.equal(await demo.locator('[data-slot="textured-progress"][data-animated]').count(), 0)
@@ -686,9 +671,6 @@ async function checkTexturedProgress(page: Page) {
   await demo.scrollIntoViewIfNeeded()
   await waitForRunningHeads()
 
-  // Chromium headless tabs are not consistently hidden by another focused
-  // context. Exercise the actual visibility event handler with a restored
-  // document.hidden override to test the hidden-tab condition deterministically.
   await page.evaluate(() => {
     Object.defineProperty(document, "hidden", { configurable: true, value: true })
     document.dispatchEvent(new Event("visibilitychange"))
@@ -703,8 +685,6 @@ async function checkTexturedProgress(page: Page) {
   await checkNoLoops("Forced colors must remove decorative head motion")
   await page.emulateMedia({ forcedColors: "none" })
 
-  // With reduced motion, the texture should still read the current value,
-  // including an entirely empty track and full completion in either direction.
   await page.emulateMedia({ reducedMotion: "reduce" })
   await checkNoLoops("Reduced motion must remove ambient head cycles")
   for (const direction of ["ltr", "rtl"] as const) {
@@ -761,7 +741,6 @@ async function checkTexturedProgress(page: Page) {
   }
   await demo.evaluate((el) => el.removeAttribute("dir"))
   await page.setViewportSize({ width: 390, height: 844 })
-  // The stage's responsive fit is measured by a ResizeObserver.
   await page.waitForFunction(() => {
     const nodes = [...document.querySelectorAll('.stage-demo [data-slot="textured-progress-track"]')]
     return (
@@ -778,7 +757,6 @@ async function checkTexturedProgress(page: Page) {
 }
 
 async function checkAurora(page: Page) {
-  // An aurora moves only its visual layers, never the interactive children.
   await page.goto(`${base}/blocks/aurora`)
   const aurora = scope(page).locator('[data-slot="aurora"]')
   await aurora.waitFor()
@@ -808,7 +786,6 @@ async function checkAurora(page: Page) {
 }
 
 async function checkTextMorph(page: Page) {
-  // Shared characters must travel, not merely fade a replacement word in.
   await page.goto(`${base}/blocks/text-morph`)
   const sharedChar = scope(page).locator("[data-sd-morph-char]").filter({ hasText: /^e$/ })
   await sharedChar.waitFor()
@@ -847,7 +824,6 @@ async function checkTripItinerary(page: Page) {
         )
       move()?.click()
       for (let i = 0; i < 5; i++) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-      // Reverse before the first spring has settled.
       move()?.click()
     }),
   )
@@ -861,13 +837,12 @@ async function checkTripItinerary(page: Page) {
 
 async function checkCatalog(page: Page) {
   await page.goto(`${base}/blocks`)
-  await page.getByRole("button", { name: "Index", exact: true }).click()
+  await page.getByRole("button", { name: "List", exact: true }).click()
   const indicator = page.locator(".blocks-filter-indicator")
   await indicator.waitFor()
   const frames = await sample(page, ".blocks-filter-indicator", async () => {
-    await page.getByRole("button", { name: /^Motion & Presentation/ }).click()
-    // Interrupt the trip with another category. The indicator starts at its current visual rect.
-    await page.getByRole("button", { name: /^Commerce/ }).click()
+    await page.getByRole("button", { name: /^Work & planning/ }).click()
+    await page.getByRole("button", { name: /^Accounts & commerce/ }).click()
   })
   assert.ok(frames > 5, "Catalog indicator did not glide between category choices")
   const properties = await indicator.evaluate((el) => getComputedStyle(el).transitionProperty)
@@ -885,15 +860,12 @@ async function checkCatalog(page: Page) {
 }
 
 async function checkHome(page: Page) {
-  // Mobile home controls retain their document-space positions when operated,
-  // and reduced motion removes the desk's spatial choreography.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.goto(`${base}/`)
   const hero = page.locator(".home-hero")
   await hero.waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
-  // The home palette must follow both the initial system scheme and an explicit override.
   const bandBackgrounds = () =>
     page.locator(".home-band").evaluateAll((bands) => bands.map((band) => getComputedStyle(band).backgroundColor))
   for (const colorScheme of ["light", "dark"] as const) {
@@ -953,21 +925,72 @@ async function checkHome(page: Page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
   console.log("✓ homepage: stable mobile hero controls, no horizontal overflow, reduced motion and no page errors")
 
-  // The third features card describes practical agent requests without a live demo.
+  const thumb = hero.locator('[data-slot="slider-thumb"]')
+  const radialTrigger = hero.locator("[data-sd-radial-trigger]")
+  for (const control of [thumb, radialTrigger, deploy]) {
+    const box = await control.boundingBox()
+    assert.ok(box && box.width >= 44 && box.height >= 44, "Hero controls must retain 44px mobile targets")
+  }
+  assert.equal(await hero.getByRole("button", { name: "View Floating Dock code" }).isVisible(), true)
+
+  const workbench = page.locator(".home-showcase")
+  await workbench.scrollIntoViewIfNeeded()
+  await page.waitForFunction(() => {
+    const row = document.querySelector('.workbench-group button[aria-current="true"]')?.getBoundingClientRect()
+    const indicator = document.querySelector(".workbench-selector")?.getBoundingClientRect()
+    return row && indicator && Math.abs(row.x - indicator.x) < 1 && Math.abs(row.y - indicator.y) < 1
+  })
+  await workbench.getByRole("searchbox", { name: "Search components" }).fill("Reorder List")
+  const row = workbench.getByRole("button", { name: "Reorder List", exact: true })
+  await row.press("Enter")
+  await row.press("Space")
+  await page.waitForFunction(() => document.querySelector(".workbench-stage-head h3")?.textContent === "Reorder List")
+  assert.equal(new URL(page.url()).pathname, "/")
+  assert.equal(await row.getAttribute("aria-pressed"), "true")
+  assert.equal(
+    await workbench.getByRole("link", { name: "Open docs" }).getAttribute("href"),
+    "/components/reorder-list",
+  )
+  assert.equal(await workbench.locator(".workbench-preview").evaluate((el) => getComputedStyle(el).opacity), "1")
+
   const features = page.locator(".home-feature-grid")
   assert.equal(await features.locator(".home-feature-card").count(), 3)
+  await page.locator(".home-feature-tabs").getByRole("button", { name: "Sodium MCP", exact: true }).click()
+  assert.equal(await features.locator(".home-feature-card:visible").count(), 1)
   const mcpCard = features.locator(".home-feature-card").filter({ hasText: "Sodium MCP" })
-  await mcpCard.scrollIntoViewIfNeeded()
   assert.equal(await mcpCard.getByRole("link", { name: "Sodium MCP" }).getAttribute("href"), "/docs/mcp")
-  assert.equal(await mcpCard.locator(".feature-mcp-usage p").innerText(), "Let your agent truly understand motion.")
-  assert.deepEqual(await mcpCard.getByRole("list", { name: "Example requests" }).locator("li").allTextContents(), [
-    "“Why does the dialog jump when it opens?”",
-    "“Make the drawer feel like it has weight.”",
-  ])
-  console.log("✓ homepage: Sodium MCP guide card and example agent requests")
+  const run = mcpCard.locator(".feature-motion-run")
+  await run.waitFor({ state: "visible" })
+  await run.click()
+  await page.waitForFunction(() => {
+    const frames = document.querySelectorAll<HTMLButtonElement>(".feature-motion-frames button")
+    return (
+      frames.length >= 2 && !frames[0].disabled && frames[frames.length - 1].getAttribute("aria-pressed") === "true"
+    )
+  })
+  const frames = mcpCard.getByRole("group", { name: "Captured frames" }).getByRole("button")
+  const marker = mcpCard.locator(".feature-motion-marker")
+  const end = await marker.evaluate((el) => getComputedStyle(el).transform)
+  await frames.first().click()
+  assert.equal(await frames.first().getAttribute("aria-pressed"), "true")
+  assert.equal(await frames.last().getAttribute("aria-pressed"), "false")
+  assert.notEqual(await marker.evaluate((el) => getComputedStyle(el).transform), end)
+  console.log("✓ homepage: one mobile tool panel and playable MCP frame inspection")
+
+  const faq = page.locator(".home-faq")
+  assert.equal(await faq.locator('[aria-expanded="true"]').count(), 0)
+  await faq.getByRole("button", { name: "What is Sodium?", exact: true }).click()
+  await faq.getByRole("button", { name: "How do I install Sodium?", exact: true }).click()
+  assert.equal(await faq.locator('[aria-expanded="true"]').count(), 1)
+  assert.equal(await faq.locator('[aria-expanded="true"]').textContent(), "How do I install Sodium?")
+  assert.equal(await page.locator(".finale-pile").count(), 0)
+  assert.equal(
+    await page.locator(".home-finale").getByRole("link", { name: "Get started" }).getAttribute("href"),
+    "/docs",
+  )
+  console.log("✓ homepage: selectable workbench, single-open FAQ and real finale CTA")
 }
 
-// Navigation controls live in fixed tracks independent of the block title.
 async function checkTheater(page: Page, width: number, height: number) {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width, height })
@@ -993,11 +1016,12 @@ async function checkTheater(page: Page, width: number, height: number) {
     )
   }
   assert.ok(
-    await page.evaluate(() =>
-      Array.from(document.querySelectorAll(".home-band")).every(
-        (el) => el.getBoundingClientRect().height <= innerHeight - 64 + 1,
-      ),
-    ),
+    await page.evaluate(() => {
+      const header = document.querySelector(".topbar")!.getBoundingClientRect().height
+      return Array.from(document.querySelectorAll(".home-band")).every(
+        (el) => el.getBoundingClientRect().height <= innerHeight - header + 1,
+      )
+    }),
     `All home bands fit at ${width}px`,
   )
 
@@ -1054,8 +1078,6 @@ async function checkConnectionBeam(page: Page) {
         const expected =
           (Math.atan2(after.y - before.y, after.x - before.x) * 180) / Math.PI +
           (root.getAttribute("data-direction") === "reverse" ? 180 : 0)
-        // Compare the marker in the path's coordinate space, removing the SVG's
-        // possibly nonuniform viewBox scaling.
         const matrix = svg.getScreenCTM()!.inverse().multiply(marker.getScreenCTM()!)
         const actual = (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI
         return Math.abs(((actual - expected + 540) % 360) - 180)

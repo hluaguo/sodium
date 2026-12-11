@@ -77,7 +77,6 @@
       transform var(--sd-duration-fast) var(--sd-ease),
       opacity var(--sd-duration-fast) var(--sd-ease);
   }
-  /* The selected tile has a quiet resting light; hovering another tile transfers emphasis. */
   [data-sd-spot-tile][data-pressed] [data-sd-spot-sheen] {
     opacity: calc(var(--sd-cursor-spotlight-strength, 0.12) * 0.65);
     transform: translate3d(

@@ -8,10 +8,8 @@ export function readTheme(): Theme {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
-/** The theme in effect, kept current for labels that name the other one. */
 const [theme, setTheme] = createSignal<Theme>(readTheme())
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTheme(readTheme()))
-// Theme Switch demos write `data-theme` directly; keep the docs toggle's label in step.
 new MutationObserver(() => setTheme(readTheme())).observe(document.documentElement, {
   attributes: true,
   attributeFilter: ["data-theme"],
@@ -22,6 +20,7 @@ export function toggleSiteTheme() {
   const next = readTheme() === "dark" ? "light" : "dark"
   document.documentElement.dataset.theme = next
   document.documentElement.style.colorScheme = next
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute("content", next)
   try {
     localStorage.setItem("sodium-theme", next)
   } catch {}

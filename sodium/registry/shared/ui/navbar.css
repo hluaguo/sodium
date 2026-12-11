@@ -15,7 +15,6 @@
     font-size: var(--sd-text-sm);
     transition: translate var(--sd-duration-slow) var(--sd-ease);
 
-    /* A hairline appears once the page scrolls under the bar. */
     &::after {
       content: "";
       position: absolute;
@@ -79,7 +78,6 @@
     white-space: nowrap;
   }
 
-  /* Links and section triggers. Scoped to the bar so Navigation Rail's styles never reach in. */
   [data-slot="navbar-nav"] {
     min-width: 0;
 
@@ -147,7 +145,6 @@
         rotate: 180deg;
       }
     }
-    /* The current link's rule grows from its centre; the link itself never moves. */
     & [data-slot="navigation-menu-item"] > [data-slot="navigation-menu-link"]::after,
     & [data-slot="navigation-menu-trigger"]::after {
       content: "";
@@ -168,7 +165,6 @@
     }
   }
 
-  /* Section panels: a dropdown under the trigger by default. */
   [data-slot="navbar"] [data-slot="navigation-menu-content"] {
     box-sizing: border-box;
     width: 22rem;
@@ -194,7 +190,6 @@
     &[data-ending-style] {
       transition-duration: var(--sd-duration-fast);
     }
-    /* Moving between sections slides the incoming links the way the pointer went. */
     &[data-motion="from-end"][data-starting-style] {
       translate: 0.75rem 0;
     }
@@ -249,7 +244,6 @@
     display: none;
   }
 
-  /* The narrow menu. */
   [data-sd-navbar-sheet] {
     display: grid;
     gap: 0.75rem;
@@ -320,9 +314,6 @@
     }
   }
 
-  /* expand: the bar's own surface grows into a full-width panel. The body scales
-     from a 100px layout height and the edge travels with its bottom, so nothing
-     but transform and opacity animates. */
   [data-slot="navbar"][data-motion="expand"] {
     --_navbar-panel-scale: 0;
 
@@ -366,7 +357,6 @@
       border-radius: 0;
       background: transparent;
       box-shadow: none;
-      /* Opening waits a beat so the links land on a surface that is already there. */
       transition:
         opacity var(--sd-duration-slow) var(--sd-ease) var(--sd-delay-enter),
         translate var(--sd-duration-scene) var(--sd-ease);
@@ -382,7 +372,6 @@
         transition-duration: var(--sd-duration-fast);
         transition-delay: 0ms;
       }
-      /* Switching sections slides the links the way the pointer moved. */
       &[data-motion="from-end"][data-starting-style],
       &[data-motion="to-end"][data-ending-style] {
         translate: 2rem 0;
@@ -402,9 +391,6 @@
     }
   }
 
-  /* island: a flat full-width bar turns into a floating pill once the page
-     scrolls. Fixed caps travel inward while only the middle scales, so the pill
-     keeps true corners on every frame. */
   [data-slot="navbar"][data-motion="island"] {
     --_navbar-height: 4rem;
     --_navbar-island-inset: 0px;
@@ -476,7 +462,6 @@
       }
     }
   }
-  /* The pill's resting box, laid out by CSS and read once per resize. */
   [data-sd-navbar-island-frame] {
     position: absolute;
     inset-inline: max(0.5rem, (100% - var(--sd-navbar-island-width, 48rem)) / 2);
@@ -486,7 +471,6 @@
     pointer-events: none;
   }
 
-  /* hide: slides away while reading down, back on the way up or on focus. */
   [data-slot="navbar"][data-motion="hide"][data-hidden]:not(:focus-within) {
     translate: 0 -100%;
   }
@@ -534,8 +518,6 @@
 }
 
 @layer sodium {
-  /* pill: a highlight glides to the link under the pointer and rests on the
-     current one. Caps travel, the middle scales, the corners stay true. */
   [data-slot="navbar-nav"] {
     position: relative;
     isolation: isolate;

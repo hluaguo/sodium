@@ -15,7 +15,7 @@
     pointer-events: none;
   }
 
-  [data-block-step-list] [data-slot="button"] {
+  [data-block-step-list] [data-step-edit] {
     position: relative;
     min-height: 3rem;
     padding: 0.5rem 0.75rem;
@@ -26,16 +26,53 @@
     background: transparent;
   }
 
-  [data-block-step-list] [data-slot="button"]::before {
+  [data-block-step-list] [data-step-edit]::before {
     display: none;
   }
 
-  [data-block-step-list] [data-slot="button"]:hover {
+  [data-block-step-list] [data-step-edit]:hover {
     background: color-mix(in oklch, var(--sd-surface) 75%, var(--sd-muted));
   }
 
-  [data-block-step-list] [data-slot="button"][data-current] {
+  [data-step-id] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4rem;
+    align-items: center;
+    border-radius: var(--sd-radius);
+    min-width: 0;
+  }
+  [data-step-id][data-current] {
     background: var(--sd-surface);
+  }
+  [data-step-arrows] {
+    display: flex;
+    gap: 0.25rem;
+    padding-inline-end: 0.25rem;
+  }
+  [data-block-step-list] [data-step-arrows] [data-slot="button"] {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--sd-radius-sm);
+    border: 0;
+  }
+  [data-block-step-list] [data-step-arrows] [data-slot="button"]::before {
+    display: none;
+  }
+  [data-step-edit] [data-block-mono] {
+    overflow-wrap: anywhere;
+  }
+  @container sd-block (max-width: 360px) {
+    [data-block-step-list] [data-step-edit] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+      justify-items: start;
+    }
+    [data-step-edit] > [data-block-mono] {
+      margin-inline-start: 2rem;
+    }
   }
 
   [data-block-step-number] {
@@ -54,7 +91,7 @@
     transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
-  [data-block-step-list] [data-slot="button"][data-current] [data-block-step-number] {
+  [data-block-step-list] [data-current] [data-step-edit] [data-block-step-number] {
     border-color: var(--sd-primary);
     background: var(--sd-primary);
     color: var(--sd-primary-fg);
@@ -63,6 +100,9 @@
   @media (prefers-reduced-motion: reduce) {
     [data-block-step-number] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    [data-block-step-list] [data-current] [data-step-edit] [data-block-step-number] {
+      scale: 1;
     }
   }
 }

@@ -1,7 +1,5 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
 
-/** Framework-neutral parts of CodeBlock: a small monochrome tokenizer and the expand state. */
-
 export type CodeTokenKind = "plain" | "comment" | "string" | "number" | "keyword"
 export type CodeToken = { kind: CodeTokenKind; text: string }
 
@@ -93,11 +91,6 @@ function pattern(language: string) {
 
 const kinds: CodeTokenKind[] = ["comment", "string", "number", "keyword"]
 
-/**
- * Split code into lines of tokens. Comments, strings, numbers and keywords are
- * marked for monochrome emphasis; everything else is plain. Unknown languages
- * come back as plain text, one token per line.
- */
 export function codeLines(code: string, language = "text"): CodeToken[][] {
   const source = code.replace(/\r\n?/g, "\n").replace(/\n$/, "")
   const tokens: CodeToken[] = []
@@ -122,7 +115,6 @@ export function codeLines(code: string, language = "text"): CodeToken[][] {
   return lines
 }
 
-/** Parse `"3, 5-7"` or `[3, 5, 6, 7]` into a set of 1-based line numbers. */
 export function codeHighlightSet(lines: string | number[] | undefined) {
   const set = new Set<number>()
   if (!lines) return set
@@ -139,21 +131,13 @@ export function codeHighlightSet(lines: string | number[] | undefined) {
 }
 
 export type CodeBlockProps = {
-  /** The source text. It is what Copy writes. */
   code: string
-  /** Language for monochrome emphasis and the header, like `"tsx"` or `"bash"`. Defaults to `"text"`. */
   language?: string
-  /** File name shown in the header and used to name the block. */
   filename?: string
-  /** Accessible name when there is no filename. Defaults to the language, then `"Code"`. */
   label?: string
-  /** Show line numbers. They are never copied or read aloud. Defaults to `false`. */
   lineNumbers?: boolean
-  /** Lines to mark, as `"3, 5-7"` or `[3, 5, 6, 7]` (1-based). */
   highlight?: string | number[]
-  /** Wrap long lines instead of scrolling. Defaults to `false`. */
   wrap?: boolean
-  /** Lines shown before a "Show all" button. Defaults to all lines. */
   collapsedLines?: number
   expanded?: boolean
   defaultExpanded?: boolean

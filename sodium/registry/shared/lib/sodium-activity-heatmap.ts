@@ -12,53 +12,34 @@ export type ActivityDetailItem = {
 }
 
 export type ActivityHeatmapDay = {
-  /** ISO date string in YYYY-MM-DD format. */
   date: string
-  /** Numeric activity count for that date. */
   count: number
-  /** Optional explicit intensity level (0–4). Computed automatically when omitted. */
   level?: ActivityIntensity
-  /** Optional concise summary for the selected day. */
   summary?: string
-  /** Optional structured items recorded on this date. */
   details?: ActivityDetailItem[]
 }
 
 export type ActivityHeatmapPeriod = {
   value: string
   label: string
-  /** Rolling day count ending at endDate or the latest date in data. */
   days?: number
   startDate?: string
   endDate?: string
 }
 
 export type ActivityHeatmapProps = {
-  /** Heading and accessible region name. Defaults to "Activity". */
   title?: string
-  /** Plural unit label for counts, e.g. "deployments". Defaults to "events". */
   unit?: string
-  /** Singular unit label, e.g. "deployment". Derived from unit when omitted. */
   unitSingular?: string
-  /** Sparse or dense daily records; missing dates in the active window fill with 0. */
   data: ActivityHeatmapDay[]
-  /** Selectable period windows. Defaults to 90d, 180d, and 1Y. */
   periods?: ActivityHeatmapPeriod[]
-  /** Controlled period value. */
   period?: string
-  /** Initial period value when uncontrolled. */
   defaultPeriod?: string
-  /** Fires when the period changes. */
   onPeriodChange?: (period: string) => void
-  /** Controlled selected ISO date (YYYY-MM-DD). */
   selectedDate?: string
-  /** Initial selected ISO date when uncontrolled. */
   defaultSelectedDate?: string
-  /** Fires when the selected date changes. */
   onSelectedDateChange?: (date: string, day: ActivityHeatmapDay | null) => void
-  /** Week start day: 0 for Sunday (default), 1 for Monday. */
   weekStartsOn?: 0 | 1
-  /** Show the intensity filter toggle group. Defaults to true. */
   showIntensityFilter?: boolean
 }
 
@@ -320,7 +301,6 @@ export function buildHeatmapGrid(
     if (cells[i].count > 0) {
       currentStreak++
     } else if (i === cells.length - 1 && cells.length > 1 && cells[i - 1].count > 0) {
-      // Allow current streak to continue through yesterday if today has no activity yet.
       continue
     } else {
       break
@@ -418,4 +398,16 @@ export function buildDateSelectItems(
 export function formatSignedPercent(delta: number): string {
   if (delta === 0) return "0%"
   return delta > 0 ? `+${delta}%` : `−${Math.abs(delta)}%`
+}
+
+export function revealHeatmapDate(grid: HTMLElement | null | undefined, date: string | undefined) {
+  const scroll = grid?.closest<HTMLElement>("[data-ah-scroll]")
+  const cell = date && grid?.querySelector<HTMLElement>(`[data-date="${CSS.escape(date)}"]`)
+  if (!scroll || !cell) return
+  const bounds = scroll.getBoundingClientRect()
+  const target = cell.getBoundingClientRect()
+  const scale = scroll.clientWidth / Math.max(1, bounds.width)
+  if (target.left < bounds.left) scroll.scrollLeft -= (bounds.left - target.left) * scale + 4
+  else if (target.right > bounds.right) scroll.scrollLeft += (target.right - bounds.right) * scale + 4
+  scroll.toggleAttribute("data-overflow", scroll.scrollWidth > scroll.clientWidth)
 }

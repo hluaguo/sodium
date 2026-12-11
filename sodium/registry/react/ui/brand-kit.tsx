@@ -39,36 +39,25 @@ export type {
 }
 
 export type BrandMark = BrandMarkBase & {
-  /** Rendered vector mark shown inside the preview stage. */
   preview: () => ReactNode
 }
 
 export type BrandKitProps = {
-  /** Brand or design system name shown in the header. */
   name: string
-  /** Optional compact edition or version stamp (e.g. `"v2.4"`). */
   version?: string
-  /** Accessible name for the brand kit region. Defaults to `"<name> brand kit"`. */
   label?: string
   marks: BrandMark[]
   palette: BrandColor[]
   typography: BrandTypeface[]
-  /** Controlled active section tab. */
   section?: BrandKitSection
-  /** Starting section tab when uncontrolled. Defaults to `"marks"`. */
   defaultSection?: BrandKitSection
   onSectionChange?: (section: BrandKitSection) => void
-  /** Controlled preview surface polarity (`"light"` or `"dark"`). */
   surface?: BrandSurface
-  /** Starting preview surface when uncontrolled. Defaults to `"light"`. */
   defaultSurface?: BrandSurface
   onSurfaceChange?: (surface: BrandSurface, details: ChangeDetails<SegmentedControlValueChangeReason>) => void
-  /** Controlled color token representation in the palette panel. */
   colorFormat?: BrandColorFormat
-  /** Starting color format when uncontrolled. Defaults to `"hex"`. */
   defaultColorFormat?: BrandColorFormat
   onColorFormatChange?: (format: BrandColorFormat, details: ChangeDetails<SegmentedControlValueChangeReason>) => void
-  /** Called whenever the user copies an SVG, color token, type CSS rule, or full token sheet. */
   onCopy?: (payload: BrandCopyPayload) => void
 }
 
@@ -125,11 +114,6 @@ function ConstructionGrid() {
   )
 }
 
-/**
- * A practical monochrome visual identity showcase: switch preview polarity between
- * light and dark surfaces, inspect mark construction grids, check live WCAG palette
- * contrast across formats, test type weights and scale steps, and copy clean assets.
- */
 export function BrandKit(props: BrandKitProps) {
   const [internalSection, setInternalSection] = useState<BrandKitSection | undefined>(undefined)
   const [internalSurface, setInternalSurface] = useState<BrandSurface | undefined>(undefined)

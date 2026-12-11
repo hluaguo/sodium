@@ -1,4 +1,3 @@
-/** Sodium's registry: what each component's agent bridge offers, and a check of the running page. */
 import { z } from "zod"
 import { checkBridge } from "../registry/check.ts"
 import { FRAMEWORKS, type IndexItem } from "../registry/client.ts"
@@ -88,7 +87,6 @@ function kindOf(type: string, block: boolean) {
   return block ? "block" : "component"
 }
 
-/** Registry dependencies are absolute item URLs; the name is enough to look one up. */
 function registryName(dependency: string) {
   const match = /\/r\/[^/]+\/([^/]+)\.json$/.exec(dependency)
   return match ? match[1] : dependency

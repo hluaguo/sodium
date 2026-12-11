@@ -29,7 +29,6 @@ export type { IncidentImpact, IncidentStage, IncidentUpdate, ServiceState, Statu
 export type StatusPageProps = {
   services?: StatusService[]
   incidents?: StatusIncident[]
-  /** The range shown first. Defaults to `"30"`. */
   defaultRange?: UptimeRange
   onRangeChange?: (range: UptimeRange) => void
 }

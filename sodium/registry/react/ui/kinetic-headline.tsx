@@ -30,35 +30,21 @@ const effectNames: Record<KineticEffect, string> = { rise: "Rise", flip: "Flip",
 
 export type KineticHeadlineProps = {
   phrases: KineticPhrase[]
-  /** Static words before the moving phrase, set on their own line. */
   lead?: string
-  /** The heading element. Defaults to `"h2"`. */
   as?: "h1" | "h2" | "h3" | "p"
-  /** Accessible name for the group and the agent bridge. Defaults to `"Headline"`. */
   label?: string
-  /** Controlled phrase id. */
   value?: string
-  /** Starting phrase id when uncontrolled. Defaults to the first phrase. */
   defaultValue?: string
   onValueChange?: (id: string, details: ChangeDetails<KineticChangeReason>) => void
-  /** Controlled motion: `"rise"` (masked), `"flip"` (hinged) or `"fade"`. */
   effect?: KineticEffect
-  /** Starting motion when uncontrolled. Defaults to `"rise"`. */
   defaultEffect?: KineticEffect
   onEffectChange?: (effect: KineticEffect, details: ChangeDetails<"select">) => void
-  /** Stagger each word, or each `\n`-separated line. Defaults to `"word"`. */
   split?: KineticSplit
-  /** Wrap from the last phrase to the first. Defaults to `true`. */
   loop?: boolean
-  /** Milliseconds between automatic advances. Off by default; adds an Autoplay toggle. */
   interval?: number
-  /** Play the entrance once the headline first scrolls into view. */
   reveal?: boolean
-  /** Show the counter and previous/next buttons. Defaults to `true`. */
   showControls?: boolean
-  /** Show the Rise / Flip / Fade picker. Defaults to `false`. */
   showEffectControl?: boolean
-  /** `"start"` (default) or `"center"`. */
   align?: "start" | "center"
 }
 
@@ -79,12 +65,6 @@ function Lines(props: { lines: KineticLine[]; cycle?: number }) {
   ))
 }
 
-/**
- * An editorial headline that moves between phrases. Each word (or line) rises
- * through a static mask, flips on a hinge, or fades, staggered and direction-aware.
- * Only one phrase is in the page at a time; hidden sizers reserve the tallest
- * phrase's space so nothing below shifts. Moves only when asked unless `interval` is set.
- */
 export function KineticHeadline(props: KineticHeadlineProps) {
   const [internalEffect, setInternalEffect] = useState<KineticEffect | undefined>(undefined)
   const effect: KineticEffect = props.effect ?? internalEffect ?? props.defaultEffect ?? "rise"
@@ -119,8 +99,7 @@ export function KineticHeadline(props: KineticHeadlineProps) {
       reveal={props.reveal}
     >
       {(state) => {
-        const phrase = props.phrases.find((entry) => entry.id === state.shown)
-        const lines = splitKineticPhrase(phrase?.text ?? "", split)
+        const layers = [...(state.outgoing ? [state.outgoing] : []), { shown: state.shown, cycle: state.cycle }]
         return (
           <>
             <Heading data-sd-kinetic-heading="">
@@ -135,9 +114,25 @@ export function KineticHeadline(props: KineticHeadlineProps) {
                     <Lines lines={phraseLines} />
                   </span>
                 ))}
-                <span data-sd-kinetic-phrase="" aria-live={state.playing ? "off" : "polite"} aria-atomic="true">
-                  <Lines lines={lines} cycle={state.cycle} />
-                </span>
+                {layers.map((layer) => {
+                  const outgoing = layer.cycle !== state.cycle
+                  const lines = splitKineticPhrase(
+                    props.phrases.find((entry) => entry.id === layer.shown)?.text ?? "",
+                    split,
+                  )
+                  return (
+                    <span
+                      key={layer.cycle}
+                      data-sd-kinetic-phrase=""
+                      data-phrase-phase={outgoing ? "exit" : state.phase}
+                      aria-hidden={outgoing || undefined}
+                      aria-live={outgoing || state.playing ? "off" : "polite"}
+                      aria-atomic="true"
+                    >
+                      <Lines lines={lines} cycle={layer.cycle} />
+                    </span>
+                  )
+                })}
               </span>
             </Heading>
             {(props.showControls ?? true) ? (

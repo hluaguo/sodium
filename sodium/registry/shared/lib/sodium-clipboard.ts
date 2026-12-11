@@ -1,13 +1,10 @@
-/** Copy plain text, returning whether the browser accepted the write. */
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(text)
       return true
     }
-  } catch {
-    // Some embedded or local pages only support copying from a selection.
-  }
+  } catch {}
 
   if (typeof document === "undefined" || !document.body) return false
   const area = document.createElement("textarea")

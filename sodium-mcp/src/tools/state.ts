@@ -1,4 +1,3 @@
-/** Reading and changing component state: snapshot, query and bridge steps. */
 import { z } from "zod"
 import { Step } from "../capture/actions.ts"
 import { queryAccessibility } from "../page/accessibility.ts"

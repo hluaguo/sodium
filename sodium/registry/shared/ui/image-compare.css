@@ -106,7 +106,6 @@
     object-fit: cover;
     user-select: none;
   }
-  /* Counter-translate the artwork; the plates never move or stretch. */
   [data-sd-image-compare-clip],
   [data-sd-image-compare-divider] {
     position: absolute;
@@ -137,7 +136,6 @@
   [data-sd-image-compare-divider]::after {
     width: var(--sd-image-compare-glow-width);
     left: calc(var(--sd-image-compare-glow-width) / -2);
-    /* Pre-rendered feathered halo: only its opacity changes. */
     background: linear-gradient(90deg, transparent, var(--sd-fg), transparent);
     opacity: 0;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);

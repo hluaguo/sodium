@@ -23,7 +23,7 @@ import { usePageCommands } from "../lib/commands"
 import { copyText } from "../lib/clipboard"
 import { modLabel } from "../lib/keys"
 import { notify, notifyUndoable } from "../lib/notify"
-import { ArrowRightIcon } from "../lib/icons"
+import { ArrowIcon, ArrowRightIcon, CodeIcon } from "../lib/icons"
 import { HomeInstallRail } from "./home-exhibit"
 import "./home-hero.css"
 
@@ -243,7 +243,7 @@ function HeroCard(props: {
   const item = getItem(props.name)!
   let card: HTMLDivElement | undefined
   let origin: HTMLDivElement | undefined
-  let trigger: HTMLAnchorElement | undefined
+  let trigger: HTMLButtonElement | undefined
   let heading: HTMLHeadingElement | undefined
   let code: HTMLElement | undefined
   const [status, setStatus] = createSignal("Copy")
@@ -305,20 +305,17 @@ function HeroCard(props: {
             {props.children}
           </FitPreview>
         </div>
-        <a
+        <button
           class="cluster-name"
           ref={trigger}
-          href={`/components/${props.name}`}
+          type="button"
           data-agent-hidden
+          aria-label={`View ${item.title} code`}
           aria-expanded={expanded() ? "true" : "false"}
-          onClick={(event) => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            toggle(true, event.detail === 0)
-          }}
+          onClick={(event) => toggle(true, event.detail === 0)}
         >
-          {item.title} <span aria-hidden="true">↗</span>
-        </a>
+          {item.title} <CodeIcon />
+        </button>
         <div class="cluster-detail" data-agent-hidden inert={!expanded()}>
           <div class="cluster-detail-head">
             <h3 ref={heading} tabindex={-1}>
@@ -342,7 +339,7 @@ function HeroCard(props: {
               {status()}
             </button>
             <a href={`/components/${props.name}`}>
-              Open docs <ArrowRightIcon />
+              Open docs <ArrowIcon />
             </a>
           </div>
         </div>
@@ -362,7 +359,15 @@ function ArchiveExample() {
         undoLabel="Undo archive"
         committedLabel="Draft archived"
         resetKey={reset()}
-        onCommit={() => setArchived(true)}
+        onCommit={() => {
+          const hadFocus = root?.contains(document.activeElement)
+          setArchived(true)
+          if (hadFocus) {
+            queueMicrotask(() =>
+              root?.querySelector<HTMLButtonElement>(".cluster-restore")?.focus({ preventScroll: true }),
+            )
+          }
+        }}
       />
       <button
         class="cluster-restore"
@@ -406,8 +411,6 @@ function HeroCluster() {
         return
       }
       if (cluster.dataset.detailOpen === "true") return
-      // offset* stays in layout space while the visual plane rotates. Gaps retain
-      // the preceding intent until the pointer genuinely crosses another card.
       const x = point.x - cluster.offsetLeft
       const y = point.y - cluster.offsetTop
       const next = [...cluster.querySelectorAll<HTMLElement>(".cluster-origin")].find(

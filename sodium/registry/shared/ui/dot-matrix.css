@@ -20,7 +20,6 @@
       --_gap: 0.25rem;
     }
 
-    /* Short paths step faster so every pattern keeps a similar head speed. */
     &[data-pattern="orbit"] {
       --_cycle: calc(var(--sd-duration-pulse) * 0.8);
     }
@@ -50,12 +49,6 @@
     gap: var(--_gap);
   }
 
-  /*
-   * Each dot is a circle at the base opacity. While loading, one opacity keyframe runs on
-   * every dot, offset by its phase; negative delays start mid-cycle so the first frame is
-   * already moving. Resolving drops every dot to the base tier and lights the glyph along
-   * the same path (an animation, because removing the loop never starts a transition).
-   */
   [data-sd-dot] {
     border-radius: 50%;
     background: currentColor;
@@ -118,7 +111,6 @@
     }
   }
 
-  /* Reduced motion: the grid holds still at a readable tier; status changes still fade. */
   @media (prefers-reduced-motion: reduce) {
     [data-slot="dot-matrix"][data-status="loading"] [data-sd-dot]:not([data-still]) {
       animation: none;

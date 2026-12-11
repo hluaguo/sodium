@@ -45,25 +45,15 @@ function host(url: string) {
 export type ResearchWorkbenchProps = {
   sources: ResearchSource[]
   findings: ResearchFinding[]
-  /** The question being researched. Shown as the heading and used as the accessible name. */
   question?: string
-  /** Accessible name when there's no question. Defaults to "Research". */
   label?: string
-  /** Excluded source ids and finding verdicts. */
   value?: ResearchReview
   defaultValue?: ResearchReview
   onValueChange?: (value: ResearchReview, details: ChangeDetails<ResearchReviewReason>) => void
-  /** Receives the kept findings that an included source still supports, and those sources. */
   onSubmit?: (brief: ResearchBrief, details: { reason: "submit"; event?: Event }) => void
-  /** Defaults to "Compile brief". */
   submitLabel?: string
 }
 
-/**
- * Review what an agent found before it becomes a brief. Point at a finding to
- * see its sources, or at a source to see what rests on it. Excluding a source
- * withdraws the findings it alone supported.
- */
 export function ResearchWorkbench(props: ResearchWorkbenchProps) {
   const index = (id: string) => props.sources.findIndex((source) => source.id === id) + 1
   return (
@@ -100,7 +90,12 @@ export function ResearchWorkbench(props: ResearchWorkbenchProps) {
                     {(source, i) => {
                       const excluded = () => state.value.excluded.includes(source.id)
                       return (
-                        <Source value={source.id} data-status={source.status ?? "read"}>
+                        <Source
+                          tabindex="-1"
+                          data-research-source-id={source.id}
+                          value={source.id}
+                          data-status={source.status ?? "read"}
+                        >
                           <span data-sd-research-index="" aria-hidden="true">
                             {i() + 1}
                           </span>
@@ -186,13 +181,20 @@ export function ResearchWorkbench(props: ResearchWorkbenchProps) {
                             >
                               <For each={finding.sources}>
                                 {(id) => (
-                                  <span
+                                  <button
+                                    type="button"
                                     data-sd-research-ref=""
                                     data-excluded={state.value.excluded.includes(id) ? "" : undefined}
-                                    aria-hidden="true"
+                                    aria-label={`Reveal source ${index(id)}`}
+                                    onClick={(event) => {
+                                      const source = event.currentTarget
+                                        .closest("[data-slot='research-workbench']")
+                                        ?.querySelector<HTMLElement>(`[data-research-source-id="${CSS.escape(id)}"]`)
+                                      source?.focus()
+                                    }}
                                   >
                                     {index(id)}
-                                  </span>
+                                  </button>
                                 )}
                               </For>
                               <Show when={!supported()}>

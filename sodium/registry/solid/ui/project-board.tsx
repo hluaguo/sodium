@@ -115,7 +115,6 @@ function TaskDetail(props: { task: ProjectTask; onStatusChange: ProjectBoardProp
   )
 }
 
-/** A project worklist that keeps task completion, filter, and detail selection in one view. */
 export function ProjectBoard(props: ProjectBoardProps) {
   let root: HTMLElement | undefined
   let taskList: HTMLDivElement | undefined

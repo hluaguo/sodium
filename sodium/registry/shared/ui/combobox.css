@@ -18,7 +18,7 @@
     min-width: 0;
     height: var(--sd-control-md);
     padding-inline: 0.75rem 2.25rem;
-    border: 1px solid var(--sd-input);
+    border: 1px solid var(--sd-border-control);
     border-radius: var(--sd-radius);
     background: var(--sd-surface);
     color: var(--sd-fg);
@@ -28,7 +28,7 @@
     transition: border-color var(--sd-duration-fast) var(--sd-ease);
 
     &:hover:not([data-disabled], [data-open]) {
-      border-color: color-mix(in oklch, var(--sd-fg) 24%, var(--sd-input));
+      border-color: color-mix(in oklch, var(--sd-fg) 24%, var(--sd-border-control));
     }
     &::placeholder {
       color: var(--sd-muted-fg);
@@ -112,7 +112,7 @@
     &[data-ending-style] {
       opacity: 0;
       scale: 0.98;
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
       transition-timing-function: var(--sd-ease-in);
     }
   }
@@ -128,7 +128,7 @@
     left: 0;
     z-index: 0;
     border-radius: var(--sd-radius-sm);
-    background: var(--sd-muted);
+    background: var(--sd-accent);
     opacity: 0;
     pointer-events: none;
     transform-origin: top left;
@@ -137,6 +137,11 @@
     &[data-visible] {
       opacity: 1;
     }
+  }
+
+  [data-slot="combobox-list"]:has([data-highlighted]:is(:not(:hover), :focus-visible)) > [data-sd-highlight] {
+    opacity: 0;
+    transition: none;
   }
 
   [data-slot="combobox-item"] {
@@ -151,12 +156,14 @@
     outline: none;
     cursor: default;
     user-select: none;
-    transition:
-      background-color var(--sd-duration-fast) var(--sd-ease),
-      color var(--sd-duration-fast) var(--sd-ease);
 
+    &[data-highlighted] {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+    &[data-highlighted]:is(:not(:hover), :focus-visible),
     [data-slot="combobox-list"]:not(:has(> [data-sd-highlight])) &[data-highlighted] {
-      background: var(--sd-muted);
+      background: var(--sd-accent);
     }
     &[data-disabled] {
       opacity: 0.5;

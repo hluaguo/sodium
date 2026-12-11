@@ -1,15 +1,3 @@
-/**
- * Variants: more ways to use a component, beyond its main example.
- *
- * Each variant is one complete file per framework, written like an example:
- *   solid/variants/<component>/<variant>.tsx
- *   react/variants/<component>/<variant>.tsx
- * Both export `Example`, import from `@/components/ui/<name>`, and render the
- * same markup, so parity tests compare them like examples. The docs page shows
- * them live under "Variants", and the Markdown docs list their code for agents.
- *
- * Keys are file names, values are titles, in display order.
- */
 import type { Framework } from "./registry.ts"
 
 export type Variant = { name: string; title: string }
@@ -72,17 +60,14 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   "dot-matrix": { patterns: "Patterns", resolve: "Resolving to a result", "in-a-button": "In a button" },
 }
 
-/** A component's variants, in display order. */
 export function variantsFor(name: string): Variant[] {
   return Object.entries(VARIANTS[name] ?? {}).map(([variant, title]) => ({ name: variant, title }))
 }
 
-/** Source path of a variant, relative to /registry. */
 export function variantPath(framework: Framework, component: string, variant: string) {
   return `${framework}/variants/${component}/${variant}.tsx`
 }
 
-/** Every variant as `<component>/<variant>`, the id parity tests and the docs use. */
 export const variantIds = Object.entries(VARIANTS).flatMap(([component, variants]) =>
   Object.keys(variants).map((variant) => `${component}/${variant}`),
 )

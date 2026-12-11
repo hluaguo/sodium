@@ -1,4 +1,3 @@
-/** Role and accessible-name search over Chromium's computed accessibility tree. */
 import type { Page } from "playwright-core"
 import { roleRoot, type RoleTarget } from "./targets.ts"
 
@@ -28,10 +27,6 @@ export async function fullAccessibilityTree(page: Page): Promise<AXNode[]> {
 
 export type QueryRow = { role: string; name: string; count: number; target: RoleTarget | null }
 
-/**
- * Distinct role and name pairs, with a strict capture target when the pair is unique in scope.
- * Chromium includes internal layout nodes, so only pairs the role locator can resolve are returned.
- */
 export async function queryAccessibility(
   page: Page,
   {

@@ -68,8 +68,12 @@
     transform-origin: top center;
     transform: translate(var(--deck-x), var(--deck-y)) rotate(var(--deck-rotate)) scale(var(--deck-scale));
     transition:
-      transform var(--sd-duration-spring) var(--sd-spring-soft),
+      transform var(--sd-duration-scene) var(--sd-ease),
       opacity var(--sd-duration) var(--sd-ease);
+  }
+  [data-deck-card][data-departing] {
+    transition-duration: calc(var(--sd-duration-scene) * 0.42), var(--sd-duration);
+    pointer-events: none;
   }
   [data-deck-card][data-depth="0"] {
     cursor: grab;

@@ -1,10 +1,8 @@
-/** Crop rectangles in viewport CSS pixels. */
 import type { ElementHandle, Page } from "playwright-core"
 import { visibleRegion } from "../page/scripts.ts"
 import { ToolError } from "../util/errors.ts"
 import type { Crop } from "../images/sheets.ts"
 
-/** The element's painted bounds plus padding, clamped to the viewport. */
 export async function viewportCrop(page: Page, component: ElementHandle, padding: number): Promise<Crop> {
   const box = await component.evaluate(visibleRegion)
   const viewport = page.viewportSize()

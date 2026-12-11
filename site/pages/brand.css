@@ -1,5 +1,3 @@
-/* Sodium website brand kit page (/brand). */
-
 .brand-page {
   max-width: 72rem;
   margin: 0 auto;
@@ -30,8 +28,6 @@
   --site-signal: oklch(0.675 0.165 67);
   --site-signal-inv: oklch(0.755 0.16 70);
 }
-
-/* ---------- Header ---------- */
 
 .brand-head {
   display: flex;
@@ -71,8 +67,6 @@
   align-items: center;
   gap: 0.5rem;
 }
-
-/* ---------- Controls ---------- */
 
 .brand-seg {
   display: inline-flex;
@@ -197,8 +191,6 @@
   }
 }
 
-/* ---------- Sections ---------- */
-
 .brand-section {
   display: grid;
   gap: 1.25rem;
@@ -230,8 +222,6 @@
   font-size: var(--sd-text-xs);
   font-variant-numeric: tabular-nums;
 }
-
-/* ---------- Marks Grid ---------- */
 
 .brand-marks-grid {
   display: grid;
@@ -350,8 +340,6 @@
   gap: 0.25rem;
 }
 
-/* ---------- Typography ---------- */
-
 .brand-type-specimen {
   display: grid;
   gap: 1.25rem;
@@ -439,8 +427,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* ---------- Palette ---------- */
 
 .brand-palette-grid {
   display: grid;
@@ -531,8 +517,6 @@
   opacity: 0;
   transition: opacity var(--sd-duration-fast) var(--sd-ease);
 }
-
-/* ---------- Rules ---------- */
 
 .brand-rules {
   display: grid;

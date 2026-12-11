@@ -40,25 +40,17 @@ export type {
 }
 
 export type ScrollSceneStep = ScrollSceneStepBase & {
-  /** Custom stage artwork for this step, rendered on a single plane in place of `artwork`. */
   art?: () => JSX.Element
 }
 
 export type ScrollSceneProps = {
   steps: ScrollSceneStep[]
-  /** Accessible name of the scrolling narrative. Defaults to `"Scroll scene"`. */
   label?: string
-  /** Chapter to scroll to. Changing it scrolls there; reading position is still reported through `onValueChange`. */
   value?: string
-  /** Chapter to start on. Defaults to the first step. */
   defaultValue?: string
-  /** Called when the chapter on the focus line changes, by scrolling or by navigation. */
   onValueChange?: (id: string, details: ScrollSceneChangeDetails) => void
-  /** `"layered"` (default) separates artwork planes in 3D; `"flat"` only crossfades. */
   depth?: ScrollSceneDepth
-  /** Height of the bounded scroll area, as a CSS length. Defaults to `--sd-scroll-scene-height` (`32rem`). */
   height?: string
-  /** Show the chapter control and previous/next buttons. Defaults to `true`. */
   showNavigation?: boolean
 }
 
@@ -109,14 +101,6 @@ function ScenePlanes(props: { artwork: ScrollSceneArtwork }) {
   )
 }
 
-/**
- * A contained scroll narrative: a sticky stage of layered artwork beside steps
- * you actually scroll. Each step owns a CSS view timeline that drives its
- * scene's transform and opacity, so motion stays on the compositor and tracks
- * the reader exactly; without scroll timelines, or with reduced motion, scenes
- * switch by state with a short fade. Chapters stay reachable by keyboard,
- * buttons and the agent bridge.
- */
 export function ScrollScene(props: ScrollSceneProps) {
   const [active, setActive] = createSignal<number | undefined>(undefined)
   let scroller!: HTMLDivElement

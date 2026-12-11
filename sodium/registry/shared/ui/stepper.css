@@ -163,7 +163,6 @@
     }
   }
 
-  /* The same track connects row centers when the list turns vertical. */
   [data-slot="stepper"][data-orientation="vertical"] {
     --sd-step-layout: vertical;
   }

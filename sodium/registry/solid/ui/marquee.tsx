@@ -1,4 +1,5 @@
-import { createSignal, For } from "solid-js"
+import { createSignal, For, onSettled } from "solid-js"
+import { observeMarquee } from "@/lib/sodium-marquee"
 import { Button } from "./button"
 import "./marquee.css"
 
@@ -14,8 +15,11 @@ export function Marquee(props: MarqueeProps) {
   const [paused, setPaused] = createSignal(false)
   const [reverse, setReverse] = createSignal(false)
   const [speed, setSpeed] = createSignal<Speed>("Normal")
+  let root!: HTMLDivElement
+  onSettled(() => observeMarquee(root))
   return (
     <div
+      ref={root}
       data-slot="marquee"
       data-sodium-block=""
       data-paused={paused() ? "" : undefined}

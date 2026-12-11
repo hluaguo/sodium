@@ -3,6 +3,8 @@ import { createMemo, createSignal, For, Show } from "solid-js"
 import {
   cardDeckTransform,
   cycleIndex,
+  deckDeparts,
+  departureSettled,
   relativeDepth,
   swipeStep,
   type CardStackItem as Item,
@@ -20,6 +22,8 @@ export type CardStackProps = {
 export function CardStack(props: CardStackProps) {
   const [index, setIndex] = createSignal(0)
   const [drag, setDrag] = createSignal<number | null>(null)
+  const [departure, setDeparture] = createSignal<{ index: number; direction: number }>()
+  let stage: HTMLDivElement | undefined
   let gesture: { pointer: number; card: string; x: number; time: number; width: number } | null = null
   const count = () => props.items.length
   const active = createMemo(() => cycleIndex(index(), count()))
@@ -34,6 +38,7 @@ export function CardStack(props: CardStackProps) {
     resetDrag()
     const next = cycleIndex(index, count())
     if (next === active()) return
+    setDeparture(deckDeparts(stage) ? { index: active(), direction: index > active() ? -1 : 1 } : undefined)
     setIndex(next)
     props.onIndexChange?.(next)
   }
@@ -74,11 +79,14 @@ export function CardStack(props: CardStackProps) {
       </header>
       <Show when={count() > 0} fallback={<p data-deck-empty="">No cards</p>}>
         <div
+          ref={stage}
           data-deck-stage=""
           role="group"
           tabindex={0}
           aria-label="Specimen cards"
           data-dragging={drag() !== null ? "" : undefined}
+          onTransitionEnd={(event) => departureSettled(event) && setDeparture(undefined)}
+          onTransitionCancel={(event) => departureSettled(event) && setDeparture(undefined)}
           onPointerDown={(event) => {
             const card = (event.target as Element).closest<HTMLElement>("[data-deck-card]")
             if (count() < 2 || gesture || event.button !== 0 || !event.isPrimary || card?.dataset.depth !== "0") return
@@ -122,7 +130,12 @@ export function CardStack(props: CardStackProps) {
                   data-deck-card={i()}
                   data-depth={depth()}
                   aria-hidden={depth() ? "true" : undefined}
-                  style={cardDeckTransform(depth(), drag() ?? 0)}
+                  data-departing={departure()?.index === i() ? "" : undefined}
+                  style={cardDeckTransform(
+                    depth(),
+                    drag() ?? 0,
+                    departure()?.index === i() ? departure()!.direction : 0,
+                  )}
                 >
                   <Show when={item.artwork}>
                     <div data-deck-art="" aria-hidden="true">

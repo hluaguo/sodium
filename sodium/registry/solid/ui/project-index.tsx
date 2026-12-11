@@ -8,7 +8,6 @@ export type { ProjectIndexItem } from "@/lib/sodium-project-index"
 export type ProjectIndexProps = ProjectIndexOptions & { label?: string; style?: JSX.CSSProperties }
 const { Root, Link } = createParts(projectIndexPrimitive, { root: "section", link: "a" })
 
-/** Native project links with one stationary desktop preview and persistent touch thumbnails. */
 export function ProjectIndex(props: ProjectIndexProps) {
   return (
     <Root

@@ -1,5 +1,3 @@
-// Runs inside the inspected page. The handle owns all listeners for one capture.
-// oxlint-disable-next-line no-unused-expressions -- evaluated as a function expression by the page
 ({ target, watch, watches = {}, accessibility = false, region, audit, bridgeSnapshots = true }) => {
   if (audit) return auditLayout(region || document.documentElement)
   const start = performance.now()
@@ -36,7 +34,6 @@
   const changes = []
   let virtualChanges = 0
   const inRegion = el => !region || (el instanceof Node && region.contains(el))
-  // A caller can explicitly crop a demo inside bridge-hidden documentation chrome.
   const hiddenFromCapture = el => !region && el?.closest?.("[data-agent-hidden]")
   const regionRefs = new Set()
   function refInRegion(ref) {
@@ -134,8 +131,6 @@
       if (transitionNames.has(name)) continue
       const layer = side => getComputedStyle(document.documentElement, `::view-transition-${side}(${name})`)
       const old = layer("old"), incoming = layer("new")
-      // Nonexistent pseudo-elements have no used width. A visible outgoing layer
-      // without motion can cover the incoming view for its entire entrance.
       if (![old, incoming].every(s => s.width.endsWith("px") && s.height.endsWith("px") &&
           parseFloat(s.width) > 0 && parseFloat(s.height) > 0) ||
           old.display === "none" || incoming.display === "none" || Number(old.opacity) === 0) continue
@@ -154,7 +149,6 @@
     "aria-hidden", "aria-disabled", "aria-modal", "aria-busy", "aria-activedescendant",
     "aria-valuenow", "aria-valuetext", "hidden", "inert", "disabled", "open", "checked", "selected"]
   const stateObserver = accessibility ? new MutationObserver(records => {
-    // A single delivery can contain several writes to the same attribute.
     const nextValues = new WeakMap()
     const afterValues = new Map()
     for (const mutation of [...records].reverse()) {
@@ -195,8 +189,6 @@
     const { type } = event
     if (!inRegion(event.target) && !(lifecycleTypes.includes(type) && listened.has(event.target)) &&
         !(type === "scroll" && (event.target === document || event.target.contains?.(region)))) return
-    // Only a click on something that looks actionable promises a response; a click that merely moves
-    // focus off a heading must not pin the next unrelated mutation on it.
     if (type === "click" && actionable(event.target)) {
       commits.takeRecords()
       pendingClick = {ms: event.timeStamp - start, target: describe(event.target)}
@@ -294,7 +286,6 @@
       }
     }
   }
-  // Only count time the same mounted element was observed in its ending state.
   function sampleEndings(ms) {
     if (!endingsDirty && (!region || region.isConnected)) return
     endingsDirty = false
@@ -507,7 +498,6 @@
       const visible = intersect(ancestorClip(el), box)
       if (!hasArea(visible)) continue
       if (el.matches(controls)) {
-        // An inert control behind an open modal cannot receive the pointer, so it shares no hit target.
         if (!el.closest("[inert]") && (!modal || modal.contains(el))) interactive.push({el, box: visible})
         if (el.matches('a,button,label,[role="button"],[role="tab"],[role="radio"]')) checkWords(el)
       } else if (el.matches("label")) checkWords(el)
@@ -554,7 +544,6 @@
     const total = Object.values(counts).reduce((sum, n) => sum + n, 0)
     return {findings, auditSummary: {audited: true, total, byIssue: counts, omitted: total - findings.length}}
 
-    // A clear or reveal button drawn inside a text field's reserved padding is one composite control.
     function adornment(field, item) {
       if (!field.el.matches('textarea,input:not([type="button"],[type="submit"],[type="reset"],[type="checkbox"],' +
           '[type="radio"],[type="range"],[type="color"],[type="file"],[type="image"])')) return false
@@ -584,7 +573,6 @@
         const node = walker.currentNode
         if (node.parentElement !== el && !painted(node.parentElement)) continue
         for (const match of node.data.matchAll(/[\p{Letter}\p{Mark}\p{Number}]{2,}/gu)) {
-          // These scripts allow ordinary intra-word line breaks.
           if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u.test(match[0])) continue
           range.setStart(node, match.index)
           range.setEnd(node, match.index + match[0].length)
@@ -597,8 +585,6 @@
       }
       if (clippedLines) flag("mid-word-break", el, {reason: "wrapped label exceeds control height"})
     }
-    // Chromium serializes resolved grid tracks in pixels, including implicit tracks.
-    // Count the tracks each item actually covers so spanning cards occupy every crossed cell.
     function checkGrid(el, css, box) {
       const children = [...el.children].filter(c => painted(c) && !["absolute", "fixed"].includes(style(c).position))
       if (children.length < 3 || css.writingMode !== "horizontal-tb") return
@@ -629,7 +615,6 @@
         }).filter(([low, high]) => high > low)
       }
       const px = value => parseFloat(value) || 0
-      // Track metrics are in CSS layout coordinates. Avoid inferring holes across transformed coordinate spaces.
       if (Math.abs(box.width - el.offsetWidth) > 1 || Math.abs(box.height - el.offsetHeight) > 1) return
       const columns = tracks(css.gridTemplateColumns, px(css.columnGap), box.left + el.clientLeft + px(css.paddingLeft),
         el.clientWidth - px(css.paddingLeft) - px(css.paddingRight), css.justifyContent, css.direction === "rtl")

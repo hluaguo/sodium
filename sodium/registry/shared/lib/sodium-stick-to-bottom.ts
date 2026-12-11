@@ -1,10 +1,3 @@
-/**
- * Keeps a scrolling log pinned to its newest content, framework-free.
- *
- * While the reader is at the bottom, growing content keeps them there. Once
- * they scroll up, nothing moves under them; `onPinnedChange(false)` lets the
- * UI offer a way back, and `scrollToBottom()` takes them there.
- */
 export function stickToBottom(
   viewport: HTMLElement,
   content: HTMLElement,
@@ -26,7 +19,6 @@ export function stickToBottom(
     }
     set(distance() <= threshold)
   }
-  // A reader's own input always wins over a programmatic scroll in flight.
   const interrupt = () => {
     following = false
   }

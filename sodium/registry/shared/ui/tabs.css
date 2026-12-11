@@ -49,8 +49,8 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: color var(--sd-duration-fast) var(--sd-ease);
 
+    [data-variant="segmented"] > &,
     &:hover,
     &[data-selected] {
       color: var(--sd-fg);
@@ -70,7 +70,6 @@
     }
   }
 
-  /* Single selection pill gliding smoothly on the compositor (transform only, no width/height reflow). */
   [data-slot="tabs-indicator"] {
     position: absolute;
     z-index: -1;

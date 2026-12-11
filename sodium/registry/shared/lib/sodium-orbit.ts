@@ -8,7 +8,6 @@ export type OrbitOptions = {
   items?: { id: string; label: string }[]
 }
 
-/** Radii are CSS pixels at the full-size stage. Keep the inner ring clear of the centre. */
 export const orbitRadius = (radius: number | undefined, index: number) =>
   Math.max(80, radius ?? (index === 0 ? 88 : 80 + index * 64))
 

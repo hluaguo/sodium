@@ -10,9 +10,7 @@ export type MeetingPlannerProps = {
   location: string
   timezone: string
   weeks: readonly MeetingWeek[]
-  /** The application owns the booking; return a Promise to show pending. */
   onSchedule: (selection: MeetingSelection) => unknown
-  /** Optional booking confirmation or error supplied by the application. */
   message?: string
 }
 

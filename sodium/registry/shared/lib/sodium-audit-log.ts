@@ -2,16 +2,13 @@ import { toCsv } from "./sodium-csv"
 
 export type AuditCategory = "members" | "keys" | "settings" | "billing"
 export type AuditFilter = AuditCategory | "all"
-/** One field an event changed. A created value has no `before`; a removed one has no `after`. */
 export type AuditChange = { field: string; before?: string; after?: string }
 export type AuditEvent = {
   id: string
   actor: string
-  /** The verb phrase between actor and target, such as "changed the role of". */
   action: string
   target: string
   category: AuditCategory
-  /** Display label of the day the event belongs to, such as "Today" or "Dec 6". */
   day: string
   time: string
   ip: string
@@ -37,7 +34,6 @@ const searchable = (event: AuditEvent) =>
     .join(" ")
     .toLowerCase()
 
-/** Events in the category whose text holds every word of the query. */
 export function filterAuditEvents(events: readonly AuditEvent[], query: string, filter: AuditFilter) {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   return events.filter(
@@ -46,7 +42,6 @@ export function filterAuditEvents(events: readonly AuditEvent[], query: string, 
   )
 }
 
-/** Day labels in the order their first event appears. */
 export function auditDays(events: readonly AuditEvent[]) {
   return [...new Set(events.map((event) => event.day))]
 }
@@ -70,7 +65,6 @@ export function auditCsv(events: readonly AuditEvent[]) {
 
 export { downloadText } from "./sodium-download-text"
 
-/** 16px line icons per category, drawn with a 1.5px stroke. */
 export const auditIcons: Record<AuditCategory, string[]> = {
   members: ["M10.5 5.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z", "M3 13.5c.8-2.4 2.7-3.5 5-3.5s4.2 1.1 5 3.5"],
   keys: [

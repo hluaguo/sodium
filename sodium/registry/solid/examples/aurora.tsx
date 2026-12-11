@@ -7,7 +7,14 @@ export function Example() {
   const [intensity, setIntensity] = createSignal<"subtle" | "medium">("medium")
   return (
     <div style={{ width: "min(100%, 40rem, calc(100vw - 5.5rem))", display: "grid", gap: "1rem" }}>
-      <Aurora label="Ambient hero" edge="top" paused={paused()} onPausedChange={setPaused} intensity={intensity()}>
+      <Aurora
+        label="Ambient hero"
+        edge="top"
+        style={{ "--sd-aurora-speed": 5, "--sd-aurora-travel": "24%" }}
+        paused={paused()}
+        onPausedChange={setPaused}
+        intensity={intensity()}
+      >
         <div
           style={{ display: "grid", gap: "1rem", "justify-items": "center", "text-align": "center", padding: "2rem 0" }}
         >

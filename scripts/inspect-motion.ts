@@ -1,15 +1,3 @@
-/**
- * Inspect any Sodium registry item's visual craft and start/end animations.
- *
- * Usage:
- *   pnpm inspect --list                     List all registry items by category
- *   pnpm inspect <name>                     Record video, enter/exit filmstrips, theme matrix & telemetry
- *   pnpm inspect <name> --rate 0.5          Slow animations during capture (e.g. 0.5, 0.25)
- *   pnpm inspect <name> --theme dark        Primary capture theme: light (default) or dark
- *   pnpm inspect <name> --live              Open interactive browser with slow-motion HUD (1x..0.1x)
- *   pnpm inspect <name> --open              Open generated HTML report in your default browser
- *   pnpm inspect <name> --build             Force rebuild of docs site before running
- */
 import { execFileSync, spawn } from "node:child_process"
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import type { AddressInfo } from "node:net"
@@ -243,7 +231,6 @@ async function runReverse(page: Page, steps: Step[]) {
     await reset.click()
     return "Reset demo"
   }
-  // Try reversing simple boolean steps (setOpen/setPressed/setChecked) or Escape
   const last = steps.at(-1)
   if (
     last &&
@@ -255,7 +242,6 @@ async function runReverse(page: Page, steps: Step[]) {
     return `${last.action}(${!last.args[0]})`
   }
   await page.keyboard.press("Escape")
-  // Also try clicking a secondary/first button like Cancel or first option to show return motion
   const cancel = page
     .locator(".stage-demo")
     .getByRole("button", { name: /cancel|close|reset|collapse|previous/i })
@@ -283,7 +269,6 @@ async function captureFilmstrip(
   const frames: FrameInfo[] = []
   const start = Date.now()
 
-  // Frame 0 right before triggering
   const f0 = `${prefix}-00.png`
   await stage.screenshot({ path: join(outDir, f0) })
   frames.push({ file: f0, timeMs: 0 })
@@ -342,7 +327,6 @@ async function runLiveMode(base: string, item: RegistryItem, initialRate: number
     document.documentElement.dataset.theme = t
   }, theme)
 
-  // Inject unobtrusive floating Motion HUD (hidden from agent bridge)
   await page.evaluate(
     (opts) => {
       const hud = document.createElement("div")
@@ -697,7 +681,6 @@ async function main() {
     })
 
     try {
-      // 1. Filmstrips + telemetry + theme matrix
       const context = await browser.newContext({
         viewport: { width: 1280, height: 900 },
         reducedMotion: "no-preference",
@@ -715,7 +698,6 @@ async function main() {
       await page.waitForFunction(() => document.fonts.status === "loaded")
       await page.waitForTimeout(150)
 
-      // Theme + responsive snapshots first (clean resting state)
       await page.evaluate(() => {
         document.documentElement.dataset.theme = "light"
       })
@@ -736,7 +718,6 @@ async function main() {
         .locator(".stage-demo")
         .screenshot({ path: join(outDir, "mobile-light.png"), style: ".topbar { position: static !important; }" })
 
-      // Restore primary viewport & theme
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.evaluate((t) => {
         document.documentElement.dataset.theme = t
@@ -770,7 +751,6 @@ async function main() {
       })
       await context.close()
 
-      // 2. Clean focused WebM video recording
       const videoCtx = await browser.newContext({
         viewport: { width: 960, height: 640 },
         reducedMotion: "no-preference",

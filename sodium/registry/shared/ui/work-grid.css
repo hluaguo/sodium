@@ -27,7 +27,6 @@
     }
   }
 
-  /* Tags keep their natural width; a long set scrolls instead of breaking words. */
   [data-slot="work-grid-header"] [data-sd-segmented] {
     grid-auto-columns: max-content;
     overflow-x: auto;
@@ -83,7 +82,6 @@
     }
   }
 
-  /* The artwork zooms inside a fixed frame; the link never moves. */
   [data-sd-work-media] {
     display: block;
     overflow: hidden;

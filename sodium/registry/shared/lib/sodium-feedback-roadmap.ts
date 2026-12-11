@@ -2,13 +2,10 @@ export type FeedbackStatus = "open" | "planned" | "in-progress" | "shipped"
 export type FeedbackSort = "votes" | "recent"
 
 export type FeedbackRequest = {
-  /** Stable, unique identifier. */
   id: string
   title: string
   description?: string
-  /** Total votes as supplied by the caller, including this person's vote if present. */
   votes: number
-  /** Unix timestamp in milliseconds. If omitted, caller order is the tiebreaker. */
   createdAt?: number
   status?: FeedbackStatus
 }
@@ -18,7 +15,6 @@ export type FeedbackRoadmapProps = {
   votedIds: readonly string[]
   onVoteChange: (id: string, voted: boolean) => void
   title?: string
-  /** Controlled sort. Without onSortChange, this fixes the order and hides the switch. */
   sort?: FeedbackSort
   defaultSort?: FeedbackSort
   onSortChange?: (sort: FeedbackSort) => void
@@ -47,7 +43,6 @@ export function formatFeedbackVotes(votes: number) {
   return count >= 10_000 ? compactVotes.format(count) : String(count)
 }
 
-/** Never mutate caller data; ties preserve the supplied order. Undated requests follow dated ones. */
 export function rankFeedback(requests: readonly FeedbackRequest[], sort: FeedbackSort) {
   const rank = (request: FeedbackRequest) =>
     sort === "votes"
@@ -61,7 +56,6 @@ export function rankFeedback(requests: readonly FeedbackRequest[], sort: Feedbac
     .map(({ request }) => request)
 }
 
-/** Keyed components survive ranking. Restore a focused vote control if moving it blurs it. */
 export function requestFeedbackUpdate(list: HTMLElement | null | undefined, update: () => void) {
   const doc = list?.ownerDocument
   const active = doc?.activeElement

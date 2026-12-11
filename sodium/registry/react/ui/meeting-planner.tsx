@@ -20,7 +20,6 @@ export type {
   MeetingPlannerProps,
 } from "@/lib/sodium-meeting-planner"
 
-/** A booking surface with week navigation, day and time selection, and live booking feedback. */
 export function MeetingPlanner(props: MeetingPlannerProps) {
   const [weekIndex, setWeekIndex] = useState(0)
   const [date, setDate] = useState<string | null>(null)

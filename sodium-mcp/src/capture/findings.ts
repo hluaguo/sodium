@@ -1,4 +1,3 @@
-/** Review findings derived from a capture's telemetry, beside the observer's interaction findings. */
 import type { Action } from "./actions.ts"
 
 const LAYOUT = new Set(["width", "height", "top", "left", "bottom", "right", "flexBasis", "gap"])

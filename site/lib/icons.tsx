@@ -2,8 +2,6 @@ import { Show } from "solid-js"
 import type { Framework } from "@registry/registry"
 import type { AgentMark } from "./agent-run"
 
-/** Small site icons, drawn on a 16px grid with the uniform 1.5px stroke. */
-
 export function ReactIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
@@ -125,7 +123,6 @@ export function SearchIcon() {
   )
 }
 
-/** The agent arrow, as the stage cursors draw it. */
 export function CursorIcon() {
   return (
     <svg

@@ -14,7 +14,6 @@ import {
 import { observeHighlight } from "@/lib/sodium-flip"
 import "./select.css"
 
-/** The button that opens the list. Shows the selected value and a chevron by default. */
 function SelectTrigger(props: Parameters<typeof SelectTriggerPrimitive>[0]) {
   const rest = omit(props, "children")
   return (
@@ -36,7 +35,6 @@ function SelectTrigger(props: Parameters<typeof SelectTriggerPrimitive>[0]) {
   )
 }
 
-/** The floating list. At least as wide as the trigger. */
 function SelectContent(props: Parameters<typeof SelectContentPrimitive>[0]) {
   const rest = omit(props, "ref")
   const [el, setEl] = createSignal<HTMLDivElement | undefined>()
@@ -56,7 +54,6 @@ function SelectContent(props: Parameters<typeof SelectContentPrimitive>[0]) {
   )
 }
 
-/** One choice, with a check mark while selected. */
 function SelectItem(props: Parameters<typeof SelectItemPrimitive>[0]) {
   const rest = omit(props, "children")
   return (

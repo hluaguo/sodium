@@ -1,7 +1,4 @@
-/** Pricing math and data shapes shared by the React and Solid subscription plan blocks. */
-
 export type BillingCycle = "monthly" | "annual"
-/** What a plan or add-on costs per billing period: `annual` is the single yearly charge. */
 export type PlanPrice = { monthly: number; annual: number }
 export type PlanFeature = { id: string; label: string }
 export type SubscriptionPlan = {
@@ -9,7 +6,6 @@ export type SubscriptionPlan = {
   name: string
   summary?: string
   price: PlanPrice
-  /** Feature id to `true` (included) or a limit such as `"10 projects"`. Missing means not included. */
   features: Readonly<Record<string, true | string>>
 }
 export type PlanAddOn = {
@@ -17,25 +13,18 @@ export type PlanAddOn = {
   label: string
   description?: string
   price: PlanPrice
-  /** Plans that can add it. Defaults to every plan. */
   availableOn?: readonly string[]
-  /** Plans that already include it at no extra cost. */
   includedOn?: readonly string[]
 }
 export type PlanSelection = { planId: string; cycle: BillingCycle; addOnIds: readonly string[] }
 export type PlanLine = { id: string; label: string; amount: number }
 export type PlanChange = "new" | "upgrade" | "downgrade" | "switch" | "none"
-/** Everything the block shows in its summary, passed to `onConfirm`. */
 export type PlanQuote = PlanSelection & {
   planName: string
   lines: PlanLine[]
-  /** Charged once per cycle. */
   total: number
-  /** The total spread over a month, for comparison. */
   perMonth: number
-  /** Saved over a year by paying annually instead of monthly (0 when monthly). */
   annualSavings: number
-  /** Current monthly-equivalent cost, when a current plan is known. */
   currentPerMonth?: number
   change: PlanChange
 }
@@ -44,17 +33,12 @@ export type SubscriptionPlansProps = {
   plans: readonly SubscriptionPlan[]
   features: readonly PlanFeature[]
   addOns?: readonly PlanAddOn[]
-  /** The plan the account has today. Confirm stays disabled until the selection differs. */
   current?: PlanSelection
-  /** Controlled selection. */
   value?: PlanSelection
   defaultValue?: PlanSelection
   onValueChange?: (selection: PlanSelection) => void
-  /** Commit the reviewed quote. Return a Promise to show pending. The block never charges. */
   onConfirm?: (quote: PlanQuote) => unknown
-  /** Plain terms shown next to the total, such as when a change applies. */
   terms?: string
-  /** Result supplied by the application after confirming. */
   message?: string
   currency?: string
   locale?: string
@@ -75,7 +59,6 @@ export function planDefault(plans: readonly SubscriptionPlan[], current?: PlanSe
 export function planPerMonth(price: PlanPrice, cycle: BillingCycle) {
   return round(cycle === "annual" ? price.annual / 12 : price.monthly)
 }
-/** What a year costs on monthly billing minus the annual price. */
 export function planAnnualSavings(price: PlanPrice) {
   return round(Math.max(0, price.monthly * 12 - price.annual))
 }
@@ -84,7 +67,6 @@ export function planAddOnStatus(addOn: PlanAddOn, planId: string): "available" |
   if (addOn.availableOn && !addOn.availableOn.includes(planId)) return "unavailable"
   return "available"
 }
-/** Add-ons that are actually charged for the plan. */
 export function planChargedAddOns(addOns: readonly PlanAddOn[], selection: PlanSelection) {
   return addOns.filter(
     (addOn) => selection.addOnIds.includes(addOn.id) && planAddOnStatus(addOn, selection.planId) === "available",
@@ -159,7 +141,6 @@ export function planMoney(amount: number, currency = "USD", locale = "en-US") {
     maximumFractionDigits: whole ? 0 : 2,
   }).format(amount)
 }
-/** Currency symbol placement and precision for an animated price. */
 export function planMoneyParts(amount: number, currency = "USD", locale = "en-US") {
   const parts = new Intl.NumberFormat(locale, { style: "currency", currency }).formatToParts(1)
   const first = parts.findIndex((part) => part.type === "integer")

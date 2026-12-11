@@ -49,7 +49,6 @@
     line-height: 1.2;
   }
 
-  /* Bars scale on the compositor instead of animating height. */
   [data-sd-metric-chart] {
     display: flex;
     align-items: end;

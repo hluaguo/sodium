@@ -22,7 +22,6 @@ const width = 192
 const height = 192
 export const BEAM_VIEWBOX = `0 0 ${width} ${height}`
 
-/** Evenly spaced x controls give the curve linear horizontal travel. */
 export function connectionPath(from: Point, to: Point) {
   const third = (to.x - from.x) / 3
   return `M ${from.x} ${from.y} C ${from.x + third} ${from.y}, ${to.x - third} ${to.y}, ${to.x} ${to.y}`

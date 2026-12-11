@@ -15,19 +15,13 @@ import {
 } from "@/lib/sodium-json-viewer"
 
 export type JsonViewerProps = {
-  /** Any JSON-serializable value. */
   data: unknown
-  /** Accessible name of the tree. Defaults to `"JSON"`. */
   label?: string
-  /** Levels open at first. Defaults to `1`. */
   expandDepth?: number
-  /** Controlled open branches, as paths like `$.items[0]`. */
   expanded?: string[]
   onExpandedChange?: (expanded: string[]) => void
-  /** Wrap long values instead of truncating them, at first. Defaults to `false`. */
   defaultWrap?: boolean
   onWrapChange?: (wrap: boolean) => void
-  /** Show Wrap, Expand all, Collapse all and Copy. Defaults to `true`. */
   toolbar?: boolean
 }
 

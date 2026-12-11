@@ -65,14 +65,9 @@
     border: 0;
     border-radius: var(--sd-radius-sm);
     background: transparent;
-    color: var(--sd-muted-fg);
+    color: var(--sd-fg);
     font: 500 var(--sd-text-sm)/1.25 var(--sd-font);
     cursor: pointer;
-    &:hover,
-    &[data-open],
-    &[data-current-section] {
-      color: var(--sd-fg);
-    }
     &:focus-visible {
       outline: 2px solid var(--sd-ring);
       outline-offset: 1px;
@@ -119,7 +114,8 @@
       translate: var(--_from, 0 -0.25rem);
     }
     &[data-ending-style] {
-      transition-duration: var(--sd-duration-fast);
+      transition-duration: var(--sd-duration-exit);
+      transition-timing-function: var(--sd-ease-in);
     }
   }
   [data-slot="navigation-menu-link"] {

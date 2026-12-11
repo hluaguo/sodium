@@ -1,7 +1,3 @@
-/**
- * One capture: install the in-page observer, start the screencast (and optionally accessibility
- * sampling), dispatch the input, wait for the motion it started, then assemble the report.
- */
 import type { CDPSession, ElementHandle, JSHandle, Page } from "playwright-core"
 import { componentCount, failedOutcome, stateDelta } from "../page/bridge.ts"
 import { currentUrl, nextFrames, readState, startObserver, type PageState } from "../page/scripts.ts"
@@ -23,7 +19,6 @@ export type CaptureOptions = {
   duration_ms: number
   frames: number
   playback_rate: number
-  /** "target" crops around the action's target. */
   region?: Target
   padding: number
   wait_for_end: boolean
@@ -96,7 +91,6 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
         await component?.dispose()
         component = null
       }
-      // A region the action reveals, such as a toast or popup, is located once the recording ends.
       deferred = component === null
     }
     cdp = await page.context().newCDPSession(page)
@@ -159,16 +153,13 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
         ) {
           await sleep(25)
         }
-      } catch {
-        // A navigation may have replaced the observed document.
-      }
+      } catch {}
     }
-    await sleep(50) // Allow the last paint to reach the screencast.
+    await sleep(50)
     await recorder.stop()
     recordingStopped = true
     const axTimeline = axRecorder ? await axRecorder.stop() : null
     let telemetry: Record<string, any>
-    // A navigation destroys the old observer; keep the frames and the new document's state.
     try {
       telemetry = await observer.evaluate((stop: any) => stop())
       stopped = true
@@ -264,7 +255,7 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
     if (recorder && !recordingStopped) await recorder.stop().catch(() => {})
     if (axRecorder?.enabled) await axRecorder.stop(false).catch(() => {})
     if (observer) {
-      if (!stopped) await observer.evaluate((stop: any) => stop()).catch(() => {}) // Navigation also removes listeners.
+      if (!stopped) await observer.evaluate((stop: any) => stop()).catch(() => {})
       await observer.dispose().catch(() => {})
     }
     if (cdp) {
@@ -276,7 +267,6 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
   }
 }
 
-/** The first and last frames, with the rest spread across actual elapsed time. */
 export function filmstripIndices(times: number[], limit: number): number[] {
   if (limit === 1) return [times.length - 1]
   if (times.length <= limit) return times.map((_, index) => index)

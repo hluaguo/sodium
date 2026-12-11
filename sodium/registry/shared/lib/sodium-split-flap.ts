@@ -9,7 +9,6 @@ export type SplitFlapOptions = {
   value?: number
   defaultValue?: number
   onValueChange?: (value: number) => void
-  /** Autoplay interval in milliseconds. Omit to start paused. */
   autoplay?: number
 }
 
@@ -42,6 +41,7 @@ type Tile = {
   timer?: ReturnType<typeof setTimeout>
   next?: string
   phase: boolean
+  steps: number
 }
 
 export const splitFlapPrimitive = definePrimitive({
@@ -117,18 +117,18 @@ export const splitFlapPrimitive = definePrimitive({
           const distance = (to - from + flapAlphabet.length) % flapAlphabet.length
           const next = reduced.matches
             ? tile.target
-            : flapAlphabet[(from + Math.max(1, distance - 9)) % flapAlphabet.length]!
+            : flapAlphabet[
+                (from + Math.max(1, Math.ceil(distance / Math.max(1, 5 - tile.steps)))) % flapAlphabet.length
+              ]!
           const previous = tile.current
           tile.top.textContent = next
           tile.bottom.textContent = reduced.matches ? next : previous
           tile.front.textContent = previous
           tile.back.textContent = next
           tile.next = next
-          // Alternate equivalent keyframes after animationend, without forcing layout
-          // or cancelling the flap currently in flight.
+          tile.steps++
           tile.phase = !tile.phase
           tile.el.toggleAttribute("data-alternate", tile.phase)
-          // Intermediate characters fall straight through; the final one lands and rebounds.
           tile.el.toggleAttribute("data-landing", next === tile.target)
           tile.el.setAttribute("data-flipping", "")
         }
@@ -170,6 +170,7 @@ export const splitFlapPrimitive = definePrimitive({
                 current: char,
                 target: char,
                 phase: false,
+                steps: 0,
               }
               flap.addEventListener("animationend", (event) => {
                 if (disposed || event.target !== flap || event.pseudoElement || state.next === undefined) return
@@ -203,6 +204,7 @@ export const splitFlapPrimitive = definePrimitive({
             const target = chars(options, lastValue)
             tiles.forEach((tile, i) => {
               tile.target = target[i]!
+              tile.steps = 0
             })
             if (tiles.some((tile) => tile.timer || tile.next !== undefined || tile.current !== tile.target)) {
               context.store.set({ settled: false })

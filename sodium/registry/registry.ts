@@ -1,16 +1,5 @@
 import type { BentoShape } from "./shared/lib/sodium-bento"
 
-/**
- * The Sodium registry: one entry per installable item.
- *
- * Every component ships for React and Solid: thin wrappers over the same
- * ui-sdk parts (`solid/ui/<name>.tsx` and `react/ui/<name>.tsx`) sharing
- * stylesheets in `shared/ui/`. Everything else is generated from
- * this file: the docs pages, the shadcn-compatible `/r/<framework>/<name>.json`
- * files, `/r/<framework>/<name>.md`, `llms.txt`, and the Copy-prompt text
- * agents use to install a component.
- */
-
 export const UI_SDK_VERSION = "0.1.0-beta.24"
 export const SOLID_VERSION = "^2.0.4"
 export const REACT_VERSION = "^19.0.0"
@@ -43,7 +32,6 @@ export const FRAMEWORK_INFO = {
   }),
 } satisfies Record<Framework, ReturnType<typeof frameworkInfo>>
 
-/** Where files land in the user's project. */
 export const TARGETS = {
   ui: "src/components/ui",
   styles: "src/styles",
@@ -70,7 +58,6 @@ export type Category =
   | "Motion"
   | "Blocks"
 
-/** Display order of categories in docs and llms.txt. */
 export const CATEGORIES: Category[] = [
   "Action",
   "Input",
@@ -90,11 +77,9 @@ export type Prop = {
   type: string
   default?: string
   description: string
-  /** Which part takes the prop, when the component has several. */
   part?: string
 }
 
-/** A knob on the live preview. */
 export type Control =
   | { name: string; kind: "select"; options: string[]; default: string }
   | { name: string; kind: "boolean"; default: boolean }
@@ -106,40 +91,26 @@ export const REGISTRY_LAYERS = ["primitive", "component", "block", "template"] a
 export type RegistryLayer = (typeof REGISTRY_LAYERS)[number]
 
 export type RegistryItem = {
-  /** Composition layer. Theme styles are shared by every layer. */
   layer: RegistryLayer | null
   name: string
   title: string
   type: "registry:ui" | "registry:style" | "registry:lib"
   category: Category
-  /** Preferred dimensions of the default live catalog preview. */
   preview?: BentoShape
   previewCompactTall?: boolean
-  /** One line: what it is. */
   description: string
-  /** Shared source files, relative to /registry. */
   sharedFiles: RegistryFile[]
-  /** Framework-specific source files; styles and pure utilities stay shared. */
   implementations?: Record<Framework, RegistryFile[]>
-  /** Common npm dependencies, in addition to the framework adapter for UI items. */
   dependencies: string[]
-  /** Other Sodium items this one needs. */
   registryDependencies: string[]
-  /** Parts exported by the component file, in the order you compose them. */
   parts?: string[]
-  /** The smallest working usage, shown in docs and prompts. Solid and React JSX, unless `usageReact` says otherwise. */
   usage?: string
-  /** React usage, when it differs from `usage` (lists use `.map`, not `<For>`). */
   usageReact?: string
   props?: Prop[]
-  /** `data-*` state attributes you can style. */
   attributes?: { part: string; attrs: string[] }[]
-  /** What an agent can do with it through the ui-sdk agent bridge. */
   agent?: { actions: string[]; reads: string[]; note?: string }
   controls?: Control[]
-  /** Freely installable application compositions and visual presentation effects. */
   block?: { group: string; features: string[]; steps: { ref: string; action: string; args?: unknown[] }[] }
-  /** Keyboard interactions. */
   keyboard?: [keys: string, action: string][]
 }
 
@@ -4576,7 +4547,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setPressed", "press"], reads: ["label", "pressed"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Compositor-driven pill morph", "Live elapsed readout", "Pause and dismiss controls"],
       steps: [
         { ref: "Expanded", action: "setPressed", args: [true] },
@@ -4613,7 +4584,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setPressed", "press", "setValue", "clear"], reads: ["label", "pressed", "value", "disabled"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Live selection summary", "Persistent anchored shell", "Inline action confirmation"],
       steps: [
         { ref: "Release plan", action: "setPressed", args: [true] },
@@ -4657,7 +4628,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setPressed"], reads: ["label", "pressed"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Pointer-tracked compositor layer", "Fixed tile hit targets", "Selectable metric details"],
       steps: [{ ref: "Latency", action: "setPressed", args: [true] }],
     },
@@ -4998,7 +4969,7 @@ export const registry: RegistryItem[] = [
       note: "Search deals, filter by owner, or press the named stage action.",
     },
     block: {
-      group: "CRM & Sales",
+      group: "Work & planning",
       features: ["Pipeline totals", "Owner and text filters", "Stage changes"],
       steps: [
         { ref: "My deals", action: "press" },
@@ -5036,7 +5007,7 @@ export const registry: RegistryItem[] = [
       note: "Search accounts, select an account, and update follow-up.",
     },
     block: {
-      group: "CRM & Sales",
+      group: "Work & planning",
       features: ["Searchable accounts", "Contact and activity detail", "Follow-up queue"],
       steps: [
         { ref: "Open Northline", action: "press" },
@@ -5078,7 +5049,7 @@ export const registry: RegistryItem[] = [
       note: "Navigate weeks, choose an available time, then book.",
     },
     block: {
-      group: "Productivity",
+      group: "Work & planning",
       features: ["Week navigation", "Available time selection", "Booking feedback"],
       steps: [
         { ref: "Next week", action: "press" },
@@ -5129,7 +5100,7 @@ export const registry: RegistryItem[] = [
       note: "Set Sort feedback to votes or recent. Each feature has its own named Vote for … toggle; setPressed true or false to vote or withdraw.",
     },
     block: {
-      group: "Productivity",
+      group: "Work & planning",
       features: ["Reversible votes", "Stable ranked backlog", "Vote or recency ordering", "Delivery statuses"],
       steps: [
         { ref: "Vote for Export activity to CSV", action: "setPressed", args: [true] },
@@ -5165,7 +5136,7 @@ export const registry: RegistryItem[] = [
       note: "Filter, select, complete or add tasks.",
     },
     block: {
-      group: "Productivity",
+      group: "Work & planning",
       features: ["Work list and progress", "Task details", "Status filters and completion", "Inline task creation"],
       steps: [
         { ref: "View Finalize signup flow", action: "press" },
@@ -5229,7 +5200,7 @@ export const registry: RegistryItem[] = [
       note: "Source and finding actions accept an id, a number or matching text. The submit action compiles kept findings with included evidence.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: ["Evidence-to-finding links", "Source and finding review", "Compile a supported brief"],
       steps: [
         { ref: "Why do new workspaces churn in their first 30 days?", action: "excludeSource", args: ["pricing"] },
@@ -5283,7 +5254,7 @@ export const registry: RegistryItem[] = [
       note: "Select a version, review its checklist, and approve or request changes.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: ["Version history", "Inline word-level comparison", "Review progress and decision"],
       steps: [
         { ref: "Offline drafts release notes", action: "selectVersion", args: ["v2"] },
@@ -5345,7 +5316,7 @@ export const registry: RegistryItem[] = [
       note: "Search and filter the queue, select messages, then complete named messages or invoke supplied actions.",
     },
     block: {
-      group: "Productivity",
+      group: "Work & planning",
       features: ["Priority and search filters", "Message preview", "Bulk completion and message actions"],
       steps: [
         { ref: "Search messages", action: "setValue", args: ["contract"] },
@@ -5401,7 +5372,7 @@ export const registry: RegistryItem[] = [
       note: "Navigate the gallery by page, switch projection or shortlist the active item.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Perspective and flat projections", "Keyboard, pointer and swipe navigation", "Artwork selection"],
       steps: [
         { ref: "Architectural studies", action: "next" },
@@ -5459,7 +5430,7 @@ export const registry: RegistryItem[] = [
       note: "Switch surfaces or sections and copy a named asset or token.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Sites & content",
       features: [
         "Mark previews on light and dark surfaces",
         "Palette contrast and code formats",
@@ -5530,7 +5501,7 @@ export const registry: RegistryItem[] = [
       note: "Change the time range, choose intensity or a calendar date, and navigate through days.",
     },
     block: {
-      group: "Data & Analytics",
+      group: "Data & operations",
       features: ["Calendar activity grid", "Time range and intensity controls", "Keyboard navigation and day insights"],
       steps: [
         { ref: "Activity period", action: "setValue", args: ["90d"] },
@@ -5589,7 +5560,7 @@ export const registry: RegistryItem[] = [
       note: "Select a series, change visualization and compare baseline, navigate points or open the data table.",
     },
     block: {
-      group: "Data & Analytics",
+      group: "Data & operations",
       features: [
         "Metric and time range selection",
         "Line/bar visualizations and baseline",
@@ -5665,7 +5636,7 @@ export const registry: RegistryItem[] = [
       note: "Filter by team or capacity, focus a date and press a named person-day cell for details.",
     },
     block: {
-      group: "Productivity",
+      group: "Work & planning",
       features: [
         "Working-day capacity timeline",
         "Team and availability filters",
@@ -5729,7 +5700,7 @@ export const registry: RegistryItem[] = [
       note: "Choose a named option and value, set quantity and extras or submit the current quote.",
     },
     block: {
-      group: "Commerce",
+      group: "Accounts & commerce",
       features: [
         "3D shelf with clickable hinged doors",
         "Compatible finishes and add-ons",
@@ -5783,7 +5754,7 @@ export const registry: RegistryItem[] = [
       note: "Reveal the answer, then press the named rating. Undo or end the round when needed.",
     },
     block: {
-      group: "Learning",
+      group: "Work & planning",
       features: ["Dimensional card reveal", "Recall ratings and review queue", "Session progress and revisit"],
       steps: [
         { ref: "Show answer", action: "press" },
@@ -5822,7 +5793,7 @@ export const registry: RegistryItem[] = [
       note: "Select a transaction and invoices, confirm a balanced total or undo a named match.",
     },
     block: {
-      group: "Finance",
+      group: "Data & operations",
       features: ["Ranked invoice suggestions", "Live amount comparison", "Confirm and undo matched transactions"],
       steps: [
         { ref: "Confirm match", action: "press" },
@@ -5874,7 +5845,7 @@ export const registry: RegistryItem[] = [
       note: "Select the plan and cycle, adjust available add-ons and confirm the quote.",
     },
     block: {
-      group: "Finance",
+      group: "Accounts & commerce",
       features: ["Monthly and annual comparison", "Feature matrix", "Add-ons and transparent review quote"],
       steps: [
         { ref: "Plan", action: "setValue", args: ["team"] },
@@ -5923,7 +5894,7 @@ export const registry: RegistryItem[] = [
       note: "Review or reopen steps, set fields, save and continue, and finish when required steps are complete.",
     },
     block: {
-      group: "Administration",
+      group: "Accounts & commerce",
       features: ["Resume and edit steps", "Validated fields and optional skips", "Progress and completion payload"],
       steps: [
         { ref: "Join policy", action: "setValue", args: ["domain"] },
@@ -5969,7 +5940,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "disabled"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Pointer-driven perspective", "Layered artwork planes", "Keyboard angle presets"],
       steps: [{ ref: "Inspect right", action: "press" }],
     },
@@ -5999,7 +5970,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "disabled"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Responsive editorial grid", "Shared-element expansion", "Escape and focus restoration"],
       steps: [{ ref: "Open Orbit", action: "press" }],
     },
@@ -6020,7 +5991,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "disabled"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Horizontal and vertical axes", "Front and back plate", "Reduced-motion crossfade"],
       steps: [
         { ref: "Vertical", action: "press" },
@@ -6051,7 +6022,7 @@ export const registry: RegistryItem[] = [
       reads: ["label", "page", "playing", "pressed"],
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Native swipe and keyboard paging", "Gliding dot indicators", "Optional looping"],
       steps: [
         { ref: "Form sequence", action: "next" },
@@ -6100,7 +6071,7 @@ export const registry: RegistryItem[] = [
       note: "Navigate a chapter, pick a reveal style and replay the visual entrance.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["View-timeline reveal", "Selectable motion and direction", "Replay and readable fallback"],
       steps: [
         { ref: "Reveal chapter", action: "setValue", args: ["rhythm"] },
@@ -6150,7 +6121,7 @@ export const registry: RegistryItem[] = [
       note: "Select a chapter or move forward through the scroll-linked scene.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Scroll-linked scene transition", "Sticky visual planes", "Accessible chapter navigation"],
       steps: [
         { ref: "Chapters", action: "setValue", args: ["orbit"] },
@@ -6165,7 +6136,7 @@ export const registry: RegistryItem[] = [
     description:
       "Present expressive headlines with masked word or line reveals, hinged transitions and optional autoplay.",
     category: "Motion",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "ambient-motion"],
     helpers: ["kinetic-headline"],
     parts: ["KineticHeadline"],
     usage: '<KineticHeadline lead="Made to" phrases={phrases} defaultEffect="rise" showEffectControl />',
@@ -6198,7 +6169,7 @@ export const registry: RegistryItem[] = [
       note: "Navigate or replay the headline and choose the motion effect.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Masked word and line reveals", "Rise, flip and fade effects", "Accessible phrase navigation"],
       steps: [
         { ref: "Editorial headline", action: "next" },
@@ -6246,7 +6217,7 @@ export const registry: RegistryItem[] = [
       ["Enter / Space", "Activate the focused navigation button."],
     ],
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Swipe navigation", "Layered artwork", "Direct card selection"],
       steps: [
         { ref: "Next card", action: "press" },
@@ -6298,7 +6269,7 @@ export const registry: RegistryItem[] = [
       ["Escape", "Return to the parent view."],
     ],
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Nested action panels", "Back navigation", "Confirmation announcements"],
       steps: [
         { ref: "Workspace access", action: "press" },
@@ -6361,7 +6332,7 @@ export const registry: RegistryItem[] = [
       ["Enter / Space", "Pin or release the focused cell."],
     ],
     block: {
-      group: "Motion & Presentation",
+      group: "Data & operations",
       features: ["Gliding row and column guides", "Native table semantics", "Pinned comparison values"],
       steps: [
         { ref: "Build time, Current: 42.8 s", action: "setPressed", args: [true] },
@@ -6405,7 +6376,7 @@ export const registry: RegistryItem[] = [
       ["Enter / Space", "Pin or release the focused specimen."],
     ],
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Pointer and keyboard tracking", "Pinned selection", "Live specimen details"],
       steps: [{ ref: "Pyrite", action: "setPressed", args: [true] }],
     },
@@ -6416,7 +6387,7 @@ export const registry: RegistryItem[] = [
     title: "Connection Beam",
     category: "Motion",
     description: "Trace a signal from a source through a hub to a target, with reversible flow and playback controls.",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "ambient-motion"],
     helpers: ["connection-beam"],
     parts: ["ConnectionBeam"],
     usage: "<ConnectionBeam sources={sources} hub={hub} targets={targets} />",
@@ -6447,7 +6418,7 @@ export const registry: RegistryItem[] = [
       ["Enter / Space", "Select a direction or endpoint, or toggle playback."],
     ],
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["Selectable signal routes", "Forward and reverse flow", "Pausable playback"],
       steps: [
         { ref: "Webhook", action: "press" },
@@ -6473,7 +6444,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Grapheme-safe slot rolls", "Staggered phrase changes", "Hover and replay"],
       steps: [
         { ref: "Replay", action: "press" },
@@ -6497,7 +6468,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Deterministic glyph sequence", "Staggered resolution", "Accessible live text"],
       steps: [
         { ref: "Replay", action: "press" },
@@ -6521,7 +6492,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Stable shared character keys", "Interruptible position transitions", "Phrase choices"],
       steps: [{ ref: "Signed", action: "press" }],
     },
@@ -6561,7 +6532,7 @@ export const registry: RegistryItem[] = [
       note: "Choose a day and stop, edit its confirmation status or add a named activity.",
     },
     block: {
-      group: "Travel",
+      group: "Work & planning",
       features: ["Multi-day itinerary", "Reorder and move activities", "Add and inspect activities"],
       steps: [
         { ref: "Trip days", action: "setValue", args: ["studio"] },
@@ -6623,7 +6594,7 @@ export const registry: RegistryItem[] = [
       note: "Filter places, select a named pin, save a location and show the saved list.",
     },
     block: {
-      group: "Travel",
+      group: "Sites & content",
       features: ["Schematic map and list synchronization", "Search and categories", "Saved places and detail actions"],
       steps: [
         { ref: "Place categories > Dining", action: "setPressed", args: [true] },
@@ -6690,7 +6661,7 @@ export const registry: RegistryItem[] = [
       note: "Control playback, seek, select and reorder tracks or restore the queue.",
     },
     block: {
-      group: "Media",
+      group: "Sites & content",
       features: ["Waveform seeking and transport", "Queue selection and reordering", "Playback state callbacks"],
       steps: [
         { ref: "Listening session", action: "next" },
@@ -6736,7 +6707,7 @@ export const registry: RegistryItem[] = [
       note: "Search permissions, stage a named role permission, review the diff and apply or discard.",
     },
     block: {
-      group: "Administration",
+      group: "Accounts & commerce",
       features: ["Grouped role and permission grid", "Search and filter", "Explicit staged change review"],
       steps: [
         { ref: "Reviewer: Edit projects", action: "setPressed", args: [true] },
@@ -6779,7 +6750,7 @@ export const registry: RegistryItem[] = [
       note: "Select a parcel, inspect an item, and request an update through the supplied callback.",
     },
     block: {
-      group: "Commerce",
+      group: "Accounts & commerce",
       features: ["Parcel and checkpoint progress", "Item-level detail", "Delivery update callback"],
       steps: [
         { ref: "Parcel 2", action: "setPressed", args: [true] },
@@ -6824,7 +6795,7 @@ export const registry: RegistryItem[] = [
       note: "Press Start call, then press a line under Say (or type in Message and press Send message). Speaking again interrupts the agent.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: [
         "Agent state visualizer",
         "Live captions and barge-in",
@@ -6888,7 +6859,7 @@ export const registry: RegistryItem[] = [
       note: "Select a model and effort level, edit the prompt or attachments, and press Send request.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: ["Mention tokens", "File attachments", "Model and effort selection", "Run, stop, and retry"],
       steps: [
         { ref: "Model", action: "setValue", args: ["deep"] },
@@ -6945,7 +6916,7 @@ export const registry: RegistryItem[] = [
       note: "Search by text or category, preview a named saved prompt, then press Insert prompt. Create from named form fields; removal requires explicit confirmation.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: [
         "Search and category filtering",
         "Prompt preview",
@@ -6993,7 +6964,7 @@ export const registry: RegistryItem[] = [
       note: "Inspect spans in Execution trace or press the named span in a parallel lane. Approve run is protected by data-agent-confirm.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: [
         "Nested or parallel execution trace",
         "Fork, join and wait intervals",
@@ -7055,7 +7026,7 @@ export const registry: RegistryItem[] = [
       note: "Select a file in Project files, type in Message, and press Send message.",
     },
     block: {
-      group: "Developer Tools",
+      group: "AI & developer tools",
       features: ["File navigator", "Resizable panes", "File context", "Message composer"],
       steps: [
         { ref: "Project files", action: "setValue", args: ["notes.md"] },
@@ -7087,7 +7058,7 @@ export const registry: RegistryItem[] = [
       note: "Filter or search requests and inspect details; Approve request requires human confirmation.",
     },
     block: {
-      group: "AI & Agents",
+      group: "AI & developer tools",
       features: ["Queue filters", "Request details", "Human confirmation", "Decision history"],
       steps: [
         { ref: "Request filter", action: "setValue", args: ["pending"] },
@@ -7126,7 +7097,7 @@ export const registry: RegistryItem[] = [
       note: "Filter evaluation cases, select a row, and mark it pass or fail.",
     },
     block: {
-      group: "Data & Analytics",
+      group: "Data & operations",
       features: ["Run comparison", "Score summaries", "Case filters", "Review decisions"],
       steps: [
         { ref: "Format weekly report", action: "press" },
@@ -7162,7 +7133,7 @@ export const registry: RegistryItem[] = [
       note: "Switch between documents, edit extracted fields, validate, and export JSON.",
     },
     block: {
-      group: "Productivity",
+      group: "Work & planning",
       features: ["File intake", "Document selection", "Editable fields", "Validation and export"],
       steps: [
         { ref: "Select invoice-1043.pdf, needs validation", action: "press" },
@@ -7177,6 +7148,7 @@ export const registry: RegistryItem[] = [
     description: "Track token consumption, costs, run counts, quota share, and daily history with CSV export.",
     registryDependencies: [
       "hover-collection",
+      "flip",
       "button",
       "select",
       "animated-number",
@@ -7207,7 +7179,7 @@ export const registry: RegistryItem[] = [
       note: "Switch Usage period between 7 and 30 days or press Export CSV.",
     },
     block: {
-      group: "Data & Analytics",
+      group: "Data & operations",
       features: ["Time ranges", "Usage history", "Quota breakdown", "CSV export"],
       steps: [{ ref: "Usage period", action: "setValue", args: ["30"] }],
     },
@@ -7216,7 +7188,7 @@ export const registry: RegistryItem[] = [
     name: "workflow-editor",
     title: "Workflow Editor",
     description: "Configure, add, reorder, validate, and preview a multi-step agent workflow.",
-    registryDependencies: ["button", "input", "textarea", "select"],
+    registryDependencies: ["button", "input", "textarea", "select", "flip"],
     helpers: ["workflow-editor"],
     styles: ["block-layout"],
     parts: ["WorkflowEditor"],
@@ -7245,7 +7217,7 @@ export const registry: RegistryItem[] = [
       note: "Select, add, reorder, or edit steps, then validate via Save workflow or Preview workflow.",
     },
     block: {
-      group: "Developer Tools",
+      group: "AI & developer tools",
       features: ["Step editor", "Add and reorder", "Validation", "Run preview"],
       steps: [
         { ref: "Move step up", action: "press" },
@@ -7317,7 +7289,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "text-highlight", attrs: ["data-active", "data-variant", "data-tone"] }],
     agent: { actions: ["show", "hide", "toggle"], reads: ["active", "text"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Wrapped line strokes", "Semantic mark and tones", "In-view or manual reveal"],
       steps: [
         { ref: "Highlight variant", action: "setValue", args: ["underline"] },
@@ -7424,7 +7396,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "flicker-grid", attrs: ["data-paused"] }],
     agent: { actions: ["pause", "play", "pulse"], reads: ["label", "paused"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["DPR-aware canvas", "Text and artwork masks", "Directional or radial pulse", "Pausable playback"],
       steps: [
         { ref: "Sodium field", action: "pause" },
@@ -7488,7 +7460,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "orbit", attrs: ["data-paused", "data-held"] }],
     agent: { actions: ["pause", "play", "focusItem"], reads: ["label", "paused", "items"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["Upright orbiting items", "Pause on hover and focus", "Keyboard-visible labels"],
       steps: [
         { ref: "Stack integrations", action: "pause" },
@@ -7552,7 +7524,7 @@ export const registry: RegistryItem[] = [
       reads: ["label", "value", "message", "settled", "playing"],
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Hinged character tiles", "Retargetable steps", "Settled live announcements"],
       steps: [{ ref: "Departures board", action: "next" }],
     },
@@ -7625,7 +7597,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["moveTo", "setZoom", "show", "hide", "setValue"], reads: ["position", "zoom", "visible"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Pointer and touch magnifier", "Keyboard positioning", "Controlled zoom"],
       steps: [
         { ref: "Board magnifier", action: "show" },
@@ -7692,7 +7664,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["pause", "play"], reads: ["paused"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Circular typography", "Stationary center", "Viewport-aware playback"],
       steps: [{ ref: "Circular typography", action: "pause" }],
     },
@@ -7772,7 +7744,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["play", "pause", "resume", "setValue", "press"], reads: ["mode", "active"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Neutral sheen", "Sweep and drift", "Viewport-aware playback"],
       steps: [
         { ref: "Sheen mode", action: "setValue", args: ["drift"] },
@@ -7853,7 +7825,7 @@ export const registry: RegistryItem[] = [
       note: "Use the demo's Reveal image toggle to resolve or restore the mosaic.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Real image loading", "Staggered tile opacity", "Stationary image region", "Reduced-motion fallback"],
       steps: [{ ref: "Reveal image", action: "setPressed", args: [true] }],
     },
@@ -7945,7 +7917,7 @@ export const registry: RegistryItem[] = [
       note: "The progress bars are read-only; the demo's Progress amount slider changes all three values, and Animate progress heads controls idle motion.",
     },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: [
         "Three neutral textures",
         "Animated leading edges at rest",
@@ -7990,7 +7962,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setChecked"], reads: ["checked"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["WebGL relief", "Directional lighting", "CSS fallback"],
       steps: [{ ref: "Light from right", action: "setChecked", args: [true] }],
     },
@@ -8028,7 +8000,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setChecked"], reads: ["checked"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["Optical interference", "Two printed plates", "User-controlled separation"],
       steps: [{ ref: "Separate plates", action: "setChecked", args: [false] }],
     },
@@ -8072,7 +8044,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["pause", "play"], reads: ["paused"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["Seamless one-cell translation", "Perspective depth", "Pause and reduced motion"],
       steps: [{ ref: "Perspective stage", action: "pause" }],
     },
@@ -8092,6 +8064,18 @@ export const registry: RegistryItem[] = [
       { name: "onPausedChange", type: "(paused: boolean) => void", description: "Report playback changes." },
       { name: "label", type: "string", description: "Accessible stage name." },
       { name: "style", type: "CSSProperties", description: "Root styles, including CSS variables below." },
+      {
+        name: "traceWidth",
+        type: "number",
+        default: "3",
+        description: "Static SVG trace stroke width in viewBox units.",
+      },
+      {
+        name: "--sd-signal-peak-start / --sd-signal-peak-end",
+        type: "CSS percentage",
+        default: "70% / 76%",
+        description: "Bounds of the highlight’s bright section.",
+      },
       { name: "--sd-signal-strength", type: "number", default: "0.24", description: "Resting trace opacity." },
       { name: "--sd-signal-highlight", type: "number", default: "0.95", description: "Moving highlight opacity." },
       {
@@ -8109,7 +8093,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["pause", "play"], reads: ["paused"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["Stationary vector traces", "Independent transform-only highlights", "Pause and reduced motion"],
       steps: [{ ref: "Signal stage", action: "pause" }],
     },
@@ -8186,7 +8170,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["trace", "clear", "press"], reads: ["activeCard"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Proximity border arc", "Static keyboard focus", "One-shot trace"],
       steps: [
         { ref: "Sodium features", action: "trace", args: ["registry"] },
@@ -8242,7 +8226,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "slat-reveal", attrs: ["data-revealed"] }],
     agent: { actions: ["reveal", "reset", "toggle"], reads: ["label", "revealed"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Staggered hinged strips", "Reversible reveal", "Reduced-motion fade"],
       steps: [{ ref: "Graphic studies", action: "reveal" }],
     },
@@ -8303,7 +8287,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "folio-turn", attrs: ["data-opened"] }],
     agent: { actions: ["open", "close", "toggle"], reads: ["label", "opened"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Two-sided 3D leaf", "Articulated outer fold", "Anchored toggle", "Reduced-motion crossfade"],
       steps: [{ ref: "Form studies", action: "open" }],
     },
@@ -8344,7 +8328,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "project-index-link", attrs: ["data-previewing"] }],
     agent: { actions: ["preview"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Sites & content",
       features: ["Native stationary links", "Hover and focus preview", "Persistent mobile artwork"],
       steps: [{ ref: "Selected projects", action: "preview", args: ["tactile"] }],
     },
@@ -8416,7 +8400,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["pause", "play", "press", "setValue"], reads: ["paused"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Fields & backgrounds",
       features: ["Transform-only drift", "Two intensities", "Pause and reduced motion"],
       steps: [
         { ref: "Ambient hero", action: "pause" },
@@ -8431,7 +8415,8 @@ export const registry: RegistryItem[] = [
     title: "Marquee",
     description: "Run a seamless ticker with selectable cadence, direction and a static reduced-motion grid.",
     category: "Motion",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["marquee"],
     parts: ["Marquee"],
     usage: "<Marquee items={items} />",
     props: [
@@ -8440,7 +8425,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Text & typography",
       features: ["Loop and pause", "Direction and speed", "Static reduced-motion grid"],
       steps: [
         { ref: "Pause", action: "press" },
@@ -8530,7 +8515,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setValue"], reads: ["label", "value", "min", "max", "step", "items"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: [
         "Drag or hover-follow",
         "Horizontal or vertical",
@@ -8567,7 +8552,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Scroll & interactive motion",
       features: ["Contained reader", "Live scroll progress", "Section navigation"],
       steps: [{ ref: "Jump to Contrast", action: "press" }],
     },
@@ -8593,7 +8578,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     block: {
-      group: "Motion & Presentation",
+      group: "Cards & image effects",
       features: ["Responsive expanding panels", "Original geometric plates", "Roving keyboard focus"],
       steps: [{ ref: "Orbit", action: "press" }],
     },
@@ -8624,7 +8609,7 @@ export const registry: RegistryItem[] = [
       note: "Use `setQuery` to filter and `run` with a command value; a command with a page opens it.",
     },
     block: {
-      group: "Productivity",
+      group: "AI & developer tools",
       features: ["Ranked command search", "Nested command pages", "Recent commands", "Keyboard navigation"],
       steps: [
         { ref: "Search commands", action: "setQuery", args: ["theme"] },
@@ -8671,7 +8656,7 @@ export const registry: RegistryItem[] = [
       note: "Fill Email and Password, then press Sign in. The password reads as redacted.",
     },
     block: {
-      group: "Account",
+      group: "Accounts & commerce",
       features: ["Inline validation", "Password, passkey or emailed link", "Forgot password flow", "Signed-in state"],
       steps: [
         { ref: "Email", action: "setValue", args: ["ada@example.com"] },
@@ -8722,7 +8707,7 @@ export const registry: RegistryItem[] = [
       note: "Edit Name, Email or Time zone, then press Save changes. Two-factor authentication is a switch. Delete account asks for DELETE in Type DELETE to confirm before its second press.",
     },
     block: {
-      group: "Account",
+      group: "Accounts & commerce",
       features: ["Profile with validation", "Two-factor switch", "Session sign-out", "Typed delete confirmation"],
       steps: [
         { ref: "Name", action: "setValue", args: ["Ada King"] },
@@ -8762,7 +8747,7 @@ export const registry: RegistryItem[] = [
       note: "Set Key name and Permission, then press Create key. Revoke asks for a second press.",
     },
     block: {
-      group: "Developer Tools",
+      group: "Accounts & commerce",
       features: ["Scoped key creation", "One-time secret reveal", "Copy to clipboard", "Inline revoke confirmation"],
       steps: [
         { ref: "Key name", action: "setValue", args: ["CI deploys"] },
@@ -8817,7 +8802,7 @@ export const registry: RegistryItem[] = [
       note: "Set Email address and Invite as, then press Send invite. Each member has a Role for <name> select; Remove <name> asks for a second press.",
     },
     block: {
-      group: "Administration",
+      group: "Accounts & commerce",
       features: [
         "Email invites with seat limit",
         "Per-member roles",
@@ -8865,7 +8850,7 @@ export const registry: RegistryItem[] = [
       note: "Set Uptime range to 30 or 90. Each service is a collapsible named after it; open it to read its incidents. Uptime reads as <name> uptime.",
     },
     block: {
-      group: "Developer Tools",
+      group: "Data & operations",
       features: [
         "Overall and per-service status",
         "Ongoing incident updates",
@@ -8906,7 +8891,7 @@ export const registry: RegistryItem[] = [
       note: "Search events by any word, set Action to a category, then open an event by its sentence to read what changed.",
     },
     block: {
-      group: "Administration",
+      group: "Data & operations",
       features: ["Search across events", "Filter by action", "Grouped by day", "Before and after values", "CSV export"],
       steps: [
         { ref: "Search events", action: "setValue", args: ["Alan"] },
@@ -8932,7 +8917,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setValue", "press"], reads: ["label", "value"] },
     block: {
-      group: "Commerce",
+      group: "Accounts & commerce",
       features: ["Seat and event sliders", "Monthly and annual billing", "Live cost breakdown", "Tier recommendation"],
       steps: [
         { ref: "Team seats", action: "setValue", args: [20] },
@@ -8959,7 +8944,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["setValue", "clear", "press"], reads: ["label", "value"] },
     block: {
-      group: "Developer Tools",
+      group: "AI & developer tools",
       features: ["Category search and filters", "Keycap tester", "Pinned favorites"],
       steps: [
         { ref: "Editing", action: "press" },
@@ -8985,7 +8970,7 @@ export const registry: RegistryItem[] = [
     ],
     agent: { actions: ["press", "setOpen"], reads: ["label", "open"] },
     block: {
-      group: "Productivity",
+      group: "Sites & content",
       features: ["Category filters", "Version navigation", "Expandable release details"],
       steps: [
         { ref: "Fixed", action: "press" },
@@ -9028,7 +9013,7 @@ export const registry: RegistryItem[] = [
     attributes: [{ part: "work-grid-list", attrs: [] }],
     agent: { actions: ["setValue"], reads: ["label", "value"] },
     block: {
-      group: "Portfolio",
+      group: "Sites & content",
       features: ["Tag filter with FLIP reorder", "Artwork zoom inside a fixed frame", "Video plays only on screen"],
       steps: [{ ref: "Filter work", action: "setValue", args: ["Mobile"] }],
     },
@@ -9130,7 +9115,7 @@ export const registry: RegistryItem[] = [
       note: "Sections open through the navigation menu; links and actions are native anchors.",
     },
     block: {
-      group: "Navigation",
+      group: "Sites & content",
       features: ["Gliding pill and expanding panels", "Floating island and hide on scroll", "Menu on narrow screens"],
       steps: [{ ref: "Site", action: "setValue", args: ["resources"] }],
     },
@@ -9185,12 +9170,10 @@ export const components = registry.filter((item) => item.type === "registry:ui")
 export const freeBlocks = components.filter((item) => item.block !== undefined)
 export const getItem = (name: string) => registry.find((item) => item.name === name)
 
-/** Materialize an installable item: one framework's implementation plus shared files. */
 export function filesFor(item: RegistryItem, framework: Framework): RegistryFile[] {
   return [...(item.implementations?.[framework] ?? []), ...item.sharedFiles]
 }
 
-/** npm packages for one framework. Styles require no framework runtime. */
 export function dependenciesFor(item: RegistryItem, framework: Framework) {
   return item.type === "registry:ui"
     ? [...FRAMEWORK_INFO[framework].dependencies, ...item.dependencies]
@@ -9201,7 +9184,6 @@ export function usageFor(item: RegistryItem, framework: Framework) {
   return framework === "react" ? (item.usageReact ?? item.usage) : item.usage
 }
 
-/** Every item `name` needs, itself last, without repeats. */
 export function resolveDependencies(name: string, seen = new Set<string>()): RegistryItem[] {
   const item = getItem(name)
   if (!item || seen.has(name)) return []
@@ -9209,7 +9191,6 @@ export function resolveDependencies(name: string, seen = new Set<string>()): Reg
   return [...item.registryDependencies.flatMap((dep) => resolveDependencies(dep, seen)), item]
 }
 
-/** Select the project's theme once for the whole transitive install list. */
 export function installItems(name: string, tokenSystem: TokenSystem = "css") {
   return resolveDependencies(name).map((item) =>
     item.name === "theme" ? getItem(TOKEN_SYSTEM_INFO[tokenSystem].themeItem)! : item,

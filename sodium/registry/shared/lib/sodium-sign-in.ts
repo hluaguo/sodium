@@ -14,7 +14,6 @@ export function passwordProblem(password: string): string | undefined {
   return password ? undefined : "Enter your password."
 }
 
-/** "ada.lovelace@example.com" → "AL". */
 export function initialsFor(email: string): string {
   const name = email.split("@")[0] ?? ""
   const parts = name.split(/[._\-+]+/).filter(Boolean)

@@ -1,4 +1,3 @@
-// Tessel shelf joinery in centimetres. +Y is up, +Z is the front of the cabinet.
 type Point = [number, number, number]
 type Surface = "finish" | "steel" | "rubber"
 type DoorHinge = { bay: number; pivot: Point }
@@ -45,7 +44,6 @@ export function shelfBoards({ width, base, doors, back }: ShelfOptions): Board[]
   }
   add([left, lift, 0], [width, ply, depth])
   if (back) add([left + 0.4, lift + ply, 0], [width - 0.8, height - 2 * ply, 0.6], "finish", "height")
-  // Assemble back to front, left to right for the three-quarter product view.
   for (let bay = 0; bay <= bays; bay++) {
     const x = left + bay * (opening + ply)
     add([x, lift + ply, 0], [ply, height - 2 * ply, depth], "finish", "height")
@@ -59,8 +57,6 @@ export function shelfBoards({ width, base, doors, back }: ShelfOptions): Board[]
       const doorY = sill + reveal
       const leaf = opening - 2 * reveal
       const stopDepth = depth - doorThickness - 1
-      // Rebated stops sit directly behind the closed edges. The narrow running
-      // clearance reads as a join even on a cabinet with an open back.
       add([jambX, sill, stopDepth], [opening, 0.85, 1])
       add([jambX, sill + 0.85, stopDepth], [0.85, openingHeight - 1.7, 1], "finish", "height")
       add([jambX + opening - 0.85, sill + 0.85, stopDepth], [0.85, openingHeight - 1.7, 1], "finish", "height")
@@ -93,7 +89,6 @@ const finishes: Record<string, [number, number, number]> = {
 }
 const veneers = new Map<string, HTMLCanvasElement>()
 
-/** A peeled veneer sheet. Growth rings cross an undulating cut, with fine longitudinal pores. */
 export function shelfTexture(finish: string) {
   const cached = veneers.get(finish)
   if (cached) return cached
@@ -135,7 +130,6 @@ export function drawShelf(root: HTMLDivElement, options: ShelfOptions) {
   const rgb = finishes[finish] ?? finishes.oak!
   root.style.setProperty("--door-edge", `rgb(${rgb.map((c) => Math.round(c * 0.71)).join(" ")})`)
   const scale = 760 / (0.93 * width + 34)
-  // Keep different widths comparable while framing the narrowest model generously.
   const zoom = Math.min(5.4, scale)
   const project = (x: number, y: number, z: number) => ({
     x: 420 + zoom * (0.93 * x - 0.37 * (z - 17.5)),
@@ -177,7 +171,6 @@ export function drawShelf(root: HTMLDivElement, options: ShelfOptions) {
       button.style.width = `${(100 * zoom * w) / canvas.width}%`
       button.style.height = `${(100 * zoom * h) / canvas.height}%`
       button.style.setProperty("--door-thickness", `${(100 * d * zoom) / canvas.width}cqw`)
-      // Paint in the door's own plane. Its DOM hinge supplies the camera projection and swing.
       face.width = Math.ceil(w * zoom)
       face.height = Math.ceil(h * zoom)
       const paint = face.getContext("2d")
@@ -199,7 +192,6 @@ export function drawShelf(root: HTMLDivElement, options: ShelfOptions) {
       continue
     }
     const texture = shelfTexture(board.surface === "finish" ? finish : board.surface)
-    // Map the veneer into the plane of each visible face. Recesses darken toward the back.
     const face = (
       origin: Point,
       u: Point,
@@ -236,7 +228,6 @@ export function drawShelf(root: HTMLDivElement, options: ShelfOptions) {
       lighting.addColorStop(1, `rgba(26,20,16,${shade})`)
       ctx.fillStyle = lighting
       ctx.fillRect(0, 0, length, breadth)
-      // The narrow catchlight follows the exposed, eased edge of the board.
       ctx.fillStyle = "rgba(255,249,232,0.19)"
       ctx.fillRect(0, 0, length, Math.min(0.13, breadth))
       ctx.restore()

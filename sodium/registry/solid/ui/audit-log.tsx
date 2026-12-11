@@ -20,9 +20,7 @@ import "./audit-log.css"
 
 export type { AuditCategory, AuditChange, AuditEvent, AuditFilter }
 export type AuditLogProps = {
-  /** Newest first. Events group under their `day` label in this order. */
   events?: AuditEvent[]
-  /** Receives the CSV of the events that match the filters. Without it, the CSV downloads. */
   onExport?: (csv: string, events: AuditEvent[]) => unknown
 }
 
@@ -33,8 +31,6 @@ export function AuditLog(props: AuditLogProps = {}) {
   const events = () => props.events ?? []
   const shown = createMemo(() => filterAuditEvents(events(), query(), filter()))
   const visible = createMemo(() => new Set(shown().map((event) => event.id)))
-  // Filtered-out rows stay mounted and hidden, so their collapsibles never unmount mid-step,
-  // and the rows that stay move into place.
   onSettled(() => observeFilterFlip(list, "[data-al-item]"))
 
   function exportCsv() {

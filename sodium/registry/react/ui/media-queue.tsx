@@ -34,10 +34,8 @@ export type {
 export { createMediaQueueController }
 export type MediaTrack = MediaTrackBase & { artwork?: () => ReactNode }
 export type MediaQueueProps = Omit<MediaQueueOptions, "tracks"> & {
-  /** Media records in their original queue order. Supply actual playback through callbacks. */
   tracks: readonly MediaTrack[]
   label?: string
-  /** Optional waveform bar count, normalized to eight to ninety-six. */
   waveformBars?: number
 }
 
@@ -143,7 +141,6 @@ function Artwork(props: { track?: MediaTrack }) {
   )
 }
 
-/** Playback transport and editable queue. Media playback remains the host application's responsibility. */
 export function MediaQueue(props: MediaQueueProps) {
   const localController = useMemo(() => createMediaQueueController(), [])
   const controller = () => props.controller ?? localController

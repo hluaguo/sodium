@@ -106,8 +106,11 @@
     display: flex;
     flex-direction: column;
     transform: translateY(-80%);
-    animation: sd-scramble-resolve var(--sd-duration-scene) steps(4, end) backwards;
-    animation-delay: calc(var(--sd-char-index) * var(--sd-stagger));
+    animation: sd-scramble-resolve calc(var(--sd-duration-slow) * 0.55) steps(4, end) backwards;
+    animation-delay: min(
+      calc(var(--sd-char-index) * var(--sd-duration-fast) / 10),
+      calc(var(--sd-duration-slow) * 0.45)
+    );
   }
 
   [data-sd-scramble-track] > span,

@@ -1,28 +1,14 @@
-/**
- * Wall-clock time for an IANA time zone, framework-free. `watchClock` ticks on
- * minute (or second) boundaries and pauses while the tab is hidden, so a page
- * of clocks costs one timer each and never drifts.
- */
-
 export type ClockOptions = {
-  /** IANA time zone, like "Europe/London". Defaults to the viewer's zone. */
   timeZone?: string
-  /** BCP 47 locale used for the time text. Defaults to the viewer's locale. */
   locale?: string
-  /** 12-hour (`true`) or 24-hour (`false`) text. Defaults to the locale. */
   hour12?: boolean
-  /** Include seconds. */
   seconds?: boolean
 }
 
 export type ClockReading = {
-  /** Locale text, like "14:32" or "2:32 PM". */
   time: string
-  /** Machine-readable local time with its UTC offset, for `<time datetime>`. */
   datetime: string
-  /** The zone's offset from UTC in minutes at this instant. */
   offsetMinutes: number
-  /** The zone's offset minus the viewer's, in minutes. Positive means ahead. */
   relativeMinutes: number
 }
 
@@ -34,7 +20,6 @@ function formatter(key: string, create: () => Intl.DateTimeFormat) {
   return value
 }
 
-/** Calendar fields of an instant as seen in a time zone. */
 function fields(date: Date, timeZone?: string) {
   const parts = formatter(
     `fields:${timeZone ?? ""}`,
@@ -61,14 +46,12 @@ function fields(date: Date, timeZone?: string) {
   }
 }
 
-/** The zone's offset from UTC in minutes at `date`. */
 export function zoneOffset(date: Date, timeZone?: string) {
   const f = fields(date, timeZone)
   const asUtc = Date.UTC(f.year, f.month - 1, f.day, f.hour, f.minute, f.second)
   return Math.round((asUtc - Math.floor(date.getTime() / 1000) * 1000) / 60_000)
 }
 
-/** Read the time in a zone at `date` (defaults to now). */
 export function readClock(options: ClockOptions = {}, date = new Date()): ClockReading {
   const { timeZone, locale, hour12, seconds } = options
   const time = formatter(
@@ -89,7 +72,6 @@ export function readClock(options: ClockOptions = {}, date = new Date()): ClockR
   return { time, datetime, offsetMinutes, relativeMinutes: offsetMinutes - zoneOffset(date) }
 }
 
-/** "8h ahead", "2h 30m behind" or "Same time", for a relative offset in minutes. */
 export function describeOffset(minutes: number) {
   if (minutes === 0) return "Same time"
   const hours = Math.floor(Math.abs(minutes) / 60)
@@ -98,11 +80,6 @@ export function describeOffset(minutes: number) {
   return `${span} ${minutes > 0 ? "ahead" : "behind"}`
 }
 
-/**
- * Call `onTick` now and then on every minute (or second) boundary. Ticks stop
- * while the document is hidden and resume with a fresh reading when it shows.
- * Returns a function that stops the clock.
- */
 export function watchClock(onTick: (now: Date) => void, options: { seconds?: boolean; document?: Document } = {}) {
   const doc = options.document ?? (typeof document === "undefined" ? undefined : document)
   const step = options.seconds ? 1000 : 60_000

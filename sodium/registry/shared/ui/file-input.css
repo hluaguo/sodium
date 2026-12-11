@@ -138,7 +138,6 @@
     outline-offset: 2px;
   }
 
-  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
   @media (prefers-reduced-motion: reduce) {
     [data-slot="file-input-trigger"]:active:not([data-disabled]) {
       scale: none;

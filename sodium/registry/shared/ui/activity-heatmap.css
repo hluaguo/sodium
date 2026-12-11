@@ -132,7 +132,7 @@
     container-type: inline-size;
     padding-bottom: 0.25rem;
     scrollbar-width: thin;
-    scrollbar-color: var(--sd-border) transparent;
+    scrollbar-color: color-mix(in oklch, var(--sd-muted-fg) 55%, var(--sd-surface)) transparent;
   }
 
   [data-ah-matrix] {
@@ -267,6 +267,13 @@
 
   [data-ah-rhythm] {
     font-variant-numeric: tabular-nums;
+  }
+
+  [data-ah-overflow-hint] {
+    display: none;
+  }
+  [data-ah-scroll][data-overflow] + [data-ah-legend] [data-ah-overflow-hint] {
+    display: inline;
   }
 
   [data-ah-scale] {

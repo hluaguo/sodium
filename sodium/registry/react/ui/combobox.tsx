@@ -17,7 +17,6 @@ import {
 import { observeFilterFlip, observeHighlight } from "@/lib/sodium-flip"
 import "./combobox.css"
 
-/** The text field, with a chevron button that opens the full list. */
 function ComboboxInput(props: ComponentProps<typeof ComboboxInputPrimitive>) {
   return (
     <div data-sd-combobox-field="">
@@ -40,11 +39,9 @@ function ComboboxInput(props: ComponentProps<typeof ComboboxInputPrimitive>) {
 }
 
 type ComboboxContentProps = ComponentProps<typeof ComboboxContentPrimitive> & {
-  /** Shown when nothing matches the text. Defaults to "No results." */
   empty?: string
 }
 
-/** The floating list. Children go inside a `ComboboxList`, built in. */
 function ComboboxContent({ empty = "No results.", children, ...props }: ComboboxContentProps) {
   return (
     <ComboboxContentPrimitive sideOffset={8} {...props}>
@@ -66,7 +63,6 @@ function ComboboxContent({ empty = "No results.", children, ...props }: Combobox
   )
 }
 
-/** One choice, with a check mark while selected. */
 function ComboboxItem({ children, ...props }: ComponentProps<typeof ComboboxItemPrimitive>) {
   return (
     <ComboboxItemPrimitive {...props}>

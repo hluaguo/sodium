@@ -6,11 +6,9 @@ import "./local-time.css"
 const { Root } = createParts(localTimePrimitive, { root: "span" })
 
 export type LocalTimeProps = LocalTimeOptions & {
-  /** When the difference from the viewer's time shows: on hover (default), always, or never. */
   offset?: "hover" | "always" | "none"
 }
 
-/** The current time somewhere, with its place and the difference from the viewer's own time. */
 export function LocalTime(props: LocalTimeProps) {
   return (
     <Root

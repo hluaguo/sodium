@@ -1,4 +1,5 @@
 "use client"
+import type { CSSProperties } from "react"
 import { CursorSpotlight } from "@/components/ui/cursor-spotlight"
 
 const tiles = [
@@ -33,7 +34,7 @@ const tiles = [
 ]
 export function Example() {
   return (
-    <div style={{ width: "min(100%, 36rem)" }}>
+    <div style={{ width: "min(100%, 36rem)", "--sd-cursor-spotlight-strength": 0.18 } as CSSProperties}>
       <CursorSpotlight title="Service metrics" tiles={tiles} defaultValue="requests" />
     </div>
   )

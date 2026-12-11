@@ -5,21 +5,13 @@ import { ThinkingIndicator } from "./thinking-indicator"
 import "./reasoning.css"
 
 export type ReasoningProps = {
-  /** The model is still thinking: the panel opens on its own and the label breathes. */
   streaming?: boolean
-  /** Seconds spent thinking, shown as "Thought for 12s" once done. */
   elapsed?: number
-  /** Label while streaming. Defaults to "Thinking". */
   label?: string
-  /** Open before any streaming starts. */
   defaultOpen?: boolean
   children?: JSX.Element
 }
 
-/**
- * A model's thinking, folded away. It opens while the model streams and folds
- * when it finishes; once someone opens or closes it, their choice sticks.
- */
 export function Reasoning(props: ReasoningProps) {
   const [choice, setChoice] = createSignal<boolean | undefined>(undefined)
   const open = () => choice() ?? (!!props.streaming || !!props.defaultOpen)

@@ -1,13 +1,7 @@
-/**
- * Framework-independent permission matrix model, diffing, filtering, and
- * keyboard grid navigation for Sodium's PermissionMatrix block.
- */
-
 export type PermissionRole = {
   id: string
   name: string
   members?: number
-  /** Locked roles cannot be edited in the matrix (e.g. protected owner defaults). */
   locked?: boolean
 }
 
@@ -16,13 +10,10 @@ export type PermissionItem = {
   label: string
   group: string
   description?: string
-  /** Marks elevated permissions with a subtle visual indicator. */
   sensitive?: boolean
-  /** Role ids where this permission is locked read-only. */
   lockedRoles?: string[]
 }
 
-/** Maps role id -> granted permission ids. */
 export type PermissionGrants = Record<string, string[]>
 
 export type PermissionChange = {
@@ -42,25 +33,15 @@ export type PermissionApplyPayload = {
 }
 
 export type PermissionMatrixProps = {
-  /** Heading and accessible name. Defaults to `"Workspace permissions"`. */
   title?: string
-  /** Role columns in display order. */
   roles: PermissionRole[]
-  /** Permission rows grouped by `group`. */
   permissions: PermissionItem[]
-  /** Controlled baseline grants. Changes stay staged locally until applied. */
   grants?: PermissionGrants
-  /** Initial baseline grants when uncontrolled. */
   defaultGrants?: PermissionGrants
-  /** Initial active category filter. `null` shows all groups. */
   defaultGroup?: string | null
-  /** Label for the commit button in the review bar. Defaults to `"Apply changes"`. */
   applyLabel?: string
-  /** Called whenever the staged local diff changes. */
   onStageChange?: (changes: PermissionChange[]) => void
-  /** Called when the user explicitly applies staged changes. Return a Promise for pending state. */
   onApply?: (payload: PermissionApplyPayload) => unknown
-  /** Called when the user explicitly discards staged changes. */
   onDiscard?: (changes: PermissionChange[]) => void
 }
 
@@ -233,7 +214,6 @@ export function permissionGridKey(
   return null
 }
 
-/** Staged cells record intent relative to the latest baseline, not a stale full copy. */
 export type PermissionStagedCell = { roleId: string; permissionId: string; granted: boolean }
 
 export function permissionDraft(

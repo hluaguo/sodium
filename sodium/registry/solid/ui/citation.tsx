@@ -15,10 +15,6 @@ export function sourceHost(url: string) {
 
 export type CitationProps = { sources: CitationSource[] }
 
-/**
- * An inline source marker for a claim. Hover or focus it to preview where
- * the claim came from; several sources share one marker.
- */
 export function Citation(props: CitationProps) {
   const host = () => sourceHost(props.sources[0]?.url ?? "")
   const more = () => props.sources.length - 1

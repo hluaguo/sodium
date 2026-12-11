@@ -33,41 +33,28 @@ const effectNames: Record<KineticEffect, string> = { rise: "Rise", flip: "Flip",
 
 export type KineticHeadlineProps = {
   phrases: KineticPhrase[]
-  /** Static words before the moving phrase, set on their own line. */
   lead?: string
-  /** The heading element. Defaults to `"h2"`. */
   as?: "h1" | "h2" | "h3" | "p"
-  /** Accessible name for the group and the agent bridge. Defaults to `"Headline"`. */
   label?: string
-  /** Controlled phrase id. */
   value?: string
-  /** Starting phrase id when uncontrolled. Defaults to the first phrase. */
   defaultValue?: string
   onValueChange?: (id: string, details: ChangeDetails<KineticChangeReason>) => void
-  /** Controlled motion: `"rise"` (masked), `"flip"` (hinged) or `"fade"`. */
   effect?: KineticEffect
-  /** Starting motion when uncontrolled. Defaults to `"rise"`. */
   defaultEffect?: KineticEffect
   onEffectChange?: (effect: KineticEffect, details: ChangeDetails<"select">) => void
-  /** Stagger each word, or each `\n`-separated line. Defaults to `"word"`. */
   split?: KineticSplit
-  /** Wrap from the last phrase to the first. Defaults to `true`. */
   loop?: boolean
-  /** Milliseconds between automatic advances. Off by default; adds an Autoplay toggle. */
   interval?: number
-  /** Play the entrance once the headline first scrolls into view. */
   reveal?: boolean
-  /** Show the counter and previous/next buttons. Defaults to `true`. */
   showControls?: boolean
-  /** Show the Rise / Flip / Fade picker. Defaults to `false`. */
   showEffectControl?: boolean
-  /** `"start"` (default) or `"center"`. */
   align?: "start" | "center"
 }
 
 type BodyState = {
   shown: string
   cycle: number
+  outgoing?: { shown: string; cycle: number }
   phase: KineticPhase
   direction: KineticDirection
   effect: KineticEffect
@@ -99,12 +86,6 @@ function Lines(props: { lines: KineticLine[] }) {
   )
 }
 
-/**
- * An editorial headline that moves between phrases. Each word (or line) rises
- * through a static mask, flips on a hinge, or fades, staggered and direction-aware.
- * Only one phrase is in the page at a time; hidden sizers reserve the tallest
- * phrase's space so nothing below shifts. Moves only when asked unless `interval` is set.
- */
 export function KineticHeadline(props: KineticHeadlineProps) {
   const [internalEffect, setInternalEffect] = createSignal<KineticEffect | undefined>(undefined)
   const effect = createMemo<KineticEffect>(() => props.effect ?? internalEffect() ?? props.defaultEffect ?? "rise")
@@ -117,11 +98,9 @@ export function KineticHeadline(props: KineticHeadlineProps) {
   }
 
   function Body(body: { state: BodyState }): JSX.Element {
-    const lines = createMemo(() => {
-      void body.state.cycle
-      const phrase = props.phrases.find((entry) => entry.id === body.state.shown)
-      return splitKineticPhrase(phrase?.text ?? "", split())
-    })
+    const layers = createMemo(() =>
+      body.state.outgoing ? [body.state.outgoing.cycle, body.state.cycle] : [body.state.cycle],
+    )
     return (
       <>
         <Dynamic component={props.as ?? "h2"} data-sd-kinetic-heading="">
@@ -136,9 +115,26 @@ export function KineticHeadline(props: KineticHeadlineProps) {
                 </span>
               )}
             </For>
-            <span data-sd-kinetic-phrase="" aria-live={body.state.playing ? "off" : "polite"} aria-atomic="true">
-              <Lines lines={lines()} />
-            </span>
+            <For each={layers()}>
+              {(cycle) => {
+                const outgoing = () => cycle !== body.state.cycle
+                const id = createMemo(() => (outgoing() ? body.state.outgoing?.shown : body.state.shown))
+                const lines = createMemo(() =>
+                  splitKineticPhrase(props.phrases.find((entry) => entry.id === id())?.text ?? "", split()),
+                )
+                return (
+                  <span
+                    data-sd-kinetic-phrase=""
+                    data-phrase-phase={outgoing() ? "exit" : body.state.phase}
+                    aria-hidden={outgoing() ? "true" : undefined}
+                    aria-live={outgoing() || body.state.playing ? "off" : "polite"}
+                    aria-atomic="true"
+                  >
+                    <Lines lines={lines()} />
+                  </span>
+                )
+              }}
+            </For>
           </span>
         </Dynamic>
         <Show when={props.showControls ?? true}>

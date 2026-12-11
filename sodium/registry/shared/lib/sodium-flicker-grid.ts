@@ -3,12 +3,10 @@ import { observeMotion } from "./sodium-ambient-motion"
 
 export type FlickerGridOptions = {
   text?: string
-  /** Sample artwork in centered, aspect-preserving coordinates; 0 is field, 1 is full ink. */
   mask?: (x: number, y: number) => number
   cellSize?: number
   gap?: number
   interactive?: boolean
-  /** Light a decaying trail under the pointer without the pulse button or press ripple. */
   trail?: boolean
   paused?: boolean
   defaultPaused?: boolean
@@ -19,7 +17,6 @@ function milliseconds(value: string) {
   return parseFloat(value) * (value.trim().endsWith("ms") ? 1 : 1000)
 }
 
-/** The canvas owns only decorative pixels; the foreground is ordinary DOM. */
 export const flickerGridPrimitive = definePrimitive({
   name: "flicker-grid",
   options: {
@@ -47,6 +44,9 @@ export const flickerGridPrimitive = definePrimitive({
         const root = canvas.parentElement!
         const ctx = canvas.getContext("2d")
         if (!ctx) return
+        const raster = canvas.ownerDocument.createElement("canvas")
+        const resting = raster.getContext("2d")
+        if (!resting) return
         const reduced = matchMedia("(prefers-reduced-motion: reduce)")
         const dark = matchMedia("(prefers-color-scheme: dark)")
         let width = 0,
@@ -67,7 +67,6 @@ export const flickerGridPrimitive = definePrimitive({
           trailStrength = 0.72,
           trailDuration = 420
         let tiers: Float32Array = new Float32Array(0)
-        // 0 = field, 1 = inside a glyph, 2 = one-cell halo around a glyph.
         let lit: Uint8Array = new Uint8Array(0)
         let artwork = new Float32Array(0)
         let artworkActive = false
@@ -84,8 +83,6 @@ export const flickerGridPrimitive = definePrimitive({
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
           return seed / 4294967296
         }
-        // Glyph cells flicker only among bright foreground tiers; the halo stays near-dark so the
-        // letterforms separate cleanly from the dimmer muted field around them.
         const tier = (i: number) =>
           artworkActive && artwork[i]! > 0
             ? Math.min(1, artwork[i]! * artworkStrength * (0.84 + random() * 0.16))
@@ -94,44 +91,75 @@ export const flickerGridPrimitive = definePrimitive({
               : lit[i] === 2
                 ? 0.03
                 : Math.min(1, [0.06, 0.13, 0.22][Math.floor(random() * 3)]! * fieldStrength)
+        const drawCell = (i: number) => {
+          const x = (i % columns) * pitch,
+            y = Math.floor(i / columns) * pitch
+          resting.clearRect(x, y, size, size)
+          resting.globalAlpha = protectedCells[i] ? Math.min(tiers[i]!, 0.15) : tiers[i]!
+          resting.fillStyle = lit[i] === 1 || (artworkActive && artwork[i]! > 0) ? ink : color
+          resting.fillRect(x, y, size, size)
+        }
         const draw = (now: number) => {
+          ctx.globalAlpha = 1
           ctx.clearRect(0, 0, width, height)
+          if (raster.width && raster.height) ctx.drawImage(raster, 0, 0, width, height)
           const progress = ripple ? Math.min(1, (now - ripple.start) / duration) : 1
-          const distance = ripple
-            ? Math.hypot(Math.max(ripple.x, width - ripple.x), Math.max(ripple.y, height - ripple.y))
-            : 0
-          for (const [i, start] of trail) if (now - start >= trailDuration) trail.delete(i)
-          for (let i = 0; i < tiers.length; i++) {
-            const x = (i % columns) * pitch,
-              y = Math.floor(i / columns) * pitch
-            const alpha = protectedCells[i] ? Math.min(tiers[i]!, 0.15) : tiers[i]!
-            let boost = 0
-            if (ripple && progress < 1) {
-              // Sculptural masks use one directional light pass across the art, not a radial burst.
-              const span = Math.min(width, height)
-              const delta = artworkActive
-                ? Math.abs(x - (width / 2 - span / 2 + progress * span))
-                : Math.abs(Math.hypot(x - ripple.x, y - ripple.y) - progress * distance)
-              const envelope = Math.min(1, (1 - progress) * 4)
-              boost =
-                rippleStrength *
-                (reduced.matches ? 1 - progress : Math.max(0, 1 - delta / ((pitch * rippleWidth) / 2)) * envelope)
+          const boosts = new Map<number, number>()
+          const boost = (i: number, alpha: number) => {
+            if (alpha > 0) boosts.set(i, Math.max(alpha, boosts.get(i) ?? 0))
+          }
+          if (ripple && progress < 1) {
+            const pulse = ripple
+            const half = (pitch * rippleWidth) / 2
+            const fade = Math.min(1, (1 - progress) * 4)
+            const span = Math.min(width, height)
+            const center = width / 2 - span / 2 + progress * span
+            const radius =
+              progress * Math.hypot(Math.max(pulse.x, width - pulse.x), Math.max(pulse.y, height - pulse.y))
+            const columnsIn = (row: number, left: number, right: number, alpha: (x: number) => number) => {
+              for (
+                let c = Math.max(0, Math.ceil(left / pitch));
+                c <= Math.min(columns - 1, Math.floor(right / pitch));
+                c++
+              )
+                boost(row * columns + c, alpha(c * pitch))
             }
-            const start = trail.get(i)
-            if (start !== undefined)
-              boost = Math.max(boost, trailStrength * Math.max(0, 1 - (now - start) / trailDuration))
-            if (artworkActive) boost *= Math.min(1, artwork[i]! * 1.8)
-            // Keep the word's one-cell halo legible even while a wave crosses it.
-            if (lit[i] === 2) boost *= 0.25
-            if (protectedCells[i]) boost *= 0.12
-            ctx.globalAlpha = alpha
-            ctx.fillStyle = lit[i] === 1 || (artworkActive && artwork[i]! > 0) ? ink : color
-            ctx.fillRect(x, y, size, size)
-            if (boost > 0) {
-              ctx.fillStyle = ink
-              ctx.globalAlpha = Math.min(1, boost)
-              ctx.fillRect(x, y, size, size)
+            for (let row = 0; row < rows; row++) {
+              const dy = row * pitch - pulse.y
+              if (reduced.matches) {
+                if (Math.abs(dy) <= pitch * 2)
+                  columnsIn(row, pulse.x - pitch * 2, pulse.x + pitch * 2, (x) =>
+                    Math.hypot(x - pulse.x, dy) <= pitch * 2 ? 0.12 * (1 - progress) : 0,
+                  )
+              } else if (artworkActive) {
+                columnsIn(
+                  row,
+                  center - half,
+                  center + half,
+                  (x) => rippleStrength * Math.max(0, 1 - Math.abs(x - center) / half) * fade,
+                )
+              } else if (Math.abs(dy) <= radius + half) {
+                const outer = Math.sqrt((radius + half) ** 2 - dy ** 2)
+                const inner = Math.sqrt(Math.max(0, Math.max(0, radius - half) ** 2 - dy ** 2))
+                const alpha = (x: number) =>
+                  rippleStrength * Math.max(0, 1 - Math.abs(Math.hypot(x - pulse.x, dy) - radius) / half) * fade
+                columnsIn(row, pulse.x - outer, pulse.x - inner, alpha)
+                columnsIn(row, pulse.x + inner, pulse.x + outer, alpha)
+              }
             }
+          }
+          for (const [i, start] of trail) {
+            if (now - start >= trailDuration) trail.delete(i)
+            else boost(i, trailStrength * (1 - (now - start) / trailDuration))
+          }
+          ctx.fillStyle = ink
+          for (const [i, value] of boosts) {
+            let alpha = value
+            if (artworkActive) alpha *= Math.min(1, artwork[i]! * 1.8)
+            if (lit[i] === 2) alpha *= 0.25
+            if (protectedCells[i]) alpha *= 0.12
+            ctx.globalAlpha = Math.min(1, alpha)
+            ctx.fillRect((i % columns) * pitch, Math.floor(i / columns) * pitch, size, size)
           }
           if (progress === 1) ripple = undefined
           ctx.globalAlpha = 1
@@ -141,7 +169,6 @@ export const flickerGridPrimitive = definePrimitive({
         const schedule = () => {
           if (!frame && running() && !disposed) frame = requestAnimationFrame(tick)
         }
-        // Quiet background updates at a low, tunable cadence rather than rolling the entire field each frame.
         function tick(now: number) {
           frame = 0
           if (!running()) return
@@ -150,6 +177,7 @@ export const flickerGridPrimitive = definePrimitive({
             for (let n = 0; n < Math.ceil(tiers.length * 0.03); n++) {
               const i = Math.floor(random() * tiers.length)
               tiers[i] = tier(i)
+              drawCell(i)
             }
             draw(now)
           } else if (ripple || trail.size) draw(now)
@@ -164,6 +192,9 @@ export const flickerGridPrimitive = definePrimitive({
           canvas.width = Math.round(width * dpr)
           canvas.height = Math.round(height * dpr)
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          raster.width = canvas.width
+          raster.height = canvas.height
+          resting.setTransform(dpr, 0, 0, dpr, 0, 0)
           const style = getComputedStyle(root)
           const number = (name: string, fallback: number) => {
             const value = parseFloat(style.getPropertyValue("--sd-flicker-grid-" + name))
@@ -185,9 +216,7 @@ export const flickerGridPrimitive = definePrimitive({
           previousPointer = undefined
           color = style.color
           ink = style.getPropertyValue("--sd-fg").trim() || color
-          duration = reduced.matches
-            ? milliseconds(style.getPropertyValue("--sd-duration-fast"))
-            : milliseconds(style.getPropertyValue("--sd-duration-scene")) * 2
+          duration = reduced.matches ? 150 : milliseconds(style.getPropertyValue("--sd-duration-scene")) * 2
           size = Math.max(4, Math.round((options.cellSize ?? 4) / 4) * 4)
           pitch = size + Math.max(0, Math.round((options.gap ?? 4) / 4) * 4)
           columns = Math.ceil(width / pitch)
@@ -206,8 +235,6 @@ export const flickerGridPrimitive = definePrimitive({
             }
           }
           seed = 42
-          // Preserve contrast under real foreground text, not a rectangular scrim.
-          // Cache the text's cells at resize/font readiness; each frame only reads the mask.
           protectedCells = new Uint8Array(tiers.length)
           const content = root.querySelector("[data-sd-flicker-content]")
           if (content && width && height) {
@@ -263,7 +290,10 @@ export const flickerGridPrimitive = definePrimitive({
                 }
             }
           }
-          for (let i = 0; i < tiers.length; i++) tiers[i] = tier(i)
+          for (let i = 0; i < tiers.length; i++) {
+            tiers[i] = tier(i)
+            drawCell(i)
+          }
           draw(performance.now())
           schedule()
         }
@@ -297,6 +327,7 @@ export const flickerGridPrimitive = definePrimitive({
         window.addEventListener("resize", resize)
         void document.fonts.ready.then(resize)
         fire = (x, y) => {
+          if (!visible) return
           ripple = { x: x * width, y: y * height, start: performance.now() }
           draw(performance.now())
           schedule()
@@ -315,7 +346,6 @@ export const flickerGridPrimitive = definePrimitive({
           const options = context.options()
           if (!(options.interactive || options.trail) || reduced.matches || event.pointerType === "touch" || !visible)
             return
-          // Map client pixels to canvas pixels so transformed (scaled) roots still track the pointer.
           const rect = root.getBoundingClientRect()
           if (!rect.width || !rect.height) return
           const point = {

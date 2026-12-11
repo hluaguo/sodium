@@ -1,14 +1,3 @@
-/**
- * Sodium vs React render benchmark, and agent bridge vs browser automation.
- *
- *   pnpm bench                 # 10 runs, no CPU throttling
- *   pnpm bench --runs 20 --cpu 4
- *
- * Builds both apps for production, serves them, and drives headless Chromium
- * over CDP. Each run gets a fresh browser context. Results go to
- * bench/results/latest.json.
- * Set CHROME_PATH if Chromium isn't at /usr/bin/chromium.
- */
 import { execFileSync } from "node:child_process"
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
@@ -30,8 +19,6 @@ const CYCLES = 10
 const AGENT_RUNS = Math.max(3, Math.ceil(RUNS / 2))
 const FRAMEWORKS = ["solid", "react"] as const
 type Framework = (typeof FRAMEWORKS)[number]
-
-// ---------- Build and serve ----------
 
 const vite = join(root, "node_modules/.bin/vite")
 for (const app of FRAMEWORKS) {
@@ -68,8 +55,6 @@ const browser = await chromium.launch({
 })
 const chromiumVersion = browser.version()
 
-// ---------- Helpers ----------
-
 type Metrics = Record<"task" | "script" | "layout" | "style", number>
 
 async function metrics(cdp: CDPSession): Promise<Metrics> {
@@ -96,7 +81,6 @@ async function domCounters(cdp: CDPSession) {
 }
 
 async function open(framework: Framework, query = "") {
-  // Reduced motion: Sodium's animations would otherwise make Playwright wait for them to settle.
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })
   const page = await context.newPage()
   const errors: string[] = []
@@ -152,8 +136,6 @@ function expect(framework: Framework, what: string, actual: number, expected: nu
   if (actual !== expected) throw new Error(`${framework}: ${what} is ${actual}, expected ${expected}`)
 }
 
-// ---------- Render benchmark ----------
-
 async function renderRun(framework: Framework) {
   const { page, cdp, context, errors } = await open(framework)
   const baseline = await heap(cdp)
@@ -192,8 +174,6 @@ async function renderRun(framework: Framework) {
   await context.close()
 }
 
-// ---------- Agent benchmark: bridge vs browser automation ----------
-
 type AgentSample = { ms: number; calls: number; bytes: number }
 const agentSamples: Record<string, AgentSample[]> = {}
 
@@ -207,7 +187,6 @@ const TASK_STEPS = [
 
 const savedText = (page: Page) => page.locator("[data-saved]").textContent()
 
-/** What an agent does with ui-sdk's bridge: read the page once, then one act() with every step. */
 async function viaBridge(framework: Framework) {
   const { page, context } = await open(framework, "?mode=task")
   const start = performance.now()
@@ -225,11 +204,6 @@ async function viaBridge(framework: Framework) {
   await context.close()
 }
 
-/**
- * What browser automation does (Playwright MCP, browser-use): read the
- * accessibility tree, act on one element, read the tree again, repeat.
- * A Select takes two actions: open it, then pick the option.
- */
 async function viaBrowser(framework: Framework) {
   const { page, context } = await open(framework, "?mode=task")
   let calls = 0
@@ -265,10 +239,7 @@ async function viaBrowser(framework: Framework) {
   await context.close()
 }
 
-// ---------- Run ----------
-
 for (let run = 1; run <= RUNS; run++) {
-  // Alternate the order so neither framework always runs on a warmer machine.
   for (const framework of run % 2 ? FRAMEWORKS : [...FRAMEWORKS].reverse()) await renderRun(framework)
   process.stdout.write(`\rRender runs: ${run}/${RUNS}`)
 }
@@ -284,8 +255,6 @@ console.log()
 
 await browser.close()
 server.close()
-
-// ---------- Report ----------
 
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b)

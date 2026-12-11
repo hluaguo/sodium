@@ -5,10 +5,6 @@ import "./checkbox.css"
 
 type CheckboxProps = ComponentProps<typeof CheckboxPrimitive>
 
-/**
- * A checkbox with its check mark built in. Label it by wrapping it in a `<label>`.
- * Supports `"indeterminate"` and parent checkboxes inside a `CheckboxGroup`.
- */
 function Checkbox({ children: _, ...props }: CheckboxProps) {
   return (
     <CheckboxPrimitive {...props}>

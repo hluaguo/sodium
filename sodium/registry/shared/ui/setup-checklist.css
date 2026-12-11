@@ -31,8 +31,6 @@
     white-space: nowrap;
   }
 
-  /* ---------- Header & progress bar ---------- */
-
   [data-slot="setup-checklist-header"] {
     position: relative;
     display: flex;
@@ -117,15 +115,11 @@
     background: var(--sd-success);
   }
 
-  /* ---------- Split layout ---------- */
-
   [data-slot="setup-checklist-body"] {
     display: grid;
     grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
     min-width: 0;
   }
-
-  /* ---------- Step rail ---------- */
 
   [data-slot="setup-checklist-nav"] {
     position: relative;
@@ -143,7 +137,6 @@
     list-style: none;
   }
 
-  /* Signature compositor-only sliding active-step rail indicator */
   [data-sd-setup-rail-indicator] {
     position: absolute;
     inset-block-start: 0;
@@ -266,8 +259,6 @@
     white-space: nowrap;
   }
 
-  /* ---------- Active step stage ---------- */
-
   [data-slot="setup-checklist-stage"] {
     display: grid;
     align-content: start;
@@ -312,8 +303,6 @@
     line-height: 1.25rem;
     overflow-wrap: anywhere;
   }
-
-  /* ---------- Fields ---------- */
 
   [data-slot="setup-checklist-fields"] {
     display: grid;
@@ -421,8 +410,6 @@
     line-height: 1rem;
   }
 
-  /* ---------- Footer ---------- */
-
   [data-slot="setup-checklist-footer"] {
     display: flex;
     flex-wrap: wrap;
@@ -439,8 +426,6 @@
     align-items: center;
     gap: 0.5rem;
   }
-
-  /* ---------- Completion summary ---------- */
 
   [data-slot="setup-checklist-complete"] {
     display: grid;
@@ -507,8 +492,6 @@
     gap: 0.5rem;
   }
 
-  /* ---------- Responsive (down to 320px) ---------- */
-
   @container sd-setup (max-width: 40rem) {
     [data-slot="setup-checklist-header"] {
       padding: 1rem;
@@ -543,8 +526,6 @@
       }
     }
   }
-
-  /* ---------- Reduced motion (150ms opacity fade, zero movement/scaling) ---------- */
 
   @media (prefers-reduced-motion: reduce) {
     [data-sd-setup-rail-indicator] {

@@ -1,11 +1,8 @@
-/** Finds and launches a local Chrome or Chromium with a temporary profile. */
 import { existsSync, readdirSync } from "node:fs"
 import { homedir } from "node:os"
 import { delimiter, join } from "node:path"
 import { chromium, type Browser } from "playwright-core"
 
-// Headless hosts may have no pointing device. Blink's hover and fine-pointer enum values
-// turn on `(hover: hover)` and `(pointer: fine)` for the mouse input this server sends.
 const MOUSE = "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
 
 export async function launchBrowser(): Promise<Browser> {
@@ -14,13 +11,11 @@ export async function launchBrowser(): Promise<Browser> {
   try {
     return await chromium.launch(options)
   } catch (error) {
-    // Chrome refuses to start as root with the sandbox, and containers usually lack one.
     if (!String(error).includes("No usable sandbox")) throw error
     return await chromium.launch({ ...options, chromiumSandbox: false })
   }
 }
 
-/** CHROME_PATH, then the platform's Chrome, Chromium and Edge, then Playwright's downloaded Chromium. */
 export function findChrome(): string {
   const configured = process.env.CHROME_PATH
   if (configured) {
@@ -65,7 +60,6 @@ function platformBrowsers(): string[] {
   return names.flatMap((name) => path.map((dir) => join(dir, name)))
 }
 
-/** Chromium builds `npx playwright install chromium` left in Playwright's cache, newest first. */
 function playwrightChromium(): string[] {
   const cache =
     process.env.PLAYWRIGHT_BROWSERS_PATH ??

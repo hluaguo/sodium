@@ -22,7 +22,6 @@ const dates = [
   "2026-12-18",
 ]
 
-/** Booked hours per working day; "off" for leave. */
 const plan: Record<string, (number | "off")[]> = {
   amara: [6, 8, 8, 4, 2, 4, 4, 6, 8, 2],
   felix: [6, 6, 4, 2, 0, "off", "off", "off", 4, 6],

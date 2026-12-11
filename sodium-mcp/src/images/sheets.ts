@@ -1,4 +1,3 @@
-/** JPEG work for captures: cropping, filmstrips, comparison sheets and frame-to-frame pixel change. */
 import { createCanvas, loadImage, type Image, type SKRSContext2D } from "@napi-rs/canvas"
 import type { Frame } from "../capture/store.ts"
 import { nearestIndex } from "../util/json.ts"
@@ -6,7 +5,6 @@ import { nearestIndex } from "../util/json.ts"
 const BACKGROUND = "#181818"
 const LABEL_FONT = "11px sans-serif"
 
-/** Viewport CSS pixels: left, top, right, bottom. */
 export type Crop = [number, number, number, number]
 
 export type PointerPoint = { ms: number; x: number; y: number; insideViewport?: boolean }
@@ -46,7 +44,6 @@ export async function cropFrames(frames: Frame[], crop: Crop | null): Promise<Fr
   )
 }
 
-/** Up to three tiles per row, each labelled with its index and time, optionally marking the pointer. */
 export async function filmstrip(frames: Frame[], pointerTrace: readonly PointerPoint[] = [], crop: Crop | null = null) {
   const columns = Math.min(frames.length, 3)
   const images = await Promise.all(frames.map((frame) => loadImage(frame.data)))
@@ -90,7 +87,6 @@ const MINIMUM_PIXELS = 4
 
 export type VisualChange = { frameIndex: number; ms: number; changedPixels: number }
 
-/** Compare consecutive delivered images, including motion without CSS or Web Animations events. */
 export async function visualMotion(recording: Frame[]) {
   let previous: { width: number; height: number; pixels: Uint8ClampedArray } | null = null
   const changes: VisualChange[] = []
@@ -129,7 +125,6 @@ function signed(value: number) {
   return (value >= 0 ? "+" : "") + value.toFixed(1)
 }
 
-/** Pair baseline and candidate frames by elapsed time from input dispatch, keeping the actual times. */
 export async function comparisonSheet(captures: [ComparedCapture, ComparedCapture], count: number, atMs?: number[]) {
   const times = captures.map(({ recording, actionStartedMs }) => {
     const start = actionStartedMs ?? recording[0].ms
@@ -159,7 +154,6 @@ export async function comparisonSheet(captures: [ComparedCapture, ComparedCaptur
       const outsideRange = !(values[0] <= requestedMs && requestedMs <= values[values.length - 1])
       pair[side] = { frameIndex: index, elapsedMs: Math.round(values[index] * 1000) / 1000, outsideRange }
       const tile: Image = await loadImage(captures[column].recording[index].data)
-      // Fit inside the cell without enlarging, like a thumbnail.
       const scale = Math.min(1, width / tile.width, height / tile.height)
       const tileWidth = Math.round(tile.width * scale)
       const tileHeight = Math.round(tile.height * scale)

@@ -1,6 +1,5 @@
 import { UsageDashboard, type UsageData } from "@/components/ui/usage-dashboard"
 
-// One dated daily series; each period is a trailing slice of the same history.
 const dailyUsage = [
   61, 75, 83, 68, 92, 84, 58, 67, 102, 94, 87, 78, 95, 72, 310, 105, 98, 81, 66, 94, 82, 79, 125, 82, 90, 96, 102, 108,
   88, 118,

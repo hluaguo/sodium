@@ -27,11 +27,6 @@ function assign<T>(ref: Ref<T>, node: T | null) {
   else if (ref) ref.current = node
 }
 
-/**
- * The root, which also animates its list: the highlight glides between commands
- * and filtering slides the commands that stay. The list itself stays ui-sdk's
- * own part, so `Command` with `items` finds it instead of rendering a second one.
- */
 function Command({ ref, ...props }: ComponentProps<typeof CommandPrimitive>) {
   const attach = useCallback(
     (node: HTMLDivElement | null) => {

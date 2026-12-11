@@ -44,7 +44,6 @@
       linear-gradient(to right, var(--sd-perspective-tint) 1px, transparent 1px),
       linear-gradient(to bottom, var(--sd-perspective-tint) 1px, transparent 1px);
     background-size: var(--sd-perspective-cell) var(--sd-perspective-cell);
-    /* Exactly one cell per cycle: the texture is identical at either endpoint. */
     animation: sd-perspective-travel calc(var(--sd-duration-pulse) * var(--sd-perspective-speed)) linear infinite;
   }
   [data-slot="perspective-grid"]:is([data-paused], [data-offscreen]) [data-sd-perspective-lines] {

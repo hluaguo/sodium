@@ -2,6 +2,7 @@
   [data-slot="waterfall"] {
     --sd-waterfall-columns: minmax(10rem, 0.95fr) minmax(14rem, 1.4fr);
 
+    container: sd-waterfall / inline-size;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -91,8 +92,6 @@
     font-size: var(--sd-text-xs);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    /* Anchor each label by its own position: 0% starts at the tick, 100% ends
-       at it, so labels never overlap each other or overflow the axis. */
     translate: calc(-1 * var(--waterfall-tick)) 0;
   }
 
@@ -107,8 +106,6 @@
     }
   }
 
-  /* The bar track shares the axis header's inset, so bars line up with ticks
-     and the last bar stops short of the rounded edge. */
   [data-slot="waterfall-bar"] {
     display: flex;
     min-width: 0;
@@ -135,6 +132,30 @@
     outline-offset: -2px;
   }
 
+  @container sd-waterfall (max-width: 26rem) {
+    :is([data-slot="waterfall-row"], [data-slot="waterfall-header-row"]) {
+      grid-template-columns: minmax(0, 1fr);
+      min-width: 0;
+    }
+    :is([data-slot="waterfall-row-header"], [data-slot="waterfall-column-header"]) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-block: 0.25rem;
+    }
+    [data-slot="waterfall-header-row"] > :first-child {
+      display: none;
+    }
+    [data-slot="waterfall-bar"] {
+      border-inline-start: 0;
+      min-height: 1.25rem;
+      padding-block: 0.25rem;
+    }
+  }
+  @container sd-waterfall (max-width: 15rem) {
+    [data-slot="waterfall-tick"]:not(:first-child, :last-child) {
+      visibility: hidden;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     [data-slot="waterfall-indicator"] {
       transition: none;

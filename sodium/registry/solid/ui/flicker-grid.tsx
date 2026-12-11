@@ -10,7 +10,6 @@ export type FlickerGridProps = FlickerGridOptions & {
   children?: JSX.Element
   label?: string
   showControls?: boolean
-  /** Noun used by the playback and pulse buttons (default: grid). */
   controlLabel?: string
 }
 const { Root, Canvas, PulseButton, Playback } = createParts(flickerGridPrimitive, {

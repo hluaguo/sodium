@@ -6,7 +6,6 @@ import { buttonAttrs } from "./button"
 import "./type-ring.css"
 
 export type TypeRingProps = TypeRingOptions & {
-  /** A short phrase, repeated around the entire ring. */
   text: string
   repeat?: number
   direction?: "clockwise" | "counterclockwise"

@@ -43,7 +43,6 @@ export function cleanPromptDraft(draft: PromptDraft): PromptDraft | undefined {
   return title && category && text ? { title, category, text } : undefined
 }
 
-/** Keep category order stable as the library's records are filtered. */
 export function groupPrompts(prompts: readonly PromptTemplate[]) {
   const groups = new Map<string, PromptTemplate[]>()
   for (const prompt of prompts) {

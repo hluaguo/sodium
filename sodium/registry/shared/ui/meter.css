@@ -24,7 +24,6 @@
     height: 0.5rem;
     overflow: hidden;
     border-radius: 999px;
-    /* A translucent tint, so the track reads on muted surfaces too. */
     background: color-mix(in oklch, var(--sd-fg) 10%, transparent);
   }
 

@@ -11,7 +11,6 @@ export type FrameworkDocs = {
 export type DocsData = Record<Framework, FrameworkDocs>
 export type ExampleComponent = () => JSX.Element
 
-// Variants live at sodium/registry/solid/variants/<component>/<variant>.tsx.
 const variantModules = import.meta.glob<{ Example: ExampleComponent }>("../../sodium/registry/solid/variants/*/*.tsx")
 const variantLoaders = new Map<string, { name: string; load: () => Promise<{ Example: ExampleComponent }> }[]>()
 for (const [path, load] of Object.entries(variantModules)) {
@@ -42,7 +41,6 @@ export function loadDocs(name: string): Promise<DocsData | null> {
       return m.default
     },
     (error: unknown) => {
-      // Forget the failure so the next attempt (a retry, a hover) asks again.
       docsInFlight.delete(name)
       throw error
     },
@@ -58,7 +56,6 @@ export function getCachedVariants(name: string): VariantComponents | undefined {
   return variantCache.get(name)
 }
 
-/** Live Solid components for a component's variants, keyed by variant name. */
 export function loadVariants(name: string): Promise<VariantComponents> {
   const cached = variantCache.get(name)
   if (cached) return Promise.resolve(cached)
@@ -70,12 +67,9 @@ export function loadVariants(name: string): Promise<VariantComponents> {
   })
 }
 
-// The live demos' modules: the playgrounds import the same files, so a warmed module mounts without a skeleton.
 const exampleModules = import.meta.glob("../../sodium/registry/solid/examples/*.tsx")
 
-/** Warms the demo, code and reference docs on pointer/focus intent so clicks resolve instantaneously. */
 export function prefetchComponent(name: string) {
-  // A failed warm-up is retried when the page itself asks.
   exampleModules[`../../sodium/registry/solid/examples/${name}.tsx`]?.().catch(() => {})
   loadDocs(name).catch(() => {})
 }

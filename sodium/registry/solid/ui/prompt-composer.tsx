@@ -9,21 +9,16 @@ export type ComposerAttachment = { id: string; name: string; size?: string }
 export type QueuedMessage = { id: string; text: string }
 
 export type PromptComposerProps = {
-  /** Accessible name of the field. Defaults to "Message". */
   label?: string
   placeholder?: string
   defaultValue?: string
-  /** The agent is working: an empty send button becomes Stop, and new messages queue. */
   running?: boolean
-  /** Enter or the send button. The draft clears afterwards. */
   onSubmit?: (text: string) => void
   onStop?: () => void
   attachments?: ComposerAttachment[]
   onRemoveAttachment?: (id: string) => void
-  /** Messages sent while the agent works, waiting their turn. */
   queue?: QueuedMessage[]
   onRemoveQueued?: (id: string) => void
-  /** Tools beside the send button: model and effort selectors, attach buttons. */
   children?: JSX.Element
 }
 
@@ -40,10 +35,6 @@ const X = () => (
   </svg>
 )
 
-/**
- * Where a person talks to an agent. Enter sends, Shift+Enter adds a line, and
- * while the agent works the arrow turns into Stop and new messages queue above.
- */
 export function PromptComposer(props: PromptComposerProps) {
   const [draft, setDraft] = createSignal(props.defaultValue ?? "")
   const empty = () => !draft().trim()

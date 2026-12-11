@@ -1,7 +1,3 @@
-/**
- * Bake two views of a fluted surface under opposite grazing lights. Instances
- * share the raster; subsequent light changes only crossfade the displayed plates.
- */
 let atlas: HTMLCanvasElement | null | undefined
 const width = 768
 const height = 384
@@ -81,7 +77,6 @@ function bakeAtlas() {
   }
 }
 
-/** The CSS poster is already visible during SSR and when WebGL is unavailable. */
 export function mountRelief(root: HTMLElement) {
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return

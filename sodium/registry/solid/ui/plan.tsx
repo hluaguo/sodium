@@ -33,23 +33,15 @@ const Icon = (props: { d: string }) => (
 
 export type PlanProps = {
   steps: PlanStep[]
-  /** Accessible name. Defaults to "Plan". */
   label?: string
-  /** Review mode: steps can be reordered and removed before running. */
   editable?: boolean
-  /** Ordered ids of the steps that will run. */
   value?: string[]
   defaultValue?: string[]
   onValueChange?: (value: string[], details: ChangeDetails<PlanChangeReason>) => void
-  /** Shows a Run button while editable; receives the final order. */
   onRun?: (ids: string[]) => void
   runLabel?: string
 }
 
-/**
- * An agent's plan, reviewed before it runs and tracked while it does. The
- * same list becomes the run's ledger: a rail fills step by step as work completes.
- */
 export function Plan(props: PlanProps) {
   return (
     <Root
@@ -68,22 +60,22 @@ export function Plan(props: PlanProps) {
         return (
           <>
             <ol data-sd-plan-steps="">
-              <For each={ordered()}>
+              <For each={ordered()} keyed={(step) => step.id}>
                 {(step) => (
-                  <Step value={step.id} data-status={step.status ?? "pending"}>
+                  <Step value={step().id} data-status={step().status ?? "pending"}>
                     <span data-sd-plan-marker="">
                       <Show
                         when={state.editable}
                         fallback={
                           <StatusGlyph
                             status={
-                              step.status === "complete"
+                              step().status === "complete"
                                 ? "complete"
-                                : step.status === "running"
+                                : step().status === "running"
                                   ? "running"
-                                  : step.status === "error"
+                                  : step().status === "error"
                                     ? "error"
-                                    : step.status === "skipped"
+                                    : step().status === "skipped"
                                       ? "skipped"
                                       : "pending"
                             }
@@ -94,20 +86,20 @@ export function Plan(props: PlanProps) {
                       </Show>
                     </span>
                     <span data-sd-plan-copy="">
-                      <span data-sd-plan-title="">{step.title}</span>
-                      <Show when={step.detail}>
-                        <small>{step.detail}</small>
+                      <span data-sd-plan-title="">{step().title}</span>
+                      <Show when={step().detail}>
+                        <small>{step().detail}</small>
                       </Show>
                     </span>
                     <Show when={state.editable}>
                       <span data-sd-plan-controls="">
-                        <MoveUp value={step.id} aria-label={`Move up: ${step.title}`}>
+                        <MoveUp value={step().id} aria-label={`Move up: ${step().title}`}>
                           <Icon d="m4.5 9.5 3.5-3.5 3.5 3.5" />
                         </MoveUp>
-                        <MoveDown value={step.id} aria-label={`Move down: ${step.title}`}>
+                        <MoveDown value={step().id} aria-label={`Move down: ${step().title}`}>
                           <Icon d="m4.5 6.5 3.5 3.5 3.5-3.5" />
                         </MoveDown>
-                        <Remove value={step.id} aria-label={`Remove: ${step.title}`}>
+                        <Remove value={step().id} aria-label={`Remove: ${step().title}`}>
                           <Icon d="M5 5l6 6M11 5l-6 6" />
                         </Remove>
                       </span>

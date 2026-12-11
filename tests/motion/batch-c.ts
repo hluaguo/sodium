@@ -1,4 +1,3 @@
-/** Responsive, hit-target, agent and bidirectional state-motion checks. */
 import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { mkdir } from "node:fs/promises"

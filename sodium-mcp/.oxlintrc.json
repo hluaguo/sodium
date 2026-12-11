@@ -23,10 +23,15 @@
   },
   "overrides": [
     {
-      // node:test's `test()` returns a promise the runner already tracks.
       "files": ["tests/**/*.test.ts"],
       "rules": {
         "typescript/no-floating-promises": "off"
+      }
+    },
+    {
+      "files": ["src/tools/page.ts"],
+      "rules": {
+        "no-eval": "off"
       }
     }
   ]

@@ -37,11 +37,6 @@ const isThenable = (value: unknown): value is PromiseLike<unknown> =>
 
 const share = (value: number) => ({ "--sd-recon-share": value }) as CSSProperties
 
-/**
- * Pair cleared transactions with open invoices. The desk proposes the likeliest
- * invoices, compares the totals side by side, and only confirms a pairing that
- * balances within the tolerance. Confirmed matches can be undone.
- */
 export function ReconciliationDesk(props: ReconciliationDeskProps) {
   const id = useId()
   const [inner, setInner] = useState<readonly ReconMatch[]>(() => props.defaultMatches ?? [])
@@ -96,7 +91,7 @@ export function ReconciliationDesk(props: ReconciliationDeskProps) {
     const order = props.invoices.map((invoice) => invoice.id)
     const match: ReconMatch = {
       transactionId: transaction.id,
-      invoiceIds: [...picked].sort((a, b) => order.indexOf(a) - order.indexOf(b)),
+      invoiceIds: picked.toSorted((a, b) => order.indexOf(a) - order.indexOf(b)),
       difference,
     }
     const queue = openTransactions

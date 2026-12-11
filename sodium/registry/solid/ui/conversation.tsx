@@ -5,15 +5,10 @@ import { Button } from "./button"
 import "./conversation.css"
 
 export type ConversationProps = {
-  /** Accessible name of the log. Defaults to "Conversation". */
   label?: string
   children?: JSX.Element
 }
 
-/**
- * A scrolling log that follows new messages while you're at the bottom and
- * never moves under you once you scroll up. A pill brings you back.
- */
 export function Conversation(props: ConversationProps) {
   const [pinned, setPinned] = createSignal(true)
   let viewport!: HTMLDivElement

@@ -1,5 +1,3 @@
-/* A template is a whole page: show it live at full size, never scaled, with
-   the parts it is built from beside it. Pointing at a part outlines it. */
 .templates {
   display: grid;
   gap: 5rem;
@@ -70,7 +68,6 @@
   align-items: start;
 }
 
-/* Concentric with the example's own --sd-radius-xl corners: 24px + 16px padding. */
 .template-stage {
   position: relative;
   isolation: isolate;
@@ -79,7 +76,6 @@
   border-radius: var(--sd-radius-2xl);
   background: var(--stage);
 }
-/* Marks are clipped to the page's scroller in script; sit above its sticky header. */
 .template-marks {
   position: absolute;
   inset: 0;
@@ -112,7 +108,6 @@
   }
 }
 
-/* Built from */
 .template-anatomy {
   position: sticky;
   top: calc(var(--topbar-h) + 1.5rem);
@@ -219,5 +214,40 @@
   .template-stage {
     padding: 0.5rem;
     border-radius: calc(var(--sd-radius-xl) + 0.5rem);
+  }
+}
+
+.template-mobile-anatomy {
+  display: none;
+}
+@media (max-width: 760px) {
+  .template-body {
+    gap: 0.75rem;
+  }
+  .template-anatomy {
+    display: none;
+  }
+  .template-mobile-anatomy {
+    display: block;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-sm);
+  }
+  .template-mobile-anatomy summary {
+    min-height: 2.75rem;
+    padding: 0.75rem;
+    border-radius: var(--sd-radius);
+    background: var(--sd-muted);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .template-mobile-anatomy summary span {
+    float: right;
+    color: var(--sd-muted-fg);
+    font-weight: 400;
+  }
+  .template-mobile-anatomy nav {
+    display: grid;
+    gap: 0.5rem;
+    padding-block: 0.75rem;
   }
 }

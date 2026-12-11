@@ -24,12 +24,6 @@ async function renderHighlight(code: string, lang: "tsx" | "css" | "bash" | "jso
   })
 }
 
-/**
- * Per-component docs data, highlighted at build time so the site ships no
- * highlighter. `virtual:sodium-docs` maps each component to a lazy chunk:
- *   { react: { usage, example, variants, files }, solid: { … } }
- * with files as [{ target, lang, code, html }] and variants as [{ name, title, code, html }].
- */
 function sodiumDocs(): Plugin {
   const INDEX = "virtual:sodium-docs"
   const PREFIX = `${INDEX}/`
@@ -62,7 +56,6 @@ function sodiumDocs(): Plugin {
     name: "sodium:docs",
     async configResolved(config) {
       if (config.command !== "build") return
-      // Include the renderer settings and pinned grammar/theme dependencies in every entry's key.
       const version = createHash("sha256").update(process.version)
       for (const file of ["./vite.config.ts", "./pnpm-lock.yaml"]) version.update(await readFile(root(file)))
       highlight = cachedHighlighter(
@@ -145,7 +138,6 @@ function sodiumDocs(): Plugin {
       }
       const parts = item.parts ?? [item.title]
 
-      // One entry per framework: { usage, example, files }.
       const data: Record<string, unknown> = {}
       for (const framework of FRAMEWORKS) {
         const files = await Promise.all(
@@ -186,7 +178,6 @@ function sodiumDocs(): Plugin {
 }
 
 export default defineConfig({
-  // Live demos use Solid only; React source is read as text for code and docs.
   plugins: [sodiumDocs(), registryResolver(), solid()],
   resolve: {
     alias: {
@@ -194,12 +185,9 @@ export default defineConfig({
       "@registry": root("./sodium/registry"),
       "@site": root("./site"),
     },
-    // Registry sources live in sodium/; keep one copy of each runtime whichever node_modules resolves first.
     dedupe: ["solid-js", "@solidjs/web", "@ui-sdk/core", "@ui-sdk/solid"],
   },
-  // ui-sdk: keep core out of pre-bundling so the app and @ui-sdk/solid share one copy.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
-  // Let Tailscale MagicDNS names (*.ts.net) reach the dev server when run with --host.
   server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
   build: { target: "es2023" },
 })

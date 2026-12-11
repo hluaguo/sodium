@@ -1,16 +1,10 @@
-/** Framework-neutral helpers for JsonViewer: turn any JSON value into tree items. */
-
 export type JsonKind = "object" | "array" | "string" | "number" | "boolean" | "null"
 
 export type JsonNode = {
-  /** Unique path, like `$.items[0].name`. Used as the tree item value. */
   value: string
-  /** Property name or array index shown before the value. */
   label: string
   kind: JsonKind
-  /** Display text for a leaf; empty for objects and arrays. */
   text: string
-  /** Number of keys or items for objects and arrays. */
   count: number
   children?: JsonNode[]
 }
@@ -50,19 +44,16 @@ function node(raw: unknown, label: string, path: string): JsonNode {
   return { value: path, label, kind, text, count: 0 }
 }
 
-/** The rows of a JSON value. An object or array shows its entries at the top level. */
 export function jsonNodes(data: unknown): JsonNode[] {
   const root = node(data, "", "$")
   return root.children ?? [root]
 }
 
-/** Branch values to open so everything above `depth` shows. Depth 1 opens the top-level entries. */
 export function jsonExpandedToDepth(nodes: JsonNode[], depth: number): string[] {
   if (depth <= 0) return []
   return nodes.flatMap((item) => (item.children ? [item.value, ...jsonExpandedToDepth(item.children, depth - 1)] : []))
 }
 
-/** "3 keys", "1 item". */
 export function jsonSummary(item: Pick<JsonNode, "kind" | "count">) {
   const noun = item.kind === "array" ? "item" : "key"
   return `${item.count} ${noun}${item.count === 1 ? "" : "s"}`
@@ -70,12 +61,10 @@ export function jsonSummary(item: Pick<JsonNode, "kind" | "count">) {
 
 const colorValue = /^"(#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|(?:rgb|rgba|hsl|hsla|oklch|oklab|lab|lch)\([^"]*\))"$/i
 
-/** The CSS color a string leaf holds, for a swatch, or undefined. */
 export function jsonColor(item: Pick<JsonNode, "kind" | "text">) {
   return item.kind === "string" ? colorValue.exec(item.text)?.[1] : undefined
 }
 
-/** Pretty-printed JSON for copying. */
 export function jsonText(data: unknown) {
   return JSON.stringify(data, null, 2) ?? "null"
 }

@@ -7,21 +7,17 @@ import "./avatar.css"
 
 type AvatarProps = ComponentProps<typeof AvatarPrimitive> & {
   size?: "sm" | "md" | "lg"
-  /** `"circle"` (default) or `"square"` for teams and workspaces. */
   shape?: "circle" | "square"
 }
 
-/** An image with a fallback that shows while it loads or if it fails. */
 function Avatar({ size = "md", shape = "circle", ...props }: AvatarProps) {
   return <AvatarPrimitive data-size={size} data-shape={shape} {...props} />
 }
 
 type AvatarGroupProps = ComponentProps<"div"> & {
-  /** Names the group, like `"Reviewers"`. */
   label: string
 }
 
-/** Overlapping avatars, named as one group. End with an avatar like `+3` for the rest. */
 function AvatarGroup({ label, ...props }: AvatarGroupProps) {
   return <div role="group" aria-label={label} data-slot="avatar-group" {...props} />
 }
@@ -37,11 +33,8 @@ type CollaboratorAvatar = {
 type CollaboratorAvatarGroupProps = {
   label?: string
   collaborators: readonly CollaboratorAvatar[]
-  /** Number of faces shown before the overflow popover. */
   maxVisible?: number
-  /** The collaborator being followed, or null. */
   value?: string | null
-  /** Optional; omit for a read-only presence group. */
   onValueChange?: (id: string | null) => void
 }
 
@@ -135,7 +128,6 @@ function CollaboratorItem({
   )
 }
 
-/** Presence with optional controlled single-follow selection and a compact overflow list. */
 function CollaboratorAvatarGroup({
   label,
   collaborators,

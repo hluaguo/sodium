@@ -1,4 +1,3 @@
-/** Bidirectional block motion acceptance. Run after pnpm build. */
 import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { chromium, type Locator } from "playwright-core"
@@ -11,7 +10,6 @@ const browser = await chromium.launch({
   headless: true,
 })
 
-/** Sample the actual composited state before, during and after each action. */
 async function sample(stage: Locator, selector: string, trigger: string, count = 45) {
   return stage.evaluate(
     async (root, { selector, trigger, count }) => {

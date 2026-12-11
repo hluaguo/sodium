@@ -8,21 +8,15 @@ export type StatusService = { id: string; name: string }
 export type IncidentUpdate = { stage: IncidentStage; time: string; text: string }
 export type StatusIncident = {
   id: string
-  /** The `id` of the affected service. */
   service: string
   title: string
   impact: IncidentImpact
-  /** Whole days before today; today is 0. */
   daysAgo: number
-  /** Display date, such as "Nov 26". */
   date: string
-  /** Minutes of impact so far. Outage minutes count against uptime; degraded minutes don't. */
   minutes: number
-  /** Newest first. The incident is ongoing until its newest update is resolved. */
   updates: IncidentUpdate[]
 }
 
-/** The longest range, and the number of days each uptime strip draws. */
 export const historyDays = 90
 
 export const uptimeRanges: { value: UptimeRange; label: string }[] = [
@@ -69,7 +63,6 @@ export function overallState(
   )
 }
 
-/** One level per day, oldest first, ending today. The worst incident of a day sets its level. */
 export function dayLevels(
   service: StatusService,
   incidents: readonly StatusIncident[],
@@ -84,7 +77,6 @@ export function dayLevels(
   return levels
 }
 
-/** Uptime over the range as a percentage, rounded down to two decimals so any outage shows. */
 export function uptime(service: StatusService, incidents: readonly StatusIncident[], range: UptimeRange) {
   const days = Number(range)
   const down = incidents
@@ -93,7 +85,6 @@ export function uptime(service: StatusService, incidents: readonly StatusInciden
   return Math.floor((1 - down / (days * 24 * 60)) * 10000) / 100
 }
 
-/** A service's incidents within the range, newest first. */
 export function incidentsFor(service: StatusService, incidents: readonly StatusIncident[], range: UptimeRange) {
   return incidents
     .filter((incident) => incident.service === service.id && incident.daysAgo < Number(range))

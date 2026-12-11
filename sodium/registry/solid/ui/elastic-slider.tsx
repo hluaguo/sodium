@@ -11,19 +11,19 @@ export type ElasticSliderProps = Omit<Parameters<typeof Slider<number>>[0], "chi
 
 export function ElasticSlider(props: ElasticSliderProps) {
   const rest = omit(props, "label", "unit", "ticks")
-  const [stretch, setStretch] = createSignal(0)
+  const [stretch, setStretch] = createSignal({ shift: 0, scale: 1 })
   const [dragging, setDragging] = createSignal(false)
   let pointer: number | undefined
   const reset = () => {
     pointer = undefined
     setDragging(false)
-    setStretch(0)
+    setStretch({ shift: 0, scale: 1 })
   }
   return (
     <div
       data-slot="elastic-slider"
       data-dragging={dragging() ? "" : undefined}
-      style={{ "--sd-elastic-shift": `${stretch()}px`, "--sd-elastic-scale": 1 + Math.abs(stretch()) / 160 }}
+      style={{ "--sd-elastic-shift": `${stretch().shift}px`, "--sd-elastic-scale": stretch().scale }}
     >
       <Slider<number> {...rest} orientation="horizontal">
         <div data-sd-elastic-head="">

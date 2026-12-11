@@ -6,6 +6,7 @@ export function Example() {
       <strong>Departures</strong>
       <SplitFlap
         columns={12}
+        style={{ "--sd-split-flap-stagger": "14ms" }}
         label="Departures board"
         messages={["GATE 12\nBOARDING", "BUILD 4821\nPASSED", "DEPLOY\nON TIME"]}
       />

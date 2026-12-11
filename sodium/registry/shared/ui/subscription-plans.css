@@ -305,6 +305,20 @@
       padding: var(--sd-block-padding-compact);
     }
   }
+  @container sd-plans (max-width: 32rem) {
+    [data-slot="subscription-plans-compare"] table {
+      table-layout: fixed;
+    }
+    [data-slot="subscription-plans-compare"] :is(th, td) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-inline: 0.25rem;
+      font-size: var(--sd-text-xs);
+    }
+    [data-slot="subscription-plans-compare"] th:first-child {
+      width: 34%;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     [data-sd-plans-indicator] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);

@@ -3,82 +3,6 @@
   gap: 2rem;
   margin-top: 1.5rem;
 }
-.block-index-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.block-index-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 1rem;
-  grid-template-rows: auto 1fr auto;
-  align-items: start;
-  gap: 0.75rem;
-  height: 100%;
-  padding: 1.25rem;
-  border: 1px solid var(--hairline);
-  border-radius: var(--sd-radius-xl);
-  background: var(--sd-surface);
-  color: var(--sd-fg);
-  text-decoration: none;
-}
-.block-index-card:hover {
-  border-color: var(--sd-border);
-}
-.block-index-card:focus-visible {
-  outline: 2px solid var(--sd-ring);
-  outline-offset: 2px;
-}
-.block-index-card strong {
-  font: 600 1.125rem/1.25 var(--site-font-display);
-  letter-spacing: -0.02em;
-}
-.block-index-desc {
-  grid-column: 1 / -1;
-  color: var(--sd-muted-fg);
-  font-size: var(--sd-text-sm);
-}
-.block-index-go {
-  grid-area: 1 / 2;
-  color: var(--sd-muted-fg);
-}
-.block-index-go svg {
-  display: block;
-  width: 1rem;
-  height: 1rem;
-}
-.block-features {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  grid-column: 1 / -1;
-  padding-top: 0.5rem;
-}
-.block-features > span {
-  padding: 0.25rem 0.5rem;
-  border-radius: 0.5rem;
-  background: var(--sd-muted);
-  color: var(--sd-muted-fg);
-  font-size: var(--sd-text-xs);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .block-index-go svg {
-    transition: transform var(--sd-duration) var(--sd-ease);
-  }
-  .block-index-card:hover .block-index-go svg {
-    transform: translate(2px, -2px);
-  }
-}
-@media (max-width: 760px) {
-  .block-index-card {
-    padding: 1rem;
-    gap: 0.5rem;
-  }
-}
-/* Live blocks use one header and the interactive surface itself. */
 .exhibit-families {
   display: grid;
   gap: 4rem;
@@ -178,7 +102,7 @@
   place-items: center;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
-  min-height: 16rem;
+  min-height: var(--fit-reserved-height, 16rem);
 }
 .exhibit-demo > * {
   min-width: 0;
@@ -199,7 +123,7 @@
 }
 
 .exhibit-demo.fit-preview-frame {
-  height: var(--fit-height, 16rem);
+  height: var(--fit-height, var(--fit-reserved-height, 16rem));
 }
 .exhibit-demo > .fit-preview-content {
   max-width: none;

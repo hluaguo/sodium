@@ -84,8 +84,6 @@
     animation-fill-mode: both;
     animation-play-state: paused;
   }
-  /* Keep the countdown at its current frame while the fill fades away.
-     Alternating names restarts it even when the next arm interrupts an exit. */
   [data-slot="fuse-undo-button"][data-cycle="1"] [data-sd-fuse-fill] {
     animation-name: sd-fuse-countdown-a;
   }

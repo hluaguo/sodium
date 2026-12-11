@@ -1,14 +1,3 @@
-/**
- * Checks that every Sodium example renders the same in Solid and React:
- * same DOM, same agent snapshot, same pixels. Closed first, then open for
- * examples with a trigger (dialogs, menus, popovers, selects, tooltips, toasts…).
- *
- *   node tests/parity/run.ts            # every example
- *   node tests/parity/run.ts select     # one
- *
- * Screenshots and diffs go to tests/results/parity/. Exits 1 on any mismatch.
- * Set CHROME_PATH if Chromium isn't at /usr/bin/chromium.
- */
 import { execFileSync } from "node:child_process"
 import assert from "node:assert/strict"
 import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
@@ -28,7 +17,6 @@ const variants = [...variantIds].sort()
 const only = process.argv.slice(2).filter((arg) => !arg.startsWith("-"))
 const unknown = only.filter((name) => !all.includes(name) && !variants.includes(name))
 if (unknown.length) throw new Error(`Unknown component or variant: ${unknown.join(", ")}`)
-// A component name also checks its variants: `select` runs select, select/groups, …
 const names = only.length
   ? [...all, ...variants].filter((name) => only.includes(name) || only.includes(name.split("/")[0])).sort()
   : [...all, ...variants].sort()
@@ -56,8 +44,6 @@ for (const framework of FRAMEWORKS) {
       `registry/${framework}/variants: missing [${missingVariants.join(", ")}], unregistered [${extraVariants.join(", ")}]`,
     )
 }
-
-// ---------- Build and serve ----------
 
 const vite = join(root, "node_modules/.bin/vite")
 for (const fw of FRAMEWORKS) {
@@ -90,11 +76,8 @@ const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
-// ---------- Capture ----------
-
 type Capture = { dom: string; agent: string; png: Buffer; errors: string[] }
 
-/** A framework-neutral serialization: no comments, merged text, sorted attributes, ids renamed by first use. */
 function serialize(selector: string) {
   const ids = new Map<string, string>()
   const ID_ATTRS = new Set([
@@ -125,15 +108,11 @@ function serialize(selector: string) {
   const walk = (el: Element, depth: number) => {
     if (SKIP.has(el.tagName)) return
     const pad = "  ".repeat(depth)
-    // React mirrors a controlled input's value into the attribute; the property is compared below.
     const isField = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
-    // Rename ids in attribute-name order: frameworks set attributes in different orders.
     const attrs = [...el.attributes]
       .filter((a) => a.name !== "style" && !(isField && a.name === "value"))
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
       .map((a) => {
-        // SVG textPath/use reference generated instance IDs through local fragments.
-        // Normalize these like ARIA refs, but leave ordinary links and external URLs unchanged.
         const svgRef =
           el.namespaceURI === "http://www.w3.org/2000/svg" &&
           (a.name === "href" || a.name === "xlink:href") &&
@@ -157,7 +136,6 @@ function serialize(selector: string) {
       if (t) lines.push(`${pad}  ${JSON.stringify(t)}`)
       text = ""
     }
-    // A field's text is its value, compared above; React also writes a textarea's value as text.
     for (const child of isField ? [] : el.childNodes) {
       if (child.nodeType === Node.TEXT_NODE) text += child.textContent
       else if (child.nodeType === Node.ELEMENT_NODE) {
@@ -171,7 +149,6 @@ function serialize(selector: string) {
   return lines.join("\n")
 }
 
-/** The agent's view, without refs (they're per-page counters). */
 function agentView() {
   const strip = (v: unknown): unknown =>
     Array.isArray(v)
@@ -190,10 +167,6 @@ function agentView() {
 async function capture(page: Page, scope: string, errors: string[], settle = true): Promise<Capture> {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(150)
-  // Capture a settled state, not the exact boundary of the 150ms reduced-motion
-  // transition. ui-sdk switches measured disclosure dimensions back to auto
-  // on transition completion; waiting for the event keeps the DOM and pixels
-  // in the same frame without weakening exact parity comparisons.
   if (settle)
     await page.evaluate(async () => {
       const pending = document
@@ -219,7 +192,6 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
   }
 }
 
-/** Opens the example's popup or panel the way a person would. Returns false if it has nothing to open. */
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
   const block = getItem(name)?.block
@@ -262,8 +234,6 @@ async function open(page: Page, name: string) {
       return agent.act({ steps })
     }, block.steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
-    // The composer runs a timed simulated reply. Compare the completed state
-    // rather than racing its timer independently in React and Solid.
     if (name === "agent-composer") {
       await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()
     }
@@ -345,7 +315,6 @@ async function open(page: Page, name: string) {
       return true
     case "bento-grid": {
       const tiles = section.locator('[data-slot="bento-tile"]')
-      // Growing a child horizontally need not resize its allocated grid cell.
       const workers = section.locator('[data-bento-id="workers"]')
       await workers.locator('[data-slot="bento-tile-body"] > div').evaluate((el) => {
         el.style.width = "480px"
@@ -912,7 +881,6 @@ async function open(page: Page, name: string) {
     }
     return true
   }
-  // A narrow navbar hides its section triggers behind the menu.
   if (name === "navbar" || name.startsWith("navbar/")) {
     await section.locator('[data-slot$="-trigger"]:visible').first().click()
     return true
@@ -934,12 +902,10 @@ async function run(browser: Browser, fw: Framework, name: string) {
   const page = await context.newPage()
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(String(e)))
-  // 404s are expected: the favicon, and the avatar example's missing image.
   page.on(
     "console",
     (m) => m.type() === "error" && !m.text().startsWith("Failed to load resource") && errors.push(m.text()),
   )
-  // Freeze timers for examples that tick on their own.
   if (name === "progress") {
     const time = new Date("2026-01-01T00:00:00Z")
     await page.clock.install({ time })
@@ -961,7 +927,6 @@ async function run(browser: Browser, fw: Framework, name: string) {
   return { closed, opened }
 }
 
-/** Counts pixels that differ by more than a small tolerance, in the browser, and writes a diff image. */
 async function pixelDiff(page: Page, a: Buffer, b: Buffer) {
   return page.evaluate(
     async ([a, b]) => {
@@ -1011,7 +976,6 @@ async function pixelDiff(page: Page, a: Buffer, b: Buffer) {
   )
 }
 
-/** The first lines where two serializations part ways. */
 function firstDiff(a: string, b: string, context = 3) {
   const la = a.split("\n")
   const lb = b.split("\n")
@@ -1024,8 +988,6 @@ function firstDiff(a: string, b: string, context = 3) {
     ...lb.slice(from, at + context).map((l, j) => `    react ${from + j === at ? ">" : " "} ${l}`),
   ].join("\n")
 }
-
-// ---------- Run ----------
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",

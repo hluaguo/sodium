@@ -3,6 +3,8 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react"
 import {
   cardDeckTransform,
   cycleIndex,
+  deckDeparts,
+  departureSettled,
   relativeDepth,
   swipeStep,
   type CardStackItem as Item,
@@ -20,6 +22,8 @@ export type CardStackProps = {
 export function CardStack(props: CardStackProps) {
   const [index, setIndex] = useState(0)
   const [drag, setDrag] = useState<number | null>(null)
+  const [departure, setDeparture] = useState<{ index: number; direction: number }>()
+  const stage = useRef<HTMLDivElement>(null)
   const gesture = useRef<{ pointer: number; card: string; x: number; time: number; width: number } | null>(null)
   const count = props.items.length
   const active = cycleIndex(index, count)
@@ -34,6 +38,7 @@ export function CardStack(props: CardStackProps) {
     resetDrag()
     const next = cycleIndex(index, count)
     if (next === active) return
+    setDeparture(deckDeparts(stage.current) ? { index: active, direction: index > active ? -1 : 1 } : undefined)
     setIndex(next)
     props.onIndexChange?.(next)
   }
@@ -75,11 +80,14 @@ export function CardStack(props: CardStackProps) {
       {count > 0 ? (
         <>
           <div
+            ref={stage}
             data-deck-stage=""
             role="group"
             tabIndex={0}
             aria-label="Specimen cards"
             data-dragging={drag !== null ? "" : undefined}
+            onTransitionEnd={(event) => departureSettled(event.nativeEvent) && setDeparture(undefined)}
+            onTransitionCancel={(event) => departureSettled(event.nativeEvent) && setDeparture(undefined)}
             onPointerDown={(event) => {
               const card = (event.target as Element).closest<HTMLElement>("[data-deck-card]")
               if (count < 2 || gesture.current || event.button !== 0 || !event.isPrimary || card?.dataset.depth !== "0")
@@ -124,7 +132,14 @@ export function CardStack(props: CardStackProps) {
                   data-deck-card={i}
                   data-depth={depth}
                   aria-hidden={depth ? "true" : undefined}
-                  style={cardDeckTransform(depth, drag ?? 0) as CSSProperties}
+                  data-departing={departure?.index === i ? "" : undefined}
+                  style={
+                    cardDeckTransform(
+                      depth,
+                      drag ?? 0,
+                      departure?.index === i ? departure.direction : 0,
+                    ) as CSSProperties
+                  }
                 >
                   {item.artwork && (
                     <div data-deck-art="" aria-hidden="true">

@@ -28,7 +28,6 @@ export function tracksForWidth(
   return 1
 }
 
-/** Keep both dimensions when a later observation discovers another requirement. */
 export function promoteBentoShape(previous: BentoShape, measured: BentoShape): BentoShape {
   if (previous === measured || measured === "standard" || previous === "broad-tall") return previous
   if (previous === "standard") return measured
@@ -46,8 +45,6 @@ function row(widths: number[], height: number): Band {
   })
 }
 
-// The tall card can occur anywhere in registry order. Keep the other cards in
-// reading order and put the tall one on the side closest to its original slot.
 function stack(tracks: number, across: number, tallIndex: number): Band {
   const width = tracks / (across + 1)
   const onLeft = tallIndex < across
@@ -86,11 +83,8 @@ const patterns = { 2: bands(2), 6: bands(6) }
 function penalty(item: BentoItemSpec, tile: BentoTilePlacement, tracks: number): number {
   const shape = item.shape ?? "standard"
   const wantsTall = shape === "tall" || shape === "broad-tall"
-  // Prefer the content's requested row span over filling a band at any cost.
-  // Tall content still takes precedence over a compact neighbor.
   let heightCost = 0
   if (wantsTall && tile.height === 1) {
-    // These shorter lists can fit a single row when a search mixes shapes.
     heightCost = item.compactTall ? 12 : 64
   } else if (!wantsTall && tile.height === 2) {
     heightCost = 36
@@ -101,7 +95,6 @@ function penalty(item: BentoItemSpec, tile: BentoTilePlacement, tracks: number):
   return heightCost + (shape === "wide" && width < ideal ? 2 * widthCost : widthCost)
 }
 
-/** Cheapest sequence of completely filled bands for each suffix of a family. */
 export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks): BentoTilePlacement[] {
   if (tracks === 1) return items.map((_, i) => ({ column: 1, width: 1, row: i + 1, height: 1 }))
   const costs = Array.from({ length: items.length + 1 }, () => Infinity)
@@ -116,8 +109,6 @@ export function packBento(items: readonly BentoItemSpec[], tracks: BentoTracks):
         band.some((tile, j) => tile.width === 2 && tile.height === 2 && items[i + j].shape !== "tall")
       )
         continue
-      // A short full-width row is preferable to an empty second row inside
-      // a compact metric tile, while pairs remain cheaper for similar shapes.
       let cost = costs[end] + (band.length === 1 ? 12 : 0)
       for (const [j, tile] of band.entries()) cost += penalty(items[i + j], tile, tracks)
       if (cost < costs[i]) {

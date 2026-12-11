@@ -18,20 +18,12 @@ import {
 import "./color-picker.css"
 
 type ColorPickerProps = Parameters<typeof ColorPickerPrimitive>[0] & {
-  /** Names the picker for screen readers and agents. */
   label?: string
-  /** Add an opacity slider. Defaults to `false`. */
   alpha?: boolean
-  /** Preset colors, as any CSS color. */
   presets?: string[]
-  /** Show a button that picks from the screen, where the browser can. Defaults to `false`. */
   eyeDropper?: boolean
 }
 
-/**
- * Choose a color from an area, a hue slider, typed CSS or presets. Pass
- * `children` instead to compose the exported parts yourself.
- */
 function ColorPicker(props: ColorPickerProps) {
   const rest = omit(props, "label", "alpha", "presets", "eyeDropper", "children")
   return (

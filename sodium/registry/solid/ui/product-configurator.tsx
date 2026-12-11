@@ -54,37 +54,24 @@ const { Root, Stage, OptionGroup, Choice, AddOn, Decrement, Increment, Submit } 
 )
 
 export type ProductConfiguratorProps = {
-  /** Product name: the heading and the accessible name. */
   name: string
   description?: string
-  /** Accessible name when it should differ from `name`. */
   label?: string
-  /** Unit price before option and add-on adjustments. */
   basePrice: number
   currency?: string
   locale?: string
   options: ProductOption[]
   addOns?: ProductAddOn[]
-  /** Quantity breaks, like `{ minQuantity: 3, percent: 10 }`. */
   discounts?: ProductVolumeDiscount[]
-  /** Highest quantity per order. Stock of the selected choices lowers it. Defaults to 10. */
   maxQuantity?: number
-  /**
-   * Draws the configured product. It runs once with reactive state: read it
-   * inside JSX or functions. Animate pieces with `data-sd-piece` and hide them with `data-off`.
-   */
   preview: (state: ProductPreviewState) => JSX.Element
   value?: ProductConfiguration
   defaultValue?: Partial<ProductConfiguration>
   onValueChange?: (value: ProductConfiguration, details: ChangeDetails<ProductConfiguratorReason>) => void
-  /** Delivery promise shown beside the action, like `"Ships in 2–3 weeks"`. */
   delivery?: string
   actionLabel?: string
-  /** Progress text while a returned Promise is pending. */
   actionPendingLabel?: string
-  /** Confirmation shown after the action succeeds. */
   actionDoneLabel?: string
-  /** Runs the primary action. Return a Promise to show progress; resolve a string to replace the confirmation. */
   onAction?: (quote: ProductQuote, details: ProductActionDetails) => unknown
 }
 
@@ -117,11 +104,6 @@ function Plus() {
   )
 }
 
-/**
- * Configure a product before buying it: pick a finish, size and options,
- * add extras and a quantity, and watch the preview and price follow. Choices
- * that don't fit the rest are disabled with a reason.
- */
 export function ProductConfigurator(props: ProductConfiguratorProps) {
   const currency = () => props.currency ?? "USD"
   const money = createMemo(() => currencyParts(currency(), props.locale))
@@ -161,7 +143,6 @@ export function ProductConfigurator(props: ProductConfiguratorProps) {
                 ? (props.actionPendingLabel ?? "Adding…")
                 : state.notice
         const preview = createMemo(() => previewState(props.options, state.value))
-        // Reactive getters: the render runs once and its JSX follows each change.
         const previewProps: ProductPreviewState = {
           get selections() {
             return preview().selections

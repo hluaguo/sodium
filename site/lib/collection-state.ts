@@ -1,19 +1,58 @@
-import { createEffect, createSignal } from "solid-js"
+import { createEffect, createSignal, onSettled } from "solid-js"
+import { resolveCollectionGroup } from "./discovery"
 import { usePageCommands } from "./commands"
 
 type View = "live" | "index"
 
-/**
- * A catalog's group, filter text and view, kept in the address so Back from a
- * detail page, a reload or a shared link returns to the same narrowed list.
- */
-function useCollectionState(options: { groups: readonly string[]; noun: string }) {
+function useCollectionState(options: {
+  groups: readonly string[]
+  noun: string
+  onFilterChange?: (mutate: () => boolean) => boolean
+}) {
   const page = location.pathname
   const params = new URLSearchParams(location.search)
-  const initialGroup = params.get("group")
-  const [group, setGroup] = createSignal(initialGroup && options.groups.includes(initialGroup) ? initialGroup : "All")
-  const [query, setQuery] = createSignal(params.get("q") ?? "")
+  const readGroup = (params: URLSearchParams) =>
+    resolveCollectionGroup(params.get("group"), options.noun, options.groups)
+  const [group, updateGroup] = createSignal(readGroup(params))
+  const [query, updateQuery] = createSignal(params.get("q") ?? "")
   const [view, setView] = createSignal<View>(params.get("view") === "index" ? "index" : "live")
+
+  const change = (mutate: () => boolean) => (options.onFilterChange ? options.onFilterChange(mutate) : mutate())
+  const setGroup = (value: string) =>
+    change(() => {
+      if (group() === value) return false
+      updateGroup(value)
+      return true
+    })
+  const setQuery = (value: string) =>
+    change(() => {
+      if (query() === value) return false
+      updateQuery(value)
+      return true
+    })
+
+  onSettled(() => {
+    const sync = () => {
+      if (location.pathname !== page) return
+      const params = new URLSearchParams(location.search)
+      const nextGroup = readGroup(params)
+      const nextQuery = params.get("q") ?? ""
+      const nextView = params.get("view") === "index" ? "index" : "live"
+      change(() => {
+        const changed = nextGroup !== group() || nextQuery !== query() || nextView !== view()
+        updateGroup(nextGroup)
+        updateQuery(nextQuery)
+        setView(nextView)
+        return changed
+      })
+    }
+    window.addEventListener("collectionnavigation", sync)
+    window.addEventListener("popstate", sync)
+    return () => {
+      window.removeEventListener("collectionnavigation", sync)
+      window.removeEventListener("popstate", sync)
+    }
+  })
 
   createEffect(
     () => [group(), query(), view()] as const,
@@ -46,7 +85,7 @@ function useCollectionState(options: { groups: readonly string[]; noun: string }
     },
     {
       id: "view",
-      label: view() === "live" ? "Show as index" : "Show live demos",
+      label: view() === "live" ? "Show as list" : "Show live demos",
       detail: view() === "live" ? "Names and descriptions in a compact list" : "Every item running in place",
       key: "v",
       keywords: ["view", "index", "list", "live", "grid"],
@@ -54,7 +93,6 @@ function useCollectionState(options: { groups: readonly string[]; noun: string }
     },
   ])
 
-  /** Escape clears the text, then leaves the field. */
   const onFilterKeyDown = (event: KeyboardEvent) => {
     if (event.key !== "Escape") return
     event.preventDefault()

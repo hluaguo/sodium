@@ -105,7 +105,6 @@ function CustomerDetail(props: {
   )
 }
 
-/** Browse accounts, keep a selected detail in context, and manage the follow-up queue. */
 export function CustomerDirectory(props: CustomerDirectoryProps) {
   const [query, setQuery] = useState("")
   const [followUpOnly, setFollowUpOnly] = useState(false)

@@ -59,27 +59,27 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
         </div>
       </div>
       <ul ref={list} data-sd-stack-list="" data-depth={String(Math.min(3, items().length))}>
-        <For each={items()}>
+        <For each={items()} keyed={(item) => item.id}>
           {(item, index) => (
             <li
               data-slot="collapsible-stack-item"
-              data-id={item.id}
+              data-id={item().id}
               data-tucked={!expanded() && index() > 2 ? "" : undefined}
               aria-hidden={!expanded() && index() > 0 ? "true" : undefined}
             >
               <div data-sd-stack-card="">
                 <div data-sd-stack-content="">
-                  <strong>{item.title}</strong>
-                  <Show when={item.detail}>
-                    <span>{item.detail}</span>
+                  <strong>{item().title}</strong>
+                  <Show when={item().detail}>
+                    <span>{item().detail}</span>
                   </Show>
                 </div>
                 <Show when={expanded() || index() === 0}>
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Dismiss: ${item.title}`}
-                    onClick={() => change(() => setDismissed((ids) => [...ids, item.id]))}
+                    aria-label={`Dismiss: ${item().title}`}
+                    onClick={() => change(() => setDismissed((ids) => [...ids, item().id]))}
                   >
                     <svg
                       viewBox="0 0 16 16"

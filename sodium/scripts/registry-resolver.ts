@@ -11,12 +11,6 @@ export const registryDirs = {
   shared: root("shared/"),
 }
 
-/**
- * Both frameworks' source files are written as they'll sit in a user's project:
- * `./<name>.css` and `@/components/ui/<name>`. In this repo, resolve CSS to
- * the shared source and component imports to the importing framework's wrappers.
- * Site chrome and benchmark entry points keep their app's own default alias.
- */
 export function registryResolver(): Plugin {
   return {
     name: "sodium:registry-resolver",
@@ -32,7 +26,6 @@ export function registryResolver(): Plugin {
       if (importer.startsWith(ui) && /^\.\/[\w-]+\.css$/.test(source)) {
         return `${registryDirs.shared}ui/${source.slice(2)}`
       }
-      // Vite may have already expanded the app's alias (usually to Solid).
       const prefixes = ["@/components/ui/", ...FRAMEWORKS.map((fw) => `${registryDirs[fw]}ui/`)]
       const prefix = prefixes.find((p) => source.startsWith(p))
       const name = prefix && source.slice(prefix.length).match(/^([\w-]+)(?:\.tsx)?$/)?.[1]

@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup } from "solid-js"
+import { createSignal, For } from "solid-js"
 import { TextHighlight, type HighlightVariant, type HighlightTone } from "@/components/ui/text-highlight"
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
 import { Button } from "@/components/ui/button"
@@ -15,11 +15,14 @@ export function Example() {
   const [variant, setVariant] = createSignal<HighlightVariant>("highlight")
   const [tone, setTone] = createSignal<HighlightTone>("neutral")
   const [active, setActive] = createSignal(true)
-  let replayTimer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => clearTimeout(replayTimer))
   return (
     <div data-sd-highlight-demo="">
-      <p data-sd-highlight-passage="">
+      <p
+        data-sd-highlight-passage=""
+        onTransitionEnd={(event) => {
+          if (!active() && (event.target as Element).matches("[data-sd-highlight-stroke]")) setActive(true)
+        }}
+      >
         {"Before you publish, review the "}
         <TextHighlight
           variant={variant()}
@@ -60,17 +63,7 @@ export function Example() {
             <For each={tones}>{(item) => <SelectItem value={item.value}>{item.label}</SelectItem>}</For>
           </SelectContent>
         </Select>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label="Replay highlights"
-          onClick={() => {
-            clearTimeout(replayTimer)
-            setActive(false)
-            const exit = getComputedStyle(document.documentElement).getPropertyValue("--sd-duration-exit").trim()
-            replayTimer = setTimeout(() => setActive(true), parseFloat(exit) * (exit.endsWith("ms") ? 1 : 1000))
-          }}
-        >
+        <Button variant="ghost" size="sm" aria-label="Replay highlights" onClick={() => setActive((value) => !value)}>
           <svg
             viewBox="0 0 16 16"
             width="16"

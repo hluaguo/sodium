@@ -19,7 +19,6 @@ const accountSessions: AccountSession[] = [
   { id: "windows", device: "Chrome on Windows", kind: "desktop", location: "Lisbon", lastActive: "Mar 3" },
 ]
 
-// The preview acknowledges edits locally. An application supplies its account service.
 const acknowledge = () => undefined
 
 export function Example() {

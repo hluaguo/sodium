@@ -1,7 +1,3 @@
-/**
- * Exercise every tool over stdio against local fixtures and a running Sodium docs site.
- * Usage: node tests/smoke.ts [site URL, default http://127.0.0.1:5173]
- */
 import assert from "node:assert/strict"
 import {
   connect,
@@ -112,7 +108,6 @@ const FIXTURES = {
     <div id="spacer"></div><div id="content">Content</div>`,
 }
 
-/** A deliberately moving hit target exercises the motion review independently of Sodium's styles. */
 const MOVING = `<!doctype html><style>
   button { margin: 50px; width: 160px; height: 60px; transition: transform 300ms, width 300ms }
   @media (hover: hover) and (pointer: fine) {
@@ -350,7 +345,6 @@ async function checkInspection(call: Call) {
     assert.deepEqual(verbose.after, full)
     assert.deepEqual(verbose.elementTracks, [])
     assert.ok(JSON.stringify(trace).length < 0.1 * JSON.stringify(verbose).length)
-    // A plain string is a CSS selector unless it names a bridge ref.
     const [edited] = await call("sodium_capture", { action: { kind: "click", target: "#edit" } })
     assert.deepEqual(edited.stateDiff, {
       changed: [{ ref: "c0", checked: null, label: "Updated", removedFields: ["description"] }],
@@ -363,7 +357,6 @@ async function checkInspection(call: Call) {
     assert.equal(smallSummary.componentCount, 3)
     const [smallFull] = await call("sodium_inspect", { snapshot: "full", region: { by: "ref", value: "c0" } })
     assert.deepEqual(smallFull.components, small.components)
-    // A plain string that names a bridge ref resolves through sodiumElementOf: the Edit button.
     const [, refImages] = await call("sodium_inspect", { region: "c0", padding: 0, audit: false })
     assert.ok((await picture(refImages)).width < 100)
     await call("sodium_open", { url: url + "bridge.html#no-snapshot", snapshot: "none" })
@@ -447,7 +440,6 @@ async function checkInspection(call: Call) {
     ;[rules] = await call("sodium_network")
     assert.equal(rules.blockedCount, 1)
     assert.ok(rules.blockedRequests[0].endsWith("/data.json"))
-    // Page errors ride along on the next tool result, once.
     const logged = await evaluate("console.error('sodium smoke error')")
     assert.ok(
       logged.console?.messages.some((m: string) => m.includes("sodium smoke error")),
@@ -694,7 +686,6 @@ async function main() {
     assert.equal(partial.actionResult.steps.length, 2)
     assert.ok(partial.stateDiff.changed.some((e: Report) => e.open))
 
-    // Bridge steps without a recording, then an inert background control fails fast with the modal's name.
     await call("sodium_open", { url: BASE + "/components/dialog" })
     const [opened, openedImages] = await call("sodium_act", {
       steps: [{ ref: "Rename project", action: "setOpen", args: [true] }],

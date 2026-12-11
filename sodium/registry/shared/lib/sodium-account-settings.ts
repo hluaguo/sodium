@@ -1,12 +1,10 @@
 export type AccountProfile = { name: string; email: string; timeZone: string }
 export type AccountSession = {
   id: string
-  /** Browser and system, such as "Safari on iPhone". */
   device: string
   kind: "desktop" | "phone"
   location: string
   lastActive: string
-  /** The session this page runs in. It can't sign itself out here. */
   current?: boolean
 }
 export type DeletionState = "idle" | "confirming" | "scheduled"
@@ -21,11 +19,9 @@ export const timeZones = [
   { value: "Asia/Tokyo", label: "Tokyo" },
 ]
 
-/** The word a person types before the account can be deleted. */
 export const deleteWord = "DELETE"
 export const graceDays = 14
 
-/** 16px line icons per device kind, drawn with a 1.5px stroke. */
 export const deviceIcons: Record<AccountSession["kind"], string[]> = {
   desktop: ["M3.5 4h9a1 1 0 0 1 1 1v6h-11V5a1 1 0 0 1 1-1Z", "M1.5 12.5h13"],
   phone: [

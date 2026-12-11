@@ -13,7 +13,6 @@ type DiffReviewOptions = {
   onValueChange?: (value: DiffDecisions, details: ChangeDetails<DiffReviewReason>) => void
 }
 
-/** Line totals for the changes that will apply: undecided and kept hunks count, discarded ones don't. */
 export function diffStats(files: DiffFile[], decisions: DiffDecisions) {
   let additions = 0
   let deletions = 0
@@ -35,10 +34,6 @@ export function diffStats(files: DiffFile[], decisions: DiffDecisions) {
   return { additions, deletions, pending, changed }
 }
 
-/**
- * Per-hunk review of proposed changes. `value` maps hunk ids to "kept" or
- * "discarded"; a hunk without a decision is still pending.
- */
 export const diffReviewPrimitive = definePrimitive({
   name: "diff-review",
   options: { files: "value", value: "value", defaultValue: "value", onValueChange: "callback" },

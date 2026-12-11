@@ -38,11 +38,6 @@ const UndoIcon = () => (
   </svg>
 )
 
-/**
- * A flashcard round built on retrieval practice: recall, turn the card, then
- * say how well you knew it. Missed cards come back a few cards later so they're
- * relearned in the same sitting, and the summary lists what to revisit.
- */
 export function StudySession(props: StudySessionProps) {
   const id = createUniqueId()
   const [state, setState] = createSignal<StudyState>(() => studyStart(props.cards.map((card) => card.id)))
@@ -307,7 +302,7 @@ export function StudySession(props: StudySessionProps) {
           {complete() ? "Session complete" : "Session paused"}
         </h3>
         <dl data-sd-study-stats="">
-          <For each={studyRatings.slice().reverse()}>
+          <For each={studyRatings.toReversed()}>
             {(rating) => (
               <div data-sd-study-stat="" data-rating={rating.value}>
                 <dt>

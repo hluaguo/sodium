@@ -10,7 +10,7 @@ import { createLinearizer, selectHomeText } from "../lib/home-feel"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, FrameworkIcon } from "../lib/icons"
 import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
 import { modLabel } from "../lib/keys"
-import { LiveExample, DemoSkeleton, FitPreview, usePreviewVisibility } from "./home-showcase"
+import { LiveExample, DemoSkeleton, FitPreview, preloadExample, usePreviewVisibility } from "./home-showcase"
 
 type CopyStatus = "idle" | "copied" | "failed"
 
@@ -149,11 +149,11 @@ function HomeExhibit() {
   let tabs!: HTMLDivElement
   let indicator!: HTMLSpanElement
   let progress!: HTMLSpanElement
-  let title!: HTMLHeadingElement
-  let captionAnimation: Animation | undefined
   let demoStep = 0
   let automaticFocusUntil = 0
   const [active, setActive] = createSignal(0)
+  const [ready, setReady] = createSignal(new Set<number>())
+  let selection = 0
   const [drag, setDrag] = createSignal(0)
   const [dragging, setDragging] = createSignal(false)
   const [mobile, setMobile] = createSignal(false)
@@ -185,35 +185,56 @@ function HomeExhibit() {
       programmatic = false
     }, 600)
   }
+  const warm = async (index: number) => {
+    if (ready().has(index)) return
+    try {
+      await preloadExample(BLOCKS[index])
+    } finally {
+      setReady((loaded) => new Set([...loaded, index]))
+    }
+  }
   const select = (index: number, user = true, scroll = true) => {
     if (user) stop()
     const next = (index + BLOCKS.length) % BLOCKS.length
-    const direction = (next - active() + BLOCKS.length) % BLOCKS.length <= BLOCKS.length / 2 ? 1 : -1
-    const changed = next !== active()
-    elapsed = 0
-    demoStep = 0
-    if (progress) progress.style.transform = "scaleX(0)"
-    setActive(next)
-    if (changed && title) {
-      captionAnimation?.cancel()
-      captionAnimation = title.animate(
-        prefersReducedMotion()
-          ? [{ opacity: 0 }, { opacity: 1 }]
-          : [
-              { opacity: 0, transform: `translateY(${direction * 8}px)` },
-              { opacity: 1, transform: "none" },
-            ],
-        { duration: prefersReducedMotion() ? 150 : 220, easing: "cubic-bezier(.32,.72,0,1)" },
-      )
+    const intent = ++selection
+    const commit = () => {
+      if (intent !== selection) return
+      elapsed = 0
+      demoStep = 0
+      if (progress) progress.style.transform = "scaleX(0)"
+      setActive(next)
+      if (scroll) scrollTo(next)
+      if (mobile()) {
+        requestAnimationFrame(() => {
+          const button = tabs.querySelectorAll("button")[next]
+          if (!button) return
+          const rail = tabs.getBoundingClientRect()
+          const target = button.getBoundingClientRect()
+          if (target.left < rail.left || target.right > rail.right) {
+            tabs.scrollTo({
+              left: button.offsetLeft - (tabs.clientWidth - button.offsetWidth) / 2,
+              behavior: "instant",
+            })
+          }
+        })
+      }
     }
-    if (scroll) scrollTo(next)
+    if (ready().has(next)) commit()
+    else void warm(next).then(commit, commit)
   }
+  createEffect(near, (approaching) => {
+    if (!approaching) return
+    for (const index of [0, 1, 6, 2, 5, 3, 4]) void warm(index).catch(() => undefined)
+  })
   useSegmentedIndicator(
     () => tabs,
     () => indicator,
     active,
   )
   onSettled(() => {
+    const preloadTimer = setTimeout(() => {
+      for (const index of [0, 1, 6]) void warm(index).catch(() => undefined)
+    }, 100)
     let frame = 0
     let last = performance.now()
     let hover = false
@@ -281,7 +302,6 @@ function HomeExhibit() {
     root.addEventListener("keydown", stop, true)
     document.addEventListener("visibilitychange", sync)
     reduced.addEventListener("change", sync)
-    // An independent observer starts and stops the animation loop itself.
     const observer = new IntersectionObserver(
       ([entry]) => {
         inView = entry.isIntersecting
@@ -293,6 +313,7 @@ function HomeExhibit() {
     sync()
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(preloadTimer)
       clearTimeout(scrollTimer)
       observer.disconnect()
       resize.disconnect()
@@ -450,7 +471,10 @@ function HomeExhibit() {
                 data-agent-hidden={active() !== index() ? "" : undefined}
               >
                 <FitPreview block item={item.name}>
-                  <Show when={near() && Math.abs(distance(index())) <= 1} fallback={<DemoSkeleton block />}>
+                  <Show
+                    when={near() && ready().has(index()) && Math.abs(distance(index())) <= 2}
+                    fallback={<DemoSkeleton block />}
+                  >
                     <LiveExample item={item} block />
                   </Show>
                 </FitPreview>
@@ -466,14 +490,14 @@ function HomeExhibit() {
           </button>
           <div class="theater-title">
             <div class="theater-title-box">
-              <h3 ref={title}>{BLOCKS[active()].title}</h3>
+              <h3>{BLOCKS[active()].title}</h3>
             </div>
             <span class="theater-progress">
               <span ref={progress} />
             </span>
           </div>
           <a class="theater-open" href={`/blocks/${BLOCKS[active()].name}`}>
-            Open <ArrowIcon />
+            Open docs <ArrowIcon />
           </a>
           <button class="theater-arrow" type="button" aria-label="Next block" onClick={() => select(active() + 1)}>
             <ArrowRightIcon />

@@ -133,22 +133,28 @@
   background: var(--sd-surface);
 }
 .cluster-name {
-  position: absolute;
-  bottom: 0.5rem;
-  right: 0.75rem;
-  font-size: 0.6875rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 1.5rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
   color: var(--sd-muted-fg);
-  text-decoration: none;
-  opacity: 0;
-  transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  font: 500 0.75rem/1.25 var(--sd-font);
+  text-align: left;
+  cursor: pointer;
 }
-.cluster-origin[data-desk-active="true"] .cluster-name,
-.cluster-card:focus-within .cluster-name {
-  opacity: 1;
+.cluster-name svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 .cluster-name:hover {
   color: var(--sd-fg);
-  text-decoration: underline;
+  background: var(--sd-muted);
 }
 .cluster-detail {
   display: none;
@@ -278,26 +284,12 @@
   .cluster-card {
     min-height: 7rem;
   }
-  .cluster-name {
-    opacity: 1;
-    bottom: 0.5rem;
-    right: 0.5rem;
-  }
-}
-@media (pointer: coarse) {
-  .cluster-name {
-    opacity: 1;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cluster-name {
-    transition: opacity 150ms;
-  }
   .cluster-cursor {
     display: none;
   }
 }
-/* A compact control stays reachable as its anchored panel opens beneath it. */
 .hero-install-panel {
   top: 100%;
 }
@@ -364,10 +356,6 @@
   flex-shrink: 0;
 }
 
-.cluster-name {
-  max-width: calc(100% - 1.5rem);
-  overflow-wrap: anywhere;
-}
 .cluster-archive-control {
   display: grid;
   gap: 0.25rem;
@@ -391,7 +379,6 @@
   color: var(--sd-fg);
 }
 
-/* The bench is one plane; only the six useful objects are raised. */
 .home-hero {
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   gap: 2rem;
@@ -420,35 +407,11 @@
 }
 .hero-cluster {
   gap: 1.25rem;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(22deg - var(--home-pointer-y, 0) * 4deg)) rotateY(calc(var(--home-pointer-x, 0) * 4deg))
-    rotateZ(-10deg);
-  transition: transform var(--sd-duration-scene) var(--sd-spring-soft);
-}
-.hero-desk[data-desk-engaged="true"] .hero-cluster,
-.hero-desk:has(.cluster-card :focus-visible) .hero-cluster,
-.hero-cluster[data-detail-open="true"] {
-  transform: rotateX(0) rotateY(0) rotateZ(0);
+  isolation: isolate;
 }
 .cluster-origin {
   position: relative;
   min-height: 9rem;
-  transform-style: preserve-3d;
-}
-.cluster-origin:nth-child(2) {
-  --drop-i: 1;
-}
-.cluster-origin:nth-child(3) {
-  --drop-i: 2;
-}
-.cluster-origin:nth-child(4) {
-  --drop-i: 3;
-}
-.cluster-origin:nth-child(5) {
-  --drop-i: 4;
-}
-.cluster-origin:nth-child(6) {
-  --drop-i: 5;
 }
 .cluster-card {
   min-height: 9rem;
@@ -457,7 +420,6 @@
   border-radius: 1rem;
   box-shadow: var(--home-raise);
   transform-origin: center;
-  transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
 }
 .cluster-origin:has([data-expanded="true"]) {
   position: static;
@@ -471,25 +433,6 @@
 }
 .cluster-origin:has(.cluster-card[data-expanded="true"]) {
   z-index: 10;
-}
-@keyframes home-desk-drop {
-  from {
-    transform: translate3d(0, -2rem, 80px);
-    opacity: 0;
-  }
-  20% {
-    opacity: 1;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-cluster[data-intro="true"] .cluster-origin {
-    animation: home-desk-drop var(--sd-duration-scene) var(--sd-spring) backwards;
-    animation-delay: calc(var(--drop-i, 0) * 40ms);
-  }
 }
 @media (max-width: 1120px) and (min-width: 801px) {
   .home-hero {
@@ -557,7 +500,6 @@
     animation: none;
   }
 }
-/* Three short optical lines make the title and the plane independent. */
 .home-hero {
   min-height: min(48rem, max(40rem, calc(90svh - var(--topbar-h))));
 }
@@ -567,19 +509,30 @@
 .home-title > span {
   display: block;
 }
-.cluster-card:not([data-expanded="true"])::before {
+.cluster-origin::before {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  z-index: -1;
+  border-radius: var(--sd-radius-lg);
   pointer-events: none;
-  box-shadow: 0 32px 48px -22px rgb(0 0 0 / 0.3);
+  box-shadow: 0 16px 32px -12px light-dark(rgb(0 0 0 / 0.28), rgb(0 0 0 / 0.68));
   opacity: 0;
-  transition: opacity var(--sd-duration) var(--sd-ease);
+  transform: translateY(4px) scale(0.97);
+  transition:
+    opacity var(--sd-duration) var(--sd-ease),
+    transform var(--sd-duration) var(--sd-ease);
 }
-.cluster-origin[data-desk-active="true"] .cluster-card:not([data-expanded="true"])::before,
-.cluster-card:not([data-expanded="true"]):has(:focus-visible)::before {
+.hero-cluster:not([data-detail-open]) .cluster-origin:is([data-desk-active="true"], :has(:focus-visible))::before {
   opacity: 1;
+  transform: translate(calc(var(--home-pointer-x, 0) * -4px), 8px) rotate(calc(var(--home-pointer-y, 0) * 2deg));
+}
+@media (prefers-reduced-motion: reduce) {
+  .cluster-origin::before,
+  .hero-cluster:not([data-detail-open]) .cluster-origin:is([data-desk-active="true"], :has(:focus-visible))::before {
+    transform: none;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
 }
 @media (max-width: 800px) {
   .home-hero {
@@ -612,32 +565,6 @@
     transform-style: flat;
   }
 }
-@media (min-width: 801px) and (prefers-reduced-motion: no-preference) and (pointer: fine) {
-  .hero-cluster[data-intro="true"] .cluster-origin::before {
-    content: "";
-    position: absolute;
-    inset: 0.5rem;
-    pointer-events: none;
-    border-radius: 1rem;
-    box-shadow: 0 48px 64px -16px rgb(0 0 0 / 0.28);
-    transform: translateZ(-8px);
-    opacity: 0;
-    animation: home-desk-contact var(--sd-duration-scene) var(--sd-ease) backwards;
-    animation-delay: calc(var(--drop-i, 0) * 40ms);
-  }
-  .hero-cluster[data-home-motion="paused"] .cluster-origin,
-  .hero-cluster[data-home-motion="paused"] .cluster-origin::before {
-    animation-play-state: paused;
-  }
-  @keyframes home-desk-contact {
-    from {
-      opacity: 0.6;
-    }
-    to {
-      opacity: 0;
-    }
-  }
-}
 @media (min-width: 801px) and (max-width: 1120px) {
   .hero-desk {
     margin-inline-end: 2.5rem;
@@ -649,7 +576,6 @@
   }
 }
 
-/* Budget both planes against a single viewport, including the sticky header. */
 .home-hero {
   min-height: min(48rem, var(--home-view-height));
   padding-block: clamp(2rem, 6svh, 4rem);
@@ -729,7 +655,7 @@
     padding: 0.75rem 0.75rem 1.5rem;
   }
   .cluster-dock .cluster-card:not([data-expanded="true"]) {
-    min-height: var(--cluster-row);
+    min-height: 0;
   }
 }
 @media (max-width: 480px) {
@@ -750,7 +676,6 @@
   }
 }
 
-/* Reserve the complete rotated silhouette inside the stationary hit frame. */
 @media (min-width: 801px) {
   .hero-desk {
     margin-inline: 0;
@@ -758,8 +683,6 @@
   }
 }
 
-/* The opening bench is a mineral canvas with brighter, raised objects.
-   Dark mode retains the charcoal plane and its higher-contrast live controls. */
 .home-band.home-hero-band[data-tone="contrast"] {
   --sd-bg: light-dark(oklch(0.95 0.009 86), oklch(0.145 0 0));
   --sd-surface: light-dark(oklch(0.995 0.003 88), oklch(0.235 0 0));
@@ -802,13 +725,12 @@
   }
 }
 
-/* Six measured live objects; the taller surfaces share their own row. */
 .hero-cluster {
   grid-template-areas:
     "dock dock dock slider slider slider"
     "metric metric metric radial radial radial"
     "deploy deploy deploy archive archive archive";
-  grid-template-rows: 6rem minmax(10rem, 22svh) 6rem;
+  grid-template-rows: 8rem minmax(13rem, 27svh) 7rem;
 }
 .cluster-metric {
   grid-area: metric;
@@ -824,9 +746,9 @@
   min-height: 0;
 }
 .cluster-card:not([data-expanded="true"]) {
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
   align-content: stretch;
-  padding: 0.5rem 0.5rem 1.25rem;
+  padding: 0.5rem;
 }
 .cluster-control {
   min-height: 0;
@@ -869,8 +791,6 @@
     grid-template-rows: 5rem 5rem 11rem 5rem;
   }
 }
-/* Expanded code uses its own bounded scroll region; the live surface retains
-   the other half of the desk instead of collapsing an intrinsic grid track. */
 .cluster-card[data-expanded="true"] {
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
 }
@@ -885,4 +805,170 @@
 .cluster-card[data-expanded="true"] .cluster-control {
   grid-template-rows: minmax(0, 1fr);
   align-content: stretch;
+}
+
+.cluster-dock .home-fit-frame,
+.cluster-dock .home-fit-chassis,
+.cluster-radial .home-fit-frame,
+.cluster-radial .home-fit-chassis {
+  overflow: visible;
+}
+.cluster-dock .cluster-control {
+  padding-top: 1rem;
+}
+.cluster-card:not([data-expanded="true"]) {
+  border: 1px solid var(--sd-border);
+}
+@media (min-width: 801px) {
+  .hero-desk {
+    padding: 0;
+  }
+}
+@media (max-width: 800px) {
+  .home-hero {
+    min-height: var(--home-view-height);
+    align-content: center;
+  }
+  .hero-cluster {
+    grid-template-rows: 5.5rem 6.25rem 12rem 5rem;
+    gap: 0.75rem;
+  }
+  .cluster-dock .cluster-card:not([data-expanded="true"]) {
+    min-height: 0;
+  }
+  .cluster-card:not([data-expanded="true"]) .home-fit-frame {
+    overflow: visible;
+  }
+  .cluster-card:not([data-expanded="true"]) .home-fit-chassis {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .cluster-card:not([data-expanded="true"]) .home-fit-transform {
+    position: static;
+    width: 100%;
+    height: auto;
+    transform: none;
+  }
+  .cluster-card:not([data-expanded="true"]) .home-fit-natural {
+    width: 100% !important;
+    padding: 0;
+  }
+  .cluster-name {
+    font-size: 0.75rem;
+    min-height: 1.5rem;
+  }
+  .cluster-dock .cluster-control {
+    padding-top: 0;
+  }
+  .cluster-dock [data-slot="floating-dock"] [data-sd-dock-item] {
+    width: 2.75rem;
+    height: 3rem;
+  }
+  .cluster-slider .home-fit-natural > [data-slot="elastic-slider"],
+  .cluster-deploy .home-fit-natural > div,
+  .cluster-archive .home-fit-natural > div {
+    width: 100%;
+  }
+  .cluster-slider [data-slot="slider"] {
+    gap: 0;
+  }
+  .cluster-slider [data-slot="slider-control"] {
+    height: 2.75rem;
+    padding-inline: 1.25rem;
+  }
+  .cluster-slider [data-slot="slider-thumb"] {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: transparent;
+  }
+  .cluster-slider [data-slot="slider-thumb"]::before {
+    content: "";
+    position: absolute;
+    inset: 0.75rem;
+    background: var(--sd-surface);
+    border: 1px solid var(--sd-input);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .cluster-slider [data-sd-elastic-ticks] {
+    display: none;
+  }
+  .cluster-quick-actions [data-slot="radial-menu"] {
+    min-height: 8.75rem;
+  }
+  .cluster-quick-actions [data-slot="radial-menu"] :is([data-sd-radial-trigger], [data-sd-radial-item]) {
+    width: 2.75rem;
+    height: 2.75rem;
+    top: calc(50% - 1.375rem);
+    left: calc(50% - 1.375rem);
+  }
+  .cluster-quick-actions {
+    font-size: 0.75rem;
+  }
+  .cluster-deploy [data-slot="stateful-button"],
+  .cluster-archive [data-slot="fuse-undo-button-trigger"] {
+    min-width: 0;
+    min-height: 2.75rem;
+    font-size: 0.75rem;
+    padding-inline: 0.25rem;
+  }
+  .cluster-metric [data-slot="interactive-metric-card"] {
+    padding: 0.25rem;
+    gap: 0.25rem;
+  }
+  .cluster-metric [data-sd-metric-top] {
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .cluster-metric [data-sd-metric-value] {
+    font-size: 1.5rem;
+  }
+  .cluster-metric [data-sd-metric-chart] {
+    height: 2rem;
+  }
+  .cluster-metric [data-slot="collapsible-trigger"] {
+    padding-block: 0.25rem;
+  }
+  .cluster-metric [data-sd-panel-inner] {
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  .cluster-archive-control:has(.cluster-restore:not([hidden])) [data-slot="fuse-undo-button"] {
+    display: none;
+  }
+  .cluster-restore {
+    min-height: 2.75rem;
+    background: var(--sd-muted);
+    border-radius: var(--sd-radius-sm);
+    color: var(--sd-fg);
+  }
+}
+
+@media (max-width: 480px) {
+  .home-hero {
+    padding-block: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .home .home-title {
+    font-size: clamp(2rem, 10.25vw, 2.75rem);
+  }
+  .home-hero-copy {
+    gap: 0.5rem;
+  }
+  .hero-install-trigger {
+    padding-block: 0.25rem;
+  }
+  .home-hero {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+  .hero-cluster {
+    grid-template-rows: 6rem 7rem 12.5rem 5.5rem;
+  }
 }

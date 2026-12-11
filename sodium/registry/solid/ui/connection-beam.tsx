@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, For, Show, onSettled } from "solid-js"
 import {
   BEAM_VIEWBOX,
   layoutConnectionDiagram,
@@ -6,6 +6,7 @@ import {
   type ConnectionDirection,
   type ConnectionRoute,
 } from "@/lib/sodium-connection-beam"
+import { observeMotion } from "@/lib/sodium-ambient-motion"
 import { Button } from "./button"
 import "./connection-beam.css"
 
@@ -38,8 +39,11 @@ export function ConnectionBeam(props: ConnectionBeamProps) {
     else setTargetId(route.node.id)
   }
 
+  let root!: HTMLElement
+  onSettled(() => observeMotion(root))
   return (
     <section
+      ref={root}
       data-slot="connection-beam"
       data-sodium-block=""
       aria-label={props.label ?? "Signal routing"}

@@ -1,7 +1,3 @@
-/**
- * Compaction for capture reports: the default response summarizes observed motion, identifies elements
- * once and retains endpoint samples. `compact: false` skips all of this.
- */
 import { tidyAct } from "../page/bridge.ts"
 import { deepEqual, isRecord, plain, rounded } from "../util/json.ts"
 
@@ -10,7 +6,6 @@ type Row = Record<string, any>
 const ELEMENT_FIELDS = ["element", "focusedElement", "relatedElement"] as const
 const LIFECYCLE_NAMES = { property: "properties", animationName: "animationNames" } as const
 
-/** Describe each element once and refer to it by id from events, samples and animations. */
 function elementTable(report: Row) {
   const table: Record<string, Row> = {}
   const intern = (row: Row) => {
@@ -46,7 +41,6 @@ function elementTable(report: Row) {
 
 const key = (...parts: unknown[]) => JSON.stringify(parts)
 
-/** Fold per-longhand lifecycle events that fire together on one element into one row. */
 function mergedEvents(events: Row[]) {
   const started = new Set(
     events
@@ -61,7 +55,6 @@ function mergedEvents(events: Row[]) {
       rows.push(event)
       continue
     }
-    // An undelayed transition runs and starts in the same instant.
     if (kind === "transitionrun" && started.has(key(event.element, event.property, event.pseudoElement, event.ms)))
       continue
     event = Object.fromEntries(
@@ -93,12 +86,10 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 const camel = (name: unknown) => String(name).replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
 
-/** Animations started together on one element with identical timing share one progress curve. */
 function mergedAnimations(animations: Row[]) {
   const rows: Row[] = []
   const groups = new Map<string, Row[]>()
   for (const animation of animations) {
-    // Longhands of one transition are discovered in the same frame, a fraction of a millisecond apart.
     const group = key(
       animation.element,
       animation.timelineStartMs,
@@ -131,7 +122,6 @@ function mergedAnimations(animations: Row[]) {
   }
   for (const row of rows) {
     const names: unknown[] = row.names ?? [row.name]
-    // A CSS transition's name is its property. Keep properties only when they add information.
     if (deepEqual(names.map(camel).sort(byText), [...row.properties].sort(byText))) delete row.properties
     const [timing, ...keyframes] = row.easing as string[]
     row.easing = timing
@@ -145,8 +135,6 @@ function mergedAnimations(animations: Row[]) {
   return rows
 }
 
-/** Sibling pieces with the same observed start, timing, properties and terminal outcome
- * share one compact row. Each retarget has its own timeline start. */
 function groupPieces(rows: Row[]) {
   const groups = new Map<string, Row>()
   return rows.filter((row) => {
@@ -184,7 +172,6 @@ function groupPieces(rows: Row[]) {
   })
 }
 
-/** Give repeated curves a short lookup key, including curves supplied on keyframes. */
 function internEasings(rows: Row[]) {
   const counts = new Map<string, number>()
   for (const row of rows)
@@ -204,13 +191,11 @@ function internEasings(rows: Row[]) {
   return Object.fromEntries([...refs].map(([value, ref]) => [ref, value]))
 }
 
-/** A bounded preview keeps the endpoints, even on a long path. */
 function preview<T>(rows: T[], limit: number) {
   if (rows.length <= limit) return rows
   return Array.from({ length: limit }, (_, i) => rows[Math.round((i * (rows.length - 1)) / (limit - 1))])
 }
 
-/** Describe the full excursion even when an element returns to its starting position. */
 function summarizeSamples(points: Row[]) {
   const rects: number[][] = points.flatMap((point) => (point.rect ? [point.rect] : []))
   const opacities = points.flatMap((point) => (point.opacity == null ? [] : [Number(point.opacity)]))
@@ -248,7 +233,6 @@ function compactVisualMotion(motion: Row) {
   return motion
 }
 
-/** Keep package paths and the shortest distinct trailing path for each deployed script in this stack. */
 function shortStack(frames: string[]) {
   const locations = frames.map((frame) => {
     const match = /((?:https?|file):\/\/\S+):(\d+):(\d+)(\)?)$/.exec(frame)
@@ -287,7 +271,6 @@ function shortStack(frames: string[]) {
 
 export function compactCapture(raw: Row): Row {
   let report: Row = rounded(plain(raw))
-  // Per-frame timestamps and pixel counts are for scripts; sodium_frame reads any frame's time on demand.
   if ("recordedFrameTimesMs" in report) {
     report.recordedFrames = report.recordedFrameTimesMs.length
     delete report.recordedFrameTimesMs
@@ -297,8 +280,6 @@ export function compactCapture(raw: Row): Row {
   if (isRecord(report.visualMotion)) report.visualMotion = compactVisualMotion(report.visualMotion)
   const elements = elementTable(report)
   if ("events" in report) {
-    // A tracked CSS transition already carries its timing, progress and terminal events. Keep lifecycle
-    // events only for transitions no animation record covers, such as one that ran between two samples.
     const covered = new Set((report.animations ?? []).map((animation: Row) => key(animation.element, animation.name)))
     report.events = mergedEvents(
       report.events.filter(

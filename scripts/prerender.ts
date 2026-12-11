@@ -1,15 +1,3 @@
-/**
- * After `vite build`, write one static HTML file per page so crawlers and
- * answer engines that don't run JavaScript still get a real page:
- *   dist/<path>.html   unique title, description, canonical, Open Graph,
- *                      JSON-LD and Markdown alternates, plus the page's content
- *                      inside #app (hidden once JavaScript runs; the app replaces it)
- *   dist/404.html      the app shell, served with a 404 status for unknown paths
- *   dist/sitemap.xml   with each page's last commit date
- *   dist/robots.txt
- * Files are `<path>.html`, not `<path>/index.html`, so Cloudflare serves them
- * at the same slash-less URLs the app links to.
- */
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
@@ -30,6 +18,7 @@ import {
   blockItems,
   COMPONENT_FAMILIES,
   familyItems,
+  familyOf,
   orderedBlocks,
   CATALOG_COMPONENTS,
   PRIMITIVES,
@@ -57,7 +46,6 @@ const LICENSE = "https://opensource.org/licenses/MIT"
 
 const esc = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
-/** Registry prose uses Markdown code spans. */
 const inline = (text: string) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>")
 const code = (text: string, lang = "tsx") => `<pre><code class="language-${lang}">${esc(text)}</code></pre>`
 const link = (href: string, text: string) => `<a href="${esc(href)}">${esc(text)}</a>`
@@ -74,14 +62,6 @@ const noun = (item: RegistryItem) =>
         ? "application block"
         : "component"
 
-// ── Last modified ──────────────────────────────────────────────────────────
-
-/**
- * The newest commit date of each file, from one `git log`. Merges are skipped:
- * `sodium/` was merged in with its own history, whose commits still name files
- * without the `sodium/` prefix, so lookups try that older path too. Empty
- * outside a git checkout, which leaves dates out.
- */
 function commitDates() {
   const dates = new Map<string, string>()
   try {
@@ -103,7 +83,6 @@ function commitDates() {
 const dates = commitDates()
 const newest = (values: (string | undefined)[]) =>
   values.reduce<string | undefined>((a, b) => (b && (!a || Date.parse(b) > Date.parse(a)) ? b : a), undefined)
-/** Newest commit among files, where a path ending in "/" means everything under it. */
 function lastCommit(paths: string[]) {
   const patterns = paths.flatMap((p) => (p.startsWith("sodium/") ? [p, p.slice("sodium/".length)] : [p]))
   return newest(
@@ -113,7 +92,6 @@ function lastCommit(paths: string[]) {
   )
 }
 
-/** An item changes with its source, examples and variants, not with every registry.ts edit. */
 function itemModified(item: RegistryItem) {
   const sources = [...item.sharedFiles, ...Object.values(item.implementations ?? {}).flat()]
   return lastCommit([
@@ -165,11 +143,8 @@ function modified(meta: PageMeta): string | undefined {
   return date
 }
 
-// ── Page content ───────────────────────────────────────────────────────────
-
 function itemBody(item: RegistryItem) {
-  // Lead with a standalone answer to "what is <item>?" that answer engines can quote.
-  const group = item.block ? ` in the ${esc(item.block.group)} group` : ""
+  const group = item.layer === "primitive" ? "" : ` in the ${esc(item.block?.group ?? familyOf(item))} group`
   const agents = item.agent ? " AI agents can read and operate it through the UI SDK agent bridge." : ""
   const out = [
     `<h1>${esc(item.title)}</h1>`,
@@ -382,8 +357,6 @@ ${body(meta)}
 </div>`
 }
 
-// ── Structured data ────────────────────────────────────────────────────────
-
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
 const sourceCode = {
@@ -454,7 +427,6 @@ function structuredData(meta: PageMeta) {
           url: absoluteUrl("/"),
           ...sourceCode,
         },
-        // The home page answers common questions; FAQPage lets answer engines quote them directly.
         webPage(["WebPage", "FAQPage"], {
           about: { "@id": SOFTWARE_ID },
           mainEntity: FAQ.map((q) => ({
@@ -499,7 +471,7 @@ function structuredData(meta: PageMeta) {
         keywords: [
           meta.item!.title,
           noun(meta.item!),
-          meta.item!.block?.group ?? meta.item!.category,
+          meta.item!.block?.group ?? familyOf(meta.item!),
           "React",
           "Solid",
         ],
@@ -511,11 +483,8 @@ function structuredData(meta: PageMeta) {
       graph.push(webPage("WebPage"))
   }
   if (breadcrumb) graph.push(breadcrumb)
-  // `<` is escaped so the JSON can never close the script element.
   return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")
 }
-
-// ── Head ───────────────────────────────────────────────────────────────────
 
 const MANAGED = [
   /\s*<title>[^<]*<\/title>/,
@@ -555,14 +524,11 @@ function renderNotFound(template: string) {
     `<meta name="description" content="${esc(SITE_DESCRIPTION)}" />`,
     '<meta name="robots" content="noindex" />',
   ]
-  // Unknown paths still boot the app, which shows its own not-found page and suggestions.
   return head(template, tags).replace(
     '<div id="app"></div>',
     `<div id="app"><div data-prerender><main><h1>Page not found</h1><p>${link("/", "Go home")} · ${link("/components", "Browse components")} · ${link("/docs", "Read the docs")}</p></main></div></div>`,
   )
 }
-
-// ── Write ──────────────────────────────────────────────────────────────────
 
 async function write(path: string, content: string) {
   const file = new URL(path, dist)

@@ -7,7 +7,6 @@ export type BrandMarkBase = {
   name: string
   usage: string
   spec: string
-  /** Clean SVG source copied when the user activates Copy SVG. */
   svg: string
 }
 
@@ -59,7 +58,6 @@ const WEIGHT_LABELS: Record<number, string> = {
   700: "Bold",
 }
 
-/** Human label for a numeric font weight. */
 export function weightLabel(weight: number): string {
   return WEIGHT_LABELS[weight] ?? String(weight)
 }
@@ -89,7 +87,6 @@ function relativeLuminance(hex: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
-/** WCAG 2.1 contrast ratio between two hex colors (1 to 21). */
 export function contrastRatio(hexA: string, hexB: string): number {
   const lumA = relativeLuminance(hexA)
   const lumB = relativeLuminance(hexB)
@@ -98,24 +95,20 @@ export function contrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-/** Format a WCAG contrast ratio like `"17.8:1"`. */
 export function formatContrast(ratio: number): string {
   return `${ratio.toFixed(1)}:1`
 }
 
-/** Pick readable monochrome ink over a swatch chip. */
 export function contrastInk(hex: string): string {
   return contrastRatio(hex, "#181818") >= contrastRatio(hex, "#FAFAFA") ? "#181818" : "#FAFAFA"
 }
 
-/** Format a brand swatch in the selected representation. */
 export function formatBrandColor(color: BrandColor, format: BrandColorFormat): string {
   if (format === "oklch") return color.oklch
   if (format === "token") return `var(${color.token})`
   return color.hex.toUpperCase()
 }
 
-/** Build a copyable CSS snippet for one type scale step at a chosen weight. */
 export function formatTypeScaleCss(typeface: BrandTypeface, step: BrandTypeScale, weight: number): string {
   const lines = [
     `font-family: ${typeface.stack};`,
@@ -127,7 +120,6 @@ export function formatTypeScaleCss(typeface: BrandTypeface, step: BrandTypeScale
   return lines.join("\n")
 }
 
-/** Build a copyable `:root` CSS variable block for the entire brand kit. */
 export function formatBrandTokensCss(
   name: string,
   palette: readonly BrandColor[],

@@ -1,5 +1,4 @@
 @layer sodium {
-  /* The frame holds the code block and its copy button side by side. */
   [data-sd-code-frame] {
     --_line: 1.25rem;
     --_pad: 1rem;
@@ -40,7 +39,6 @@
     white-space: nowrap;
   }
 
-  /* Top right in the header, or floating over the code when there is none. */
   [data-sd-code-copy] {
     position: absolute;
     top: 0.375rem;
@@ -116,7 +114,6 @@
     }
   }
 
-  /* Numbers are generated content: never selected, copied or read aloud. */
   [data-slot="code-block"][data-line-numbers] [data-sd-code-line] {
     padding-left: calc(var(--_pad) + var(--sd-code-digits, 2) * 1ch + 1rem);
     text-indent: calc(-1 * (var(--sd-code-digits, 2) * 1ch + 1rem));

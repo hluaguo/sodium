@@ -53,10 +53,10 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
       { id: previous.reduce((max, message) => Math.max(max, message.id), 0) + 1, request, file: context, reply },
     ])
     setDraft("")
-    if (wasAtEnd)
-      requestAnimationFrame(() => {
-        if (thread.isConnected) thread.scrollTop = thread.scrollHeight
-      })
+    requestAnimationFrame(() => {
+      root?.querySelector<HTMLElement>("[data-block-dock] [aria-label='Message']")?.focus({ preventScroll: !wasAtEnd })
+      if (wasAtEnd && thread.isConnected) thread.scrollTop = thread.scrollHeight
+    })
   }
 
   const FileTree = () => (
@@ -89,7 +89,7 @@ export function AgentWorkspace(props: AgentWorkspaceProps = {}) {
   )
   const ConversationPane = () => (
     <div data-block-conversation="">
-      <div data-block-thread="">
+      <div data-block-thread="" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
         <For each={messages()}>
           {(message) => (
             <div data-block-stack="">

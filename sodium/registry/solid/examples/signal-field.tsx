@@ -8,9 +8,15 @@ export function Example() {
     <div style={{ width: "min(100%, 40rem, calc(100vw - 5.5rem))", display: "grid", gap: "1rem" }}>
       <SignalField
         label="Signal stage"
+        traceWidth={4}
         paused={paused()}
         onPausedChange={setPaused}
-        style={{ "--sd-signal-strength": 0.34 }}
+        style={{
+          "--sd-signal-strength": 0.34,
+          "--sd-signal-speed": 3.75,
+          "--sd-signal-peak-start": "58%",
+          "--sd-signal-peak-end": "80%",
+        }}
       >
         <div
           style={{

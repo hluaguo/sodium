@@ -5,7 +5,6 @@ const tokens = (value: number) => (Number.isFinite(value) ? Math.max(0, value) :
 export const formatContextTokens = (value: number) =>
   new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(value)
 
-/** Align the categories across two snapshots, including removed and new categories. */
 export function contextUsage(
   segments: readonly ContextSegment[],
   capacity: number,

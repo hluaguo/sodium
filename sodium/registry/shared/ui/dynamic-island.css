@@ -33,8 +33,6 @@
     place-items: center;
     min-width: 0;
     min-height: 15rem;
-    border-radius: var(--sd-radius-lg);
-    background: var(--sd-muted);
     padding: 0.75rem;
   }
   [data-sd-island-shell] {
@@ -61,8 +59,6 @@
     --_island-x: 1;
     --_island-y: 1;
   }
-  /* Fixed circular caps travel with the edges, while only the flat center and
-     strips scale. The surface keeps a true 20px corner radius on every frame. */
   [data-sd-island-surface] {
     position: absolute;
     z-index: -1;
@@ -190,12 +186,10 @@
     opacity: 1;
     transform: scaleY(3);
   }
-  /* Let the readout clear the action row and the surface expand first.
-     If focus enters early, reveal immediately rather than hiding a focused control. */
   [data-sd-island-actions] {
     opacity: 1;
     transform: translateY(1.5rem);
-    transition: opacity var(--sd-duration-fast) var(--sd-ease) var(--sd-duration-fast);
+    transition: opacity var(--sd-duration-fast) var(--sd-ease) calc(var(--sd-duration-scene) * 0.12);
   }
   [data-sd-island-actions]:focus-within {
     transition-delay: 0ms;

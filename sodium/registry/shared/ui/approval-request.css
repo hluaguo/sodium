@@ -161,7 +161,6 @@
     }
   }
 
-  /* The decision replaces the buttons in place: same height, no jump. */
   [data-sd-approval-receipt] {
     display: flex;
     align-items: center;

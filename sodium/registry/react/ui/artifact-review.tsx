@@ -29,29 +29,18 @@ const { Root, Version, Changes, Check, Approve, RequestChanges, Reopen } = creat
 })
 
 export type ArtifactReviewProps = {
-  /** What's being reviewed. Shown as the heading and used as the accessible name. */
   title: string
-  /** Oldest first. Each is compared with the one before it. */
   versions: ArtifactVersion[]
-  /** What must hold before the artifact can be approved. */
   checklist: ArtifactCheck[]
-  /** Id of the version shown. Defaults to the latest. */
   version?: string
   defaultVersion?: string
   onVersionChange?: (version: string, details: ChangeDetails<"select">) => void
-  /** Ids of the checked items. */
   checked?: string[]
   defaultChecked?: string[]
   onCheckedChange?: (checked: string[], details: ChangeDetails<"check" | "uncheck">) => void
-  /** Approve, or send back with the items still open. */
   onDecision?: (decision: ArtifactDecision, details: ArtifactDecisionDetails) => void
 }
 
-/**
- * Review a generated artifact before it ships. Step through its versions with
- * each one's changes marked inline, work through the checklist, then approve
- * it or send it back with what's still open.
- */
 export function ArtifactReview(props: ArtifactReviewProps) {
   return (
     <Root

@@ -2,29 +2,23 @@ import { randomUUID } from "node:crypto"
 import type { CDPSession, ElementHandle } from "playwright-core"
 import { ToolError } from "../util/errors.ts"
 
-/** CDP normalizes implicit nesting to & and supplies ancestors nearest first. Match CSS
- * tokens so ampersands inside strings, escaped identifiers and comments stay literal. */
 function fullSelector(selector: string, ancestors: string[] = []) {
   let resolved = selector
   for (const parent of ancestors) {
     const group = /^[.#]?[\w-]+$/.test(parent) ? parent : `:is(${parent})`
     const tokens = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\*[\s\S]*?\*\/|\\[\s\S]|&/gs
     resolved = resolved.replace(tokens, (token) => (token === "&" ? group : token))
-    // Deeply nested repeated & selectors can grow exponentially. Keep the authored hierarchy in that case.
     if (resolved.length > 4096) return { selector, nestingSelectors: ancestors }
   }
   return { selector: resolved }
 }
 
-/** Chromium supplies matching rules in ascending normal cascade order, including active conditions,
- * selector specificity and source order. Important rules reverse the origin and layer groups. */
 export async function inspectProperty(cdp: CDPSession, element: ElementHandle, property: string) {
   const sheets = new Map<string, { sourceURL: string; startLine: number; ownerNode?: number }>()
   cdp.on("CSS.styleSheetAdded", ({ header }) => sheets.set(header.styleSheetId, header))
   await cdp.send("DOM.enable")
   await cdp.send("CSS.enable")
   await cdp.send("DOM.getDocument")
-  // Transfer the already-resolved handle into this CDP session without modifying any DOM attributes.
   const key = "sodium-style-" + randomUUID()
   property = property.startsWith("--") ? property : property.toLowerCase()
   const computed = await element.evaluate(
@@ -66,7 +60,6 @@ export async function inspectProperty(cdp: CDPSession, element: ElementHandle, p
       const origin = rule?.origin ?? "regular"
       const sheet = rule?.styleSheetId ? sheets.get(rule.styleSheetId) : null
       const props = style.cssProperties
-      // CDP appends expanded CSSOM values after the source declarations. Use authored text where available.
       const declarations = props.some((p) => p.range) ? props.filter((p) => p.range) : props
       for (const p of declarations) {
         if (p.disabled || p.parsedOk === false) continue
@@ -91,7 +84,6 @@ export async function inspectProperty(cdp: CDPSession, element: ElementHandle, p
         }
       }
     }
-    // In a Vite development page a style element identifies the original file even when CDP has no URL.
     const ownerNode = sourceSheet && sheets.get(sourceSheet)?.ownerNode
     if (winner && !winner.url && ownerNode) {
       const { node } = await cdp.send("DOM.describeNode", { backendNodeId: ownerNode })

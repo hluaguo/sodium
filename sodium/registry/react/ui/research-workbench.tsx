@@ -45,25 +45,15 @@ function host(url: string) {
 export type ResearchWorkbenchProps = {
   sources: ResearchSource[]
   findings: ResearchFinding[]
-  /** The question being researched. Shown as the heading and used as the accessible name. */
   question?: string
-  /** Accessible name when there's no question. Defaults to "Research". */
   label?: string
-  /** Excluded source ids and finding verdicts. */
   value?: ResearchReview
   defaultValue?: ResearchReview
   onValueChange?: (value: ResearchReview, details: ChangeDetails<ResearchReviewReason>) => void
-  /** Receives the kept findings that an included source still supports, and those sources. */
   onSubmit?: (brief: ResearchBrief, details: { reason: "submit"; event?: Event }) => void
-  /** Defaults to "Compile brief". */
   submitLabel?: string
 }
 
-/**
- * Review what an agent found before it becomes a brief. Point at a finding to
- * see its sources, or at a source to see what rests on it. Excluding a source
- * withdraws the findings it alone supported.
- */
 export function ResearchWorkbench(props: ResearchWorkbenchProps) {
   const index = (id: string) => props.sources.findIndex((source) => source.id === id) + 1
   return (
@@ -100,7 +90,13 @@ export function ResearchWorkbench(props: ResearchWorkbenchProps) {
                     const excluded = state.value.excluded.includes(source.id)
                     const busy = source.status === "reading" || source.status === "failed"
                     return (
-                      <Source key={source.id} value={source.id} data-status={source.status ?? "read"}>
+                      <Source
+                        key={source.id}
+                        tabIndex={-1}
+                        data-research-source-id={source.id}
+                        value={source.id}
+                        data-status={source.status ?? "read"}
+                      >
                         <span data-sd-research-index="" aria-hidden="true">
                           {i + 1}
                         </span>
@@ -181,14 +177,21 @@ export function ResearchWorkbench(props: ResearchWorkbenchProps) {
                             aria-label={`Sources ${finding.sources.map(index).join(", ")}`}
                           >
                             {finding.sources.map((id) => (
-                              <span
+                              <button
+                                type="button"
                                 key={id}
                                 data-sd-research-ref=""
                                 data-excluded={state.value.excluded.includes(id) ? "" : undefined}
-                                aria-hidden="true"
+                                aria-label={`Reveal source ${index(id)}`}
+                                onClick={(event) => {
+                                  const source = event.currentTarget
+                                    .closest("[data-slot='research-workbench']")
+                                    ?.querySelector<HTMLElement>(`[data-research-source-id="${CSS.escape(id)}"]`)
+                                  source?.focus()
+                                }}
                               >
                                 {index(id)}
-                              </span>
+                              </button>
                             ))}
                             {!supported ? <span data-sd-research-warning="">No included source</span> : null}
                           </span>

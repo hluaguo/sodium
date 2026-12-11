@@ -20,7 +20,6 @@ function MosaicFrame(props: MosaicRevealProps) {
     else props.onError?.()
   }
 
-  // A cached or server-rendered image may complete before event listeners attach.
   onSettled(() => {
     if (image?.complete) finish(image, image.naturalWidth ? "ready" : "error")
   })
@@ -61,9 +60,7 @@ function MosaicFrame(props: MosaicRevealProps) {
   )
 }
 
-/** Reveal an actual image behind a static mosaic when both the source and application are ready. */
 export function MosaicReveal(props: MosaicRevealProps) {
-  // Key only by source, not status. Replay/hold never refetches the existing image.
   return (
     <Show when={props.src} keyed fallback={<MosaicFrame {...props} src={undefined} />}>
       {(src) => <MosaicFrame {...props} src={src} />}

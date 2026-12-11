@@ -35,6 +35,7 @@
   [data-slot="collapsible-stack-item"] {
     position: relative;
     min-width: 0;
+    z-index: calc(1000 - sibling-index());
     opacity: 1;
     transition: opacity var(--sd-duration-slow) var(--sd-ease);
     @starting-style {
@@ -60,7 +61,6 @@
     gap: 0.25rem;
     min-width: 0;
     overflow-wrap: anywhere;
-    transition: opacity var(--sd-duration) var(--sd-ease);
   }
   [data-sd-stack-content] span {
     color: var(--sd-muted-fg);
@@ -74,16 +74,10 @@
   [data-slot="collapsible-stack"]:not([data-expanded]) [data-slot="collapsible-stack-item"] {
     grid-area: 1 / 1;
   }
-  [data-slot="collapsible-stack"]:not([data-expanded]) [data-slot="collapsible-stack-item"]:first-child {
-    z-index: 3;
-  }
   [data-slot="collapsible-stack"]:not([data-expanded])
     [data-slot="collapsible-stack-item"]:first-child
     [data-sd-stack-card] {
     border-color: var(--sd-input);
-  }
-  [data-slot="collapsible-stack"]:not([data-expanded]) [data-slot="collapsible-stack-item"]:nth-child(2) {
-    z-index: 2;
   }
   [data-slot="collapsible-stack"]:not([data-expanded])
     [data-slot="collapsible-stack-item"]:nth-child(2)
@@ -91,17 +85,12 @@
     transform: translateY(0.5rem) scale(0.96);
     background: color-mix(in oklch, var(--sd-surface) 65%, var(--sd-muted));
   }
-  [data-slot="collapsible-stack"]:not([data-expanded]) [data-slot="collapsible-stack-item"]:nth-child(3) {
-    z-index: 1;
-  }
   [data-slot="collapsible-stack"]:not([data-expanded])
     [data-slot="collapsible-stack-item"]:nth-child(n + 3)
     [data-sd-stack-card] {
     transform: translateY(1rem) scale(0.92);
     background: var(--sd-muted);
   }
-  /* Tuck the remaining cards out of flow, but keep their surfaces available
-     for FLIP and opacity transitions in both directions. */
   [data-slot="collapsible-stack-item"][data-tucked] {
     position: absolute;
     inset: 0 0 auto;
@@ -110,8 +99,8 @@
   [data-slot="collapsible-stack-item"][aria-hidden="true"] {
     pointer-events: none;
   }
-  [data-slot="collapsible-stack-item"][aria-hidden="true"] [data-sd-stack-content] {
-    opacity: 0;
+  [data-slot="collapsible-stack-item"][data-tucked] {
+    z-index: -1;
   }
   [data-sd-stack-empty] {
     margin: 0;
@@ -133,8 +122,7 @@
     [data-sd-stack-card] {
       transition: none;
     }
-    [data-slot="collapsible-stack-item"],
-    [data-sd-stack-content] {
+    [data-slot="collapsible-stack-item"] {
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }

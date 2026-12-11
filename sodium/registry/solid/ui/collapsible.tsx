@@ -6,7 +6,6 @@ import {
 } from "@ui-sdk/solid/collapsible"
 import "./collapsible.css"
 
-/** Shows or hides the panel, with a chevron. */
 function CollapsibleTrigger(props: Parameters<typeof CollapsibleTriggerPrimitive>[0]) {
   const rest = omit(props, "children")
   return (

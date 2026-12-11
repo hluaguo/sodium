@@ -26,7 +26,6 @@
     min-width: 0;
   }
 
-  /* ---------- Preview stage ---------- */
   [data-slot="product-configurator-stage"] {
     position: relative;
     display: grid;
@@ -78,7 +77,6 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
-    /* Project the local X, Y and depth axes with the same camera as the cabinet. */
     transform: matrix3d(0.93, 0.115, 0.352, 0, 0, 0.951, -0.31, 0, -0.37, 0.286, 0.88, 0, 0, 0, 0, 1);
     transform-origin: top left;
     transform-style: preserve-3d;
@@ -105,7 +103,6 @@
     & > canvas {
       height: 100%;
     }
-    /* Expose the thickness of the free edge as it swings toward the camera. */
     &::before {
       position: absolute;
       inset: 0 auto 0 0;
@@ -123,7 +120,6 @@
     }
   }
 
-  /* Pieces a preview render marks with data-sd-piece glide and fade; data-off hides one. */
   [data-sd-configurator-art] [data-sd-piece] {
     transform-box: fill-box;
     transform-origin: 50% 100%;
@@ -143,7 +139,6 @@
       opacity var(--sd-duration-fast) var(--sd-ease-in);
   }
 
-  /* ---------- Panel ---------- */
   [data-sd-configurator-panel] {
     display: grid;
     align-content: start;
@@ -238,7 +233,6 @@
     }
   }
 
-  /* ---------- Choices ---------- */
   [data-sd-configurator-choices] {
     display: flex;
     flex-wrap: wrap;
@@ -269,7 +263,6 @@
     }
   }
 
-  /* Text pills: a hairline at rest, a selection outline that settles in. */
   [data-display="text"] > [data-slot="product-configurator-choice"] {
     flex: 1 1 auto;
     min-width: 4.5rem;
@@ -322,7 +315,6 @@
       scale var(--sd-duration-fast) var(--sd-ease);
   }
 
-  /* Swatches: a 44px target, a 32px color disc and a ring that settles around the selection. */
   [data-display="swatch"] > [data-slot="product-configurator-choice"] {
     width: var(--sd-control-lg);
     height: var(--sd-control-lg);
@@ -382,7 +374,6 @@
     scale: 1;
   }
 
-  /* ---------- Add-ons ---------- */
   [data-sd-configurator-addons] {
     display: grid;
     gap: 0.25rem;
@@ -470,7 +461,6 @@
     line-height: 1.25rem;
   }
 
-  /* ---------- Quantity ---------- */
   [data-sd-configurator-stepper] {
     display: inline-flex;
     align-items: center;
@@ -519,7 +509,6 @@
     }
   }
 
-  /* ---------- Summary and action ---------- */
   [data-sd-configurator-summary] {
     display: grid;
     gap: 0.75rem;
@@ -527,7 +516,6 @@
     padding: var(--sd-block-padding-compact);
     border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
   }
-  /* The max line count reserves space without showing empty quote rows. */
   [data-sd-configurator-lines] {
     display: grid;
     min-height: calc(var(--sd-quote-rows, 1) * 1.25rem - 0.25rem);
@@ -622,7 +610,6 @@
     margin-inline-start: auto;
   }
 
-  /* ---------- Wide: preview beside the panel ---------- */
   @container sd-configurator (min-width: 44rem) {
     [data-sd-configurator-body] {
       grid-template-rows: minmax(16rem, 1fr) auto;

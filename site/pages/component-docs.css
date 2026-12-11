@@ -1,5 +1,3 @@
-/* The live stage, source viewer and advanced inspector form a single, compact
-   workspace. Keep the stage mounted while documentation controls change. */
 .component-doc .playground {
   gap: 1rem;
   margin-top: 1.5rem;
@@ -18,6 +16,14 @@
 .component-doc .frame:not(.frame-block) .stage {
   min-height: 12rem;
   padding: 2rem 1.5rem;
+}
+.component-doc
+  .frame:not(.frame-block)
+  .stage:has(.stage-demo :is([data-slot="collapsible"], [data-slot="accordion"])) {
+  align-items: start;
+}
+.component-doc .stage-demo.fit-preview-frame:has(:is([data-slot="collapsible"], [data-slot="accordion"])) {
+  min-height: 8rem;
 }
 .component-doc .frame-block {
   --block-stage-inset: 1rem;
@@ -42,7 +48,6 @@
   border-top: 1px solid var(--hairline);
   background: var(--sd-surface);
 }
-/* Reserve a single button-height for Reset without separating it from the stage. */
 .component-doc .demo-toolbar-compact {
   padding: 0 0.75rem 0.25rem;
   border: 0;
@@ -163,7 +168,7 @@
   border: 1px solid var(--hairline);
 }
 .component-doc .viewer-source .code-copy {
-  display: none; /* The toolbar copies the selected source. */
+  display: none;
 }
 .component-doc .viewer-source pre {
   max-height: 24rem;
@@ -437,9 +442,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* While a demo's chunk loads, hold roughly its footprint so the code panel and API
-   below don't jump when it arrives. It stays invisible for loads that feel instant
-   and only fades in once the wait is noticeable. */
 .component-doc .stage-skeleton {
   display: grid;
   align-content: start;
@@ -452,7 +454,6 @@
     display: block;
     height: 2.25rem;
     border-radius: 0.5rem;
-    /* A tint of the text color reads on both the stage and the block surface, in either theme. */
     background: color-mix(in oklab, var(--sd-fg) 7%, transparent);
   }
   & > span:first-child {

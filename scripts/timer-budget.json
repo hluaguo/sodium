@@ -1,0 +1,14 @@
+{
+  "site/lib/agent-cursor.ts": 2,
+  "site/lib/copy.tsx": 1,
+  "site/lib/home-feel.ts": 4,
+  "site/lib/motion.ts": 3,
+  "site/lib/playground-data.ts": 1,
+  "site/lib/stage-cursor.ts": 1,
+  "site/pages/brand.tsx": 1,
+  "site/pages/home-exhibit.tsx": 4,
+  "site/pages/home-hero.tsx": 5,
+  "site/pages/home-showcase.tsx": 4,
+  "site/pages/home.tsx": 1,
+  "site/pages/templates.tsx": 1
+}

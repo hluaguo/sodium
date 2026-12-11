@@ -1,4 +1,3 @@
-/** Await one action per instance. Concurrent calls are ignored until it settles. */
 export function createPendingAction(setPending: (pending: boolean) => void, setError: (message: string) => void) {
   let pending = false
   return async (action: () => unknown) => {

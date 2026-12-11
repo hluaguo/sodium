@@ -1,4 +1,3 @@
-/** Connects an MCP client to the server over stdio, as an agent's client would. */
 import assert from "node:assert/strict"
 import { createServer, type Server } from "node:http"
 import { readFile } from "node:fs/promises"
@@ -13,9 +12,7 @@ type Content = { type: string; text?: string; data?: string; mimeType?: string }
 
 export type Connection = {
   client: Client
-  /** Call a tool that must succeed. Returns the JSON report and any images. */
   call: (name: string, args?: Record<string, unknown>) => Promise<[Report, Content[]]>
-  /** Call a tool and return its result without asserting success. */
   raw: (
     name: string,
     args?: Record<string, unknown>,
@@ -51,7 +48,6 @@ export async function connect(env: Record<string, string> = {}): Promise<Connect
   }
 }
 
-/** The report without the console field, for exact comparisons. */
 export function withoutConsole(report: Report) {
   const { console: _, ...rest } = report
   return rest
@@ -63,14 +59,12 @@ export async function picture(images: Content[]): Promise<Image> {
   return loadImage(Buffer.from(images[0].data!, "base64"))
 }
 
-/** One pixel's RGB values. */
 export function pixel(image: Image, x: number, y: number) {
   const context = createCanvas(image.width, image.height).getContext("2d")
   context.drawImage(image, 0, 0)
   return Array.from(context.getImageData(x, y, 1, 1).data.subarray(0, 3))
 }
 
-/** Python-style truthiness: empty arrays and objects are false. Reports use them as "nothing". */
 export function truthy(value: unknown) {
   if (Array.isArray(value)) return value.length > 0
   if (value && typeof value === "object") return Object.keys(value).length > 0
@@ -83,7 +77,6 @@ export function jpegBytes(images: Content[]) {
 
 const TYPES: Record<string, string> = { ".html": "text/html", ".json": "application/json" }
 
-/** Serve files from a map of path to contents, or a directory, on a free local port. */
 export async function serve(files: Record<string, string> | string): Promise<{ url: string; close(): Promise<void> }> {
   const server: Server = createServer(async (request, response) => {
     const path = decodeURIComponent(new URL(request.url ?? "/", "http://localhost").pathname)

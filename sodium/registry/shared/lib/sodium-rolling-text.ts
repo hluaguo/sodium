@@ -1,6 +1,5 @@
 import { definePrimitive } from "@ui-sdk/core"
 
-/** Keep combining marks and emoji together in each moving window. */
 export function rollingCharacters(text: string) {
   return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text), ({ segment }) => segment)
 }

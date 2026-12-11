@@ -46,7 +46,6 @@
     }
   }
 
-  /* Labels, controls and errors share rows, so the button lines up with the fields. */
   [data-tm-invite] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 9rem auto;
@@ -131,7 +130,6 @@
     min-width: 0;
   }
 
-  /* The owner keeps the same footprint as a role picker and its remove button. */
   [data-tm-owner] {
     width: calc(8.5rem + 0.5rem + var(--sd-control-md));
     padding-inline: 0.75rem;
@@ -146,7 +144,6 @@
     width: calc(8.5rem + 0.5rem + var(--sd-control-md));
   }
 
-  /* Secondary actions show with intent; they stay focusable, and touch screens always show them. */
   :is([data-tm-remove], [data-tm-intent] > [data-slot="button"]) {
     opacity: 0;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);

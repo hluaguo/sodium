@@ -1,6 +1,5 @@
 import { VoiceSession } from "@/components/ui/voice-session"
 
-// Demo agent: a dental front desk that reschedules a cleaning.
 function respond(utterance: string) {
   const text = utterance.toLowerCase()
   if (text.includes("friday")) return "Sure. I have Friday at 10:30 or at 2:15. Which works for you?"

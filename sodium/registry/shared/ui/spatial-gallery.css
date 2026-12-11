@@ -21,7 +21,6 @@
     min-width: 0;
   }
 
-  /* Header bar: position readout and navigation controls aligned on the 4px grid. */
   [data-sd-gallery-bar] {
     display: flex;
     flex-wrap: wrap;
@@ -75,7 +74,6 @@
     border-radius: var(--sd-radius-sm);
   }
 
-  /* Compact monochrome segmented control for projection switching. */
   [data-slot="segmented-control"][data-sd-gallery-projection] {
     position: relative;
     isolation: isolate;
@@ -134,7 +132,6 @@
     }
   }
 
-  /* Spatial viewport and perspective deck. */
   [data-sd-gallery-stage] {
     position: relative;
     min-width: 0;
@@ -179,7 +176,6 @@
     perspective: 56rem;
   }
 
-  /* Inner frame receives all CSS-only 3D perspective transforms so carousel scroll bounds stay exact. */
   [data-sd-gallery-frame] {
     --_p: clamp(-1.5, var(--carousel-item-progress, 0), 1.5);
     --_abs: max(var(--_p), calc(var(--_p) * -1));
@@ -245,7 +241,6 @@
     }
   }
 
-  /* Subtle corner mark for shortlisted items; opacity-only entrance. */
   [data-sd-gallery-selected-mark] {
     position: absolute;
     top: 0.75rem;
@@ -275,7 +270,6 @@
     scale: 1;
   }
 
-  /* Bottom stage rail: compositor-scaled progress hairline + accessible tablist indicators. */
   [data-sd-gallery-rail] {
     display: grid;
     gap: 0.75rem;
@@ -355,7 +349,6 @@
     }
   }
 
-  /* Active selection ledger: separated by whitespace and a single hairline (no nested card). */
   [data-sd-gallery-ledger] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

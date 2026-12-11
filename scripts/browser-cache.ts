@@ -40,7 +40,6 @@ export function browserInputs(suitesFor: (file: string) => readonly string[]) {
   ])
   const common = { motion: createHash("sha256").update(runtime), playgrounds: createHash("sha256").update(runtime) }
   const registry: Record<string, string> = {}
-  // Vite may load ignored local env files too.
   for (const path of new Set([...paths, ".env", ".env.local", ".env.production", ".env.production.local"].sort())) {
     if (!path || !existsSync(path)) continue
     const prefix = "sodium/registry/"
@@ -76,7 +75,6 @@ export function reusablePasses(snapshot: Snapshot, build: string, previous?: Pas
   const changed = [...new Set([...Object.keys(before), ...Object.keys(snapshot.registry)])].filter(
     (path) => before[path] !== snapshot.registry[path],
   )
-  // A different build with identical source inputs may come from the toolchain or generated assets.
   if (!changed.length) return build === previous.build ? { names: previous.names, shared: previous.shared } : empty
   const affected = affectedComponents(changed)
   if (!affected) return empty
@@ -90,9 +88,7 @@ export function browserPasses(suite: BrowserSuite, snapshot: Snapshot, build: st
     try {
       const { checksum, payload } = JSON.parse(readFileSync(path, "utf8"))
       if (digest(payload) === checksum) retained = reusablePasses(snapshot, build, JSON.parse(payload))
-    } catch {
-      // Missing, corrupt or incompatible entries are cold misses.
-    }
+    } catch {}
   }
   return {
     ...retained,

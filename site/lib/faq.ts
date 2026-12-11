@@ -1,8 +1,3 @@
-/**
- * The home page's questions and answers. Shared by the live accordion and
- * scripts/prerender.ts, which writes them into the static home page and its
- * FAQPage structured data, so keep each answer a complete, standalone sentence.
- */
 export type FaqEntry = { id: string; question: string; answer: string }
 
 export const FAQ: FaqEntry[] = [

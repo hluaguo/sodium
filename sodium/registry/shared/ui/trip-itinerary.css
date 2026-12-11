@@ -14,7 +14,6 @@
     font: 400 var(--sd-text-md)/1.5 var(--sd-font);
   }
 
-  /* Keep block controls on compositor-only transitions (no color/width/height animations). */
   [data-slot="trip-itinerary"]
     :is(
       [data-slot="button"],
@@ -45,7 +44,6 @@
     font-size: var(--sd-text-xs);
   }
 
-  /* Header */
   [data-ti-header] {
     display: flex;
     flex-wrap: wrap;
@@ -126,7 +124,6 @@
     }
   }
 
-  /* Day switcher strip */
   [data-ti-day-bar] {
     display: flex;
     align-items: center;
@@ -184,7 +181,6 @@
     color: var(--sd-fg);
   }
 
-  /* Animated route & story continuity ribbon */
   [data-ti-route] {
     display: grid;
     gap: 0.75rem;
@@ -288,7 +284,6 @@
     transform: scale(1.35);
   }
 
-  /* Single compositor-gliding focus reticle across route coordinates */
   [data-ti-route-beacon-layer] {
     position: absolute;
     inset: 0;
@@ -315,7 +310,6 @@
     opacity: 0.45;
   }
 
-  /* Story progress hairline driven strictly by scaleX */
   [data-ti-progress-track] {
     height: 2px;
     width: 100%;
@@ -333,7 +327,6 @@
     }
   }
 
-  /* Split schedule + detail panel */
   [data-slot="trip-itinerary"] [data-slot="tabs-panel"] {
     min-width: 0;
   }
@@ -493,7 +486,6 @@
     background: var(--sd-success);
   }
 
-  /* Secondary reorder controls revealed by intent, always accessible by keyboard/agent */
   [data-ti-reorder] {
     display: inline-flex;
     align-items: center;
@@ -519,7 +511,6 @@
     }
   }
 
-  /* Inline add-activity form */
   [data-ti-add] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 7.5rem auto;
@@ -539,7 +530,6 @@
     min-width: 0;
   }
 
-  /* Active stop story detail column */
   [data-ti-detail] {
     display: grid;
     align-content: start;
@@ -639,7 +629,6 @@
     font-size: var(--sd-text-sm);
   }
 
-  /* Responsive stacking for tablet and 320px narrow containers */
   @container (max-width: 44rem) {
     [data-ti-layout] {
       grid-template-columns: minmax(0, 1fr);

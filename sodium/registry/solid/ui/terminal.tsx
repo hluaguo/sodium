@@ -10,22 +10,14 @@ export type TerminalStatus = "running" | "success" | "error"
 const { Root } = createParts(defineReadout("terminal"), { root: "section" })
 
 export type TerminalProps = {
-  /** The command that ran, shown after a prompt. */
   command: string
-  /** Output so far. Stream by passing a longer string. */
   output?: string
   status?: TerminalStatus
-  /** Shown once finished, like "4.2s". */
   duration?: string
   exitCode?: number
-  /** Lines shown before the earlier ones fold away. Defaults to 12. */
   maxLines?: number
 }
 
-/**
- * A command and its output. New lines fade in at the bottom, earlier ones
- * fold away, and the exit status settles in the header.
- */
 export function Terminal(props: TerminalProps) {
   const [expanded, setExpanded] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
@@ -39,7 +31,6 @@ export function Terminal(props: TerminalProps) {
       .filter((line, index, all) => line || all.length > 1),
   )
   const hidden = () => (expanded() ? 0 : Math.max(0, lines().length - (props.maxLines ?? 12)))
-  // Keyed by absolute line number, so only genuinely new lines fade in.
   const visible = () => Array.from({ length: lines().length - hidden() }, (_, index) => hidden() + index)
   const meta = () =>
     status() === "running"

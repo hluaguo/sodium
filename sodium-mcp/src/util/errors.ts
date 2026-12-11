@@ -1,4 +1,3 @@
-/** Errors a tool reports to the agent, as `{"error": ...}` with optional context. */
 export class ToolError extends Error {
   readonly details: Record<string, unknown>
 
@@ -13,7 +12,6 @@ export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Keep Playwright's summary and the distinct reasons from its retry log. */
 export function conciseError(error: unknown): string {
   const text = errorMessage(error)
   const at = text.indexOf("Call log:")
@@ -32,7 +30,6 @@ export function conciseError(error: unknown): string {
   return reasons.length ? `${head} (${reasons.join("; ")})` : head
 }
 
-/** True when a navigation or closed page destroyed the JavaScript context an evaluation ran in. */
 export function isContextLoss(error: unknown): boolean {
   const text = errorMessage(error)
   return /context was destroyed|navigation|Target (page, context or browser )?(has been )?closed/i.test(text)

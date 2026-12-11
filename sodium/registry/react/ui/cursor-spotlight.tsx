@@ -1,7 +1,7 @@
 "use client"
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Toggle } from "./toggle"
-import { trackSpotlight, type CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
+import { observeSpotlight, type CursorSpotlightTile } from "@/lib/sodium-cursor-spotlight"
 import { hoverCollection } from "@/lib/sodium-hover-collection"
 import "./cursor-spotlight.css"
 
@@ -19,8 +19,10 @@ export function CursorSpotlight(props: CursorSpotlightProps) {
   const [internal, setInternal] = useState<string>()
   const value = props.value ?? internal ?? props.defaultValue ?? props.tiles[0]?.id
   const selected = props.tiles.find((tile) => tile.id === value)
+  const root = useRef<HTMLElement>(null)
+  useEffect(() => (root.current ? observeSpotlight(root.current) : undefined), [])
   return (
-    <section data-slot="cursor-spotlight" data-sodium-block="" aria-label={props.title ?? "Overview"}>
+    <section ref={root} data-slot="cursor-spotlight" data-sodium-block="" aria-label={props.title ?? "Overview"}>
       <header data-sd-spot-heading="">
         <strong>{props.title ?? "Overview"}</strong>
         <span>{props.tiles.length} metrics</span>
@@ -34,9 +36,6 @@ export function CursorSpotlight(props: CursorSpotlightProps) {
             data-sd-spot-hovered={hovered === tile.id ? "" : undefined}
             aria-label={tile.title}
             pressed={value === tile.id}
-            onPointerMove={(event) => {
-              if (event.pointerType !== "touch") trackSpotlight(event.currentTarget, event.clientX, event.clientY)
-            }}
             onPressedChange={() => {
               if (props.value === undefined) setInternal(tile.id)
               props.onValueChange?.(tile.id)

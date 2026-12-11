@@ -10,7 +10,6 @@
     background: var(--sd-muted);
   }
 
-  /* Compositor transform-only pill glide (no width/height layout reflow). */
   [data-sd-effort] [data-slot="segmented-control-indicator"] {
     position: absolute;
     z-index: -1;

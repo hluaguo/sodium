@@ -4,19 +4,12 @@ export type MetricPointStatus = "normal" | "success" | "warning" | "danger"
 export type MetricDeltaTone = "positive" | "negative" | "neutral"
 
 export type MetricDataPoint = {
-  /** Optional stable identifier; falls back to timestamp. */
   id?: string
-  /** ISO date or timestamp string. */
   timestamp: string
-  /** Human-readable axis and detail label, e.g. "Nov 18". */
   label: string
-  /** Observed numeric value. */
   value: number
-  /** Optional comparison baseline value for the same slot. */
   baseline?: number
-  /** Optional concise annotation shown in the detail bar and table. */
   note?: string
-  /** Optional semantic status for anomalies or threshold events. */
   status?: MetricPointStatus
 }
 
@@ -27,55 +20,34 @@ export type MetricSeries = {
   prefix?: string
   suffix?: string
   fractionDigits?: number
-  /** When false (e.g. latency or error rate), lower values show as favorable. Defaults to true. */
   higherIsBetter?: boolean
-  /** Optional reference threshold plotted as a horizontal dashed line. */
   target?: number
-  /** Label for the target line, e.g. "SLO 200ms". */
   targetLabel?: string
-  /** Chronological data points. */
   points: MetricDataPoint[]
 }
 
 export type MetricPeriod = {
   value: string
   label: string
-  /** Number of most recent points to display. Omit to show all points. */
   count?: number
 }
 
 export type MetricExplorerProps = {
-  /** Heading and accessible region name. Defaults to "Metrics". */
   title?: string
-  /** Selectable metric series. */
   metrics: MetricSeries[]
-  /** Selectable period windows. Defaults to 7D, 14D, and 30D. */
   periods?: MetricPeriod[]
-  /** Controlled active metric id. */
   metricId?: string
-  /** Initial active metric id when uncontrolled. */
   defaultMetricId?: string
-  /** Fires when the active metric changes. */
   onMetricChange?: (metricId: string) => void
-  /** Controlled active period value. */
   period?: string
-  /** Initial period value when uncontrolled. */
   defaultPeriod?: string
-  /** Fires when the period changes. */
   onPeriodChange?: (period: string) => void
-  /** Controlled chart visualization mode. */
   chartMode?: MetricChartMode
-  /** Initial chart mode. Defaults to "line". */
   defaultChartMode?: MetricChartMode
-  /** Fires when the chart mode changes. */
   onChartModeChange?: (mode: MetricChartMode) => void
-  /** Initial baseline comparison visibility. Defaults to true when baseline data is present. */
   defaultCompareBaseline?: boolean
-  /** Controlled selected data point key (id or timestamp). */
   selectedPointId?: string
-  /** Initial selected data point key when uncontrolled. */
   defaultSelectedPointId?: string
-  /** Fires when the selected point changes. */
   onSelectedPointChange?: (point: MetricDataPoint, metric: MetricSeries) => void
 }
 

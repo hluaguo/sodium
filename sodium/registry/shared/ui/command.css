@@ -135,7 +135,6 @@
   [data-slot="command-status"][hidden] {
     display: none;
   }
-  /* The live region stays mounted for announcements; it takes no space while empty. */
   :is([data-slot="command-empty"], [data-slot="command-status"]):empty {
     padding: 0;
   }

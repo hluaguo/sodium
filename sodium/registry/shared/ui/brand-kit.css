@@ -14,7 +14,6 @@
     font-family: var(--sd-font);
     font-size: var(--sd-text-sm);
 
-    /* Surface preview polarity tokens (light paper vs dark obsidian). */
     --_preview-bg: oklch(1 0 0);
     --_preview-fg: oklch(0.209 0 0);
     --_preview-muted: oklch(0.524 0 0);
@@ -30,7 +29,6 @@
     --_preview-guide: oklch(0.97 0 0 / 0.16);
   }
 
-  /* Top identity bar: name + version on left, surface switch + copy tokens on right. */
   [data-sd-brand-head] {
     display: flex;
     flex-wrap: wrap;
@@ -69,7 +67,6 @@
     gap: 0.5rem;
   }
 
-  /* Compact monochrome segmented controls shared across surface, format, family, and weight. */
   [data-slot="segmented-control"][data-sd-brand-segmented] {
     position: relative;
     isolation: isolate;
@@ -131,7 +128,6 @@
     }
   }
 
-  /* Section tabs take full width with a clean bottom hairline. */
   [data-slot="brand-kit"] [data-slot="tabs"] {
     gap: 1.25rem;
     min-width: 0;
@@ -147,7 +143,6 @@
     min-width: 0;
   }
 
-  /* Section toolbar inside each tab panel. */
   [data-sd-brand-toolbar] {
     display: flex;
     flex-wrap: wrap;
@@ -164,7 +159,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Show-by-intent copy buttons: subdued at rest, full visibility on hover/focus/copied. */
   [data-sd-brand-copy] {
     opacity: 0;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
@@ -183,7 +177,6 @@
     color: var(--sd-success);
   }
 
-  /* ---------- Marks panel ---------- */
   [data-sd-brand-marks] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -230,7 +223,6 @@
     }
   }
 
-  /* Architectural construction grid overlay (pure SVG hairlines, compositor opacity). */
   [data-sd-brand-grid] {
     position: absolute;
     inset: 0;
@@ -277,7 +269,6 @@
     }
   }
 
-  /* ---------- Palette panel ---------- */
   [data-sd-brand-palette] {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -398,7 +389,6 @@
     line-height: 1.25;
   }
 
-  /* ---------- Typography panel ---------- */
   [data-sd-brand-specimen] {
     display: grid;
     gap: 1rem;
@@ -496,7 +486,6 @@
     white-space: nowrap;
   }
 
-  /* Visually hidden status region for screen reader copy confirmation. */
   [data-sd-brand-sr] {
     position: absolute;
     width: 1px;
@@ -509,7 +498,6 @@
     border: 0;
   }
 
-  /* Keep copy affordances visible on touch devices without hover. */
   @media (hover: none) {
     [data-sd-brand-copy],
     [data-sd-brand-swatch-status] {

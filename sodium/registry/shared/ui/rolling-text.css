@@ -89,8 +89,6 @@
     }
   }
 
-  /* Independent rows retain each phrase's natural glyph widths, even when
-     the incoming phrase is shorter. Both travel through the same masks. */
   [data-sd-rolling-text-visual] {
     position: relative;
     width: 100%;

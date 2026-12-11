@@ -25,10 +25,15 @@
     gap: 0.75rem;
     padding-bottom: 1rem;
     counter-increment: sd-plan;
-    animation: sd-item-in var(--sd-duration) var(--sd-ease) both;
-    animation-delay: calc((sibling-index() - 1) * var(--sd-stagger));
+    transition:
+      opacity var(--sd-duration) var(--sd-ease),
+      transform var(--sd-duration) var(--sd-ease);
 
-    /* The rail between markers, and its fill as work completes. */
+    @starting-style {
+      opacity: 0;
+      transform: translateY(0.25rem);
+    }
+
     &:not(:last-child)::before,
     &:not(:last-child)::after {
       content: "";
@@ -92,7 +97,6 @@
 
   [data-sd-plan-title] {
     line-height: 1.25rem;
-    transition: color var(--sd-duration) var(--sd-ease);
   }
 
   [data-slot="plan"]:not([data-editable]) {
@@ -112,7 +116,6 @@
     }
   }
 
-  /* Reorder and remove controls appear with intent; they stay in the tab order. */
   [data-sd-plan-controls] {
     display: flex;
     gap: 0.25rem;
@@ -203,8 +206,13 @@
     }
   }
 
-  /* Reduced motion: no scaling or rotation, only the token-timed fade. */
   @media (prefers-reduced-motion: reduce) {
+    [data-slot="plan-step"] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      @starting-style {
+        transform: none;
+      }
+    }
     [data-slot="plan-step"]:not(:last-child)::after {
       transition: none;
     }

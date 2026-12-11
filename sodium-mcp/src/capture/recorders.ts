@@ -1,4 +1,3 @@
-/** Recorders that run beside the in-page observer during a capture, over a CDP session. */
 import type { CDPSession } from "playwright-core"
 import type { AXNode } from "../page/accessibility.ts"
 import { errorMessage } from "../util/errors.ts"
@@ -11,7 +10,6 @@ const MAX_FRAME_BYTES = 64 * 1024 * 1024
 
 type ScreencastFrame = { data: string; sessionId: number; metadata: { timestamp?: number } }
 
-/** Retains timestamped compositor frames without screenshot polling. */
 export class FrameRecorder {
   readonly frames: Frame[] = []
   dropped = 0
@@ -57,7 +55,6 @@ export class FrameRecorder {
     }
   }
 
-  /** Retained frames in time order. */
   sorted(): Frame[] {
     return [...this.frames].sort((a, b) => a.ms - b.ms)
   }
@@ -120,7 +117,6 @@ type AXRow = {
   value?: unknown
 }
 
-/** Samples Chromium's computed accessibility tree and keeps state deltas. */
 export class AccessibilityRecorder {
   enabled = false
   #previous = new Map<string, AXRow>()
@@ -177,7 +173,6 @@ export class AccessibilityRecorder {
       }
       rows.push(row)
     }
-    // Keep the focused element and any open or selected controls ahead of page chrome.
     const rank = (row: AXRow) =>
       (row.state.focused ? 0 : 2) +
       (["expanded", "selected", "checked", "pressed"].some((property) => row.state[property] === true) ? 0 : 1)

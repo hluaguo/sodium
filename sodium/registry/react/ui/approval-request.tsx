@@ -45,26 +45,15 @@ function TierIcon(props: { tier: ApprovalTier }) {
 }
 
 export type ApprovalRequestProps = {
-  /** What the agent wants to do, as an action: "Delete 3 branches". */
   title: string
-  /** The consequence, in a sentence. */
   description?: string
-  /** The exact command, query or payload, shown in mono. */
   detail?: string
-  /** Read needs one press, write can be always-allowed, destructive needs a hold. */
   tier?: ApprovalTier
-  /** Offer "Always allow" for this kind of action. Never offered for destructive actions. */
   allowAlways?: boolean
-  /** Controlled decision. Omit it to let the card keep its own. */
   decision?: ApprovalDecision
   onDecision?: (decision: ApprovalDecision, details: { always: boolean }) => void
 }
 
-/**
- * A checkpoint before an agent acts. Approving needs a person: the bridge
- * waits for one, and destructive actions need a deliberate hold. The answer
- * stays on the card as a receipt.
- */
 export function ApprovalRequest(props: ApprovalRequestProps) {
   const [own, setOwn] = useState<ApprovalDecision | undefined>(undefined)
   const [always, setAlways] = useState(false)
@@ -136,14 +125,12 @@ export function ApprovalRequest(props: ApprovalRequestProps) {
 
 export type ApprovalBatchItem = { id: string; title: string; detail?: string }
 export type ApprovalBatchProps = {
-  /** What the batch is, like "Apply 3 changes". */
   title: string
   items: ApprovalBatchItem[]
   onApprove?: (ids: string[]) => void
   onDeny?: () => void
 }
 
-/** Same-risk actions reviewed together: everything starts checked, and one press approves the selection. */
 export function ApprovalBatch(props: ApprovalBatchProps) {
   const [selected, setSelected] = useState<string[]>(() => props.items.map((item) => item.id))
   const [result, setResult] = useState<{ decision: ApprovalDecision; count: number } | undefined>(undefined)

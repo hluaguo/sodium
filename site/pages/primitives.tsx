@@ -1,4 +1,4 @@
-import { createSignal, For, onSettled, Show } from "solid-js"
+import { createSignal, createEffect, For, onSettled, Show } from "solid-js"
 import { installPrompt } from "@registry/agent-docs"
 import { type RegistryItem } from "@registry/registry"
 import { scrollSpy, scrollToSection } from "@/lib/sodium-scroll-spy"
@@ -11,10 +11,8 @@ import { useGlide, useSegmentedIndicator } from "../lib/motion"
 import "./showcase.css"
 import "./primitives.css"
 
-/** Consumers shown before the list folds behind "+N more". */
 const SHOWN = 6
 
-/** Set call signatures and data attributes in a description as code. */
 const CODE = /([A-Za-z]\w*\([^)]*\)|data-[a-z-]+)/
 const segments = (text: string) => text.split(CODE).map((value, index) => ({ value, code: index % 2 === 1 }))
 
@@ -24,7 +22,7 @@ const prefetch = (item: RegistryItem) => {
 
 function ItemLinks(props: { label: string; items: RegistryItem[] }) {
   const [open, setOpen] = createSignal(false)
-  const shown = () => (open() ? props.items : props.items.slice(0, SHOWN))
+  const shown = () => props.items.slice(0, SHOWN)
   const hidden = () => props.items.length - SHOWN
   return (
     <Show when={props.items.length}>
@@ -47,6 +45,17 @@ function ItemLinks(props: { label: string; items: RegistryItem[] }) {
             >
               {open() ? "Show less" : `+${hidden()} more`}
             </button>
+          </Show>
+          <Show when={open()}>
+            <span class="primitive-extra-links">
+              <For each={props.items.slice(SHOWN)}>
+                {(item) => (
+                  <a href={itemHref(item)} onPointerEnter={() => prefetch(item)} onFocus={() => prefetch(item)}>
+                    {item.title}
+                  </a>
+                )}
+              </For>
+            </span>
           </Show>
         </dd>
       </div>
@@ -96,13 +105,24 @@ function Primitive(props: { item: RegistryItem }) {
   )
 }
 
-/** A flat ledger of headless behaviors, grouped by job, with a rail that follows the reader. */
 function Primitives() {
   const [active, setActive] = createSignal(PRIMITIVE_GROUPS[0]?.id ?? "")
   let rail: HTMLElement | undefined
   let railIndicator: HTMLSpanElement | undefined
   let groups: HTMLDivElement | undefined
   let rowIndicator: HTMLSpanElement | undefined
+  createEffect(
+    () => active(),
+    () => {
+      if (!rail || !matchMedia("(max-width: 900px)").matches) return
+      const link = rail.querySelector<HTMLElement>('[aria-current="true"]')
+      if (!link) return
+      const frame = rail.getBoundingClientRect()
+      const target = link.getBoundingClientRect()
+      if (target.left < frame.left) rail.scrollLeft -= frame.left - target.left
+      else if (target.right > frame.right) rail.scrollLeft += target.right - frame.right
+    },
+  )
   useSegmentedIndicator(
     () => rail,
     () => railIndicator,

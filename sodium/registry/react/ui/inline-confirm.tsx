@@ -64,7 +64,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
             <span data-show="idle">{props.confirmLabel ?? "Confirm"}</span>
             <span data-show="pending">Confirming…</span>
           </Button>
-          <Button data-sd-confirm-cancel="" variant="outline" disabled={pending} onClick={cancel}>
+          <Button data-sd-confirm-cancel="" variant="ghost" disabled={pending} onClick={cancel}>
             {props.cancelLabel ?? "Cancel"}
           </Button>
         </div>
@@ -72,7 +72,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
           data-sd-confirm-trigger=""
           inert={confirming}
           aria-hidden={confirming ? "true" : undefined}
-          variant="outline"
+          variant="ghost"
           disabled={props.disabled}
           onClick={() => setConfirming(true)}
         >

@@ -32,7 +32,6 @@ export function comparisonFirst(props: ComparisonTableProps) {
   return row && column ? { row: row.id, column: column.id } : undefined
 }
 
-/** Roving focus without changing the native table's semantic row and column structure. */
 export function comparisonMove(event: KeyboardEvent, current: HTMLElement) {
   const table = current.closest("table")
   if (!table || event.altKey || event.metaKey || event.ctrlKey) return
@@ -59,7 +58,6 @@ export function comparisonMove(event: KeyboardEvent, current: HTMLElement) {
   target?.focus()
 }
 
-/** Pre-rendered strips glide between row and column positions; no table geometry changes. */
 export function measureComparisonFocus(stage: HTMLElement, target: HTMLElement) {
   const table = target.closest("table")
   const row = target.closest("tr")
@@ -70,8 +68,6 @@ export function measureComparisonFocus(stage: HTMLElement, target: HTMLElement) 
   const header = table.querySelector("thead tr")?.getBoundingClientRect()
   const r = row.getBoundingClientRect()
   const c = cell.getBoundingClientRect()
-  // Viewport rectangles include any enclosing scale (e.g. a mounting catalog
-  // demo). Convert those measurements back to this stage's CSS coordinates.
   const sx = base.width / stage.offsetWidth || 1
   const sy = base.height / stage.offsetHeight || 1
   const transform = (x: number, y: number, w: number, h: number) =>

@@ -1,4 +1,3 @@
-/** Framework-neutral playground data; only native JSX rendering differs. */
 export type Values = Record<string, any>
 
 export const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))

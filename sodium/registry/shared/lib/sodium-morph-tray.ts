@@ -1,6 +1,5 @@
 export type MorphTrayItem = {
   label: string
-  /** The ID of the view this row opens. */
   view: string
 }
 
@@ -8,7 +7,6 @@ export type MorphTrayAction = {
   id: string
   label: string
   detail?: string
-  /** Text announced after the action completes. */
   status?: string
 }
 
@@ -16,7 +14,6 @@ export type MorphTrayView = {
   id: string
   title: string
   description?: string
-  /** Parent used when opening a nested view directly. */
   parent?: string
   tone?: "default" | "danger"
   items?: MorphTrayItem[]
@@ -31,7 +28,6 @@ export type MorphTrayProps = {
   onComplete?: (actionId: string, detail?: string) => void
 }
 
-/** Keep the actual route through shared views. For a direct entry, follow its declared parents. */
 export function trayPath(views: MorphTrayView[], requested?: string, previous: string[] = []): string[] {
   if (!views.length) return previous.length ? [] : previous
   const root = views.find((view) => view.id === "menu") ?? views[0]
@@ -55,7 +51,6 @@ export function trayPath(views: MorphTrayView[], requested?: string, previous: s
   return [root.id, ...path]
 }
 
-/** Animate only the tray surface; the active panel and its hit targets lay out naturally. */
 export function trackTraySurface(tray: HTMLElement) {
   const surface = tray.querySelector<HTMLElement>("[data-sd-tray-surface]")
   if (!surface) return

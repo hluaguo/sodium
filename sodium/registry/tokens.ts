@@ -1,4 +1,3 @@
-/** Canonical token values and the Tailwind utilities used to present them in the docs. */
 export interface SodiumToken {
   cssVar: `--sd-${string}`
   value: string
@@ -92,7 +91,6 @@ export const TOKEN_GROUPS = [
       mapped("--sd-muted-fg", "oklch(0.524 0 0)", "--color-sd-muted-fg", "text-sd-muted-fg", "oklch(0.68 0 0)"),
       mapped("--sd-border", "oklch(0.91 0 0)", "--color-sd-border", "border-sd-border", "oklch(0.275 0 0)"),
       mapped("--sd-input", "oklch(0.86 0 0)", "--color-sd-input", "border-sd-input", "oklch(0.33 0 0)"),
-      // Interactive boundaries and selection surfaces are distinct from decorative separators.
       mapped(
         "--sd-border-control",
         "oklch(0.6 0 0)",
@@ -114,7 +112,7 @@ export const TOKEN_GROUPS = [
       mapped("--sd-accent", "oklch(0.935 0 0)", "--color-sd-accent", "bg-sd-accent", "oklch(0.27 0 0)"),
       mapped("--sd-accent-fg", "oklch(0.209 0 0)", "--color-sd-accent-fg", "text-sd-accent-fg", "oklch(0.96 0 0)"),
       mapped("--sd-danger", "oklch(0.577 0.215 27)", "--color-sd-danger", "bg-sd-danger", "oklch(0.65 0.2 25)"),
-      mapped("--sd-danger-fg", "oklch(0.99 0 0)", "--color-sd-danger-fg", "text-sd-danger-fg"),
+      mapped("--sd-danger-fg", "oklch(0.99 0 0)", "--color-sd-danger-fg", "text-sd-danger-fg", "oklch(0.16 0 0)"),
       mapped("--sd-success", "oklch(0.62 0.15 152)", "--color-sd-success", "bg-sd-success", "oklch(0.68 0.15 152)"),
       mapped("--sd-warning", "oklch(0.72 0.15 75)", "--color-sd-warning", "bg-sd-warning", "oklch(0.76 0.15 75)"),
       mapped("--sd-ring", "oklch(0.524 0 0)", "--color-sd-ring", "ring-sd-ring", "oklch(0.68 0 0)"),
@@ -213,12 +211,11 @@ export const TOKEN_GROUPS = [
   },
 ]
 
-const shellAndKeyframes = `  /* Opt-in background viewport recession behind bottom sheets/drawers (never html or body). */
-  [data-sd-shell] {
+const shellAndKeyframes = `  [data-sd-shell] {
     transform-origin: center top;
     transition: scale var(--sd-duration-slow) var(--sd-ease);
   }
-  @media (max-width: 640px) {
+  @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
     body:has(
         [data-slot="dialog-content"][data-presentation="sheet"]:not([data-ending-style]),
         [data-slot="drawer-content"][data-side="bottom"]:not([data-ending-style])
@@ -228,7 +225,6 @@ const shellAndKeyframes = `  /* Opt-in background viewport recession behind bott
     }
   }
 
-  /* Shared keyframes: compositor-only, zero blur. */
   @keyframes sd-item-in {
     from {
       opacity: 0;
@@ -325,7 +321,7 @@ function declarations(tokens: SodiumToken[], mode: "value" | "dark" | "mobile" |
 }
 
 function sodiumLayer() {
-  const groups = TOKEN_GROUPS.map((group) => `    /* ${group.name} */\n${declarations(group.tokens, "value", "    ")}`)
+  const groups = TOKEN_GROUPS.map((group) => declarations(group.tokens, "value", "    "))
   return `@layer sodium {
   :root {
     color-scheme: light;
@@ -368,7 +364,6 @@ function header(licenseText: string) {
   return `/*!
 ${licenseText.trim()}
 */
-/* Generated from registry/tokens.ts by scripts/generate-themes.ts. */
 @import "@ui-sdk/core/layer.css";`
 }
 
