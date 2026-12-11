@@ -358,6 +358,425 @@ async function checkShineText(page: Page) {
   console.log(`✓ shine-text: ${shineFrames} transform frames, aligned glyphs, offscreen pause, plain reduced text`)
 }
 
+async function checkMosaicReveal(page: Page) {
+  await page.goto(`${base}/blocks/mosaic-reveal`)
+  const demo = scope(page)
+  const mosaic = demo.locator('[data-slot="mosaic-reveal"]')
+  const stage = mosaic.locator('[data-slot="mosaic-reveal-stage"]')
+  const image = mosaic.locator('[data-slot="mosaic-reveal-image"]')
+  const tiles = mosaic.locator('[data-slot="mosaic-reveal-tile"]')
+  const toggle = demo.getByRole("button", { name: "Reveal image" })
+  await toggle.waitFor()
+  await demo.scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(() => {
+    const image = document.querySelector<HTMLImageElement>('.stage-demo [data-slot="mosaic-reveal-image"]')
+    return image?.complete && image.naturalWidth > 0
+  })
+  assert.equal(await mosaic.getAttribute("data-state"), "loading", "The external loading gate must hold a loaded image")
+  assert.equal(await image.getAttribute("aria-hidden"), "true")
+  assert.equal(await tiles.count(), 96)
+  const stageBox = await stage.boundingBox()
+  const toggleBox = await toggle.boundingBox()
+  const imageNode = await image.elementHandle()
+  const frames = await sample(page, '.stage-demo [data-slot="mosaic-reveal-tile"]', () => toggle.press("Space"))
+  assert.ok(frames > 5, `The mosaic should dissolve through intermediate tiles, got ${frames} frames`)
+  assert.equal(await mosaic.getAttribute("data-state"), "ready")
+  assert.equal(await image.getAttribute("aria-hidden"), null)
+  const settled = () =>
+    page.waitForFunction(() => {
+      const root = document.querySelector('.stage-demo [data-slot="mosaic-reveal"]')
+      const tiles = [...(root?.querySelectorAll('[data-slot="mosaic-reveal-tile"]') ?? [])]
+      return (
+        root?.getAttribute("data-state") === "ready" &&
+        tiles.length > 0 &&
+        tiles.every((tile) => getComputedStyle(tile).opacity === "0") &&
+        root.getAnimations({ subtree: true }).length === 0
+      )
+    })
+  await settled()
+  assert.deepEqual(await stage.boundingBox(), stageBox, "The image space must remain stationary")
+  assert.deepEqual(await toggle.boundingBox(), toggleBox, "The reveal control must not resize")
+  assert.equal(await mosaic.getByRole("img").count(), 1)
+  await toggle.press("Space")
+  assert.equal(await mosaic.getAttribute("data-state"), "loading")
+  assert.ok(
+    await image.evaluate((element, previous) => element === previous, imageNode),
+    "Resetting the mosaic must not remount/refetch the image",
+  )
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await toggle.press("Space")
+  assert.ok(
+    await tiles.evaluateAll((nodes) =>
+      nodes.every((tile) => {
+        const style = getComputedStyle(tile)
+        return style.scale === "none" && style.transform === "none" && style.transitionDelay === "0s"
+      }),
+    ),
+    "Reduced motion must remove tile movement and stagger",
+  )
+  await settled()
+  assert.deepEqual(await stage.boundingBox(), stageBox)
+  assert.deepEqual(await toggle.boundingBox(), toggleBox)
+  console.log(`✓ mosaic-reveal: ${frames} tile frames, real loaded image, fixed stage/control, finite reduced fade`)
+}
+
+async function checkFeedbackRoadmapMotion(page: Page) {
+  await page.goto(`${base}/blocks/feedback-roadmap`)
+  const demo = scope(page)
+  const rows = demo.locator('[data-slot="feedback-roadmap-request"]')
+  const vote = demo.getByRole("button", { name: "Vote for Export activity to CSV", exact: true })
+  await vote.focus()
+  await demo.scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  const before = await vote.boundingBox()
+  const node = await vote.elementHandle()
+  await vote.hover()
+  assert.deepEqual(await vote.boundingBox(), before, "Hover cannot move the vote target")
+  await page.mouse.move(0, 0)
+  const frames = await sample(page, '.stage-demo [data-slot="feedback-roadmap-request"]', () => vote.press("Space"))
+  assert.ok(frames > 5, `A ranking change should use composited reordering, got ${frames} frames`)
+  assert.equal(await rows.first().getAttribute("data-id"), "csv")
+  assert.equal(await vote.getAttribute("aria-pressed"), "true")
+  assert.ok(await vote.evaluate((el, original) => el === original, node))
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "Vote for Export activity to CSV",
+  )
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await vote.press("Enter")
+  assert.equal(await rows.first().getAttribute("data-id"), "views")
+  assert.equal(await vote.getAttribute("aria-pressed"), "false")
+  assert.ok(await rows.evaluateAll((items) => items.every((item) => getComputedStyle(item).transform === "none")))
+  assert.ok(await vote.evaluate((el) => document.activeElement === el))
+  await node?.dispose()
+  console.log(
+    `✓ feedback-roadmap: ${frames} FLIP reorder frames, stable vote target, keyboard focus and reduced motion`,
+  )
+}
+
+async function checkFlickerArtwork(page: Page) {
+  await page.goto(`${base}/blocks/flicker-grid`)
+  const variant = page.locator("#variant-halftone-artwork")
+  await variant.locator(".variant-preview-toggle").click()
+  const field = variant.locator('[data-slot="flicker-grid"]')
+  const canvas = field.locator("canvas")
+  const pause = field.getByRole("button", { name: "Pause halftone" })
+  const pulse = field.getByRole("button", { name: "Pulse halftone" })
+  await field.scrollIntoViewIfNeeded()
+  await field.locator("canvas").waitFor()
+  await field.waitFor({ state: "visible" })
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForFunction(() => {
+    const panel = document.querySelector("#variant-halftone-artwork .variant-preview-panel")
+    const field = panel?.querySelector('[data-slot="flicker-grid"]')
+    return (
+      panel &&
+      field &&
+      panel.getBoundingClientRect().height >= field.getBoundingClientRect().height &&
+      !panel.hasAttribute("data-starting-style") &&
+      panel.getAnimations().every((animation) => animation.playState !== "running")
+    )
+  })
+  await pause.press("Space")
+  assert.equal(await field.getAttribute("data-paused"), "")
+  await pulse.focus()
+  // The site's expandable variant may scroll the document to a focused
+  // control. Measure within the variant and field, independently of scroll.
+  const stageGeometry = () =>
+    field.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const container = el.closest("#variant-halftone-artwork")!.getBoundingClientRect()
+      return [box.x - container.x, box.y - container.y, box.width, box.height]
+    })
+  const pulseGeometry = () =>
+    pulse.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const container = el.closest('[data-slot="flicker-grid"]')!.getBoundingClientRect()
+      return [box.x - container.x, box.y - container.y, box.width, box.height]
+    })
+  const stageBox = await stageGeometry()
+  const pulseBox = await pulseGeometry()
+  // Pause ambient flicker first, so the changing pixels below belong only to
+  // the directional light pass. Sample the actual drawable cells, not CSS.
+  const capture = canvas.evaluate(async (element) => {
+    const canvas = element as HTMLCanvasElement
+    const ctx = canvas.getContext("2d")!
+    const width = canvas.width
+    const height = canvas.height
+    const pitch = Math.max(1, Math.round(8 * devicePixelRatio))
+    const offset = Math.max(1, Math.round(2 * devicePixelRatio))
+    const samples: { index: number; x: number }[] = []
+    for (let y = offset; y < height; y += pitch)
+      for (let x = offset; x < width; x += pitch) samples.push({ index: (y * width + x) * 4 + 3, x: x / width })
+    const read = () => {
+      const pixels = ctx.getImageData(0, 0, width, height).data
+      return samples.map(({ index }) => pixels[index]!)
+    }
+    const baseline = read()
+    const ink = baseline.filter((alpha) => alpha > 64).length
+    const outsideInk = baseline.filter((alpha, i) => alpha > 64 && (samples[i]!.x < 0.1 || samples[i]!.x > 0.9)).length
+    const frames: { hash: number; center: number | null }[] = []
+    const start = performance.now()
+    do {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      const values = read()
+      let weighted = 0
+      let weight = 0
+      let hash = 2166136261
+      values.forEach((alpha, i) => {
+        hash = Math.imul(hash ^ alpha, 16777619) >>> 0
+        const delta = alpha - baseline[i]!
+        if (delta > 12) {
+          weight += delta
+          weighted += delta * samples[i]!.x
+        }
+      })
+      frames.push({ hash, center: weight > 120 ? weighted / weight : null })
+    } while (performance.now() - start < 1200)
+    return { ink, outsideInk, cellCount: samples.length, frames }
+  })
+  await pulse.press("Space")
+  const result = await capture
+  assert.ok(result.ink > 20 && result.ink < result.cellCount / 2, "The mask must produce a bounded bright halftone")
+  assert.equal(result.outsideInk, 0, "The field outside the artwork should stay dim")
+  const changed = new Set(result.frames.map((frame) => frame.hash)).size
+  assert.ok(changed > 5, `The pulse must brighten actual artwork cells; got ${changed} canvas states`)
+  const centers = result.frames.flatMap((frame) => (frame.center === null ? [] : [frame.center]))
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+  assert.ok(
+    centers.length > 5 && mean(centers.slice(-4)) - mean(centers.slice(0, 4)) > 0.08,
+    "The brightening front must travel from left to right across the masked art",
+  )
+  assert.deepEqual(await stageGeometry(), stageBox)
+  assert.deepEqual(await pulseGeometry(), pulseBox)
+  const stopped = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+  await page.waitForTimeout(200)
+  assert.equal(await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL()), stopped)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await field.getByRole("button", { name: "Play halftone" }).press("Space")
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+  const reduced = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
+  await page.waitForTimeout(200)
+  assert.equal(await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL()), reduced)
+  console.log(
+    `✓ flicker-grid: bounded halftone mask, ${changed} directional pulse frames, pause and static reduced art`,
+  )
+}
+
+async function checkTexturedProgress(page: Page) {
+  await page.goto(`${base}/blocks/textured-progress`)
+  const demo = scope(page)
+  const slider = demo.getByRole("slider", { name: "Progress amount" })
+  const bars = demo.getByRole("progressbar")
+  const tracks = demo.locator('[data-slot="textured-progress-track"]')
+  const layers = demo.locator("[data-sd-textured-progress-layer]")
+  const heads = demo.locator(":is([data-sd-textured-progress-layer], [data-sd-textured-progress-head-motion])")
+  const animationToggle = demo.getByRole("button", { name: "Animate progress heads" })
+  await slider.focus()
+  await demo.scrollIntoViewIfNeeded()
+  await page.evaluate(() => document.fonts.ready)
+  assert.equal(await bars.count(), 3)
+  const checkValue = async (value: number) => {
+    for (const label of ["Bands", "Grain", "Liquid"]) {
+      assert.equal(await demo.getByRole("progressbar", { name: label }).getAttribute("aria-valuenow"), String(value))
+    }
+  }
+  await checkValue(55)
+  const waitForRunningHeads = () =>
+    page.waitForFunction(() => {
+      const roots = [...document.querySelectorAll('.stage-demo [data-slot="textured-progress"]')]
+      return (
+        roots.length === 3 &&
+        roots.every(
+          (root) =>
+            !root.hasAttribute("data-offscreen") &&
+            root.getAnimations({ subtree: true }).some((a) => a instanceof CSSAnimation && a.playState === "running"),
+        )
+      )
+    })
+  const checkNoLoops = async (reason: string) =>
+    assert.ok(
+      await heads.evaluateAll((nodes) =>
+        nodes.every((el) => el.getAnimations().every((a) => !(a instanceof CSSAnimation))),
+      ),
+      reason,
+    )
+  const waitForPausedHeads = () =>
+    page.waitForFunction(() => {
+      const roots = [...document.querySelectorAll('.stage-demo [data-slot="textured-progress"]')]
+      return (
+        roots.length === 3 &&
+        roots.every((root) => {
+          const animations = root.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation)
+          return (
+            root.hasAttribute("data-offscreen") &&
+            animations.length > 0 &&
+            animations.every((a) => a.playState === "paused")
+          )
+        })
+      )
+    })
+  await waitForRunningHeads()
+  const idleSelectors = [
+    '[data-sd-textured-progress-layer="band"]',
+    '[data-sd-textured-progress-head-motion="grain"]',
+    '[data-sd-textured-progress-layer^="liquid"]',
+  ]
+  const idleFrames = await Promise.all(
+    idleSelectors.map((selector) => sample(page, `.stage-demo ${selector}`, async () => {})),
+  )
+  assert.ok(
+    idleFrames.every((frames) => frames > 5),
+    `Each head must move at a steady value: ${idleFrames.join(", ")}`,
+  )
+  await checkValue(55)
+  const toggleBox = await animationToggle.boundingBox()
+  await animationToggle.press("Space")
+  assert.equal(await animationToggle.getAttribute("aria-pressed"), "false")
+  await checkNoLoops("The pause control must remove all three idle loops")
+  assert.deepEqual(await animationToggle.boundingBox(), toggleBox)
+
+  // Disabling idle motion here verifies the value-to-position transitions
+  // independently, rather than counting ambient frames as progress animation.
+  const control = demo.locator('[data-slot="slider-control"]')
+  const sliderBox = await control.boundingBox()
+  const trackBoxes = await tracks.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()))
+  const layerWidths = await layers.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width))
+  for (const [preset, key] of [
+    ["bands", "End"],
+    ["grain", "Home"],
+    ["liquid", "End"],
+  ] as const) {
+    const frames = await sample(
+      page,
+      `.stage-demo [data-slot="textured-progress"][data-preset="${preset}"] [data-sd-textured-progress-layer]`,
+      () => slider.press(key),
+    )
+    assert.ok(frames > 5, `${preset}: expected distinct moving texture frames, got ${frames}`)
+    await checkValue(key === "End" ? 100 : 0)
+  }
+  assert.deepEqual(await control.boundingBox(), sliderBox, "The slider hit target must stay put")
+  assert.deepEqual(
+    await tracks.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON())),
+    trackBoxes,
+    "Progress updates must not move or resize tracks",
+  )
+  assert.ok(
+    (await layers.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width))).every(
+      (width, i) => Math.abs(width - layerWidths[i]) < 0.05,
+    ),
+    "Texture layers must translate without stretching",
+  )
+
+  // Re-enable idle heads. Neither exact endpoint has a moving edge.
+  await animationToggle.press("Space")
+  await checkValue(100)
+  assert.equal(await demo.locator('[data-slot="textured-progress"][data-animated]').count(), 0)
+  await checkNoLoops("Complete bars must not loop")
+  await slider.press("Home")
+  await checkValue(0)
+  await checkNoLoops("Empty bars must not loop")
+  for (let i = 0; i < 5; i++) await slider.press("PageUp")
+  await checkValue(50)
+  await waitForRunningHeads()
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await waitForPausedHeads()
+  await demo.scrollIntoViewIfNeeded()
+  await waitForRunningHeads()
+
+  // Chromium headless tabs are not consistently hidden by another focused
+  // context. Exercise the actual visibility event handler with a restored
+  // document.hidden override to test the hidden-tab condition deterministically.
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true })
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+  await waitForPausedHeads()
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden")
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+  await waitForRunningHeads()
+  await page.emulateMedia({ forcedColors: "active" })
+  await checkNoLoops("Forced colors must remove decorative head motion")
+  await page.emulateMedia({ forcedColors: "none" })
+
+  // With reduced motion, the texture should still read the current value,
+  // including an entirely empty track and full completion in either direction.
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await checkNoLoops("Reduced motion must remove ambient head cycles")
+  for (const direction of ["ltr", "rtl"] as const) {
+    await demo.evaluate((element, dir) => element.setAttribute("dir", dir), direction)
+    const checkFill = async (value: 0 | 50 | 100) => {
+      await checkValue(value)
+      const fills = await tracks.evaluateAll(
+        (nodes, dir) =>
+          nodes.map((track) => {
+            const { left, right, width } = track.getBoundingClientRect()
+            return [...track.querySelectorAll("[data-sd-textured-progress-layer]")].map((layer) => {
+              const rect = layer.getBoundingClientRect()
+              return {
+                ratio: Math.max(0, Math.min(right, rect.right) - Math.max(left, rect.left)) / width,
+                anchored: dir === "ltr" ? rect.left <= left + 0.5 : rect.right >= right - 0.5,
+              }
+            })
+          }),
+        direction,
+      )
+      assert.ok(
+        fills.every(
+          (parts) =>
+            parts.length > 0 &&
+            parts.every(({ ratio, anchored }) =>
+              value === 0 ? ratio < 0.005 : value === 100 ? ratio > 0.995 : anchored && Math.abs(ratio - 0.5) < 0.15,
+            ),
+        ),
+        `${direction}: texture coverage does not reflect ${value}%: ${JSON.stringify(fills)}`,
+      )
+      assert.ok(
+        await layers.evaluateAll((nodes) =>
+          nodes.every((layer) =>
+            layer
+              .getAnimations()
+              .every((animation) =>
+                (animation.effect as KeyframeEffect)
+                  .getKeyframes()
+                  .every((frame) =>
+                    ["transform", "translate", "scale", "rotate"].every((property) => !(property in frame)),
+                  ),
+              ),
+          ),
+        ),
+        "Texture positions must settle immediately under reduced motion",
+      )
+    }
+    await slider.press("Home")
+    await checkFill(0)
+    for (let i = 0; i < 5; i++) await slider.press("PageUp")
+    await checkFill(50)
+    await slider.press("End")
+    await checkFill(100)
+  }
+  await demo.evaluate((el) => el.removeAttribute("dir"))
+  await page.setViewportSize({ width: 390, height: 844 })
+  // The stage's responsive fit is measured by a ResizeObserver.
+  await page.waitForFunction(() => {
+    const nodes = [...document.querySelectorAll('.stage-demo [data-slot="textured-progress-track"]')]
+    return (
+      nodes.length === 3 &&
+      nodes.every((node) => {
+        const box = node.getBoundingClientRect()
+        return box.left >= 0 && box.right <= window.innerWidth && box.width > 0
+      })
+    )
+  })
+  console.log(
+    `✓ textured-progress: three idle heads (${idleFrames.join("/")} frames), stable progress/controls, pause/offscreen, exact reduced endpoints, RTL and mobile`,
+  )
+}
+
 async function checkAurora(page: Page) {
   // An aurora moves only its visual layers, never the interactive children.
   await page.goto(`${base}/blocks/aurora`)
@@ -660,6 +1079,10 @@ const specializedCases = {
   lens: checkLens,
   "border-glow": checkBorderGlow,
   "shine-text": checkShineText,
+  "mosaic-reveal": checkMosaicReveal,
+  "feedback-roadmap": checkFeedbackRoadmapMotion,
+  "flicker-grid": checkFlickerArtwork,
+  "textured-progress": checkTexturedProgress,
   aurora: checkAurora,
   "text-morph": checkTextMorph,
   "trip-itinerary": checkTripItinerary,

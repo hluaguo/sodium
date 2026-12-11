@@ -1609,11 +1609,12 @@ export const registry: RegistryItem[] = [
     title: "Avatar",
     type: "registry:ui",
     category: "Display",
-    description: "A user or team image with initials while it loads or when it fails.",
+    description:
+      "A user or team image with initials fallback, plus named collaborator presence and following controls.",
     ...ui("avatar"),
     dependencies: deps,
     registryDependencies: ["theme"],
-    parts: ["Avatar", "AvatarImage", "AvatarFallback", "AvatarGroup"],
+    parts: ["Avatar", "AvatarImage", "AvatarFallback", "AvatarGroup", "CollaboratorAvatarGroup"],
     usage: `<Avatar>\n  <AvatarImage src={user.photo} alt={user.name} />\n  <AvatarFallback>AL</AvatarFallback>\n</Avatar>`,
     props: [
       { name: "size", type: `"sm" | "md" | "lg"`, default: `"md"`, description: "Diameter.", part: "Avatar" },
@@ -1636,12 +1637,35 @@ export const registry: RegistryItem[] = [
         description: "Names an overlapping group, like `Reviewers`.",
         part: "AvatarGroup",
       },
+      {
+        name: "collaborators",
+        type: "readonly CollaboratorAvatar[]",
+        description: "Stable IDs, names, optional initials/image source and online, away or offline presence.",
+        part: "CollaboratorAvatarGroup",
+      },
+      {
+        name: "label / maxVisible",
+        type: "string / number",
+        description: "Group name and number of visible people before the overflow list.",
+        default: '"Collaborators" / 3',
+        part: "CollaboratorAvatarGroup",
+      },
+      {
+        name: "value / onValueChange",
+        type: "string | null / (id: string | null) => void",
+        description:
+          "Controlled followed collaborator; omit the callback for read-only presence. Offline people cannot be newly followed.",
+        part: "CollaboratorAvatarGroup",
+      },
     ],
-    attributes: [{ part: "avatar", attrs: ["data-loading-status", "data-size", "data-shape"] }],
+    attributes: [
+      { part: "avatar", attrs: ["data-loading-status", "data-size", "data-shape"] },
+      { part: "collaborator-avatar-group", attrs: ["data-sd-collaborator-presence", "data-sd-collaborator-following"] },
+    ],
     agent: {
       actions: [],
       reads: ["label"],
-      note: "Listed by its image's alt text, so agents can tell whose avatar it is.",
+      note: "Images are read-only. CollaboratorAvatarGroup exposes separately named Toggle and Popover controls for following people and opening the overflow list.",
     },
     controls: [
       { name: "size", kind: "select", options: ["sm", "md", "lg"], default: "lg" },
@@ -3280,25 +3304,41 @@ export const registry: RegistryItem[] = [
     title: "Context Usage Meter",
     type: "registry:ui",
     category: "Interaction",
-    description: "See context consumption by category, capacity remaining and an explicit warning near the limit.",
-    ...ui("context-usage-meter"),
+    description:
+      "See context consumption by category, remaining capacity, and optional before-and-after compaction deltas.",
+    ...ui("context-usage-meter", ["context-usage-meter"]),
     dependencies: deps,
     registryDependencies: ["theme", "meter"],
     parts: ["ContextUsageMeter"],
     usage: `<ContextUsageMeter capacity={128000} segments={[{ label: "System", tokens: 12000 }, { label: "Messages", tokens: 38000 }] } />`,
     props: [
       { name: "capacity", type: "number", description: "Total context capacity in tokens." },
-      { name: "segments", type: "ContextSegment[]", description: "Each segment has a label and a token count." },
-      { name: "label", type: "string", description: "Accessible meter name.", default: '"Context usage"' },
+      {
+        name: "segments",
+        type: "readonly ContextSegment[]",
+        description: "Each segment has a category label and a token count.",
+      },
+      {
+        name: "previousSegments",
+        type: "readonly ContextSegment[]",
+        description:
+          "Snapshot before compaction, matched by label. Shows both readings, category changes, and net tokens released or added.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Accessible current meter name.",
+        default: '"Context usage" or "After compaction"',
+      },
     ],
     attributes: [
-      { part: "context-usage-meter", attrs: ["data-warning"] },
+      { part: "context-usage-meter", attrs: ["data-warning", "data-comparison"] },
       { part: "meter-track", attrs: ["--sd-context-size"] },
     ],
     agent: {
       actions: [],
       reads: ["label", "value", "min", "max"],
-      note: "The Meter exposes the measured token count, capped at the capacity. The application owns token consumption.",
+      note: "The meters expose the measured token counts, capped at capacity. With previousSegments, Before compaction has its own read-only meter. The app owns consumption and compaction.",
     },
     controls: [
       { name: "capacity", kind: "select", options: ["64000", "76000", "128000", "256000"], default: "128000" },
@@ -5044,6 +5084,56 @@ export const registry: RegistryItem[] = [
         { ref: "Next week", action: "press" },
         { ref: "09:00", action: "press" },
         { ref: "Book meeting", action: "press" },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "feedback-roadmap",
+    title: "Feedback Roadmap",
+    description:
+      "Rank a product backlog by community votes or recency, with reversible votes and clear delivery status.",
+    registryDependencies: ["toggle", "segmented-control", "flip"],
+    helpers: ["feedback-roadmap"],
+    parts: ["FeedbackRoadmap"],
+    usage: "<FeedbackRoadmap requests={requests} votedIds={votedIds} onVoteChange={updateVote} />",
+    props: [
+      {
+        name: "requests",
+        type: "readonly FeedbackRequest[]",
+        description:
+          "Each request has a stable id, title, optional description, tally, optional creation timestamp and delivery status.",
+      },
+      { name: "votedIds", type: "readonly string[]", description: "IDs currently voted on by the caller." },
+      {
+        name: "onVoteChange",
+        type: "(id: string, voted: boolean) => void",
+        description: "Request a vote or withdrawal; update both the tally and voted IDs in the caller.",
+      },
+      {
+        name: "title",
+        type: "string",
+        default: '"Feedback roadmap"',
+        description: "Visible heading and accessible roadmap name.",
+      },
+      {
+        name: "sort / defaultSort",
+        type: '"votes" | "recent"',
+        default: '"votes"',
+        description: "Controlled or initial sort; ties preserve the supplied order.",
+      },
+      { name: "onSortChange", type: "(sort: FeedbackSort) => void", description: "Receives sort changes." },
+    ],
+    agent: {
+      actions: ["setValue", "setPressed"],
+      reads: ["label", "value", "pressed", "disabled", "items", "row"],
+      note: "Set Sort feedback to votes or recent. Each feature has its own named Vote for … toggle; setPressed true or false to vote or withdraw.",
+    },
+    block: {
+      group: "Productivity",
+      features: ["Reversible votes", "Stable ranked backlog", "Vote or recency ordering", "Delivery statuses"],
+      steps: [
+        { ref: "Vote for Export activity to CSV", action: "setPressed", args: [true] },
+        { ref: "Sort feedback", action: "setValue", args: ["recent"] },
       ],
     },
   }),
@@ -6808,9 +6898,71 @@ export const registry: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "prompt-library",
+    title: "Prompt Library",
+    description: "Search, categorize, preview, create, and insert reusable prompt templates into a draft.",
+    registryDependencies: ["button", "input", "select", "textarea"],
+    helpers: ["prompt-library"],
+    parts: ["PromptLibrary"],
+    usage:
+      "<PromptLibrary prompts={savedPrompts} onInsert={(prompt) => setDraft(prompt.text)} onCreate={savePrompt} onRemove={removePrompt} />",
+    props: [
+      {
+        name: "prompts",
+        type: "readonly PromptTemplate[]",
+        description: "Saved records with a stable id, title, category and prompt text.",
+      },
+      {
+        name: "label",
+        type: "string",
+        default: '"Prompt library"',
+        description: "Visible and accessible library name.",
+      },
+      {
+        name: "onInsert",
+        type: "(prompt: PromptTemplate) => void | Promise<void>",
+        description: "Receives the selected saved prompt for insertion into the caller's draft.",
+      },
+      {
+        name: "onCreate",
+        type: "(draft: PromptDraft) => string | Promise<string>",
+        description: "Save a new prompt and return its stable id; omit for a read-only library.",
+      },
+      {
+        name: "onRemove",
+        type: "(id: string) => void | Promise<void>",
+        description: "Remove a saved prompt after explicit confirmation; omit to disable removal.",
+      },
+      {
+        name: "children",
+        type: "JSX.Element | ReactNode",
+        description: "Optional caller-owned draft editor or receiving content integrated into the library.",
+      },
+    ],
+    agent: {
+      actions: ["press", "setValue", "clear", "setOpen", "setQuery"],
+      reads: ["label", "value", "placeholder", "open", "query", "items", "disabled"],
+      note: "Search by text or category, preview a named saved prompt, then press Insert prompt. Create from named form fields; removal requires explicit confirmation.",
+    },
+    block: {
+      group: "AI & Agents",
+      features: [
+        "Search and category filtering",
+        "Prompt preview",
+        "Create and remove saved templates",
+        "Insert into a caller-owned draft",
+      ],
+      steps: [
+        { ref: "Search saved prompts", action: "setValue", args: ["review"] },
+        { ref: "Insert prompt", action: "press" },
+      ],
+    },
+  }),
+  freeBlock({
     name: "execution-inspector",
     title: "Execution Inspector",
-    description: "Inspect a run's nested waterfall trace, step metadata, and human approval or recovery actions.",
+    description:
+      "Inspect nested or parallel-agent execution traces, fork/join and wait intervals, step details, and human approval or recovery actions.",
     registryDependencies: ["waterfall", "status-indicator", "button"],
     helpers: ["execution-inspector"],
     styles: ["block-layout"],
@@ -6821,7 +6973,7 @@ export const registry: RegistryItem[] = [
         name: "run",
         type: "ExecutionRun",
         description:
-          "Run ID, title and nested spans with start and duration in milliseconds. Each span can include detail and metadata pairs. Set reviewSpan to the ID of an approvable span. Optional context labels the context metric and defaultExpanded lists initially open spans.",
+          "Run ID, title and nested spans with start and duration in milliseconds. Optional lanes ({ id, label, context?, cost? }) show a shared parallel timeline. Each span can include lane (inherited by children), kind ('work', 'fork', 'wait', 'join'), detail and metadata. reviewSpan identifies an approvable span; context and defaultExpanded label the context metric and initially expanded waterfall spans.",
       },
       {
         name: "onDecision",
@@ -6829,15 +6981,26 @@ export const registry: RegistryItem[] = [
         description: "Called when the pending run is approved or rejected.",
       },
       { name: "onRetry", type: "() => void", description: "Called when a rejected run is retried." },
+      {
+        name: "onSpanChange",
+        type: "(span: TraceSpan) => void",
+        description: "Receives the newly selected span in either trace mode.",
+      },
     ],
     agent: {
       actions: ["setValue", "setExpanded", "expand", "collapse", "expandAll", "collapseAll", "press"],
       reads: ["label", "value", "disabled"],
-      note: "Inspect spans in Execution trace; Approve run is protected by data-agent-confirm.",
+      note: "Inspect spans in Execution trace or press the named span in a parallel lane. Approve run is protected by data-agent-confirm.",
     },
     block: {
       group: "AI & Agents",
-      features: ["Nested execution trace", "Step details", "Human approval", "Run recovery"],
+      features: [
+        "Nested or parallel execution trace",
+        "Fork, join and wait intervals",
+        "Step details",
+        "Human approval",
+        "Run recovery",
+      ],
       steps: [
         { ref: "Execution trace", action: "setValue", args: ["retrieve"] },
         { ref: "Execution trace", action: "setValue", args: ["review"] },
@@ -7168,7 +7331,8 @@ export const registry: RegistryItem[] = [
     layer: "component",
     title: "Flicker Grid",
     category: "Motion",
-    description: "A quiet monochrome canvas field with an optional lit word and interactive pulse.",
+    description:
+      "A quiet monochrome canvas field with optional word or sculptural artwork masks and interactive pulses.",
     registryDependencies: ["button", "ambient-motion"],
     helpers: ["flicker-grid"],
     parts: ["FlickerGrid"],
@@ -7186,6 +7350,12 @@ export const registry: RegistryItem[] = [
         type: "number",
         default: "1",
         description: "Multiplier for the foreground word alpha tiers.",
+      },
+      {
+        name: "--sd-flicker-grid-artwork-strength",
+        type: "number",
+        default: "1",
+        description: "Multiplier for the custom mask's luminance.",
       },
       {
         name: "--sd-flicker-grid-flicker-rate",
@@ -7219,6 +7389,12 @@ export const registry: RegistryItem[] = [
       },
       { name: "text", type: "string", description: "Optional lit word, also available as accessible text." },
       {
+        name: "mask",
+        type: "(x: number, y: number) => number",
+        description:
+          "Optional artwork sampled in centered aspect-preserving coordinates (-1 to 1 on the shorter axis). Return 0 for background or 0–1 for ink. Superseded by text; pulses sweep across masked artwork.",
+      },
+      {
         name: "cellSize / gap",
         type: "number",
         default: "4",
@@ -7237,13 +7413,19 @@ export const registry: RegistryItem[] = [
       { name: "paused / defaultPaused", type: "boolean", description: "Controlled or initial playback state." },
       { name: "onPausedChange", type: "(paused: boolean) => void", description: "Reports playback changes." },
       { name: "showControls", type: "boolean", description: "Show a playback button." },
+      {
+        name: "controlLabel",
+        type: "string",
+        default: '"grid"',
+        description: "Noun in the playback and pulse button labels.",
+      },
       { name: "label", type: "string", description: "Accessible group name." },
     ],
     attributes: [{ part: "flicker-grid", attrs: ["data-paused"] }],
     agent: { actions: ["pause", "play", "pulse"], reads: ["label", "paused"] },
     block: {
       group: "Motion & Presentation",
-      features: ["DPR-aware canvas", "Text mask and pulse", "Pausable playback"],
+      features: ["DPR-aware canvas", "Text and artwork masks", "Directional or radial pulse", "Pausable playback"],
       steps: [
         { ref: "Sodium field", action: "pause" },
         { ref: "Sodium field", action: "pulse", args: [0.3, 0.5] },
@@ -7598,6 +7780,179 @@ export const registry: RegistryItem[] = [
         { ref: "Ship interfaces agents can use", action: "pause" },
         { ref: "Ship interfaces agents can use", action: "resume" },
       ],
+    },
+  }),
+  freeBlock({
+    name: "mosaic-reveal",
+    layer: "component",
+    title: "Mosaic Reveal",
+    description:
+      "An achromatic tile field resolves into the actual image when loading completes, without moving the image region.",
+    category: "Motion",
+    registryDependencies: ["toggle"],
+    helpers: ["mosaic-reveal"],
+    parts: ["MosaicReveal"],
+    usage: '<MosaicReveal src={imageUrl} alt="Folded paper study" status={loading ? "loading" : "ready"} />',
+    props: [
+      { name: "src", type: "string", description: "The image to reveal; absent while no source is available." },
+      { name: "alt", type: "string", description: "Alternative text for the image." },
+      {
+        name: "status",
+        type: '"loading" | "ready" | "error"',
+        default: '"ready"',
+        description: "Externally controlled loading state. Reveals only after the native image loads.",
+      },
+      {
+        name: "columns / rows",
+        type: "number",
+        default: "12 / 8",
+        description: "Tile grid dimensions (2–16 columns, 2–12 rows).",
+      },
+      {
+        name: "onLoad / onError",
+        type: "() => void",
+        description: "Native image completion or failure for the current source.",
+      },
+      { name: "style", type: "CSSProperties", description: "Root styles, including the custom properties below." },
+      {
+        name: "--sd-mosaic-reveal-ratio",
+        type: "CSS ratio",
+        default: "16 / 10",
+        description: "Reserved stage aspect ratio.",
+      },
+      {
+        name: "--sd-mosaic-reveal-fit",
+        type: "CSS object-fit",
+        default: "cover",
+        description: "How the image fits its stage.",
+      },
+      { name: "--sd-mosaic-reveal-contrast", type: "number", default: "0.85", description: "Tile contrast." },
+      {
+        name: "--sd-mosaic-reveal-duration",
+        type: "CSS time",
+        default: "var(--sd-duration-scene)",
+        description: "Tile reveal duration.",
+      },
+      {
+        name: "--sd-mosaic-reveal-stagger",
+        type: "CSS time",
+        default: "calc(var(--sd-stagger) * 2)",
+        description: "Delay between reveal waves.",
+      },
+      {
+        name: "--sd-mosaic-reveal-scale",
+        type: "number",
+        default: "0.92",
+        description: "Scale of tiles as they disappear.",
+      },
+    ],
+    attributes: [{ part: "mosaic-reveal", attrs: ["data-state"] }],
+    agent: {
+      actions: ["setPressed"],
+      reads: ["label", "pressed", "disabled"],
+      note: "Use the demo's Reveal image toggle to resolve or restore the mosaic.",
+    },
+    block: {
+      group: "Motion & Presentation",
+      features: ["Real image loading", "Staggered tile opacity", "Stationary image region", "Reduced-motion fallback"],
+      steps: [{ ref: "Reveal image", action: "setPressed", args: [true] }],
+    },
+  }),
+  freeBlock({
+    name: "textured-progress",
+    layer: "component",
+    title: "Textured Progress",
+    description:
+      "Three achromatic textures reveal progress with lively band, grain and liquid heads, even while the value is steady.",
+    category: "Motion",
+    registryDependencies: ["slider", "toggle", "ambient-motion"],
+    parts: ["TexturedProgress"],
+    usage: '<TexturedProgress label="Exporting clips" value={64} preset="grain" />',
+    props: [
+      { name: "label", type: "string", description: "Visible label and accessible progress name." },
+      { name: "value", type: "number", description: "Determinate percentage, clamped to 0–100." },
+      {
+        name: "preset",
+        type: '"bands" | "grain" | "liquid"',
+        default: '"bands"',
+        description: "Choose the fill texture and leading-edge shape.",
+      },
+      {
+        name: "animated",
+        type: "boolean",
+        default: "true",
+        description:
+          "Enable ambient leading-edge motion while the value is between 0 and 100. It pauses offscreen and stops under reduced motion.",
+      },
+      { name: "style", type: "CSSProperties", description: "Inline root styles, including the variables below." },
+      { name: "--sd-textured-progress-height", type: "CSS length", default: "2rem", description: "Track height." },
+      {
+        name: "--sd-textured-progress-duration",
+        type: "CSS time",
+        default: "var(--sd-duration-scene)",
+        description: "Transition time for changes in progress.",
+      },
+      {
+        name: "--sd-textured-progress-contrast",
+        type: "number",
+        default: "0.65",
+        description: "Texture luminance contrast, from 0 to 1.",
+      },
+      {
+        name: "--sd-textured-progress-spread",
+        type: "CSS percentage",
+        default: "6%",
+        description: "Maximum stagger of the leading band edges.",
+      },
+      {
+        name: "--sd-textured-progress-edge",
+        type: "CSS length",
+        default: "0.75rem / 1.25rem",
+        description: "Grain and liquid edge depth.",
+      },
+      {
+        name: "--sd-textured-progress-head-period",
+        type: "CSS time",
+        default: "calc(var(--sd-duration-scene) * 3)",
+        description: "Base idle-head cycle duration.",
+      },
+      {
+        name: "--sd-textured-progress-head-travel",
+        type: "CSS percentage",
+        default: "1.75%",
+        description: "Maximum band and liquid head travel, bounded near empty and full.",
+      },
+      {
+        name: "--sd-textured-progress-grain-travel",
+        type: "CSS length",
+        default: "0.5rem",
+        description: "Grain plume movement near its leading edge.",
+      },
+      {
+        name: "--sd-textured-progress-head-strength",
+        type: "number",
+        default: "0.8",
+        description: "Grain plume opacity.",
+      },
+    ],
+    attributes: [
+      { part: "textured-progress", attrs: ["data-preset", "data-animated", "data-offscreen"] },
+      { part: "progress", attrs: ["data-progressing", "data-complete", "--progress-value"] },
+    ],
+    agent: {
+      actions: ["setValue", "setPressed"],
+      reads: ["label", "value", "min", "max", "step", "pressed"],
+      note: "The progress bars are read-only; the demo's Progress amount slider changes all three values, and Animate progress heads controls idle motion.",
+    },
+    block: {
+      group: "Motion & Presentation",
+      features: [
+        "Three neutral textures",
+        "Animated leading edges at rest",
+        "Unstretched composited fills",
+        "Viewport-aware playback",
+      ],
+      steps: [{ ref: "Progress amount", action: "setValue", args: [75] }],
     },
   }),
   freeBlock({

@@ -13,6 +13,7 @@
   [data-slot="flicker-grid"] {
     --sd-flicker-grid-field-strength: 1;
     --sd-flicker-grid-word-strength: 1;
+    --sd-flicker-grid-artwork-strength: 1;
     --sd-flicker-grid-flicker-rate: var(--sd-duration-fast);
     --sd-flicker-grid-ripple-strength: 0.95;
     --sd-flicker-grid-ripple-width: 3;

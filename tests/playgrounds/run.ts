@@ -154,6 +154,375 @@ async function openPage() {
 
 const usesClipboard = (name: string) => name === "copy-button" || name === "code-block"
 
+async function checkFeedbackRoadmap(page: Page) {
+  const roadmap = stage(page).locator('[data-slot="feedback-roadmap"]')
+  const rows = roadmap.locator('[data-slot="feedback-roadmap-request"]')
+  const order = () => rows.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-id")))
+  assert.deepEqual(await order(), ["views", "csv", "shortcuts", "digest"])
+  const vote = roadmap.getByRole("button", { name: "Vote for Export activity to CSV", exact: true })
+  const csv = roadmap.locator('[data-id="csv"]')
+  const original = await vote.elementHandle()
+  assert.equal(await vote.getAttribute("aria-pressed"), "false")
+  assert.equal(await csv.getAttribute("data-votes"), "23")
+  await vote.press("Space")
+  await roadmap.locator('[data-id="csv"][data-votes="24"][data-voted]').waitFor()
+  assert.deepEqual(await order(), ["csv", "views", "shortcuts", "digest"], "Tied requests keep caller order")
+  assert.equal(await vote.getAttribute("aria-pressed"), "true")
+  assert.ok(await vote.evaluate((node, previous) => node === previous, original), "Ranking retains the vote control")
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "Vote for Export activity to CSV",
+  )
+  await vote.press("Enter")
+  await roadmap.locator('[data-id="csv"][data-votes="23"]:not([data-voted])').waitFor()
+  assert.deepEqual(await order(), ["views", "csv", "shortcuts", "digest"])
+  const recent = roadmap.getByRole("radio", { name: "Recent", exact: true })
+  await recent.press("Space")
+  assert.equal(await roadmap.getAttribute("data-sort"), "recent")
+  assert.deepEqual(await order(), ["csv", "shortcuts", "views", "digest"])
+  const names = await roadmap
+    .locator("[data-feedback-vote]")
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")))
+  assert.equal(new Set(names).size, names.length, "Vote labels are unique")
+  await original?.dispose()
+}
+
+async function checkPromptLibrary(page: Page) {
+  const library = stage(page).locator('[data-slot="prompt-library"]')
+  const search = library.getByRole("textbox", { name: "Search saved prompts" })
+  const message = stage(page).getByRole("textbox", { name: "Draft message" })
+  const rows = library.locator("[data-prompt-id]")
+  assert.equal(await rows.count(), 4)
+  await search.fill("review")
+  assert.equal(await rows.count(), 1)
+  await library.getByRole("button", { name: "Insert prompt", exact: true }).press("Enter")
+  const review =
+    "Review the proposed change. Flag correctness, edge cases and regressions. Suggest concise fixes with examples."
+  assert.equal(await message.inputValue(), review)
+  await search.fill("no-matching-prompt-xyz")
+  assert.equal(await rows.count(), 0)
+  assert.ok(await library.getByText("No matching prompts.", { exact: true }).isVisible())
+  assert.equal(await library.getByRole("button", { name: "Insert prompt" }).count(), 0)
+  await search.fill("")
+  const category = await page.evaluate(() =>
+    window.sodiumAgent!.act({
+      steps: [{ ref: "Prompt category", action: "setValue", args: ["category:Engineering"] }],
+    }),
+  )
+  assert.ok(category.ok)
+  assert.equal(await rows.count(), 1)
+  assert.equal(await rows.first().getAttribute("data-prompt-id"), "review")
+
+  await library.getByRole("button", { name: "New prompt", exact: true }).press("Enter")
+  const save = library.getByRole("button", { name: "Save prompt", exact: true })
+  assert.ok(await save.isDisabled())
+  const title = "Review release checklist"
+  const text = "Confirm release owners and rollback steps."
+  await library.getByRole("textbox", { name: "Prompt title" }).fill(title)
+  await library.getByRole("textbox", { name: "New prompt category" }).fill("Planning")
+  await library.getByRole("textbox", { name: "Prompt text" }).fill(text)
+  await save.press("Space")
+  const saved = library.getByRole("button", { name: `Preview ${title} (Planning)`, exact: true })
+  await saved.waitFor()
+  assert.equal(await saved.getAttribute("aria-pressed"), "true")
+  assert.equal(await rows.count(), 5)
+  await library.getByRole("button", { name: "Insert prompt", exact: true }).press("Enter")
+  assert.equal(await message.inputValue(), `${review}\n\n${text}`)
+
+  await library.getByRole("button", { name: "Remove prompt", exact: true }).click()
+  await library.getByRole("button", { name: "Cancel removal", exact: true }).press("Enter")
+  assert.equal(await rows.count(), 5, "Cancelling preserves caller data")
+  await library.getByRole("button", { name: "Remove prompt", exact: true }).click()
+  await library.getByRole("button", { name: "Remove saved prompt", exact: true }).press("Enter")
+  await saved.waitFor({ state: "detached" })
+  assert.equal(await rows.count(), 4)
+  assert.equal(
+    await message.inputValue(),
+    `${review}\n\n${text}`,
+    "Removing a saved template must not delete an inserted draft",
+  )
+}
+
+async function checkMosaicReveal(page: Page) {
+  const reveal = stage(page).locator('[data-slot="mosaic-reveal"]')
+  const frame = reveal.locator('[data-slot="mosaic-reveal-stage"]')
+  const image = reveal.locator('[data-slot="mosaic-reveal-image"]')
+  const toggle = stage(page).getByRole("button", { name: "Reveal image", exact: true })
+  const alt = "A monochrome mountain lake under a pale moon"
+  await reveal.locator('[data-slot="mosaic-reveal-image"]').waitFor({ state: "attached" })
+  await page.waitForFunction(() => {
+    const image = document.querySelector<HTMLImageElement>('.stage-demo [data-slot="mosaic-reveal-image"]')
+    return image?.complete && image.naturalWidth > 0
+  })
+  assert.equal(await reveal.getAttribute("data-state"), "loading")
+  assert.equal(await frame.getAttribute("aria-busy"), "true")
+  assert.equal(await image.getAttribute("aria-hidden"), "true")
+  assert.equal(await reveal.getByRole("img", { name: alt }).count(), 0)
+
+  const element = await image.elementHandle()
+  const src = await image.getAttribute("src")
+  const geometry = () =>
+    frame.evaluate((node) => {
+      const el = node as HTMLElement
+      return [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]
+    })
+  const before = await geometry()
+  await toggle.press("Enter")
+  await stage(page).locator('[data-slot="mosaic-reveal"][data-state="ready"]').waitFor()
+  assert.equal(await frame.getAttribute("aria-busy"), "false")
+  assert.ok(await reveal.getByRole("img", { name: alt }).isVisible())
+  assert.ok(await image.evaluate((node, previous) => node === previous, element))
+  await page.waitForFunction(() => {
+    const image = document.querySelector('.stage-demo [data-slot="mosaic-reveal-image"]')!
+    return (
+      getComputedStyle(image).opacity === "1" &&
+      [...document.querySelectorAll('.stage-demo [data-slot="mosaic-reveal-tile"]')].every(
+        (tile) => getComputedStyle(tile).opacity === "0",
+      )
+    )
+  })
+  assert.deepEqual(await geometry(), before, "Revealing the image must not move or resize its stage")
+
+  await toggle.press("Space")
+  await stage(page).locator('[data-slot="mosaic-reveal"][data-state="loading"]').waitFor()
+  assert.equal(await image.getAttribute("aria-hidden"), "true")
+  assert.equal(await image.getAttribute("src"), src)
+  assert.ok(
+    await image.evaluate((node, previous) => node === previous, element),
+    "Replaying must retain the loaded image",
+  )
+  assert.deepEqual(await geometry(), before)
+  await element.dispose()
+}
+
+async function checkVariantMobileFit(page: Page, selector: string, width: number) {
+  await page.setViewportSize({ width, height: 844 })
+  await page.waitForFunction(
+    ({ selector, width }) => {
+      const frame = document.querySelector<HTMLElement>(`${selector} .fit-preview-frame`)
+      const canvas = frame?.querySelector<HTMLElement>(".fit-preview-content")
+      return (
+        innerWidth === width &&
+        frame &&
+        canvas &&
+        document.fonts.status === "loaded" &&
+        canvas.offsetWidth === frame.clientWidth - 8
+      )
+    },
+    { selector, width },
+  )
+  const fit = await page.locator(selector).evaluate(async (variant) => {
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+    const frame = variant.querySelector<HTMLElement>(".fit-preview-frame")!
+    const canvas = frame.querySelector<HTMLElement>(".fit-preview-content")!
+    const bounds = frame.getBoundingClientRect()
+    const child = canvas.firstElementChild!.getBoundingClientRect()
+    return {
+      fits:
+        child.left >= bounds.left - 1 &&
+        child.right <= bounds.right + 1 &&
+        child.top >= bounds.top - 1 &&
+        child.bottom <= bounds.bottom + 1,
+      scale: new DOMMatrix(getComputedStyle(canvas).transform).a,
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    }
+  })
+  assert.ok(fit.fits && fit.scale >= 0.8 && !fit.overflow, `${selector} must fit ${width}px: ${JSON.stringify(fit)}`)
+}
+
+async function checkCollaboratorAvatars(page: Page) {
+  const variant = page.locator("#variant-collaborators")
+  await variant.locator(".variant-preview-toggle").click()
+  const group = variant.locator('[data-slot="collaborator-avatar-group"]')
+  await group.waitFor()
+  const summary = group.locator("[data-sd-collaborator-following]")
+  const avery = group.getByRole("button", { name: "Follow Avery Park, Online", exact: true })
+  const minh = group.getByRole("button", { name: "Follow Minh Tran, Away", exact: true })
+  assert.equal(await avery.getAttribute("aria-pressed"), "true")
+  assert.equal(await summary.innerText(), "Following Avery Park · Online")
+  await minh.press("Space")
+  assert.equal(await avery.getAttribute("aria-pressed"), "false")
+  assert.equal(await minh.getAttribute("aria-pressed"), "true")
+  assert.equal(await summary.innerText(), "Following Minh Tran · Away")
+  await minh.press("Enter")
+  assert.equal(await summary.innerText(), "Not following anyone")
+
+  const overflow = group.getByRole("button", { name: "Show 2 more collaborators", exact: true })
+  await overflow.press("Enter")
+  const soren = page.getByRole("button", { name: "Follow Soren Kim, Online", exact: true })
+  const isla = page.getByRole("button", { name: "Follow Isla Chen, Offline", exact: true })
+  await soren.waitFor()
+  assert.ok(await isla.isDisabled(), "An offline collaborator cannot be newly followed")
+  await soren.press("Enter")
+  await soren.waitFor({ state: "hidden" })
+  assert.equal(await summary.innerText(), "Following Soren Kim · Online")
+  assert.equal(await overflow.getAttribute("aria-expanded"), "false")
+  await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Show 2 more collaborators")
+  await overflow.press("Enter")
+  await soren.waitFor()
+  assert.equal(await soren.getAttribute("aria-pressed"), "true")
+  await soren.press("Escape")
+  await soren.waitFor({ state: "hidden" })
+
+  const viewport = page.viewportSize()!
+  for (const width of [390, 320]) {
+    await checkVariantMobileFit(page, "#variant-collaborators", width)
+    const geometry = await group.locator("[data-sd-collaborator-group] button").evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return { x, y, width, height }
+      }),
+    )
+    assert.ok(geometry.every((box) => box.width >= 24 && box.height >= 24))
+    for (let i = 0; i < geometry.length; i++)
+      for (let j = i + 1; j < geometry.length; j++) {
+        const a = geometry[i],
+          b = geometry[j]
+        assert.ok(
+          a.x + a.width <= b.x + 0.5 ||
+            b.x + b.width <= a.x + 0.5 ||
+            a.y + a.height <= b.y + 0.5 ||
+            b.y + b.height <= a.y + 0.5,
+          "Collaborator targets must not overlap",
+        )
+      }
+  }
+  await page.setViewportSize(viewport)
+  await variant.locator(".variant-preview-toggle").click()
+}
+
+async function checkParallelExecution(page: Page) {
+  const variant = page.locator("#variant-parallel-agents")
+  await variant.locator(".variant-preview-toggle").click()
+  const timeline = variant.locator("[data-execution-lanes]")
+  await timeline.waitFor()
+  const spans = timeline.locator("[data-execution-span]")
+  const names = await spans.evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")))
+  assert.equal(names.length, 9)
+  assert.equal(new Set(names).size, names.length, "Every lane span needs a distinct accessible name")
+  for (const name of names) assert.equal(await page.getByRole("button", { name: name!, exact: true }).count(), 1)
+  assert.equal(await timeline.locator("[data-execution-lane]").count(), 3)
+  for (const kind of ["fork", "wait", "join"])
+    assert.equal(await timeline.locator(`[data-execution-span][data-kind="${kind}"]`).count(), 1)
+
+  const research = timeline.getByRole("button", { name: "Read source files (Research agent)", exact: true })
+  const detail = variant.locator("[data-block-inspector]")
+  const coordinates = () =>
+    spans.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const el = button as HTMLElement
+        return [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]
+      }),
+    )
+  const before = await coordinates()
+  await research.press("Enter")
+  assert.equal(await research.getAttribute("aria-pressed"), "true")
+  assert.equal(await timeline.locator('[data-execution-span][aria-pressed="true"]').count(), 1)
+  assert.equal(await detail.locator("h3").innerText(), "Read source files")
+  assert.deepEqual(await coordinates(), before, "Selecting a span must not move its hit target")
+  const waiting = timeline.getByRole("button", { name: "Wait for agents (Coordinator)", exact: true })
+  await waiting.press("Space")
+  assert.equal(await waiting.getAttribute("aria-pressed"), "true")
+  assert.equal(await research.getAttribute("aria-pressed"), "false")
+  assert.equal(await detail.locator("h3").innerText(), "Wait for agents")
+  assert.equal(await detail.getByText("Wait", { exact: true }).count(), 1)
+  assert.equal(await detail.getByText("1 s", { exact: true }).count(), 1)
+
+  const viewport = page.viewportSize()!
+  await checkVariantMobileFit(page, "#variant-parallel-agents", 390)
+  assert.ok(
+    await timeline.evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth + 1),
+    "At 390px the shared axis fits",
+  )
+  await checkVariantMobileFit(page, "#variant-parallel-agents", 320)
+  const last = timeline.getByRole("button", { name: "Assemble report (Coordinator)", exact: true })
+  await last.press("Enter")
+  assert.equal(await detail.locator("h3").innerText(), "Assemble report")
+  const accessible = await timeline.evaluate((el) => {
+    const scroller = el.parentElement!
+    const left = scroller.getBoundingClientRect().left
+    return (
+      scroller.scrollLeft > 0 &&
+      [...el.querySelectorAll("[data-execution-lane-heading]")].every(
+        (heading) => Math.abs(heading.getBoundingClientRect().left - left) <= 1,
+      ) &&
+      [...el.querySelectorAll("[data-execution-span]")].every(
+        (span) => span.getBoundingClientRect().width >= 24 && span.getBoundingClientRect().height >= 24,
+      )
+    )
+  })
+  assert.ok(accessible, "At 320px the timeline scrolls locally, keeping lane headings and hit targets readable")
+  await page.setViewportSize(viewport)
+  await variant.locator(".variant-preview-toggle").click()
+}
+
+async function checkContextCompaction(page: Page) {
+  const variant = page.locator("#variant-compaction")
+  await variant.locator(".variant-preview-toggle").click()
+  const comparison = variant.locator('[data-slot="context-usage-meter"][data-comparison]')
+  await comparison.waitFor()
+  for (const [name, value] of [
+    ["Before compaction", 112000],
+    ["After compaction", 50000],
+  ] as const) {
+    const meter = comparison.getByRole("meter", { name, exact: true })
+    assert.equal(await page.getByRole("meter", { name, exact: true }).count(), 1)
+    assert.equal(await meter.getAttribute("aria-valuenow"), String(value))
+    assert.equal(await meter.getAttribute("aria-valuemin"), "0")
+    assert.equal(await meter.getAttribute("aria-valuemax"), "128000")
+    const fraction = await meter.locator('[data-slot="meter-track"]').evaluate((el) => {
+      const width = el.getBoundingClientRect().width
+      const filled = [...el.querySelectorAll("[data-sd-context-segment]:not([hidden])")].reduce(
+        (sum, segment) => sum + segment.getBoundingClientRect().width,
+        0,
+      )
+      return filled / width
+    })
+    assert.ok(Math.abs(fraction - value / 128000) < 0.015, `${name}: the visible fill matches the reading`)
+  }
+  const table = comparison.getByRole("table", { name: "Context categories", exact: true })
+  const categories = await table
+    .locator("[data-sd-context-key]")
+    .evaluateAll((rows) =>
+      rows.map((row) => [
+        row.querySelector("[data-sd-context-category]")?.textContent?.trim(),
+        row.querySelector("[data-sd-context-count]")?.textContent?.trim(),
+        row.querySelector("[data-sd-context-delta]")?.textContent?.trim(),
+        row.querySelector("[data-sd-context-delta]")?.getAttribute("aria-label"),
+      ]),
+    )
+  assert.deepEqual(categories, [
+    ["System", "12K", "—", "No change"],
+    ["Messages", "16K", "−46K", "46K fewer tokens"],
+    ["Tool results", "14K", "−14K", "14K fewer tokens"],
+    ["Summary", "8K", "+8K", "8K more tokens"],
+    ["Attachments", "0", "−10K", "10K fewer tokens"],
+  ])
+  assert.ok(await comparison.getByText("62K tokens released", { exact: true }).isVisible())
+  assert.ok(await comparison.getByText("78K tokens available", { exact: true }).isVisible())
+  assert.equal(
+    await comparison.locator('input, button, [role="slider"]').count(),
+    0,
+    "Compaction is a read-only measurement",
+  )
+
+  const viewport = page.viewportSize()!
+  for (const width of [390, 320]) {
+    await checkVariantMobileFit(page, "#variant-compaction", width)
+    assert.ok(
+      await comparison.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth + 1 &&
+          [...el.querySelectorAll("[data-sd-context-key], [data-sd-context-heading]")].every(
+            (row) => row.scrollWidth <= row.clientWidth + 1,
+          ),
+      ),
+      `Context comparison values must remain within the preview at ${width}px`,
+    )
+  }
+  await page.setViewportSize(viewport)
+  await variant.locator(".variant-preview-toggle").click()
+}
+
 async function checkPreviews(items: typeof components) {
   if (!items.length) return
   const { page, errors } = await openPage()
@@ -424,6 +793,12 @@ async function checkPreviews(items: typeof components) {
       )
       assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
     }
+    if (item.name === "mosaic-reveal") await checkMosaicReveal(page)
+    if (item.name === "feedback-roadmap") await checkFeedbackRoadmap(page)
+    if (item.name === "prompt-library") await checkPromptLibrary(page)
+    if (item.name === "avatar") await checkCollaboratorAvatars(page)
+    if (item.name === "execution-inspector") await checkParallelExecution(page)
+    if (item.name === "context-usage-meter") await checkContextCompaction(page)
     if (item.name === "progress" || item.name === "upload-progress-card") {
       const label = item.name === "progress" ? "value" : "progress"
       await page.getByRole("button", { name: "Customize", exact: true }).click()

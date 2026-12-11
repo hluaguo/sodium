@@ -1,0 +1,368 @@
+@layer sodium {
+  [data-slot="prompt-library"] {
+    --_preview: color-mix(in oklch, var(--sd-muted) 68%, var(--sd-surface));
+
+    container: sd-prompt-library / inline-size;
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--sd-border);
+    border-radius: var(--sd-block-radius);
+    color: var(--sd-fg);
+    background: var(--sd-surface);
+    font: 400 var(--sd-text-md)/1.5 var(--sd-font);
+    overflow: hidden;
+  }
+
+  [data-slot="prompt-library"] *,
+  [data-slot="prompt-library"] *::before,
+  [data-slot="prompt-library"] *::after {
+    box-sizing: border-box;
+  }
+
+  [data-slot="prompt-library"] h2,
+  [data-slot="prompt-library"] h3,
+  [data-slot="prompt-library"] p {
+    margin: 0;
+  }
+
+  [data-sd-prompt-header],
+  [data-sd-prompt-heading],
+  [data-sd-prompt-actions] {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  [data-sd-prompt-header] {
+    justify-content: space-between;
+    padding: 1rem 1.25rem 0.75rem;
+  }
+
+  [data-sd-prompt-heading] {
+    align-items: baseline;
+  }
+
+  [data-sd-prompt-heading] h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-prompt-new][data-slot="button"] {
+    color: var(--sd-muted-fg);
+    padding-inline: 0.5rem;
+  }
+
+  [data-sd-prompt-filters] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(8rem, 0.55fr);
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0 1.25rem 1rem;
+  }
+
+  [data-sd-prompt-filters] [data-slot="input"],
+  [data-sd-prompt-category-filter] [data-slot="select-trigger"] {
+    min-width: 0;
+    border-color: transparent;
+    background: var(--sd-muted);
+  }
+
+  [data-sd-prompt-filters] [data-slot="input"] {
+    padding-inline-start: 2.25rem;
+  }
+
+  [data-sd-prompt-search-icon] {
+    position: absolute;
+    z-index: 1;
+    inset-inline-start: 0.75rem;
+    width: 1rem;
+    height: 1rem;
+    color: var(--sd-muted-fg);
+    pointer-events: none;
+  }
+
+  [data-sd-prompt-category-filter] {
+    min-width: 0;
+  }
+
+  [data-sd-prompt-body] {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  [data-sd-prompt-collection] {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.75rem 0.75rem 1.25rem 1rem;
+  }
+
+  [data-sd-prompt-results] {
+    padding-inline: 0.5rem;
+    color: var(--sd-muted-fg);
+    font: 400 var(--sd-text-xs)/1rem var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-sd-prompt-list] {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    min-width: 0;
+    max-height: 18rem;
+    padding: 0.25rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  [data-sd-prompt-group] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  [data-sd-prompt-group-label] {
+    padding-inline: 0.75rem;
+    color: var(--sd-muted-fg);
+    font: 500 var(--sd-text-xs)/1rem var(--sd-font);
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-prompt-list] ul {
+    list-style: none;
+    display: grid;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+
+  [data-sd-prompt-list] li {
+    min-width: 0;
+  }
+
+  [data-sd-prompt-row][data-slot="button"] {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 2.25rem;
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+    border-radius: var(--sd-radius-sm);
+    white-space: normal;
+    text-align: start;
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+    scale: none;
+    transition: none;
+
+    &[data-selected] {
+      background: color-mix(in oklch, var(--sd-fg) 9%, var(--sd-surface));
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0.25rem;
+      inset-block: 0.5rem;
+      width: 0.25rem;
+      border-radius: 999px;
+      background: var(--sd-fg);
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    &[data-selected]::before {
+      opacity: 1;
+    }
+    &:active {
+      scale: none;
+    }
+    & strong {
+      font-size: var(--sd-text-md);
+      line-height: 1.25rem;
+      font-weight: 500;
+      min-width: 0;
+    }
+    &[data-selected] strong {
+      font-weight: 600;
+    }
+    & > svg {
+      flex: none;
+      color: var(--sd-muted-fg);
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    &:is([data-selected], :hover, :focus-visible) > svg {
+      opacity: 1;
+    }
+  }
+
+  [data-sd-prompt-detail],
+  [data-sd-prompt-form] {
+    display: grid;
+    align-content: start;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  [data-sd-prompt-detail] {
+    padding: 1.25rem;
+    background: var(--_preview);
+    align-items: start;
+  }
+
+  [data-sd-prompt-detail-heading] {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+
+    & > span {
+      color: var(--sd-muted-fg);
+      font: 500 var(--sd-text-xs)/1rem var(--sd-font-mono);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  [data-sd-prompt-detail] h3 {
+    color: var(--sd-fg);
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.5rem;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-prompt-text] {
+    min-height: 4rem;
+    max-height: 10rem;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--sd-fg);
+    font-size: var(--sd-text-md);
+    line-height: 1.6;
+    scrollbar-width: thin;
+  }
+
+  [data-sd-prompt-text]:focus-visible {
+    outline: 2px solid var(--sd-ring);
+    outline-offset: 0.25rem;
+    border-radius: 0.25rem;
+  }
+
+  [data-sd-prompt-actions] {
+    justify-content: flex-end;
+  }
+
+  [data-sd-prompt-remove] {
+    margin-inline-end: auto;
+    color: var(--sd-muted-fg);
+    padding-inline: 0;
+  }
+
+  [data-sd-prompt-insert][data-slot="button"] {
+    gap: 0.5rem;
+  }
+
+  [data-sd-prompt-confirm] {
+    display: grid;
+    gap: 0.5rem;
+    & > p {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-sm);
+    }
+  }
+
+  [data-sd-prompt-form] label {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+  }
+
+  [data-sd-prompt-recipient] {
+    min-width: 0;
+    border-top: 1px solid var(--sd-border);
+    padding-top: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+  [data-sd-prompt-recipient] [data-slot="textarea"] {
+    background: var(--sd-surface);
+    border-color: var(--sd-border);
+    resize: vertical;
+  }
+
+  [data-sd-prompt-empty],
+  [data-sd-prompt-feedback],
+  [data-sd-prompt-error] {
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    line-height: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-prompt-error] {
+    color: var(--sd-danger);
+  }
+
+  @container sd-prompt-library (max-width: 27rem) {
+    [data-sd-prompt-header] {
+      padding-inline: 1rem;
+    }
+
+    [data-sd-prompt-filters] {
+      padding-inline: 1rem;
+    }
+
+    [data-sd-prompt-body] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-sd-prompt-collection] {
+      gap: 0.5rem;
+      padding: 0.5rem 0.75rem 1rem;
+    }
+
+    [data-sd-prompt-list] {
+      max-height: 16rem;
+    }
+
+    [data-sd-prompt-detail] {
+      padding: 1rem;
+    }
+
+    [data-slot="prompt-library"][data-creating] :is([data-sd-prompt-filters], [data-sd-prompt-collection]) {
+      display: none;
+    }
+  }
+
+  @container sd-prompt-library (max-width: 20rem) {
+    [data-sd-prompt-filters] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+      padding-bottom: 0.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-prompt-row][data-slot="button"]::before,
+    [data-sd-prompt-row][data-slot="button"] > svg {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+  }
+}

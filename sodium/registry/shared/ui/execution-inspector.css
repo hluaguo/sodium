@@ -4,4 +4,187 @@
     border-radius: 0;
     background: transparent;
   }
+
+  [data-block-main-side][data-execution-parallel] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-execution-parallel] [data-block-pane="rail"] {
+    border-inline-start: 0;
+    border-top: 1px solid var(--sd-border);
+  }
+
+  [data-execution-lanes-scroll] {
+    min-width: 0;
+    overflow-x: auto;
+    padding-block: 0.25rem;
+    container-type: inline-size;
+  }
+
+  /* Keep the axis readable and the individual hit targets at least 24px.
+     A narrow container may scroll this chart without widening the inspector. */
+  [data-execution-lanes] {
+    display: grid;
+    min-width: 15rem;
+    gap: 1rem;
+  }
+
+  [data-execution-axis] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.5rem;
+    padding-block-end: 0.25rem;
+    border-bottom: 1px solid var(--sd-border);
+    color: var(--sd-muted-fg);
+    font: 400 var(--sd-text-xs) / 1.5 var(--sd-font-mono);
+
+    & > :nth-child(2) {
+      justify-self: center;
+    }
+
+    & > :nth-child(3) {
+      justify-self: end;
+    }
+  }
+
+  [data-execution-lane] {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+  }
+
+  [data-execution-lane-heading] {
+    position: sticky;
+    inset-inline-start: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100cqi;
+  }
+
+  [data-execution-lane-heading] h3 {
+    overflow-wrap: anywhere;
+  }
+
+  [data-execution-lane-metrics] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  [data-execution-lane-track] {
+    position: relative;
+    min-width: 0;
+    height: 2rem;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 50%;
+      height: 1px;
+      background: var(--sd-border);
+      pointer-events: none;
+    }
+  }
+
+  /* The selected span never changes geometry. Its real-time bar is drawn
+     inside a separate, occasionally larger hit target so brief intervals
+     remain reachable without exaggerating their measured duration. */
+  [data-execution-lane-track] [data-execution-span][data-slot="button"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--_hit-offset);
+    width: var(--_hit-size);
+    height: 2rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--sd-radius-sm);
+    color: var(--sd-fg);
+    background: transparent;
+    overflow: visible;
+    scale: none;
+    transition: none;
+
+    &:is(:hover, :active):not([data-disabled], [data-pending]) {
+      background: transparent;
+      scale: none;
+    }
+
+    &:focus-visible {
+      outline-offset: -1px;
+    }
+  }
+
+  [data-execution-lane-bar] {
+    --_size: max(2px, var(--_bar-size));
+    position: absolute;
+    inset-block: 0.25rem;
+    inset-inline-start: min(var(--_bar-offset), calc(100% - var(--_size)));
+    width: var(--_size);
+    min-width: 0;
+    padding-inline: min(0.5rem, calc(var(--_size) * 0.08));
+    display: block;
+    align-content: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+    background: color-mix(in oklch, var(--sd-fg) 15%, var(--sd-surface));
+    text-align: start;
+    font-size: var(--sd-text-xs);
+    font-weight: 500;
+    line-height: normal;
+    pointer-events: none;
+  }
+
+  [data-execution-span][data-kind="wait"] [data-execution-lane-bar] {
+    border: 1px dashed var(--sd-muted-fg);
+    background: var(--sd-surface);
+  }
+
+  :is([data-execution-span][data-kind="fork"], [data-execution-span][data-kind="join"]) [data-execution-lane-bar] {
+    border-color: var(--sd-muted-fg);
+    background: var(--sd-surface);
+    padding-inline: 0;
+    text-align: center;
+  }
+
+  [data-execution-span][data-kind="fork"] [data-execution-lane-bar] {
+    border-inline-end-width: 2px;
+  }
+
+  [data-execution-span][data-kind="join"] [data-execution-lane-bar] {
+    border-inline-start-width: 2px;
+  }
+
+  [data-execution-span][aria-pressed="true"] [data-execution-lane-bar] {
+    border-color: var(--sd-fg);
+    background: var(--sd-fg);
+    color: var(--sd-bg);
+  }
+
+  [data-execution-span]:is(:hover, :focus-visible):not([aria-pressed="true"]) [data-execution-lane-bar] {
+    border-color: var(--sd-fg);
+  }
+
+  @media (max-width: 760px) {
+    [data-sodium-block="execution-inspector"] > [data-block-kpi-band] > [data-block-kpi]:last-child:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+
+    [data-execution-parallel] > [data-block-pane]:not([data-block-pane="rail"]) {
+      padding-inline: 0.75rem;
+    }
+  }
 }

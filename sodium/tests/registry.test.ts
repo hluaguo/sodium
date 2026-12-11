@@ -23,7 +23,28 @@ import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
 import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
 import { researchBrief, findingSupported } from "../registry/shared/lib/sodium-research-workbench.ts"
 import { toCsv } from "../registry/shared/lib/sodium-csv.ts"
-import { summarizeTrace } from "../registry/shared/lib/sodium-execution-inspector.ts"
+import {
+  formatTraceTime,
+  layoutTraceLanes,
+  summarizeTrace,
+  type TraceSpan,
+} from "../registry/shared/lib/sodium-execution-inspector.ts"
+import { contextUsage } from "../registry/shared/lib/sodium-context-usage-meter.ts"
+import { mosaicGrid, mosaicStatus } from "../registry/shared/lib/sodium-mosaic-reveal.ts"
+import {
+  allPrompts,
+  cleanPromptDraft,
+  filterPrompts,
+  groupPrompts,
+  promptCategories,
+  promptCategoryValue,
+} from "../registry/shared/lib/sodium-prompt-library.ts"
+import {
+  feedbackVoteLabel,
+  feedbackVotes,
+  rankFeedback,
+  formatFeedbackVotes,
+} from "../registry/shared/lib/sodium-feedback-roadmap.ts"
 
 import { createPendingAction } from "../registry/shared/lib/sodium-pending-action.ts"
 
@@ -52,6 +73,207 @@ test("trace metrics include nested spans and measure overlapping work once", () 
   const parent = { value: "outer", label: "Outer", start: 150, duration: 300, children: [child] }
   assert.deepEqual(summarizeTrace([parent]), { rows: [parent, child], elapsed: 300 })
   assert.deepEqual(summarizeTrace([]), { rows: [], elapsed: 0 })
+})
+
+const agents = [
+  { id: "lead", label: "Lead", context: "2K", cost: "$0.02" },
+  { id: "worker", label: "Worker" },
+]
+
+const span = (value: string, start: number, duration: number, rest: Partial<TraceSpan> = {}): TraceSpan => ({
+  value,
+  label: value,
+  start,
+  duration,
+  ...rest,
+})
+
+test("parallel execution lanes share an elapsed axis across nested work and orchestration", () => {
+  const spans = [
+    span("fork", 100, 100, { lane: "lead", kind: "fork" }),
+    span("wait", 200, 300, { lane: "lead", kind: "wait" }),
+    span("read", 200, 200, { lane: "worker", children: [span("fetch", 240, 20)] }),
+    span("join", 500, 100, { lane: "lead", kind: "join" }),
+  ]
+  const layout = layoutTraceLanes(spans, agents)
+  assert.equal(layout.start, 100)
+  assert.equal(layout.elapsed, 500)
+  assert.equal(summarizeTrace(spans).elapsed, 500)
+  const [lead, worker] = layout.lanes
+  assert.equal(lead.context, "2K")
+  assert.equal(lead.cost, "$0.02")
+  assert.deepEqual(
+    lead.tracks.flat().map((item) => item.kind),
+    ["fork", "wait", "join"],
+  )
+  const waiting = lead.tracks.flat().find((item) => item.kind === "wait")!
+  const reading = worker.tracks.flat().find((item) => item.span.value === "read")!
+  assert.equal(reading.offset, waiting.offset)
+  assert.equal(waiting.size, 0.6)
+  assert.equal(reading.size, 0.4)
+  assert.equal(worker.tracks.length, 2, "overlapping child remains separately selectable")
+  assert.ok(worker.tracks.flat().some((item) => item.span.value === "fetch"))
+  assert.equal(formatTraceTime(500), "500 ms")
+  assert.equal(formatTraceTime(2250), "2.25 s")
+})
+
+test("short or zero-length spans preserve their actual range and have distinct bounded hit targets", () => {
+  const spans = [
+    span("slow", 0, 1000, { lane: "worker" }),
+    span("short", 995, 1, { lane: "worker" }),
+    span("event", 1000, 0, { lane: "worker" }),
+    span("invalid lane", 20, 40, { lane: "elsewhere" }),
+  ]
+  const layout = layoutTraceLanes(spans, agents)
+  assert.equal(layout.lanes.length, 3)
+  assert.equal(layout.lanes[2].label, "Unassigned")
+  const worker = layout.lanes[1]
+  assert.equal(worker.tracks.length, 3)
+  for (const track of worker.tracks) {
+    for (let i = 0; i < track.length; i++) {
+      const item = track[i]
+      assert.ok(item.hitOffset >= 0)
+      assert.ok(item.hitSize >= 0.1)
+      assert.ok(item.hitOffset + item.hitSize <= 1 + 1e-9)
+      assert.ok(item.hitOffset <= item.offset + 1e-9)
+      assert.ok(item.offset + item.size <= item.hitOffset + item.hitSize + 1e-9)
+      if (i > 0) assert.ok(track[i - 1].hitOffset + track[i - 1].hitSize <= item.hitOffset + 1e-9)
+    }
+  }
+  const mark = worker.tracks.flat().find((item) => item.span.value === "event")!
+  assert.equal(mark.offset, 1)
+  assert.equal(mark.size, 0)
+  assert.equal(mark.hitOffset, 0.9)
+  const short = worker.tracks.flat().find((item) => item.span.value === "short")!
+  assert.equal(short.size, 0.001)
+})
+
+test("empty and zero-duration runs have a finite shared axis", () => {
+  const empty = layoutTraceLanes([], agents)
+  assert.equal(empty.start, 0)
+  assert.equal(empty.elapsed, 0)
+  assert.ok(empty.lanes.every((lane) => lane.tracks.length === 0))
+  const layout = layoutTraceLanes([span("event", 50, 0)], agents)
+  assert.equal(layout.start, 50)
+  assert.equal(layout.elapsed, 0)
+  const marker = layout.lanes.at(-1)!.tracks[0][0]
+  assert.equal(marker.offset, 0)
+  assert.equal(marker.size, 0)
+  assert.equal(marker.hitSize, 0.1)
+})
+
+test("context compaction aligns retained, removed, and new token categories", () => {
+  const before = [
+    { label: "System", tokens: 12_000 },
+    { label: "Messages", tokens: 64_000 },
+    { label: "Attachments", tokens: 8_000 },
+  ]
+  const after = [
+    { label: "System", tokens: 12_000 },
+    { label: "Messages", tokens: 20_000 },
+    { label: "Summary", tokens: 4_000 },
+  ]
+  const result = contextUsage(after, 128_000, before)
+  assert.equal(result.total, 36_000)
+  assert.equal(result.beforeTotal, 84_000)
+  assert.equal(result.remaining, 92_000)
+  assert.equal(result.delta, -48_000)
+  assert.deepEqual(
+    result.rows.map(({ label, delta }) => [label, delta]),
+    [
+      ["System", 0],
+      ["Messages", -44_000],
+      ["Summary", 4000],
+      ["Attachments", -8000],
+    ],
+  )
+  assert.equal(contextUsage([{ label: "Bad", tokens: Number.NaN }], 0).total, 0)
+  assert.equal(
+    contextUsage(
+      [
+        { label: "Repeated", tokens: 5 },
+        { label: "Repeated", tokens: 10 },
+      ],
+      20,
+    ).total,
+    15,
+  )
+})
+
+test("mosaic readiness uses real image load and bounded deterministic geometry", () => {
+  assert.deepEqual(mosaicGrid(8, 6), mosaicGrid(8, 6))
+  assert.equal(mosaicGrid(99, 99).tiles.length, 16 * 12)
+  assert.equal(mosaicGrid(1, 1).tiles.length, 4)
+  assert.equal(mosaicStatus("ready", true, "loading"), "loading")
+  assert.equal(mosaicStatus("loading", true, "ready"), "loading")
+  assert.equal(mosaicStatus("ready", true, "ready"), "ready")
+  assert.equal(mosaicStatus("ready", false, "ready"), "loading")
+  assert.equal(mosaicStatus("ready", true, "error"), "error")
+})
+
+test("saved prompts search title, category and text without mutating caller records", () => {
+  const prompts = [
+    { id: "a", title: "Review changes", category: "Engineering", text: "Find edge cases and risks." },
+    { id: "b", title: "Summarize notes", category: "Writing", text: "Review the meeting decisions." },
+    { id: "c", title: "Refine draft", category: " all ", text: "Review tone." },
+  ]
+  assert.deepEqual(
+    filterPrompts(prompts, " REVIEW risk", allPrompts).map((prompt) => prompt.id),
+    ["a"],
+  )
+  assert.deepEqual(
+    filterPrompts(prompts, "review", promptCategoryValue("Writing")).map((prompt) => prompt.id),
+    ["b"],
+  )
+  assert.deepEqual(
+    filterPrompts(prompts, "", promptCategoryValue("all")).map((prompt) => prompt.id),
+    ["c"],
+  )
+  assert.equal(promptCategories(prompts).length, 4)
+  assert.deepEqual(
+    groupPrompts([...prompts, { ...prompts[0], id: "d" }]).map((group) => [
+      group.category,
+      group.prompts.map((prompt) => prompt.id),
+    ]),
+    [
+      ["Engineering", ["a", "d"]],
+      ["Writing", ["b"]],
+      ["all", ["c"]],
+    ],
+  )
+  assert.equal(prompts[2].category, " all ")
+  assert.equal(cleanPromptDraft({ title: " ", category: "Writing", text: "Hello" }), undefined)
+  assert.deepEqual(cleanPromptDraft({ title: " Draft ", category: " Writing ", text: " Body " }), {
+    title: "Draft",
+    category: "Writing",
+    text: "Body",
+  })
+})
+
+test("feedback ranking preserves ties, normalizes tallies, and distinguishes duplicate titles", () => {
+  const requests = [
+    { id: "a", title: "Export", votes: 24, createdAt: 2 },
+    { id: "b", title: "Export", votes: 24, createdAt: 3 },
+    { id: "c", title: "Shortcuts", votes: 60 },
+    { id: "d", title: "Digest", votes: -1, createdAt: 1 },
+  ]
+  assert.deepEqual(
+    rankFeedback(requests, "votes").map((request) => request.id),
+    ["c", "a", "b", "d"],
+  )
+  assert.deepEqual(
+    rankFeedback(requests, "recent").map((request) => request.id),
+    ["b", "a", "d", "c"],
+  )
+  assert.deepEqual(
+    requests.map((request) => request.id),
+    ["a", "b", "c", "d"],
+  )
+  assert.equal(feedbackVotes(Number.NaN), 0)
+  assert.equal(feedbackVotes(-1), 0)
+  assert.equal(formatFeedbackVotes(12000), "12K")
+  assert.equal(feedbackVoteLabel(requests[0], requests), "Vote for Export (a)")
+  assert.equal(feedbackVoteLabel(requests[2], requests), "Vote for Shortcuts")
 })
 
 test("pending actions reject duplicate submissions and recover after a provider failure", async () => {

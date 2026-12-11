@@ -3,6 +3,8 @@ import { observeMotion } from "./sodium-ambient-motion"
 
 export type FlickerGridOptions = {
   text?: string
+  /** Sample artwork in centered, aspect-preserving coordinates; 0 is field, 1 is full ink. */
+  mask?: (x: number, y: number) => number
   cellSize?: number
   gap?: number
   interactive?: boolean
@@ -22,6 +24,7 @@ export const flickerGridPrimitive = definePrimitive({
   name: "flicker-grid",
   options: {
     text: "string",
+    mask: "value",
     cellSize: "number",
     gap: "number",
     interactive: "boolean",
@@ -57,6 +60,7 @@ export const flickerGridPrimitive = definePrimitive({
           duration = 840,
           fieldStrength = 1,
           wordStrength = 1,
+          artworkStrength = 1,
           flickerRate = 150,
           rippleStrength = 0.95,
           rippleWidth = 3,
@@ -65,6 +69,8 @@ export const flickerGridPrimitive = definePrimitive({
         let tiers: Float32Array = new Float32Array(0)
         // 0 = field, 1 = inside a glyph, 2 = one-cell halo around a glyph.
         let lit: Uint8Array = new Uint8Array(0)
+        let artwork = new Float32Array(0)
+        let artworkActive = false
         let protectedCells: Uint8Array = new Uint8Array(0)
         let ink = ""
         let visible = false,
@@ -81,11 +87,13 @@ export const flickerGridPrimitive = definePrimitive({
         // Glyph cells flicker only among bright foreground tiers; the halo stays near-dark so the
         // letterforms separate cleanly from the dimmer muted field around them.
         const tier = (i: number) =>
-          lit[i] === 1
-            ? Math.min(1, (0.82 + Math.floor(random() * 3) * 0.09) * wordStrength)
-            : lit[i] === 2
-              ? 0.03
-              : Math.min(1, [0.06, 0.13, 0.22][Math.floor(random() * 3)]! * fieldStrength)
+          artworkActive && artwork[i]! > 0
+            ? Math.min(1, artwork[i]! * artworkStrength * (0.84 + random() * 0.16))
+            : lit[i] === 1
+              ? Math.min(1, (0.82 + Math.floor(random() * 3) * 0.09) * wordStrength)
+              : lit[i] === 2
+                ? 0.03
+                : Math.min(1, [0.06, 0.13, 0.22][Math.floor(random() * 3)]! * fieldStrength)
         const draw = (now: number) => {
           ctx.clearRect(0, 0, width, height)
           const progress = ripple ? Math.min(1, (now - ripple.start) / duration) : 1
@@ -99,7 +107,11 @@ export const flickerGridPrimitive = definePrimitive({
             const alpha = protectedCells[i] ? Math.min(tiers[i]!, 0.15) : tiers[i]!
             let boost = 0
             if (ripple && progress < 1) {
-              const delta = Math.abs(Math.hypot(x - ripple.x, y - ripple.y) - progress * distance)
+              // Sculptural masks use one directional light pass across the art, not a radial burst.
+              const span = Math.min(width, height)
+              const delta = artworkActive
+                ? Math.abs(x - (width / 2 - span / 2 + progress * span))
+                : Math.abs(Math.hypot(x - ripple.x, y - ripple.y) - progress * distance)
               const envelope = Math.min(1, (1 - progress) * 4)
               boost =
                 rippleStrength *
@@ -108,11 +120,12 @@ export const flickerGridPrimitive = definePrimitive({
             const start = trail.get(i)
             if (start !== undefined)
               boost = Math.max(boost, trailStrength * Math.max(0, 1 - (now - start) / trailDuration))
+            if (artworkActive) boost *= Math.min(1, artwork[i]! * 1.8)
             // Keep the word's one-cell halo legible even while a wave crosses it.
             if (lit[i] === 2) boost *= 0.25
             if (protectedCells[i]) boost *= 0.12
             ctx.globalAlpha = alpha
-            ctx.fillStyle = lit[i] === 1 ? ink : color
+            ctx.fillStyle = lit[i] === 1 || (artworkActive && artwork[i]! > 0) ? ink : color
             ctx.fillRect(x, y, size, size)
             if (boost > 0) {
               ctx.fillStyle = ink
@@ -162,6 +175,7 @@ export const flickerGridPrimitive = definePrimitive({
           }
           fieldStrength = number("field-strength", 1)
           wordStrength = number("word-strength", 1)
+          artworkStrength = number("artwork-strength", 1)
           flickerRate = time("flicker-rate", 150)
           rippleStrength = number("ripple-strength", 0.95)
           rippleWidth = Math.max(0.25, number("ripple-width", 3))
@@ -180,6 +194,17 @@ export const flickerGridPrimitive = definePrimitive({
           rows = Math.ceil(height / pitch)
           tiers = new Float32Array(columns * rows)
           lit = new Uint8Array(tiers.length)
+          artwork = new Float32Array(tiers.length)
+          artworkActive = !!options.mask && !options.text && width > 0 && height > 0
+          if (artworkActive) {
+            const radius = Math.min(width, height) / 2
+            for (let i = 0; i < artwork.length; i++) {
+              const x = ((i % columns) * pitch + size / 2 - width / 2) / radius
+              const y = (Math.floor(i / columns) * pitch + size / 2 - height / 2) / radius
+              const intensity = options.mask!(x, y)
+              artwork[i] = Number.isFinite(intensity) ? Math.max(0, Math.min(1, intensity)) : 0
+            }
+          }
           seed = 42
           // Preserve contrast under real foreground text, not a rectangular scrim.
           // Cache the text's cells at resize/font readiness; each frame only reads the mask.

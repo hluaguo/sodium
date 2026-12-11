@@ -10,6 +10,8 @@ export type FlickerGridProps = FlickerGridOptions & {
   children?: ReactNode
   label?: string
   showControls?: boolean
+  /** Noun used by the playback and pulse buttons (default: grid). */
+  controlLabel?: string
 }
 const { Root, Canvas, PulseButton, Playback } = createParts(flickerGridPrimitive, {
   root: "div",
@@ -22,6 +24,7 @@ export function FlickerGrid(props: FlickerGridProps) {
     <Root
       style={props.style}
       text={props.text}
+      mask={props.mask}
       cellSize={props.cellSize}
       gap={props.gap}
       interactive={props.interactive}
@@ -39,9 +42,13 @@ export function FlickerGrid(props: FlickerGridProps) {
           {(props.showControls || props.interactive) && (
             <div data-sd-flicker-controls="">
               {props.showControls && (
-                <Playback {...buttonAttrs("outline", "sm")}>{state.paused ? "Play grid" : "Pause grid"}</Playback>
+                <Playback {...buttonAttrs("outline", "sm")}>
+                  {state.paused ? "Play" : "Pause"} {props.controlLabel ?? "grid"}
+                </Playback>
               )}
-              {props.interactive && <PulseButton {...buttonAttrs("outline", "sm")}>Pulse grid</PulseButton>}
+              {props.interactive && (
+                <PulseButton {...buttonAttrs("outline", "sm")}>Pulse {props.controlLabel ?? "grid"}</PulseButton>
+              )}
             </div>
           )}
         </>

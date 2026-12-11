@@ -1,0 +1,309 @@
+@layer sodium {
+  /* Inherit the nearest explicit writing direction, including nested LTR
+     content inside RTL pages. Keep this independent of language selectors. */
+  :where([dir="rtl" i]) {
+    --_sd-textured-progress-direction: -1;
+  }
+
+  :where([dir="ltr" i]) {
+    --_sd-textured-progress-direction: 1;
+  }
+
+  [data-slot="textured-progress"] {
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font-family: var(--sd-font);
+    --_track: color-mix(in oklch, var(--sd-fg) 10%, var(--sd-bg));
+    --_fill: var(--sd-fg);
+    --_contrast: clamp(0, var(--sd-textured-progress-contrast, 0.65), 1);
+    --_edge: max(0.25rem, var(--sd-textured-progress-edge, var(--_default-edge, 0.75rem)));
+    --_duration: var(--sd-textured-progress-duration, var(--sd-duration-scene));
+    --_head-period: var(--sd-textured-progress-head-period, calc(var(--sd-duration-scene) * 3));
+    --_head-strength: clamp(0, var(--sd-textured-progress-head-strength, 0.8), 1);
+    --_grain-travel: max(0px, var(--sd-textured-progress-grain-travel, 0.5rem));
+    --_direction: var(--_sd-textured-progress-direction, 1);
+  }
+
+  [data-slot="textured-progress"][data-preset="liquid"] {
+    --_default-edge: 1.25rem;
+  }
+
+  [data-slot="textured-progress"] > [data-slot="progress"] {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [data-slot="textured-progress-head"] {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-slot="textured-progress-head"] [data-slot="progress-label"] {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  [data-slot="textured-progress-head"] [data-slot="progress-value"] {
+    flex: none;
+    color: var(--sd-muted-fg);
+    font: 500 var(--sd-text-sm)/1.5 var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-slot="textured-progress-track"] {
+    position: relative;
+    display: grid;
+    height: var(--sd-textured-progress-height, 2rem);
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--sd-radius-sm);
+    background: var(--_track);
+  }
+
+  [data-sd-textured-progress-layer] {
+    display: block;
+    pointer-events: none;
+    background: var(--_fill);
+    /* Move a full-size texture without stretching or changing its layout. */
+    translate: calc(var(--_direction) * (var(--progress-value, 0%) - 100% + var(--_nudge, 0%))) 0;
+    transition: translate var(--_duration) var(--sd-ease);
+    /* Head motion is independent of the value-to-position translation. Taper
+       its range as each individual texture approaches either endpoint. */
+    --_head-travel: max(
+      0%,
+      min(
+        var(--sd-textured-progress-head-travel, 1.75%),
+        calc(var(--progress-value, 0%) + var(--_nudge, 0%)),
+        calc(100% - var(--progress-value, 0%) - var(--_nudge, 0%))
+      )
+    );
+  }
+
+  [data-slot="textured-progress"][data-preset="bands"] [data-slot="textured-progress-track"] {
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    /* Taper the ragged edge to zero at both endpoints. */
+    --_spread: max(
+      0%,
+      min(var(--progress-value, 0%), calc(100% - var(--progress-value, 0%)), var(--sd-textured-progress-spread, 6%))
+    );
+  }
+
+  [data-sd-textured-progress-layer="band"] {
+    --_nudge: calc(var(--_spread) * var(--_offset));
+    background: color-mix(in oklch, var(--_fill), var(--_track) calc(var(--_shade) * var(--_contrast)));
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="0"] {
+    --_offset: -0.5;
+    --_shade: 32%;
+    --_phase: 0;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="1"] {
+    --_offset: 0.75;
+    --_shade: 4%;
+    --_phase: 5;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="2"] {
+    --_offset: -0.2;
+    --_shade: 68%;
+    --_phase: 2;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="3"] {
+    --_offset: 0.4;
+    --_shade: 18%;
+    --_phase: 6;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="4"] {
+    --_offset: -0.85;
+    --_shade: 8%;
+    --_phase: 1;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="5"] {
+    --_offset: 0.1;
+    --_shade: 52%;
+    --_phase: 4;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="6"] {
+    --_offset: 0.6;
+    --_shade: 24%;
+    --_phase: 7;
+  }
+
+  [data-sd-textured-progress-layer="band"][data-band="7"] {
+    --_offset: -0.3;
+    --_shade: 44%;
+    --_phase: 3;
+  }
+
+  /* The edge masks sit on a slightly oversized plane so at 0% the whole
+     plane is outside the track and at 100% the rough edge clears the track. */
+  :is([data-sd-textured-progress-layer="grain"], [data-sd-textured-progress-layer^="liquid"]) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(100% + var(--_edge));
+    scale: var(--_direction) 1;
+  }
+
+  [data-sd-textured-progress-layer="grain"] {
+    mask-image: linear-gradient(to right, black calc(100% - var(--_edge)), transparent 100%);
+    /* A static, local tile. No filter or texture is recalculated in motion. */
+    --_noise-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cfilter id='grain' x='0%25' y='0%25' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='96' height='96' filter='url(%23grain)'/%3E%3C/svg%3E");
+  }
+
+  [data-sd-textured-progress-layer="grain"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: var(--_contrast);
+    background-image: var(--_noise-image);
+    background-size: 6rem 6rem;
+  }
+
+  /* An independent, feathered grain plume moves only at the leading edge;
+     the texture over all completed work stays fixed. The parent mask also
+     mirrors this physical-right overlay into the correct RTL edge. */
+  [data-sd-textured-progress-head-motion="grain"] {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: calc(var(--_edge) * 3);
+    z-index: 1;
+    opacity: 0;
+    pointer-events: none;
+    background-color: var(--_track);
+    background-image: var(--_noise-image);
+    background-size: 3rem 3rem;
+    mask-image: linear-gradient(to right, transparent, black 45%, transparent);
+  }
+
+  [data-sd-textured-progress-layer^="liquid"] {
+    /* An opaque rectangle joined to a fixed-width curved edge. */
+    mask-image:
+      linear-gradient(black, black),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 32' preserveAspectRatio='none'%3E%3Cpath d='M0 0 H9 C17 4 15 8 7 14 S1 24 13 32 H0 Z'/%3E%3C/svg%3E");
+    mask-size:
+      calc(100% - var(--_edge) + 1px) 100%,
+      var(--_edge) 100%;
+    mask-position:
+      left center,
+      right center;
+    mask-repeat: no-repeat;
+  }
+
+  [data-sd-textured-progress-layer="liquid-back"] {
+    scale: var(--_direction) -1;
+    --_nudge: max(0%, min(var(--progress-value, 0%), calc(100% - var(--progress-value, 0%)), 1%));
+    background: color-mix(in oklch, var(--_fill), var(--_track) calc(80% * var(--_contrast)));
+  }
+
+  [data-sd-textured-progress-layer="liquid"] {
+    --_nudge: calc(-1 * max(0%, min(var(--progress-value, 0%), calc(100% - var(--progress-value, 0%)), 1%)));
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--_fill), var(--_track) calc(55% * var(--_contrast))),
+      var(--_fill) 85%
+    );
+  }
+
+  [data-slot="textured-progress"][data-animated] [data-sd-textured-progress-layer="band"] {
+    animation: sd-textured-bands-head var(--_head-period) var(--sd-ease-in-out) infinite alternate;
+    animation-delay: calc(-1 * var(--_phase) * var(--sd-duration-fast));
+  }
+
+  [data-slot="textured-progress"][data-animated] [data-sd-textured-progress-head-motion="grain"] {
+    animation: sd-textured-grain-head calc(var(--_head-period) * 0.8) var(--sd-ease-in-out) infinite alternate;
+  }
+
+  [data-slot="textured-progress"][data-animated] [data-sd-textured-progress-layer^="liquid"] {
+    animation: sd-textured-liquid-head calc(var(--_head-period) * 1.35) var(--sd-ease-in-out) infinite alternate;
+  }
+
+  [data-slot="textured-progress"][data-animated] [data-sd-textured-progress-layer="liquid-back"] {
+    animation-direction: alternate-reverse;
+  }
+
+  @keyframes sd-textured-bands-head {
+    from {
+      transform: translateX(calc(-1 * var(--_direction) * var(--_head-travel)));
+    }
+    to {
+      transform: translateX(calc(var(--_direction) * var(--_head-travel)));
+    }
+  }
+
+  @keyframes sd-textured-grain-head {
+    from {
+      transform: translateX(calc(-1 * var(--_grain-travel)));
+      opacity: calc(var(--_head-strength) * 0.25);
+    }
+    to {
+      transform: translateX(var(--_grain-travel));
+      opacity: var(--_head-strength);
+    }
+  }
+
+  @keyframes sd-textured-liquid-head {
+    from {
+      transform: translateX(calc(-1 * var(--_head-travel)));
+    }
+    to {
+      transform: translateX(var(--_head-travel));
+    }
+  }
+
+  [data-slot="textured-progress"][data-offscreen]
+    :is([data-sd-textured-progress-layer], [data-sd-textured-progress-head-motion]) {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-textured-progress-layer] {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+
+    [data-slot="textured-progress"][data-animated]
+      :is([data-sd-textured-progress-layer], [data-sd-textured-progress-head-motion]) {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    [data-slot="textured-progress-track"] {
+      --_track: Canvas;
+      --_fill: Highlight;
+      --_contrast: 0;
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+      forced-color-adjust: none;
+    }
+
+    [data-slot="textured-progress"] [data-sd-textured-progress-layer] {
+      --_nudge: 0%;
+      width: 100%;
+      scale: none;
+      mask-image: none;
+      background: Highlight;
+    }
+
+    [data-sd-textured-progress-layer="liquid-back"] {
+      display: none;
+    }
+
+    [data-slot="textured-progress"][data-animated]
+      :is([data-sd-textured-progress-layer], [data-sd-textured-progress-head-motion]) {
+      animation: none;
+    }
+  }
+}

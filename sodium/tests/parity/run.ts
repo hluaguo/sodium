@@ -223,6 +223,31 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
   const block = getItem(name)?.block
+  if (name === "textured-progress") {
+    const slider = section.getByRole("slider", { name: "Progress amount" })
+    const bars = section.getByRole("progressbar")
+    const checkValue = async (value: number) => {
+      assert.equal(await bars.count(), 3)
+      for (const label of ["Bands", "Grain", "Liquid"]) {
+        assert.equal(
+          await section.getByRole("progressbar", { name: label }).getAttribute("aria-valuenow"),
+          String(value),
+        )
+      }
+    }
+    await checkValue(55)
+    await slider.press("Home")
+    await checkValue(0)
+    await slider.press("End")
+    await checkValue(100)
+    await slider.press("ArrowLeft")
+    await checkValue(99)
+    const heads = section.getByRole("button", { name: "Animate progress heads" })
+    await heads.press("Space")
+    assert.equal(await heads.getAttribute("aria-pressed"), "false")
+    await heads.press("Space")
+    assert.equal(await heads.getAttribute("aria-pressed"), "true")
+  }
   if (block?.steps.length) {
     const result = await page.evaluate(async (steps) => {
       const agent = (
@@ -242,9 +267,68 @@ async function open(page: Page, name: string) {
     if (name === "agent-composer") {
       await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()
     }
+    if (name === "mosaic-reveal") {
+      await section.locator('[data-slot="mosaic-reveal"][data-state="ready"]').waitFor()
+    }
+    if (name === "prompt-library") {
+      assert.equal(
+        await section.getByRole("textbox", { name: "Draft message" }).inputValue(),
+        "Review the proposed change. Flag correctness, edge cases and regressions. Suggest concise fixes with examples.",
+      )
+    }
+    if (name === "feedback-roadmap") {
+      await section.locator('[data-id="csv"][data-votes="24"][data-voted]').waitFor()
+      assert.equal(await section.locator('[data-slot="feedback-roadmap"]').getAttribute("data-sort"), "recent")
+      assert.equal(
+        await section.locator('[data-slot="feedback-roadmap-request"]').first().getAttribute("data-id"),
+        "csv",
+      )
+    }
     return true
   }
   switch (name) {
+    case "avatar/collaborators": {
+      const minh = section.getByRole("button", { name: "Follow Minh Tran, Away", exact: true })
+      await minh.press("Space")
+      assert.equal(await minh.getAttribute("aria-pressed"), "true")
+      const overflow = section.getByRole("button", { name: "Show 2 more collaborators", exact: true })
+      await overflow.press("Enter")
+      const soren = page.getByRole("button", { name: "Follow Soren Kim, Online", exact: true })
+      await soren.waitFor()
+      assert.ok(await page.getByRole("button", { name: "Follow Isla Chen, Offline", exact: true }).isDisabled())
+      await soren.press("Enter")
+      await soren.waitFor({ state: "hidden" })
+      assert.equal(
+        await section.locator("[data-sd-collaborator-following]").textContent(),
+        "Following Soren Kim · Online",
+      )
+      return true
+    }
+    case "execution-inspector/parallel-agents": {
+      const span = section.getByRole("button", { name: "Read source files (Research agent)" })
+      await span.press("Enter")
+      assert.equal(await span.getAttribute("aria-pressed"), "true")
+      assert.equal(await section.locator("[data-block-inspector] h3").textContent(), "Read source files")
+      return true
+    }
+    case "context-usage-meter/compaction": {
+      assert.equal(
+        await section.getByRole("meter", { name: "Before compaction" }).getAttribute("aria-valuenow"),
+        "112000",
+      )
+      assert.equal(
+        await section.getByRole("meter", { name: "After compaction" }).getAttribute("aria-valuenow"),
+        "50000",
+      )
+      assert.equal(await section.locator("[data-sd-context-change]").textContent(), "62K tokens released")
+      return false
+    }
+    case "flicker-grid/halftone-artwork": {
+      await section.getByRole("button", { name: "Pause halftone" }).press("Space")
+      assert.equal(await section.locator('[data-slot="flicker-grid"]').getAttribute("data-paused"), "")
+      await section.getByRole("button", { name: "Play halftone" }).waitFor()
+      return true
+    }
     case "stepper":
       await section.getByRole("button", { name: "Continue to Workspace" }).click()
       await section.getByRole("button", { name: "Step 1: Account, completed" }).waitFor()

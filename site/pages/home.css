@@ -223,6 +223,11 @@
   .home-actions {
     gap: 0.5rem;
   }
+  /* Leave a little room for the changing catalog counts on narrow screens. */
+  .home-actions :is(.home-cta, .home-pill) {
+    padding-inline: 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
   .home-cta,
   .home-pill {
     padding-inline: 0.75rem;
