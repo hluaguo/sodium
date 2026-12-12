@@ -1,21 +1,13 @@
 import { checkFoundations } from "./foundations.ts"
 import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
-import type { Page } from "playwright-core"
+import { expect, test, type Page } from "@playwright/test"
 import { itemHref, components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
 
 import { blockLayouts, frameworkExamples, kineticTypography, screenshotPath } from "./layouts.ts"
-import { caseTimings, jobLimit } from "../../sodium/scripts/test-runner.ts"
-import { componentSelection } from "../component-selection.ts"
-import { launchChrome, serveSite } from "../site.ts"
+import { siteUrl } from "../site.ts"
 
-const timings = caseTimings("playgrounds")
-const args = process.argv.slice(2)
-const screenshots = !args.includes("--no-screenshots")
-const { includes, shared } = componentSelection(args.filter((arg) => arg !== "--no-screenshots"))
-const site = await serveSite()
-const { base } = site
-const browser = await launchChrome()
+const screenshots = process.env.SODIUM_SCREENSHOTS === "1"
 
 const stage = (page: Page) => page.locator(".stage-demo")
 
@@ -139,21 +131,6 @@ async function choose(page: Page, framework: Framework) {
   await panel.getByRole("button", { ...button, pressed: true }).waitFor()
 }
 
-async function openPage() {
-  const page = await browser.newPage({ reducedMotion: "reduce" })
-  await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
-    route.fulfill({ json: { stargazers_count: 1234 } }),
-  )
-  const errors: string[] = []
-  page.on("pageerror", (error) => errors.push(error.message))
-  page.on("console", (message) => {
-    if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
-  })
-  await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
-
-  return { page, errors }
-}
-
 const usesClipboard = (name: string) => name === "copy-button" || name === "code-block"
 
 async function checkFeedbackRoadmap(page: Page) {
@@ -234,6 +211,7 @@ async function checkPromptLibrary(page: Page) {
   await library.getByRole("button", { name: "Cancel removal", exact: true }).press("Enter")
   assert.equal(await rows.count(), 5, "Cancelling preserves caller data")
   await library.getByRole("button", { name: "Remove prompt", exact: true }).click()
+  await expect(library.getByRole("button", { name: "Cancel removal", exact: true })).toBeFocused()
   await library.getByRole("button", { name: "Remove saved prompt", exact: true }).press("Enter")
   await saved.waitFor({ state: "detached" })
   assert.equal(await rows.count(), 4)
@@ -526,11 +504,11 @@ async function checkContextCompaction(page: Page) {
   await variant.locator(".variant-preview-toggle").click()
 }
 
-type PreviewPage = Awaited<ReturnType<typeof openPage>>
+type PreviewPage = { page: Page; errors: string[] }
 
 async function checkPreview({ page, errors }: PreviewPage, item: (typeof components)[number]) {
   if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
-  await page.goto(`${base}${itemHref(item)}`, { waitUntil: "domcontentloaded" })
+  await page.goto(itemHref(item), { waitUntil: "domcontentloaded" })
   const demoPart = stage(page).locator("[data-slot]").first()
   await demoPart.waitFor({ state: "attached" })
   assert.equal(await page.locator(".preview-example").count(), 0, "Do not duplicate the live playground")
@@ -831,13 +809,10 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     }
   }
   assert.deepEqual(errors, [])
-  console.log(
-    `✓ ${item.name}: one live demo, agent steps${frameworkExamples.has(item.name) ? ", both code frameworks" : ""}`,
-  )
 }
 
 async function checkInput(page: Page) {
-  await page.goto(`${base}/components/input`)
+  await page.goto("/components/input")
   const input = stage(page).locator('[data-slot="input"]')
   await input.fill("Retained value")
   await page.getByRole("button", { name: "Customize", exact: true }).click()
@@ -889,14 +864,14 @@ async function checkInput(page: Page) {
 
 async function checkDemoDependencies(page: Page) {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
-  await page.goto(base + "/components/dialog#example")
+  await page.goto("/components/dialog#example")
   await page.locator(".viewer-source .code-body").waitFor()
   const copy = page.getByRole("button", { name: "Copy prompt", exact: true })
   await copy.click()
   const prompt = await page.evaluate(() => navigator.clipboard.readText())
   assert.match(prompt, /Complete example/)
   assert.match(prompt, /\/input\.json/)
-  await page.goto(base + "/components/input#variant-with-button")
+  await page.goto("/components/input#variant-with-button")
   const variant = page.locator("#variant-with-button")
   await variant.locator(".variant-code-toggle").click()
   await variant.getByRole("button", { name: /install prompt/ }).click()
@@ -906,7 +881,7 @@ async function checkDemoDependencies(page: Page) {
 }
 
 async function checkSelect(page: Page) {
-  await page.goto(`${base}/components/select`)
+  await page.goto("/components/select")
   const previewNode = await stage(page).locator('[data-slot="select-trigger"]').elementHandle()
   assert.ok(previewNode)
   const codeToggle = page.locator(".playground-code").getByRole("button", { name: "Code", exact: true })
@@ -980,7 +955,7 @@ async function checkThemeToggle(page: Page) {
 }
 
 async function checkCatalogs(page: Page) {
-  await page.goto(base + "/blocks/portfolio")
+  await page.goto("/blocks/portfolio")
   const suggestion = page.locator('.not-found a[href="/templates/portfolio"]')
   await suggestion.waitFor()
   assert.equal(await stage(page).count(), 0)
@@ -988,7 +963,7 @@ async function checkCatalogs(page: Page) {
   await stage(page).waitFor()
   assert.equal(new URL(page.url()).pathname, "/templates/portfolio")
   const blocks = freeBlocks.filter((item) => item.layer !== "template")
-  await page.goto(`${base}/?intro=0`)
+  await page.goto("/?intro=0")
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
   await checkThemeToggle(page)
@@ -1000,7 +975,7 @@ async function checkCatalogs(page: Page) {
   assert.ok(await galleryPart.evaluate((node, previous) => node === previous, galleryNode))
   await galleryNode.dispose()
 
-  await page.goto(`${base}/blocks`)
+  await page.goto("/blocks")
   const exhibits = page.locator(".block-showcase-item")
   const firstExhibitPreview = exhibits.first().locator(".exhibit-demo [data-slot]:visible").first()
   await exhibits.first().scrollIntoViewIfNeeded()
@@ -1034,7 +1009,7 @@ async function checkCatalogs(page: Page) {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
 
-  await page.goto(`${base}/primitives`)
+  await page.goto("/primitives")
   await page.locator(".primitive").first().waitFor()
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -1046,7 +1021,7 @@ async function checkCatalogs(page: Page) {
   const liveButton = buttonCard.locator('[data-slot="button"]').first()
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 720 })
-    await page.goto(`${base}/components`)
+    await page.goto("/components")
     await buttonCard.scrollIntoViewIfNeeded()
     await liveButton.waitFor()
     await checkPreviewTheme(page, ".cat-card-stage")
@@ -1079,7 +1054,7 @@ async function checkCatalogs(page: Page) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 
   await page.setViewportSize({ width: 1280, height: 844 })
-  await page.goto(`${base}/components?group=Buttons+%26+actions&q=actions+and+confirmation&view=index`)
+  await page.goto("/components?group=Buttons+%26+actions&q=actions+and+confirmation&view=index")
   await page.locator(".catalog-index-row").first().waitFor()
   assert.equal(await page.locator(".catalog-index-row").count(), 14)
   const dock = page.locator('.site-dock[data-slot="floating-dock"][data-mode="navigation"]')
@@ -1117,15 +1092,15 @@ async function checkCatalogs(page: Page) {
   await filter.click()
   assert.deepEqual(await filter.boundingBox(), position, "Changing the result count moved the filter under the pointer")
 
-  await page.goto(`${base}/templates`)
+  await page.goto("/templates")
   await checkPreviewTheme(page, ".template-stage")
-  await page.goto(`${base}/components/button`)
+  await page.goto("/components/button")
   await checkPreviewTheme(page, ".stage-demo")
 }
 
 async function checkHoverCard(page: Page) {
   await page.setViewportSize({ width: 320, height: 720 })
-  await page.goto(`${base}/components/hover-card#variant-time-zones`)
+  await page.goto("/components/hover-card#variant-time-zones")
   const timeTrigger = page.getByRole("button", { name: "Review at 18:00 UTC" })
   await timeTrigger.scrollIntoViewIfNeeded()
   const restingWidth = (await timeTrigger.boundingBox())!.width
@@ -1140,7 +1115,7 @@ async function checkHoverCard(page: Page) {
 async function checkGitHub(page: Page) {
   const repo = "https://github.com/hluaguo/sodium"
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto(base)
+  await page.goto("/")
   const header = page.getByRole("banner").getByRole("link", { name: "Star on GitHub 1,234 stars" })
   assert.equal(await header.getAttribute("href"), repo)
   for (const section of [".home-hero", ".home-finale", ".footer"]) {
@@ -1152,7 +1127,7 @@ async function checkGitHub(page: Page) {
     await page.locator(".home-hero").getByRole("link", { name: "Explore components" }).getAttribute("href"),
     "/components",
   )
-  await page.goto(base + "/components/button")
+  await page.goto("/components/button")
   const source = page.getByRole("link", { name: "View source on GitHub" })
   for (const framework of ["react", "solid"] as const) {
     await choose(page, framework)
@@ -1172,57 +1147,64 @@ async function checkGitHub(page: Page) {
   await copy.click()
   await copy.waitFor()
   assert.equal(await invite.count(), 0, "A second copy must not ask for another star")
-  console.log("✓ GitHub links, framework source and one-time invitation after copying code")
 }
 
-const sharedChecks: [string, boolean, (page: Page) => Promise<void>][] = [
-  ["input", includes("input"), checkInput],
-  ["demo dependencies", includes("input"), checkDemoDependencies],
-  ["select", includes("select"), checkSelect],
-  ["hover-card", includes("hover-card"), checkHoverCard],
-  ["catalogs", shared, checkCatalogs],
-  ["foundations", shared, (page) => checkFoundations(page, base)],
-  ["github", shared, checkGitHub],
-]
-
-async function onFreshPage(check: (preview: PreviewPage) => Promise<void>) {
-  const preview = await openPage()
-  await check(preview)
-  await preview.page.close()
-}
-
-const items = components.filter((item) => includes(item.name))
-const idle: PreviewPage[] = []
-const jobs = [
-  ...sharedChecks
-    .filter(([, selected]) => selected)
-    .map(([name, , check]) => ({
-      name: "shared: " + name,
-      check: () =>
-        onFreshPage(async ({ page, errors }) => {
-          await check(page)
-          assert.deepEqual(errors, [])
-        }),
-    })),
-  ...items.map((item) => ({
-    name: item.name,
-    async check() {
-      if (usesClipboard(item.name)) return onFreshPage((preview) => checkPreview(preview, item))
-      const preview = idle.pop() ?? (await openPage())
-      await checkPreview(preview, item)
-      idle.push(preview)
-    },
-  })),
-]
-try {
-  await timings.run(
-    jobs,
-    (job) => job.name,
-    jobLimit(),
-    (job) => job.check(),
+async function watch(page: Page): Promise<PreviewPage> {
+  const errors: string[] = []
+  await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
+    route.fulfill({ json: { stargazers_count: 1234 } }),
   )
-  console.log(`Passed ${items.length} live preview checks.`)
-} finally {
-  await browser.close()
-  await site.close()
+  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("console", (message) => {
+    if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
+  })
+  await page.addInitScript(() => localStorage.setItem("sodium:framework", "react"))
+  return { page, errors }
 }
+
+const it = test.extend<{ fresh: PreviewPage; reused: PreviewPage }, { workerPage: PreviewPage }>({
+  workerPage: [
+    async ({ browser }, use) => {
+      const context = await browser.newContext({ baseURL: siteUrl, reducedMotion: "reduce" })
+      await use(await watch(await context.newPage()))
+      await context.close()
+    },
+    { scope: "worker" },
+  ],
+  reused: async ({ workerPage }, use) => {
+    workerPage.errors.length = 0
+    await use(workerPage)
+  },
+  fresh: async ({ page }, use) => use(await watch(page)),
+})
+
+it.use({ reducedMotion: "reduce" })
+
+const withoutErrors =
+  (check: (page: Page) => Promise<void>) =>
+  async ({ fresh }: { fresh: PreviewPage }) => {
+    await check(fresh.page)
+    assert.deepEqual(fresh.errors, [])
+  }
+
+it.describe("shared", () => {
+  it("catalogs", withoutErrors(checkCatalogs))
+  it(
+    "foundations",
+    withoutErrors((page) => checkFoundations(page, siteUrl)),
+  )
+  it("github", withoutErrors(checkGitHub))
+})
+
+const pageChecks: Record<string, Record<string, (page: Page) => Promise<void>>> = {
+  input: { input: checkInput, "demo dependencies": checkDemoDependencies },
+  select: { select: checkSelect },
+  "hover-card": { "hover-card": checkHoverCard },
+}
+
+for (const item of components)
+  it.describe(item.name, () => {
+    if (usesClipboard(item.name)) it("preview", ({ fresh }) => checkPreview(fresh, item))
+    else it("preview", ({ reused }) => checkPreview(reused, item))
+    for (const [name, check] of Object.entries(pageChecks[item.name] ?? {})) it(name, withoutErrors(check))
+  })

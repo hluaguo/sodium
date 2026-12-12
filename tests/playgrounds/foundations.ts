@@ -86,5 +86,4 @@ export async function checkFoundations(page: Page, base: string) {
   )
   assert.ok(timing.offset < 0)
   assert.ok((await guide.locator("pre").innerText()).includes("var(--sd-duration-scene) var(--sd-spring-soft)"))
-  console.log("✓ Foundations guides, static answers, Markdown, token copy, theme export and reduced motion")
 }

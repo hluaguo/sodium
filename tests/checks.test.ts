@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { changeSet, affectedPlan, fullPlan } from "../scripts/checks.ts"
+import { browserTests, changeSet, affectedPlan, fullPlan } from "../scripts/checks.ts"
 import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
 
 test("changed checks include consumers and fall back to the full gate for shared or unknown inputs", () => {
@@ -23,10 +23,10 @@ test("changed checks include consumers and fall back to the full gate for shared
     "build",
     "smoke",
   ])
-  assert.deepEqual(affectedPlan(["tests/motion/run.ts"]), {
+  assert.deepEqual(affectedPlan(["tests/motion/motion.spec.ts"]), {
     checks: ["format", "site", "build", "motion"],
   })
-  assert.deepEqual(affectedChecks(["tests/playgrounds/run.ts", "tests/motion/run.ts"]), [
+  assert.deepEqual(affectedChecks(["tests/playgrounds/playgrounds.spec.ts", "tests/motion/motion.spec.ts"]), [
     "format",
     "site",
     "build",
@@ -188,4 +188,45 @@ test("variant and playground edits narrow to the components whose entries change
   assert.equal(pagePlan(playgrounds.replace("dialog", "missing-component")).components, undefined)
   assert.equal(pagePlan("const helper = 1\n" + playgrounds).components, undefined)
   assert.equal(affectedPlan(["site/playgrounds.tsx"]).components, undefined)
+})
+
+test("definition changes narrow by entry, while renames and changes outside entries invalidate the catalog", () => {
+  for (const kind of ["controls", "showcases"]) {
+    const path = `definitions/${kind}.ts`
+    const entry = '{ name: "question-card", title: "Which?" }'
+    const before = `export const ${kind} = [{ name: "input", title: "输入" }, ${kind === "controls" ? entry : "freeBlock(" + entry + ")"}]`
+    const plan = (after: string) =>
+      affectedPlan(["sodium/registry/" + path], () => registryChanges(path, before, after))
+    assert.deepEqual(plan(before.replace("Which?", "Where?")).components, ["question-card"])
+    assert.equal(plan(before.replace("question-card", "renamed")).components, undefined)
+    assert.equal(plan("import './other'\n" + before).components, undefined)
+    assert.equal(plan("unrecognized").components, undefined)
+  }
+  assert.equal(
+    affectedPlan(["sodium/registry/react/ui/input.tsx", "sodium/tests/parity/parity.spec.ts"]).components,
+    undefined,
+  )
+})
+
+test("browser tests select whole specs, shared page checks and affected components", () => {
+  assert.deepEqual(browserTests(fullPlan), [
+    "[parity] › sodium/tests/parity/parity.spec.ts",
+    "[mcp] › tests/mcp/smoke.spec.ts",
+    "[motion] › tests/motion/motion.spec.ts",
+    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts",
+  ])
+  assert.deepEqual(browserTests(affectedPlan(["sodium/registry/solid/examples/folio-turn.tsx"])), [
+    "[parity] › sodium/tests/parity/parity.spec.ts › folio-turn",
+    "[mcp] › tests/mcp/smoke.spec.ts › site",
+    "[motion] › tests/motion/motion.spec.ts › shared",
+    "[motion] › tests/motion/motion.spec.ts › folio-turn",
+    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › shared",
+    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › folio-turn",
+  ])
+  assert.deepEqual(browserTests(affectedPlan(["site/pages/home.tsx"])), [
+    "[mcp] › tests/mcp/smoke.spec.ts › site",
+    "[motion] › tests/motion/motion.spec.ts › shared",
+    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › shared",
+  ])
+  assert.deepEqual(browserTests(affectedPlan(["scripts/checks.ts"])), [])
 })

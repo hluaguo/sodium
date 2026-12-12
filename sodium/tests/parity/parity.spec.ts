@@ -1,75 +1,9 @@
-import { caseTimings, jobLimit } from "../../scripts/test-runner.ts"
-import { buildParity, updateCases } from "./build.ts"
+import { test, type Browser, type Page, type TestInfo } from "@playwright/test"
 import assert from "node:assert/strict"
-import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
-import { createServer } from "node:http"
-import { extname, join } from "node:path"
-import { fileURLToPath } from "node:url"
-import { chromium, type Browser, type Page } from "playwright-core"
-import { components, FRAMEWORKS, getItem, type Framework } from "../../registry/registry.ts"
-import { variantIds } from "../../registry/variants.ts"
-
-const root = fileURLToPath(new URL("../..", import.meta.url))
-const testDir = join(root, "tests", "parity")
-const out = join(root, "tests", "results", "parity")
-
-const all = components.map((item) => item.name).sort()
-const variants = [...variantIds].sort()
-const failuresOnly = process.argv.includes("--failures-only")
-const only = process.argv.slice(2).filter((arg) => !arg.startsWith("-"))
-const unknown = only.filter((name) => !all.includes(name) && !variants.includes(name))
-if (unknown.length) throw new Error(`Unknown component or variant: ${unknown.join(", ")}`)
-const names = only.length
-  ? [...all, ...variants].filter((name) => only.includes(name) || only.includes(name.split("/")[0])).sort()
-  : [...all, ...variants].sort()
-for (const framework of FRAMEWORKS) {
-  const dir = `registry/${framework}/examples`
-  const examples = readdirSync(join(root, dir))
-    .filter((file) => file.endsWith(".tsx"))
-    .map((file) => file.slice(0, -4))
-  const missing = all.filter((name) => !examples.includes(name))
-  const extra = examples.filter((name) => !all.includes(name))
-  if (missing.length || extra.length)
-    throw new Error(`${dir}: missing [${missing.join(", ")}], unregistered [${extra.join(", ")}]`)
-  const variantDir = join(root, `registry/${framework}/variants`)
-  const files = existsSync(variantDir)
-    ? readdirSync(variantDir).flatMap((component) =>
-        readdirSync(join(variantDir, component))
-          .filter((file) => file.endsWith(".tsx"))
-          .map((file) => `${component}/${file.slice(0, -4)}`),
-      )
-    : []
-  const missingVariants = variants.filter((name) => !files.includes(name))
-  const extraVariants = files.filter((name) => !variants.includes(name))
-  if (missingVariants.length || extraVariants.length)
-    throw new Error(
-      `registry/${framework}/variants: missing [${missingVariants.join(", ")}], unregistered [${extraVariants.join(", ")}]`,
-    )
-}
-
-await buildParity(names)
-
-const types: Record<string, string> = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".css": "text/css",
-  ".svg": "image/svg+xml",
-}
-const dist = join(testDir, "dist")
-const server = createServer((req, res) => {
-  const path = join(dist, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname))
-  if (!path.startsWith(dist) || !existsSync(path) || !statSync(path).isFile()) {
-    res.writeHead(404).end()
-    return
-  }
-  res.writeHead(200, { "content-type": types[extname(path)] ?? "application/octet-stream" })
-  createReadStream(path).pipe(res)
-})
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
-
-rmSync(out, { recursive: true, force: true })
-mkdirSync(out, { recursive: true })
+import { existsSync } from "node:fs"
+import { getItem, type Framework } from "../../registry/registry.ts"
+import { parityDist, parityNames, updateCases } from "./build.ts"
+import { parityUrl as base } from "./serve.ts"
 
 type Capture = { dom: string; agent: string; errors: string[] }
 
@@ -1048,61 +982,37 @@ function firstDiff(a: string, b: string, context = 3) {
   ].join("\n")
 }
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
-  headless: true,
+test.beforeAll(() => {
+  if (!existsSync(parityDist)) throw new Error("Build the parity apps first: pnpm --dir sodium parity:build")
 })
-const rows: { example: string; state: string; dom: string; agent: string; errors: string }[] = []
-const details: string[] = []
-let failed = false
 
-async function compare(name: string) {
+async function compare(browser: Browser, name: string, info: TestInfo) {
   const [solid, react] =
     name === "copy-button"
       ? [await run(browser, "solid", name), await run(browser, "react", name)]
       : await Promise.all([run(browser, "solid", name), run(browser, "react", name)])
-  const results = { solid, react }
+  const problems: string[] = []
   for (const state of ["closed", "opened"] as const) {
-    const s = results.solid[state]
-    const r = results.react[state]
+    const s = solid[state]
+    const r = react[state]
     if (!s && !r) continue
     if (!s || !r) {
-      failed = true
-      rows.push({ example: name, state, dom: "✗", agent: "✗", errors: "only one opened" })
+      problems.push(`${state}: only ${s ? "Solid" : "React"} opened`)
       continue
     }
-    const domOk = s.dom === r.dom
-    const agentOk = s.agent === r.agent
-    const errs = [...s.errors.map((e) => `solid: ${e}`), ...r.errors.map((e) => `react: ${e}`)]
-    const mismatch = !domOk || !agentOk || errs.length > 0
-    if (mismatch) failed = true
-    rows.push({
-      example: name,
-      state,
-      dom: domOk ? "✓" : "✗",
-      agent: agentOk ? "✓" : "✗",
-      errors: errs.length ? String(errs.length) : "",
-    })
-    if (failuresOnly && !mismatch) continue
-    const file = `${name.replace("/", "--")}-${state}`
-    if (!domOk) details.push(`${name} (${state}) DOM differs:\n${firstDiff(s.dom, r.dom)}`)
-    if (!agentOk) details.push(`${name} (${state}) agent snapshot differs:\n${firstDiff(s.agent, r.agent)}`)
-    if (errs.length) details.push(`${name} (${state}) errors:\n${errs.map((e) => `    ${e}`).join("\n")}`)
-    writeFileSync(join(out, `${file}-solid.txt`), s.dom + "\n\n" + s.agent)
-    writeFileSync(join(out, `${file}-react.txt`), r.dom + "\n\n" + r.agent)
+    const errors = [...s.errors.map((e) => `solid: ${e}`), ...r.errors.map((e) => `react: ${e}`)]
+    if (s.dom !== r.dom) problems.push(`${state} DOM differs:\n${firstDiff(s.dom, r.dom)}`)
+    if (s.agent !== r.agent) problems.push(`${state} agent snapshot differs:\n${firstDiff(s.agent, r.agent)}`)
+    if (errors.length) problems.push(`${state} errors:\n${errors.map((e) => `    ${e}`).join("\n")}`)
+    if (s.dom !== r.dom || s.agent !== r.agent) {
+      await info.attach(`${state}-solid.txt`, { body: s.dom + "\n\n" + s.agent, contentType: "text/plain" })
+      await info.attach(`${state}-react.txt`, { body: r.dom + "\n\n" + r.agent, contentType: "text/plain" })
+    }
   }
+  assert.deepEqual(problems, [], problems.join("\n\n"))
 }
 
-try {
-  await caseTimings("parity").run(names, (name) => name, Math.min(3, jobLimit()), compare)
-} finally {
-  await browser.close()
-  server.close()
-}
-rows.sort((a, b) => a.example.localeCompare(b.example) || a.state.localeCompare(b.state))
-
-console.table(rows)
-if (details.length) console.log("\n" + details.join("\n\n"))
-console.log(failed ? "Mismatches found." : "All examples match.")
-if (!failuresOnly || failed) console.log(`DOM and agent snapshots: ${out}`)
-process.exit(failed ? 1 : 0)
+for (const name of parityNames)
+  test.describe(name.split("/")[0], () => {
+    test(name, ({ browser }, info) => compare(browser, name, info))
+  })

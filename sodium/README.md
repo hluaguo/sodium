@@ -46,10 +46,10 @@ pnpm lint  # oxlint: type-aware lint + TypeScript type check
 pnpm test:registry
 pnpm test:install
 pnpm build
-pnpm parity deal-pipeline  # replace with the item you changed, or omit for the full suite
+pnpm parity -g deal-pipeline  # replace with the item you changed, or omit -g for the full suite
 ```
 
-The parity suite compares rendered markup and agent snapshots in Chromium and checks interactions in both frameworks. Set `CHROME_PATH` to the browser executable if it is outside `/usr/bin/chromium`. To inspect live actions and motion frame by frame, use [Sodium MCP](https://sodium-ui.dev/sodium-mcp.md) against a running page.
+The parity suite builds the React and Solid examples, then compares rendered markup and agent snapshots with Playwright Test in Chrome and checks interactions in both frameworks. Set `CHROME_PATH` if Chrome or Chromium is not found automatically. To inspect live actions and motion frame by frame, use [Sodium MCP](https://sodium-ui.dev/sodium-mcp.md) against a running page.
 
 `pnpm registry` writes the registry and agent docs to `dist/` with URLs pointing to `http://localhost:5173`; `pnpm build` points them to `https://sodium-ui.dev`. Set `SITE_URL` to build for another origin, or pass `--out <dir>` to `scripts/build-registry.ts` to write elsewhere.
 

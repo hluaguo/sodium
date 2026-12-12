@@ -26,7 +26,7 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 ## Branches and CI
 
 - Commit and push to `dev` only. Merge `dev` into `main` through a pull request; pushes to `main` deploy the site (`.github/workflows/deploy.yml`).
-- Pull requests and pushes to `dev` run `pnpm check` against the changes in four shards (`.github/workflows/check.yml`).
+- Pull requests and pushes to `dev` run `pnpm check` against the changes: the static stage once, the browser stage in six Playwright shards (`.github/workflows/check.yml`).
 
 ## Dependencies
 
@@ -37,14 +37,14 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 
 - Root: `pnpm lint`. `sodium/` and `sodium-mcp/` run their own `pnpm lint` and tests from inside each folder.
 - `pnpm check` runs what the working tree's changes need against `origin/main` (`--changed` for uncommitted work, `--full` for everything).
-- Browser: after `pnpm build`, `node tests/playgrounds/run.ts [names]` and `node tests/motion/run.ts [names]`.
+- Browser: after `pnpm build`, `pnpm exec playwright test --project playgrounds -g <name>` (also `motion`; `mcp` needs `pnpm --dir sodium-mcp build`, `parity` runs with `pnpm --dir sodium parity`).
 
 ## Adding a component, block or variant
 
 1. Follow `sodium/AGENTS.md` and run its checks from `sodium/`.
 2. For a component, add a Solid playground in `site/playgrounds.tsx` (list composed controls in `playgroundControls` in `scripts/component-checks.ts`). Blocks and motion effects load their Solid example automatically.
 3. Take `agent.actions` from a real `sodiumAgent.snapshot()` on `pnpm dev`.
-4. At the root: `pnpm lint && pnpm build && node tests/playgrounds/run.ts <name>`.
+4. At the root: `pnpm lint && pnpm build && pnpm exec playwright test --project playgrounds -g <name>`.
 
 ## Docs site
 

@@ -1,8 +1,10 @@
+import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { basename } from "node:path"
 import { gunzipSync } from "node:zlib"
 import { FRAMEWORKS, type Framework } from "../sodium/registry/contracts.ts"
-import { digest } from "../sodium/scripts/test-runner.ts"
+
+export const digest = (data: Buffer | string) => createHash("sha256").update(data).digest("hex")
 
 type Archive = {
   schema: 1

@@ -1,16 +1,7 @@
 import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 import assert from "node:assert/strict"
-import type { Page } from "playwright-core"
+import { test, type Page } from "@playwright/test"
 
-import { caseTimings, jobLimit } from "../../sodium/scripts/test-runner.ts"
-import { componentSelection } from "../component-selection.ts"
-import { launchChrome, serveSite } from "../site.ts"
-
-const timings = caseTimings("motion")
-const { includes, shared } = componentSelection()
-const site = await serveSite()
-const { base } = site
-const browser = await launchChrome()
 const scope = (page: Page) => page.locator(".stage-demo")
 const frameCount = 45
 
@@ -117,7 +108,7 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
 ]
 
 async function checkSampledMotion(page: Page, entry: (typeof cases)[number]) {
-  await page.goto(base + itemHref(getItem(entry.name)!))
+  await page.goto(itemHref(getItem(entry.name)!))
   const visual = scope(page).locator(entry.selector)
   await visual.first().waitFor({ state: "attached" })
   await scope(page).scrollIntoViewIfNeeded()
@@ -138,11 +129,10 @@ async function checkSampledMotion(page: Page, entry: (typeof cases)[number]) {
   )
   assert.ok(reduced, `${entry.name}: dimensional movement survived reduced motion`)
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ ${entry.name}: ${frames} distinct frames, reduced-motion depth removed`)
 }
 
 async function checkProductConfigurator(page: Page) {
-  await page.goto(`${base}/blocks/product-configurator`)
+  await page.goto("/blocks/product-configurator")
   const door = scope(page).getByRole("button", { name: "Bay 2 door open" })
   const doorFace = door.locator("[data-tessel-leaf]")
   await doorFace.scrollIntoViewIfNeeded()
@@ -159,11 +149,10 @@ async function checkProductConfigurator(page: Page) {
   assert.equal(await door.getAttribute("aria-pressed"), "true")
   assert.equal(await doorFace.evaluate((face) => face.getAnimations().length), 0)
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ product-configurator: ${swingFrames} hinge frames, clickable open door and keyboard operation`)
 }
 
 async function checkFolioTurn(page: Page) {
-  await page.goto(`${base}/blocks/folio-turn`)
+  await page.goto("/blocks/folio-turn")
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
   const openFolio = scope(page).getByRole("button", { name: "Open folio" })
   await openFolio.focus()
@@ -177,11 +166,10 @@ async function checkFolioTurn(page: Page) {
   assert.equal(await sheets.isVisible(), false)
   assert.ok(await scope(page).locator('[data-slot="folio-turn-flat"]').isVisible())
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ folio-turn: ${folioFrames} hinged frames, flat print under reduced motion`)
 }
 
 async function checkComparisonTable(page: Page) {
-  await page.goto(`${base}/blocks/comparison-table`)
+  await page.goto("/blocks/comparison-table")
   const table = scope(page).getByRole("table", { name: "Build benchmarks" })
   await table.getByRole("button", { name: "Cold start, Candidate: 112 ms" }).focus()
   await page.keyboard.press("ArrowDown")
@@ -222,11 +210,10 @@ async function checkComparisonTable(page: Page) {
   }
   await page.mouse.move(box.x + box.width + 8, box.y + box.height + 1)
   assert.equal(await activeValue(), "Peak memory, Target: 160 MB")
-  console.log("✓ comparison-table: bands track cell padding and return to the pinned keyboard selection on exit")
 }
 
 async function checkFocusGrid(page: Page) {
-  await page.goto(`${base}/blocks/focus-grid`)
+  await page.goto("/blocks/focus-grid")
   const tiles = scope(page).locator("[data-sd-focus-grid]")
   const pyrite = tiles.getByRole("button", { name: "Pyrite" })
   const calcite = tiles.getByRole("button", { name: "Calcite" })
@@ -246,11 +233,10 @@ async function checkFocusGrid(page: Page) {
   assert.equal(await activeTile(), "Calcite")
   await calcite.dispatchEvent("pointercancel", { pointerType: "pen" })
   assert.equal(await activeTile(), "Quartz")
-  console.log("✓ hover collection: gutters retain the last item in both directions, touch and cancellation handled")
 }
 
 async function checkMoirePrint(page: Page) {
-  await page.goto(`${base}/blocks/moire-print`)
+  await page.goto("/blocks/moire-print")
   const plates = scope(page).getByRole("switch", { name: "Separate plates" })
   const overlay = scope(page).locator("[data-sd-moire-overlay]")
   await plates.focus()
@@ -267,11 +253,10 @@ async function checkMoirePrint(page: Page) {
   })
   assert.equal(await printTransform(), reducedTransform)
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ moire-print: ${printFrames} separation frames, keyboard toggle and stationary reduced-motion plates`)
 }
 
 async function checkLens(page: Page) {
-  await page.goto(`${base}/blocks/lens`)
+  await page.goto("/blocks/lens")
   const lens = scope(page).locator('[data-slot="lens"]')
   await lens.waitFor()
   await lens.scrollIntoViewIfNeeded()
@@ -292,11 +277,10 @@ async function checkLens(page: Page) {
   assert.deepEqual(await lens.boundingBox(), lensBox)
   await page.keyboard.press("Escape")
   assert.equal(await lens.getAttribute("data-visible"), null)
-  console.log("✓ lens: pointer and keyboard position, one accessible image, stationary target")
 }
 
 async function checkBorderGlow(page: Page) {
-  await page.goto(`${base}/blocks/border-glow`)
+  await page.goto("/blocks/border-glow")
   const glow = scope(page).locator('[data-slot="border-glow"]')
   await glow.waitFor()
   await glow.scrollIntoViewIfNeeded()
@@ -313,11 +297,10 @@ async function checkBorderGlow(page: Page) {
     )
   assert.ok(noTraceRotation)
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ border-glow: ${glowFrames} trace frames, stationary target, no reduced-motion rotation`)
 }
 
 async function checkShineText(page: Page) {
-  await page.goto(`${base}/blocks/shine-text`)
+  await page.goto("/blocks/shine-text")
   const shine = scope(page).locator('[data-slot="shine-text"]').first()
   await shine.waitFor()
   await shine.scrollIntoViewIfNeeded()
@@ -343,11 +326,10 @@ async function checkShineText(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" })
   assert.equal(await shine.locator("[data-sd-shine-clip]").evaluate((el) => getComputedStyle(el).display), "none")
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ shine-text: ${shineFrames} transform frames, aligned glyphs, offscreen pause, plain reduced text`)
 }
 
 async function checkMosaicReveal(page: Page) {
-  await page.goto(`${base}/blocks/mosaic-reveal`)
+  await page.goto("/blocks/mosaic-reveal")
   const demo = scope(page)
   const mosaic = demo.locator('[data-slot="mosaic-reveal"]')
   const stage = mosaic.locator('[data-slot="mosaic-reveal-stage"]')
@@ -406,11 +388,10 @@ async function checkMosaicReveal(page: Page) {
   await settled()
   assert.deepEqual(await stage.boundingBox(), stageBox)
   assert.deepEqual(await toggle.boundingBox(), toggleBox)
-  console.log(`✓ mosaic-reveal: ${frames} tile frames, real loaded image, fixed stage/control, finite reduced fade`)
 }
 
 async function checkFeedbackRoadmapMotion(page: Page) {
-  await page.goto(`${base}/blocks/feedback-roadmap`)
+  await page.goto("/blocks/feedback-roadmap")
   const demo = scope(page)
   const rows = demo.locator('[data-slot="feedback-roadmap-request"]')
   const vote = demo.getByRole("button", { name: "Vote for Export activity to CSV", exact: true })
@@ -437,13 +418,10 @@ async function checkFeedbackRoadmapMotion(page: Page) {
   assert.ok(await rows.evaluateAll((items) => items.every((item) => getComputedStyle(item).transform === "none")))
   assert.ok(await vote.evaluate((el) => document.activeElement === el))
   await node?.dispose()
-  console.log(
-    `✓ feedback-roadmap: ${frames} FLIP reorder frames, stable vote target, keyboard focus and reduced motion`,
-  )
 }
 
 async function checkFlickerArtwork(page: Page) {
-  await page.goto(`${base}/blocks/flicker-grid`)
+  await page.goto("/blocks/flicker-grid")
   const variant = page.locator("#variant-halftone-artwork")
   await variant.locator(".variant-preview-toggle").click()
   const field = variant.locator('[data-slot="flicker-grid"]')
@@ -544,13 +522,10 @@ async function checkFlickerArtwork(page: Page) {
   const reduced = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL())
   await page.waitForTimeout(200)
   assert.equal(await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL()), reduced)
-  console.log(
-    `✓ flicker-grid: bounded halftone mask, ${changed} directional pulse frames, pause and static reduced art`,
-  )
 }
 
 async function checkTexturedProgress(page: Page) {
-  await page.goto(`${base}/blocks/textured-progress`)
+  await page.goto("/blocks/textured-progress")
   const demo = scope(page)
   const slider = demo.getByRole("slider", { name: "Progress amount" })
   const bars = demo.getByRole("progressbar")
@@ -747,13 +722,10 @@ async function checkTexturedProgress(page: Page) {
       })
     )
   })
-  console.log(
-    `✓ textured-progress: three idle heads (${idleFrames.join("/")} frames), stable progress/controls, pause/offscreen, exact reduced endpoints, RTL and mobile`,
-  )
 }
 
 async function checkAurora(page: Page) {
-  await page.goto(`${base}/blocks/aurora`)
+  await page.goto("/blocks/aurora")
   const aurora = scope(page).locator('[data-slot="aurora"]')
   await aurora.waitFor()
   await aurora.scrollIntoViewIfNeeded()
@@ -778,11 +750,10 @@ async function checkAurora(page: Page) {
       .evaluateAll((layers) => layers.every((layer) => layer.getAnimations().length === 0)),
   )
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  console.log(`✓ aurora: ${auroraFrames} transform frames, stationary target, pause and static reduced motion`)
 }
 
 async function checkTextMorph(page: Page) {
-  await page.goto(`${base}/blocks/text-morph`)
+  await page.goto("/blocks/text-morph")
   const sharedChar = scope(page).locator("[data-sd-morph-char]").filter({ hasText: /^e$/ })
   await sharedChar.waitFor()
   const beforeChar = await sharedChar.elementHandle()
@@ -807,7 +778,7 @@ async function checkTextMorph(page: Page) {
 }
 
 async function checkTripItinerary(page: Page) {
-  await page.goto(`${base}/blocks/trip-itinerary`)
+  await page.goto("/blocks/trip-itinerary")
   const stopRows = scope(page).locator("[data-stop-id]")
   await stopRows.first().waitFor()
   const initialOrder = await stopRows.evaluateAll((rows) => rows.map((row) => row.getAttribute("data-stop-id")))
@@ -828,11 +799,10 @@ async function checkTripItinerary(page: Page) {
     await stopRows.evaluateAll((rows) => rows.map((row) => row.getAttribute("data-stop-id"))),
     initialOrder,
   )
-  console.log(`✓ interrupted list reorder: ${reorderFrames} distinct frames, final order retained`)
 }
 
 async function checkCatalog(page: Page) {
-  await page.goto(`${base}/blocks`)
+  await page.goto("/blocks")
   await page.getByRole("button", { name: "List", exact: true }).click()
   const indicator = page.locator(".blocks-filter-indicator")
   await indicator.waitFor()
@@ -852,12 +822,11 @@ async function checkCatalog(page: Page) {
     final.every((delta) => Math.abs(delta) < 1.5),
     "Interrupted indicator must settle on the final category",
   )
-  console.log(`✓ catalog indicator: ${frames} distinct frames, transform-only continuity`)
 }
 
 async function checkHeroLayout(page: Page) {
   await page.setViewportSize({ width: 960, height: 720 })
-  await page.goto(`${base}/`)
+  await page.goto("/")
   await page.keyboard.press("Tab")
   const hero = page.locator(".home-hero")
   await hero.locator('.hero-spawn[data-spawn-phase="live"]').waitFor()
@@ -897,11 +866,10 @@ async function checkHeroLayout(page: Page) {
       )
     })
   }
-  console.log("✓ homepage: autoplay after Tab and distinct copy, demo, controls and wordmark across resizes")
 }
 
 async function checkHomeFinale(page: Page) {
-  await page.goto(`${base}/`)
+  await page.goto("/")
   const heading = page.getByRole("heading", { name: "Start building with Sodium", exact: true })
   await heading.waitFor()
   const finale = page.locator(".finale-copy")
@@ -933,13 +901,12 @@ async function checkHomeFinale(page: Page) {
   )
   await scrollToFraction(1.2)
   await solid()
-  console.log(`✓ homepage: ${frames} distinct finale frames, reverse to dots and resume from a partial scroll`)
 }
 
 async function checkHome(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.goto(`${base}/`)
+  await page.goto("/")
   const hero = page.locator(".home-hero")
   await hero.waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
@@ -966,7 +933,6 @@ async function checkHome(page: Page) {
     assert.deepEqual(await bandBackgrounds(), toggled, "The explicit theme must survive reload")
   }
   await page.waitForFunction(() => document.fonts.status === "loaded")
-  console.log("✓ homepage: all band backgrounds follow both system themes and persisted overrides")
 
   const slot = hero.locator(".hero-spawn")
   await slot.waitFor()
@@ -1019,7 +985,6 @@ async function checkHome(page: Page) {
   }
   assert.equal(await slot.getAttribute("data-component"), "dynamic-island")
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
-  console.log("✓ homepage: keyboard demo navigation, stable touch targets, canonical links and editable OTP")
 
   const workbench = page.locator(".home-showcase")
   await workbench.scrollIntoViewIfNeeded()
@@ -1063,7 +1028,6 @@ async function checkHome(page: Page) {
   assert.equal(await frames.first().getAttribute("aria-pressed"), "true")
   assert.equal(await frames.last().getAttribute("aria-pressed"), "false")
   assert.notEqual(await marker.evaluate((el) => getComputedStyle(el).transform), end)
-  console.log("✓ homepage: one mobile tool panel and playable MCP frame inspection")
 
   const faq = page.locator(".home-faq")
   assert.equal(await faq.locator('[aria-expanded="true"]').count(), 0)
@@ -1081,13 +1045,12 @@ async function checkHome(page: Page) {
     "Reduced motion should keep the finale words in place",
   )
   assert.equal(await finale.getByRole("link", { name: "Get started" }).getAttribute("href"), "/docs")
-  console.log("✓ homepage: selectable workbench, single-open FAQ and real finale CTA")
 }
 
 async function checkTheater(page: Page, width: number, height: number) {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width, height })
-  await page.goto(`${base}/`)
+  await page.goto("/")
   await page.waitForFunction(() => document.fonts.status === "loaded")
   const headings = await page
     .locator(".home-title, .home-heading > h2, .footer-inner")
@@ -1160,15 +1123,12 @@ async function checkTheater(page: Page, width: number, height: number) {
     assert.equal(await first.getAttribute("aria-expanded"), "false")
     assert.equal(await offset(), before, "Toggling an FAQ moved the other column")
   }
-  console.log(
-    `✓ theater at ${width}×${height}: fixed arrow targets, viewport-fit sections, and isolated inner slider drags`,
-  )
 }
 
 async function checkConnectionBeam(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  await page.goto(`${base}/blocks/connection-beam`)
+  await page.goto("/blocks/connection-beam")
   const beam = scope(page).locator('[data-slot="connection-beam"]').first()
   await beam.waitFor()
   for (const direction of ["Forward", "Reverse"]) {
@@ -1199,7 +1159,6 @@ async function checkConnectionBeam(page: Page) {
       `${direction} beam tangent exceeded tolerance: ${errors.join(", ")}`,
     )
   }
-  console.log("✓ connection beam: markers track the Bézier tangent in both directions")
 }
 
 const specializedCases = {
@@ -1221,48 +1180,36 @@ const specializedCases = {
   "trip-itinerary": checkTripItinerary,
 }
 
-try {
-  const sharedJobs: Record<string, (page: Page) => Promise<void>> = {
-    "theater-desktop": (page) => checkTheater(page, 1440, 900),
-    "theater-laptop": (page) => checkTheater(page, 1280, 720),
-    "theater-mobile": (page) => checkTheater(page, 390, 844),
-    checkHeroLayout,
-    checkHomeFinale,
-    checkHome,
-    checkCatalog,
-  }
-  const jobs = [
-    ...Object.entries(shared ? sharedJobs : {}).map(([name, check]) => ({ name, check })),
-    ...cases
-      .filter((entry) => includes(entry.name))
-      .map((entry) => ({
-        name: "sample/" + entry.name,
-        check: (page: Page) => checkSampledMotion(page, entry),
-      })),
-    ...Object.entries(specializedCases)
-      .filter(([name]) => includes(name))
-      .map(([name, check]) => ({ name, check })),
-  ]
-  await timings.run(
-    jobs,
-    (job) => job.name,
-    Math.min(3, jobLimit()),
-    async ({ check }) => {
-      const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
-      await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
-        route.fulfill({ json: { stargazers_count: 1234 } }),
-      )
-      const errors: string[] = []
-      page.on("pageerror", (error) => errors.push(error.message))
-      try {
-        await check(page)
-        assert.deepEqual(errors, [])
-      } finally {
-        await page.close()
-      }
-    },
+test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+
+let errors: string[] = []
+
+test.beforeEach(async ({ page }) => {
+  errors = []
+  await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
+    route.fulfill({ json: { stargazers_count: 1234 } }),
   )
-} finally {
-  await browser.close()
-  await site.close()
-}
+  page.on("pageerror", (error) => errors.push(error.message))
+})
+
+test.afterEach(() => assert.deepEqual(errors, []))
+
+test.describe("shared", () => {
+  test("theater desktop", ({ page }) => checkTheater(page, 1440, 900))
+  test("theater laptop", ({ page }) => checkTheater(page, 1280, 720))
+  test("theater mobile", ({ page }) => checkTheater(page, 390, 844))
+  test("hero layout", ({ page }) => checkHeroLayout(page))
+  test("home finale", ({ page }) => checkHomeFinale(page))
+  test("home", ({ page }) => checkHome(page))
+  test("catalog", ({ page }) => checkCatalog(page))
+})
+
+for (const entry of cases)
+  test.describe(entry.name, () => {
+    test("sampled frames", ({ page }) => checkSampledMotion(page, entry))
+  })
+
+for (const [name, check] of Object.entries(specializedCases))
+  test.describe(name, () => {
+    test("behavior", ({ page }) => check(page))
+  })

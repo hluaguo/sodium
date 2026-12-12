@@ -16,7 +16,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "bench": "node bench/run.ts",
-    "parity": "node tests/parity/run.ts"
+    "parity:build": "node tests/parity/build.ts",
+    "parity": "pnpm parity:build && playwright test --config ../playwright.config.ts --project parity"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
@@ -25,6 +26,7 @@
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
