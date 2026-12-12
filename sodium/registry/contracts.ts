@@ -1,0 +1,185 @@
+import type { BentoShape } from "./shared/lib/sodium-bento"
+
+export const UI_SDK_VERSION = "0.1.0-beta.24"
+export const SOLID_VERSION = "^2.0.4"
+export const REACT_VERSION = "^19.0.0"
+
+export type Framework = "react" | "solid"
+export const FRAMEWORKS: Framework[] = ["react", "solid"]
+
+export const deps = [`@ui-sdk/core@${UI_SDK_VERSION}`]
+
+function frameworkInfo(label: string, agentImport: string, versions: Record<string, string>) {
+  const dependencies = Object.entries(versions).map(([name, version]) => `${name}@${version}`)
+  return {
+    label,
+    agentImport,
+    dependencies,
+    packages: [...dependencies, ...deps],
+  }
+}
+
+export const FRAMEWORK_INFO = {
+  react: frameworkInfo("React", "@ui-sdk/react/agent", {
+    react: REACT_VERSION,
+    "react-dom": REACT_VERSION,
+    "@ui-sdk/react": UI_SDK_VERSION,
+  }),
+  solid: frameworkInfo("Solid", "@ui-sdk/solid/agent", {
+    "solid-js": SOLID_VERSION,
+    "@solidjs/web": SOLID_VERSION,
+    "@ui-sdk/solid": UI_SDK_VERSION,
+  }),
+} satisfies Record<Framework, ReturnType<typeof frameworkInfo>>
+
+export const TARGETS = {
+  ui: "src/components/ui",
+  styles: "src/styles",
+} as const
+
+export type TokenSystem = "css" | "tailwind"
+export const TOKEN_SYSTEMS: TokenSystem[] = ["css", "tailwind"]
+export const TOKEN_SYSTEM_INFO = {
+  css: { label: "CSS", themeItem: "theme", stylesheet: `${TARGETS.styles}/sodium.css` },
+  tailwind: { label: "Tailwind", themeItem: "theme-tailwind", stylesheet: `${TARGETS.styles}/sodium-tailwind.css` },
+} as const satisfies Record<TokenSystem, { label: string; themeItem: string; stylesheet: string }>
+
+export type Category =
+  | "Foundation"
+  | "Action"
+  | "Input"
+  | "Choice"
+  | "Navigation"
+  | "Disclosure"
+  | "Overlay"
+  | "Display"
+  | "Interaction"
+  | "Agent"
+  | "Motion"
+  | "Blocks"
+
+export const CATEGORIES: Category[] = [
+  "Action",
+  "Input",
+  "Choice",
+  "Navigation",
+  "Disclosure",
+  "Overlay",
+  "Display",
+  "Interaction",
+  "Agent",
+  "Motion",
+  "Blocks",
+]
+
+export type Prop = {
+  name: string
+  type: string
+  default?: string
+  description: string
+  part?: string
+}
+
+export type Control =
+  | { name: string; kind: "select"; options: string[]; default: string }
+  | { name: string; kind: "boolean"; default: boolean }
+  | { name: string; kind: "text"; default: string }
+
+export type RegistryFile = { path: string; target: string }
+
+export const REGISTRY_LAYERS = ["primitive", "component", "block", "template"] as const
+export type RegistryLayer = (typeof REGISTRY_LAYERS)[number]
+
+export type Installation = {
+  sharedFiles: RegistryFile[]
+  implementations?: Record<Framework, RegistryFile[]>
+  dependencies: string[]
+  registryDependencies: string[]
+}
+
+export type Composition = {
+  layer: RegistryLayer | null
+  type: "registry:ui" | "registry:style" | "registry:lib"
+}
+
+export type DemoStep = { ref: string; action: string; args?: unknown[] }
+export type Showcase = {
+  category: Category
+  preview?: BentoShape
+  previewCompactTall?: boolean
+  controls?: Control[]
+  block?: { group: string; features: string[]; steps: DemoStep[] }
+}
+
+export type Documentation = {
+  parts?: string[]
+  usage?: string
+  usageReact?: string
+  props?: Prop[]
+  attributes?: { part: string; attrs: string[] }[]
+  keyboard?: [keys: string, action: string][]
+}
+
+export type AgentCapabilities = { actions: string[]; reads: string[]; note?: string }
+export type RegistryItem = Installation &
+  Composition &
+  Showcase &
+  Documentation & {
+    name: string
+    title: string
+    description: string
+    agent?: AgentCapabilities
+  }
+
+export type CatalogItem = Omit<
+  RegistryItem,
+  "implementations" | "sharedFiles" | "dependencies" | "props" | "attributes" | "keyboard" | "agent"
+>
+export function projectItem({
+  name,
+  title,
+  type,
+  description,
+  layer,
+  category,
+  preview,
+  previewCompactTall,
+  controls,
+  block,
+  parts,
+  usage,
+  usageReact,
+  registryDependencies,
+}: RegistryItem): CatalogItem {
+  return {
+    name,
+    title,
+    type,
+    description,
+    layer,
+    category,
+    preview,
+    previewCompactTall,
+    controls,
+    block,
+    parts,
+    usage,
+    usageReact,
+    registryDependencies,
+  }
+}
+
+export function itemHref(item: CatalogItem) {
+  if (item.layer === "primitive") return `/primitives#${item.name}`
+  if (item.layer === "template") return `/templates/${item.name}`
+  return `/${item.block ? "blocks" : "components"}/${item.name}`
+}
+
+export function resourcesFor(item: CatalogItem, framework: Framework) {
+  const ui = item.type === "registry:ui"
+  return { page: ui ? itemHref(item) : null, docs: ui ? `/r/${framework}/${item.name}.md` : null }
+}
+
+export function usageFor(item: CatalogItem, framework: Framework) {
+  return framework === "react" ? (item.usageReact ?? item.usage) : item.usage
+}

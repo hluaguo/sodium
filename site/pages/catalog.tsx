@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
-import { type RegistryItem } from "@registry/registry"
+import { type RegistryItem } from "../lib/catalog.ts"
 import { packBento, type BentoShape } from "@/lib/sodium-bento"
 import {
   COMPONENT_FAMILIES,
@@ -49,7 +49,7 @@ function LiveCard(props: {
 }) {
   let stage: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
-  const href = () => `/components/${props.item.name}`
+  const href = () => itemHref(props.item)
   const defaults = () => Object.fromEntries((props.item.controls ?? []).map((c) => [c.name, c.default]))
 
   onSettled(() => {

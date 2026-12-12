@@ -492,6 +492,22 @@ async function checkRegistry(mcp: Connection) {
   const [react] = await mcp.call("sodium_components", { name: "sign-in", framework: "react" })
   assert.equal(react.kind, "block")
   assert.ok(react.url.endsWith("/r/react/sign-in.json"))
+  const [portfolio] = await mcp.call("sodium_components", { name: "portfolio" })
+  assert.equal(portfolio.page, BASE + "/templates/portfolio")
+  assert.equal(portfolio.kind, "template")
+  assert.equal((await mcp.call("sodium_components", { name: "theme" }))[0].docs, null)
+  assert.deepEqual(dialog.demos.example, ["input"])
+  assert.match(dialog.snapshot.revision, /^[a-f0-9]{64}$/)
+  await mcp.call("sodium_open", { url: BASE + "/components/floating-dock", snapshot: "none" })
+  const [dock] = await mcp.call("sodium_components", {
+    check: true,
+    composition: "floating-dock",
+    scope: ".stage-demo",
+  })
+  assert.ok(dock.componentCount > 0)
+  assert.deepEqual(dock.findings, [])
+  const [wrong] = await mcp.call("sodium_components", { check: true, composition: "portfolio", scope: ".stage-demo" })
+  assert.ok(wrong.findings.some((f: Report) => f.issue === "bridge-target-missing"))
   const typo = await mcp.raw("sodium_components", { name: "dialo" })
   assert.ok(typo.isError && typo.report.didYouMean.includes("dialog"), JSON.stringify(typo.report))
   assert.ok((await mcp.raw("sodium_components", { name: "dialog", query: "x" })).isError)

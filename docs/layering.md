@@ -11,9 +11,9 @@ Choose a layer by asking what someone can take from Sodium and reuse in their ow
 
 ## Registering an item
 
-- Set the composition layer in the registry manifest. The `ui()` helper supplies `component`, and `freeBlock()` defaults to `block`. A reusable effect shown in the motion catalog can set `layer: "component"` explicitly.
+- Set the composition layer in the [definitions](../sodium/registry/definitions/). The `ui()` helper supplies `component`, and `freeBlock()` defaults to `block`. A reusable effect shown in the motion catalog can set `layer: "component"` explicitly.
 - Declare installable Sodium dependencies in `registryDependencies`. An item can depend on its own layer or a lower one. Theme styles support every layer and carry `layer: null`.
 - Keep the item's registry name, install targets, and demo URL stable when classifying it. Text Highlight has the `component` layer, the `Motion` category, and the existing `/blocks/text-highlight` showcase URL.
 - Check the published classification in `meta.layer` on the generated registry item or index entry. Sodium MCP exposes it as `layer` in lookup and search results. Run `pnpm test:registry` from `sodium/` to verify the dependency direction and generated metadata.
 
-[Registry manifest](../sodium/registry/registry.ts) · [Registry tests](../sodium/tests/registry.test.ts) · [Contribution guide](../sodium/AGENTS.md)
+[Registry contracts](../sodium/registry/contracts.ts) · [Registry manifest](../sodium/registry/registry.ts) · [Registry tests](../sodium/tests/registry.test.ts) · [Contribution guide](../sodium/AGENTS.md)

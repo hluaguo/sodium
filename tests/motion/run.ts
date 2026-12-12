@@ -1,3 +1,4 @@
+import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 import assert from "node:assert/strict"
 import { availableParallelism } from "node:os"
 import type { AddressInfo } from "node:net"
@@ -121,7 +122,7 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
 ]
 
 async function checkSampledMotion(page: Page, entry: (typeof cases)[number]) {
-  await page.goto(`${base}/blocks/${entry.name}`)
+  await page.goto(base + itemHref(getItem(entry.name)!))
   const visual = scope(page).locator(entry.selector)
   await visual.first().waitFor({ state: "attached" })
   await scope(page).scrollIntoViewIfNeeded()

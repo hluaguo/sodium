@@ -1,5 +1,5 @@
 import { Show } from "solid-js"
-import type { Framework } from "@registry/registry"
+import type { Framework } from "./catalog.ts"
 import type { AgentMark } from "./agent-run"
 
 export function ReactIcon() {

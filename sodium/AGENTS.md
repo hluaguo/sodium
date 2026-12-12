@@ -31,7 +31,13 @@ Follow [DESIGN.md](./DESIGN.md). In short:
 
 ## Adding items
 
-- **Component:** `registry/{solid,react}/ui/<name>.tsx` plus `registry/shared/ui/<name>.css` wrapping ui-sdk parts (`variant`/`size` as `data-*`); an entry in `registry/registry.ts` with `agent.actions` from a real `sodiumAgent.snapshot()`; matching `registry/{solid,react}/examples/<name>.tsx` (`usageReact` for framework-specific snippets).
+- **Component:** `registry/{solid,react}/ui/<name>.tsx` plus `registry/shared/ui/<name>.css` wrapping ui-sdk parts (`variant`/`size` as `data-*`); an entry in `registry/definitions/` with `agent.actions` from a real `sodiumAgent.snapshot()`; matching `registry/{solid,react}/examples/<name>.tsx` (`usageReact` for framework-specific snippets).
 - **Block or motion effect:** same files, registered with `freeBlock` (`registryDependencies`, `helpers`, `block` group, features and agent steps verified through the agent bridge). Application data and callbacks go in the public API, demo fixtures in the examples. `category: "Motion"` for presentation effects, `layer: "component"` for reusable effects.
 - **Variant:** `registry/{solid,react}/variants/<component>/<variant>.tsx` with identical behavior, listed in display order in `registry/variants.ts`. Every control needs a label unique on the page.
 - Classify by what the consumer reuses: primitive (one headless behavior), component, block (a task), template (a page). Reclassifying keeps names, install targets and demo routes. See [docs/layering.md](../docs/layering.md).
+
+## Registry compiler
+
+- Keep item dependencies minimal. The compiler discovers example and variant imports separately. Test a consumer with `pnpm test:install <name>`.
+- Register control playground steps in `registry/scenarios.ts` and showcase steps in the showcase definition. Map delegated actions in `registry/agents.ts` from a real snapshot. Distinguish controls supplied by the example from those the item renders.
+- Use `itemHref` and `resourcesFor` in consumers. Keep the site catalog projection small. Detailed API docs and framework sources load separately.

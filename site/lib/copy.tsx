@@ -6,6 +6,7 @@ import { copyText } from "./clipboard"
 function CopyButton(props: {
   text: () => string
   label?: string
+  disabled?: boolean
   variant?: ButtonVariant
   size?: ButtonSize
   icon?: JSX.Element
@@ -26,6 +27,7 @@ function CopyButton(props: {
     <>
       <Button
         class={props.class}
+        disabled={props.disabled}
         variant={props.variant ?? "ghost"}
         size={props.size ?? "sm"}
         data-copy-status={status() === "idle" ? undefined : status()}

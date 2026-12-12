@@ -1,3 +1,5 @@
+import { demoSteps } from "./scenarios.ts"
+import { agentContract } from "./agents.ts"
 import {
   CATEGORIES,
   components,
@@ -13,7 +15,6 @@ import {
   TOKEN_SYSTEMS,
   usageFor,
   type Framework,
-  type TokenSystem,
   type RegistryItem,
 } from "./registry.ts"
 
@@ -46,40 +47,21 @@ export const RULES: Record<Framework, string[]> = {
   ],
 }
 
-export const registryUrl = (siteUrl: string, framework: Framework, name: string, ext: "json" | "md" = "json") =>
-  `${siteUrl}/r/${framework}/${name}.${ext}`
-
+import { registryUrl } from "./graph.ts"
+export { registryUrl } from "./graph.ts"
+export { installPrompt } from "./registry.ts"
 function importLine(item: RegistryItem) {
   return `import { ${(item.parts ?? [item.title]).join(", ")} } from "@/components/ui/${item.name}"`
 }
 
-export function installPrompt(
-  name: string,
-  siteUrl: string,
-  framework: Framework,
-  tokenSystem: TokenSystem = "css",
-): string {
-  const item = getItem(name)
-  if (!item) throw new Error(`Unknown registry item: ${name}`)
-  const info = FRAMEWORK_INFO[framework]
-  return [
-    `Add Sodium ${item.title} to this ${info.label} project.`,
-    item.type === "registry:ui"
-      ? `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${registryUrl(siteUrl, framework, name, "md")} for its API and examples.`
-      : `Use the target paths and npm dependencies in the registry JSON. See ${siteUrl}/llms.txt for project setup.`,
-    "Install these registry items in order:",
-    ...installItems(name, tokenSystem).map((dep) => `- ${registryUrl(siteUrl, framework, dep.name)}`),
-    "Write each file to its target path; preserve existing files unless I ask you to replace them.",
-  ].join("\n")
-}
-
-export type VariantSource = { title: string; code: string }
+type VariantSource = { title: string; code: string; dependencies: string[] }
 
 export function componentMarkdown(
   name: string,
   siteUrl: string,
   framework: Framework,
   variants: VariantSource[] = [],
+  example?: VariantSource,
 ): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
@@ -90,7 +72,11 @@ export function componentMarkdown(
   out.push(`Also for ${FRAMEWORK_INFO[other].label}: ${registryUrl(siteUrl, other, item.name, "md")}`, "")
   if (item.block) {
     out.push(
-      item.layer === "component" ? "## Motion effect" : "## Application block",
+      item.layer === "template"
+        ? "## Page template"
+        : item.layer === "component"
+          ? "## Motion effect"
+          : "## Application block",
       "",
       `MIT-licensed · ${item.block.group}`,
       "",
@@ -113,9 +99,25 @@ export function componentMarkdown(
   const usage = usageFor(item, framework)
   if (usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${usage}`), "")
 
+  function demoSource(demo: VariantSource) {
+    const extra = installItems(name, "css", demo.dependencies).filter((dep) => !resolveDependencies(name).includes(dep))
+    return [
+      ...(extra.length
+        ? [
+            "Also install these items for this example, in order.",
+            "",
+            ...extra.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name)})`),
+            "",
+          ]
+        : []),
+      fence("tsx", demo.code.trimEnd()),
+      "",
+    ]
+  }
+  if (example) out.push("## Complete example", "", ...demoSource(example))
   if (variants.length) {
     out.push("## Variants", "", "Complete examples of other configurations. Each is a whole file you can adapt.", "")
-    for (const variant of variants) out.push(`### ${variant.title}`, "", fence("tsx", variant.code.trimEnd()), "")
+    for (const variant of variants) out.push(`### ${variant.title}`, "", ...demoSource(variant))
   }
 
   if (item.props?.length) {
@@ -156,13 +158,28 @@ export function componentMarkdown(
     )
   }
 
-  if (item.block?.steps.length) {
+  const contract = agentContract(item)
+  if (contract) {
+    if (contract.instance?.length) out.push(`Direct actions on ${name} include ${contract.instance.join(", ")}.`, "")
+    for (const [kind, actions] of Object.entries(contract.composition)) {
+      out.push(`Use the ${kind} control within this item${actions.length ? " for " + actions.join(", ") : ""}.`, "")
+    }
+    if (contract.conditional.length)
+      out.push(
+        `State-dependent actions include ${contract.conditional.join(", ")}. Check the current snapshot before invoking them.`,
+        "",
+      )
+    for (const [kind, actions] of Object.entries(contract.demo.controls)) {
+      out.push(`The example uses a ${kind} control${actions.length ? " for " + actions.join(", ") : ""}.`, "")
+    }
+  }
+  if (demoSteps(item).length) {
     out.push(
       "### Live example actions",
       "",
       "These steps operate the demo fixture in the documentation. In an application, first inspect the live snapshot for its own labels and values.",
       "",
-      fence("json", JSON.stringify(item.block.steps, null, 2)),
+      fence("json", JSON.stringify(demoSteps(item), null, 2)),
       "",
     )
   }
@@ -264,6 +281,10 @@ export function llmsTxt(siteUrl: string): string {
           ]
         : []
     }),
+    "## Reproducible installs",
+    "",
+    "Save the framework index and its snapshot archive together. Verify the archive SHA-256 and compare installed files with meta.hashes before upgrading. Preserve local edits and review changes to shared files across every installed item.",
+    "",
     "## Optional",
     "",
     `- [Inspect interactions and motion with Sodium MCP](${siteUrl}/sodium-mcp.md)`,
@@ -273,15 +294,4 @@ export function llmsTxt(siteUrl: string): string {
     "- [ui-sdk agent bridge](https://ui-sdk.dev/docs/agents): createAgent, snapshot, act, query, WebMCP",
     "",
   ].join("\n")
-}
-
-export function llmsFullTxt(
-  siteUrl: string,
-  framework: Framework,
-  variants: (name: string) => VariantSource[] = () => [],
-): string {
-  return [
-    llmsTxt(siteUrl),
-    ...components.map((i) => componentMarkdown(i.name, siteUrl, framework, variants(i.name))),
-  ].join("\n\n---\n\n")
 }

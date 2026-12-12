@@ -1,5 +1,5 @@
 import { type Component, Show } from "solid-js"
-import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "@registry/registry"
+import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "../lib/catalog.ts"
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"

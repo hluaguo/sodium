@@ -1,5 +1,5 @@
 import { createSignal, For, onSettled, Show } from "solid-js"
-import { FRAMEWORK_INFO, getItem } from "@registry/registry"
+import { FRAMEWORK_INFO, getItem } from "../lib/catalog.ts"
 import { CATALOG_COMPONENTS, itemHref, orderedBlocks } from "../lib/discovery"
 import { createHeroField } from "../lib/home-hero-field"
 import { useVisibleMotion } from "../lib/home-feel"

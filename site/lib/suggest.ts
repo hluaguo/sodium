@@ -1,10 +1,11 @@
-import { components } from "@registry/registry"
+import { itemHref } from "./catalog.ts"
+import { components } from "./catalog.ts"
 
 type Suggestion = { href: string; title: string; detail: string }
 
 const PAGES: (Suggestion & { name: string })[] = components.map((item) => ({
   name: item.name,
-  href: `/${item.block ? "blocks" : "components"}/${item.name}`,
+  href: itemHref(item),
   title: item.title,
   detail: item.description,
 }))

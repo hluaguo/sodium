@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
-import { getItem } from "../../sodium/registry/registry.ts"
+import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 const names = ["marquee", "image-compare", "scroll-progress", "interactive-accordion-gallery"]
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
@@ -20,7 +20,7 @@ try {
   })
   await mkdir("tests/results/batch8", { recursive: true })
   for (const name of names) {
-    await page.goto(base + "/blocks/" + name)
+    await page.goto(base + itemHref(getItem(name)!))
     const stage = page.locator(".stage-demo")
     await stage.locator(`[data-slot="${name}"]`).waitFor()
     const snapshot = await page.evaluate(() => window.sodiumAgent!.snapshot().filter((e) => !e.offPage))

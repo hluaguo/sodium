@@ -14,9 +14,19 @@ Browse the catalog at [sodium-ui.dev](https://sodium-ui.dev). Each item's page h
 
 1. Select React or Solid on the item's page and open **Install**. Copy the prompt into your coding agent, or open the item's Markdown for the ordered list of registry dependencies.
 2. For a manual install, follow the [shared setup](https://sodium-ui.dev/llms.txt). Install the listed npm packages, then copy each registry file's `content` to its `target`. Map `@/` to `src/` in your bundler and TypeScript configuration.
-3. Import `src/styles/sodium.css` once before your app styles. Import the component from `@/components/ui/<name>`. The **Code** panel has a complete example with sample data and callbacks. When copying an example, also install any other Sodium components it imports.
+3. Import `src/styles/sodium.css` once before your app styles. Import the component from `@/components/ui/<name>`. The **Code** panel has a complete example with sample data and callbacks. Select **Complete** before copying the install prompt to include its extra dependencies. Each variant has its own install prompt.
 
 For example, a Deal Pipeline install includes its button, input, shared helpers, and theme. Its Markdown lists the files to fetch in dependency order. [React install guide](https://sodium-ui.dev/r/react/deal-pipeline.md) · [Solid install guide](https://sodium-ui.dev/r/solid/deal-pipeline.md).
+
+## Pin and upgrade a registry
+
+Save the framework index at `/r/react/index.json` or `/r/solid/index.json` and the archive at its `snapshot.path` when installing. Keep the original archive filename. The site publishes the current snapshot. A later deployment can retire that URL.
+
+Verify the compressed bytes against `snapshot.sha256`. Decompress the gzip file and verify the JSON bytes against `snapshot.revision`, also SHA-256. The archive contains the complete source, installation targets, ordered dependency names and example sources for one framework. Follow `registryDependencies` recursively, installing dependencies before their parent. For Tailwind substitute `theme-tailwind` for `theme`. Install the additional roots from `meta.demos.example` or `meta.demos.variants[variant]` when copying an example.
+
+From the repository root, compare two saved archives with `node scripts/snapshots.ts <old-archive> <new-archive> dialog button`. Include every item you use or omit names to compare the entire registry. The report covers transitive files and npm dependencies. Compare your local files with the old item's `meta.hashes` before replacing anything. Merge local changes and check other consumers of shared files before removing an obsolete file.
+
+A site release saves both archives and indexes under `artifacts/registry/<commit>/` on the release machine. To reproduce an archive, build the same commit with its locked dependencies and Node version. The revision excludes the deployment origin.
 
 ## Contribute
 
@@ -25,7 +35,7 @@ For example, a Deal Pipeline install includes its button, input, shared helpers,
 | Component or block implementation                  | [React source](registry/react/ui/) · [Solid source](registry/solid/ui/)                                                           |
 | Shared styles, tokens, or logic                    | [Component CSS](registry/shared/ui/) · [Theme](registry/shared/styles/theme.css) · [Shared helpers](registry/shared/lib/)         |
 | Runnable example or variant                        | [React examples](registry/react/examples/) · [Solid examples](registry/solid/examples/) · [Variant catalog](registry/variants.ts) |
-| Install files, dependencies, or component API docs | [Registry manifest](registry/registry.ts) · [Markdown generator](registry/agent-docs.ts)                                          |
+| Install files, dependencies, or component API docs | [Definitions](registry/definitions/) · [Contracts](registry/contracts.ts) · [Markdown generator](registry/agent-docs.ts)          |
 
 From a clone, use Node.js 26 and pnpm 12.9.0. With mise, run `mise install` to provision both, then run `pnpm install --frozen-lockfile` at the repository root. Run the checks below from `sodium/`.
 
@@ -34,6 +44,7 @@ Keep the React and Solid APIs and examples aligned. A block’s example supplies
 ```sh
 pnpm lint  # oxlint: type-aware lint + TypeScript type check (`pnpm typecheck` for types only)
 pnpm test:registry
+pnpm test:install
 pnpm build
 pnpm parity deal-pipeline  # replace with the item you changed, or omit for the full suite
 ```

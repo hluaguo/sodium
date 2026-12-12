@@ -11,6 +11,7 @@ import {
   usageFor,
   type Framework,
   type RegistryItem,
+  type CatalogItem,
 } from "../sodium/registry/registry.ts"
 import { variantsFor } from "../sodium/registry/variants.ts"
 import {
@@ -51,9 +52,9 @@ const code = (text: string, lang = "tsx") => `<pre><code class="language-${lang}
 const link = (href: string, text: string) => `<a href="${esc(href)}">${esc(text)}</a>`
 const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul>` : "")
 const itemPath = itemHref
-const itemLink = (item: RegistryItem) => `${link(itemPath(item), item.title)}: ${inline(item.description)}`
+const itemLink = (item: CatalogItem) => `${link(itemPath(item), item.title)}: ${inline(item.description)}`
 const label = (framework: Framework) => FRAMEWORK_INFO[framework].label
-const noun = (item: RegistryItem) =>
+const noun = (item: CatalogItem) =>
   item.layer === "template"
     ? "page template"
     : item.category === "Motion"
@@ -92,7 +93,8 @@ function lastCommit(paths: string[]) {
   )
 }
 
-function itemModified(item: RegistryItem) {
+function itemModified({ name }: CatalogItem) {
+  const item = getItem(name)!
   const sources = [...item.sharedFiles, ...Object.values(item.implementations ?? {}).flat()]
   return lastCommit([
     ...sources.map((file) => `sodium/registry/${file.path}`),
@@ -339,7 +341,7 @@ function body(meta: PageMeta) {
     case "guide":
       return guideBody(meta)
     default:
-      return itemBody(meta.item!)
+      return itemBody(getItem(meta.item!.name)!)
   }
 }
 
@@ -396,7 +398,7 @@ function structuredData(meta: PageMeta) {
     ...(breadcrumb ? { breadcrumb: { "@id": breadcrumb["@id"] } } : {}),
     ...extra,
   })
-  const itemList = (items: RegistryItem[]) => ({
+  const itemList = (items: CatalogItem[]) => ({
     "@type": "ItemList",
     numberOfItems: items.length,
     itemListElement: items.map((item, i) => ({

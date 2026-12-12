@@ -11,7 +11,7 @@ test("changed checks include consumers and fall back to the full gate for shared
   assert.deepEqual(affectedPlan([]), { checks: [], deploySite: false })
   assert.deepEqual(affectedPlan(["README.md", "docs/layering.md"]), { checks: ["format"], deploySite: false })
   assert.deepEqual(affectedPlan(["sodium-mcp/README.md"]), { checks: ["format", "build"], deploySite: true })
-  assert.deepEqual(affectedChecks(["sodium-mcp/tests/harness.ts"]), ["format", "site", "mcp"])
+  assert.deepEqual(affectedChecks(["sodium-mcp/tests/harness.ts"]), ["format", "site", "mcp", "build", "smoke"])
   assert.deepEqual(affectedPlan(["tests/motion/run.ts"]), {
     checks: ["format", "site", "build", "motion"],
     deploySite: false,
@@ -28,11 +28,12 @@ test("changed checks include consumers and fall back to the full gate for shared
     "site",
     "mcp",
     "build",
+    "smoke",
     "motion",
     "playgrounds",
   ])
   assert.deepEqual(affectedPlan(["sodium/registry/tokens.ts"]), {
-    checks: ["format", "site", "registry", "build", "motion", "playgrounds"],
+    checks: ["format", "site", "registry", "mcp", "install", "build", "parity", "smoke", "motion", "playgrounds"],
     deploySite: true,
   })
   for (const file of ["pnpm-lock.yaml", "sodium-mcp/package.json", "new-tool.ts"])
@@ -90,4 +91,19 @@ test("Git selection covers branch commits, both sides of renames, working edits 
   assert.deepEqual(changedFiles("base", cwd, "HEAD"), ["committed.ts"])
   assert.deepEqual(changedFiles("HEAD", cwd).sort(), local.sort())
   assert.deepEqual(changedFiles("base", cwd).sort(), [...local, "committed.ts"].sort())
+})
+
+test("adapter changes exercise both frameworks, isolated installs and the published bridge", () => {
+  const plan = affectedPlan(["sodium/registry/react/ui/dialog.tsx"])
+  assert.ok(plan.components?.includes("dialog"))
+  for (const gate of ["parity", "install", "smoke"]) {
+    assert.ok(
+      plan.checks.some((id) => id === gate),
+      gate,
+    )
+    assert.ok(
+      fullPlan.checks.some((id) => id === gate),
+      gate,
+    )
+  }
 })

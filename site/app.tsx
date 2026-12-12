@@ -1,7 +1,19 @@
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Dynamic } from "@solidjs/web"
-import { createEffect, createMemo, createSignal, For, Match, onSettled, Show, Switch } from "solid-js"
-import { type RegistryItem } from "@registry/registry"
+import {
+  lazy,
+  Loading,
+  Errored,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  onSettled,
+  Show,
+  Switch,
+} from "solid-js"
+import { itemHref, type RegistryItem } from "./lib/catalog.ts"
 import {
   BLOCK_GROUPS,
   COMPONENT_FAMILIES,
@@ -17,14 +29,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FlickerGrid } from "@/components/ui/flicker-grid"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path } from "./router"
-import { ComponentPage } from "./pages/component"
+
 import { DOC_GUIDES, GUIDE_GROUPS, GuidePagination } from "./pages/guides"
-import { Catalog } from "./pages/catalog"
-import { Home } from "./pages/home"
-import { Blocks } from "./pages/blocks"
-import { Primitives } from "./pages/primitives"
-import { Templates } from "./pages/templates"
-import { BrandPage } from "./pages/brand"
+
 import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
@@ -38,6 +45,14 @@ import { suggestPages } from "./lib/suggest"
 import { Toc } from "./lib/toc"
 import { applyHead, pageMeta } from "./lib/seo"
 import "./pages/navigation.css"
+
+const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
+const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.Catalog })))
+const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
+const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
+const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
+const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
+const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 
 function ThemeToggle() {
   function revealTheme(button: HTMLButtonElement) {
@@ -289,8 +304,8 @@ function SiteChrome() {
   )
 }
 
-function SidebarGroup(props: { title: string; items: RegistryItem[]; prefix: "components" | "blocks" | "templates" }) {
-  const href = (item: RegistryItem) => `/${props.prefix}/${item.name}`
+function SidebarGroup(props: { title: string; items: RegistryItem[] }) {
+  const href = itemHref
   const active = () => props.items.some((item) => path().replace(/\/$/, "") === href(item))
   const [expanded, setExpanded] = createSignal(() => active())
   createEffect(
@@ -368,25 +383,21 @@ function CollectionLinks(props: { mode: "docs" | "components" | "blocks" | "temp
           <ArrowLeftIcon />
           <span>All components</span>
         </a>
-        <For each={COMPONENT_FAMILIES}>
-          {(family) => <SidebarGroup title={family} items={familyItems(family)} prefix="components" />}
-        </For>
+        <For each={COMPONENT_FAMILIES}>{(family) => <SidebarGroup title={family} items={familyItems(family)} />}</For>
       </Match>
       <Match when={props.mode === "blocks"}>
         <a class="sidebar-back-link" href="/blocks">
           <ArrowLeftIcon />
           <span>All blocks</span>
         </a>
-        <For each={BLOCK_GROUPS}>
-          {(group) => <SidebarGroup title={group} items={blockItems(group)} prefix="blocks" />}
-        </For>
+        <For each={BLOCK_GROUPS}>{(group) => <SidebarGroup title={group} items={blockItems(group)} />}</For>
       </Match>
       <Match when={props.mode === "templates"}>
         <a class="sidebar-back-link" href="/templates">
           <ArrowLeftIcon />
           <span>All templates</span>
         </a>
-        <SidebarGroup title="Pages" items={TEMPLATES} prefix="templates" />
+        <SidebarGroup title="Pages" items={TEMPLATES} />
       </Match>
     </Switch>
   )
@@ -509,10 +520,20 @@ function Footer() {
 function App() {
   const activeGuide = createMemo(() => DOC_GUIDES.find((guide) => guide.href === path().replace(/\/$/, "")))
   trackRecentPages(isKnownPage)
-  createEffect(() => pageMeta(path()), applyHead)
-  const componentName = createMemo(() => path().match(/^\/components\/([\w-]+)\/?$/)?.[1])
-  const blockName = createMemo(() => path().match(/^\/blocks\/([\w-]+)\/?$/)?.[1])
-  const templateName = createMemo(() => path().match(/^\/templates\/([\w-]+)\/?$/)?.[1])
+  const meta = createMemo(() => pageMeta(path()))
+  createEffect(meta, applyHead)
+  const section = () => {
+    switch (meta()?.kind) {
+      case "component":
+        return "components"
+      case "block":
+        return "blocks"
+      case "template":
+        return "templates"
+      default:
+        return "docs"
+    }
+  }
   const isHome = () => path() === "/"
   const isBlocksIndex = () => path() === "/blocks" || path() === "/blocks/"
   const isBrand = () => path() === "/brand" || path() === "/brand/"
@@ -528,53 +549,62 @@ function App() {
       <SearchPalette />
       <SiteToaster />
 
-      <Show
-        when={!isFullWidth()}
-        fallback={
-          <main class={["main-home", { "main-home-landing": isHome() }]}>
-            <Switch fallback={<Home />}>
-              <Match when={isCatalog()}>
-                <Catalog />
-              </Match>
-              <Match when={isBlocksIndex()}>
-                <Blocks />
-              </Match>
-              <Match when={isBrand()}>
-                <BrandPage />
-              </Match>
-              <Match when={isPrimitives()}>
-                <Primitives />
-              </Match>
-              <Match when={isTemplatesIndex()}>
-                <Templates />
-              </Match>
-            </Switch>
+      <Errored
+        fallback={(_error, reset) => (
+          <main>
+            <button type="button" onClick={() => reset()}>
+              Retry page
+            </button>
           </main>
-        }
+        )}
       >
-        <div class={["layout", { "layout-block": Boolean(blockName() || templateName()) }]}>
-          <Sidebar
-            mode={blockName() ? "blocks" : templateName() ? "templates" : componentName() ? "components" : "docs"}
-          />
-          <main class="main">
-            <Switch fallback={<NotFound />}>
-              <Match when={activeGuide()}>
-                {(guide) => (
-                  <>
-                    <Dynamic component={guide().page} />
-                    <GuidePagination guide={guide()} />
-                  </>
-                )}
-              </Match>
-              <Match when={componentName()}>{(name) => <ComponentPage name={name()} />}</Match>
-              <Match when={blockName()}>{(name) => <ComponentPage name={name()} />}</Match>
-              <Match when={templateName()}>{(name) => <ComponentPage name={name()} />}</Match>
-            </Switch>
-          </main>
-          <Toc />
-        </div>
-      </Show>
-
+        <Loading fallback={<main aria-busy="true" />}>
+          <Show
+            when={!isFullWidth()}
+            fallback={
+              <main class={["main-home", { "main-home-landing": isHome() }]}>
+                <Switch fallback={<Home />}>
+                  <Match when={isCatalog()}>
+                    <Catalog />
+                  </Match>
+                  <Match when={isBlocksIndex()}>
+                    <Blocks />
+                  </Match>
+                  <Match when={isBrand()}>
+                    <BrandPage />
+                  </Match>
+                  <Match when={isPrimitives()}>
+                    <Primitives />
+                  </Match>
+                  <Match when={isTemplatesIndex()}>
+                    <Templates />
+                  </Match>
+                </Switch>
+              </main>
+            }
+          >
+            <div class={["layout", { "layout-block": Boolean(meta()?.item?.block) }]}>
+              <Sidebar mode={section()} />
+              <main class="main">
+                <Switch fallback={<NotFound />}>
+                  <Match when={activeGuide()}>
+                    {(guide) => (
+                      <>
+                        <Dynamic component={guide().page} />
+                        <GuidePagination guide={guide()} />
+                      </>
+                    )}
+                  </Match>
+                  <Match when={meta()?.item} keyed>
+                    {(item) => <ComponentPage item={item} />}
+                  </Match>
+                </Switch>
+              </main>
+              <Toc />
+            </div>
+          </Show>
+        </Loading>
+      </Errored>
       <Footer />
     </div>
   )

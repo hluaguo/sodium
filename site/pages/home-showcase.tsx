@@ -1,8 +1,10 @@
+import "./showcase.css"
+import { itemHref } from "../lib/catalog.ts"
 import "./home-showcase.css"
 import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
-import { getItem, usageFor, type RegistryItem } from "@registry/registry"
+import { getItem, usageFor, type RegistryItem } from "../lib/catalog.ts"
 import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
@@ -32,7 +34,7 @@ export function LiveExample(props: { item: RegistryItem; block?: boolean }) {
       fallback={() => (
         <div class="home-demo-unavailable">
           <span>Preview unavailable</span>
-          <a href={`/${props.block ? "blocks" : "components"}/${props.item.name}`}>
+          <a href={itemHref(props.item)}>
             Open docs <ArrowIcon />
           </a>
         </div>
@@ -43,7 +45,7 @@ export function LiveExample(props: { item: RegistryItem; block?: boolean }) {
           when={examples[props.item.name]}
           fallback={
             <div class="home-demo-unavailable">
-              <a href={`/${props.block ? "blocks" : "components"}/${props.item.name}`}>
+              <a href={itemHref(props.item)}>
                 Open docs <ArrowIcon />
               </a>
             </div>
@@ -554,7 +556,7 @@ export function HomeShowcase() {
           <div class="workbench-stage">
             <div class="workbench-stage-head" data-agent-hidden>
               <h3>{active().title}</h3>
-              <a href={`/components/${active().name}`} onPointerEnter={() => prefetchComponent(active().name)}>
+              <a href={itemHref(active())} onPointerEnter={() => prefetchComponent(active().name)}>
                 Open docs <ArrowIcon />
               </a>
             </div>
@@ -598,7 +600,7 @@ export function HomeShowcase() {
                   <pre tabindex={0} ref={codeEl}>
                     {snippet()}
                   </pre>
-                  <a class="workbench-code-docs" href={`/components/${active().name}`}>
+                  <a class="workbench-code-docs" href={itemHref(active())}>
                     Open docs <ArrowIcon />
                   </a>
                 </div>

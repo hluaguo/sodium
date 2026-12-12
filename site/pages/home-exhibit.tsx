@@ -1,7 +1,8 @@
+import { itemHref } from "../lib/catalog.ts"
 import "./home-exhibit.css"
 import { createSignal, createEffect, For, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { getItem } from "@registry/registry"
+import { getItem } from "../lib/catalog.ts"
 import { orderedBlocks } from "../lib/discovery"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon } from "../lib/icons"
 import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
@@ -400,7 +401,7 @@ function HomeExhibit() {
               <span ref={progress} />
             </span>
           </div>
-          <a class="theater-open" href={`/blocks/${BLOCKS[active()].name}`}>
+          <a class="theater-open" href={itemHref(BLOCKS[active()])}>
             Open docs <ArrowIcon />
           </a>
           <button class="theater-arrow" type="button" aria-label="Next block" onClick={() => select(active() + 1)}>

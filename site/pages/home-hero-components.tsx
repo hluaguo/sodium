@@ -1,5 +1,5 @@
 import { createSignal, For, Match, onSettled, Switch } from "solid-js"
-import { getItem } from "@registry/registry"
+import { getItem } from "../lib/catalog.ts"
 import { Button } from "@/components/ui/button"
 import { DynamicIsland, type DynamicIslandMode } from "@/components/ui/dynamic-island"
 import { SplitFlap } from "@/components/ui/split-flap"

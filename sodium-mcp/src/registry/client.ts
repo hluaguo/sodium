@@ -13,11 +13,24 @@ export type IndexItem = {
 
 export type AgentMeta = { actions?: string[]; reads?: string[]; note?: string }
 
+export type BridgeContract = {
+  instance?: string[]
+  group?: { field: string; actions: string[] }
+  composition: Record<string, string[]>
+  conditional: string[]
+  demo: { controls: Record<string, string[]>; steps: unknown[] }
+}
+
 export type RegistryItem = IndexItem & {
   dependencies?: string[]
   registryDependencies?: string[]
   files?: { path: string; type?: string; target?: string }[]
   meta?: {
+    resources?: { page: string | null; docs: string | null }
+    snapshot?: { revision: string; path: string; sha256: string }
+    hashes?: Record<string, string>
+    demos?: { example: string[]; variants: Record<string, string[]> }
+    contract?: BridgeContract
     framework?: string
     agent?: AgentMeta
     block?: { group?: string; features?: string[]; steps?: unknown[] }
@@ -39,13 +52,17 @@ export class RegistryClient {
     return `${this.baseUrl}/r/${framework}/${encodeURIComponent(name)}.json`
   }
 
-  docsUrl(framework: Framework, name: string) {
-    return `${this.baseUrl}/r/${framework}/${encodeURIComponent(name)}.md`
-  }
-
-  pageUrl(item: RegistryItem) {
-    if (item.type === "registry:style" || item.type === "registry:lib") return null
-    return `${this.baseUrl}/${item.meta?.block ? "blocks" : "components"}/${encodeURIComponent(item.name)}`
+  resources(framework: Framework, item: RegistryItem) {
+    const paths = item.meta?.resources
+    if (paths)
+      return {
+        page: paths.page ? this.baseUrl + paths.page : null,
+        docs: paths.docs ? this.baseUrl + paths.docs : null,
+      }
+    if (item.type !== "registry:ui") return { page: null, docs: null }
+    const group = item.meta?.layer === "template" ? "templates" : item.meta?.block ? "blocks" : "components"
+    const name = encodeURIComponent(item.name)
+    return { page: `${this.baseUrl}/${group}/${name}`, docs: `${this.baseUrl}/r/${framework}/${name}.md` }
   }
 
   async index(framework: Framework): Promise<IndexItem[]> {

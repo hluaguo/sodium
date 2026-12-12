@@ -1,3 +1,4 @@
+import { archiveRelease } from "./snapshots.ts"
 import { execFileSync } from "node:child_process"
 import { performance } from "node:perf_hooks"
 import { checks, runChecks, fullPlan, planSince } from "./checks.ts"
@@ -80,7 +81,9 @@ async function release() {
   const plan = siteOnly ? { checks: ["build" as const], deploySite: true } : full ? fullPlan : planSince(main, commit)
   const pendingDeploy = git("for-each-ref", "--format=%(objectname)", pendingDeployRef)
   const deploySite = plan.deploySite || Boolean(pendingDeploy)
-  const selected = plan.checks.filter((id) => !skipBrowserTests || (id !== "motion" && id !== "playgrounds"))
+  const selected = plan.checks.filter(
+    (id) => !skipBrowserTests || !["motion", "playgrounds", "parity", "smoke"].includes(id),
+  )
   if (pendingDeploy) {
     console.log(`Retrying pending site deployment from ${pendingDeploy} with the current build.`)
     if (!selected.includes("build")) selected.push("build")
@@ -94,6 +97,7 @@ async function release() {
 
   if (!dryRun) {
     process.env.SODIUM_RELEASE = "1"
+    if (deploySite) step("Archive registry snapshots", () => archiveRelease(commit))
     if (deploySite) git("update-ref", pendingDeployRef, commit)
     if (!siteOnly) {
       if (remoteDev !== commit) step("Push dev", () => git("push", "origin", `${commit}:refs/heads/dev`))

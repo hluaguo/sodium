@@ -166,6 +166,7 @@
   }
 
   [data-slot="navbar"] [data-slot="navigation-menu-content"] {
+    position: fixed;
     box-sizing: border-box;
     width: 22rem;
     max-width: min(var(--available-width, 100vw), calc(100vw - 1rem));

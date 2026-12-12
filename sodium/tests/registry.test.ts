@@ -1,3 +1,5 @@
+import { compileDistribution, digest } from "../scripts/distribution.ts"
+import { createCatalog } from "../registry/graph.ts"
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { test } from "node:test"
@@ -755,5 +757,46 @@ test("bento keeps compact metrics one row tall when mixed with release activity"
         [1, 2, 1, 1, 1, 1].slice(0, count),
       )
     }
+  }
+})
+
+test("compiler rejects cycles and upward edges before publication", () => {
+  const toggle = registry.find((i) => i.name === "toggle")!
+  const make = (name: string, deps: string[]) => ({ ...toggle, name, registryDependencies: deps })
+  assert.throws(() => createCatalog([make("a", ["b"]), make("b", ["a"])]), /cycle/)
+  assert.throws(() => createCatalog([make("a", ["b"]), { ...make("b", []), layer: "block" }]), /higher layer/)
+  assert.throws(() => createCatalog([make("a", ["b"])]), /Unknown registry item/)
+})
+
+test("compiled releases are reproducible and example installation plans stay separate", () => {
+  for (const fw of FRAMEWORKS) {
+    const { snapshot, archive, items } = compileDistribution(fw)
+    const index = json(`r/${fw}/index.json`)
+    assert.deepEqual(index.snapshot, snapshot)
+    assert.ok(archive.equals(readFileSync(join(root, "dist", snapshot.path))))
+    for (const item of items) {
+      const published = json(`r/${fw}/${item.name}.json`)
+      assert.deepEqual(published.meta.snapshot, snapshot)
+      assert.deepEqual(
+        published.meta.resources,
+        index.items.find((entry: { name: string }) => entry.name === item.name).meta.resources,
+      )
+      for (const file of item.files) assert.equal(published.meta.hashes[file.target], digest(file.content))
+      if (!item.demos) continue
+      const md = publicFile(`r/${fw}/${item.name}.md`)
+      for (const demo of [item.demos.example, ...item.demos.variants]) {
+        const prompt = installPrompt(item.name, "https://example.org", fw, "tailwind", demo.dependencies, demo.title)
+        assert.ok(md.includes(demo.code.trimEnd()))
+        for (const dep of demo.dependencies) {
+          assert.ok(prompt.includes(`/${fw}/${dep}.json`))
+          assert.ok(md.includes(`/${fw}/${dep}.json`))
+        }
+        assert.ok(!prompt.includes("/theme.json"))
+      }
+    }
+    const dialog = json(`r/${fw}/dialog.json`)
+    assert.deepEqual(dialog.meta.demos.example, ["input"])
+    assert.ok(!dialog.registryDependencies.some((url: string) => url.endsWith("/input.json")))
+    assert.deepEqual(json(`r/${fw}/input.json`).meta.demos.variants["with-button"], ["button"])
   }
 })

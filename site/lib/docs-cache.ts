@@ -1,14 +1,15 @@
 import type { JSX } from "@solidjs/web"
-import type { Framework } from "@registry/registry"
+import type { Framework } from "./catalog.ts"
+import type { RegistryItem } from "@registry/contracts"
 import docsIndex from "virtual:sodium-docs"
 
 export type FrameworkDocs = {
   usage: { code: string; html: string } | null
-  example: { code: string; html: string } | null
-  variants: { name: string; title: string; code: string; html: string }[]
+  example: { dependencies: string[]; code: string; html: string } | null
+  variants: { dependencies: string[]; name: string; title: string; code: string; html: string }[]
   files: { target: string; lang: string; code: string; html: string }[]
 }
-export type DocsData = Record<Framework, FrameworkDocs>
+export type ApiDocs = Pick<RegistryItem, "props" | "attributes" | "keyboard" | "agent">
 export type ExampleComponent = () => JSX.Element
 
 const variantModules = import.meta.glob<{ Example: ExampleComponent }>("../../sodium/registry/solid/variants/*/*.tsx")
@@ -20,33 +21,13 @@ for (const [path, load] of Object.entries(variantModules)) {
   variantLoaders.set(component, list)
 }
 
-const docsCache = new Map<string, DocsData>()
-const docsInFlight = new Map<string, Promise<DocsData>>()
-
-export function getCachedDocs(name: string): DocsData | undefined {
-  return docsCache.get(name)
+export async function loadDocs(name: string, framework: Framework) {
+  const mod = await docsIndex[framework + "/" + name]()
+  return mod.default as FrameworkDocs
 }
-
-export function loadDocs(name: string): Promise<DocsData | null> {
-  const cached = docsCache.get(name)
-  if (cached) return Promise.resolve(cached)
-  const pending = docsInFlight.get(name)
-  if (pending) return pending
-  const loader = docsIndex[name] as (() => Promise<{ default: DocsData }>) | undefined
-  if (!loader) return Promise.resolve(null)
-  const promise = loader().then(
-    (m) => {
-      docsCache.set(name, m.default)
-      docsInFlight.delete(name)
-      return m.default
-    },
-    (error: unknown) => {
-      docsInFlight.delete(name)
-      throw error
-    },
-  )
-  docsInFlight.set(name, promise)
-  return promise
+export async function loadApi(name: string) {
+  const mod = await docsIndex["api/" + name]()
+  return mod.default as ApiDocs
 }
 
 export type VariantComponents = Record<string, ExampleComponent>
@@ -71,5 +52,4 @@ const exampleModules = import.meta.glob("../../sodium/registry/solid/examples/*.
 
 export function prefetchComponent(name: string) {
   exampleModules[`../../sodium/registry/solid/examples/${name}.tsx`]?.().catch(() => {})
-  loadDocs(name).catch(() => {})
 }

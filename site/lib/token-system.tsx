@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js"
-import { TOKEN_SYSTEMS, TOKEN_SYSTEM_INFO, type TokenSystem } from "@registry/registry"
+import { TOKEN_SYSTEMS, TOKEN_SYSTEM_INFO, type TokenSystem } from "./catalog.ts"
 import { useSegmentedIndicator } from "./motion"
 
 const KEY = "sodium:token-system"

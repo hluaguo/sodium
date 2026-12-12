@@ -11,9 +11,9 @@ export const components = defineTool({
   title: "Sodium components",
   description:
     "Look up Sodium's registry. With query, list matching registry items; with name, return one item's " +
-    "bridge actions and reads, dependencies, files and docs. Install items with the shadcn CLI from the item URL. " +
+    "bridge actions and reads, dependencies, files and docs. Use the returned docs for framework and token setup. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
-    "Match framework to the project.",
+    "Use composition and scope with check to verify delegated actions. Match framework to the project.",
   input: z.object({
     query: z
       .string()
@@ -21,6 +21,12 @@ export const components = defineTool({
       .describe("Case-insensitive words matched against names, titles, descriptions and composition layers."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
     check: z.boolean().default(false),
+    composition: z.string().min(1).optional().describe("With check, verify a named composite item inside scope."),
+    scope: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("CSS selector for one composition root. Requires window.sodiumElementOf."),
     framework: z.enum(FRAMEWORKS).default("solid"),
     offset: z.number().int().min(0).default(0),
   }),
@@ -29,7 +35,10 @@ export const components = defineTool({
     if ([args.name !== undefined, args.query !== undefined, args.check].filter(Boolean).length > 1) {
       throw new ToolError("Specify one of query, name or check.")
     }
-    if (args.check) return { value: await checkBridge(session.current(), registry, args.framework) }
+    if ((args.composition || args.scope) && !(args.check && args.composition && args.scope))
+      throw new ToolError("Specify check=true, composition and scope together.")
+    if (args.check)
+      return { value: await checkBridge(session.current(), registry, args.framework, args.composition, args.scope) }
     if (args.name !== undefined) {
       const item = await registry.item(args.framework, args.name)
       if (!item) {
@@ -44,11 +53,22 @@ export const components = defineTool({
           title: item.title,
           description: item.description,
           layer: meta.layer,
-          kind: kindOf(item.type, !!meta.block),
+          kind: meta.layer === "template" ? "template" : kindOf(item.type, !!meta.block),
           framework: args.framework,
           url: registry.itemUrl(args.framework, item.name),
-          docs: item.type === "registry:lib" ? null : registry.docsUrl(args.framework, item.name),
-          page: registry.pageUrl(item),
+          ...registry.resources(args.framework, item),
+          ...(meta.snapshot
+            ? {
+                snapshot: {
+                  revision: meta.snapshot.revision,
+                  url: registry.baseUrl + meta.snapshot.path,
+                  sha256: meta.snapshot.sha256,
+                },
+                hashes: meta.hashes,
+              }
+            : {}),
+          ...(meta.demos ? { demos: meta.demos } : {}),
+          ...(meta.contract ? { contract: meta.contract } : {}),
           ...(meta.agent ? { agent: meta.agent } : {}),
           ...(meta.block ? { block: meta.block } : {}),
           dependencies: item.dependencies ?? [],

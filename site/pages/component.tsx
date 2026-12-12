@@ -1,8 +1,9 @@
+import { demoSteps } from "@registry/scenarios"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
-import { installPrompt } from "@registry/agent-docs"
-import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "@registry/registry"
+import { installPrompt } from "../lib/catalog.ts"
+import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
@@ -12,15 +13,14 @@ import { agent } from "../agent"
 import { navigate } from "../router"
 import { usePageCommands } from "../lib/commands"
 import { notifyCopy } from "../lib/notify"
-import { suggestPages } from "../lib/suggest"
 import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import {
-  getCachedDocs,
+  loadApi,
   getCachedVariants,
   loadDocs,
   loadVariants,
-  type DocsData,
+  type ApiDocs,
   type FrameworkDocs,
   type ExampleComponent,
   type VariantComponents,
@@ -32,20 +32,11 @@ import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEM
 import { ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
+import "./showcase.css"
 import "./component-docs.css"
 
 const siteUrl = () => location.origin
 const orderedComponents = COMPONENT_FAMILIES.flatMap(familyItems)
-
-function ComponentPage(props: { name: string }) {
-  const item = createMemo(() => getItem(props.name))
-
-  return (
-    <Show when={item()} keyed fallback={<NotFound name={props.name} />}>
-      {(it) => <ComponentDocs item={it} />}
-    </Show>
-  )
-}
 
 function SourceFilesTabs(props: { files: { target: string; code: string; html: string }[] }) {
   const [activeIndex, setActiveIndex] = createSignal(0)
@@ -93,7 +84,11 @@ function SourceFilesTabs(props: { files: { target: string; code: string; html: s
 }
 
 function ComponentDocs(props: { item: RegistryItem }) {
-  const [all, setAll] = createSignal<DocsData | null>(null)
+  const [api, setApi] = createSignal<ApiDocs>()
+  const [requested, request] = createSignal(false)
+  const requestSource = () => request(true)
+  const [loaded, setLoaded] = createSignal<{ framework: string; data: FrameworkDocs }>()
+  const docs = () => (loaded()?.framework === framework() ? loaded()!.data : null)
   const [variantComponents, setVariantComponents] = createSignal<VariantComponents | null>(null)
   const [failed, setFailed] = createSignal(false)
   const [attempt, setAttempt] = createSignal(0)
@@ -102,7 +97,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
     setAttempt((n) => n + 1)
   }
   const variants = createMemo(() => variantsFor(props.item.name))
-  const docs = () => all()?.[framework()] ?? null
+
   const isTemplate = () => props.item.layer === "template"
   const siblings = createMemo(() => (isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents))
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
@@ -155,9 +150,9 @@ function ComponentDocs(props: { item: RegistryItem }) {
     () => [props.item.name, attempt()] as const,
     ([name]) => {
       let stale = false
-      const cachedDocs = getCachedDocs(name)
+
       const cachedVariants = getCachedVariants(name)
-      setAll(cachedDocs ?? null)
+
       setVariantComponents(cachedVariants ?? null)
       const fail = () => {
         if (!stale) setFailed(true)
@@ -167,11 +162,29 @@ function ComponentDocs(props: { item: RegistryItem }) {
           if (!stale) setVariantComponents(loaded)
         }, fail)
       }
-      if (!cachedDocs) {
-        loadDocs(name).then((data) => {
-          if (!stale) setAll(data)
-        }, fail)
+      loadApi(name).then((data) => {
+        if (!stale) setApi(data)
+      }, fail)
+      return () => {
+        stale = true
       }
+    },
+  )
+
+  createEffect(
+    () => (requested() ? ([props.item.name, framework(), attempt()] as const) : null),
+    (selection) => {
+      if (!selection) return
+      const [name, fw] = selection
+      let stale = false
+      loadDocs(name, fw).then(
+        (data) => {
+          if (!stale) setLoaded({ framework: fw, data })
+        },
+        () => {
+          if (!stale) setFailed(true)
+        },
+      )
       return () => {
         stale = true
       }
@@ -198,6 +211,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
           <div class="playground">
             <CodeInstallPanel
               item={props.item}
+              requestSource={requestSource}
               docs={docs()}
               failed={failed()}
               retry={retry}
@@ -206,7 +220,16 @@ function ComponentDocs(props: { item: RegistryItem }) {
           </div>
         }
       >
-        {(pg) => <PlaygroundView item={props.item} pg={pg()} docs={docs()} failed={failed()} retry={retry} />}
+        {(pg) => (
+          <PlaygroundView
+            item={props.item}
+            pg={pg()}
+            requestSource={requestSource}
+            docs={docs()}
+            failed={failed()}
+            retry={retry}
+          />
+        )}
       </Show>
 
       <Show when={variants().length}>
@@ -218,6 +241,8 @@ function ComponentDocs(props: { item: RegistryItem }) {
                 <VariantView
                   layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
                   reflow={!!props.item.block && props.item.category !== "Motion"}
+                  requestSource={requestSource}
+                  item={props.item}
                   variant={variant}
                   Example={variantComponents()?.[variant.name]}
                   source={docs()?.variants?.find((v) => v.name === variant.name)}
@@ -230,15 +255,14 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </section>
       </Show>
 
-      <Show
-        when={
-          props.item.props?.length || props.item.attributes?.length || props.item.agent || props.item.keyboard?.length
-        }
-      >
+      <Show when={failed() && !api()}>
+        <LoadFallback failed retry={retry} />
+      </Show>
+      <Show when={api()?.props?.length || api()?.attributes?.length || api()?.agent || api()?.keyboard?.length}>
         <section id="api" class="component-api" data-agent-hidden>
           <h2>API</h2>
 
-          <Show when={props.item.props?.length}>
+          <Show when={api()?.props?.length}>
             <section id="props" class="api-part">
               <h3>Props</h3>
               <div class="table-wrap">
@@ -252,7 +276,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
                     </tr>
                   </thead>
                   <tbody>
-                    <For each={props.item.props}>
+                    <For each={api()?.props}>
                       {(p) => (
                         <tr>
                           <td>
@@ -275,14 +299,14 @@ function ComponentDocs(props: { item: RegistryItem }) {
             </section>
           </Show>
 
-          <Show when={props.item.attributes?.length}>
+          <Show when={api()?.attributes?.length}>
             <section id="styling" class="api-part">
               <h3>Styling</h3>
               <p class="small muted">
                 <code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a>
               </p>
               <ul class="attr-list">
-                <For each={props.item.attributes}>
+                <For each={api()?.attributes}>
                   {(a) => (
                     <li>
                       <code>[data-slot="{a.part}"]</code>
@@ -296,7 +320,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
             </section>
           </Show>
 
-          <Show when={props.item.agent}>
+          <Show when={api()?.agent}>
             {(agentInfo) => (
               <section id="agents" class="api-part">
                 <h3>Agent</h3>
@@ -327,13 +351,13 @@ function ComponentDocs(props: { item: RegistryItem }) {
             )}
           </Show>
 
-          <Show when={props.item.keyboard?.length}>
+          <Show when={api()?.keyboard?.length}>
             <section id="keyboard" class="api-part">
               <h3>Keyboard</h3>
               <div class="table-wrap">
                 <table class="keys">
                   <tbody>
-                    <For each={props.item.keyboard}>
+                    <For each={api()?.keyboard}>
                       {([keys, action]) => (
                         <tr>
                           <td>
@@ -380,6 +404,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
 function PlaygroundView(props: {
   item: RegistryItem
   pg: (typeof playgrounds)[string]
+  requestSource: () => void
   docs: FrameworkDocs | null
   failed: boolean
   retry: () => void
@@ -559,12 +584,13 @@ function PlaygroundView(props: {
       </div>
       <CodeInstallPanel
         item={props.item}
+        requestSource={props.requestSource}
         docs={props.docs}
         failed={props.failed}
         retry={props.retry}
         snippet={() => props.pg.snippet(values, framework())}
       />
-      <input type="hidden" id="agent-steps" value={props.pg.steps} data-agent-hidden />
+      <input type="hidden" id="agent-steps" value={JSON.stringify(demoSteps(props.item))} data-agent-hidden />
     </section>
   )
 }
@@ -587,6 +613,7 @@ function Chevron() {
 
 function CodeInstallPanel(props: {
   item: RegistryItem
+  requestSource: () => void
   docs: FrameworkDocs | null
   failed: boolean
   retry: () => void
@@ -596,7 +623,14 @@ function CodeInstallPanel(props: {
   const [mode, setMode] = createSignal<"code" | "install">("code")
   const [source, setSource] = createSignal<"snippet" | "complete">("snippet")
   const panelId = () => `playground-details-${props.item.name}`
-  const required = createMemo(() => installItems(props.item.name, tokenSystem()).slice(0, -1))
+  createEffect(expanded, (show) => {
+    if (show) props.requestSource()
+  })
+  const loadingExample = () => source() === "complete" && !props.docs?.example
+  const extra = () => (source() === "complete" ? (props.docs?.example?.dependencies ?? []) : [])
+  const required = createMemo(() =>
+    installItems(props.item.name, tokenSystem(), extra()).filter((item) => item.name !== props.item.name),
+  )
   let selector: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
   useSegmentedIndicator(
@@ -619,7 +653,15 @@ function CodeInstallPanel(props: {
     return `import { ${names.join(", ")} } from "@/components/ui/${props.item.name}"\n\n${snippet}`
   }
   const copyCode = () => (source() === "complete" ? (props.docs?.example?.code ?? usageCode()) : usageCode())
-  const prompt = () => installPrompt(props.item.name, siteUrl(), framework(), tokenSystem())
+  const prompt = () =>
+    installPrompt(
+      props.item.name,
+      siteUrl(),
+      framework(),
+      tokenSystem(),
+      extra(),
+      source() === "complete" ? "Complete example" : undefined,
+    )
   const fw = () => FRAMEWORK_INFO[framework()].label
   usePageCommands(() => [
     {
@@ -628,7 +670,7 @@ function CodeInstallPanel(props: {
       detail: `Paste into your coding agent (${fw()})`,
       key: "p",
       keywords: ["copy", "prompt", "agent", "install"],
-      run: () => notifyCopy(prompt(), `Copied install prompt for ${props.item.title}`),
+      run: () => !loadingExample() && notifyCopy(prompt(), `Copied install prompt for ${props.item.title}`),
     },
     {
       id: "copy-code",
@@ -636,7 +678,7 @@ function CodeInstallPanel(props: {
       detail: `${source() === "complete" ? "Complete example" : "Usage"} in ${fw()}`,
       key: "c",
       keywords: ["copy", "code", "snippet", "usage"],
-      run: () => notifyCopy(copyCode(), `Copied ${props.item.title} code`),
+      run: () => !loadingExample() && notifyCopy(copyCode(), `Copied ${props.item.title} code`),
     },
     {
       id: "show-code",
@@ -714,8 +756,14 @@ function CodeInstallPanel(props: {
           </button>
         </div>
         <div class="playground-code-actions">
-          <CopyButton label="Copy code" variant="outline" text={copyCode} />
-          <CopyButton label="Copy prompt" variant="primary" icon={<SparkIcon />} text={prompt} />
+          <CopyButton disabled={loadingExample()} label="Copy code" variant="outline" text={copyCode} />
+          <CopyButton
+            disabled={loadingExample()}
+            label="Copy prompt"
+            variant="primary"
+            icon={<SparkIcon />}
+            text={prompt}
+          />
         </div>
       </header>
       <CollapsiblePanel keepMounted id={panelId()} class="playground-snippet-panel">
@@ -730,7 +778,9 @@ function CodeInstallPanel(props: {
                 <TokenSystemSwitch />
               </div>
               <Show when={framework() === "react" && tokenSystem() === "css"}>
-                <TextBlock text={`npx shadcn@latest add ${siteUrl()}/r/react/${props.item.name}.json`} />
+                <TextBlock
+                  text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
+                />
               </Show>
               <Show when={required().length}>
                 <p>
@@ -821,14 +871,19 @@ function VariantFit(props: { layoutWidth: number; reflow: boolean; children: JSX
 function VariantView(props: {
   layoutWidth: number
   reflow: boolean
+  item: RegistryItem
+  requestSource: () => void
   variant: Variant
   Example?: ExampleComponent
-  source?: { code: string; html: string }
+  source?: { code: string; html: string; dependencies: string[] }
   failed: boolean
   retry: () => void
 }) {
   const [open, setOpen] = createSignal(false)
   const [code, setCode] = createSignal(false)
+  createEffect(code, (show) => {
+    if (show) props.requestSource()
+  })
   onSettled(() => {
     const syncHash = () => {
       if (location.hash === `#variant-${props.variant.name}`) setOpen(true)
@@ -875,7 +930,37 @@ function VariantView(props: {
             </CollapsibleTrigger>
             <CollapsiblePanel class="variant-code-panel">
               <Show when={props.source} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
-                {(source) => <CodeBlock html={source().html} code={source().code} class="variant-code" />}
+                {(source) => (
+                  <>
+                    <Show when={source().dependencies.length}>
+                      <p>
+                        Also install{" "}
+                        <For each={source().dependencies}>
+                          {(name, index) => (
+                            <>
+                              {index() ? ", " : ""}
+                              <a href={itemHref(getItem(name)!)}>{getItem(name)!.title}</a>
+                            </>
+                          )}
+                        </For>
+                      </p>
+                    </Show>
+                    <CopyButton
+                      label={`Copy ${props.variant.title} install prompt`}
+                      text={() =>
+                        installPrompt(
+                          props.item.name,
+                          siteUrl(),
+                          framework(),
+                          tokenSystem(),
+                          source().dependencies,
+                          props.variant.title,
+                        )
+                      }
+                    />
+                    <CodeBlock html={source().html} code={source().code} class="variant-code" />
+                  </>
+                )}
               </Show>
             </CollapsiblePanel>
           </Collapsible>
@@ -988,35 +1073,4 @@ function DemoError(props: { error: unknown; retry: () => void }) {
   )
 }
 
-function NotFound(props: { name: string }) {
-  const matches = createMemo(() => suggestPages(props.name))
-  return (
-    <article class="doc not-found">
-      <h1>No “{props.name}” here</h1>
-      <Show
-        when={matches().length}
-        fallback={
-          <p class="lede">
-            It may have been renamed. <a href="/components">Browse components</a> or <a href="/blocks">blocks</a>.
-          </p>
-        }
-      >
-        <p class="lede">Did you mean:</p>
-        <ul class="not-found-suggestions">
-          <For each={matches()}>
-            {(match) => (
-              <li>
-                <a href={match.href}>
-                  <strong>{match.title}</strong>
-                  <span>{match.detail}</span>
-                </a>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-    </article>
-  )
-}
-
-export { ComponentPage }
+export { ComponentDocs as ComponentPage }

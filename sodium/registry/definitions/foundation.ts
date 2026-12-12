@@ -1,0 +1,118 @@
+import type { RegistryItem } from "../contracts.ts"
+import { deps, TOKEN_SYSTEM_INFO } from "../contracts.ts"
+import { primitive } from "./builders.ts"
+export const foundation: RegistryItem[] = [
+  primitive("bento", "Bento Packing", "Pack tiles into rows for a given track count with packBento(items, tracks)."),
+  primitive("bento-layout", "Bento Layout", "Observe intrinsic tile sizes and animate a responsive bento layout.", {
+    registryDependencies: ["bento", "flip"],
+  }),
+  primitive(
+    "pending-action",
+    "Pending Action",
+    "Run one asynchronous action at a time and report pending state and errors to the caller.",
+  ),
+  primitive(
+    "hover-collection",
+    "Hover Collection",
+    "Track the hovered item across collection gutters. Mark items with data-sd-hover-item and spread hoverCollection(onChange) on their common parent.",
+  ),
+  primitive(
+    "clipboard",
+    "Clipboard",
+    "Copy plain text with copyText(text). It returns a promise that resolves to whether the browser copied the text.",
+  ),
+  primitive(
+    "download-text",
+    "Download Text",
+    "Download a string as a file with downloadText(filename, content, mimeType).",
+  ),
+  primitive(
+    "csv",
+    "CSV",
+    "Serialize rows of strings and numbers with toCsv(rows). Delimiters and line breaks inside cells are escaped.",
+  ),
+  primitive(
+    "flip",
+    "FLIP",
+    "Animate keyed layout changes around a DOM update with flip or flipKeyed. Reorders respect reduced motion and can be interrupted.",
+    { registryDependencies: ["theme"] },
+  ),
+  primitive(
+    "ambient-motion",
+    "Ambient Motion",
+    "Use observeMotion(element, onChange) to track when an element is on screen in a visible tab. The returned function stops observation.",
+  ),
+  primitive(
+    "readout",
+    "Readout",
+    "Define a read-only UI SDK primitive with defineReadout(name). Its status is available to the agent bridge and through data-status.",
+    { dependencies: deps },
+  ),
+  primitive(
+    "stick-to-bottom",
+    "Stick to Bottom",
+    "Keep a growing log pinned until the reader scrolls away. stickToBottom exposes scrollToBottom to resume following and destroy to remove its observers.",
+  ),
+  primitive(
+    "clock",
+    "Clock",
+    "Read the time in any IANA zone with readClock(options) and tick on minute boundaries with watchClock(onTick). Ticks pause in hidden tabs.",
+  ),
+  primitive(
+    "color-scheme",
+    "Color Scheme",
+    "Keep a light, dark or system preference with createColorScheme(options). It persists the choice, follows the OS while set to system and syncs across tabs.",
+  ),
+  primitive(
+    "scroll-spy",
+    "Scroll Spy",
+    "Report the section a reader is in with scrollSpy(ids, onChange), in the window or any scroll container, and bring one into view with scrollToSection(id).",
+  ),
+  {
+    name: "theme",
+    title: "Theme",
+    type: "registry:style",
+    layer: null,
+    category: "Foundation",
+    description:
+      "Design tokens (color, type, radius, motion) and cascade layers every component reads. Light and dark.",
+    props: [
+      {
+        name: "--sd-border-control",
+        type: "CSS color",
+        description: "Contrast-aware interactive boundaries and unfilled tracks, distinct from decorative dividers.",
+      },
+      {
+        name: "--sd-selected",
+        type: "CSS color",
+        description: "Selected indicator surface paired with --sd-fg for readable selection.",
+      },
+    ],
+    sharedFiles: [{ path: "shared/styles/theme.css", target: TOKEN_SYSTEM_INFO.css.stylesheet }],
+    dependencies: deps,
+    registryDependencies: [],
+  },
+  {
+    name: "theme-tailwind",
+    title: "Theme (Tailwind v4)",
+    type: "registry:style",
+    layer: null,
+    category: "Foundation",
+    description: "Sodium tokens, state variants and utilities for Tailwind v4.",
+    props: [
+      {
+        name: "--sd-border-control",
+        type: "CSS color",
+        description: "Contrast-aware interactive boundaries and unfilled tracks, distinct from decorative dividers.",
+      },
+      {
+        name: "--sd-selected",
+        type: "CSS color",
+        description: "Selected indicator surface paired with --sd-fg for readable selection.",
+      },
+    ],
+    sharedFiles: [{ path: "shared/styles/theme-tailwind.css", target: TOKEN_SYSTEM_INFO.tailwind.stylesheet }],
+    dependencies: deps,
+    registryDependencies: [],
+  },
+]

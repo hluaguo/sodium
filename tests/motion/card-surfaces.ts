@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net"
 import { mkdir } from "node:fs/promises"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
-import { getItem } from "../../sodium/registry/registry.ts"
+import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
 const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
@@ -29,7 +29,7 @@ try {
     if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
   })
   for (const { name, selector, control } of cases) {
-    await page.goto(`${base}/blocks/${name}`)
+    await page.goto(base + itemHref(getItem(name)!))
     const visual = stage(page).locator(selector)
     await visual.first().waitFor()
     for (const width of [1280, 390, 320]) {

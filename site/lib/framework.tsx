@@ -1,5 +1,5 @@
 import { createSignal, For } from "solid-js"
-import { FRAMEWORK_INFO, FRAMEWORKS, type Framework } from "@registry/registry"
+import { FRAMEWORK_INFO, FRAMEWORKS, type Framework } from "./catalog.ts"
 import { useSegmentedIndicator } from "./motion"
 import { FrameworkIcon } from "./icons"
 

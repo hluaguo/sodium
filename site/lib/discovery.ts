@@ -1,4 +1,4 @@
-import { components, freeBlocks, registry, type RegistryItem } from "../../sodium/registry/registry.ts"
+import { components, freeBlocks, registry, type RegistryItem } from "./catalog.ts"
 
 const families: Record<string, string[]> = {
   "Actions & confirmation": [
@@ -305,12 +305,7 @@ export const matchesCollection = (content: string, term: string) => {
     .every((word) => hay.includes(word))
 }
 
-export const itemHref = (item: RegistryItem) =>
-  item.layer === "primitive"
-    ? `/primitives#${item.name}`
-    : item.layer === "template"
-      ? `/templates/${item.name}`
-      : `/${item.block ? "blocks" : "components"}/${item.name}`
+export { itemHref } from "./catalog.ts"
 
 export const PRIMITIVES = registry.filter((item) => item.layer === "primitive")
 export const primitiveConsumers = (name: string) => registry.filter((item) => item.registryDependencies.includes(name))

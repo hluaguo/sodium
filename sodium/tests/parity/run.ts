@@ -911,10 +911,22 @@ async function run(browser: Browser, fw: Framework, name: string) {
     await page.clock.install({ time })
     await page.clock.pauseAt(new Date(time.getTime() + 1000))
   }
-  await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "networkidle" })
+  await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "load" })
   if (name === "progress") await page.clock.runFor(100)
   const closed = await capture(page, "main", errors, name !== "progress")
   const opened = (await open(page, name)) ? await capture(page, "body", errors, name !== "progress") : null
+  if (name === "navbar") {
+    const offset = await page.evaluate(() => {
+      const pill = document.querySelector<HTMLElement>('[data-slot="navbar-pill"]')!
+      const target = document.querySelector('[data-slot="navigation-menu-trigger"][data-open]')!
+      return (
+        target.getBoundingClientRect().left -
+        pill.parentElement!.getBoundingClientRect().left -
+        parseFloat(pill.style.getPropertyValue("--_pill-x"))
+      )
+    })
+    assert.ok(Math.abs(offset) <= 1, `${fw}: open navbar pill missed its trigger by ${offset}px`)
+  }
   if (name === "password-input" || name === "otp-input" || name === "password-strength") {
     assert.ok(opened?.agent.includes('"value": "[redacted]"'), `${fw}/${name}: sensitive value must be redacted`)
     assert.ok(
@@ -998,8 +1010,9 @@ const rows: { example: string; state: string; dom: string; agent: string; pixels
 const details: string[] = []
 let failed = false
 
-for (const name of names) {
-  const results = { solid: await run(browser, "solid", name), react: await run(browser, "react", name) }
+async function compare(name: string) {
+  const [solid, react] = await Promise.all([run(browser, "solid", name), run(browser, "react", name)])
+  const results = { solid, react }
   for (const state of ["closed", "opened"] as const) {
     const s = results.solid[state]
     const r = results.react[state]
@@ -1036,8 +1049,18 @@ for (const name of names) {
   }
 }
 
-await browser.close()
-server.close()
+const queue = [...names]
+try {
+  await Promise.all(
+    Array.from({ length: Math.min(3, names.length) }, async () => {
+      for (let name; (name = queue.shift());) await compare(name)
+    }),
+  )
+} finally {
+  await browser.close()
+  server.close()
+}
+rows.sort((a, b) => a.example.localeCompare(b.example) || a.state.localeCompare(b.state))
 
 console.table(rows)
 if (details.length) console.log("\n" + details.join("\n\n"))

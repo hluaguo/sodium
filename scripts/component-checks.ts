@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs"
+import { demoDependencies } from "../sodium/scripts/demos.ts"
 import { components, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../sodium/registry/registry.ts"
 import { variantPath, variantsFor } from "../sodium/registry/variants.ts"
 
@@ -31,13 +32,6 @@ export function affectedComponents(paths: string[]): string[] | undefined {
       .map((item) => item.name),
   )
   if (affected.has("bento-layout")) return undefined
-  const imports = new Set<string>()
-  for (const item of registry.filter((item) => affected.has(item.name))) {
-    for (const framework of FRAMEWORKS) {
-      for (const file of filesFor(item, framework))
-        imports.add(file.target.replace(/^src\//, "@/").replace(/\.tsx?$/, ""))
-    }
-  }
   const names = new Set<string>()
   for (const item of components) {
     if (affected.has(item.name) || playgroundControls[item.name]?.some((name) => affected.has(name)))
@@ -56,12 +50,7 @@ export function affectedComponents(paths: string[]): string[] | undefined {
         const url = new URL(`../sodium/registry/${demo}`, import.meta.url)
         if (!existsSync(url)) return undefined
         const source = readFileSync(url, "utf8")
-        for (const [, specifier] of source.matchAll(
-          /(?:\bfrom\s+|\bimport\s*\(?\s*)["']((?:@\/|@registry\/|\.{1,2}\/)[^"']+)["']/g,
-        )) {
-          if (!specifier.startsWith("@/components/ui/") && !specifier.startsWith("@/lib/")) return undefined
-          if (imports.has(specifier.replace(/\.tsx?$/, ""))) names.add(item.name)
-        }
+        if (demoDependencies(item.name, demo, source).some((name) => affected.has(name))) names.add(item.name)
       }
     }
   }

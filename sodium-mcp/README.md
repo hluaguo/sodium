@@ -67,9 +67,19 @@ Headless utilities appear as `kind: "utility"` with their installable registry U
 
 Registries with composition metadata also return a `layer` in search and detail results. Its values are `primitive`, `component`, `block` and `template`. Themes have a null layer.
 
-An item reports its kind (component, block, theme or utility), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. Install it with the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
+An item reports its kind (component, block, template, theme or utility), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. React projects with plain CSS can use the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
+
+Current registries publish canonical resource links. Themes and headless utilities have null Markdown and page links. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
+
+The `contract` field separates actions on an instance, actions on child controls in a composition, state-dependent actions, and demo controls and steps. The default check verifies individual entries and accounts for group roles. To check a composition, select one root on a page that exposes both `sodiumAgent` and `sodiumElementOf`.
+
+```json
+{ "check": true, "composition": "floating-dock", "scope": ".stage-demo" }
+```
+
+The result includes the required `targets`, scoped component count and findings. A missing child kind yields `bridge-target-missing`. A required action absent from every matching child yields `bridge-actions-missing`. Use the documented default configuration. Optional states and demo-only controls are excluded, and the check runs no actions. To exercise a demo, use its `contract.demo.steps` with `sodium_act`.
 
 ## Inspect layout
 

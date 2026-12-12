@@ -5,7 +5,8 @@ import { extname, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
-import { defineConfig, type Plugin } from "vite"
+import { defineConfig, type Plugin, type ViteDevServer } from "vite"
+import { demoDependencies } from "./sodium/scripts/demos.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
@@ -36,8 +37,13 @@ function sodiumDocs(): Plugin {
     [".txt", "text/plain; charset=utf-8"],
   ])
 
+  let dev: ViteDevServer | undefined
   let cachedRegistry: Promise<typeof import("./sodium/registry/registry.ts")> | undefined
   const loadRegistry = () => {
+    if (dev)
+      return dev.ssrLoadModule("/sodium/registry/registry.ts") as Promise<
+        typeof import("./sodium/registry/registry.ts")
+      >
     cachedRegistry ??= import(`${registryFile}?t=${Date.now()}`) as Promise<
       typeof import("./sodium/registry/registry.ts")
     >
@@ -65,6 +71,7 @@ function sodiumDocs(): Plugin {
       )
     },
     configureServer(server) {
+      dev = server
       server.middlewares.use(async (req, res, next) => {
         const path = req.url?.split("?", 1)[0]
         if (!path?.startsWith("/r/") || (req.method !== "GET" && req.method !== "HEAD")) return next()
@@ -115,20 +122,38 @@ function sodiumDocs(): Plugin {
       if (id === INDEX || id.startsWith(PREFIX)) return `\0${id}`
     },
     async load(id) {
+      if (!dev && id === root("./site/lib/catalog-data.ts")) {
+        const { registry, projectItem } = await loadRegistry()
+        return `export const catalogData=${JSON.stringify(registry.map(projectItem))}`
+      }
       if (!id.startsWith(`\0${INDEX}`)) return
       this.addWatchFile(registryFile)
+      for (const source of [
+        "contracts",
+        "graph",
+        "definitions/builders",
+        "definitions/controls",
+        "definitions/showcases",
+        "definitions/foundation",
+      ])
+        this.addWatchFile(root(`./sodium/registry/${source}.ts`))
       this.addWatchFile(variantsFile)
       const { registry, FRAMEWORKS, filesFor, usageFor } = await loadRegistry()
       const { variantsFor, variantPath } = await loadVariants()
 
       if (id === `\0${INDEX}`) {
-        const entries = registry.map(
-          (item) => `${JSON.stringify(item.name)}: () => import(${JSON.stringify(PREFIX + item.name)})`,
-        )
+        const entries = registry
+          .filter((item) => item.type === "registry:ui")
+          .flatMap((item) =>
+            ["api", ...FRAMEWORKS].map((part) => {
+              const key = part + "/" + item.name
+              return `${JSON.stringify(key)}: () => import(${JSON.stringify(PREFIX + key)})`
+            }),
+          )
         return `export default {${entries.join(",")}}`
       }
 
-      const name = id.slice(`\0${PREFIX}`.length)
+      const [part, name] = id.slice(`\0${PREFIX}`.length).split("/")
       const item = registry.find((i) => i.name === name)
       if (!item) throw new Error(`No registry item "${name}"`)
 
@@ -138,41 +163,51 @@ function sodiumDocs(): Plugin {
       }
       const parts = item.parts ?? [item.title]
 
-      const data: Record<string, unknown> = {}
-      for (const framework of FRAMEWORKS) {
-        const files = await Promise.all(
-          filesFor(item, framework).map(async (file) => {
-            const code = await read(root(`./sodium/registry/${file.path}`))
-            const lang = file.path.endsWith(".css") ? "css" : "tsx"
-            return { target: file.target, lang, code, html: await highlight(code, lang, file.path) }
-          }),
-        )
-        const usageSource = usageFor(item, framework)
-        const usageCode = usageSource
-          ? `import { ${parts.join(", ")} } from "@/components/ui/${item.name}"\n\n${usageSource}`
-          : ""
-        const usage = usageCode
-          ? { code: usageCode, html: await highlight(usageCode, "tsx", `usage/${framework}/${item.name}`) }
-          : null
-
-        const exampleSource = `${framework}/examples/${item.name}.tsx`
-        const examplePath = root(`./sodium/registry/${exampleSource}`)
-        let example = null
-        if (existsSync(examplePath)) {
-          const code = await read(examplePath)
-          example = { code, html: await highlight(code, "tsx", exampleSource) }
-        }
-        const variants = await Promise.all(
-          variantsFor(item.name).map(async (variant) => {
-            const source = variantPath(framework, item.name, variant.name)
-            const code = await read(root(`./sodium/registry/${source}`))
-            return { ...variant, code, html: await highlight(code, "tsx", source) }
-          }),
-        )
-        data[framework] = { usage, example, variants, files }
+      if (part === "api") {
+        const { props, attributes, keyboard, agent } = item
+        return `export default ${JSON.stringify({ props, attributes, keyboard, agent })}`
       }
+      const framework = FRAMEWORKS.find((f) => f === part)
+      if (!framework) throw new Error(`Unknown framework ${part}`)
+      const files = await Promise.all(
+        filesFor(item, framework).map(async (file) => {
+          const code = await read(root(`./sodium/registry/${file.path}`))
+          const lang = file.path.endsWith(".css") ? "css" : "tsx"
+          return { target: file.target, lang, code, html: await highlight(code, lang, file.path) }
+        }),
+      )
+      const usageSource = usageFor(item, framework)
+      const usageCode = usageSource
+        ? `import { ${parts.join(", ")} } from "@/components/ui/${item.name}"\n\n${usageSource}`
+        : ""
+      const usage = usageCode
+        ? { code: usageCode, html: await highlight(usageCode, "tsx", `usage/${framework}/${item.name}`) }
+        : null
 
-      return `export default ${JSON.stringify(data)}`
+      const exampleSource = `${framework}/examples/${item.name}.tsx`
+      const examplePath = root(`./sodium/registry/${exampleSource}`)
+      let example = null
+      if (existsSync(examplePath)) {
+        const code = await read(examplePath)
+        example = {
+          code,
+          dependencies: demoDependencies(name, exampleSource, code),
+          html: await highlight(code, "tsx", exampleSource),
+        }
+      }
+      const variants = await Promise.all(
+        variantsFor(item.name).map(async (variant) => {
+          const source = variantPath(framework, item.name, variant.name)
+          const code = await read(root(`./sodium/registry/${source}`))
+          return {
+            ...variant,
+            code,
+            dependencies: demoDependencies(name, source, code),
+            html: await highlight(code, "tsx", source),
+          }
+        }),
+      )
+      return `export default ${JSON.stringify({ usage, example, variants, files })}`
     },
   }
 }

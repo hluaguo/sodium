@@ -1,10 +1,10 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
-import { componentMarkdown, llmsFullTxt, llmsTxt, registryUrl, type VariantSource } from "../registry/agent-docs.ts"
-import { components, dependenciesFor, filesFor, FRAMEWORKS, registry, type Framework } from "../registry/registry.ts"
-import { variantPath, variantsFor } from "../registry/variants.ts"
+import { componentMarkdown, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
+import { FRAMEWORKS, registry } from "../registry/registry.ts"
 import { generateThemes } from "./generate-themes.ts"
+import { compileDistribution } from "./distribution.ts"
 
 const defaultOrigin = process.argv.includes("--production") ? "https://sodium-ui.dev" : "http://localhost:5173"
 const SITE_URL = (process.env.SITE_URL ?? defaultOrigin).replace(/\/$/, "")
@@ -12,8 +12,6 @@ const root = new URL("../", import.meta.url)
 await generateThemes(root)
 const outFlag = process.argv.indexOf("--out")
 const out = outFlag > 0 ? pathToFileURL(resolve(process.argv[outFlag + 1]) + "/") : new URL("dist/", root)
-const FRAMEWORK_META = { react: "react@19", solid: "solid@2" } as const
-
 const registryDir = fileURLToPath(new URL("r/", out))
 
 async function removeStaleEntries(dir: string, keep: ReadonlySet<string>) {
@@ -22,94 +20,66 @@ async function removeStaleEntries(dir: string, keep: ReadonlySet<string>) {
   }
 }
 
-const variantSources = new Map<string, VariantSource[]>()
+const intro = llmsTxt(SITE_URL)
+const allDocs = [intro]
+const snapshots = join(registryDir, "snapshots")
+await mkdir(snapshots, { recursive: true })
+const archives = new Set<string>()
 for (const framework of FRAMEWORKS) {
-  for (const item of components) {
-    const sources = await Promise.all(
-      variantsFor(item.name).map(async (variant) => ({
-        title: variant.title,
-        code: await readFile(new URL(`registry/${variantPath(framework, item.name, variant.name)}`, root), "utf8"),
-      })),
-    )
-    variantSources.set(`${framework}/${item.name}`, sources)
-  }
-}
-const variantsOf = (framework: Framework) => (name: string) => variantSources.get(`${framework}/${name}`) ?? []
-
-for (const framework of FRAMEWORKS) {
-  const out = join(registryDir, framework)
-  await mkdir(out, { recursive: true })
-
+  const { items, snapshot, archive } = compileDistribution(framework)
+  const filename = snapshot.path.split("/").at(-1)!
+  archives.add(filename)
+  await writeFile(join(snapshots, filename), archive)
+  const dir = join(registryDir, framework)
+  await mkdir(dir, { recursive: true })
   const written = new Set<string>()
   const write = async (name: string, content: string) => {
-    await writeFile(join(out, name), content)
+    await writeFile(join(dir, name), content)
     written.add(name)
   }
-
+  const docs = [intro]
   const catalogItems = []
-  for (const item of registry) {
-    const files = await Promise.all(
-      filesFor(item, framework).map(async (file) => ({
-        path: `registry/${file.path}`,
-        type: item.type,
-        target: file.target,
-        content: await readFile(new URL(`registry/${file.path}`, root), "utf8"),
-      })),
-    )
+  const index = []
+  for (const { demos, ...item } of items) {
     const json = {
       $schema: "https://ui.shadcn.com/schema/registry-item.json",
-      name: item.name,
-      type: item.type,
-      title: item.title,
-      description: item.description,
-      dependencies: dependenciesFor(item, framework),
+      ...item,
       registryDependencies: item.registryDependencies.map((dep) => registryUrl(SITE_URL, framework, dep)),
-      files,
-      meta: { layer: item.layer, framework: FRAMEWORK_META[framework], agent: item.agent, block: item.block },
+      meta: { ...item.meta, snapshot },
     }
     await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
-    if (item.type === "registry:ui")
-      await write(
-        `${item.name}.md`,
-        componentMarkdown(item.name, SITE_URL, framework, variantsOf(framework)(item.name)),
-      )
-    catalogItems.push({
+    if (demos) {
+      const markdown = componentMarkdown(item.name, SITE_URL, framework, demos.variants, demos.example)
+      docs.push(markdown)
+      allDocs.push(markdown)
+      await write(`${item.name}.md`, markdown)
+    }
+    const summary = {
       name: item.name,
       type: item.type,
       title: item.title,
       description: item.description,
-      meta: { layer: item.layer },
-      files: files.map(({ path, type, target }) => ({ path, type, target })),
+      meta: { layer: item.meta.layer },
+    }
+    catalogItems.push({ ...summary, files: item.files.map(({ path, type, target }) => ({ path, type, target })) })
+    index.push({
+      ...summary,
+      meta: { ...summary.meta, resources: item.meta.resources },
+      url: registryUrl(SITE_URL, framework, item.name),
     })
   }
-
   const catalog = {
     $schema: "https://ui.shadcn.com/schema/registry.json",
     name: `sodium-${framework}`,
     homepage: SITE_URL,
   }
   await write("registry.json", JSON.stringify({ ...catalog, items: catalogItems }, null, 2) + "\n")
-  const index = catalogItems.map(({ files, ...item }) => ({
-    ...item,
-    url: registryUrl(SITE_URL, framework, item.name),
-  }))
-  await write("index.json", JSON.stringify({ ...catalog, items: index }, null, 2) + "\n")
-  await write("llms-full.txt", llmsFullTxt(SITE_URL, framework, variantsOf(framework)))
-  await removeStaleEntries(out, written)
+  await write("index.json", JSON.stringify({ ...catalog, snapshot, items: index }, null, 2) + "\n")
+  await write("llms-full.txt", docs.join("\n\n---\n\n"))
+  await removeStaleEntries(dir, written)
 }
-await removeStaleEntries(registryDir, new Set(FRAMEWORKS))
-
-await writeFile(new URL("llms.txt", out), llmsTxt(SITE_URL))
-await writeFile(
-  new URL("llms-full.txt", out),
-  [
-    llmsTxt(SITE_URL),
-    ...FRAMEWORKS.flatMap((fw) =>
-      components.map((i) => componentMarkdown(i.name, SITE_URL, fw, variantsOf(fw)(i.name))),
-    ),
-  ].join("\n\n---\n\n"),
-)
-
-console.log(
-  `registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> ${fileURLToPath(new URL("r", out))} (${SITE_URL})`,
-)
+await removeStaleEntries(snapshots, archives)
+await removeStaleEntries(registryDir, new Set([...FRAMEWORKS, "snapshots"]))
+await writeFile(new URL("llms.txt", out), intro)
+await writeFile(new URL("llms-full.txt", out), allDocs.join("\n\n---\n\n"))
+console.log(`registry: ${registry.length} items × ${FRAMEWORKS.join(" + ")} -> ${registryDir} (${SITE_URL})`)

@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium, type CDPSession, type Page } from "playwright-core"
 import { preview } from "vite"
-import { CATEGORIES, components, type RegistryItem } from "../sodium/registry/registry.ts"
+import { itemHref, CATEGORIES, components, type RegistryItem } from "../sodium/registry/registry.ts"
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 if (process.platform === "linux" && (!process.env.TMPDIR || process.env.TMPDIR.length > 40)) {
@@ -287,7 +287,7 @@ async function captureFilmstrip(
 }
 
 async function runLiveMode(base: string, item: RegistryItem, initialRate: number, initialTheme: "light" | "dark") {
-  const url = `${base}/${item.block ? "blocks" : "components"}/${item.name}`
+  const url = `${base}${itemHref(item)}`
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
     headless: false,
@@ -674,7 +674,7 @@ async function main() {
     rmSync(outDir, { recursive: true, force: true })
     mkdirSync(outDir, { recursive: true })
 
-    const url = `${base}/${item.block ? "blocks" : "components"}/${item.name}`
+    const url = `${base}${itemHref(item)}`
     const browser = await chromium.launch({
       executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
       headless: true,

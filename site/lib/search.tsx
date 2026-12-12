@@ -1,7 +1,7 @@
 import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
-import { installPrompt } from "@registry/agent-docs"
-import { FRAMEWORK_INFO } from "@registry/registry"
+import { installPrompt } from "./catalog.ts"
+import { FRAMEWORK_INFO } from "./catalog.ts"
 import {
   COMPONENT_FAMILIES,
   familyItems,

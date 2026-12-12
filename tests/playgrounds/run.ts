@@ -1,10 +1,11 @@
+import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
 import { availableParallelism } from "node:os"
 import type { AddressInfo } from "node:net"
 import { chromium, type Page } from "playwright-core"
 import { preview } from "vite"
-import { components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
+import { itemHref, components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
 
 import { blockLayouts, kineticTypography, screenshotPath } from "./layouts.ts"
 import { componentSelection } from "../component-selection.ts"
@@ -529,15 +530,16 @@ async function checkPreviews(items: typeof components) {
   const { page, errors } = await openPage()
   for (let item; (item = items.shift());) {
     if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
-    await page.goto(`${base}/${item.block ? "blocks" : "components"}/${item.name}`, { waitUntil: "domcontentloaded" })
+    await page.goto(`${base}${itemHref(item)}`, { waitUntil: "domcontentloaded" })
     const demoPart = stage(page).locator("[data-slot]").first()
     await demoPart.waitFor({ state: "attached" })
     assert.equal(await page.locator(".preview-example").count(), 0, "Do not duplicate the live playground")
     const demoNode = await demoPart.elementHandle()
-    const { exposedChrome, hasVisibleDemo } = await page.evaluate(() => {
+    const { exposedChrome, hasVisibleDemo, live } = await page.evaluate(() => {
       const demo = document.querySelector(".stage-demo")!
       const snapshot = window.sodiumAgent!.snapshot()
       return {
+        live: snapshot.filter((entry) => !entry.offPage).map(({ component, actions }) => ({ component, actions })),
         hasVisibleDemo: snapshot.some((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)),
         exposedChrome: snapshot
           .filter((entry) => {
@@ -552,6 +554,23 @@ async function checkPreviews(items: typeof components) {
     assert.equal(await page.locator(".agent-panel").count(), 0, `${item.name}: unexpected Agent inspector`)
     if (item.agent?.actions.length || item.agent?.reads.length)
       assert.ok(hasVisibleDemo, `${item.name}: no agent-visible demo`)
+    const contract = agentContract(item)
+    if (contract) {
+      const expected = {
+        ...contract.composition,
+        ...contract.demo.controls,
+        ...(contract.instance ? { [item.name]: contract.instance } : {}),
+      }
+      for (const [kind, actions] of Object.entries(expected)) {
+        const targets = live.filter((entry) => entry.component === kind)
+        assert.ok(targets.length, `${item.name}: missing ${kind} in the live bridge`)
+        for (const action of actions)
+          assert.ok(
+            targets.some((entry) => entry.actions?.includes(action)),
+            `${item.name}: missing ${kind}.${action}`,
+          )
+      }
+    }
     for (const framework of ["solid", "react"] as const) {
       await choose(page, framework)
       assert.ok(
@@ -597,6 +616,7 @@ async function checkPreviews(items: typeof components) {
     }
     if (item.block) await checkBlockLayout(page, item.name)
     const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
+    assert.deepEqual(steps, contract?.demo.steps ?? [], `${item.name}: published demo steps differ`)
     if (steps.length) {
       const before = item.block ? await stage(page).innerText() : undefined
       const beforeState = item.block
@@ -872,6 +892,24 @@ async function checkInput(page: Page) {
   }
 }
 
+async function checkDemoDependencies(page: Page) {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto(base + "/components/dialog#example")
+  await page.locator(".viewer-source .code-body").waitFor()
+  const copy = page.getByRole("button", { name: "Copy prompt", exact: true })
+  await copy.click()
+  const prompt = await page.evaluate(() => navigator.clipboard.readText())
+  assert.match(prompt, /Complete example/)
+  assert.match(prompt, /\/input\.json/)
+  await page.goto(base + "/components/input#variant-with-button")
+  const variant = page.locator("#variant-with-button")
+  await variant.locator(".variant-code-toggle").click()
+  await variant.getByRole("button", { name: /install prompt/ }).click()
+  const variantPrompt = await page.evaluate(() => navigator.clipboard.readText())
+  assert.match(variantPrompt, /\/button\.json/)
+  assert.match(variantPrompt, /\/input\.json/)
+}
+
 async function checkSelect(page: Page) {
   await page.goto(`${base}/components/select`)
   const previewNode = await stage(page).locator('[data-slot="select-trigger"]').elementHandle()
@@ -947,6 +985,13 @@ async function checkThemeToggle(page: Page) {
 }
 
 async function checkCatalogs(page: Page) {
+  await page.goto(base + "/blocks/portfolio")
+  const suggestion = page.locator('.not-found a[href="/templates/portfolio"]')
+  await suggestion.waitFor()
+  assert.equal(await stage(page).count(), 0)
+  await suggestion.click()
+  await stage(page).waitFor()
+  assert.equal(new URL(page.url()).pathname, "/templates/portfolio")
   const blocks = freeBlocks.filter((item) => item.layer !== "template")
   await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
@@ -1100,7 +1145,10 @@ async function checkHoverCard(page: Page) {
 async function checkSharedPages(clipboardItems: typeof components) {
   await checkPreviews(clipboardItems)
   const { page, errors } = await openPage()
-  if (includes("input")) await checkInput(page)
+  if (includes("input")) {
+    await checkInput(page)
+    await checkDemoDependencies(page)
+  }
   if (includes("select")) await checkSelect(page)
   if (shared) await checkCatalogs(page)
   if (includes("hover-card")) await checkHoverCard(page)

@@ -1,3 +1,4 @@
+import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 import assert from "node:assert/strict"
 import type { AddressInfo } from "node:net"
 import { chromium, type Locator } from "playwright-core"
@@ -49,7 +50,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
   const stage = page.locator(".stage-demo")
   const open = async (name: string) => {
-    await page.goto(`${base}/blocks/${name}`)
+    await page.goto(base + itemHref(getItem(name)!))
     await stage.locator(`[data-slot="${name}"]`).waitFor()
     await page.evaluate(() => document.fonts.ready)
     await stage.scrollIntoViewIfNeeded()

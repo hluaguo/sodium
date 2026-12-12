@@ -1,6 +1,6 @@
 import { createSignal, createEffect, For, onSettled, Show } from "solid-js"
-import { installPrompt } from "@registry/agent-docs"
-import { type RegistryItem } from "@registry/registry"
+import { installPrompt } from "../lib/catalog.ts"
+import { type RegistryItem } from "../lib/catalog.ts"
 import { scrollSpy, scrollToSection } from "@/lib/sodium-scroll-spy"
 import { itemHref, PRIMITIVE_GROUPS, PRIMITIVES, primitiveConsumers } from "../lib/discovery"
 import { CopyButton, SparkIcon } from "../lib/copy"

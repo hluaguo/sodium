@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net"
 import { mkdir } from "node:fs/promises"
 import { chromium, type Locator, type Page } from "playwright-core"
 import { preview } from "vite"
-import { getItem } from "../../sodium/registry/registry.ts"
+import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 
 const names = ["command-palette", "shortcut-cheatsheet", "changelog-feed", "usage-slider-calculator"]
 const output = "tests/results/batch-c"
@@ -159,7 +159,7 @@ try {
     if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
   })
   for (const name of names) {
-    await page.goto(`${base}/blocks/${name}`)
+    await page.goto(base + itemHref(getItem(name)!))
     const demo = stage(page)
     const block = demo.locator(`[data-slot="${name}"]`)
     await block.waitFor()

@@ -23,6 +23,7 @@
     "bench/vite.config.ts",
     "tests/parity/vite.config.ts",
     "tests/registry.test.ts",
+    "tests/install.ts",
     "tests/house-rules.test.ts",
     "tests/bundler-resolution.ts"
   ],

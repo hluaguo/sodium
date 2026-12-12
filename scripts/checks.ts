@@ -87,6 +87,9 @@ const tasks = {
   registry: { name: "Registry lint and tests", command: "pnpm lint && pnpm test:registry", cwd: "sodium" },
   mcp: { name: "MCP checks and build", command: "pnpm lint && pnpm test && pnpm build", cwd: "sodium-mcp" },
   build: { name: "Site build", command: "pnpm build" },
+  install: { name: "Consumer installations", command: 'node tests/install.ts "$@"', cwd: "sodium" },
+  parity: { name: "React and Solid parity", command: 'node tests/parity/run.ts "$@"', cwd: "sodium" },
+  smoke: { name: "MCP integration", command: "node tests/mcp/smoke.ts" },
   motion: { name: "Motion browser tests", command: 'unset SODIUM_TEST_URL; node tests/motion/run.ts "$@"' },
   playgrounds: { name: "Playground browser tests", command: 'node tests/playgrounds/run.ts "$@"' },
 } satisfies Record<string, Check>
@@ -94,7 +97,7 @@ const tasks = {
 type CheckId = keyof typeof tasks
 const staticChecks: CheckId[] = ["format", "runner", "site", "registry", "mcp"]
 const browserSuites = ["motion", "playgrounds"] as const
-const fullSuite: CheckId[] = [...staticChecks, "build", ...browserSuites]
+const fullSuite: CheckId[] = [...staticChecks, "install", "build", "parity", "smoke", ...browserSuites]
 
 type CheckPlan = { checks: CheckId[]; deploySite: boolean; components?: string[] }
 export const fullPlan: CheckPlan = { checks: fullSuite, deploySite: true }
@@ -125,6 +128,8 @@ export function affectedPlan(files: string[]): CheckPlan {
     } else if (/^sodium-mcp\/(src|tests)\//.test(file)) {
       selected.add("mcp")
       selected.add("site")
+      selected.add("build")
+      selected.add("smoke")
     } else if (file.startsWith("tests/motion/") || file.startsWith("tests/playgrounds/")) {
       selected.add("site")
       selected.add("build")
@@ -132,6 +137,8 @@ export function affectedPlan(files: string[]): CheckPlan {
       selected.add(file.startsWith("tests/motion/") ? "motion" : "playgrounds")
     } else if (/^sodium\/(tests|bench)\//.test(file)) {
       selected.add("registry")
+      if (file.startsWith("sodium/tests/parity/")) selected.add("parity")
+      if (file === "sodium/tests/install.ts") selected.add("install")
     } else if (
       file.startsWith("site/") ||
       file.startsWith("public/") ||
@@ -140,9 +147,11 @@ export function affectedPlan(files: string[]): CheckPlan {
     ) {
       if (file.startsWith("sodium/registry/")) {
         selected.add("registry")
+        selected.add("install")
+        selected.add("parity")
         registryPaths.push(file.slice("sodium/registry/".length))
       } else allPreviews = true
-      for (const id of ["site", "build", "motion", "playgrounds"] as const) selected.add(id)
+      for (const id of ["site", "mcp", "build", "smoke", "motion", "playgrounds"] as const) selected.add(id)
       deploySite = true
     } else {
       return fullPlan
@@ -225,9 +234,12 @@ function browserJob(
 export async function runChecks({ checks: selected, components }: CheckPlan, fresh = false) {
   const initial = staticChecks.filter((id) => selected.includes(id))
   if (initial.length) await checks(...initial.map((id) => tasks[id]))
+  if (selected.includes("install")) await checks({ ...tasks.install, args: components })
   const suites = browserSuites.filter((id) => selected.includes(id))
   const beforeBuild = suites.length && selected.includes("build") ? cacheInputs() : undefined
   if (selected.includes("build")) await checks(tasks.build)
+  if (selected.includes("parity")) await checks({ ...tasks.parity, args: components })
+  if (selected.includes("smoke")) await checks(tasks.smoke)
   if (!suites.length) return
 
   const inputs = beforeBuild && cacheInputs()

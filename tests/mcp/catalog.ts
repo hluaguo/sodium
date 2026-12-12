@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import type { AddressInfo } from "node:net"
 import { chromium } from "playwright-core"
 import { preview } from "vite"
-import { components } from "../../sodium/registry/registry.ts"
+import { itemHref, components } from "../../sodium/registry/registry.ts"
 import { connect, jpegBytes } from "../../sodium-mcp/tests/harness.ts"
 
 const out = "tests/results/mcp-catalog"
@@ -37,7 +37,7 @@ try {
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
         try {
           for (let item; (item = queue.shift());) {
-            const path = `/${item.block ? "blocks" : "components"}/${item.name}`
+            const path = itemHref(item)
             await page.goto(base + path, { waitUntil: "domcontentloaded" })
             const stage = page.locator(".stage-demo")
             await stage.locator("[data-slot]").first().waitFor({ state: "attached" })

@@ -1,4 +1,4 @@
-import { getItem, type RegistryItem } from "../../sodium/registry/registry.ts"
+import { itemHref, resourcesFor, getItem, type RegistryItem } from "./catalog.ts"
 import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 
@@ -45,16 +45,16 @@ const isMotion = (item: RegistryItem) => item.category === "Motion"
 
 function itemMeta(item: RegistryItem): PageMeta {
   const markdown = (["react", "solid"] as const).map((framework) => ({
-    href: `/r/${framework}/${item.name}.md`,
+    href: resourcesFor(item, framework).docs!,
     title: `${item.title} for ${framework === "react" ? "React" : "Solid"} (Markdown)`,
   }))
   if (!item.block) {
     return {
       kind: "component",
-      path: `/components/${item.name}`,
+      path: itemHref(item),
       title: `${item.title} · React and Solid component · Sodium`,
       description: `${item.description} Copy-in React and Solid source on UI SDK.`,
-      crumbs: [HOME, COMPONENTS, { name: item.title, path: `/components/${item.name}` }],
+      crumbs: [HOME, COMPONENTS, { name: item.title, path: itemHref(item) }],
       markdown,
       item,
     }
@@ -62,10 +62,10 @@ function itemMeta(item: RegistryItem): PageMeta {
   if (item.layer === "template") {
     return {
       kind: "template",
-      path: `/templates/${item.name}`,
+      path: itemHref(item),
       title: `${item.title} · React and Solid page template · Sodium`,
       description: `${item.description} A free, MIT-licensed page template for React and Solid, composed from Sodium blocks.`,
-      crumbs: [HOME, TEMPLATES_CRUMB, { name: item.title, path: `/templates/${item.name}` }],
+      crumbs: [HOME, TEMPLATES_CRUMB, { name: item.title, path: itemHref(item) }],
       markdown,
       item,
     }
@@ -73,10 +73,10 @@ function itemMeta(item: RegistryItem): PageMeta {
   const noun = isMotion(item) ? "motion effect" : "block"
   return {
     kind: "block",
-    path: `/blocks/${item.name}`,
+    path: itemHref(item),
     title: `${item.title} · React and Solid ${noun} · Sodium`,
     description: `${item.description} A free, MIT-licensed ${noun} for React and Solid.`,
-    crumbs: [HOME, BLOCKS, { name: item.title, path: `/blocks/${item.name}` }],
+    crumbs: [HOME, BLOCKS, { name: item.title, path: itemHref(item) }],
     markdown,
     item,
   }
@@ -161,8 +161,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
   if (guide) return guideMeta(guide)
   const match = path.match(/^\/(components|blocks|templates)\/([\w-]+)$/)
   const item = match && getItem(match[2])
-  if (item && item.type === "registry:ui" && (match[1] === "templates") === (item.layer === "template"))
-    return itemMeta(item)
+  if (item && item.type === "registry:ui" && itemHref(item) === path) return itemMeta(item)
   return undefined
 }
 
@@ -171,11 +170,11 @@ export function sitePaths(): string[] {
     "/",
     ...GUIDE_META.map((g) => g.href),
     COMPONENTS.path,
-    ...CATALOG_COMPONENTS.map((item) => `/components/${item.name}`),
+    ...CATALOG_COMPONENTS.map(itemHref),
     BLOCKS.path,
-    ...orderedBlocks.map((item) => `/blocks/${item.name}`),
+    ...orderedBlocks.map(itemHref),
     TEMPLATES_CRUMB.path,
-    ...TEMPLATES.map((item) => `/templates/${item.name}`),
+    ...TEMPLATES.map(itemHref),
     PRIMITIVES_CRUMB.path,
     "/brand",
   ]

@@ -7,6 +7,7 @@
   "scripts": {
     "registry": "node scripts/build-registry.ts",
     "build": "node scripts/build-registry.ts --production",
+    "test:install": "node scripts/build-registry.ts && node tests/install.ts",
     "test:registry": "node scripts/build-registry.ts && node --import ./tests/bundler-resolution.ts --test tests/registry.test.ts tests/house-rules.test.ts",
     "typecheck": "oxlint --type-aware --type-check -A all",
     "lint": "oxlint --type-aware --type-check --deny-warnings && node scripts/house-rules.ts --scope=sodium",

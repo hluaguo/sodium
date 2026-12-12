@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
-import { type RegistryItem } from "@registry/registry"
+import { type RegistryItem } from "../lib/catalog.ts"
 import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon, ResetIcon } from "../lib/icons"
