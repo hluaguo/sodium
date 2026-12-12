@@ -26,12 +26,13 @@ import {
 } from "./lib/discovery"
 import { DialogTrigger } from "@ui-sdk/solid/dialog"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { FlickerGrid } from "@/components/ui/flicker-grid"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path } from "./router"
 
-import { DOC_GUIDES, GUIDE_GROUPS, GuidePagination } from "./pages/guides"
+import { DOC_GUIDES, GUIDE_GROUPS, GuideAnswers, GuidePagination } from "./pages/guides"
 
+import { GitHubLink } from "./lib/github"
+import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
@@ -39,7 +40,7 @@ import { prefetchComponent } from "./lib/docs-cache"
 import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
 import { DockGlyph } from "./lib/site-dock"
 import { theme, toggleSiteTheme } from "./lib/theme"
-import { SiteToaster } from "./lib/notify"
+import { dismissStarInvite, SiteToaster } from "./lib/notify"
 import { trackRecentPages } from "./lib/recent"
 import { suggestPages } from "./lib/suggest"
 import { Toc } from "./lib/toc"
@@ -281,6 +282,7 @@ function SiteChrome() {
   return (
     <header class="site-chrome" data-agent-hidden>
       <Logo />
+      <GitHubLink />
       <ThemeToggle />
       <Dialog open={menu()} onOpenChange={setMenu}>
         <FloatingDock
@@ -503,15 +505,14 @@ function Footer() {
           .
         </p>
         <nav class="footer-links" aria-label="Footer">
-          <a href="/blocks/flicker-grid">Explore Flicker Grid</a>
+          <a href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
+            GitHub
+          </a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
           </a>
         </nav>
-      </div>
-      <div class="footer-field" aria-hidden="true">
-        <FlickerGrid text="SODIUM" trail />
       </div>
     </footer>
   )
@@ -591,6 +592,7 @@ function App() {
                     {(guide) => (
                       <>
                         <Dynamic component={guide().page} />
+                        <GuideAnswers guide={guide()} />
                         <GuidePagination guide={guide()} />
                       </>
                     )}

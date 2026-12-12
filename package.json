@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm registry && vite",
-    "build": "node sodium/scripts/build-registry.ts --production --out public && node scripts/mcp-doc.ts && vite build && node scripts/prerender.ts",
+    "build": "node sodium/scripts/build-registry.ts --production --out public && node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
-    "registry": "node sodium/scripts/build-registry.ts --out public && node scripts/mcp-doc.ts",
+    "registry": "node sodium/scripts/build-registry.ts --out public && node scripts/site-docs.ts",
     "test:playgrounds": "pnpm build && node tests/playgrounds/run.ts",
     "test:motion": "pnpm build && node tests/motion/run.ts",
     "test:mcp": "pnpm build && node tests/mcp/catalog.ts",

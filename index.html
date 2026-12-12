@@ -59,6 +59,14 @@
           margin: 0 auto;
           padding: 2rem 1rem;
         }
+        #app > [data-prerender] :is(pre, .token-table) {
+          overflow-x: auto;
+        }
+        #app > [data-prerender] :is(th, td) {
+          padding: 0.5rem;
+          text-align: left;
+          vertical-align: top;
+        }
       </style>
     </noscript>
   </head>

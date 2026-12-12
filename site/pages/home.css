@@ -16,9 +16,6 @@
   padding-inline: var(--home-gutter);
   padding-top: 0;
 }
-.main-home-landing + .footer .footer-field {
-  max-height: min(16rem, 22svh);
-}
 .home {
   --home-view-height: calc(100svh - var(--chrome-top) - var(--dock-clearance));
   --home-heading-size: clamp(2.5rem, min(5.7vw, 8svh), 4.75rem);
@@ -152,6 +149,9 @@
   line-height: 1.25rem;
   text-decoration: none;
 }
+.home-cta:is(:hover, :focus-visible) svg {
+  fill: currentColor;
+}
 .home-pill {
   color: var(--sd-fg);
   background: transparent;
@@ -181,7 +181,7 @@
   .home-link svg {
     transition: transform var(--sd-duration-fast) var(--sd-ease);
   }
-  .home-actions a:hover svg,
+  .home-actions .home-pill:hover svg,
   .hero-next:hover svg,
   .home-link:hover svg {
     transform: translateX(0.25rem);
@@ -215,10 +215,9 @@
 .finale-inner {
   display: grid;
   place-items: center;
-  min-height: clamp(20rem, 48svh, 34rem);
+  min-height: clamp(20rem, 64svh, 44rem);
   padding-block: var(--chrome-top) 2rem;
   @media (max-width: 760px) {
-    min-height: 50svh;
     padding-top: 4rem;
   }
 }
@@ -230,8 +229,14 @@
   text-align: center;
 }
 .home .home-finale h2:not([data-slot]) {
-  font-size: clamp(min(3.5rem, 14vw), min(11vw, 15svh), 10rem);
-  line-height: 0.95;
+  font-size: clamp(min(3rem, 14vw), min(14vw, 14svh), 10rem);
+  line-height: 1;
+}
+.finale-copy h2 > span {
+  display: inline-block;
+}
+.finale-actions {
+  justify-content: center;
 }
 .finale-cta {
   min-height: 3.5rem;
@@ -277,6 +282,41 @@
   height: 1rem;
 }
 @media (prefers-reduced-motion: no-preference) {
+  .finale-copy[data-intro] {
+    --finale-beat: calc(var(--sd-duration-scene) / 2);
+
+    & h2 > span {
+      animation:
+        sd-fade-in calc(3 * var(--finale-beat)) var(--sd-ease-in-out) both paused,
+        finale-rise calc(4 * var(--finale-beat)) var(--sd-ease) both paused;
+      animation-delay: calc((sibling-index() - 1) * var(--finale-beat));
+    }
+    & h2 > span:last-child {
+      position: relative;
+    }
+    & h2 > span:last-child::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle, transparent 38%, var(--site-canvas) 42%) 0 0 / 0.06em 0.06em;
+      animation: sd-fade-in calc(3 * var(--finale-beat)) var(--sd-ease-in-out) reverse both paused;
+      animation-delay: calc(8 * var(--finale-beat));
+    }
+    & .finale-actions,
+    & .finale-install {
+      animation: sd-fade-in calc(3 * var(--finale-beat)) var(--sd-ease) both paused;
+      animation-delay: calc(4 * var(--finale-beat));
+    }
+    & .finale-install {
+      animation-delay: calc(5 * var(--finale-beat));
+    }
+  }
+  @keyframes finale-rise {
+    from {
+      transform: translateY(0.45em);
+    }
+  }
   .finale-cta {
     transition: transform var(--sd-duration-spring) var(--sd-spring);
   }

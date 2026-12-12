@@ -196,6 +196,7 @@
 }
 
 .site-chrome .logo,
+.site-chrome .github-link,
 .site-chrome .theme-toggle {
   position: fixed;
   top: max(var(--corner-inset), env(safe-area-inset-top, 0px));
@@ -216,7 +217,40 @@
   color: var(--sd-fg);
 }
 
+.site-chrome .github-link {
+  right: calc(max(var(--corner-inset), env(safe-area-inset-right, 0px)) + 3.25rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+  font-size: var(--sd-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--sd-fg);
+}
+
+.github-link svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.github-link:is(:hover, :focus-visible) svg {
+  fill: currentColor;
+}
+
+.github-count {
+  color: var(--sd-muted-fg);
+  font: 500 var(--sd-text-xs) var(--sd-font-mono);
+}
+
+@media (max-width: 360px) {
+  .site-chrome .logo span {
+    display: none;
+  }
+}
+
 .site-dock {
+  --dock-inner-radius: calc(1.5rem - 0.5rem - 1px);
   --sd-dock-item-width: var(--dock-item-size);
   --sd-dock-item-height: var(--dock-item-height);
   --sd-dock-dot-color: #d98218;
@@ -231,6 +265,18 @@
   box-shadow: var(--sd-shadow-lg);
 }
 
+.site-dock > [data-sd-dock-item]:first-child {
+  border-start-start-radius: var(--dock-inner-radius);
+  border-end-start-radius: var(--dock-inner-radius);
+}
+
+@media (width > 960px) {
+  .site-dock > [data-sd-dock-item]:has(+ .dock-menu-trigger) {
+    border-start-end-radius: var(--dock-inner-radius);
+    border-end-end-radius: var(--dock-inner-radius);
+  }
+}
+
 .dock-divider {
   align-self: stretch;
   width: 1px;
@@ -240,6 +286,11 @@
 
 .dock-menu-trigger {
   display: none;
+}
+
+.site-toaster[data-slot="toast-region"] {
+  top: var(--chrome-top);
+  margin: 0.5rem var(--corner-inset);
 }
 
 .mobile-menu[data-slot="dialog-content"] {
@@ -284,6 +335,8 @@
 @media (max-width: 960px) {
   .dock-menu-trigger {
     display: grid;
+    border-start-end-radius: var(--dock-inner-radius);
+    border-end-end-radius: var(--dock-inner-radius);
   }
 }
 
@@ -296,6 +349,7 @@
   }
 
   .site-dock {
+    --dock-inner-radius: calc(1.5rem - 0.25rem - 1px);
     --sd-dock-glyph-size: 1.5rem;
     --sd-dock-label-size: 0.6875rem;
     gap: 0;

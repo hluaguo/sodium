@@ -1,9 +1,10 @@
-import { type Component, Show } from "solid-js"
+import { type Component, For, Show } from "solid-js"
+import { DesignTokens, Theming, Motion } from "./foundations"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "../lib/catalog.ts"
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
-import { GUIDE_GROUPS, GUIDE_META, type GuideMeta } from "../lib/guide-list"
+import { GUIDE_GROUPS, GUIDE_META, mcpConfig, type GuideMeta } from "../lib/guide-list"
 import { ArrowLeftIcon, ArrowRightIcon, FrameworkIcon, ReactIcon, SolidIcon, UiSdkIcon, ViteIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
@@ -340,13 +341,7 @@ function McpGuide() {
       <p>
         Use Node.js 22.18 or later and Chrome or Chromium. Add Sodium MCP to your client’s stdio server configuration.
       </p>
-      <TextBlock
-        text={JSON.stringify(
-          { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.1"] } } },
-          null,
-          2,
-        )}
-      />
+      <TextBlock text={JSON.stringify(mcpConfig, null, 2)} />
       <h2 id="design-loop">Design loop</h2>
       <p>
         A button can look right at rest and still slip out from under the pointer on hover. Open the running page, find
@@ -488,11 +483,40 @@ type Guide = GuideMeta & { page: Component }
 const PAGES: Record<string, Component> = {
   "/docs": GetStarted,
   "/docs/introduction": Introduction,
+  "/docs/design-tokens": DesignTokens,
+  "/docs/theming": Theming,
+  "/docs/motion": Motion,
   "/docs/agents": AgentBridgeGuide,
   "/docs/mcp": McpGuide,
 }
 
 const DOC_GUIDES: Guide[] = GUIDE_META.map((guide) => ({ ...guide, page: PAGES[guide.href] }))
+
+function GuideAnswers(props: { guide: Guide }) {
+  return (
+    <section class="doc guide guide-answers" data-agent-hidden>
+      <h2 id="questions">Common questions</h2>
+      <For each={props.guide.answers}>
+        {(item) => (
+          <div id={item.id}>
+            <h3>{item.question}</h3>
+            <p>{item.answer}</p>
+          </div>
+        )}
+      </For>
+      <Show when={props.guide.prompt && props.guide.href !== "/docs/theming"}>
+        <TextBlock title="Agent prompt" text={props.guide.prompt!} />
+      </Show>
+      <h2 id="related">Related guides and examples</h2>
+      <div class="guide-related">
+        <For each={props.guide.related}>{([href, label]) => <a href={href}>{label}</a>}</For>
+        <Show when={props.guide.group === "Foundations"}>
+          <a href={props.guide.markdown}>View Markdown</a>
+        </Show>
+      </div>
+    </section>
+  )
+}
 
 function GuidePagination(props: { guide: Guide }) {
   const index = () => DOC_GUIDES.indexOf(props.guide)
@@ -524,4 +548,4 @@ function GuidePagination(props: { guide: Guide }) {
   )
 }
 
-export { DOC_GUIDES, GUIDE_GROUPS, GuidePagination }
+export { DOC_GUIDES, GUIDE_GROUPS, GuideAnswers, GuidePagination }

@@ -881,6 +881,7 @@ async function checkHeroLayout(page: Page) {
     await page.waitForFunction(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
       const copy = box(".home-hero-copy")
+      const github = box(".github-link")
       const word = box(".hero-wordmark-region")
       const demo = box(".hero-spawn")
       const next = box(".hero-next")
@@ -893,6 +894,8 @@ async function checkHeroLayout(page: Page) {
         demo.left >= 0 &&
         demo.right <= innerWidth &&
         [copy, demo, next].every((box) => box.bottom <= dock.top && apart(box, word)) &&
+        apart(github, box(".logo")) &&
+        apart(github, box(".theme-toggle")) &&
         apart(copy, demo) &&
         apart(copy, next) &&
         apart(demo, next)
@@ -900,6 +903,42 @@ async function checkHeroLayout(page: Page) {
     })
   }
   console.log("✓ homepage: autoplay after Tab and distinct copy, demo, controls and wordmark across resizes")
+}
+
+async function checkHomeFinale(page: Page) {
+  await page.goto(`${base}/`)
+  const heading = page.getByRole("heading", { name: "Start building with Sodium", exact: true })
+  await heading.waitFor()
+  const finale = page.locator(".finale-copy")
+  const scrollToFraction = (fraction: number) =>
+    finale.evaluate((el, fraction) => {
+      const box = el.getBoundingClientRect()
+      const dock = document.querySelector(".site-dock")!.getBoundingClientRect()
+      window.scrollBy({ top: box.top - dock.top + box.height * fraction, behavior: "instant" })
+    }, fraction)
+  const frames = await sample(page, ".finale-copy h2 > span", () => scrollToFraction(1.2))
+  assert.ok(frames > 5, "The finale should animate as the heading comes into view")
+  const solid = () =>
+    page.waitForFunction(
+      () => getComputedStyle(document.querySelector(".finale-copy h2 > span:last-child")!, "::after").opacity === "0",
+    )
+  await solid()
+  await scrollToFraction(0.5)
+  await page.waitForFunction(() => {
+    const word = document.querySelector(".finale-copy h2 > span:last-child")!
+    const opacity = Number(getComputedStyle(word).opacity)
+    return opacity > 0 && opacity < 0.8 && getComputedStyle(word, "::after").opacity === "1"
+  })
+  assert.equal(
+    await heading
+      .locator("span")
+      .first()
+      .evaluate((el) => getComputedStyle(el).opacity),
+    "1",
+  )
+  await scrollToFraction(1.2)
+  await solid()
+  console.log(`✓ homepage: ${frames} distinct finale frames, reverse to dots and resume from a partial scroll`)
 }
 
 async function checkHome(page: Page) {
@@ -1038,10 +1077,15 @@ async function checkHome(page: Page) {
   assert.equal(await faq.locator('[aria-expanded="true"]').count(), 1)
   assert.equal(await faq.locator('[aria-expanded="true"]').textContent(), "How do I install Sodium?")
   assert.equal(await page.locator(".finale-pile").count(), 0)
-  assert.equal(
-    await page.locator(".home-finale").getByRole("link", { name: "Get started" }).getAttribute("href"),
-    "/docs",
+  const finale = page.locator(".home-finale")
+  await finale.scrollIntoViewIfNeeded()
+  assert.ok(
+    await finale
+      .locator("h2 > span")
+      .evaluateAll((words) => words.every((el) => getComputedStyle(el).transform === "none")),
+    "Reduced motion should keep the finale words in place",
   )
+  assert.equal(await finale.getByRole("link", { name: "Get started" }).getAttribute("href"), "/docs")
   console.log("✓ homepage: selectable workbench, single-open FAQ and real finale CTA")
 }
 
@@ -1188,6 +1232,7 @@ try {
     (page) => checkTheater(page, 1280, 720),
     (page) => checkTheater(page, 390, 844),
     checkHeroLayout,
+    checkHomeFinale,
     checkHome,
     checkCatalog,
   ]
@@ -1204,6 +1249,9 @@ try {
     Array.from({ length: workerCount }, async () => {
       for (const check of queue) {
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+        await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
+          route.fulfill({ json: { stargazers_count: 1234 } }),
+        )
         const errors: string[] = []
         page.on("pageerror", (error) => errors.push(error.message))
         try {

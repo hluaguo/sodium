@@ -1,4 +1,5 @@
 import { Show } from "solid-js"
+import { inviteStar } from "./notify"
 import { CopyButton } from "./copy"
 
 function CodeBlock(props: { html: string; code: string; title?: string; class?: string }) {
@@ -7,7 +8,7 @@ function CodeBlock(props: { html: string; code: string; title?: string; class?: 
       <Show when={props.title}>
         <figcaption>{props.title}</figcaption>
       </Show>
-      <CopyButton class="code-copy" text={() => props.code} />
+      <CopyButton class="code-copy" text={() => props.code} onCopied={inviteStar} />
       <div class="code-body" innerHTML={props.html} />
     </figure>
   )

@@ -260,6 +260,10 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "## Foundation",
     "",
+    `- [Design tokens and Tailwind utilities](${siteUrl}/docs/design-tokens.md)`,
+    `- [Theming and dark mode](${siteUrl}/docs/theming.md)`,
+    `- [CSS motion and reduced motion](${siteUrl}/docs/motion.md)`,
+    "",
     ...registry
       .filter((i) => i.category === "Foundation")
       .map(

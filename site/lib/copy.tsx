@@ -5,6 +5,7 @@ import { copyText } from "./clipboard"
 
 function CopyButton(props: {
   text: () => string
+  onCopied?: () => void
   label?: string
   disabled?: boolean
   variant?: ButtonVariant
@@ -36,7 +37,9 @@ function CopyButton(props: {
           const run = ++attempt
           settle("copied")
           void copyText(props.text()).then((ok) => {
-            if (!ok && run === attempt) settle("failed")
+            if (run !== attempt) return
+            if (ok) props.onCopied?.()
+            else settle("failed")
           })
         }}
       >

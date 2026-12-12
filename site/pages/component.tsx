@@ -12,7 +12,8 @@ import { Switch } from "@/components/ui/switch"
 import { agent } from "../agent"
 import { navigate } from "../router"
 import { usePageCommands } from "../lib/commands"
-import { notifyCopy } from "../lib/notify"
+import { sourceHref } from "../lib/repository"
+import { inviteStar, notifyCopy } from "../lib/notify"
 import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import {
@@ -26,10 +27,11 @@ import {
   type VariantComponents,
 } from "../lib/docs-cache"
 import { fitPreview } from "../lib/fit-preview"
+import { previewCorners } from "../lib/preview-radius"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEMPLATES } from "../lib/discovery"
-import { ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
+import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import "./showcase.css"
@@ -194,13 +196,23 @@ function ComponentDocs(props: { item: RegistryItem }) {
   return (
     <article class={["doc", "component-doc", { "doc-block": !!props.item.block }]}>
       <header class="doc-head" data-agent-hidden>
-        <p class="eyebrow">
-          <a href={collection().href}>{collection().title}</a>{" "}
-          <Show when={!isTemplate()}>
-            <span aria-hidden="true">/</span>{" "}
-            <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
-          </Show>
-        </p>
+        <div class="component-links">
+          <p class="eyebrow">
+            <a href={collection().href}>{collection().title}</a>{" "}
+            <Show when={!isTemplate()}>
+              <span aria-hidden="true">/</span>{" "}
+              <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
+            </Show>
+          </p>
+          <a
+            class="component-source-link"
+            href={sourceHref(props.item.name, framework())}
+            target="_blank"
+            rel="noopener"
+          >
+            View source on GitHub <ArrowIcon />
+          </a>
+        </div>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
       </header>
@@ -428,11 +440,15 @@ function PlaygroundView(props: {
   onSettled(() => {
     const stage = fit
     if (!stage || !demo) return
-    const stopFit = reflow() ? () => {} : fitPreview(demo, stage, { layoutWidth: props.item.block ? 64 * 16 : 34 * 16 })
+    const matchCorners = reflow() ? previewCorners(stage) : undefined
+    const resize = matchCorners && new ResizeObserver(() => matchCorners())
+    resize?.observe(stage)
+    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: props.item.block ? 64 * 16 : 34 * 16 })
     let root = stage.firstElementChild
     let ready = !!stage.querySelector("[data-slot]")
     const observer = new MutationObserver(() => {
       const nextRoot = stage.firstElementChild
+      if (root !== nextRoot) matchCorners?.()
       const nextReady = !!stage.querySelector("[data-slot]")
       if (ready && nextReady && root === nextRoot) setChanged(true)
       root = nextRoot
@@ -456,7 +472,8 @@ function PlaygroundView(props: {
     const unsubscribe = agent.subscribe(() => setChanged(true))
     return () => {
       observer.disconnect()
-      stopFit()
+      resize?.disconnect()
+      if (stopFit) stopFit()
       unsubscribe()
     }
   })
@@ -678,7 +695,7 @@ function CodeInstallPanel(props: {
       detail: `${source() === "complete" ? "Complete example" : "Usage"} in ${fw()}`,
       key: "c",
       keywords: ["copy", "code", "snippet", "usage"],
-      run: () => !loadingExample() && notifyCopy(copyCode(), `Copied ${props.item.title} code`),
+      run: () => !loadingExample() && notifyCopy(copyCode(), `Copied ${props.item.title} code`, inviteStar),
     },
     {
       id: "show-code",
@@ -756,7 +773,13 @@ function CodeInstallPanel(props: {
           </button>
         </div>
         <div class="playground-code-actions">
-          <CopyButton disabled={loadingExample()} label="Copy code" variant="outline" text={copyCode} />
+          <CopyButton
+            disabled={loadingExample()}
+            label="Copy code"
+            variant="outline"
+            text={copyCode}
+            onCopied={inviteStar}
+          />
           <CopyButton
             disabled={loadingExample()}
             label="Copy prompt"

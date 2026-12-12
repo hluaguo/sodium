@@ -2,6 +2,29 @@
   gap: 1rem;
   margin-top: 1.5rem;
 }
+.component-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.component-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  font-size: var(--sd-text-sm);
+  color: var(--sd-muted-fg);
+  text-decoration: none;
+}
+.component-source-link:is(:hover, :focus-visible) {
+  color: var(--sd-fg);
+}
+.component-source-link svg {
+  width: 1rem;
+  height: 1rem;
+}
 .component-doc .doc-head .lede {
   line-height: 1.5;
   font-size: clamp(1rem, 1.4vw, 1.125rem);

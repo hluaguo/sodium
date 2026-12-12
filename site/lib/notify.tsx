@@ -1,5 +1,6 @@
 import { onSettled } from "solid-js"
 import { createToaster, Toaster } from "@/components/ui/toast"
+import { REPOSITORY } from "./repository"
 import { copyText } from "./clipboard"
 import { isSiteShortcut, modLabel } from "./keys"
 
@@ -12,10 +13,31 @@ function notify(title: string, options: { description?: string; error?: boolean 
   return show(title, { description: options.description })
 }
 
-function notifyCopy(text: string, title: string) {
+const starInviteKey = "sodium:star-invite"
+
+export function dismissStarInvite() {
+  try {
+    localStorage.setItem(starInviteKey, "seen")
+  } catch {}
+}
+
+export function inviteStar(id?: string) {
+  try {
+    if (localStorage.getItem(starInviteKey)) return
+    localStorage.setItem(starInviteKey, "seen")
+  } catch {
+    return
+  }
+  const action = { label: "Star on GitHub", onAction: () => window.open(REPOSITORY, "_blank", "noopener") }
+  if (id) toaster.update(id, { action })
+  else toaster("Help others discover Sodium", { action })
+}
+
+function notifyCopy(text: string, title: string, onCopied?: (id: string) => void) {
   const id = toaster(title)
   void copyText(text).then((ok) => {
-    if (!ok)
+    if (ok) onCopied?.(id)
+    else
       toaster.update(id, {
         title: "Couldn't copy",
         description: "The browser blocked the clipboard. Try again, or copy from the code panel.",
@@ -63,7 +85,7 @@ function SiteToaster() {
       toaster.dismiss()
     }
   })
-  return <Toaster toaster={toaster} aria-label="Site notifications" data-agent-hidden class="site-toaster" />
+  return <Toaster toaster={toaster} side="top" aria-label="Site notifications" data-agent-hidden class="site-toaster" />
 }
 
 export { notify, notifyCopy, notifyUndoable, SiteToaster, undoLatest }

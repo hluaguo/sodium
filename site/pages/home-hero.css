@@ -352,6 +352,37 @@
   color: var(--hero-display);
 }
 
+.hero-demo [data-sd-flap-tile]:first-child,
+.hero-number-well > :first-child [data-sd-digit] {
+  --key-left: 10px;
+}
+
+.hero-demo [data-sd-flap-tile]:last-child,
+.hero-number-well > :last-child [data-sd-digit] {
+  --key-right: 10px;
+}
+
+.hero-demo :is([data-sd-flap-tile], [data-sd-digit]) {
+  border-radius: var(--key-left, 8px) var(--key-right, 8px) var(--key-right, 8px) var(--key-left, 8px);
+}
+
+.hero-demo :is([data-sd-flap-top], [data-sd-flap-front]) {
+  border-top-left-radius: var(--key-left, 8px);
+  border-top-right-radius: var(--key-right, 8px);
+}
+
+.hero-demo :is([data-sd-flap-bottom], [data-sd-flap-back]) {
+  border-bottom-left-radius: var(--key-left, 8px);
+  border-bottom-right-radius: var(--key-right, 8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-demo [data-sd-flap-front] {
+    border-bottom-left-radius: var(--key-left, 8px);
+    border-bottom-right-radius: var(--key-right, 8px);
+  }
+}
+
 .hero-demo :is([data-sd-flap-top], [data-sd-flap-bottom], [data-sd-flap-front], [data-sd-flap-back]) {
   color: var(--hero-display);
 }
@@ -558,7 +589,6 @@
 
 .hero-number-control [data-sd-digit] {
   width: 44px;
-  border-radius: 8px;
   background: var(--hero-device);
   box-shadow: var(--hero-key);
 }
@@ -588,6 +618,11 @@
   min-height: 44px;
   padding-inline: 8px;
   flex-wrap: nowrap;
+}
+
+.hero-tool-lookup [data-slot="collapsible-trigger"] {
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
 }
 
 .hero-demo [data-slot="tool-call"] [data-sd-tool-name] {

@@ -1,6 +1,7 @@
 import { lazy } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { observeBentoContent } from "@/lib/sodium-bento-layout"
+import { previewCorners } from "./preview-radius"
 
 type FitOptions = {
   layoutWidth: number
@@ -37,6 +38,7 @@ export function preloadPreview(name: string) {
 }
 
 export function fitPreview(frame: HTMLElement, content: HTMLElement, options: FitOptions) {
+  const matchCorners = previewCorners(content)
   const mobileViewport = matchMedia("(width < 680px)")
   let raf = 0
   let scale = 1
@@ -128,6 +130,7 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
     const scrollbarHeight = scrolling ? frame.offsetHeight - frame.clientHeight : 0
     const fittedHeight = Math.ceil(naturalHeight * widthScale) + 8 + scrollbarHeight
     frame.style.setProperty("--fit-height", `${fittedHeight}px`)
+    matchCorners(scale)
     if (key && !boundedHeight) previewHeights.set(key, fittedHeight)
     if (remeasure) options.onMeasure?.(content)
   }

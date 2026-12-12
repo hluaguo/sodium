@@ -1,5 +1,7 @@
 import { itemHref, resourcesFor, getItem, type RegistryItem } from "./catalog.ts"
-import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
+import { REPOSITORY } from "./repository.ts"
+import { FAQ } from "./faq.ts"
+import { familyOf, orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
@@ -86,7 +88,7 @@ function guideMeta(guide: GuideMeta): PageMeta {
   return {
     kind: "guide",
     path: guide.href,
-    title: guide.title.includes(SITE_NAME) ? guide.title : `${guide.title} · Sodium`,
+    title: guide.pageTitle.includes(SITE_NAME) ? guide.pageTitle : `${guide.pageTitle} · Sodium`,
     description: guide.description,
     crumbs: guide.href === DOCS.path ? [HOME, DOCS] : [HOME, DOCS, { name: guide.title, path: guide.href }],
     markdown: [{ href: guide.markdown, title: `${guide.title} for agents` }],
@@ -182,6 +184,153 @@ export function sitePaths(): string[] {
 
 export const absoluteUrl = (path: string) => SITE_ORIGIN + (path === "/" ? "/" : path)
 
+const LICENSE = "https://opensource.org/licenses/MIT"
+
+export const itemKind = (item: RegistryItem) =>
+  item.layer === "template"
+    ? "page template"
+    : item.category === "Motion"
+      ? "motion effect"
+      : item.block
+        ? "application block"
+        : "component"
+
+const WEBSITE_ID = `${SITE_ORIGIN}/#website`
+const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
+const sourceCode = {
+  codeRepository: REPOSITORY,
+  sameAs: [REPOSITORY],
+  license: LICENSE,
+  programmingLanguage: ["TypeScript", "CSS"],
+  runtimePlatform: ["React 19", "Solid 2"],
+  isAccessibleForFree: true,
+}
+
+export function structuredData(meta: PageMeta, dateModified?: string) {
+  const url = absoluteUrl(meta.path)
+  const graph: Record<string, unknown>[] = []
+  const breadcrumb = meta.crumbs.length
+    ? {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: meta.crumbs.map((c, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: c.name,
+          item: absoluteUrl(c.path),
+        })),
+      }
+    : undefined
+  const webPage = (type: string | string[], extra: Record<string, unknown> = {}) => ({
+    "@type": type,
+    "@id": url,
+    url,
+    name: meta.title,
+    description: meta.description,
+    inLanguage: "en",
+    isPartOf: { "@id": WEBSITE_ID },
+    ...(dateModified ? { dateModified } : {}),
+    ...(breadcrumb ? { breadcrumb: { "@id": breadcrumb["@id"] } } : {}),
+    ...extra,
+  })
+  const itemList = (items: RegistryItem[]) => ({
+    "@type": "ItemList",
+    numberOfItems: items.length,
+    itemListElement: items.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name: item.title,
+      url: absoluteUrl(itemHref(item)),
+    })),
+  })
+
+  switch (meta.kind) {
+    case "home":
+      graph.push(
+        {
+          "@type": "WebSite",
+          "@id": WEBSITE_ID,
+          url: absoluteUrl("/"),
+          name: SITE_NAME,
+          description: SITE_DESCRIPTION,
+          inLanguage: "en",
+          sameAs: [REPOSITORY],
+        },
+        {
+          "@type": "SoftwareSourceCode",
+          "@id": SOFTWARE_ID,
+          name: SITE_NAME,
+          description: SITE_DESCRIPTION,
+          url: absoluteUrl("/"),
+          ...sourceCode,
+        },
+        webPage(["WebPage", "FAQPage"], {
+          about: { "@id": SOFTWARE_ID },
+          mainEntity: FAQ.map((q) => ({
+            "@type": "Question",
+            name: q.question,
+            acceptedAnswer: { "@type": "Answer", text: q.answer },
+          })),
+        }),
+      )
+      break
+    case "components":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(CATALOG_COMPONENTS) }))
+      break
+    case "blocks":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(orderedBlocks) }))
+      break
+    case "primitives":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(PRIMITIVES) }))
+      break
+    case "templates":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
+      break
+    case "guide":
+      graph.push(
+        webPage("TechArticle", {
+          headline: meta.guide!.pageTitle,
+          articleSection: meta.guide!.group,
+          hasPart: meta.guide!.answers.map((item) => ({
+            "@type": "Question",
+            "@id": `${url}#${item.id}`,
+            name: item.question,
+            acceptedAnswer: { "@type": "Answer", text: item.answer },
+          })),
+          mentions: meta.guide!.related.map(([path, name]) => ({ "@type": "WebPage", name, url: absoluteUrl(path) })),
+          about: { "@id": SOFTWARE_ID },
+          author: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
+        }),
+      )
+      break
+    case "component":
+    case "block":
+    case "template":
+      graph.push(webPage("WebPage", { mainEntity: { "@id": `${url}#source` } }), {
+        "@type": "SoftwareSourceCode",
+        "@id": `${url}#source`,
+        name: `${meta.item!.title} (${SITE_NAME})`,
+        description: meta.item!.description,
+        url,
+        isPartOf: { "@id": SOFTWARE_ID },
+        keywords: [
+          meta.item!.title,
+          itemKind(meta.item!),
+          meta.item!.block?.group ?? familyOf(meta.item!),
+          "React",
+          "Solid",
+        ],
+        ...(dateModified ? { dateModified } : {}),
+        ...sourceCode,
+      })
+      break
+    default:
+      graph.push(webPage("WebPage"))
+  }
+  if (breadcrumb) graph.push(breadcrumb)
+  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")
+}
+
 function setAttr(selector: string, attr: string, value: string) {
   let el = document.head.querySelector(selector)
   if (!el) {
@@ -196,6 +345,15 @@ export function applyHead(meta: PageMeta | undefined) {
   const title = meta?.title ?? NOT_FOUND_TITLE
   const description = meta?.description ?? SITE_DESCRIPTION
   const url = meta ? absoluteUrl(meta.path) : SITE_ORIGIN + location.pathname
+  const schema = document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"][data-page]')
+  if (!meta) schema?.remove()
+  else if (schema?.dataset.page !== meta.path) {
+    const script = schema ?? document.createElement("script")
+    script.type = "application/ld+json"
+    script.dataset.page = meta.path
+    script.textContent = structuredData(meta)
+    if (!schema) document.head.append(script)
+  }
   document.title = title
   setAttr('meta[name="description"]', "content", description)
   setAttr('link[rel="canonical"]', "href", url)

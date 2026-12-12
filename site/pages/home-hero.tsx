@@ -1,6 +1,7 @@
 import { createSignal, For, onSettled, Show } from "solid-js"
 import { FRAMEWORK_INFO, getItem } from "../lib/catalog.ts"
-import { CATALOG_COMPONENTS, itemHref, orderedBlocks } from "../lib/discovery"
+import { itemHref } from "../lib/discovery"
+import { StarLink } from "../lib/github"
 import { createHeroField } from "../lib/home-hero-field"
 import { useVisibleMotion } from "../lib/home-feel"
 import { framework, setFramework } from "../lib/framework"
@@ -439,19 +440,9 @@ export function HomeHero() {
           <span>&amp; agents</span>
         </h1>
         <div class="home-actions">
-          <a
-            class="home-cta"
-            href="/components"
-            aria-label={`Explore ${CATALOG_COMPONENTS.length} components for ${FRAMEWORK_INFO[framework()].label}`}
-          >
-            {CATALOG_COMPONENTS.length} components <ArrowRightIcon />
-          </a>
-          <a
-            class="home-pill"
-            href="/blocks"
-            aria-label={`Explore ${orderedBlocks.length} blocks and motion effects for ${FRAMEWORK_INFO[framework()].label}`}
-          >
-            {orderedBlocks.length} blocks &amp; motion <ArrowRightIcon />
+          <StarLink />
+          <a class="home-pill" href="/components">
+            Explore components <ArrowRightIcon />
           </a>
         </div>
         <div class="hero-agent-line">

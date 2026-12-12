@@ -1,3 +1,4 @@
+import { checkFoundations } from "./foundations.ts"
 import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
 import { mkdir } from "node:fs/promises"
@@ -143,6 +144,9 @@ async function choose(page: Page, framework: Framework) {
 
 async function openPage() {
   const page = await browser.newPage({ reducedMotion: "reduce" })
+  await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
+    route.fulfill({ json: { stargazers_count: 1234 } }),
+  )
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
   page.on("console", (message) => {
@@ -1142,6 +1146,44 @@ async function checkHoverCard(page: Page) {
   assert.equal((await timeTrigger.boundingBox())!.width, restingWidth)
 }
 
+async function checkGitHub(page: Page) {
+  const repo = "https://github.com/hluaguo/sodium"
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(base)
+  const header = page.getByRole("banner").getByRole("link", { name: "Star on GitHub 1,234 stars" })
+  assert.equal(await header.getAttribute("href"), repo)
+  for (const section of [".home-hero", ".home-finale", ".footer"]) {
+    const link = page.locator(section).getByRole("link", { name: /GitHub/ })
+    assert.equal(await link.getAttribute("href"), repo)
+    assert.equal(await link.getAttribute("target"), "_blank")
+  }
+  assert.equal(
+    await page.locator(".home-hero").getByRole("link", { name: "Explore components" }).getAttribute("href"),
+    "/components",
+  )
+  await page.goto(base + "/components/button")
+  const source = page.getByRole("link", { name: "View source on GitHub" })
+  for (const framework of ["react", "solid"] as const) {
+    await choose(page, framework)
+    assert.equal(await source.getAttribute("href"), `${repo}/blob/main/sodium/registry/${framework}/ui/button.tsx`)
+  }
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  const copy = page.getByRole("button", { name: "Copy code", exact: true })
+  const invite = page.getByRole("button", { name: "Star on GitHub" })
+  await copy.click()
+  await invite.waitFor()
+  assert.ok((await page.evaluate(() => navigator.clipboard.readText())).includes("Button"))
+  await page.locator('.site-toaster [data-slot="toast"]:not([data-starting-style])').waitFor()
+  const dock = await page.locator(".site-dock").boundingBox()
+  const action = await invite.boundingBox()
+  assert.ok(dock && action && action.y + action.height <= dock.y, "The star invitation covers the navigation")
+  await page.reload()
+  await copy.click()
+  await copy.waitFor()
+  assert.equal(await invite.count(), 0, "A second copy must not ask for another star")
+  console.log("✓ GitHub links, framework source and one-time invitation after copying code")
+}
+
 async function checkSharedPages(clipboardItems: typeof components) {
   await checkPreviews(clipboardItems)
   const { page, errors } = await openPage()
@@ -1150,7 +1192,11 @@ async function checkSharedPages(clipboardItems: typeof components) {
     await checkDemoDependencies(page)
   }
   if (includes("select")) await checkSelect(page)
-  if (shared) await checkCatalogs(page)
+  if (shared) {
+    await checkCatalogs(page)
+    await checkFoundations(page, base)
+    await checkGitHub(page)
+  }
   if (includes("hover-card")) await checkHoverCard(page)
   assert.deepEqual(errors, [])
   await page.close()

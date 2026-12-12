@@ -9,6 +9,7 @@ import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from ".
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { CheckIcon, CopyIcon } from "../lib/copy"
+import { inviteStar } from "../lib/notify"
 import { copyText } from "../lib/clipboard"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { modLabel } from "../lib/keys"
@@ -457,10 +458,12 @@ export function HomeShowcase() {
       if (!ok) {
         setStatus("failed")
         selectHomeText(codeEl)
-      } else
+      } else {
+        inviteStar()
         copyTimer = setTimeout(() => {
           if (attempt === token) setStatus("idle")
         }, 1500)
+      }
     })
   }
   return (

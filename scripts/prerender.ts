@@ -27,10 +27,21 @@ import {
   itemHref,
   TEMPLATES,
 } from "../site/lib/discovery.ts"
+import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
 import { FAQ } from "../site/lib/faq.ts"
-import { GUIDE_META } from "../site/lib/guide-list.ts"
+import {
+  foundationExample,
+  groupId,
+  referenceColumns,
+  referenceRow,
+  themeModeExample,
+  tokenGroups,
+} from "../site/lib/foundations.ts"
+import { GUIDE_META, mcpConfig } from "../site/lib/guide-list.ts"
 import {
   absoluteUrl,
+  itemKind,
+  structuredData,
   NOT_FOUND_TITLE,
   pageMeta,
   ROBOTS,
@@ -42,9 +53,6 @@ import {
 } from "../site/lib/seo.ts"
 
 const dist = new URL("../dist/", import.meta.url)
-const REPOSITORY = "https://github.com/hluaguo/sodium"
-const LICENSE = "https://opensource.org/licenses/MIT"
-
 const esc = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 const inline = (text: string) => esc(text).replace(/`([^`]+)`/g, "<code>$1</code>")
@@ -54,15 +62,6 @@ const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<l
 const itemPath = itemHref
 const itemLink = (item: CatalogItem) => `${link(itemPath(item), item.title)}: ${inline(item.description)}`
 const label = (framework: Framework) => FRAMEWORK_INFO[framework].label
-const noun = (item: CatalogItem) =>
-  item.layer === "template"
-    ? "page template"
-    : item.category === "Motion"
-      ? "motion effect"
-      : item.block
-        ? "application block"
-        : "component"
-
 function commitDates() {
   const dates = new Map<string, string>()
   try {
@@ -128,7 +127,13 @@ function modified(meta: PageMeta): string | undefined {
       date = newest([lastCommit(["site/pages/primitives.tsx"]), ...PRIMITIVES.map(itemModified)])
       break
     case "guide":
-      date = lastCommit(["site/pages/guides.tsx", "site/lib/guide-list.ts"])
+      date = lastCommit([
+        "site/pages/guides.tsx",
+        "site/lib/guide-list.ts",
+        ...(meta.guide?.group === "Foundations"
+          ? ["site/pages/foundations.tsx", "site/lib/foundations.ts", "sodium/registry/tokens.ts"]
+          : []),
+      ])
       break
     case "brand":
       date = lastCommit(["site/pages/brand.tsx", "site/lib/brand.tsx"])
@@ -151,8 +156,11 @@ function itemBody(item: RegistryItem) {
   const out = [
     `<h1>${esc(item.title)}</h1>`,
     `<p>${inline(item.description)}</p>`,
-    `<p>${esc(item.title)} is a free, MIT-licensed ${noun(item)}${group} from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)}${group} from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
   ]
+  out.push(
+    `<p>View source on GitHub · ${FRAMEWORKS.map((fw) => link(sourceHref(item.name, fw), label(fw))).join(" · ")}</p>`,
+  )
   if (item.block) out.push(list(item.block.features.map(inline)))
 
   out.push(
@@ -240,7 +248,31 @@ const guideLinks = () => list(GUIDE_META.map((g) => `${link(g.href, g.title)}: $
 function guideBody(meta: PageMeta) {
   const guide = meta.guide!
   const out = [`<h1>${esc(guide.title)}</h1>`, `<p>${esc(guide.description)}</p>`]
-  if (guide.href === "/docs") {
+  const example = foundationExample(guide.href)
+  if (example) {
+    out.push(code(example, "css"))
+    if (guide.href === "/docs/theming")
+      out.push('<h2 id="theme-mode">Switch color schemes</h2>', code(themeModeExample, "ts"))
+    if (guide.href === "/docs/design-tokens") {
+      out.push(
+        "<p>A dash means the default applies. Touch or narrow means a coarse pointer or a viewport no wider than 640px.</p>",
+      )
+      for (const group of tokenGroups) {
+        out.push(
+          `<h2 id="${groupId(group.name)}">${esc(group.name)}</h2>`,
+          `<p>${esc(group.summary)}</p>`,
+          `<div class="token-table"><table><thead><tr>${referenceColumns.map((label) => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead><tbody>`,
+          ...group.tokens.map(
+            (token) =>
+              `<tr>${referenceRow(token)
+                .map((value) => `<td>${esc(value)}</td>`)
+                .join("")}</tr>`,
+          ),
+          "</tbody></table></div>",
+        )
+      }
+    }
+  } else if (guide.href === "/docs") {
     out.push(
       "<h2>With an agent</h2>",
       code(
@@ -278,9 +310,19 @@ function guideBody(meta: PageMeta) {
         "ts",
       ),
     )
-  } else {
-    out.push(`<p>${link("/components", "Browse components")} · ${link("/blocks", "Browse blocks")}</p>`)
+  } else if (guide.href === "/docs/mcp") {
+    out.push(
+      '<h2 id="connect">Connect your agent</h2>',
+      "<p>Use Node.js 22.18 or later and Chrome or Chromium. Add Sodium MCP to your client’s stdio server configuration.</p>",
+      code(JSON.stringify(mcpConfig, null, 2), "json"),
+    )
   }
+  out.push(
+    '<h2 id="questions">Common questions</h2>',
+    ...guide.answers.map((item) => `<h3 id="${item.id}">${esc(item.question)}</h3><p>${esc(item.answer)}</p>`),
+    '<h2 id="related">Related guides and examples</h2>',
+    list(guide.related.map(([href, label]) => link(href, label))),
+  )
   out.push(`<p>For agents: ${link(guide.markdown, guide.markdown.slice(1))}</p>`)
   return out.join("\n")
 }
@@ -305,7 +347,7 @@ function body(meta: PageMeta) {
       return [
         "<h1>UI components for humans &amp; agents</h1>",
         `<p>${esc(SITE_DESCRIPTION)}</p>`,
-        `<p>${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
+        `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
         "<h2>Components</h2>",
@@ -350,142 +392,13 @@ function page(meta: PageMeta) {
     ? `<nav aria-label="Breadcrumb"><ol>${meta.crumbs.map((c) => `<li>${link(c.path, c.name)}</li>`).join("")}</ol></nav>`
     : ""
   return `<div data-prerender>
-<header>${link("/", SITE_NAME)} <nav aria-label="Main">${link("/primitives", "Primitives")} ${link("/components", "Components")} ${link("/blocks", "Blocks")} ${link("/templates", "Templates")} ${link("/docs", "Docs")}</nav></header>
+<header>${link("/", SITE_NAME)} <nav aria-label="Main">${link("/primitives", "Primitives")} ${link("/components", "Components")} ${link("/blocks", "Blocks")} ${link("/templates", "Templates")} ${link("/docs", "Docs")} ${link(REPOSITORY, "Star on GitHub")}</nav></header>
 ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
 <footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
-}
-
-const WEBSITE_ID = `${SITE_ORIGIN}/#website`
-const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
-const sourceCode = {
-  codeRepository: REPOSITORY,
-  sameAs: [REPOSITORY],
-  license: LICENSE,
-  programmingLanguage: ["TypeScript", "CSS"],
-  runtimePlatform: ["React 19", "Solid 2"],
-  isAccessibleForFree: true,
-}
-
-function structuredData(meta: PageMeta) {
-  const url = absoluteUrl(meta.path)
-  const dateModified = modified(meta)
-  const graph: Record<string, unknown>[] = []
-  const breadcrumb = meta.crumbs.length
-    ? {
-        "@type": "BreadcrumbList",
-        "@id": `${url}#breadcrumb`,
-        itemListElement: meta.crumbs.map((c, i) => ({
-          "@type": "ListItem",
-          position: i + 1,
-          name: c.name,
-          item: absoluteUrl(c.path),
-        })),
-      }
-    : undefined
-  const webPage = (type: string | string[], extra: Record<string, unknown> = {}) => ({
-    "@type": type,
-    "@id": url,
-    url,
-    name: meta.title,
-    description: meta.description,
-    inLanguage: "en",
-    isPartOf: { "@id": WEBSITE_ID },
-    ...(dateModified ? { dateModified } : {}),
-    ...(breadcrumb ? { breadcrumb: { "@id": breadcrumb["@id"] } } : {}),
-    ...extra,
-  })
-  const itemList = (items: CatalogItem[]) => ({
-    "@type": "ItemList",
-    numberOfItems: items.length,
-    itemListElement: items.map((item, i) => ({
-      "@type": "ListItem",
-      position: i + 1,
-      name: item.title,
-      url: absoluteUrl(itemPath(item)),
-    })),
-  })
-
-  switch (meta.kind) {
-    case "home":
-      graph.push(
-        {
-          "@type": "WebSite",
-          "@id": WEBSITE_ID,
-          url: absoluteUrl("/"),
-          name: SITE_NAME,
-          description: SITE_DESCRIPTION,
-          inLanguage: "en",
-          sameAs: [REPOSITORY],
-        },
-        {
-          "@type": "SoftwareSourceCode",
-          "@id": SOFTWARE_ID,
-          name: SITE_NAME,
-          description: SITE_DESCRIPTION,
-          url: absoluteUrl("/"),
-          ...sourceCode,
-        },
-        webPage(["WebPage", "FAQPage"], {
-          about: { "@id": SOFTWARE_ID },
-          mainEntity: FAQ.map((q) => ({
-            "@type": "Question",
-            name: q.question,
-            acceptedAnswer: { "@type": "Answer", text: q.answer },
-          })),
-        }),
-      )
-      break
-    case "components":
-      graph.push(webPage("CollectionPage", { mainEntity: itemList(CATALOG_COMPONENTS) }))
-      break
-    case "blocks":
-      graph.push(webPage("CollectionPage", { mainEntity: itemList(orderedBlocks) }))
-      break
-    case "primitives":
-      graph.push(webPage("CollectionPage", { mainEntity: itemList(PRIMITIVES) }))
-      break
-    case "templates":
-      graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
-      break
-    case "guide":
-      graph.push(
-        webPage("TechArticle", {
-          headline: meta.guide!.title,
-          about: { "@id": SOFTWARE_ID },
-          author: { "@type": "Organization", name: SITE_NAME, url: absoluteUrl("/") },
-        }),
-      )
-      break
-    case "component":
-    case "block":
-    case "template":
-      graph.push(webPage("WebPage", { mainEntity: { "@id": `${url}#source` } }), {
-        "@type": "SoftwareSourceCode",
-        "@id": `${url}#source`,
-        name: `${meta.item!.title} (${SITE_NAME})`,
-        description: meta.item!.description,
-        url,
-        isPartOf: { "@id": SOFTWARE_ID },
-        keywords: [
-          meta.item!.title,
-          noun(meta.item!),
-          meta.item!.block?.group ?? familyOf(meta.item!),
-          "React",
-          "Solid",
-        ],
-        ...(dateModified ? { dateModified } : {}),
-        ...sourceCode,
-      })
-      break
-    default:
-      graph.push(webPage("WebPage"))
-  }
-  if (breadcrumb) graph.push(breadcrumb)
-  return JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")
 }
 
 const MANAGED = [
@@ -515,7 +428,7 @@ function render(template: string, meta: PageMeta) {
     ...meta.markdown
       .filter((m) => m.href.endsWith(".md"))
       .map((m) => `<link rel="alternate" type="text/markdown" href="${esc(m.href)}" title="${esc(m.title)}" />`),
-    `<script type="application/ld+json">${structuredData(meta)}</script>`,
+    `<script type="application/ld+json" data-page="${meta.path}">${structuredData(meta, modified(meta))}</script>`,
   ]
   return head(template, tags).replace('<div id="app"></div>', `<div id="app">${page(meta)}</div>`)
 }

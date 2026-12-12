@@ -1,0 +1,306 @@
+.guide-answers h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.guide-answers p {
+  margin: 0 0 1.5rem;
+}
+.guide-related,
+.foundation-bar,
+.playback,
+.theme-sample > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.guide-related {
+  column-gap: 1.5rem;
+}
+.foundations {
+  container-type: inline-size;
+}
+.foundations .segmented {
+  margin: 0;
+}
+.foundation-bar {
+  margin: 1.5rem 0 1rem;
+  justify-content: space-between;
+  font-size: var(--sd-text-sm);
+}
+.foundation-bar > span,
+.system-motion {
+  color: var(--sd-muted-fg);
+}
+.foundations section[id],
+.guide-answers [id] {
+  scroll-margin-top: 2rem;
+}
+.doc.guide.foundations section:first-of-type h2 {
+  margin-top: 1rem;
+}
+.token-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+  gap: 1.5rem 1rem;
+}
+.token-choice,
+.curve-options button {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--sd-radius);
+  color: var(--site-ink);
+  font: 500 var(--sd-text-xs)/1.5 var(--site-font-mono);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.token-choice:focus-visible,
+.curve-options button:focus-visible {
+  outline: 2px solid var(--site-ink);
+  outline-offset: 4px;
+}
+.token-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.token-name svg {
+  width: 1rem;
+  flex: none;
+  opacity: 0;
+}
+.token-choice:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.token-value {
+  color: var(--site-subtle);
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.token-specimen,
+.token-paint {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 5rem;
+  border-radius: var(--sd-radius);
+  color: var(--sd-fg);
+  background: var(--sd-surface);
+  font-family: var(--sd-font);
+}
+.token-specimen {
+  margin-bottom: 0.5rem;
+}
+.token-paint {
+  outline: 1px solid var(--hairline);
+  outline-offset: -1px;
+}
+.token-choice:is(:hover, :focus-visible) .token-specimen {
+  outline: 1px solid var(--site-subtle);
+}
+.token-corner {
+  align-self: end;
+  width: 4rem;
+  height: 3.5rem;
+  background: var(--sd-fg);
+}
+.token-measure,
+.token-time {
+  height: 0.75rem;
+  background: var(--sd-fg);
+}
+#timing .token-specimen {
+  padding-inline: 1rem;
+  justify-items: start;
+}
+.token-time {
+  min-width: 0.25rem;
+  max-width: 100%;
+  border-radius: 1rem;
+}
+.token-shadow {
+  width: 4rem;
+  height: 2.5rem;
+  background: var(--sd-surface);
+  border-radius: var(--sd-radius-sm);
+}
+.foundation-curve {
+  display: block;
+  width: min(100%, 6rem);
+  overflow: visible;
+}
+.theme-editor {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  align-items: center;
+  gap: 2rem;
+}
+.theme-sample,
+.theme-knobs {
+  display: grid;
+  gap: 1.5rem;
+  font-size: var(--sd-text-sm);
+}
+.theme-sample {
+  min-width: 0;
+  background: var(--sd-bg);
+  color: var(--sd-fg);
+  padding: 2rem;
+  border-radius: var(--sd-radius-xl);
+  font-family: var(--sd-font);
+}
+.theme-sample strong {
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.03em;
+}
+.theme-sample > div {
+  justify-content: end;
+}
+.theme-sample label,
+.theme-knobs label {
+  display: grid;
+  gap: 0.5rem;
+}
+.theme-knobs label {
+  grid-template-columns: 1fr auto;
+}
+.theme-knobs input {
+  accent-color: var(--sd-fg);
+  margin: 0;
+  width: 100%;
+  grid-column: 1 / -1;
+  cursor: pointer;
+}
+.theme-knobs output {
+  color: var(--sd-muted-fg);
+  font: var(--sd-text-sm)/1.6 var(--sd-font-mono);
+}
+.foundations .code + .code {
+  margin-top: 1.5rem;
+}
+.motion-experiment {
+  margin-top: 2rem;
+}
+.curve-options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.5rem;
+}
+.curve-options button {
+  padding: 1rem 0.25rem 0.75rem;
+  justify-items: center;
+  background: var(--sd-surface);
+  gap: 0.75rem;
+}
+.curve-options .foundation-curve {
+  width: 75%;
+}
+.curve-options button:hover {
+  background: var(--sd-muted);
+}
+.curve-options button[aria-pressed="true"],
+.playback [aria-pressed="true"] {
+  background: var(--sd-fg);
+  color: var(--sd-bg);
+}
+.playback [aria-pressed="true"] {
+  transition: none;
+}
+.foundation-bar select {
+  background: var(--sd-surface);
+  color: var(--sd-fg);
+  border-radius: var(--sd-radius-sm);
+  padding: 0.5rem;
+  border: 1px solid var(--sd-border);
+  margin-left: 0.5rem;
+  font: var(--sd-text-xs) var(--sd-font-mono);
+}
+.motion-tracks {
+  display: grid;
+  gap: 2rem;
+  padding: 2rem;
+  border-radius: var(--sd-radius-lg);
+  background: var(--sd-surface);
+}
+.motion-tracks > div {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 1rem;
+  align-items: center;
+  font-size: var(--sd-text-sm);
+}
+.motion-rail {
+  height: 0.25rem;
+  display: grid;
+  align-content: center;
+  margin-inline: 0.75rem;
+  background: var(--sd-muted);
+}
+.motion-marker {
+  width: 100%;
+  display: flex;
+  justify-content: end;
+}
+.motion-marker::after {
+  content: "";
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-right: -0.75rem;
+  border-radius: 100%;
+  background: var(--sd-fg);
+}
+.motion-marker.playing {
+  animation: sd-fade-in calc(var(--fade-time) * var(--speed)) var(--sd-ease) both;
+}
+@keyframes foundation-run {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-tracks > :first-child .motion-marker.playing {
+    animation: foundation-run calc(var(--time) * var(--speed)) var(--curve) both;
+  }
+  .system-motion {
+    display: none;
+  }
+}
+@container (max-width: 40rem) {
+  .theme-editor {
+    grid-template-columns: 1fr;
+  }
+  .theme-sample,
+  .motion-tracks {
+    padding: 1.25rem;
+  }
+  .curve-options {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .token-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .token-choice {
+    align-content: start;
+  }
+}
+@container (max-width: 21rem) {
+  .curve-options {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .token-grid {
+    grid-template-columns: 1fr;
+  }
+}
