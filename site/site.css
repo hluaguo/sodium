@@ -37,25 +37,10 @@
 
   --sd-font: var(--site-font-sans);
   --sd-font-mono: var(--site-font-mono);
-  --sd-bg: oklch(0.985 0.005 88);
-  --sd-surface: oklch(0.996 0.003 88);
-  --sd-fg: oklch(0.208 0.005 78);
-  --sd-muted: oklch(0.952 0.008 86);
-  --sd-muted-fg: oklch(0.525 0.01 82);
-  --sd-border: oklch(0.908 0.01 86);
-  --sd-input: oklch(0.855 0.01 85);
-  --sd-primary: oklch(0.208 0.005 78);
-  --sd-primary-fg: oklch(0.985 0.005 88);
-  --sd-secondary: var(--sd-muted);
-  --sd-secondary-fg: oklch(0.208 0.005 78);
-  --sd-accent: oklch(0.928 0.009 86);
-  --sd-accent-fg: oklch(0.208 0.005 78);
-  --sd-ring: oklch(0.525 0.01 82);
-
   --site-signal: oklch(0.675 0.165 67);
   --site-signal-inv: oklch(0.755 0.16 70);
   --hairline: color-mix(in oklch, var(--sd-fg) 9%, transparent);
-  --stage: oklch(0.958 0.007 86);
+  --stage: var(--site-panel);
   --tile-radius: var(--sd-radius-xl);
 }
 :root[data-theme="dark"] {

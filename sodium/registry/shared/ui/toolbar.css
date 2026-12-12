@@ -43,8 +43,8 @@
         background: var(--sd-muted);
       }
       &[data-pressed] {
-        background: var(--sd-selected);
-        color: var(--sd-fg);
+        background: light-dark(var(--sd-primary), var(--sd-selected));
+        color: light-dark(var(--sd-primary-fg), var(--sd-fg));
       }
       &[data-disabled] {
         opacity: 0.5;

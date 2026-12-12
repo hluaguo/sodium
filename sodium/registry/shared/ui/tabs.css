@@ -50,7 +50,9 @@
     white-space: nowrap;
     cursor: pointer;
 
-    [data-variant="segmented"] > &,
+    [data-variant="segmented"] > & {
+      color: light-dark(var(--sd-muted-fg), var(--sd-fg));
+    }
     &:hover,
     &[data-selected] {
       color: var(--sd-fg);
@@ -88,6 +90,8 @@
     [data-variant="segmented"] > & {
       border-radius: var(--sd-radius-sm);
       background: var(--sd-selected);
+      outline: 1px solid light-dark(var(--sd-border-control), transparent);
+      outline-offset: -1px;
     }
     [data-variant="underline"] > & {
       top: auto;

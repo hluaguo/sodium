@@ -22,6 +22,8 @@
     pointer-events: none;
     border-radius: var(--sd-radius-sm);
     background: var(--sd-selected);
+    outline: 1px solid light-dark(var(--sd-border-control), transparent);
+    outline-offset: -1px;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     &:not([data-visible]) {

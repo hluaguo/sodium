@@ -37,6 +37,8 @@
     translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
     border-radius: var(--sd-radius-sm);
     background: var(--sd-selected);
+    outline: 1px solid light-dark(var(--sd-border-control), transparent);
+    outline-offset: -1px;
     pointer-events: none;
     transition:
       translate var(--sd-duration-spring) var(--sd-spring-soft),
@@ -63,11 +65,14 @@
     border: 0;
     border-radius: var(--sd-radius-sm);
     background: transparent;
-    color: var(--sd-fg);
+    color: light-dark(var(--sd-muted-fg), var(--sd-fg));
     font: inherit;
     font-size: var(--sd-text-sm);
     font-weight: 500;
     cursor: pointer;
+    &:is([data-checked], :hover) {
+      color: var(--sd-fg);
+    }
     &:focus-visible {
       outline: 2px solid var(--sd-ring);
       outline-offset: -2px;

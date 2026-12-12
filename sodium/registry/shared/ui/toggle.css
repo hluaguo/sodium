@@ -1,6 +1,7 @@
 @layer sodium {
   [data-slot="toggle"] {
     --_h: var(--sd-control-md);
+    --_bg: transparent;
 
     display: inline-flex;
     flex-shrink: 0;
@@ -12,27 +13,24 @@
     padding-inline: 0.75rem;
     border: 1px solid transparent;
     border-radius: var(--sd-radius);
-    background: transparent;
+    background: var(--_bg);
     color: var(--sd-muted-fg);
     font: inherit;
     font-size: var(--sd-text-md);
     font-weight: 500;
     cursor: pointer;
-    transition:
-      background-color var(--sd-duration-fast) var(--sd-ease),
-      color var(--sd-duration-fast) var(--sd-ease),
-      scale var(--sd-duration-fast) var(--sd-ease);
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
 
     &:active:not([data-disabled]) {
       scale: 0.96;
     }
-    &:hover:not([data-disabled]) {
+    &:hover:not([data-disabled], [data-pressed]) {
       background: var(--sd-muted);
       color: var(--sd-fg);
     }
     &[data-pressed] {
-      background: var(--sd-selected);
-      color: var(--sd-fg);
+      background: light-dark(var(--sd-primary), var(--sd-selected));
+      color: light-dark(var(--sd-primary-fg), var(--sd-fg));
     }
     &:focus-visible {
       outline: 2px solid var(--sd-ring);
@@ -46,13 +44,10 @@
       width: 1rem;
       height: 1rem;
     }
-    &[data-variant="outline"] {
+    &[data-variant="outline"],
+    [data-slot="toggle-group"][data-variant="outline"] > & {
+      --_bg: var(--sd-surface);
       border-color: var(--sd-border-control);
-      background: var(--sd-surface);
-
-      &[data-pressed] {
-        background: var(--sd-selected);
-      }
     }
     &[data-size="sm"] {
       --_h: var(--sd-control-sm);
@@ -80,16 +75,8 @@
     & > [data-slot="toggle"] {
       border-radius: 0;
     }
-    &[data-variant="outline"] > [data-slot="toggle"] {
-      border-color: var(--sd-border-control);
-      background: var(--sd-surface);
-
-      &[data-pressed] {
-        background: var(--sd-selected);
-      }
-      &:not(:first-child) {
-        margin-inline-start: -1px;
-      }
+    &[data-variant="outline"] > [data-slot="toggle"]:not(:first-child) {
+      margin-inline-start: -1px;
     }
     & > [data-slot="toggle"]:first-child {
       border-start-start-radius: var(--sd-radius);
