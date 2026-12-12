@@ -200,9 +200,42 @@ function inputs(selected: CheckId[]) {
 
 type Inputs = ReturnType<typeof inputs>
 
-function uncachedJob(suite: BrowserSuite | "install", components?: string[]): Check | undefined {
-  if (components?.length !== 0) return { ...tasks[suite], args: components }
-  return suite === "parity" || suite === "install" ? undefined : { ...tasks[suite], args: ["--shared-only"] }
+export type Shard = { index: number; count: number }
+
+export function parseShard(value = "") {
+  const [index, count] = value.split("/").map(Number)
+  if (!/^\d+\/\d+$/.test(value) || index < 1 || index > count)
+    throw new Error(`Invalid shard "${value}". Use --shard i/n with 1 <= i <= n.`)
+  return { index, count }
+}
+
+const firstShard: CheckId[] = ["format", "runner", "site", "registry", "mcp"]
+const lastShard: CheckId[] = ["mcpBuild", "smoke"]
+
+export function shardChecks(selected: CheckId[], { index, count }: Shard) {
+  const kept = new Set(
+    selected.filter((id) =>
+      firstShard.includes(id) ? index === 1 : lastShard.includes(id) ? index === count : id !== "build",
+    ),
+  )
+  const buildUsers = ["smoke", "motion", "playgrounds"].some((id) => kept.has(id as CheckId))
+  if (selected.includes("build") && (buildUsers || index === 1)) kept.add("build")
+  return fullSuite.filter((id) => kept.has(id))
+}
+
+export function shardNames(selected: string[] | undefined, { index, count }: Shard) {
+  return catalog
+    .map((item) => item.name)
+    .filter((name) => !selected || selected.includes(name))
+    .filter((_, position) => position % count === index - 1)
+}
+
+function uncachedJob(suite: BrowserSuite | "install", components: string[] | undefined, ownsShared: boolean) {
+  const componentsOnly = suite === "parity" || suite === "install"
+  if (!components) return { ...tasks[suite] }
+  if (!components.length)
+    return componentsOnly || !ownsShared ? undefined : { ...tasks[suite], args: ["--shared-only"] }
+  return { ...tasks[suite], args: [...(componentsOnly || ownsShared ? [] : ["--components-only"]), ...components] }
 }
 type Save = (current: Inputs, output: () => string) => void
 
@@ -212,11 +245,12 @@ function componentJob(
   build: string,
   selected: string[] | undefined,
   fresh: boolean,
+  ownsShared: boolean,
   stats: CacheStats,
   saves: Save[],
 ): Check | undefined {
   const snapshot = before.suites[suite]
-  if (!snapshot) return uncachedJob(suite, selected)
+  if (!snapshot) return uncachedJob(suite, selected, ownsShared)
   const cache = componentPasses(suite, snapshot, build, fresh)
   const passed = new Set(cache.names)
   const items = catalog.filter((item) => !selected || selected.includes(item.name))
@@ -224,7 +258,7 @@ function componentJob(
   const hits = items.length - missing.length
   stats[suite] = { hits, total: items.length }
   const componentsOnly = suite === "parity" || suite === "install"
-  const shared = componentsOnly || cache.shared
+  const shared = componentsOnly || cache.shared || !ownsShared
   console.log(`  ${tasks[suite].name}: ${hits}/${items.length} cached${shared ? "" : ", shared checks due"}`)
   if (!missing.length && shared) return undefined
   tryCache(() => cache.start())
@@ -232,7 +266,7 @@ function componentJob(
     ? missing
     : !missing.length
       ? ["--shared-only"]
-      : [...(cache.shared ? ["--components-only"] : []), ...missing]
+      : [...(shared ? ["--components-only"] : []), ...missing]
   return {
     ...tasks[suite],
     args,
@@ -242,7 +276,7 @@ function componentJob(
           JSON.stringify(current.suites[suite]) === JSON.stringify(snapshot) &&
           (componentsOnly || output() === build)
         )
-          cache.save([...passed, ...missing], true)
+          cache.save([...passed, ...missing], componentsOnly || ownsShared || cache.shared)
       })
     },
   }
@@ -274,7 +308,12 @@ function smokeJob(
   }
 }
 
-export async function runChecks({ checks: selected, components, mcpSiteOnly }: CheckPlan, fresh = false) {
+export async function runChecks(plan: CheckPlan, fresh = false, shard?: Shard) {
+  const { mcpSiteOnly } = plan
+  const selected = shard ? shardChecks(plan.checks, shard) : plan.checks
+  const components = shard ? shardNames(plan.components, shard) : plan.components
+  const ownsShared = !shard || shard.index === 1
+  if (shard) console.log(`Shard ${shard.index}/${shard.count}: ${selected.join(", ") || "nothing to run"}`)
   if (selected.some((id) => id === "parity" || id === "motion" || id === "playgrounds" || id === "smoke"))
     process.env.CHROME_PATH ??= findChrome()
   const graph = checkGraph(selected)
@@ -331,8 +370,8 @@ export async function runChecks({ checks: selected, components, mcpSiteOnly }: C
     prepared.set(
       "install",
       before
-        ? componentJob("install", before, "install", components, fresh, stats, saves)
-        : uncachedJob("install", components),
+        ? componentJob("install", before, "install", components, fresh, ownsShared, stats, saves)
+        : uncachedJob("install", components, ownsShared),
     )
   if (distribution) {
     const buildSite = !!prepared.get("build")
@@ -358,8 +397,8 @@ export async function runChecks({ checks: selected, components, mcpSiteOnly }: C
     if (id === "distribution" || id === "build" || id === "registry" || id === "install") return prepared.get(id)
     if (id === "smoke") return smokeJob(before?.source, output(), fresh, !!mcpSiteOnly && !fresh, stats, saves)
     if (id !== "motion" && id !== "playgrounds" && id !== "parity") return tasks[id]
-    if (!before) return uncachedJob(id, components)
-    return componentJob(id, before, id === "parity" ? "parity" : output(), components, fresh, stats, saves)
+    if (!before) return uncachedJob(id, components, ownsShared)
+    return componentJob(id, before, id === "parity" ? "parity" : output(), components, fresh, ownsShared, stats, saves)
   }
   try {
     await runJobs(
@@ -378,13 +417,16 @@ export async function runChecks({ checks: selected, components, mcpSiteOnly }: C
 
 if (import.meta.main) {
   try {
-    const [mode, base, ...extra] = process.argv.slice(2)
+    const args = process.argv.slice(2)
+    const shardAt = args.indexOf("--shard")
+    const shard = shardAt < 0 ? undefined : parseShard(args.splice(shardAt, 2)[1])
+    const [mode, base, ...extra] = args
     if (
       (mode && mode !== "--full" && mode !== "--changed") ||
       (mode === "--full" && base !== undefined) ||
       extra.length
     )
-      throw new Error("Usage: pnpm check [--full | --changed [base]]")
+      throw new Error("Usage: pnpm check [--full | --changed [base]] [--shard i/n]")
     process.chdir(fileURLToPath(new URL("..", import.meta.url)))
     let plan = fullPlan
     if (mode === "--changed") plan = planSince(base ?? "HEAD")
@@ -399,7 +441,7 @@ if (import.meta.main) {
     }
     if (plan.checks.length) {
       const start = performance.now()
-      await runChecks(plan, mode === "--full")
+      await runChecks(plan, mode === "--full", shard)
       console.log(`Checks passed (${((performance.now() - start) / 1000).toFixed(1)}s)`)
     }
   } catch (error) {

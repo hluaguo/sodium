@@ -6,7 +6,7 @@ import { test } from "node:test"
 import { packageInputs, registryCache, siteBuildCache, sourceSnapshot } from "../scripts/build-cache.ts"
 import { componentPasses, smokeCache } from "../scripts/browser-cache.ts"
 import { schedule } from "../scripts/check-runner.ts"
-import { checkGraph, fullPlan, affectedPlan } from "../scripts/checks.ts"
+import { checkGraph, fullPlan, affectedPlan, parseShard, shardChecks, shardNames } from "../scripts/checks.ts"
 import { registryChanges } from "../scripts/component-checks.ts"
 import { jobLimit, slowestFirst } from "../sodium/scripts/test-runner.ts"
 import { parityEntries } from "../sodium/tests/parity/build.ts"
@@ -240,4 +240,31 @@ test("consumer passes track individual examples, transitive imports and compiler
   }
   writeFileSync(join(dir, "install.json"), "broken")
   assert.deepEqual(cache().names, [])
+})
+
+test("shards split components exactly once and keep shared, static and MCP work on one shard each", () => {
+  const all = shardNames(undefined, { index: 1, count: 1 })
+  const parts = [1, 2, 3, 4].map((index) => shardNames(undefined, { index, count: 4 }))
+  assert.deepEqual(parts.flat().sort(), [...all].sort())
+  assert.ok(parts.every((part) => part.length >= Math.floor(all.length / 4)))
+  assert.deepEqual(shardNames(["dialog"], { index: 2, count: 4 }), [])
+  const plan = (index: number) => shardChecks(fullPlan.checks, { index, count: 4 })
+  assert.deepEqual(plan(1), [
+    "format",
+    "runner",
+    "site",
+    "registry",
+    "mcp",
+    "install",
+    "build",
+    "parity",
+    "motion",
+    "playgrounds",
+  ])
+  assert.deepEqual(plan(2), ["install", "build", "parity", "motion", "playgrounds"])
+  assert.deepEqual(plan(4), ["mcpBuild", "install", "build", "parity", "smoke", "motion", "playgrounds"])
+  assert.deepEqual(shardChecks(["format", "build"], { index: 3, count: 4 }), [])
+  assert.deepEqual(shardChecks(fullPlan.checks, { index: 1, count: 1 }), fullPlan.checks)
+  assert.deepEqual(parseShard("2/4"), { index: 2, count: 4 })
+  for (const value of ["0/4", "5/4", "1", "a/b", undefined]) assert.throws(() => parseShard(value))
 })

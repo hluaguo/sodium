@@ -102,7 +102,7 @@ For repeat installations, `pnpm setup:deps` uses the frozen workspace lockfile a
 
 Run `pnpm check` for changes since `origin/main`, including uncommitted work. Use `pnpm check --full` to run every check. See the [contributor guide](AGENTS.md) for browser tests and package checks, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
 
-Checks run locally. Independent jobs share a pool of up to five slots. Set `SODIUM_CHECK_JOBS=2` to limit concurrent jobs on a smaller machine. Browser workers run the slowest measured cases first. See `tests/results/checks.json` for job durations, cache hits, case timings and browser driver CPU and peak memory. Driver measurements exclude Chromium subprocesses.
+GitHub Actions runs the same command on pull requests and pushes to `dev`, split with `--shard i/4`. Shard 1 runs the static and shared page checks, the last shard runs MCP integration, and every shard checks its share of components. Locally, independent jobs share a pool of up to five slots. Set `SODIUM_CHECK_JOBS=2` to limit concurrent jobs on a smaller machine. Browser workers run the slowest measured cases first. See `tests/results/checks.json` for job durations, cache hits, case timings and browser driver CPU and peak memory. Driver measurements exclude Chromium subprocesses.
 
 The site build, registry tests and consumer installations share one production registry. The runner verifies cached site output in `dist/` and reuses successful registry lint and tests, consumer compilations and browser checks. Consumer results follow each component's dependencies and demos. `pnpm check --full` bypasses these caches.
 

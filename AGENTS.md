@@ -23,9 +23,10 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 - `pnpm registry` generates `public/r`, `public/llms*.txt`, `public/sodium-mcp.md`, `public/docs/*.md` and `public/.well-known/agent-skills/`. Don't edit them.
 - The site deploys as a Cloudflare Worker serving `dist/` (`wrangler.jsonc`).
 
-## Branches
+## Branches and CI
 
-- Commit and push to `dev` only.
+- Commit and push to `dev` only. Merge `dev` into `main` through a pull request; pushes to `main` deploy the site (`.github/workflows/deploy.yml`).
+- Pull requests and pushes to `dev` run `pnpm check` against the changes in four shards (`.github/workflows/check.yml`).
 
 ## Dependencies
 
