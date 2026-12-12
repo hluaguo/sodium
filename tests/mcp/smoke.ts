@@ -1,32 +1,37 @@
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
-import { createHash } from "node:crypto"
-import type { AddressInfo } from "node:net"
 import { resolve } from "node:path"
-import { preview } from "vite"
+import { caseTimings, digest, jobLimit } from "../../sodium/scripts/test-runner.ts"
+import { smokeCases } from "../../sodium-mcp/tests/smoke.ts"
 import { readSnapshot } from "../../scripts/snapshots.ts"
 import { FRAMEWORKS } from "../../sodium/registry/contracts.ts"
+import { serveSite } from "../site.ts"
 
-const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
+const site = await serveSite()
 try {
-  const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
+  const { base } = site
   for (const framework of FRAMEWORKS) {
     const { snapshot } = await (await fetch(`${base}/r/${framework}/index.json`)).json()
     const response = await fetch(base + snapshot.path)
     assert.equal(response.status, 200)
     const data = Buffer.from(await response.arrayBuffer())
-    assert.equal(createHash("sha256").update(data).digest("hex"), snapshot.sha256, `${framework} download checksum`)
+    assert.equal(digest(data), snapshot.sha256, `${framework} download checksum`)
     assert.equal(readSnapshot(data, snapshot.revision).framework, framework)
   }
-  const child = spawn(process.execPath, ["tests/smoke.ts", base], {
-    cwd: "sodium-mcp",
-    env: { ...process.env, SODIUM_MCP_SERVER: resolve("sodium-mcp/dist/cli.js") },
-    stdio: "inherit",
-  })
-  await new Promise<void>((done, fail) => {
-    child.on("error", fail)
-    child.on("close", (code) => (code === 0 ? done() : fail(new Error(`MCP smoke failed (${code})`))))
-  })
+  process.env.SODIUM_MCP_SERVER = resolve("sodium-mcp/dist/cli.js")
+  const tests = smokeCases(base, process.argv.includes("--site-only"))
+  await caseTimings("smoke").run(
+    tests,
+    (test) => test.id,
+    Math.min(3, jobLimit()),
+    async (test) => {
+      try {
+        await test.run()
+        console.log("Verified", test.id)
+      } catch (error) {
+        throw new Error(`MCP smoke failed in ${test.id}`, { cause: error })
+      }
+    },
+  )
 } finally {
-  await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
+  await site.close()
 }

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
+import { publicSkills } from "../skills/registry.ts"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
 import {
   FRAMEWORK_INFO,
@@ -130,6 +131,7 @@ function modified(meta: PageMeta): string | undefined {
       date = lastCommit([
         "site/pages/guides.tsx",
         "site/lib/guide-list.ts",
+        ...(meta.path === "/docs/skills" ? ["skills/"] : []),
         ...(meta.guide?.group === "Foundations"
           ? ["site/pages/foundations.tsx", "site/lib/foundations.ts", "sodium/registry/tokens.ts"]
           : []),
@@ -310,6 +312,15 @@ function guideBody(meta: PageMeta) {
         "ts",
       ),
     )
+  } else if (guide.href === "/docs/skills") {
+    for (const skill of publicSkills) {
+      out.push(
+        `<h2 id="${skill.name}">${esc(skill.title)}</h2>`,
+        `<p>${esc(skill.summary)} ${link(skill.path, skill.name + "/SKILL.md")}</p>`,
+        code(skill.install, "bash"),
+        `<blockquote>${esc(skill.prompt)}</blockquote>`,
+      )
+    }
   } else if (guide.href === "/docs/mcp") {
     out.push(
       '<h2 id="connect">Connect your agent</h2>',

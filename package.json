@@ -5,22 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm registry && vite",
-    "build": "node sodium/scripts/build-registry.ts --production --out public && node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
+    "build": "node sodium/scripts/build-registry.ts --production --out public && pnpm build:site",
+    "build:site": "node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "registry": "node sodium/scripts/build-registry.ts --out public && node scripts/site-docs.ts",
-    "test:playgrounds": "pnpm build && node tests/playgrounds/run.ts",
-    "test:motion": "pnpm build && node tests/motion/run.ts",
-    "test:mcp": "pnpm build && node tests/mcp/catalog.ts",
-    "typecheck": "oxlint --type-aware --type-check -A all site scripts tests vite.config.ts",
     "lint": "oxlint --type-aware --type-check --deny-warnings site scripts tests vite.config.ts && node sodium/scripts/house-rules.ts --scope=site",
     "rules": "node sodium/scripts/house-rules.ts --scope=site",
     "lint:fix": "oxlint --type-aware --fix site scripts tests vite.config.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "inspect": "node scripts/inspect-motion.ts",
-    "check": "node scripts/check.ts",
-    "release": "node scripts/release.ts",
-    "setup:hooks": "git config core.hooksPath .githooks"
+    "check": "node scripts/checks.ts",
+    "setup:deps": "pnpm install --frozen-lockfile --prefer-offline"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
@@ -38,7 +33,8 @@
     "shiki": "^4.6.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.171.1",
+    "yaml": "^2.9.1"
   },
   "packageManager": "pnpm@12.9.0"
 }

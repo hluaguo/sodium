@@ -3715,7 +3715,7 @@ export const controls: RegistryItem[] = [
       {
         name: "items",
         type: "ApprovalBatchItem[]",
-        description: "Same-risk actions, all checked to start.",
+        description: "Same-risk actions, all checked initially. Actions added later start unchecked.",
         part: "ApprovalBatch",
       },
       {
@@ -3749,7 +3749,7 @@ export const controls: RegistryItem[] = [
       {
         name: "running",
         type: "boolean",
-        description: "The agent is working: an empty send becomes Stop and new messages queue.",
+        description: "While the agent works, new messages queue. An empty draft shows the Stop button.",
         default: "false",
       },
       {
@@ -3786,7 +3786,7 @@ export const controls: RegistryItem[] = [
     },
     controls: [{ name: "placeholder", kind: "text", default: "Ask anything" }],
     keyboard: [
-      ["Enter", "Send."],
+      ["Enter", "Send a nonempty draft."],
       ["Shift + Enter", "New line."],
     ],
   },

@@ -1,3 +1,5 @@
+import { publicSkills } from "../../skills/registry.ts"
+
 export const GUIDE_GROUPS = ["Start here", "Foundations", "Agent tools"] as const
 
 export type GuideMeta = {
@@ -253,6 +255,7 @@ export const GUIDE_META: GuideMeta[] = [
       },
     ],
     related: [
+      ["/docs/skills", "Agent skills"],
       ["/docs/motion", "Motion and reduced motion"],
       ["/docs/agents", "Agent Bridge"],
       ["/blocks/slat-reveal", "Slat Reveal"],
@@ -277,6 +280,42 @@ export const GUIDE_META: GuideMeta[] = [
       "agentic",
     ],
     markdown: "/sodium-mcp.md",
+  },
+  {
+    group: "Agent tools",
+    href: "/docs/skills",
+    title: "Agent Skills",
+    pageTitle: "Agent skills for UI design and browser testing",
+    detail: "Install skills for visual references, UI reviews and browser recordings",
+    description: "Run a command in your project, then try the example prompt with your coding agent.",
+    keywords: [
+      "skills",
+      "design",
+      "install",
+      "audit",
+      "reference",
+      "recording",
+      ...publicSkills.map((skill) => skill.name),
+    ],
+    markdown: "/docs/skills.md",
+    answers: [
+      {
+        id: "connect-mcp",
+        question: "Which skills need Sodium MCP?",
+        answer:
+          "The sodium-mcp skill needs a connected server. Installing a skill adds instructions to your agent. It doesn’t start the server. You can use extract-taste and improve-ui with screenshots or source alone.",
+      },
+      {
+        id: "combine-skills",
+        question: "How do I use the two design skills together?",
+        answer:
+          "Start with extract-taste to turn a reference into a style study. Give that study and a concrete task to improve-ui, such as making a checkout form easier to complete on a phone.",
+      },
+    ],
+    related: [
+      ["/docs/mcp#connect", "Connect Sodium MCP"],
+      ["/docs/design-tokens", "Design tokens"],
+    ],
   },
 ]
 

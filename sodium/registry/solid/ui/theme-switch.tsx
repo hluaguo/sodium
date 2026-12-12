@@ -1,4 +1,4 @@
-import { createEffect, createSignal, For, onSettled } from "solid-js"
+import { createEffect, createMemo, createSignal, For } from "solid-js"
 import {
   COLOR_SCHEMES,
   createColorScheme,
@@ -30,23 +30,28 @@ const paths: Record<ColorScheme, string> = {
 
 export function ThemeSwitch(props: ThemeSwitchProps) {
   const [scheme, setScheme] = createSignal<ColorScheme>(() => props.value ?? props.defaultValue ?? "system")
+  const controlled = createMemo(() => props.value !== undefined)
   let controller: ColorSchemeController | undefined
-  let ready = false
   const options = () => COLOR_SCHEMES.filter((item) => item !== "system" || props.system !== false)
-  onSettled(() => {
-    controller = createColorScheme({
-      storageKey: props.storageKey,
-      defaultScheme: props.value ?? props.defaultValue,
-      onChange: (next, resolved) => {
-        setScheme(next)
-        if (ready) props.onValueChange?.(next, resolved)
-      },
-    })
-    if (props.value && props.value !== controller.get()) controller.set(props.value)
-    if (props.system === false && controller.get() === "system") controller.set(controller.resolved())
-    ready = true
-    return () => controller?.destroy()
-  })
+  createEffect(
+    () => [props.storageKey, controlled()] as const,
+    ([storageKey, isControlled]) => {
+      let ready = false
+      controller = createColorScheme({
+        storageKey,
+        value: props.value,
+        defaultScheme: props.defaultValue,
+        onChange: (next, resolved) => {
+          setScheme(next)
+          if (ready && !isControlled) props.onValueChange?.(next, resolved)
+        },
+      })
+      if (!isControlled && props.system === false && controller.get() === "system")
+        controller.set(controller.resolved())
+      ready = true
+      return () => controller?.destroy()
+    },
+  )
   createEffect(
     () => props.value,
     (value) => {
@@ -57,10 +62,11 @@ export function ThemeSwitch(props: ThemeSwitchProps) {
     <SegmentedControl<ColorScheme>
       aria-label={props.label ?? "Theme"}
       size={props.size ?? "sm"}
-      value={scheme()}
+      value={props.value ?? scheme()}
       onValueChange={(next) => {
         if (!next) return
-        if (controller) controller.set(next)
+        if (props.value !== undefined && controller) props.onValueChange?.(next, controller.resolved(next))
+        else if (controller) controller.set(next)
         else setScheme(next)
       }}
       data-sd-theme-switch=""

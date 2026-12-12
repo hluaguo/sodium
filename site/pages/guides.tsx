@@ -1,4 +1,6 @@
 import { type Component, For, Show } from "solid-js"
+import { publicSkills } from "../../skills/registry.ts"
+import { CopyButton } from "../lib/copy"
 import { DesignTokens, Theming, Motion } from "./foundations"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "../lib/catalog.ts"
 import { TextBlock } from "../lib/code"
@@ -317,6 +319,42 @@ function AgentBridgeGuide() {
   )
 }
 
+function SkillsGuide() {
+  return (
+    <article class="doc guide skills-guide" data-agent-hidden>
+      <header class="doc-head">
+        <h1>Agent Skills</h1>
+        <p>{GUIDE_META.find((guide) => guide.href === "/docs/skills")!.description}</p>
+      </header>
+      <For each={publicSkills}>
+        {(skill) => (
+          <section aria-labelledby={skill.name}>
+            <h2 id={skill.name}>{skill.title}</h2>
+            <p>
+              {skill.summary}{" "}
+              <a href={skill.path} aria-label={`Read SKILL.md for ${skill.name}`}>
+                SKILL.md
+              </a>
+            </p>
+            <figure class="code code-text">
+              <pre>{skill.install}</pre>
+              <CopyButton
+                class="code-copy"
+                text={() => skill.install}
+                ariaLabel={`Copy install command for ${skill.name}`}
+              />
+            </figure>
+            <div class="skill-prompt">
+              <p>“{skill.prompt}”</p>
+              <CopyButton text={() => skill.prompt} ariaLabel={`Copy prompt for ${skill.name}`} />
+            </div>
+          </section>
+        )}
+      </For>
+    </article>
+  )
+}
+
 function McpGuide() {
   return (
     <article class="doc guide mcp-guide" data-agent-hidden>
@@ -488,6 +526,7 @@ const PAGES: Record<string, Component> = {
   "/docs/motion": Motion,
   "/docs/agents": AgentBridgeGuide,
   "/docs/mcp": McpGuide,
+  "/docs/skills": SkillsGuide,
 }
 
 const DOC_GUIDES: Guide[] = GUIDE_META.map((guide) => ({ ...guide, page: PAGES[guide.href] }))
@@ -510,7 +549,7 @@ function GuideAnswers(props: { guide: Guide }) {
       <h2 id="related">Related guides and examples</h2>
       <div class="guide-related">
         <For each={props.guide.related}>{([href, label]) => <a href={href}>{label}</a>}</For>
-        <Show when={props.guide.group === "Foundations"}>
+        <Show when={props.guide.markdown.startsWith("/docs/")}>
           <a href={props.guide.markdown}>View Markdown</a>
         </Show>
       </div>

@@ -31,6 +31,10 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
 
 To try it on your own app, use your local development URL. To find an installable component, ask your agent to search the [Sodium registry](https://sodium-ui.dev/components).
 
+### Agent skills
+
+Install the browser workflow in your project with `npx skills add hluaguo/sodium --skill sodium-mcp`. Connect the server separately using the configuration above. The [skills guide](https://sodium-ui.dev/docs/skills) also covers extracting a design language from a reference and improving an existing interface.
+
 ### Run from source
 
 To work on the server, clone [Sodium](https://github.com/hluaguo/sodium) and use Node.js 26 and pnpm 12.9.0:
@@ -42,7 +46,7 @@ pnpm install
 pnpm build
 ```
 
-Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and adds the inspection and capture skill.
+Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and loads the three bundled skills.
 
 | Environment variable  | Effect                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |

@@ -52,7 +52,8 @@ import { createPendingAction } from "../registry/shared/lib/sodium-pending-actio
 
 const root = fileURLToPath(new URL("..", import.meta.url))
 const source = (path: string) => readFileSync(join(root, "registry", path), "utf8")
-const publicFile = (path: string) => readFileSync(join(root, "dist", path), "utf8")
+const output = process.env.SODIUM_REGISTRY_DIR ?? join(root, "dist")
+const publicFile = (path: string) => readFileSync(join(output, path), "utf8")
 const json = (path: string) => JSON.parse(publicFile(path))
 
 const unique = (values: string[], what: string) =>
@@ -534,7 +535,7 @@ for (const framework of FRAMEWORKS) {
       ...registry.map((item) => `${item.name}.json`),
       ...components.map((item) => `${item.name}.md`),
     ]
-    assert.deepEqual(readdirSync(join(root, "dist", prefix)).sort(), expectedFiles.sort())
+    assert.deepEqual(readdirSync(join(output, prefix)).sort(), expectedFiles.sort())
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
       assert.equal(generated.meta.layer, item.layer)
@@ -773,7 +774,7 @@ test("compiled releases are reproducible and example installation plans stay sep
     const { snapshot, archive, items } = compileDistribution(fw)
     const index = json(`r/${fw}/index.json`)
     assert.deepEqual(index.snapshot, snapshot)
-    assert.ok(archive.equals(readFileSync(join(root, "dist", snapshot.path))))
+    assert.ok(archive.equals(readFileSync(join(output, snapshot.path))))
     for (const item of items) {
       const published = json(`r/${fw}/${item.name}.json`)
       assert.deepEqual(published.meta.snapshot, snapshot)

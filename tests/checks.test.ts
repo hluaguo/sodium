@@ -4,17 +4,27 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { changedFiles, affectedPlan, fullPlan } from "../scripts/checks.ts"
+import { changeSet, affectedPlan, fullPlan } from "../scripts/checks.ts"
+import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
 
 test("changed checks include consumers and fall back to the full gate for shared or unknown inputs", () => {
   const affectedChecks = (files: string[]) => affectedPlan(files).checks
-  assert.deepEqual(affectedPlan([]), { checks: [], deploySite: false })
-  assert.deepEqual(affectedPlan(["README.md", "docs/layering.md"]), { checks: ["format"], deploySite: false })
-  assert.deepEqual(affectedPlan(["sodium-mcp/README.md"]), { checks: ["format", "build"], deploySite: true })
-  assert.deepEqual(affectedChecks(["sodium-mcp/tests/harness.ts"]), ["format", "site", "mcp", "build", "smoke"])
+  assert.deepEqual(affectedPlan([]), { checks: [] })
+  assert.deepEqual(affectedPlan(["README.md", "docs/layering.md"]), { checks: ["format"] })
+  assert.deepEqual(affectedPlan(["skills/improve-ui/SKILL.md"]), {
+    checks: ["format", "runner", "site", "mcp", "mcpBuild", "build"],
+  })
+  assert.deepEqual(affectedPlan(["sodium-mcp/README.md"]), { checks: ["format", "build"] })
+  assert.deepEqual(affectedChecks(["sodium-mcp/tests/harness.ts"]), [
+    "format",
+    "site",
+    "mcp",
+    "mcpBuild",
+    "build",
+    "smoke",
+  ])
   assert.deepEqual(affectedPlan(["tests/motion/run.ts"]), {
     checks: ["format", "site", "build", "motion"],
-    deploySite: false,
   })
   assert.deepEqual(affectedChecks(["tests/playgrounds/run.ts", "tests/motion/run.ts"]), [
     "format",
@@ -27,14 +37,15 @@ test("changed checks include consumers and fall back to the full gate for shared
     "format",
     "site",
     "mcp",
+    "mcpBuild",
     "build",
     "smoke",
     "motion",
     "playgrounds",
   ])
   assert.deepEqual(affectedPlan(["sodium/registry/tokens.ts"]), {
-    checks: ["format", "site", "registry", "mcp", "install", "build", "parity", "smoke", "motion", "playgrounds"],
-    deploySite: true,
+    checks: ["format", "site", "registry", "mcpBuild", "install", "build", "parity", "smoke", "motion", "playgrounds"],
+    mcpSiteOnly: true,
   })
   for (const file of ["pnpm-lock.yaml", "sodium-mcp/package.json", "new-tool.ts"])
     assert.deepEqual(affectedPlan(["README.md", file]), fullPlan)
@@ -88,9 +99,8 @@ test("Git selection covers branch commits, both sides of renames, working edits 
   write("new\npath.ts", "new")
   write("ignored", "")
   const local = ["old.ts", "renamed.ts", "edited.ts", "new\npath.ts"]
-  assert.deepEqual(changedFiles("base", cwd, "HEAD"), ["committed.ts"])
-  assert.deepEqual(changedFiles("HEAD", cwd).sort(), local.sort())
-  assert.deepEqual(changedFiles("base", cwd).sort(), [...local, "committed.ts"].sort())
+  assert.deepEqual(changeSet("HEAD", cwd).files.sort(), local.sort())
+  assert.deepEqual(changeSet("base", cwd).files.sort(), [...local, "committed.ts"].sort())
 })
 
 test("adapter changes exercise both frameworks, isolated installs and the published bridge", () => {
@@ -106,4 +116,71 @@ test("adapter changes exercise both frameworks, isolated installs and the publis
       gate,
     )
   }
+})
+
+test("isolated test changes don't start unrelated builds or browsers", () => {
+  const checks = (path: string) => affectedPlan([path]).checks
+  assert.deepEqual(checks("tests/catalog.test.ts"), ["format", "runner", "site"])
+  for (const path of ["sodium-mcp/tests/unit/pure.test.ts", "sodium-mcp/tests/refinements.ts"])
+    assert.deepEqual(checks(path), ["format", "site", "mcp"])
+  assert.deepEqual(checks("tests/mcp/smoke.ts"), ["format", "site", "mcpBuild", "build", "smoke"])
+  assert.deepEqual(checks("tests/site.ts"), ["format", "site", "mcpBuild", "build", "smoke", "motion", "playgrounds"])
+  assert.deepEqual(checks("sodium-mcp/tests/smoke.ts"), ["format", "site", "mcp", "mcpBuild", "build", "smoke"])
+  assert.deepEqual(checks("site/app.tsx"), ["format", "site", "mcpBuild", "build", "smoke", "motion", "playgrounds"])
+  assert.ok(affectedPlan(["sodium-mcp/tests/unit/pure.test.ts", "site/app.tsx"]).checks.includes("smoke"))
+})
+
+test("only MCP implementation or harness changes require standalone smoke fixtures", () => {
+  const site = "site/app.tsx"
+  const component = "sodium/registry/solid/ui/dialog.tsx"
+  assert.equal(affectedPlan([site]).mcpSiteOnly, true)
+  assert.equal(affectedPlan([component, "sodium-mcp/tests/unit/pure.test.ts"]).mcpSiteOnly, true)
+  for (const path of ["sodium-mcp/src/cli.ts", "sodium-mcp/tests/harness.ts", "tests/mcp/smoke.ts", "pnpm-lock.yaml"]) {
+    assert.ok(!affectedPlan([site, path]).mcpSiteOnly)
+    assert.ok(!affectedPlan([path, site]).mcpSiteOnly)
+  }
+  assert.ok(!fullPlan.mcpSiteOnly)
+})
+
+test("site pages outside the component route run shared page checks instead of every preview", () => {
+  const previews = sitePreviewFiles()
+  for (const file of [
+    "index.html",
+    "site/site.css",
+    "site/app.tsx",
+    "site/playgrounds.tsx",
+    "site/pages/component.tsx",
+  ])
+    assert.ok(previews.has(file), file)
+  for (const file of ["site/pages/home.tsx", "site/pages/home.css", "site/pages/brand.tsx", "site/pages/templates.tsx"])
+    assert.ok(!previews.has(file), file)
+  assert.ok(previews.has("site/pages/home-hero-matrix.ttf"), "fonts referenced from preview CSS")
+  for (const file of ["site/pages/home.tsx", "public/brand/mark.svg", "scripts/site-docs.ts"]) {
+    const plan = affectedPlan([file])
+    assert.deepEqual(plan.components, [], file)
+    assert.ok(plan.checks.includes("playgrounds") && plan.checks.includes("motion"), file)
+  }
+  for (const file of ["site/site.css", "index.html", "scripts/prerender.ts", "tests/site.ts"])
+    assert.equal(affectedPlan([file]).components, undefined, file)
+  assert.deepEqual(affectedPlan(["site/pages/home.tsx", "sodium/registry/solid/ui/dialog.tsx"]).components, ["dialog"])
+  for (const file of [".gitignore", "docs/images/flicker.jpg"])
+    assert.deepEqual(affectedPlan([file]).checks, ["format"])
+  assert.deepEqual(affectedPlan(["scripts/checks.ts"]).checks, ["format", "runner", "site"])
+})
+
+test("variant and playground edits narrow to the components whose entries changed", () => {
+  const variants = 'export const VARIANTS = {\n  button: { sizes: "Sizes" },\n  input: { sizes: "Sizes" },\n}\n'
+  const variantPlan = (after: string) =>
+    affectedPlan(["sodium/registry/variants.ts"], () => registryChanges("variants.ts", variants, after))
+  assert.deepEqual(variantPlan(variants.replace('input: { sizes: "Sizes" }', 'input: { sizes: "Size" }')).components, [
+    "input",
+  ])
+  assert.equal(variantPlan("import './x'\n" + variants).components, undefined)
+  const playgrounds = "export const playgrounds = {\n  dialog: { a: 1 },\n  select: { a: 1 },\n}\n"
+  const pagePlan = (after: string) =>
+    affectedPlan(["site/playgrounds.tsx"], () => registryChanges("site/playgrounds.tsx", playgrounds, after))
+  assert.deepEqual(pagePlan(playgrounds.replace("select: { a: 1 }", "select: { a: 2 }")).components, ["select"])
+  assert.equal(pagePlan(playgrounds.replace("dialog", "missing-component")).components, undefined)
+  assert.equal(pagePlan("const helper = 1\n" + playgrounds).components, undefined)
+  assert.equal(affectedPlan(["site/playgrounds.tsx"]).components, undefined)
 })

@@ -38,3 +38,12 @@ test("shared-only and component-only browser selections remain disjoint", () => 
   assert.ok(componentSelection(["input"]).shared)
   assert.throws(() => componentSelection(["--components-only"]))
 })
+
+test("parity retains unrelated components across metadata edits and discards changed harnesses", () => {
+  const key = "definitions/controls.ts#question-card"
+  const snapshot = { common: "parity", registry: { [key]: "before" } }
+  const saved = { snapshot, build: "parity", names: ["question-card", "button"], shared: true }
+  const after = { ...snapshot, registry: { [key]: "after" } }
+  assert.deepEqual(reusablePasses(after, "parity", saved).names, ["button"])
+  assert.deepEqual(reusablePasses({ ...after, common: "changed" }, "parity", saved).names, [])
+})

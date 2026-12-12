@@ -1,4 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
+import { publicSkills, skillDirectory } from "../skills/registry.ts"
+import { publishSkills } from "./skills.ts"
 import {
   foundationExample,
   referenceColumns,
@@ -9,6 +11,8 @@ import {
 import { GUIDE_META } from "../site/lib/guide-list.ts"
 import { absoluteUrl } from "../site/lib/seo.ts"
 
+await publishSkills(new URL("../skills/", import.meta.url), new URL("../public/", import.meta.url))
+
 const readme = await readFile(new URL("../sodium-mcp/README.md", import.meta.url), "utf8")
 await writeFile(new URL("../public/sodium-mcp.md", import.meta.url), readme)
 
@@ -16,12 +20,22 @@ await mkdir(new URL("../public/docs/", import.meta.url), { recursive: true })
 const row = (values: string[]) => `| ${values.join(" | ")} |`
 for (const guide of GUIDE_META) {
   const example = foundationExample(guide.href)
-  if (!example) continue
+  if (!example && guide.href !== "/docs/skills") continue
   const parts = [
     `# Sodium · ${guide.title}`,
     guide.description,
     `[Interactive guide](${absoluteUrl(guide.href)})`,
-    "```css\n" + example + "\n```",
+    ...(example
+      ? ["```css\n" + example + "\n```"]
+      : [
+          `[Discovery index](${absoluteUrl(skillDirectory + "/index.json")})`,
+          ...publicSkills.flatMap((skill) => [
+            `## [${skill.name}](${absoluteUrl(skill.path)})`,
+            skill.summary,
+            "```sh\n" + skill.install + "\n```",
+            `> ${skill.prompt}`,
+          ]),
+        ]),
     ...(guide.href === "/docs/theming" ? ["## Switch color schemes", "```ts\n" + themeModeExample + "\n```"] : []),
     ...guide.answers.map((item) => `## ${item.question}\n\n${item.answer}`),
   ]

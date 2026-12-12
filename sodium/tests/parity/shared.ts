@@ -1,15 +1,10 @@
-export function pick<T>(examples: Record<string, T>, variants: Record<string, T> = {}) {
+import { examples } from "virtual:parity-examples"
+
+export async function pick<T>() {
   const only = new URLSearchParams(location.search).get("only")
-  const name = (path: string, segments: number) =>
-    path
-      .replace(/\.tsx$/, "")
-      .split("/")
-      .slice(-segments)
-      .join("/")
-  return [
-    ...Object.entries(examples).map(([path, mod]) => ({ name: name(path, 1), mod })),
-    ...Object.entries(variants).map(([path, mod]) => ({ name: name(path, 2), mod })),
-  ]
-    .filter((e) => !only || e.name === only)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const selected = examples.filter(({ name }) => (only ? name === only : name !== "updates"))
+  if (!selected.length) throw new Error(`Missing parity example: ${only}`)
+  return Promise.all(
+    selected.map(async ({ name, block, load }) => ({ name, block, Example: (await load()) as () => T })),
+  )
 }

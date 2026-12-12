@@ -111,7 +111,7 @@ try {
 
   const island = await record(
     "dynamic-island",
-    "/components/dynamic-island",
+    "/blocks/dynamic-island",
     sequence([0, click("Expanded")], [500, click("Idle")]),
     { readout: ".stage-demo [data-sd-island-readout]", actions: ".stage-demo [data-sd-island-actions]" },
   )

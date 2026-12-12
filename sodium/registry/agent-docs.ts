@@ -291,6 +291,7 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "## Optional",
     "",
+    `- [Agent skills for design and browser inspection](${siteUrl}/docs/skills.md)`,
     `- [Inspect interactions and motion with Sodium MCP](${siteUrl}/sodium-mcp.md)`,
     `- [All React docs in one file](${siteUrl}/r/react/llms-full.txt)`,
     `- [All Solid docs in one file](${siteUrl}/r/solid/llms-full.txt)`,

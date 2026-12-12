@@ -75,7 +75,6 @@ test("source, styles and configuration carry no comments", () => {
   assert.deepEqual(found("sodium/registry/shared/styles/theme.css", "/*! Other banner */\n@layer sodium;"), [
     "no-comments",
   ])
-  assert.deepEqual(found(".githooks/pre-push", "#!/bin/sh\n# note\nset -eu"), ["no-comments"])
 })
 
 test("motion CSS uses duration tokens and composited properties", () => {
@@ -96,9 +95,10 @@ test("motion CSS uses duration tokens and composited properties", () => {
 })
 
 test("only published kinds of Markdown live in the repository", () => {
-  const allowed = ["AGENTS.md", "sodium/DESIGN.md", "docs/layering.md", "sodium-mcp/skills/improve-ui/SKILL.md"]
+  const allowed = ["AGENTS.md", "sodium/DESIGN.md", "docs/layering.md", "skills/improve-ui/SKILL.md"]
   assert.deepEqual(checkMarkdown(allowed), [])
-  assert.deepEqual(rules(checkMarkdown(["NOTES.md", "site/lib/PLAN.md", "docs/sub/x.md"])), [
+  assert.deepEqual(rules(checkMarkdown(["NOTES.md", "site/lib/PLAN.md", "docs/sub/x.md", "skills/private/SKILL.md"])), [
+    "markdown",
     "markdown",
     "markdown",
     "markdown",

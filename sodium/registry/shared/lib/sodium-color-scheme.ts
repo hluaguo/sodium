@@ -4,13 +4,14 @@ export type ResolvedColorScheme = "light" | "dark"
 export type ColorSchemeOptions = {
   storageKey?: string | null
   defaultScheme?: ColorScheme
+  value?: ColorScheme
   target?: HTMLElement
   onChange?: (scheme: ColorScheme, resolved: ResolvedColorScheme) => void
 }
 
 export type ColorSchemeController = {
   get: () => ColorScheme
-  resolved: () => ResolvedColorScheme
+  resolved: (value?: ColorScheme) => ResolvedColorScheme
   set: (scheme: ColorScheme) => void
   destroy: () => void
 }
@@ -40,8 +41,9 @@ export function createColorScheme(options: ColorSchemeOptions = {}): ColorScheme
   const target = options.target ?? document.documentElement
   const win = target.ownerDocument.defaultView ?? window
   const media = win.matchMedia("(prefers-color-scheme: dark)")
-  let scheme = readColorScheme({ storageKey: key, target, defaultScheme: options.defaultScheme })
-  const resolved = (): ResolvedColorScheme => (scheme === "system" ? (media.matches ? "dark" : "light") : scheme)
+  let scheme = options.value ?? readColorScheme({ storageKey: key, target, defaultScheme: options.defaultScheme })
+  const resolved = (value = scheme): ResolvedColorScheme =>
+    value === "system" ? (media.matches ? "dark" : "light") : value
   const apply = () => {
     if (scheme === "system") {
       delete target.dataset.theme
@@ -76,9 +78,10 @@ export function createColorScheme(options: ColorSchemeOptions = {}): ColorScheme
     options.onChange?.(scheme, resolved())
   })
   media.addEventListener("change", system)
-  if (key) win.addEventListener("storage", storage)
+  if (key && options.value === undefined) win.addEventListener("storage", storage)
   apply()
-  if (key) attribute.observe(target, { attributes: true, attributeFilter: ["data-theme"] })
+  if (key && options.value === undefined)
+    attribute.observe(target, { attributes: true, attributeFilter: ["data-theme"] })
   return {
     get: () => scheme,
     resolved,

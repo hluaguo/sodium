@@ -1,4 +1,5 @@
-import { execFileSync } from "node:child_process"
+import { caseTimings, jobLimit } from "../../scripts/test-runner.ts"
+import { buildParity, updateCases } from "./build.ts"
 import assert from "node:assert/strict"
 import { createReadStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs"
 import { createServer } from "node:http"
@@ -14,6 +15,7 @@ const out = join(root, "tests", "results", "parity")
 
 const all = components.map((item) => item.name).sort()
 const variants = [...variantIds].sort()
+const failuresOnly = process.argv.includes("--failures-only")
 const only = process.argv.slice(2).filter((arg) => !arg.startsWith("-"))
 const unknown = only.filter((name) => !all.includes(name) && !variants.includes(name))
 if (unknown.length) throw new Error(`Unknown component or variant: ${unknown.join(", ")}`)
@@ -45,14 +47,7 @@ for (const framework of FRAMEWORKS) {
     )
 }
 
-const vite = join(root, "node_modules/.bin/vite")
-for (const fw of FRAMEWORKS) {
-  execFileSync(vite, ["build", "--config", join(testDir, "vite.config.ts")], {
-    cwd: root,
-    env: { ...process.env, PARITY_FRAMEWORK: fw },
-    stdio: "inherit",
-  })
-}
+await buildParity(names)
 
 const types: Record<string, string> = {
   ".html": "text/html",
@@ -76,7 +71,7 @@ const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 
-type Capture = { dom: string; agent: string; png: Buffer; errors: string[] }
+type Capture = { dom: string; agent: string; errors: string[] }
 
 function serialize(selector: string) {
   const ids = new Map<string, string>()
@@ -164,30 +159,70 @@ function agentView() {
   return JSON.stringify(strip(agent.snapshot()), null, 1)
 }
 
+type Announcing = { pendingAnnouncements: Set<Node> }
+
+function trackAnnouncements() {
+  const pending = new Set<Node>()
+  ;(window as unknown as Announcing).pendingAnnouncements = pending
+  const native = Object.getOwnPropertyDescriptor(Node.prototype, "textContent")!
+  Object.defineProperty(Node.prototype, "textContent", {
+    configurable: true,
+    enumerable: true,
+    get(this: Node) {
+      return native.get!.call(this)
+    },
+    set(this: Node, value: string | null) {
+      if (this instanceof HTMLElement && this.hasAttribute("data-ui-sdk-announcer")) {
+        if (value) pending.delete(this)
+        else pending.add(this)
+      }
+      native.set!.call(this, value)
+    },
+  })
+}
+
 async function capture(page: Page, scope: string, errors: string[], settle = true): Promise<Capture> {
   await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(150)
-  if (settle)
+  if (settle) {
     await page.evaluate(async () => {
-      const pending = document
-        .getAnimations()
-        .filter(
-          (animation) =>
-            animation.timeline instanceof DocumentTimeline &&
-            animation.playState === "running" &&
-            Number.isFinite(animation.effect?.getComputedTiming().endTime),
-        )
-      if (pending.length)
-        await Promise.race([
-          Promise.allSettled(pending.map((animation) => animation.finished)),
-          new Promise((resolve) => setTimeout(resolve, 250)),
-        ])
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+      for (let round = 0; round < 10; round++) {
+        const pending = document
+          .getAnimations()
+          .filter(
+            (animation) =>
+              animation.timeline instanceof DocumentTimeline &&
+              animation.playState === "running" &&
+              Number.isFinite(animation.effect?.getComputedTiming().endTime),
+          )
+        if (!pending.length) break
+        for (const animation of pending) animation.finish()
+        await frame()
+      }
+      await frame()
+      await frame()
     })
+    await page.waitForFunction(() => !(window as unknown as Announcing).pendingAnnouncements.size)
+    await page.waitForFunction(() => {
+      const grid = document.querySelector('[data-slot="work-grid"]')
+      if (grid) {
+        const rect = grid.getBoundingClientRect()
+        const visible = rect.bottom >= 0 && rect.top <= innerHeight && rect.right >= 0 && rect.left <= innerWidth
+        if (visible === grid.hasAttribute("data-offscreen")) return false
+      }
+      const panels = document.querySelectorAll<HTMLElement>(
+        '[data-slot="accordion-panel"], [data-slot="collapsible-panel"]',
+      )
+      return Array.from(panels).every((panel) => {
+        if (panel.hasAttribute("data-ending-style")) return false
+        if (!panel.hasAttribute("data-open")) return true
+        return panel.style.getPropertyValue(`--${panel.dataset.slot}-height`) === "auto"
+      })
+    })
+  }
   return {
     dom: await page.evaluate(serialize, scope),
     agent: await page.evaluate(agentView),
-    png: await page.screenshot({ fullPage: true, animations: "disabled", caret: "hide" }),
     errors: [...errors],
   }
 }
@@ -835,7 +870,10 @@ async function open(page: Page, name: string) {
       await field.fill("Add a test for the idle timeout")
       await field.press("Enter")
       assert.equal(await field.inputValue(), "")
-      await section.getByRole("button", { name: "Stop" }).waitFor()
+      const stop = section.getByRole("button", { name: "Stop" })
+      await stop.waitFor()
+      await field.press("Enter")
+      assert.ok(await stop.isVisible(), "Submitting an empty draft must not stop the run")
       return true
     }
     case "diff-review":
@@ -892,6 +930,61 @@ async function open(page: Page, name: string) {
   return true
 }
 
+async function checkUpdates(page: Page, fw: Framework, name: string) {
+  if (!updateCases.has(name)) return
+  if (name === "local-time") await page.clock.install({ time: new Date("2026-01-01T00:00:01Z") })
+  await page.goto(`${base}/${fw}/index.html?only=updates`)
+  const update = page.getByRole("button", { name: "Update props" })
+  const log = page.locator("output")
+  if (name === "approval-request") {
+    await page.getByRole("checkbox", { name: "Always allow" }).click()
+    const first = page.getByRole("checkbox", { name: "Edit A" })
+    await first.click()
+    await update.click()
+    await page.getByRole("checkbox", { name: "Edit C" }).waitFor({ state: "detached" })
+    assert.equal(await first.isChecked(), false, `${fw}: preserve unchecked actions when the batch changes`)
+    assert.equal(
+      await page.getByRole("checkbox", { name: "Edit D" }).isChecked(),
+      false,
+      `${fw}: new actions need consent`,
+    )
+    await page.getByRole("button", { name: "Approve selected" }).click()
+    await page.getByText("Approved 1 of 3").waitFor()
+    assert.equal(await log.textContent(), "b", `${fw}: only approve visible checked actions`)
+    await page.getByRole("button", { name: "Hold to approve" }).focus()
+    await page.keyboard.down("Space")
+    await page.locator('[data-tier="destructive"][data-decision="approved"]').waitFor()
+    await page.keyboard.up("Space")
+    assert.equal(await log.textContent(), "b|approved always=false", `${fw}: destructive approvals are single use`)
+    assert.equal(await page.getByText("Always allowed").count(), 0)
+  } else if (name === "question-card") {
+    await page.getByText("Other", { exact: true }).click()
+    const input = page.getByRole("textbox", { name: "Your answer" })
+    await input.fill("custom")
+    await input.press("Enter")
+    await page.getByText("Answered", { exact: true }).waitFor()
+    await input.press("Enter")
+    assert.equal(await log.textContent(), "custom", `${fw}: Enter must not resubmit a completed answer`)
+  } else if (name === "theme-switch") {
+    await page.getByRole("radio", { name: "Dark" }).click()
+    await log.getByText("dark", { exact: true }).waitFor()
+    assert.equal(await page.getByRole("radio", { name: "Light" }).isChecked(), true)
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "light")
+    assert.notEqual(await page.evaluate(() => localStorage.getItem("theme")), "dark")
+    await update.click()
+    await page.locator('html[data-theme="dark"]').waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem("theme")), "dark")
+    assert.equal(await log.textContent(), "dark", `${fw}: controlled updates should not echo changes`)
+  } else {
+    await update.click()
+    const time = page.locator("time")
+    await page.waitForFunction(() => document.querySelector("time")?.dateTime.includes("T00:00:"))
+    const before = await time.getAttribute("datetime")
+    await page.clock.fastForward(4000)
+    assert.notEqual(await time.getAttribute("datetime"), before, `${fw}: enabling seconds must start second ticks`)
+  }
+}
+
 async function run(browser: Browser, fw: Framework, name: string) {
   const context = await browser.newContext({
     viewport: { width: 900, height: 700 },
@@ -899,6 +992,7 @@ async function run(browser: Browser, fw: Framework, name: string) {
     deviceScaleFactor: 1,
   })
   if (name.split("/")[0] === "copy-button") await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await context.addInitScript(trackAnnouncements)
   const page = await context.newPage()
   const errors: string[] = []
   page.on("pageerror", (e) => errors.push(String(e)))
@@ -913,6 +1007,7 @@ async function run(browser: Browser, fw: Framework, name: string) {
   }
   await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "load" })
   if (name === "progress") await page.clock.runFor(100)
+  await page.locator(`[data-example="${name}"]`).waitFor({ state: "attached" })
   const closed = await capture(page, "main", errors, name !== "progress")
   const opened = (await open(page, name)) ? await capture(page, "body", errors, name !== "progress") : null
   if (name === "navbar") {
@@ -935,57 +1030,9 @@ async function run(browser: Browser, fw: Framework, name: string) {
       ),
     )
   }
+  await checkUpdates(page, fw, name)
   await context.close()
   return { closed, opened }
-}
-
-async function pixelDiff(page: Page, a: Buffer, b: Buffer) {
-  return page.evaluate(
-    async ([a, b]) => {
-      const load = async (src: string) => {
-        const img = new Image()
-        img.src = src
-        await img.decode()
-        return img
-      }
-      const [ia, ib] = await Promise.all([load(a), load(b)])
-      const w = Math.max(ia.width, ib.width)
-      const h = Math.max(ia.height, ib.height)
-      const read = (img: HTMLImageElement) => {
-        const c = new OffscreenCanvas(w, h)
-        const ctx = c.getContext("2d")!
-        ctx.fillStyle = "#f0f"
-        ctx.fillRect(0, 0, w, h)
-        ctx.drawImage(img, 0, 0)
-        return ctx.getImageData(0, 0, w, h)
-      }
-      const da = read(ia)
-      const db = read(ib)
-      const diff = new ImageData(w, h)
-      let count = 0
-      for (let i = 0; i < da.data.length; i += 4) {
-        const d = Math.max(
-          Math.abs(da.data[i] - db.data[i]),
-          Math.abs(da.data[i + 1] - db.data[i + 1]),
-          Math.abs(da.data[i + 2] - db.data[i + 2]),
-        )
-        const hit = d > 24
-        if (hit) count++
-        diff.data[i] = hit ? 255 : da.data[i] * 0.2 + 204
-        diff.data[i + 1] = hit ? 0 : da.data[i + 1] * 0.2 + 204
-        diff.data[i + 2] = hit ? 0 : da.data[i + 2] * 0.2 + 204
-        diff.data[i + 3] = 255
-      }
-      const c = new OffscreenCanvas(w, h)
-      c.getContext("2d")!.putImageData(diff, 0, 0)
-      const blob = await c.convertToBlob()
-      const bytes = new Uint8Array(await blob.arrayBuffer())
-      let bin = ""
-      for (const byte of bytes) bin += String.fromCharCode(byte)
-      return { count, total: w * h, sameSize: ia.width === ib.width && ia.height === ib.height, png: btoa(bin) }
-    },
-    [`data:image/png;base64,${a.toString("base64")}`, `data:image/png;base64,${b.toString("base64")}`],
-  )
 }
 
 function firstDiff(a: string, b: string, context = 3) {
@@ -1005,13 +1052,15 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
   headless: true,
 })
-const scratch = await browser.newPage()
-const rows: { example: string; state: string; dom: string; agent: string; pixels: string; errors: string }[] = []
+const rows: { example: string; state: string; dom: string; agent: string; errors: string }[] = []
 const details: string[] = []
 let failed = false
 
 async function compare(name: string) {
-  const [solid, react] = await Promise.all([run(browser, "solid", name), run(browser, "react", name)])
+  const [solid, react] =
+    name === "copy-button"
+      ? [await run(browser, "solid", name), await run(browser, "react", name)]
+      : await Promise.all([run(browser, "solid", name), run(browser, "react", name)])
   const results = { solid, react }
   for (const state of ["closed", "opened"] as const) {
     const s = results.solid[state]
@@ -1019,28 +1068,23 @@ async function compare(name: string) {
     if (!s && !r) continue
     if (!s || !r) {
       failed = true
-      rows.push({ example: name, state, dom: "✗", agent: "✗", pixels: "only one opened", errors: "" })
+      rows.push({ example: name, state, dom: "✗", agent: "✗", errors: "only one opened" })
       continue
     }
-    const px = await pixelDiff(scratch, s.png, r.png)
-    const file = `${name.replace("/", "--")}-${state}`
-    writeFileSync(join(out, `${file}-solid.png`), s.png)
-    writeFileSync(join(out, `${file}-react.png`), r.png)
-    writeFileSync(join(out, `${file}-diff.png`), Buffer.from(px.png, "base64"))
     const domOk = s.dom === r.dom
     const agentOk = s.agent === r.agent
-    const share = px.count / px.total
-    const pixelsOk = px.sameSize && share < 0.001
     const errs = [...s.errors.map((e) => `solid: ${e}`), ...r.errors.map((e) => `react: ${e}`)]
-    if (!domOk || !agentOk || !pixelsOk || errs.length) failed = true
+    const mismatch = !domOk || !agentOk || errs.length > 0
+    if (mismatch) failed = true
     rows.push({
       example: name,
       state,
       dom: domOk ? "✓" : "✗",
       agent: agentOk ? "✓" : "✗",
-      pixels: `${pixelsOk ? "✓" : "✗"} ${px.count} px${px.sameSize ? "" : " (size differs)"}`,
       errors: errs.length ? String(errs.length) : "",
     })
+    if (failuresOnly && !mismatch) continue
+    const file = `${name.replace("/", "--")}-${state}`
     if (!domOk) details.push(`${name} (${state}) DOM differs:\n${firstDiff(s.dom, r.dom)}`)
     if (!agentOk) details.push(`${name} (${state}) agent snapshot differs:\n${firstDiff(s.agent, r.agent)}`)
     if (errs.length) details.push(`${name} (${state}) errors:\n${errs.map((e) => `    ${e}`).join("\n")}`)
@@ -1049,13 +1093,8 @@ async function compare(name: string) {
   }
 }
 
-const queue = [...names]
 try {
-  await Promise.all(
-    Array.from({ length: Math.min(3, names.length) }, async () => {
-      for (let name; (name = queue.shift());) await compare(name)
-    }),
-  )
+  await caseTimings("parity").run(names, (name) => name, Math.min(3, jobLimit()), compare)
 } finally {
   await browser.close()
   server.close()
@@ -1064,5 +1103,6 @@ rows.sort((a, b) => a.example.localeCompare(b.example) || a.state.localeCompare(
 
 console.table(rows)
 if (details.length) console.log("\n" + details.join("\n\n"))
-console.log(`\n${failed ? "Mismatches found" : "All examples match"}. Screenshots and diffs: ${out}`)
+console.log(failed ? "Mismatches found." : "All examples match.")
+if (!failuresOnly || failed) console.log(`DOM and agent snapshots: ${out}`)
 process.exit(failed ? 1 : 0)

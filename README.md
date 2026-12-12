@@ -29,18 +29,27 @@ lets a coding agent do. Give me one prompt I can use to record an
 interaction in the demo you recommended and inspect it frame by frame.
 ```
 
-## Design skills
+## Agent skills
 
-- [extract-taste](sodium-mcp/skills/extract-taste/SKILL.md) turns a visual reference into editable tokens and specimens, then applies them to a new example. Try “Extract the design language from this screenshot and use it for a settings panel.”
-- [improve-ui](sodium-mcp/skills/improve-ui/SKILL.md) traces a user task, identifies friction, and verifies requested fixes in the running interface. Try “Improve the keyboard flow for this filter menu and check where focus lands when it closes.”
+Choose a skill by the result you want. [Browse example prompts and install commands](https://sodium-ui.dev/docs/skills).
 
-From your app directory, point the skills CLI at your local Sodium checkout.
+| Skill                                          | Use it to                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------- |
+| [extract-taste](skills/extract-taste/SKILL.md) | Turn a reference into editable design tokens, specimens and an original example.  |
+| [improve-ui](skills/improve-ui/SKILL.md)       | Trace a task through an existing interface, identify friction and verify fixes.   |
+| [sodium-mcp](skills/sodium-mcp/SKILL.md)       | Record interactions, compare motion frame by frame or look up a Sodium component. |
+
+Run this from your app directory and select the skills you want.
 
 ```sh
-npx skills add /path/to/sodium/sodium-mcp/skills --skill extract-taste improve-ui
+npx skills add hluaguo/sodium
 ```
 
-Connect [Sodium MCP](#sodium-mcp) for live inspection, interaction recordings and registry lookup. Both skills can also work from screenshots or source.
+To install one skill, run `npx skills add hluaguo/sodium --skill improve-ui` with the name you want. From a local checkout, use `npx skills add /path/to/sodium/skills`.
+
+You can also list the skills from the [site registry](https://sodium-ui.dev/.well-known/agent-skills/index.json) with `npx skills add https://sodium-ui.dev --list`.
+
+Connect [Sodium MCP](#sodium-mcp) for live inspection and recording. The two design skills also work with screenshots or source alone.
 
 ## Explore the demos
 
@@ -84,13 +93,22 @@ Use Node.js 26 and pnpm 12.9.0. From the repository root:
 ```sh
 mise install
 pnpm install
-pnpm setup:hooks
 pnpm dev
 ```
 
 Open `http://localhost:5173` for the docs and live playgrounds. Work on the site in [site/](site/), the registry in [sodium/](sodium/), or the MCP server in [sodium-mcp/](sodium-mcp/).
 
-Run `pnpm check` for changes since `origin/main`, including uncommitted work. Use `pnpm check --full` for every release check. See the [contributor guide](AGENTS.md) for browser tests, package checks, and the release workflow, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
+For repeat installations, `pnpm setup:deps` uses the frozen workspace lockfile and prefers packages in the local pnpm store. Add `--offline` to require a warm store.
+
+Run `pnpm check` for changes since `origin/main`, including uncommitted work. Use `pnpm check --full` to run every check. See the [contributor guide](AGENTS.md) for browser tests and package checks, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
+
+Checks run locally. Independent jobs share a pool of up to five slots. Set `SODIUM_CHECK_JOBS=2` to limit concurrent jobs on a smaller machine. Browser workers run the slowest measured cases first. See `tests/results/checks.json` for job durations, cache hits, case timings and browser driver CPU and peak memory. Driver measurements exclude Chromium subprocesses.
+
+The site build, registry tests and consumer installations share one production registry. The runner verifies cached site output in `dist/` and reuses successful registry lint and tests, consumer compilations and browser checks. Consumer results follow each component's dependencies and demos. `pnpm check --full` bypasses these caches.
+
+Parity compares rendered markup and agent state in Chromium. Root checks save text snapshots only for mismatches. Playground checks exercise framework switching on representative pages and keep the layout and interaction checks for all selected demos. Run `node tests/playgrounds/run.ts project-board` after a site build to save screenshots for review. Direct `pnpm build` and `pnpm --dir sodium parity button` also run fresh, and direct parity runs save every comparison.
+
+MCP integration runs up to three independent browser sessions at once, capped by `SODIUM_CHECK_JOBS`. Site and component changes check the built site and both registry downloads. MCP server and harness changes also exercise standalone HTML fixtures. The timing report counts the selected groups separately. To run both directly after building the site and MCP package, use `node tests/mcp/smoke.ts`.
 
 ## License
 

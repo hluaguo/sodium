@@ -51,12 +51,13 @@ export type ApprovalRequestProps = {
 
 export function ApprovalRequest(props: ApprovalRequestProps) {
   const [own, setOwn] = createSignal<ApprovalDecision | undefined>(undefined)
-  const [always, setAlways] = createSignal(false)
   const tier = () => props.tier ?? "write"
+  const canAlways = () => !!props.allowAlways && tier() !== "destructive"
+  const [always, setAlways] = createSignal<boolean>((previous) => canAlways() && !!previous)
   const decision = () => props.decision ?? own()
   const decide = (next: ApprovalDecision) => {
     setOwn(next)
-    props.onDecision?.(next, { always: next === "approved" && always() })
+    props.onDecision?.(next, { always: next === "approved" && canAlways() && always() })
   }
   return (
     <section
@@ -84,7 +85,7 @@ export function ApprovalRequest(props: ApprovalRequestProps) {
           when={decision()}
           fallback={
             <>
-              <Show when={props.allowAlways && tier() !== "destructive"}>
+              <Show when={canAlways()}>
                 <label data-sd-approval-always="">
                   <Checkbox checked={always()} onCheckedChange={(checked) => setAlways(checked === true)} />
                   Always allow
@@ -120,7 +121,7 @@ export function ApprovalRequest(props: ApprovalRequestProps) {
           <div data-sd-approval-receipt="" role="status">
             <StatusGlyph status={decision() === "approved" ? "complete" : "skipped"} />
             <span>{decision() === "approved" ? "Approved" : "Denied"}</span>
-            <Show when={decision() === "approved" && always()}>
+            <Show when={decision() === "approved" && canAlways() && always()}>
               <small>Always allowed</small>
             </Show>
           </div>
@@ -139,7 +140,10 @@ export type ApprovalBatchProps = {
 }
 
 export function ApprovalBatch(props: ApprovalBatchProps) {
-  const [selected, setSelected] = createSignal<string[]>(() => props.items.map((item) => item.id))
+  const [selected, setSelected] = createSignal<string[]>((previous) => {
+    const ids = new Set(props.items.map((item) => item.id))
+    return previous ? previous.filter((id) => ids.has(id)) : [...ids]
+  })
   const [result, setResult] = createSignal<{ decision: ApprovalDecision; count: number } | undefined>(undefined)
   const count = createMemo(() => selected().length)
   const toggle = (id: string, on: boolean) =>

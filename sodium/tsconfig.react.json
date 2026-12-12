@@ -9,5 +9,11 @@
       "@/lib/sodium-*": ["./registry/shared/lib/sodium-*"]
     }
   },
-  "include": ["registry/react", "bench/react", "tests/parity/react"]
+  "include": [
+    "registry/react",
+    "bench/react",
+    "tests/parity/react",
+    "tests/parity/manifest.d.ts",
+    "tests/parity/updates.tsx"
+  ]
 }

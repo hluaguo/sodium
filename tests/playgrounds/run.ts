@@ -1,29 +1,25 @@
 import { checkFoundations } from "./foundations.ts"
 import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
-import { mkdir } from "node:fs/promises"
-import { availableParallelism } from "node:os"
-import type { AddressInfo } from "node:net"
-import { chromium, type Page } from "playwright-core"
-import { preview } from "vite"
+import type { Page } from "playwright-core"
 import { itemHref, components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
 
-import { blockLayouts, kineticTypography, screenshotPath } from "./layouts.ts"
+import { blockLayouts, frameworkExamples, kineticTypography, screenshotPath } from "./layouts.ts"
+import { caseTimings, jobLimit } from "../../sodium/scripts/test-runner.ts"
 import { componentSelection } from "../component-selection.ts"
+import { launchChrome, serveSite } from "../site.ts"
 
-const { includes, shared } = componentSelection()
-const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
-const base = `http://127.0.0.1:${(server.httpServer.address() as AddressInfo).port}`
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
-  headless: true,
-})
+const timings = caseTimings("playgrounds")
+const args = process.argv.slice(2)
+const screenshots = !args.includes("--no-screenshots")
+const { includes, shared } = componentSelection(args.filter((arg) => arg !== "--no-screenshots"))
+const site = await serveSite()
+const { base } = site
+const browser = await launchChrome()
 
 const stage = (page: Page) => page.locator(".stage-demo")
 
 async function checkBlockLayout(page: Page, name: string) {
-  const out = "tests/results/free-blocks"
-  await mkdir(out, { recursive: true })
   for (const [width, theme] of blockLayouts(name)) {
     await page.setViewportSize({ width, height: 900 })
     await page.evaluate((theme) => {
@@ -84,11 +80,12 @@ async function checkBlockLayout(page: Page, name: string) {
       )
     }
     assert.ok(dimensions.page <= dimensions.viewport, `${name}: page overflows at ${width}px`)
-    await stage(page).screenshot({
-      path: screenshotPath(name, width, theme),
-      animations: "disabled",
-      style: ".site-chrome { display: none !important; }",
-    })
+    if (screenshots)
+      await stage(page).screenshot({
+        path: screenshotPath(name, width, theme),
+        animations: "disabled",
+        style: ".site-chrome { display: none !important; }",
+      })
   }
   await page.evaluate(() => {
     document.documentElement.dataset.theme = "light"
@@ -529,52 +526,52 @@ async function checkContextCompaction(page: Page) {
   await variant.locator(".variant-preview-toggle").click()
 }
 
-async function checkPreviews(items: typeof components) {
-  if (!items.length) return
-  const { page, errors } = await openPage()
-  for (let item; (item = items.shift());) {
-    if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
-    await page.goto(`${base}${itemHref(item)}`, { waitUntil: "domcontentloaded" })
-    const demoPart = stage(page).locator("[data-slot]").first()
-    await demoPart.waitFor({ state: "attached" })
-    assert.equal(await page.locator(".preview-example").count(), 0, "Do not duplicate the live playground")
-    const demoNode = await demoPart.elementHandle()
-    const { exposedChrome, hasVisibleDemo, live } = await page.evaluate(() => {
-      const demo = document.querySelector(".stage-demo")!
-      const snapshot = window.sodiumAgent!.snapshot()
-      return {
-        live: snapshot.filter((entry) => !entry.offPage).map(({ component, actions }) => ({ component, actions })),
-        hasVisibleDemo: snapshot.some((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)),
-        exposedChrome: snapshot
-          .filter((entry) => {
-            if (entry.offPage || !entry.ref) return false
-            const element = window.sodiumElementOf?.(entry.ref)
-            return !!element && element !== demo && element.contains(demo)
-          })
-          .map((entry) => entry.component),
-      }
-    })
-    assert.deepEqual(exposedChrome, [], `${item.name}: docs disclosure leaked into the demo's agent snapshot`)
-    assert.equal(await page.locator(".agent-panel").count(), 0, `${item.name}: unexpected Agent inspector`)
-    if (item.agent?.actions.length || item.agent?.reads.length)
-      assert.ok(hasVisibleDemo, `${item.name}: no agent-visible demo`)
-    const contract = agentContract(item)
-    if (contract) {
-      const expected = {
-        ...contract.composition,
-        ...contract.demo.controls,
-        ...(contract.instance ? { [item.name]: contract.instance } : {}),
-      }
-      for (const [kind, actions] of Object.entries(expected)) {
-        const targets = live.filter((entry) => entry.component === kind)
-        assert.ok(targets.length, `${item.name}: missing ${kind} in the live bridge`)
-        for (const action of actions)
-          assert.ok(
-            targets.some((entry) => entry.actions?.includes(action)),
-            `${item.name}: missing ${kind}.${action}`,
-          )
-      }
+type PreviewPage = Awaited<ReturnType<typeof openPage>>
+
+async function checkPreview({ page, errors }: PreviewPage, item: (typeof components)[number]) {
+  if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto(`${base}${itemHref(item)}`, { waitUntil: "domcontentloaded" })
+  const demoPart = stage(page).locator("[data-slot]").first()
+  await demoPart.waitFor({ state: "attached" })
+  assert.equal(await page.locator(".preview-example").count(), 0, "Do not duplicate the live playground")
+  const { exposedChrome, hasVisibleDemo, live } = await page.evaluate(() => {
+    const demo = document.querySelector(".stage-demo")!
+    const snapshot = window.sodiumAgent!.snapshot()
+    return {
+      live: snapshot.filter((entry) => !entry.offPage).map(({ component, actions }) => ({ component, actions })),
+      hasVisibleDemo: snapshot.some((entry) => !entry.offPage && !["more", "closed"].includes(entry.component)),
+      exposedChrome: snapshot
+        .filter((entry) => {
+          if (entry.offPage || !entry.ref) return false
+          const element = window.sodiumElementOf?.(entry.ref)
+          return !!element && element !== demo && element.contains(demo)
+        })
+        .map((entry) => entry.component),
     }
+  })
+  assert.deepEqual(exposedChrome, [], `${item.name}: docs disclosure leaked into the demo's agent snapshot`)
+  assert.equal(await page.locator(".agent-panel").count(), 0, `${item.name}: unexpected Agent inspector`)
+  if (item.agent?.actions.length || item.agent?.reads.length)
+    assert.ok(hasVisibleDemo, `${item.name}: no agent-visible demo`)
+  const contract = agentContract(item)
+  if (contract) {
+    const expected = {
+      ...contract.composition,
+      ...contract.demo.controls,
+      ...(contract.instance ? { [item.name]: contract.instance } : {}),
+    }
+    for (const [kind, actions] of Object.entries(expected)) {
+      const targets = live.filter((entry) => entry.component === kind)
+      assert.ok(targets.length, `${item.name}: missing ${kind} in the live bridge`)
+      for (const action of actions)
+        assert.ok(
+          targets.some((entry) => entry.actions?.includes(action)),
+          `${item.name}: missing ${kind}.${action}`,
+        )
+    }
+  }
+  if (frameworkExamples.has(item.name)) {
+    const demoNode = await demoPart.elementHandle()
     for (const framework of ["solid", "react"] as const) {
       await choose(page, framework)
       assert.ok(
@@ -582,62 +579,51 @@ async function checkPreviews(items: typeof components) {
         `${item.name}: playground remounted`,
       )
     }
-    if (item.name === "brand-kit") {
-      assert.equal(
-        await stage(page).locator("[data-sd-brand-mark-art] svg").count(),
-        4,
-        "Playground must retain every mark",
-      )
+    await demoNode.dispose()
+  }
+  if (item.name === "brand-kit") {
+    assert.equal(
+      await stage(page).locator("[data-sd-brand-mark-art] svg").count(),
+      4,
+      "Playground must retain every mark",
+    )
+  }
+  if (item.name === "button") {
+    const button = stage(page).getByRole("button", { name: "Save changes" })
+    const width = await button.evaluate(async (el) => {
+      await document.fonts.ready
+      return (el as HTMLElement).offsetWidth
+    })
+    await button.click()
+    await button.locator('[data-show="pending"]').waitFor()
+    assert.equal(
+      await button.evaluate((el) => (el as HTMLElement).offsetWidth),
+      width,
+      "Pending must preserve the button width",
+    )
+    await button.locator('[data-show="idle"]').waitFor()
+  }
+  if (item.name === "stateful-button") {
+    const button = stage(page).locator('[data-slot="stateful-button"]')
+    await button.click()
+    assert.equal(await button.getAttribute("data-state"), "loading")
+    await stage(page).locator('[data-slot="stateful-button"][data-state="success"]').waitFor()
+    await stage(page).getByRole("button", { name: "Idle", exact: true }).click()
+  }
+  if (item.name === "message" || item.name === "terminal") {
+    const icons = stage(page).locator("[data-sd-copy-icon]")
+    assert.ok(await icons.count(), "Copy icon must be present")
+    for (const icon of await icons.all()) {
+      assert.equal(await icon.evaluate((el) => getComputedStyle(el).opacity), "1", "Copy glyph must be visible")
     }
-    if (item.name === "button") {
-      const button = stage(page).getByRole("button", { name: "Save changes" })
-      const width = await button.evaluate(async (el) => {
-        await document.fonts.ready
-        return (el as HTMLElement).offsetWidth
-      })
-      await button.click()
-      await button.locator('[data-show="pending"]').waitFor()
-      assert.equal(
-        await button.evaluate((el) => (el as HTMLElement).offsetWidth),
-        width,
-        "Pending must preserve the button width",
-      )
-      await button.locator('[data-show="idle"]').waitFor()
-    }
-    if (item.name === "stateful-button") {
-      const button = stage(page).locator('[data-slot="stateful-button"]')
-      await button.click()
-      assert.equal(await button.getAttribute("data-state"), "loading")
-      await stage(page).locator('[data-slot="stateful-button"][data-state="success"]').waitFor()
-      await stage(page).getByRole("button", { name: "Idle", exact: true }).click()
-    }
-    if (item.name === "message" || item.name === "terminal") {
-      const icons = stage(page).locator("[data-sd-copy-icon]")
-      assert.ok(await icons.count(), "Copy icon must be present")
-      for (const icon of await icons.all()) {
-        assert.equal(await icon.evaluate((el) => getComputedStyle(el).opacity), "1", "Copy glyph must be visible")
-      }
-    }
-    if (item.block) await checkBlockLayout(page, item.name)
-    const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
-    assert.deepEqual(steps, contract?.demo.steps ?? [], `${item.name}: published demo steps differ`)
-    if (steps.length) {
-      const before = item.block ? await stage(page).innerText() : undefined
-      const beforeState = item.block
-        ? await page.evaluate(() =>
-            JSON.stringify(
-              window
-                .sodiumAgent!.snapshot()
-                .filter((e) => !e.offPage)
-                .map(({ ref: _ref, ...entry }) => entry),
-            ),
-          )
-        : undefined
-      const beforeMarkup = item.category === "Motion" ? await stage(page).innerHTML() : undefined
-      const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
-      assert.ok(result.ok, `${item.name}: ${result.error?.message}`)
-      if (item.block) {
-        const afterState = await page.evaluate(() =>
+  }
+  if (item.block) await checkBlockLayout(page, item.name)
+  const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
+  assert.deepEqual(steps, contract?.demo.steps ?? [], `${item.name}: published demo steps differ`)
+  if (steps.length) {
+    const before = item.block ? await stage(page).innerText() : undefined
+    const beforeState = item.block
+      ? await page.evaluate(() =>
           JSON.stringify(
             window
               .sodiumAgent!.snapshot()
@@ -645,204 +631,209 @@ async function checkPreviews(items: typeof components) {
               .map(({ ref: _ref, ...entry }) => entry),
           ),
         )
-        assert.ok(
-          (await stage(page).innerText()) !== before ||
-            afterState !== beforeState ||
-            (item.category === "Motion" && (await stage(page).innerHTML()) !== beforeMarkup),
-          `${item.name}: agent steps should visibly change the demo`,
-        )
-        if (item.name === "voice-session") {
-          const turns = stage(page).locator('[data-slot="voice-session-turn"]')
-          await turns.filter({ hasText: "Move my cleaning to Friday" }).waitFor({ state: "attached" })
-          await stage(page)
-            .locator('[data-slot="voice-session-turn"][data-speaker="agent"]', { hasText: "Sure." })
-            .waitFor({ state: "attached", timeout: 8000 })
-          assert.equal(await stage(page).getByRole("button", { name: "End call" }).count(), 1)
-        }
-        await page.getByRole("button", { name: "Reset demo", exact: true }).click()
-        await page.waitForFunction(
-          (text) => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text,
-          before,
-        )
-      }
-    }
-    if (item.name === "copy-button") {
-      await stage(page).locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
-      assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
-    }
-    if (item.name === "fuse-undo-button") {
-      assert.equal(await stage(page).locator('[data-slot="fuse-undo-button"]').getAttribute("data-state"), "committed")
-      assert.ok(await stage(page).getByText("Workspace archived").isVisible())
-    }
-    if (item.name === "stateful-button") {
-      assert.equal(await stage(page).locator('[data-slot="stateful-button"]').getAttribute("data-state"), "error")
-    }
-    if (item.name === "magnetic-action") {
-      assert.ok(await stage(page).getByText("Saved", { exact: true }).isVisible())
-    }
-    if (item.name === "code-block") {
-      await stage(page).locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
-      assert.match(
-        await page.evaluate(() => navigator.clipboard.readText()),
-        /^import \{ defineConfig \} from "vite"\n/,
+      : undefined
+    const beforeMarkup = item.category === "Motion" ? await stage(page).innerHTML() : undefined
+    const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
+    assert.ok(result.ok, `${item.name}: ${result.error?.message}`)
+    if (item.block) {
+      const afterState = await page.evaluate(() =>
+        JSON.stringify(
+          window
+            .sodiumAgent!.snapshot()
+            .filter((e) => !e.offPage)
+            .map(({ ref: _ref, ...entry }) => entry),
+        ),
       )
-    }
-    if (item.name === "color-picker") {
-      assert.equal(await stage(page).getByRole("textbox", { name: "Label color value" }).inputValue(), "#16a34a")
-      assert.equal(await stage(page).getByRole("option", { name: "green" }).getAttribute("aria-selected"), "true")
-    }
-    if (item.name === "json-viewer") {
-      const tree = stage(page).getByRole("tree", { name: "Tool result" })
-      assert.equal(await tree.getByRole("treeitem", { name: "0: 5 keys" }).getAttribute("aria-expanded"), "true")
-      assert.equal(await tree.getByRole("treeitem", { name: "query: 3 keys" }).getAttribute("aria-expanded"), "false")
-    }
-    if (item.name === "rotation-dial") {
-      assert.equal(
-        await stage(page).getByRole("slider", { name: "Artwork rotation" }).getAttribute("aria-valuenow"),
-        "270",
+      assert.ok(
+        (await stage(page).innerText()) !== before ||
+          afterState !== beforeState ||
+          (item.category === "Motion" && (await stage(page).innerHTML()) !== beforeMarkup),
+        `${item.name}: agent steps should visibly change the demo`,
       )
-    }
-    if (item.name === "slide-to-confirm") {
-      assert.equal(await stage(page).locator('[data-slot="slide-to-confirm"]').getAttribute("data-state"), "confirmed")
-      assert.ok(await stage(page).getByText("Release published").isVisible())
-    }
-    if (item.name === "reorder-list") {
-      assert.deepEqual(
+      if (item.name === "voice-session") {
+        const turns = stage(page).locator('[data-slot="voice-session-turn"]')
+        await turns.filter({ hasText: "Move my cleaning to Friday" }).waitFor({ state: "attached" })
         await stage(page)
-          .locator('[data-slot="reorder-list-item"]')
-          .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id"))),
-        ["test", "review", "notes", "publish"],
-      )
-      assert.equal(await stage(page).getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
-    }
-    if (item.name === "image-compare") {
-      const compare = stage(page).locator("[data-sd-image-compare-stage]")
-      const slider = compare.getByRole("slider", { name: "Comparison position" })
-      const beforeCaption = compare.locator('[data-side="before"][data-hidden]')
-      const afterCaption = compare.locator('[data-side="after"][data-hidden]')
-      assert.equal(await compare.getAttribute("aria-label"), "Architectural study")
-      await slider.press("End")
-      assert.equal(await slider.inputValue(), "100")
-      assert.equal(await slider.getAttribute("aria-valuetext"), "100% before, 0% after")
-      assert.equal(await stage(page).getByRole("radio", { name: "Before" }).getAttribute("aria-checked"), "true")
-      await afterCaption.waitFor({ state: "attached" })
-      await slider.press("PageDown")
-      assert.equal(await slider.inputValue(), "90")
-      assert.equal(await stage(page).locator('[data-slot="segmented-control-item"][aria-checked="true"]').count(), 0)
-      await slider.press("Home")
-      assert.equal(await slider.inputValue(), "0")
-      await beforeCaption.waitFor({ state: "attached" })
-      await stage(page).getByRole("radio", { name: "Split" }).click()
-      assert.equal(await slider.inputValue(), "50")
-      const bounds = (await compare.boundingBox())!
-      await compare.evaluate((el) => {
-        el.setAttribute("data-test-clicks", "0")
-        el.addEventListener("click", () => el.setAttribute("data-test-clicks", "1"))
-      })
-      await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
-      await page.mouse.down()
-      await page.mouse.move(bounds.x + bounds.width * 0.3, bounds.y + bounds.height / 2, { steps: 8 })
-      await page.mouse.up()
-      assert.ok(Math.abs(Number(await slider.inputValue()) - 30) <= 1)
-      assert.equal(await compare.getAttribute("data-test-clicks"), "0", "A drag must not dispatch a click to the stage")
-      await page.mouse.click(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2)
-      assert.ok(Math.abs(Number(await slider.inputValue()) - 70) <= 1)
-      assert.equal(await compare.getAttribute("data-test-clicks"), "1")
-      await page.getByRole("button", { name: "Reset demo", exact: true }).click()
-      const variant = page.locator("#variant-vertical")
-      await variant.locator(".variant-preview-toggle").click()
-      const vertical = variant.locator("[data-sd-image-compare-stage]")
-      const verticalSlider = vertical.getByRole("slider", { name: "Theme comparison position" })
-      await verticalSlider.press("PageUp")
-      assert.equal(await verticalSlider.inputValue(), "60")
-      assert.equal(await verticalSlider.getAttribute("aria-valuetext"), "60% light, 40% dark")
-      const alignment = await vertical.evaluate((el) => {
-        const stage = el.getBoundingClientRect()
-        const clip = el.querySelector("[data-sd-image-compare-clip]")!.getBoundingClientRect()
-        const thumb = el.querySelector('[data-slot="slider-thumb"]')!.getBoundingClientRect()
-        return { expected: stage.top + stage.height * 0.4, divider: clip.bottom, thumb: thumb.top + thumb.height / 2 }
-      })
-      assert.ok(Math.abs(alignment.expected - alignment.divider) < 1)
-      assert.ok(Math.abs(alignment.divider - alignment.thumb) < 1)
-      await variant.locator(".variant-preview-toggle").click()
-    }
-    if (item.name === "progress-ring") {
-      assert.equal(
-        await stage(page).getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"),
-        "50",
-      )
-      assert.equal(
-        await stage(page).getByRole("progressbar", { name: "Connecting" }).getAttribute("aria-valuenow"),
-        null,
-      )
-    }
-    if (item.name === "collapsible-stack") {
-      assert.equal(await stage(page).locator('[data-slot="collapsible-stack-item"]').count(), 3)
-      assert.ok(await stage(page).getByRole("button", { name: "Restore" }).isVisible())
-    }
-    if (item.name === "reaction-bar") {
-      assert.equal(await stage(page).getByRole("button", { name: "Like" }).getAttribute("aria-pressed"), "true")
-      assert.equal(await stage(page).getByRole("button", { name: "Star" }).getAttribute("aria-pressed"), "true")
-    }
-    if (item.name === "inline-confirm") {
-      assert.ok(await stage(page).getByText("Token revoked").isVisible())
-    }
-    if (item.name === "hold-to-confirm") {
-      const result = await page.evaluate(() =>
-        window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }),
-      )
-      assert.equal(result.ok, false, "Agents must not bypass a physical confirmation")
-      assert.match(result.error?.message ?? "", /Needs a person/)
-      assert.equal(await stage(page).locator('[data-slot="hold-to-confirm"]').getAttribute("data-state"), "idle")
-    }
-    if (item.name === "animated-number") {
-      const value = await page.evaluate(
-        () => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Processed tokens")?.value,
-      )
-      assert.equal(value, 1385)
-    }
-    if (item.name === "inline-editable-text") {
-      assert.equal(await stage(page).getByRole("textbox", { name: "Project title" }).inputValue(), "Launch notes")
-      assert.equal(await stage(page).locator("[data-sd-inline-announcement]").textContent(), "Saved: Launch notes")
-    }
-    if (item.name === "multi-select-tags") {
-      assert.deepEqual(await stage(page).locator("[data-sd-tag]").allTextContents(), ["Design", "Frontend"])
-    }
-    if (item.name === "upload-progress-card") {
-      assert.equal(
-        await stage(page).locator('[data-slot="upload-progress-card"]').getAttribute("data-status"),
-        "uploading",
-      )
-      assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
-    }
-    if (item.name === "mosaic-reveal") await checkMosaicReveal(page)
-    if (item.name === "feedback-roadmap") await checkFeedbackRoadmap(page)
-    if (item.name === "prompt-library") await checkPromptLibrary(page)
-    if (item.name === "avatar") await checkCollaboratorAvatars(page)
-    if (item.name === "execution-inspector") await checkParallelExecution(page)
-    if (item.name === "context-usage-meter") await checkContextCompaction(page)
-    if (item.name === "progress" || item.name === "upload-progress-card") {
-      const label = item.name === "progress" ? "value" : "progress"
-      await page.getByRole("button", { name: "Customize", exact: true }).click()
-      for (const value of [0, 25, 60, 100]) {
-        await page.locator(`.inspector [aria-label="${label}"]`).click()
-        await page.getByRole("option", { name: String(value), exact: true }).click()
-        const bar = stage(page).getByRole("progressbar")
-        assert.equal(await bar.getAttribute("aria-valuenow"), String(value))
-        const fraction = await bar.evaluate((el) => {
-          const track = el.querySelector('[data-slot="progress-track"]')!.getBoundingClientRect()
-          const indicator = el.querySelector('[data-slot="progress-indicator"]')!.getBoundingClientRect()
-          return indicator.width / track.width
-        })
-        assert.ok(Math.abs(fraction - value / 100) < 0.005, `${item.name}: fill must match its value`)
+          .locator('[data-slot="voice-session-turn"][data-speaker="agent"]', { hasText: "Sure." })
+          .waitFor({ state: "attached", timeout: 8000 })
+        assert.equal(await stage(page).getByRole("button", { name: "End call" }).count(), 1)
       }
+      await page.getByRole("button", { name: "Reset demo", exact: true }).click()
+      await page.waitForFunction(
+        (text) => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text,
+        before,
+      )
     }
-    await demoNode.dispose()
-    assert.deepEqual(errors, [])
-    console.log(`✓ ${item.name}: one live demo, both code frameworks, agent steps`)
   }
-
-  await page.close()
+  if (item.name === "copy-button") {
+    await stage(page).locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "pnpm install")
+  }
+  if (item.name === "fuse-undo-button") {
+    assert.equal(await stage(page).locator('[data-slot="fuse-undo-button"]').getAttribute("data-state"), "committed")
+    assert.ok(await stage(page).getByText("Workspace archived").isVisible())
+  }
+  if (item.name === "stateful-button") {
+    assert.equal(await stage(page).locator('[data-slot="stateful-button"]').getAttribute("data-state"), "error")
+  }
+  if (item.name === "magnetic-action") {
+    assert.ok(await stage(page).getByText("Saved", { exact: true }).isVisible())
+  }
+  if (item.name === "code-block") {
+    await stage(page).locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^import \{ defineConfig \} from "vite"\n/)
+  }
+  if (item.name === "color-picker") {
+    assert.equal(await stage(page).getByRole("textbox", { name: "Label color value" }).inputValue(), "#16a34a")
+    assert.equal(await stage(page).getByRole("option", { name: "green" }).getAttribute("aria-selected"), "true")
+  }
+  if (item.name === "json-viewer") {
+    const tree = stage(page).getByRole("tree", { name: "Tool result" })
+    assert.equal(await tree.getByRole("treeitem", { name: "0: 5 keys" }).getAttribute("aria-expanded"), "true")
+    assert.equal(await tree.getByRole("treeitem", { name: "query: 3 keys" }).getAttribute("aria-expanded"), "false")
+  }
+  if (item.name === "rotation-dial") {
+    assert.equal(
+      await stage(page).getByRole("slider", { name: "Artwork rotation" }).getAttribute("aria-valuenow"),
+      "270",
+    )
+  }
+  if (item.name === "slide-to-confirm") {
+    assert.equal(await stage(page).locator('[data-slot="slide-to-confirm"]').getAttribute("data-state"), "confirmed")
+    assert.ok(await stage(page).getByText("Release published").isVisible())
+  }
+  if (item.name === "reorder-list") {
+    assert.deepEqual(
+      await stage(page)
+        .locator('[data-slot="reorder-list-item"]')
+        .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-id"))),
+      ["test", "review", "notes", "publish"],
+    )
+    assert.equal(await stage(page).getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
+  }
+  if (item.name === "image-compare") {
+    const compare = stage(page).locator("[data-sd-image-compare-stage]")
+    const slider = compare.getByRole("slider", { name: "Comparison position" })
+    const beforeCaption = compare.locator('[data-side="before"][data-hidden]')
+    const afterCaption = compare.locator('[data-side="after"][data-hidden]')
+    assert.equal(await compare.getAttribute("aria-label"), "Architectural study")
+    await slider.press("End")
+    assert.equal(await slider.inputValue(), "100")
+    assert.equal(await slider.getAttribute("aria-valuetext"), "100% before, 0% after")
+    assert.equal(await stage(page).getByRole("radio", { name: "Before" }).getAttribute("aria-checked"), "true")
+    await afterCaption.waitFor({ state: "attached" })
+    await slider.press("PageDown")
+    assert.equal(await slider.inputValue(), "90")
+    assert.equal(await stage(page).locator('[data-slot="segmented-control-item"][aria-checked="true"]').count(), 0)
+    await slider.press("Home")
+    assert.equal(await slider.inputValue(), "0")
+    await beforeCaption.waitFor({ state: "attached" })
+    await stage(page).getByRole("radio", { name: "Split" }).click()
+    assert.equal(await slider.inputValue(), "50")
+    const bounds = (await compare.boundingBox())!
+    await compare.evaluate((el) => {
+      el.setAttribute("data-test-clicks", "0")
+      el.addEventListener("click", () => el.setAttribute("data-test-clicks", "1"))
+    })
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(bounds.x + bounds.width * 0.3, bounds.y + bounds.height / 2, { steps: 8 })
+    await page.mouse.up()
+    assert.ok(Math.abs(Number(await slider.inputValue()) - 30) <= 1)
+    assert.equal(await compare.getAttribute("data-test-clicks"), "0", "A drag must not dispatch a click to the stage")
+    await page.mouse.click(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2)
+    assert.ok(Math.abs(Number(await slider.inputValue()) - 70) <= 1)
+    assert.equal(await compare.getAttribute("data-test-clicks"), "1")
+    await page.getByRole("button", { name: "Reset demo", exact: true }).click()
+    const variant = page.locator("#variant-vertical")
+    await variant.locator(".variant-preview-toggle").click()
+    const vertical = variant.locator("[data-sd-image-compare-stage]")
+    const verticalSlider = vertical.getByRole("slider", { name: "Theme comparison position" })
+    await verticalSlider.press("PageUp")
+    assert.equal(await verticalSlider.inputValue(), "60")
+    assert.equal(await verticalSlider.getAttribute("aria-valuetext"), "60% light, 40% dark")
+    const alignment = await vertical.evaluate((el) => {
+      const stage = el.getBoundingClientRect()
+      const clip = el.querySelector("[data-sd-image-compare-clip]")!.getBoundingClientRect()
+      const thumb = el.querySelector('[data-slot="slider-thumb"]')!.getBoundingClientRect()
+      return { expected: stage.top + stage.height * 0.4, divider: clip.bottom, thumb: thumb.top + thumb.height / 2 }
+    })
+    assert.ok(Math.abs(alignment.expected - alignment.divider) < 1)
+    assert.ok(Math.abs(alignment.divider - alignment.thumb) < 1)
+    await variant.locator(".variant-preview-toggle").click()
+  }
+  if (item.name === "progress-ring") {
+    assert.equal(
+      await stage(page).getByRole("progressbar", { name: "Release progress" }).getAttribute("aria-valuenow"),
+      "50",
+    )
+    assert.equal(await stage(page).getByRole("progressbar", { name: "Connecting" }).getAttribute("aria-valuenow"), null)
+  }
+  if (item.name === "collapsible-stack") {
+    assert.equal(await stage(page).locator('[data-slot="collapsible-stack-item"]').count(), 3)
+    assert.ok(await stage(page).getByRole("button", { name: "Restore" }).isVisible())
+  }
+  if (item.name === "reaction-bar") {
+    assert.equal(await stage(page).getByRole("button", { name: "Like" }).getAttribute("aria-pressed"), "true")
+    assert.equal(await stage(page).getByRole("button", { name: "Star" }).getAttribute("aria-pressed"), "true")
+  }
+  if (item.name === "inline-confirm") {
+    assert.ok(await stage(page).getByText("Token revoked").isVisible())
+  }
+  if (item.name === "hold-to-confirm") {
+    const result = await page.evaluate(() =>
+      window.sodiumAgent!.act({ steps: [{ ref: "Hold to archive", action: "press" }] }),
+    )
+    assert.equal(result.ok, false, "Agents must not bypass a physical confirmation")
+    assert.match(result.error?.message ?? "", /Needs a person/)
+    assert.equal(await stage(page).locator('[data-slot="hold-to-confirm"]').getAttribute("data-state"), "idle")
+  }
+  if (item.name === "animated-number") {
+    const value = await page.evaluate(
+      () => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Processed tokens")?.value,
+    )
+    assert.equal(value, 1385)
+  }
+  if (item.name === "inline-editable-text") {
+    assert.equal(await stage(page).getByRole("textbox", { name: "Project title" }).inputValue(), "Launch notes")
+    assert.equal(await stage(page).locator("[data-sd-inline-announcement]").textContent(), "Saved: Launch notes")
+  }
+  if (item.name === "multi-select-tags") {
+    assert.deepEqual(await stage(page).locator("[data-sd-tag]").allTextContents(), ["Design", "Frontend"])
+  }
+  if (item.name === "upload-progress-card") {
+    assert.equal(
+      await stage(page).locator('[data-slot="upload-progress-card"]').getAttribute("data-status"),
+      "uploading",
+    )
+    assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
+  }
+  if (item.name === "mosaic-reveal") await checkMosaicReveal(page)
+  if (item.name === "feedback-roadmap") await checkFeedbackRoadmap(page)
+  if (item.name === "prompt-library") await checkPromptLibrary(page)
+  if (item.name === "avatar") await checkCollaboratorAvatars(page)
+  if (item.name === "execution-inspector") await checkParallelExecution(page)
+  if (item.name === "context-usage-meter") await checkContextCompaction(page)
+  if (item.name === "progress" || item.name === "upload-progress-card") {
+    const label = item.name === "progress" ? "value" : "progress"
+    await page.getByRole("button", { name: "Customize", exact: true }).click()
+    for (const value of [0, 25, 60, 100]) {
+      await page.locator(`.inspector [aria-label="${label}"]`).click()
+      await page.getByRole("option", { name: String(value), exact: true }).click()
+      const bar = stage(page).getByRole("progressbar")
+      assert.equal(await bar.getAttribute("aria-valuenow"), String(value))
+      const fraction = await bar.evaluate((el) => {
+        const track = el.querySelector('[data-slot="progress-track"]')!.getBoundingClientRect()
+        const indicator = el.querySelector('[data-slot="progress-indicator"]')!.getBoundingClientRect()
+        return indicator.width / track.width
+      })
+      assert.ok(Math.abs(fraction - value / 100) < 0.005, `${item.name}: fill must match its value`)
+    }
+  }
+  assert.deepEqual(errors, [])
+  console.log(
+    `✓ ${item.name}: one live demo, agent steps${frameworkExamples.has(item.name) ? ", both code frameworks" : ""}`,
+  )
 }
 
 async function checkInput(page: Page) {
@@ -1184,36 +1175,54 @@ async function checkGitHub(page: Page) {
   console.log("✓ GitHub links, framework source and one-time invitation after copying code")
 }
 
-async function checkSharedPages(clipboardItems: typeof components) {
-  await checkPreviews(clipboardItems)
-  const { page, errors } = await openPage()
-  if (includes("input")) {
-    await checkInput(page)
-    await checkDemoDependencies(page)
-  }
-  if (includes("select")) await checkSelect(page)
-  if (shared) {
-    await checkCatalogs(page)
-    await checkFoundations(page, base)
-    await checkGitHub(page)
-  }
-  if (includes("hover-card")) await checkHoverCard(page)
-  assert.deepEqual(errors, [])
-  await page.close()
+const sharedChecks: [string, boolean, (page: Page) => Promise<void>][] = [
+  ["input", includes("input"), checkInput],
+  ["demo dependencies", includes("input"), checkDemoDependencies],
+  ["select", includes("select"), checkSelect],
+  ["hover-card", includes("hover-card"), checkHoverCard],
+  ["catalogs", shared, checkCatalogs],
+  ["foundations", shared, (page) => checkFoundations(page, base)],
+  ["github", shared, checkGitHub],
+]
+
+async function onFreshPage(check: (preview: PreviewPage) => Promise<void>) {
+  const preview = await openPage()
+  await check(preview)
+  await preview.page.close()
 }
 
+const items = components.filter((item) => includes(item.name))
+const idle: PreviewPage[] = []
+const jobs = [
+  ...sharedChecks
+    .filter(([, selected]) => selected)
+    .map(([name, , check]) => ({
+      name: "shared: " + name,
+      check: () =>
+        onFreshPage(async ({ page, errors }) => {
+          await check(page)
+          assert.deepEqual(errors, [])
+        }),
+    })),
+  ...items.map((item) => ({
+    name: item.name,
+    async check() {
+      if (usesClipboard(item.name)) return onFreshPage((preview) => checkPreview(preview, item))
+      const preview = idle.pop() ?? (await openPage())
+      await checkPreview(preview, item)
+      idle.push(preview)
+    },
+  })),
+]
 try {
-  const items = components.filter((item) => includes(item.name))
-  const previews = items.filter((item) => !usesClipboard(item.name))
-  const workerCount = Math.min(5, Math.max(1, Math.floor(availableParallelism() / 2)), previews.length + 1)
-  await Promise.all(
-    Array.from({ length: workerCount }, async (_, index) => {
-      if (index === 0) await checkSharedPages(items.filter((item) => usesClipboard(item.name)))
-      await checkPreviews(previews)
-    }),
+  await timings.run(
+    jobs,
+    (job) => job.name,
+    jobLimit(),
+    (job) => job.check(),
   )
   console.log(`Passed ${items.length} live preview checks.`)
 } finally {
   await browser.close()
-  await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
+  await site.close()
 }

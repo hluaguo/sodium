@@ -26,7 +26,6 @@
   },
   "files": [
     "dist",
-    "skills",
     ".claude-plugin",
     "README.md",
     "LICENSE"
@@ -34,8 +33,7 @@
   "type": "module",
   "scripts": {
     "start": "node src/cli.ts",
-    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').cpSync('src/page/observe.js', 'dist/page/observe.js')\"",
-    "typecheck": "oxlint --type-aware --type-check -A all",
+    "build": "tsc -p tsconfig.build.json && node scripts/build-assets.ts",
     "lint": "oxlint --type-aware --type-check --deny-warnings",
     "lint:fix": "oxlint --type-aware --fix",
     "format": "oxfmt",

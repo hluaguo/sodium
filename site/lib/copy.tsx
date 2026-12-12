@@ -7,6 +7,7 @@ function CopyButton(props: {
   text: () => string
   onCopied?: () => void
   label?: string
+  ariaLabel?: string
   disabled?: boolean
   variant?: ButtonVariant
   size?: ButtonSize
@@ -21,7 +22,7 @@ function CopyButton(props: {
     clearTimeout(timer)
     timer = setTimeout(() => setStatus("idle"), next === "failed" ? 2400 : 1600)
   }
-  const name = () => props.label ?? "Copy"
+  const name = () => props.label ?? props.ariaLabel ?? "Copy"
   const spoken = () => (status() === "copied" ? "Copied" : status() === "failed" ? "Couldn't copy" : name())
 
   return (

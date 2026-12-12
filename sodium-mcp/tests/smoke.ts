@@ -11,7 +11,6 @@ import {
   type Report,
 } from "./harness.ts"
 
-const BASE = (process.argv[2] ?? "http://127.0.0.1:5173").replace(/\/$/, "")
 const TOOLS = [
   "sodium_open",
   "sodium_inspect",
@@ -144,109 +143,113 @@ const MOVING = `<!doctype html><style>
     }
   </script>`
 
-async function checkInspection(call: Call) {
-  const site = await serve(FIXTURES)
-  const url = site.url
-  try {
-    const [plain] = await call("sodium_open", { url: url + "inspection.html" })
-    assert.equal(plain.capabilities.uiSdk, null)
-    assert.deepEqual(Object.keys(plain.capabilities.browser).sort(), [
-      "sodium_capture",
-      "sodium_inspect",
-      "sodium_query",
-    ])
-    assert.match(plain.capabilities.browser.sodium_capture, /focus/)
-    const target = { by: "role", role: "link", name: "Product", scope: "#variant" }
-    const [link] = await call("sodium_inspect", { scroll_to: target, expand: true, style_property: "color" })
-    assert.equal(link.style.targetFrom, "scroll_to")
-    assert.deepEqual(link.style.target, target)
-    assert.ok(
-      link.style.winner.selector.includes("#variant") && link.style.winner.selector.includes('a[href="#item&details"]'),
-    )
-    const [matches] = await call("sodium_evaluate", {
-      expression: `document.querySelector("#item").matches(${JSON.stringify(link.style.winner.selector)})`,
-    })
-    assert.equal(matches.value, true)
-    assert.equal(link.style.winner.layer, null)
-    assert.equal(link.style.computed, "rgb(0, 0, 255)")
-    const [important] = await call("sodium_inspect", {
-      region: target,
-      scroll_to: "#variant",
-      style_property: "background-color",
-    })
-    assert.equal(important.style.targetFrom, "region")
-    assert.deepEqual(important.style.target, target)
-    assert.equal(important.style.winner.layer, "sodium")
-    assert.equal(important.style.winner.important, true)
-    assert.equal(important.style.computed, "rgb(0, 128, 0)")
-    const path = {
-      kind: "path",
-      target,
-      points: [
-        { x: 0.1, y: 0.5 },
-        { x: 0.9, y: 0.5 },
-      ],
-      duration_ms: 350,
+function fixture(check: (call: Call, url: string) => Promise<void>) {
+  return async ({ call }: Connection) => {
+    const site = await serve(FIXTURES)
+    try {
+      await check(call, site.url)
+    } finally {
+      await site.close()
     }
-    const [sweep] = await call("sodium_capture", { action: path })
-    assert.equal(sweep.actionResult.focusChange.after.id, "item")
-    assert.equal(sweep.actionResult.focusChange.cause, "page script")
-    assert.match(sweep.actionResult.focusChange.caller, /inspection\.html:\d+:\d+/)
-    assert.equal(sweep.pointerTrace.length, 8)
-    const [scrolled] = await call("sodium_capture", {
-      action: { kind: "scroll", target, container: "nearest", dy: 40 },
-    })
-    assert.deepEqual(scrolled.actionResult, { container: "rail", selector: "#rail", before: [0, 0], after: [0, 40] })
-    await call("sodium_evaluate", {
-      expression:
-        "document.querySelector('#rail').removeAttribute('id'); document.querySelector('#item').parentElement.setAttribute('data-scroll-viewport','')",
-    })
-    const [anonymous] = await call("sodium_capture", {
-      action: { kind: "scroll", target, container: "nearest", dy: -20 },
-    })
-    assert.equal(anonymous.actionResult.selector, "[data-scroll-viewport]")
-    const [identified] = await call("sodium_evaluate", {
-      expression: `document.querySelector(${JSON.stringify(anonymous.actionResult.selector)}) === document.querySelector("#item").parentElement`,
-    })
-    assert.equal(identified.value, true)
-    for (const fresh of [false, true]) {
-      await call("sodium_open", { url: url + "inspection.html", fresh })
-      await call("sodium_inspect", { region: "#variant", expand: true })
-      const [hover] = await call("sodium_evaluate", { expression: "document.querySelector('#item').matches(':hover')" })
-      assert.equal(hover.value, false)
-      await call("sodium_capture", { action: path })
-    }
-    await call("sodium_evaluate", {
-      expression: "document.querySelector('#item').setAttribute('data-ending-style','')",
-    })
-    const [stuck] = await call("sodium_capture", { action: { kind: "idle" }, region: target, duration_ms: 100 })
-    assert.ok(stuck.findings.some((f: Report) => f.issue === "persistent-ending-style" && f.observedMs >= 1000))
-    await call("sodium_evaluate", {
-      expression: "setTimeout(() => document.querySelector('#item').removeAttribute('data-ending-style'), 250)",
-    })
-    const [settled] = await call("sodium_capture", { action: { kind: "idle" }, region: target, duration_ms: 100 })
-    assert.ok(!settled.findings.some((f: Report) => f.issue === "persistent-ending-style"))
-    await call("sodium_open", { url: url + "rails.html", snapshot: "none" })
-    const [docScroll] = await call("sodium_capture", {
-      action: { kind: "scroll", target: "body", container: "nearest", dy: 10 },
-    })
-    assert.equal(docScroll.actionResult.selector, ":root")
-    const [catalog] = await call("sodium_capture", {
-      action: { kind: "scroll", target: "nav li", container: "nearest", dy: 10 },
-    })
-    assert.equal(catalog.actionResult.selector, "[aria-label=Catalog] ul")
-    const [renamed] = await call("sodium_evaluate", {
-      expression: `(()=>{const list=document.querySelector("nav ul"); list.className="rail__New"; return document.querySelector(${JSON.stringify(catalog.actionResult.selector)})===list})()`,
-    })
-    assert.equal(renamed.value, true)
-    const [rail] = await call("sodium_capture", {
-      action: { kind: "scroll", target: "#two header", container: "nearest", dy: 10 },
-      snapshot: "none",
-    })
-    assert.equal(rail.bridgeSourceNote, undefined)
-    assert.equal(rail.actionResult.selector, "#two div:has(> [data-slot=toolbar])")
-    const [valid] = await call("sodium_evaluate", {
-      expression: `(()=>{
+  }
+}
+
+async function checkInspection(call: Call, url: string) {
+  const [plain] = await call("sodium_open", { url: url + "inspection.html" })
+  assert.equal(plain.capabilities.uiSdk, null)
+  assert.deepEqual(Object.keys(plain.capabilities.browser).sort(), ["sodium_capture", "sodium_inspect", "sodium_query"])
+  assert.match(plain.capabilities.browser.sodium_capture, /focus/)
+  const target = { by: "role", role: "link", name: "Product", scope: "#variant" }
+  const [link] = await call("sodium_inspect", { scroll_to: target, expand: true, style_property: "color" })
+  assert.equal(link.style.targetFrom, "scroll_to")
+  assert.deepEqual(link.style.target, target)
+  assert.ok(
+    link.style.winner.selector.includes("#variant") && link.style.winner.selector.includes('a[href="#item&details"]'),
+  )
+  const [matches] = await call("sodium_evaluate", {
+    expression: `document.querySelector("#item").matches(${JSON.stringify(link.style.winner.selector)})`,
+  })
+  assert.equal(matches.value, true)
+  assert.equal(link.style.winner.layer, null)
+  assert.equal(link.style.computed, "rgb(0, 0, 255)")
+  const [important] = await call("sodium_inspect", {
+    region: target,
+    scroll_to: "#variant",
+    style_property: "background-color",
+  })
+  assert.equal(important.style.targetFrom, "region")
+  assert.deepEqual(important.style.target, target)
+  assert.equal(important.style.winner.layer, "sodium")
+  assert.equal(important.style.winner.important, true)
+  assert.equal(important.style.computed, "rgb(0, 128, 0)")
+  const path = {
+    kind: "path",
+    target,
+    points: [
+      { x: 0.1, y: 0.5 },
+      { x: 0.9, y: 0.5 },
+    ],
+    duration_ms: 350,
+  }
+  const [sweep] = await call("sodium_capture", { action: path })
+  assert.equal(sweep.actionResult.focusChange.after.id, "item")
+  assert.equal(sweep.actionResult.focusChange.cause, "page script")
+  assert.match(sweep.actionResult.focusChange.caller, /inspection\.html:\d+:\d+/)
+  assert.equal(sweep.pointerTrace.length, 8)
+  const [scrolled] = await call("sodium_capture", {
+    action: { kind: "scroll", target, container: "nearest", dy: 40 },
+  })
+  assert.deepEqual(scrolled.actionResult, { container: "rail", selector: "#rail", before: [0, 0], after: [0, 40] })
+  await call("sodium_evaluate", {
+    expression:
+      "document.querySelector('#rail').removeAttribute('id'); document.querySelector('#item').parentElement.setAttribute('data-scroll-viewport','')",
+  })
+  const [anonymous] = await call("sodium_capture", {
+    action: { kind: "scroll", target, container: "nearest", dy: -20 },
+  })
+  assert.equal(anonymous.actionResult.selector, "[data-scroll-viewport]")
+  const [identified] = await call("sodium_evaluate", {
+    expression: `document.querySelector(${JSON.stringify(anonymous.actionResult.selector)}) === document.querySelector("#item").parentElement`,
+  })
+  assert.equal(identified.value, true)
+  for (const fresh of [false, true]) {
+    await call("sodium_open", { url: url + "inspection.html", fresh })
+    await call("sodium_inspect", { region: "#variant", expand: true })
+    const [hover] = await call("sodium_evaluate", { expression: "document.querySelector('#item').matches(':hover')" })
+    assert.equal(hover.value, false)
+    await call("sodium_capture", { action: path })
+  }
+  await call("sodium_evaluate", {
+    expression: "document.querySelector('#item').setAttribute('data-ending-style','')",
+  })
+  const [stuck] = await call("sodium_capture", { action: { kind: "idle" }, region: target, duration_ms: 100 })
+  assert.ok(stuck.findings.some((f: Report) => f.issue === "persistent-ending-style" && f.observedMs >= 1000))
+  await call("sodium_evaluate", {
+    expression: "setTimeout(() => document.querySelector('#item').removeAttribute('data-ending-style'), 250)",
+  })
+  const [settled] = await call("sodium_capture", { action: { kind: "idle" }, region: target, duration_ms: 100 })
+  assert.ok(!settled.findings.some((f: Report) => f.issue === "persistent-ending-style"))
+  await call("sodium_open", { url: url + "rails.html", snapshot: "none" })
+  const [docScroll] = await call("sodium_capture", {
+    action: { kind: "scroll", target: "body", container: "nearest", dy: 10 },
+  })
+  assert.equal(docScroll.actionResult.selector, ":root")
+  const [catalog] = await call("sodium_capture", {
+    action: { kind: "scroll", target: "nav li", container: "nearest", dy: 10 },
+  })
+  assert.equal(catalog.actionResult.selector, "[aria-label=Catalog] ul")
+  const [renamed] = await call("sodium_evaluate", {
+    expression: `(()=>{const list=document.querySelector("nav ul"); list.className="rail__New"; return document.querySelector(${JSON.stringify(catalog.actionResult.selector)})===list})()`,
+  })
+  assert.equal(renamed.value, true)
+  const [rail] = await call("sodium_capture", {
+    action: { kind: "scroll", target: "#two header", container: "nearest", dy: 10 },
+    snapshot: "none",
+  })
+  assert.equal(rail.bridgeSourceNote, undefined)
+  assert.equal(rail.actionResult.selector, "#two div:has(> [data-slot=toolbar])")
+  const [valid] = await call("sodium_evaluate", {
+    expression: `(()=>{
       const container=document.querySelector("#two header").parentElement
       const frame=container.parentElement
       frame.prepend(document.createElement("div"))
@@ -256,224 +259,237 @@ async function checkInspection(call: Call) {
       const matches=document.querySelectorAll(${JSON.stringify(rail.actionResult.selector)})
       return matches.length===1 && matches[0]===container
     })()`,
-    })
-    assert.equal(valid.value, true)
-    for (const compact of [true, false]) {
-      const [click] = await call("sodium_capture", {
-        action: { kind: "click", target: "#two header" },
-        snapshot: "none",
-        compact,
-      })
-      assert.equal(click.bridgeSourceNote.source, "virtual")
-      assert.equal(click.bridgeSourceNote.count, 1)
-      assert.equal(click.changes.length, 80)
-    }
-    const [lean] = await call("sodium_open", {
-      url: url + "clean.html",
-      width: 480,
-      height: 320,
-      theme: "dark",
-      scroll_y: 500,
+  })
+  assert.equal(valid.value, true)
+  for (const compact of [true, false]) {
+    const [click] = await call("sodium_capture", {
+      action: { kind: "click", target: "#two header" },
       snapshot: "none",
+      compact,
     })
-    assert.deepEqual(withoutConsole(lean), { url: url + "clean.html" })
-    let [report, images] = await call("sodium_inspect", { save_as: "clean" })
-    assert.equal(report.scroll.y, 500)
-    assert.deepEqual(report.viewport, { width: 480, height: 320 })
-    let image = await picture(images)
-    assert.deepEqual([image.width, image.height], [480, 320])
-    const swatch = { by: "css", value: "#swatch" }
-    ;[, images] = await call("sodium_inspect", { region: swatch, scroll_to: swatch, padding: 0 })
-    image = await picture(images)
-    assert.deepEqual([image.width, image.height], [120, 60])
-    assert.deepEqual(pixel(image, 60, 30), [34, 34, 34])
-    const [clean] = await call("sodium_inspect", { scroll_y: 0 })
-    assert.deepEqual(clean.findings, [], JSON.stringify(clean))
-    assert.equal(clean.auditSummary.total, 0)
-
-    await call("sodium_open", { url: url + "broken.html", width: 480, height: 320 })
-    const [broken] = await call("sodium_inspect", { save_as: "broken" })
-    const found = Object.fromEntries(broken.findings.map((f: Report) => [f.issue, f]))
-    assert.deepEqual(
-      new Set(Object.keys(found)),
-      new Set([
-        "horizontal-overflow",
-        "clipped-overflow",
-        "mid-word-break",
-        "control-overlap",
-        "grid-empty-holes",
-        "scaled-down-content",
-      ]),
-    )
-    assert.deepEqual(found["horizontal-overflow"].offenders, ["#wide"])
-    assert.equal(found["grid-empty-holes"].emptyCells, 3)
-    assert.equal(found["clipped-overflow"].label, "Agent interfaces")
-    const [compare] = await call("sodium_compare", { baseline: "clean", candidate: "broken" })
-    assert.equal(compare.framePairs.length, 1)
-    assert.ok(truthy(compare.configurationDifferences.theme))
-
-    const [auto] = await call("sodium_open", { url: url + "bridge.html" })
-    assert.deepEqual(auto.capabilities.uiSdk, { methods: ["snapshot"], refTargets: true })
-    assert.deepEqual(auto.sample[0].actions, ["press", "focus"])
-    assert.equal(auto.componentCount, 96)
-    assert.deepEqual(auto.byKind, { button: 96 })
-    assert.equal(auto.sample.length, 8)
-    let [full] = await call("sodium_snapshot")
-    full = withoutConsole(full)
-    assert.ok(JSON.stringify(auto).length < 0.2 * JSON.stringify(full).length)
-    const idle = { action: { kind: "idle" }, frames: 1, duration_ms: 100 }
-    const [trace, traceImages] = await call("sodium_capture", idle)
-    assert.equal(trace.frameTimesMs.length, 1)
-    assert.ok(!truthy(trace.stateDiff))
-    assert.equal(trace.componentCount, 96)
-    assert.equal((await picture(traceImages)).width, 720)
-    assert.equal(trace.actionResult, null)
-    assert.deepEqual(trace.findings, [])
-    absent(trace, [
-      "before",
-      "after",
-      "events",
-      "animations",
-      "changes",
-      "elementTracks",
-      "domStateChanges",
-      "unfinishedAnimations",
-      "pointerTrace",
-    ])
-    const [verbose] = await call("sodium_capture", { ...idle, snapshot: "full", compact: false })
-    assert.deepEqual(verbose.before, full)
-    assert.deepEqual(verbose.after, full)
-    assert.deepEqual(verbose.elementTracks, [])
-    assert.ok(JSON.stringify(trace).length < 0.1 * JSON.stringify(verbose).length)
-    const [edited] = await call("sodium_capture", { action: { kind: "click", target: "#edit" } })
-    assert.deepEqual(edited.stateDiff, {
-      changed: [{ ref: "c0", checked: null, label: "Updated", removedFields: ["description"] }],
-      removed: ["c1"],
-      added: [{ ref: "new", label: "New", component: "button" }],
-    })
-    const [small] = await call("sodium_open", { url: url + "bridge.html#small" })
-    assert.equal(small.components.length, 3)
-    const [smallSummary] = await call("sodium_inspect", { snapshot: "summary" })
-    assert.equal(smallSummary.componentCount, 3)
-    const [smallFull] = await call("sodium_inspect", { snapshot: "full", region: { by: "ref", value: "c0" } })
-    assert.deepEqual(smallFull.components, small.components)
-    const [, refImages] = await call("sodium_inspect", { region: "c0", padding: 0, audit: false })
-    assert.ok((await picture(refImages)).width < 100)
-    await call("sodium_open", { url: url + "bridge.html#no-snapshot", snapshot: "none" })
-    const [bare] = await call("sodium_capture", { ...idle, region: { by: "ref", value: "c0" }, snapshot: "none" })
-    absent(bare, ["stateDiff", "componentCount", "before", "after"])
-    let snap: Report = {}
-    for (let i = 0; i < 12; i++) {
-      ;[snap] = await call("sodium_inspect", { audit: false, save_as: `still-${i}` })
-      assert.equal(snap.captureId, `still-${i}`)
-      assert.ok(!snap.auditSummary.audited)
-    }
-    assert.equal(snap.evictedCapture, "broken")
-    await call("sodium_open", { url: url + "plain.html" })
-    for (let i = 0; i < 12; i++) {
-      const [frame] = await call("sodium_frame", { capture_id: `still-${i}` })
-      assert.equal(frame.index, 0)
-    }
-    const [saved] = await call("sodium_compare", { baseline: "still-0", candidate: "still-11" })
-    assert.equal(saved.savedCaptures.length, 12)
-    const [capped] = await call("sodium_open", { url: url + "plain.html", snapshot: "summary" })
-    assert.ok(capped.ariaTruncated && capped.ariaSnapshot.length <= 2400)
-    ;[full] = await call("sodium_snapshot")
-    assert.ok(full.ariaSnapshot.length > 2400)
-
-    await call("sodium_open", { url: url + "motion.html" })
-    const clickFindings = async (name: string, duration: number) => {
-      const [motion] = await call("sodium_capture", {
-        duration_ms: duration,
-        frames: 1,
-        action: { kind: "click", target: { by: "role", role: "button", name } },
-      })
-      return Object.fromEntries(motion.findings.map((f: Report) => [f.issue, f]))
-    }
-    const shifted = await clickFindings("Shift", 1200)
-    assert.ok(
-      shifted["layout-shift"]?.score > 0.01 && shifted["slow-click-commit"]?.latencyMs > 50,
-      JSON.stringify(shifted),
-    )
-    assert.ok("view-transition-ghosting" in (await clickFindings("Transition", 650)))
-    assert.ok(!("view-transition-ghosting" in (await clickFindings("Crossfade", 650))))
-    const [heading] = await call("sodium_capture", {
-      duration_ms: 400,
-      frames: 1,
-      action: { kind: "click", target: { by: "css", value: "#heading" } },
-    })
-    assert.ok(!truthy(heading.findings), JSON.stringify(heading.findings))
-    const laterClick = { kind: "click", target: { by: "role", role: "button", name: "Later" } }
-    const [revealed, revealedImages] = await call("sodium_capture", {
-      action: laterClick,
-      duration_ms: 400,
-      frames: 1,
-      region: { by: "css", value: "#later" },
-      padding: 0,
-    })
-    assert.equal(revealed.regionResolved, "after")
-    assert.equal(revealed.captureRegion.width, 120)
-    assert.ok([40, 41].includes(revealed.captureRegion.height))
-    assert.equal((await picture(revealedImages)).width, 120)
-    const [missing, missingImages] = await call("sodium_capture", {
-      action: { kind: "idle" },
-      duration_ms: 100,
-      frames: 1,
-      region: { by: "css", value: "#never" },
-    })
-    assert.ok("regionUnavailable" in missing && !("captureRegion" in missing))
-    assert.equal((await picture(missingImages)).width, 720)
-
-    await call("sodium_open", { url: url + "net.html" })
-    const fetch =
-      "() => fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => d.ok ? 'loaded' : 'bad', () => 'failed')"
-    const evaluate = async (expression: string) => (await call("sodium_evaluate", { expression }))[0]
-    assert.deepEqual(withoutConsole(await evaluate(fetch)), { value: "loaded" })
-    let [rules] = await call("sodium_network", { block: ["**/data.json"] })
-    assert.deepEqual(withoutConsole(rules), {
-      offline: false,
-      blocked: ["**/data.json"],
-      blockedCount: 0,
-      blockedRequests: [],
-    })
-    assert.equal((await evaluate(fetch)).value, "failed")
-    ;[rules] = await call("sodium_network")
-    assert.equal(rules.blockedCount, 1)
-    assert.ok(rules.blockedRequests[0].endsWith("/data.json"))
-    const logged = await evaluate("console.error('sodium smoke error')")
-    assert.ok(
-      logged.console?.messages.some((m: string) => m.includes("sodium smoke error")),
-      JSON.stringify(logged),
-    )
-    assert.ok(!("console" in (await evaluate("1"))))
-    await evaluate("localStorage.setItem('kept', 'yes')")
-    await call("sodium_open", { url: url + "net.html", fresh: false, snapshot: "none" })
-    assert.equal((await evaluate("localStorage.getItem('kept')")).value, "yes")
-    assert.equal((await evaluate(fetch)).value, "failed")
-    ;[rules] = await call("sodium_network", { clear: true, offline: true })
-    assert.ok(rules.offline)
-    assert.deepEqual(rules.blocked, [])
-    assert.equal((await evaluate(fetch)).value, "failed")
-    await call("sodium_network", { clear: true })
-    assert.equal((await evaluate(fetch)).value, "loaded")
-    await evaluate("() => navigator.clipboard.writeText('copied text')")
-    assert.equal((await evaluate("() => navigator.clipboard.readText()")).value, "copied text")
-    const [filtered] = await call("sodium_capture", {
-      duration_ms: 150,
-      frames: 1,
-      action: { kind: "click", target: { by: "role", role: "button", name: "Filter" } },
-    })
-    assert.ok(filtered.url.endsWith("net.html?q=1"), filtered.url)
-    await call("sodium_network", { block: ["**/data.json"] })
-    await call("sodium_open", { url: url + "net.html", snapshot: "none" })
-    assert.equal((await evaluate("localStorage.getItem('kept')")).value, null)
-    assert.deepEqual((await call("sodium_network"))[0].blocked, [])
-  } finally {
-    await site.close()
+    assert.equal(click.bridgeSourceNote.source, "virtual")
+    assert.equal(click.bridgeSourceNote.count, 1)
+    assert.equal(click.changes.length, 80)
   }
 }
 
-async function checkRegistry(mcp: Connection) {
+async function checkSnapshots(call: Call, url: string) {
+  const [lean] = await call("sodium_open", {
+    url: url + "clean.html",
+    width: 480,
+    height: 320,
+    theme: "dark",
+    scroll_y: 500,
+    snapshot: "none",
+  })
+  assert.deepEqual(withoutConsole(lean), { url: url + "clean.html" })
+  let [report, images] = await call("sodium_inspect", { save_as: "clean" })
+  assert.equal(report.scroll.y, 500)
+  assert.deepEqual(report.viewport, { width: 480, height: 320 })
+  let image = await picture(images)
+  assert.deepEqual([image.width, image.height], [480, 320])
+  const swatch = { by: "css", value: "#swatch" }
+  ;[, images] = await call("sodium_inspect", { region: swatch, scroll_to: swatch, padding: 0 })
+  image = await picture(images)
+  assert.deepEqual([image.width, image.height], [120, 60])
+  assert.deepEqual(pixel(image, 60, 30), [34, 34, 34])
+  const [clean] = await call("sodium_inspect", { scroll_y: 0 })
+  assert.deepEqual(clean.findings, [], JSON.stringify(clean))
+  assert.equal(clean.auditSummary.total, 0)
+
+  await call("sodium_open", { url: url + "broken.html", width: 480, height: 320 })
+  const [broken] = await call("sodium_inspect", { save_as: "broken" })
+  const found = Object.fromEntries(broken.findings.map((f: Report) => [f.issue, f]))
+  assert.deepEqual(
+    new Set(Object.keys(found)),
+    new Set([
+      "horizontal-overflow",
+      "clipped-overflow",
+      "mid-word-break",
+      "control-overlap",
+      "grid-empty-holes",
+      "scaled-down-content",
+    ]),
+  )
+  assert.deepEqual(found["horizontal-overflow"].offenders, ["#wide"])
+  assert.equal(found["grid-empty-holes"].emptyCells, 3)
+  assert.equal(found["clipped-overflow"].label, "Agent interfaces")
+  const [compare] = await call("sodium_compare", { baseline: "clean", candidate: "broken" })
+  assert.equal(compare.framePairs.length, 1)
+  assert.ok(truthy(compare.configurationDifferences.theme))
+
+  const [auto] = await call("sodium_open", { url: url + "bridge.html" })
+  assert.deepEqual(auto.capabilities.uiSdk, { methods: ["snapshot"], refTargets: true })
+  assert.deepEqual(auto.sample[0].actions, ["press", "focus"])
+  assert.equal(auto.componentCount, 96)
+  assert.deepEqual(auto.byKind, { button: 96 })
+  assert.equal(auto.sample.length, 8)
+  let [full] = await call("sodium_snapshot")
+  full = withoutConsole(full)
+  assert.ok(JSON.stringify(auto).length < 0.2 * JSON.stringify(full).length)
+  const idle = { action: { kind: "idle" }, frames: 1, duration_ms: 100 }
+  const [trace, traceImages] = await call("sodium_capture", idle)
+  assert.equal(trace.frameTimesMs.length, 1)
+  assert.ok(!truthy(trace.stateDiff))
+  assert.equal(trace.componentCount, 96)
+  assert.equal((await picture(traceImages)).width, 720)
+  assert.equal(trace.actionResult, null)
+  assert.deepEqual(trace.findings, [])
+  absent(trace, [
+    "before",
+    "after",
+    "events",
+    "animations",
+    "changes",
+    "elementTracks",
+    "domStateChanges",
+    "unfinishedAnimations",
+    "pointerTrace",
+  ])
+  const [verbose] = await call("sodium_capture", { ...idle, snapshot: "full", compact: false })
+  assert.deepEqual(verbose.before, full)
+  assert.deepEqual(verbose.after, full)
+  assert.deepEqual(verbose.elementTracks, [])
+  assert.ok(JSON.stringify(trace).length < 0.1 * JSON.stringify(verbose).length)
+  const [edited] = await call("sodium_capture", { action: { kind: "click", target: "#edit" } })
+  assert.deepEqual(edited.stateDiff, {
+    changed: [{ ref: "c0", checked: null, label: "Updated", removedFields: ["description"] }],
+    removed: ["c1"],
+    added: [{ ref: "new", label: "New", component: "button" }],
+  })
+  const [small] = await call("sodium_open", { url: url + "bridge.html#small" })
+  assert.equal(small.components.length, 3)
+  const [smallSummary] = await call("sodium_inspect", { snapshot: "summary" })
+  assert.equal(smallSummary.componentCount, 3)
+  const [smallFull] = await call("sodium_inspect", { snapshot: "full", region: { by: "ref", value: "c0" } })
+  assert.deepEqual(smallFull.components, small.components)
+  const [, refImages] = await call("sodium_inspect", { region: "c0", padding: 0, audit: false })
+  assert.ok((await picture(refImages)).width < 100)
+  await call("sodium_open", { url: url + "bridge.html#no-snapshot", snapshot: "none" })
+  const [bare] = await call("sodium_capture", { ...idle, region: { by: "ref", value: "c0" }, snapshot: "none" })
+  absent(bare, ["stateDiff", "componentCount", "before", "after"])
+  let snap: Report = {}
+  for (let i = 0; i < 12; i++) {
+    ;[snap] = await call("sodium_inspect", { audit: false, save_as: `still-${i}` })
+    assert.equal(snap.captureId, `still-${i}`)
+    assert.ok(!snap.auditSummary.audited)
+  }
+  assert.equal(snap.evictedCapture, "broken")
+  await call("sodium_open", { url: url + "plain.html" })
+  for (let i = 0; i < 12; i++) {
+    const [frame] = await call("sodium_frame", { capture_id: `still-${i}` })
+    assert.equal(frame.index, 0)
+  }
+  const [saved] = await call("sodium_compare", { baseline: "still-0", candidate: "still-11" })
+  assert.equal(saved.savedCaptures.length, 12)
+  const [capped] = await call("sodium_open", { url: url + "plain.html", snapshot: "summary" })
+  assert.ok(capped.ariaTruncated && capped.ariaSnapshot.length <= 2400)
+  ;[full] = await call("sodium_snapshot")
+  assert.ok(full.ariaSnapshot.length > 2400)
+}
+
+async function checkMotion(call: Call, url: string) {
+  await call("sodium_open", { url: url + "motion.html" })
+  const clickFindings = async (name: string, duration: number) => {
+    const [motion] = await call("sodium_capture", {
+      duration_ms: duration,
+      frames: 1,
+      action: { kind: "click", target: { by: "role", role: "button", name } },
+    })
+    return Object.fromEntries(motion.findings.map((f: Report) => [f.issue, f]))
+  }
+  const shifted = await clickFindings("Shift", 1200)
+  assert.ok(
+    shifted["layout-shift"]?.score > 0.01 && shifted["slow-click-commit"]?.latencyMs > 50,
+    JSON.stringify(shifted),
+  )
+  assert.ok("view-transition-ghosting" in (await clickFindings("Transition", 650)))
+  assert.ok(!("view-transition-ghosting" in (await clickFindings("Crossfade", 650))))
+  const [heading] = await call("sodium_capture", {
+    duration_ms: 400,
+    frames: 1,
+    action: { kind: "click", target: { by: "css", value: "#heading" } },
+  })
+  assert.ok(!truthy(heading.findings), JSON.stringify(heading.findings))
+  const laterClick = { kind: "click", target: { by: "role", role: "button", name: "Later" } }
+  const [revealed, revealedImages] = await call("sodium_capture", {
+    action: laterClick,
+    duration_ms: 400,
+    frames: 1,
+    region: { by: "css", value: "#later" },
+    padding: 0,
+  })
+  assert.equal(revealed.regionResolved, "after")
+  assert.equal(revealed.captureRegion.width, 120)
+  assert.ok([40, 41].includes(revealed.captureRegion.height))
+  assert.equal((await picture(revealedImages)).width, 120)
+  const [missing, missingImages] = await call("sodium_capture", {
+    action: { kind: "idle" },
+    duration_ms: 100,
+    frames: 1,
+    region: { by: "css", value: "#never" },
+  })
+  assert.ok("regionUnavailable" in missing && !("captureRegion" in missing))
+  assert.equal((await picture(missingImages)).width, 720)
+}
+
+async function checkNetwork(call: Call, url: string) {
+  await call("sodium_open", { url: url + "net.html" })
+  const fetch =
+    "() => fetch('data.json', {cache: 'no-store'}).then(r => r.json()).then(d => d.ok ? 'loaded' : 'bad', () => 'failed')"
+  const evaluate = async (expression: string) => (await call("sodium_evaluate", { expression }))[0]
+  assert.deepEqual(withoutConsole(await evaluate(fetch)), { value: "loaded" })
+  let [rules] = await call("sodium_network", { block: ["**/data.json"] })
+  assert.deepEqual(withoutConsole(rules), {
+    offline: false,
+    blocked: ["**/data.json"],
+    blockedCount: 0,
+    blockedRequests: [],
+  })
+  assert.equal((await evaluate(fetch)).value, "failed")
+  ;[rules] = await call("sodium_network")
+  assert.equal(rules.blockedCount, 1)
+  assert.ok(rules.blockedRequests[0].endsWith("/data.json"))
+  const logged = await evaluate("console.error('sodium smoke error')")
+  assert.ok(
+    logged.console?.messages.some((m: string) => m.includes("sodium smoke error")),
+    JSON.stringify(logged),
+  )
+  assert.ok(!("console" in (await evaluate("1"))))
+  await evaluate("localStorage.setItem('kept', 'yes')")
+  await call("sodium_open", { url: url + "net.html", fresh: false, snapshot: "none" })
+  assert.equal((await evaluate("localStorage.getItem('kept')")).value, "yes")
+  assert.equal((await evaluate(fetch)).value, "failed")
+  ;[rules] = await call("sodium_network", { clear: true, offline: true })
+  assert.ok(rules.offline)
+  assert.deepEqual(rules.blocked, [])
+  assert.equal((await evaluate(fetch)).value, "failed")
+  await call("sodium_network", { clear: true })
+  assert.equal((await evaluate(fetch)).value, "loaded")
+  await evaluate("() => navigator.clipboard.writeText('copied text')")
+  assert.equal((await evaluate("() => navigator.clipboard.readText()")).value, "copied text")
+  const [filtered] = await call("sodium_capture", {
+    duration_ms: 150,
+    frames: 1,
+    action: { kind: "click", target: { by: "role", role: "button", name: "Filter" } },
+  })
+  assert.ok(filtered.url.endsWith("net.html?q=1"), filtered.url)
+  await call("sodium_network", { block: ["**/data.json"] })
+  await call("sodium_open", { url: url + "net.html", snapshot: "none" })
+  assert.equal((await evaluate("localStorage.getItem('kept')")).value, null)
+  assert.deepEqual((await call("sodium_network"))[0].blocked, [])
+}
+
+async function checkRegistry(mcp: Connection, base: string) {
+  assert.equal(mcp.client.getServerVersion()?.name, "sodium-mcp")
+  const { tools } = await mcp.client.listTools()
+  assert.deepEqual(new Set(tools.map((tool) => tool.name)), new Set(TOOLS))
+  const hints = Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations ?? {}]))
+  assert.ok(Object.values(hints).every((hint) => typeof hint.readOnlyHint === "boolean" && hint.title))
+  assert.equal(hints.sodium_snapshot.readOnlyHint, true)
+  assert.equal(hints.sodium_evaluate.destructiveHint, true)
+  assert.equal(hints.sodium_components.openWorldHint, true)
+
   const [found] = await mcp.call("sodium_components", { query: "dialog" })
   assert.ok(
     found.items.some((item: Report) => item.name === "dialog"),
@@ -486,19 +502,19 @@ async function checkRegistry(mcp: Connection) {
   assert.equal(rest.nextOffset, null)
   const [dialog] = await mcp.call("sodium_components", { name: "dialog" })
   assert.equal(dialog.kind, "component")
-  assert.equal(dialog.url, `${BASE}/r/solid/dialog.json`)
-  assert.equal(dialog.page, `${BASE}/components/dialog`)
+  assert.equal(dialog.url, `${base}/r/solid/dialog.json`)
+  assert.equal(dialog.page, `${base}/components/dialog`)
   assert.ok(dialog.agent.actions.length > 0 && dialog.files.length > 0, JSON.stringify(dialog))
   const [react] = await mcp.call("sodium_components", { name: "sign-in", framework: "react" })
   assert.equal(react.kind, "block")
   assert.ok(react.url.endsWith("/r/react/sign-in.json"))
   const [portfolio] = await mcp.call("sodium_components", { name: "portfolio" })
-  assert.equal(portfolio.page, BASE + "/templates/portfolio")
+  assert.equal(portfolio.page, base + "/templates/portfolio")
   assert.equal(portfolio.kind, "template")
   assert.equal((await mcp.call("sodium_components", { name: "theme" }))[0].docs, null)
   assert.deepEqual(dialog.demos.example, ["input"])
   assert.match(dialog.snapshot.revision, /^[a-f0-9]{64}$/)
-  await mcp.call("sodium_open", { url: BASE + "/components/floating-dock", snapshot: "none" })
+  await mcp.call("sodium_open", { url: base + "/components/floating-dock", snapshot: "none" })
   const [dock] = await mcp.call("sodium_components", {
     check: true,
     composition: "floating-dock",
@@ -512,337 +528,322 @@ async function checkRegistry(mcp: Connection) {
   assert.ok(typo.isError && typo.report.didYouMean.includes("dialog"), JSON.stringify(typo.report))
   assert.ok((await mcp.raw("sodium_components", { name: "dialog", query: "x" })).isError)
   for (const path of ["/components/dialog", "/components/switch", "/blocks/project-board"]) {
-    await mcp.call("sodium_open", { url: BASE + path, snapshot: "none" })
+    await mcp.call("sodium_open", { url: base + path, snapshot: "none" })
     const [check] = await mcp.call("sodium_components", { check: true })
     assert.ok(check.componentCount > 0, JSON.stringify(check))
     assert.deepEqual(check.findings, [], `${path}: ${JSON.stringify(check.findings)}`)
   }
 }
 
-async function main() {
-  const mcp = await connect({ SODIUM_REGISTRY_URL: BASE })
-  const { call, raw } = mcp
-  try {
-    assert.equal(mcp.client.getServerVersion()?.name, "sodium-mcp")
-    const { tools } = await mcp.client.listTools()
-    assert.deepEqual(new Set(tools.map((tool) => tool.name)), new Set(TOOLS))
-    const hints = Object.fromEntries(tools.map((tool) => [tool.name, tool.annotations ?? {}]))
-    assert.ok(Object.values(hints).every((hint) => typeof hint.readOnlyHint === "boolean" && hint.title))
-    assert.equal(hints.sodium_snapshot.readOnlyHint, true)
-    assert.equal(hints.sodium_evaluate.destructiveHint, true)
-    assert.equal(hints.sodium_components.openWorldHint, true)
-
-    const capture = async (action: Report, extra: Report = {}) => {
-      const [report, images] = await call("sodium_capture", { action, frames: 5, ...extra })
-      assert.equal(images.length, 1)
-      assert.equal(images[0].mimeType, "image/jpeg")
-      const times: number[] = report.frameTimesMs
-      assert.ok(times.length >= 1 && times.length <= 5)
+function recorder(call: Call) {
+  return async (action: Report, extra: Report = {}) => {
+    const [report, images] = await call("sodium_capture", { action, frames: 5, ...extra })
+    assert.equal(images.length, 1)
+    assert.equal(images[0].mimeType, "image/jpeg")
+    const times: number[] = report.frameTimesMs
+    assert.ok(times.length >= 1 && times.length <= 5)
+    assert.deepEqual(
+      times,
+      times.toSorted((a, b) => a - b),
+    )
+    let recorded: number
+    if (extra.compact ?? true) {
+      recorded = report.recordedFrames
+      absent(report, ["recordedFrameTimesMs", "frameClock"])
+    } else {
+      const all: number[] = report.recordedFrameTimesMs
+      assert.deepEqual(
+        all,
+        all.toSorted((a, b) => a - b),
+      )
+      assert.equal(report.frameClock, "chromium-screencast")
       assert.deepEqual(
         times,
-        times.toSorted((a, b) => a - b),
+        report.filmstripFrameIndices.map((i: number) => all[i]),
       )
-      let recorded: number
-      if (extra.compact ?? true) {
-        recorded = report.recordedFrames
-        absent(report, ["recordedFrameTimesMs", "frameClock"])
-      } else {
-        const all: number[] = report.recordedFrameTimesMs
-        assert.deepEqual(
-          all,
-          all.toSorted((a, b) => a - b),
-        )
-        assert.equal(report.frameClock, "chromium-screencast")
-        assert.deepEqual(
-          times,
-          report.filmstripFrameIndices.map((i: number) => all[i]),
-        )
-        recorded = all.length
-      }
-      assert.ok(report.filmstripFrameIndices.every((i: number) => i >= 0 && i < recorded))
-      assert.equal(report.filmstripFrameIndices.at(-1), recorded - 1)
-      return report
+      recorded = all.length
     }
+    assert.ok(report.filmstripFrameIndices.every((i: number) => i >= 0 && i < recorded))
+    assert.equal(report.filmstripFrameIndices.at(-1), recorded - 1)
+    return report
+  }
+}
 
-    await checkInspection(call)
-    await checkRegistry(mcp)
+async function checkButtonAndPopover({ call }: Connection, base: string) {
+  const capture = recorder(call)
+  await call("sodium_open", { url: base + "/components/button" })
+  const [entries] = await call("sodium_query", { text: "Save changes" })
+  const ref = entries.find((e: Report) => e.label === "Save changes" && !e.offPage).ref
+  const [physical] = await call("sodium_query", { role: "button", name: "Save changes", exact: true })
+  assert.equal(physical.matches[0].name, "Save changes")
+  const target = { by: "ref", value: ref }
+  const hover = await capture({ kind: "hover", target }, { playback_rate: 0.25, region: "target" })
+  assert.ok(
+    hover.events.some((e: Report) => e.type === "pointerover"),
+    JSON.stringify(hover.events),
+  )
+  assert.ok(truthy(hover.animations))
+  const crop = hover.captureRegion
+  assert.ok(crop.width < 500 && crop.height < 200)
+  let [, images] = await call("sodium_frame", { index: 2 })
+  const cropped = await picture(images)
+  assert.deepEqual([cropped.width, cropped.height], [crop.width, crop.height])
+  const click = await capture({ kind: "click", target: ref }, { duration_ms: 250 })
+  assert.ok(click.events.some((e: Report) => e.type === "click"))
+  assert.ok(
+    click.stateDiff.changed.some((e: Report) => e.pending),
+    JSON.stringify(click.stateDiff),
+  )
+  let frame: Report
+  ;[frame, images] = await call("sodium_frame", { index: 2 })
+  assert.equal(frame.ms, click.frameTimesMs[2])
+  assert.deepEqual([...jpegBytes(images).subarray(0, 2)], [0xff, 0xd8])
+  const scroll = await capture({ kind: "scroll", dy: 380 })
+  assert.ok(scroll.events.some((e: Report) => e.type === "scroll"))
 
-    await call("sodium_open", { url: BASE + "/components/button" })
-    const [entries] = await call("sodium_query", { text: "Save changes" })
-    const ref = entries.find((e: Report) => e.label === "Save changes" && !e.offPage).ref
-    const [physical] = await call("sodium_query", { role: "button", name: "Save changes", exact: true })
-    assert.equal(physical.matches[0].name, "Save changes")
-    const target = { by: "ref", value: ref }
-    const hover = await capture({ kind: "hover", target }, { playback_rate: 0.25, region: "target" })
-    assert.ok(
-      hover.events.some((e: Report) => e.type === "pointerover"),
-      JSON.stringify(hover.events),
-    )
-    assert.ok(truthy(hover.animations))
-    const crop = hover.captureRegion
-    assert.ok(crop.width < 500 && crop.height < 200)
-    let [, images] = await call("sodium_frame", { index: 2 })
-    const cropped = await picture(images)
-    assert.deepEqual([cropped.width, cropped.height], [crop.width, crop.height])
-    const click = await capture({ kind: "click", target: ref }, { duration_ms: 250 })
-    assert.ok(click.events.some((e: Report) => e.type === "click"))
-    assert.ok(
-      click.stateDiff.changed.some((e: Report) => e.pending),
-      JSON.stringify(click.stateDiff),
-    )
-    let frame: Report
-    ;[frame, images] = await call("sodium_frame", { index: 2 })
-    assert.equal(frame.ms, click.frameTimesMs[2])
-    assert.deepEqual([...jpegBytes(images).subarray(0, 2)], [0xff, 0xd8])
-    const scroll = await capture({ kind: "scroll", dy: 380 })
-    assert.ok(scroll.events.some((e: Report) => e.type === "scroll"))
+  const [popover] = await call("sodium_open", { url: base + "/components/popover" })
+  assert.ok(popover.capabilities.uiSdk.methods.includes("act"))
+  assert.ok(
+    (popover.components ?? popover.sample).some((entry: Report) => entry.ref && entry.actions?.includes("setOpen")),
+  )
+  await capture({ kind: "act", steps: [{ ref: "Share", action: "setOpen", args: [true] }] })
+  const closing = await capture(
+    { kind: "key", key: "Escape" },
+    { duration_ms: 100, watch: '[data-slot="popover-content"]' },
+  )
+  const exits = closing.animations.filter((a: Report) => a.target === "popover-content")
+  assert.ok(exits.length && exits.every((a: Report) => truthy(a.terminalEvents)), JSON.stringify(exits))
+  assert.ok(
+    exits.every((a: Report) => a.terminalEvents.every((e: Report) => e.nearestFrameIndex < closing.recordedFrames)),
+  )
+}
 
-    const [popover] = await call("sodium_open", { url: BASE + "/components/popover" })
-    assert.ok(popover.capabilities.uiSdk.methods.includes("act"))
-    assert.ok(
-      (popover.components ?? popover.sample).some((entry: Report) => entry.ref && entry.actions?.includes("setOpen")),
-    )
-    await capture({ kind: "act", steps: [{ ref: "Share", action: "setOpen", args: [true] }] })
-    const closing = await capture(
-      { kind: "key", key: "Escape" },
-      { duration_ms: 100, watch: '[data-slot="popover-content"]' },
-    )
-    const exits = closing.animations.filter((a: Report) => a.target === "popover-content")
-    assert.ok(exits.length && exits.every((a: Report) => truthy(a.terminalEvents)), JSON.stringify(exits))
-    assert.ok(
-      exits.every((a: Report) => a.terminalEvents.every((e: Report) => e.nearestFrameIndex < closing.recordedFrames)),
-    )
+async function checkDialog({ call, raw }: Connection, base: string) {
+  const capture = recorder(call)
+  await call("sodium_open", { url: base + "/components/dialog" })
+  const dialogAction = {
+    kind: "sequence",
+    steps: [
+      {
+        action: {
+          kind: "click",
+          target: { by: "role", role: "button", name: "Rename project", scope: ".stage-demo" },
+        },
+      },
+      { action: { kind: "focus", target: { by: "role", role: "textbox", name: "New name" } }, delay_ms: 300 },
+      { action: { kind: "key", key: "ControlOrMeta+a" } },
+      { action: { kind: "type", text: "Atlas", delay_ms: 25 } },
+      { action: { kind: "key", key: "Escape" }, delay_ms: 100 },
+    ],
+  }
+  const dialogWatches = { panel: '[data-slot="dialog-content"]', backdrop: '[data-slot="dialog-backdrop"]' }
+  const edited = await capture(dialogAction, {
+    watch: '[data-slot="dialog-content"]',
+    watches: dialogWatches,
+    accessibility: true,
+    save_as: "dialog-normal",
+  })
+  const inputs = edited.actionResult.steps
+  assert.equal(inputs.length, 5)
+  assert.ok(inputs.every((s: Report) => s.ok && s.startedMs <= s.endedMs && s.startedFrameIndex <= s.endedFrameIndex))
+  assert.ok(edited.changes.some((c: Report) => c.value === "Atlas"))
+  assert.equal(edited.samples.at(-1).focus, "dialog-trigger")
+  const tracks = Object.fromEntries(edited.elementTracks.map((t: Report) => [t.label, t.samples]))
+  assert.deepEqual(new Set(Object.keys(tracks)), new Set(["panel", "backdrop"]))
+  assert.equal(tracks.panel[0].matchCount, 0)
+  assert.equal(tracks.panel.at(-1).matchCount, 0)
+  assert.ok(edited.elementTracks.find((t: Report) => t.label === "panel").rectMax)
+  assert.ok(edited.domStateChanges.some((e: Report) => edited.elements[e.element]?.slot === "dialog-trigger"))
+  const timeline = edited.accessibilityTimeline
+  assert.ok(timeline.samplesTaken >= 2 && !truthy(timeline.errors))
+  const added = timeline.changes.flatMap((s: Report) => s.added)
+  assert.ok(added.some((n: Report) => n.role === "dialog"))
+  assert.ok(
+    timeline.changes
+      .flatMap((s: Report) => [...s.added, ...s.updated])
+      .some((n: Report) => n.name === "New name" && n.state.focused),
+  )
+  await call("sodium_open", { url: base + "/components/dialog", reduced_motion: true })
+  const reduced = await capture(dialogAction, {
+    watches: dialogWatches,
+    accessibility: true,
+    save_as: "dialog-reduced",
+  })
+  const [comparison, comparisonImages] = await call("sodium_compare", {
+    baseline: "dialog-normal",
+    candidate: "dialog-reduced",
+  })
+  assert.deepEqual(comparison.configurationDifferences.reducedMotion, { baseline: false, candidate: true })
+  assert.ok(comparison.baselineElements.panel.presentSamples > 0)
+  assert.ok(comparison.candidateElements.panel.presentSamples > 0)
+  assert.ok(truthy(comparison.baselineAccessibility.focusChanges))
+  assert.ok(truthy(comparison.candidateAccessibility.dialogsObserved))
+  assert.equal(comparisonImages.length, 1)
+  assert.equal(comparison.framePairs.length, 6)
+  const [precise] = await call("sodium_compare", {
+    baseline: "dialog-normal",
+    candidate: "dialog-reduced",
+    at_ms: [50, 150, 250],
+  })
+  assert.deepEqual(
+    precise.framePairs.map((p: Report) => p.requestedMs),
+    [50, 150, 250],
+  )
+  const [savedFrame] = await call("sodium_frame", { index: 0, source: "recording", capture: "dialog-normal" })
+  assert.equal(savedFrame.ms, edited.frameTimesMs[0])
+  assert.equal(reduced.captureId, "dialog-reduced")
+  const failedSequence = await raw("sodium_capture", {
+    action: {
+      kind: "sequence",
+      steps: [
+        { action: { kind: "act", steps: [{ ref: "Rename project", action: "setOpen", args: [true] }] } },
+        { action: { kind: "click", target: { by: "css", value: "#missing-target" } } },
+        { action: { kind: "key", key: "Escape" } },
+      ],
+    },
+    duration_ms: 100,
+  })
+  assert.ok(failedSequence.isError)
+  const partial = failedSequence.report
+  assert.equal(partial.actionResult.failedStep, 1)
+  assert.equal(partial.actionResult.steps.length, 2)
+  assert.ok(partial.stateDiff.changed.some((e: Report) => e.open))
 
-    await call("sodium_open", { url: BASE + "/components/dialog" })
-    const dialogAction = {
+  await call("sodium_open", { url: base + "/components/dialog" })
+  const [opened, openedImages] = await call("sodium_act", {
+    steps: [{ ref: "Rename project", action: "setOpen", args: [true] }],
+  })
+  assert.equal(openedImages.length, 0)
+  assert.ok(opened.actionResult.ok && !("values" in opened.actionResult))
+  assert.ok(
+    opened.stateDiff.added.some((e: Report) => e.label === "New name"),
+    JSON.stringify(opened),
+  )
+  const [modal] = await call("sodium_inspect")
+  assert.equal(modal.auditSummary.byIssue["control-overlap"], undefined, JSON.stringify(modal.findings))
+  const blocked = await raw("sodium_capture", {
+    action: { kind: "click", target: { by: "role", role: "button", name: "Rename project", scope: ".stage-demo" } },
+    duration_ms: 100,
+  })
+  const message: string = blocked.report.actionResult.error
+  assert.ok(blocked.isError && message.startsWith('Target is inert behind the open modal "Rename project"'), message)
+  const bridgeClick = await capture({
+    kind: "act",
+    steps: [{ ref: "Rename project", action: "setOpen", args: [false] }],
+  })
+  const covered = new Set<string>(
+    bridgeClick.animations.flatMap((a: Report) => (a.names ?? [a.name]).map((n: string) => `${a.element}|${n}`)),
+  )
+  assert.ok(covered.size > 0)
+  assert.ok(
+    bridgeClick.animations.every((a: Report) => typeof a.element === "string" && a.element in bridgeClick.elements),
+  )
+  assert.ok(
+    !(bridgeClick.events ?? []).some(
+      (e: Report) =>
+        e.type.startsWith("transition") &&
+        [e.property, ...(e.properties ?? [])].some((p) => covered.has(`${e.element}|${p}`)),
+    ),
+  )
+  const rawCapture = await capture(
+    { kind: "act", steps: [{ ref: "Rename project", action: "setOpen", args: [true] }] },
+    { compact: false },
+  )
+  assert.ok(rawCapture.events.some((e: Report) => e.type === "transitionstart"))
+}
+
+async function checkControls({ call, raw }: Connection, base: string) {
+  const capture = recorder(call)
+  await call("sodium_open", { url: base + "/components/magnetic-action" })
+  const magnetic = { by: "css", value: '.stage-demo [data-slot="magnetic-action"]:first-child' }
+  const sweep = await capture(
+    {
       kind: "sequence",
       steps: [
         {
           action: {
-            kind: "click",
-            target: { by: "role", role: "button", name: "Rename project", scope: ".stage-demo" },
+            kind: "path",
+            target: magnetic,
+            duration_ms: 350,
+            points: [
+              { x: 0.15, y: 0.5 },
+              { x: 0.85, y: 0.5 },
+              { x: 0.5, y: 0.2 },
+            ],
           },
         },
-        { action: { kind: "focus", target: { by: "role", role: "textbox", name: "New name" } }, delay_ms: 300 },
-        { action: { kind: "key", key: "ControlOrMeta+a" } },
-        { action: { kind: "type", text: "Atlas", delay_ms: 25 } },
-        { action: { kind: "key", key: "Escape" }, delay_ms: 100 },
+        { action: { kind: "move", x: 5, y: 5 }, delay_ms: 80 },
       ],
-    }
-    const dialogWatches = { panel: '[data-slot="dialog-content"]', backdrop: '[data-slot="dialog-backdrop"]' }
-    const edited = await capture(dialogAction, {
-      watch: '[data-slot="dialog-content"]',
-      watches: dialogWatches,
-      accessibility: true,
-      save_as: "dialog-normal",
-    })
-    const inputs = edited.actionResult.steps
-    assert.equal(inputs.length, 5)
-    assert.ok(inputs.every((s: Report) => s.ok && s.startedMs <= s.endedMs && s.startedFrameIndex <= s.endedFrameIndex))
-    assert.ok(edited.changes.some((c: Report) => c.value === "Atlas"))
-    assert.equal(edited.samples.at(-1).focus, "dialog-trigger")
-    const tracks = Object.fromEntries(edited.elementTracks.map((t: Report) => [t.label, t.samples]))
-    assert.deepEqual(new Set(Object.keys(tracks)), new Set(["panel", "backdrop"]))
-    assert.equal(tracks.panel[0].matchCount, 0)
-    assert.equal(tracks.panel.at(-1).matchCount, 0)
-    assert.ok(edited.elementTracks.find((t: Report) => t.label === "panel").rectMax)
-    assert.ok(edited.domStateChanges.some((e: Report) => edited.elements[e.element]?.slot === "dialog-trigger"))
-    const timeline = edited.accessibilityTimeline
-    assert.ok(timeline.samplesTaken >= 2 && !truthy(timeline.errors))
-    const added = timeline.changes.flatMap((s: Report) => s.added)
-    assert.ok(added.some((n: Report) => n.role === "dialog"))
-    assert.ok(
-      timeline.changes
-        .flatMap((s: Report) => [...s.added, ...s.updated])
-        .some((n: Report) => n.name === "New name" && n.state.focused),
-    )
-    await call("sodium_open", { url: BASE + "/components/dialog", reduced_motion: true })
-    const reduced = await capture(dialogAction, {
-      watches: dialogWatches,
-      accessibility: true,
-      save_as: "dialog-reduced",
-    })
-    const [comparison, comparisonImages] = await call("sodium_compare", {
-      baseline: "dialog-normal",
-      candidate: "dialog-reduced",
-    })
-    assert.deepEqual(comparison.configurationDifferences.reducedMotion, { baseline: false, candidate: true })
-    assert.ok(comparison.baselineElements.panel.presentSamples > 0)
-    assert.ok(comparison.candidateElements.panel.presentSamples > 0)
-    assert.ok(truthy(comparison.baselineAccessibility.focusChanges))
-    assert.ok(truthy(comparison.candidateAccessibility.dialogsObserved))
-    assert.equal(comparisonImages.length, 1)
-    assert.equal(comparison.framePairs.length, 6)
-    const [precise] = await call("sodium_compare", {
-      baseline: "dialog-normal",
-      candidate: "dialog-reduced",
-      at_ms: [50, 150, 250],
-    })
-    assert.deepEqual(
-      precise.framePairs.map((p: Report) => p.requestedMs),
-      [50, 150, 250],
-    )
-    const [savedFrame] = await call("sodium_frame", { index: 0, source: "recording", capture: "dialog-normal" })
-    assert.equal(savedFrame.ms, edited.frameTimesMs[0])
-    assert.equal(reduced.captureId, "dialog-reduced")
-    const failedSequence = await raw("sodium_capture", {
-      action: {
-        kind: "sequence",
-        steps: [
-          { action: { kind: "act", steps: [{ ref: "Rename project", action: "setOpen", args: [true] }] } },
-          { action: { kind: "click", target: { by: "css", value: "#missing-target" } } },
-          { action: { kind: "key", key: "Escape" } },
-        ],
-      },
+    },
+    {
+      region: magnetic,
+      watch: '.stage-demo [data-slot="magnetic-action"]:first-child [data-sd-magnetic-surface]',
+      show_cursor: true,
+    },
+  )
+  const pointer = sweep.pointerTrace.filter((p: Report) => p.type === "pointermove")
+  assert.ok(sweep.pointerTraceCount >= 12 && pointer.length <= 8 && pointer.some((p: Report) => p.inRegion))
+  assert.ok(pointer.at(-1).x === 5 && pointer.at(-1).y === 5 && !pointer.at(-1).inRegion)
+  assert.ok(sweep.sampleSummary.changeWindowsMs.transform)
+  assert.ok(!truthy(sweep.unfinishedAnimations) && !truthy(sweep.discardedPointerEvents))
+  assert.ok(pointer.every((p: Report) => p.nearestFrameIndex < sweep.recordedFrames))
+  const absolute = await capture(
+    {
+      kind: "path",
+      points: [
+        { x: 20, y: 20 },
+        { x: 100, y: 60 },
+      ],
       duration_ms: 100,
-    })
-    assert.ok(failedSequence.isError)
-    const partial = failedSequence.report
-    assert.equal(partial.actionResult.failedStep, 1)
-    assert.equal(partial.actionResult.steps.length, 2)
-    assert.ok(partial.stateDiff.changed.some((e: Report) => e.open))
+    },
+    { duration_ms: 100 },
+  )
+  const positions = absolute.pointerTrace.filter((p: Report) => p.type === "pointermove")
+  assert.deepEqual([positions[0].x, positions[0].y], [20, 20])
+  assert.deepEqual([positions.at(-1).x, positions.at(-1).y], [100, 60])
 
-    await call("sodium_open", { url: BASE + "/components/dialog" })
-    const [opened, openedImages] = await call("sodium_act", {
-      steps: [{ ref: "Rename project", action: "setOpen", args: [true] }],
-    })
-    assert.equal(openedImages.length, 0)
-    assert.ok(opened.actionResult.ok && !("values" in opened.actionResult))
-    assert.ok(
-      opened.stateDiff.added.some((e: Report) => e.label === "New name"),
-      JSON.stringify(opened),
-    )
-    const [modal] = await call("sodium_inspect")
-    assert.equal(modal.auditSummary.byIssue["control-overlap"], undefined, JSON.stringify(modal.findings))
-    const blocked = await raw("sodium_capture", {
-      action: { kind: "click", target: { by: "role", role: "button", name: "Rename project", scope: ".stage-demo" } },
-      duration_ms: 100,
-    })
-    const message: string = blocked.report.actionResult.error
-    assert.ok(blocked.isError && message.startsWith('Target is inert behind the open modal "Rename project"'), message)
-    const bridgeClick = await capture({
-      kind: "act",
-      steps: [{ ref: "Rename project", action: "setOpen", args: [false] }],
-    })
-    const covered = new Set<string>(
-      bridgeClick.animations.flatMap((a: Report) => (a.names ?? [a.name]).map((n: string) => `${a.element}|${n}`)),
-    )
-    assert.ok(covered.size > 0)
-    assert.ok(
-      bridgeClick.animations.every((a: Report) => typeof a.element === "string" && a.element in bridgeClick.elements),
-    )
-    assert.ok(
-      !(bridgeClick.events ?? []).some(
-        (e: Report) =>
-          e.type.startsWith("transition") &&
-          [e.property, ...(e.properties ?? [])].some((p) => covered.has(`${e.element}|${p}`)),
-      ),
-    )
-    const rawCapture = await capture(
-      { kind: "act", steps: [{ ref: "Rename project", action: "setOpen", args: [true] }] },
-      { compact: false },
-    )
-    assert.ok(rawCapture.events.some((e: Report) => e.type === "transitionstart"))
+  await call("sodium_open", { url: base + "/components/switch", reduced_motion: true })
+  const [snapshot] = await call("sodium_snapshot")
+  assert.ok(!("ariaSnapshot" in snapshot))
+  const toggle = snapshot.components.find((e: Report) => e.actions.includes("setChecked"))
+  const value = !toggle.checked
+  const switched = await capture({ kind: "act", steps: [{ ref: toggle.ref, action: "setChecked", args: [value] }] })
+  assert.equal(switched.reducedMotion, true)
+  assert.ok(switched.actionResult.ok)
+  assert.ok(switched.stateDiff.changed.some((e: Report) => e.ref === toggle.ref && e.checked === value))
+  const invalid = await raw("sodium_capture", {
+    action: { kind: "act", steps: [{ ref: toggle.ref, action: "invalidAction" }] },
+    frames: 3,
+  })
+  assert.ok(invalid.isError)
+  assert.equal(invalid.report.actionResult.ok, false)
 
-    await call("sodium_open", { url: BASE + "/components/magnetic-action" })
-    const magnetic = { by: "css", value: '.stage-demo [data-slot="magnetic-action"]:first-child' }
-    const sweep = await capture(
-      {
-        kind: "sequence",
-        steps: [
-          {
-            action: {
-              kind: "path",
-              target: magnetic,
-              duration_ms: 350,
-              points: [
-                { x: 0.15, y: 0.5 },
-                { x: 0.85, y: 0.5 },
-                { x: 0.5, y: 0.2 },
-              ],
-            },
-          },
-          { action: { kind: "move", x: 5, y: 5 }, delay_ms: 80 },
-        ],
-      },
-      {
-        region: magnetic,
-        watch: '.stage-demo [data-slot="magnetic-action"]:first-child [data-sd-magnetic-surface]',
-        show_cursor: true,
-      },
-    )
-    const pointer = sweep.pointerTrace.filter((p: Report) => p.type === "pointermove")
-    assert.ok(sweep.pointerTraceCount >= 12 && pointer.length <= 8 && pointer.some((p: Report) => p.inRegion))
-    assert.ok(pointer.at(-1).x === 5 && pointer.at(-1).y === 5 && !pointer.at(-1).inRegion)
-    assert.ok(sweep.sampleSummary.changeWindowsMs.transform)
-    assert.ok(!truthy(sweep.unfinishedAnimations) && !truthy(sweep.discardedPointerEvents))
-    assert.ok(pointer.every((p: Report) => p.nearestFrameIndex < sweep.recordedFrames))
-    const absolute = await capture(
-      {
-        kind: "path",
-        points: [
-          { x: 20, y: 20 },
-          { x: 100, y: 60 },
-        ],
-        duration_ms: 100,
-      },
-      { duration_ms: 100 },
-    )
-    const positions = absolute.pointerTrace.filter((p: Report) => p.type === "pointermove")
-    assert.deepEqual([positions[0].x, positions[0].y], [20, 20])
-    assert.deepEqual([positions.at(-1).x, positions.at(-1).y], [100, 60])
+  await call("sodium_open", { url: base + "/components/slider" })
+  const drag = await capture({
+    kind: "drag",
+    target: { by: "css", value: ".stage-demo [data-slot=slider-thumb]" },
+    dx: 50,
+    dy: 0,
+  })
+  assert.ok(truthy(drag.stateDiff.changed))
+  const keyboard = await capture({ kind: "key", key: "ArrowLeft" })
+  assert.ok(keyboard.events.some((e: Report) => e.type === "keydown"))
 
-    await call("sodium_open", { url: BASE + "/components/switch", reduced_motion: true })
-    const [snapshot] = await call("sodium_snapshot")
-    assert.ok(!("ariaSnapshot" in snapshot))
-    const toggle = snapshot.components.find((e: Report) => e.actions.includes("setChecked"))
-    const value = !toggle.checked
-    const switched = await capture({ kind: "act", steps: [{ ref: toggle.ref, action: "setChecked", args: [value] }] })
-    assert.equal(switched.reducedMotion, true)
-    assert.ok(switched.actionResult.ok)
-    assert.ok(switched.stateDiff.changed.some((e: Report) => e.ref === toggle.ref && e.checked === value))
-    const invalid = await raw("sodium_capture", {
-      action: { kind: "act", steps: [{ ref: toggle.ref, action: "invalidAction" }] },
-      frames: 3,
-    })
-    assert.ok(invalid.isError)
-    assert.equal(invalid.report.actionResult.ok, false)
-
-    await call("sodium_open", { url: BASE + "/components/slider" })
-    const drag = await capture({
-      kind: "drag",
-      target: { by: "css", value: ".stage-demo [data-slot=slider-thumb]" },
-      dx: 50,
-      dy: 0,
-    })
-    assert.ok(truthy(drag.stateDiff.changed))
-    const keyboard = await capture({ kind: "key", key: "ArrowLeft" })
-    assert.ok(keyboard.events.some((e: Report) => e.type === "keydown"))
-
-    await call("sodium_open", { url: BASE + "/blocks/project-board" })
-    const label = "Complete Finalize signup flow"
-    const [scoped] = await call("sodium_query", { role: "checkbox", name: label, scope: ".stage-demo" })
-    const scopedTarget = scoped.matches[0].target
-    assert.equal(scopedTarget.scope, ".stage-demo")
-    const scopedClick = await capture({ kind: "click", target: scopedTarget }, { region: "target", snapshot: "full" })
-    const checkbox = scopedClick.after.components.find((e: Report) => e.label === label)
-    assert.ok(checkbox.checked)
-    assert.ok(scopedClick.changes.some((c: Report) => c.ref === checkbox.ref && c.value === true))
-    const refClick = await capture({ kind: "click", target: { by: "ref", value: checkbox.ref } })
-    assert.ok(!refClick.stateDiff.changed.find((e: Report) => e.ref === checkbox.ref).checked)
-
-    await checkMovingTarget(mcp, capture)
-    console.log(
-      "Verified all eleven MCP tools, compact state diffs, network rules, console reports, layout audits, " +
-        "motion findings, named captures and the registry over stdio.",
-    )
-  } finally {
-    await mcp.close()
-  }
+  await call("sodium_open", { url: base + "/blocks/project-board" })
+  const label = "Complete Finalize signup flow"
+  const [scoped] = await call("sodium_query", { role: "checkbox", name: label, scope: ".stage-demo" })
+  const scopedTarget = scoped.matches[0].target
+  assert.equal(scopedTarget.scope, ".stage-demo")
+  const scopedClick = await capture({ kind: "click", target: scopedTarget }, { region: "target", snapshot: "full" })
+  const checkbox = scopedClick.after.components.find((e: Report) => e.label === label)
+  assert.ok(checkbox.checked)
+  assert.ok(scopedClick.changes.some((c: Report) => c.ref === checkbox.ref && c.value === true))
+  const refClick = await capture({ kind: "click", target: { by: "ref", value: checkbox.ref } })
+  assert.ok(!refClick.stateDiff.changed.find((e: Report) => e.ref === checkbox.ref).checked)
 }
 
-async function checkMovingTarget(mcp: Connection, capture: (action: Report, extra?: Report) => Promise<Report>) {
-  const { call, raw } = mcp
+async function checkMovingTarget({ call, raw }: Connection) {
+  const capture = recorder(call)
   const site = await serve({ "index.html": MOVING })
   try {
     const [opened] = await call("sodium_open", { url: site.url, reduced_motion: true, snapshot: "full" })
@@ -956,4 +957,42 @@ async function checkMovingTarget(mcp: Connection, capture: (action: Report, extr
   }
 }
 
-await main()
+type SmokeCheck = (mcp: Connection, base: string) => Promise<void>
+
+const fixtures = {
+  inspection: fixture(checkInspection),
+  snapshots: fixture(checkSnapshots),
+  movingTarget: checkMovingTarget,
+  motion: fixture(checkMotion),
+  network: fixture(checkNetwork),
+}
+
+const site = {
+  dialog: checkDialog,
+  controls: checkControls,
+  buttonAndPopover: checkButtonAndPopover,
+  registry: checkRegistry,
+}
+
+export function smokeCases(base: string, siteOnly = false) {
+  const checks: Record<string, SmokeCheck> = siteOnly ? site : { ...fixtures, ...site }
+  return Object.entries(checks).map(([id, check]) => ({
+    id,
+    async run() {
+      const mcp = await connect({ SODIUM_REGISTRY_URL: base })
+      try {
+        await check(mcp, base)
+      } finally {
+        await mcp.close()
+      }
+    },
+  }))
+}
+
+if (import.meta.main) {
+  const base = (process.argv[2] ?? "http://127.0.0.1:5173").replace(/\/$/, "")
+  for (const test of smokeCases(base)) {
+    await test.run()
+    console.log("Verified", test.id)
+  }
+}

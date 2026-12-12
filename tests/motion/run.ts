@@ -1,21 +1,16 @@
 import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 import assert from "node:assert/strict"
-import { availableParallelism } from "node:os"
-import type { AddressInfo } from "node:net"
-import { chromium, type Page } from "playwright-core"
-import { preview } from "vite"
+import type { Page } from "playwright-core"
 
+import { caseTimings, jobLimit } from "../../sodium/scripts/test-runner.ts"
 import { componentSelection } from "../component-selection.ts"
+import { launchChrome, serveSite } from "../site.ts"
 
+const timings = caseTimings("motion")
 const { includes, shared } = componentSelection()
-const server = process.env.SODIUM_TEST_URL
-  ? undefined
-  : await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
-const base = process.env.SODIUM_TEST_URL ?? `http://127.0.0.1:${(server!.httpServer.address() as AddressInfo).port}`
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH ?? "/usr/bin/chromium",
-  headless: true,
-})
+const site = await serveSite()
+const { base } = site
+const browser = await launchChrome()
 const scope = (page: Page) => page.locator(".stage-demo")
 const frameCount = 45
 
@@ -1227,43 +1222,47 @@ const specializedCases = {
 }
 
 try {
-  const sharedJobs: ((page: Page) => Promise<void>)[] = [
-    (page) => checkTheater(page, 1440, 900),
-    (page) => checkTheater(page, 1280, 720),
-    (page) => checkTheater(page, 390, 844),
+  const sharedJobs: Record<string, (page: Page) => Promise<void>> = {
+    "theater-desktop": (page) => checkTheater(page, 1440, 900),
+    "theater-laptop": (page) => checkTheater(page, 1280, 720),
+    "theater-mobile": (page) => checkTheater(page, 390, 844),
     checkHeroLayout,
     checkHomeFinale,
     checkHome,
     checkCatalog,
-  ]
+  }
   const jobs = [
-    ...(shared ? sharedJobs : []),
-    ...cases.filter((entry) => includes(entry.name)).map((entry) => (page: Page) => checkSampledMotion(page, entry)),
+    ...Object.entries(shared ? sharedJobs : {}).map(([name, check]) => ({ name, check })),
+    ...cases
+      .filter((entry) => includes(entry.name))
+      .map((entry) => ({
+        name: "sample/" + entry.name,
+        check: (page: Page) => checkSampledMotion(page, entry),
+      })),
     ...Object.entries(specializedCases)
       .filter(([name]) => includes(name))
-      .map(([, check]) => check),
+      .map(([name, check]) => ({ name, check })),
   ]
-  const queue = jobs.values()
-  const workerCount = Math.min(3, Math.max(1, Math.floor(availableParallelism() / 4)))
-  await Promise.all(
-    Array.from({ length: workerCount }, async () => {
-      for (const check of queue) {
-        const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
-        await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
-          route.fulfill({ json: { stargazers_count: 1234 } }),
-        )
-        const errors: string[] = []
-        page.on("pageerror", (error) => errors.push(error.message))
-        try {
-          await check(page)
-          assert.deepEqual(errors, [])
-        } finally {
-          await page.close()
-        }
+  await timings.run(
+    jobs,
+    (job) => job.name,
+    Math.min(3, jobLimit()),
+    async ({ check }) => {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "no-preference" })
+      await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
+        route.fulfill({ json: { stargazers_count: 1234 } }),
+      )
+      const errors: string[] = []
+      page.on("pageerror", (error) => errors.push(error.message))
+      try {
+        await check(page)
+        assert.deepEqual(errors, [])
+      } finally {
+        await page.close()
       }
-    }),
+    },
   )
 } finally {
   await browser.close()
-  if (server) await new Promise<void>((resolve) => server.httpServer.close(() => resolve()))
+  await site.close()
 }

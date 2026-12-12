@@ -11,7 +11,14 @@ export async function checkFoundations(page: Page, base: string) {
     const html = await (await page.request.get(base + guide.href)).text()
     assert.ok(html.includes(`<link rel="canonical" href="${absoluteUrl(guide.href)}"`))
     assert.ok(sitemap.includes(`<loc>${absoluteUrl(guide.href)}</loc>`))
-    for (const [path] of guide.related) assert.ok(pageMeta(path), path)
+    for (const [path] of guide.related) {
+      const { pathname, hash } = new URL(path, base)
+      assert.ok(pageMeta(pathname), path)
+      if (hash) {
+        const target = await (await page.request.get(base + pathname)).text()
+        assert.ok(target.includes(`id="${decodeURIComponent(hash.slice(1))}"`), path)
+      }
+    }
     for (const answer of guide.answers)
       assert.ok(html.includes(`<h3 id="${answer.id}">${answer.question}</h3>`), guide.href)
     if (guide.group !== "Foundations") continue

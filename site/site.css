@@ -2052,6 +2052,34 @@ table.keys td:first-child {
   font-size: 1.125rem;
   line-height: 1.5;
 }
+.skills-guide {
+  & .code pre {
+    padding-right: 3.5rem;
+    text-wrap: balance;
+  }
+  & .code-copy {
+    opacity: 1;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+  & a {
+    overflow-wrap: anywhere;
+  }
+}
+.skill-prompt {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-right: 0.75rem;
+  color: var(--sd-muted-fg);
+
+  & p {
+    margin: 0;
+    text-wrap: pretty;
+  }
+}
 .mcp-filmstrip {
   display: block;
   width: 100%;

@@ -14,19 +14,29 @@ export const localTimePrimitive = definePrimitive({
     seconds: "boolean",
     city: "string",
   },
-  state: (_options: LocalTimeOptions) => ({ now: Date.now() }),
-  api: (context) => ({
-    watch: (document: Document) =>
-      watchClock((now) => context.store.set({ now: now.getTime() }), {
-        seconds: !!context.options().seconds,
-        document,
-      }),
-  }),
+  state: (options: LocalTimeOptions) => ({ now: Date.now(), seconds: !!options.seconds }),
+  sync: (options) => ({ seconds: !!options.seconds }),
+  api: () => ({}),
   agent: { actions: [] },
   slots: (slot) => ({
     root: slot<{}, { now: number }>({
       state: (state) => ({ now: state.now }),
-      bind: (el, part) => part.api.watch(el.ownerDocument),
+      bind: (el, { store }) => {
+        let seconds = store.get().seconds
+        const start = () =>
+          watchClock((now) => store.set({ now: now.getTime() }), { seconds, document: el.ownerDocument })
+        let stop = start()
+        const unsubscribe = store.subscribe(() => {
+          if (seconds === store.get().seconds) return
+          seconds = store.get().seconds
+          stop()
+          stop = start()
+        })
+        return () => {
+          unsubscribe()
+          stop()
+        }
+      },
     }),
   }),
 })
