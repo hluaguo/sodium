@@ -190,6 +190,8 @@ const specs = {
   parity: ["parity", "sodium/tests/parity/parity.spec.ts"],
 } as const
 
+const testList = "tests/results/browser-tests.txt"
+
 export function browserTests({ checks, components, mcpSiteOnly }: CheckPlan) {
   return (["parity", "smoke", "motion", "playgrounds"] as const)
     .filter((id) => checks.includes(id))
@@ -202,7 +204,47 @@ export function browserTests({ checks, components, mcpSiteOnly }: CheckPlan) {
     })
 }
 
-export async function runChecks(plan: CheckPlan, stages: Stage[], shard?: string) {
+type Listed = {
+  file: string
+  title: string
+  suites?: Listed[]
+  specs?: { title: string; tests: { projectName: string }[] }[]
+}
+export type Shard = { index: number; count: number }
+
+export function parseShard(value: string) {
+  const [index, count] = value.split("/").map(Number)
+  if (!/^\d+\/\d+$/.test(value) || index < 1 || index > count)
+    throw new Error(`Invalid shard "${value}". Use --shard i/n with 1 <= i <= n.`)
+  return { index, count }
+}
+
+export function shardTests(files: Listed[], { index, count }: Shard) {
+  const projects = new Map<string, string[]>()
+  const walk = (suite: Listed, titles: string[]) => {
+    for (const spec of suite.specs ?? [])
+      for (const { projectName } of spec.tests) {
+        if (!projects.has(projectName)) projects.set(projectName, [])
+        projects.get(projectName)!.push([`[${projectName}]`, suite.file, ...titles, spec.title].join(" › "))
+      }
+    for (const child of suite.suites ?? []) walk(child, [...titles, child.title])
+  }
+  for (const file of files) walk(file, [])
+  let offset = 0
+  return [...projects.values()].flatMap((tests) => {
+    const kept = tests.filter((_, position) => (offset + position) % count === index - 1)
+    offset += tests.length
+    return kept
+  })
+}
+
+function writeList(path: string, tests: string[]) {
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, tests.join("\n") + "\n")
+  return path
+}
+
+export async function runChecks(plan: CheckPlan, stages: Stage[], shard?: Shard) {
   const selected = (id: CheckId) => plan.checks.includes(id)
   const runs: Promise<boolean>[] = []
   if (stages.includes("static")) {
@@ -216,7 +258,16 @@ export async function runChecks(plan: CheckPlan, stages: Stage[], shard?: string
     }
   }
   if (stages.includes("browser")) {
-    const tests = browserTests(plan)
+    let tests = browserTests(plan)
+    if (shard && tests.length) {
+      const listing = execFileSync(
+        "pnpm",
+        ["exec", "playwright", "test", "--list", "--reporter=json", "--test-list", writeList(testList, tests)],
+        { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+      )
+      tests = shardTests((JSON.parse(listing) as { suites: Listed[] }).suites, shard)
+      console.log(`Shard ${shard.index}/${shard.count}: ${tests.length} browser tests`)
+    }
     const builds = [
       ...(selected("build") ? [sh(tasks.build)] : []),
       ...(selected("mcpBuild") ? [sh(tasks.mcpBuild)] : []),
@@ -226,11 +277,8 @@ export async function runChecks(plan: CheckPlan, stages: Stage[], shard?: string
       Promise.all(builds).then(async (built) => {
         if (!built.every(Boolean)) return false
         if (!tests.length) return true
-        const list = "tests/results/browser-tests.txt"
-        mkdirSync(dirname(list), { recursive: true })
-        writeFileSync(list, tests.join("\n") + "\n")
-        const args = ["exec", "playwright", "test", "--test-list", list, "--pass-with-no-tests"]
-        const child = spawn("pnpm", shard ? [...args, "--shard", shard] : args, { stdio: "inherit" })
+        const args = ["exec", "playwright", "test", "--test-list", writeList(testList, tests), "--pass-with-no-tests"]
+        const child = spawn("pnpm", args, { stdio: "inherit" })
         return new Promise<boolean>((resolve) => child.on("close", (code) => resolve(code === 0)))
       }),
     )
@@ -247,8 +295,8 @@ if (import.meta.main) {
       const at = args.indexOf(flag)
       return at < 0 ? undefined : args.splice(at, 2)[1]
     }
-    const shard = take("--shard")
-    if (shard !== undefined && !/^\d+\/\d+$/.test(shard)) throw new Error(usage)
+    const shardArg = take("--shard")
+    const shard = shardArg === undefined ? undefined : parseShard(shardArg)
     const stages = (["static", "browser"] as const).filter((stage) => args.includes("--" + stage))
     const [mode, base, ...extra] = args.filter((arg) => arg !== "--static" && arg !== "--browser")
     if (

@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { browserTests, changeSet, affectedPlan, fullPlan } from "../scripts/checks.ts"
+import { browserTests, changeSet, affectedPlan, fullPlan, parseShard, shardTests } from "../scripts/checks.ts"
 import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
 
 test("changed checks include consumers and fall back to the full gate for shared or unknown inputs", () => {
@@ -229,4 +229,23 @@ test("browser tests select whole specs, shared page checks and affected componen
     "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › shared",
   ])
   assert.deepEqual(browserTests(affectedPlan(["scripts/checks.ts"])), [])
+})
+
+test("shards spread every project's tests evenly and cover each test exactly once", () => {
+  const spec = (title: string, project: string) => ({ title, tests: [{ projectName: project }] })
+  const files = [
+    { file: "a.spec.ts", title: "a.spec.ts", specs: [spec("x", "a"), spec("y", "a")], suites: [] },
+    {
+      file: "b.spec.ts",
+      title: "b.spec.ts",
+      suites: [{ file: "b.spec.ts", title: "dialog", specs: [spec("one", "b"), spec("two", "b"), spec("three", "b")] }],
+    },
+  ]
+  const shards = [1, 2].map((index) => shardTests(files, { index, count: 2 }))
+  assert.deepEqual(shards, [
+    ["[a] › a.spec.ts › x", "[b] › b.spec.ts › dialog › one", "[b] › b.spec.ts › dialog › three"],
+    ["[a] › a.spec.ts › y", "[b] › b.spec.ts › dialog › two"],
+  ])
+  assert.deepEqual(parseShard("2/6"), { index: 2, count: 6 })
+  for (const value of ["0/2", "3/2", "1", "a/b"]) assert.throws(() => parseShard(value))
 })
