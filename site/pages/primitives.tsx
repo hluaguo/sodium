@@ -8,6 +8,7 @@ import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
 import { prefetchComponent } from "../lib/docs-cache"
 import { useGlide, useSegmentedIndicator } from "../lib/motion"
+import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./primitives.css"
 
@@ -144,14 +145,11 @@ function Primitives() {
 
   return (
     <article class="showcase primitives-showcase" data-agent-hidden>
-      <header class="showcase-head">
-        <h1 class="showcase-title">Primitives</h1>
-        <p class="showcase-description">
-          {PRIMITIVES.length} headless behaviors that Sodium components and blocks are built on. Each is one
-          framework-free TypeScript file you can install alone and wire into your own markup.{" "}
-          <a href="/docs/introduction">How the layers fit together</a>
-        </p>
-      </header>
+      <ShowcaseHead title="Primitives" count={PRIMITIVES.length}>
+        {PRIMITIVES.length} headless behaviors that Sodium components and blocks are built on. Each is one
+        framework-free TypeScript file you can install alone and wire into your own markup.{" "}
+        <a href="/docs/introduction">How the layers fit together</a>
+      </ShowcaseHead>
       <div class="primitives-layout">
         <nav class="primitives-rail" aria-label="Primitive groups" ref={rail}>
           <span class="nav-indicator primitives-rail-indicator" ref={railIndicator} aria-hidden="true" />

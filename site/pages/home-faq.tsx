@@ -4,6 +4,9 @@ import type { JSX } from "@solidjs/web"
 import { FAQ } from "../lib/faq"
 import "./home-faq.css"
 
+const middle = Math.ceil(FAQ.length / 2)
+const columns = [FAQ.slice(0, middle), FAQ.slice(middle)]
+
 function navigateQuestions(event: Parameters<JSX.EventHandler<HTMLDivElement, KeyboardEvent>>[0]) {
   const trigger = event.target instanceof Element && event.target.closest('[data-slot="accordion-trigger"]')
   if (!trigger) return
@@ -42,19 +45,28 @@ export function HomeFaq() {
   return (
     <section class="home-band home-faq" aria-labelledby="home-faq-title" data-agent-hidden>
       <div class="home-band-inner">
-        <div class="home-editorial-head">
+        <div class="home-heading">
           <h2 id="home-faq-title">Frequently asked questions</h2>
         </div>
         <div class="home-faq-grid" onKeyDown={navigateQuestions}>
           <Accordion value={value()} onValueChange={setValue} keepMounted hiddenUntilFound>
-            <For each={FAQ}>
-              {(item) => (
-                <AccordionItem value={item.id}>
-                  <AccordionTrigger>{item.question}</AccordionTrigger>
-                  <AccordionPanel>
-                    <p>{item.answer}</p>
-                  </AccordionPanel>
-                </AccordionItem>
+            <For each={columns}>
+              {(column) => (
+                <div class="faq-column">
+                  <For each={column}>
+                    {(item) => (
+                      <AccordionItem value={item.id}>
+                        <AccordionTrigger>
+                          {item.question}
+                          <span class="faq-toggle" aria-hidden="true" />
+                        </AccordionTrigger>
+                        <AccordionPanel>
+                          <p>{item.answer}</p>
+                        </AccordionPanel>
+                      </AccordionItem>
+                    )}
+                  </For>
+                </div>
               )}
             </For>
           </Accordion>

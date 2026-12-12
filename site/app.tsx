@@ -12,8 +12,10 @@ import {
   PRIMITIVES,
   TEMPLATES,
 } from "./lib/discovery"
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer"
+import { DialogTrigger } from "@ui-sdk/solid/dialog"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FlickerGrid } from "@/components/ui/flicker-grid"
+import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path } from "./router"
 import { ComponentPage } from "./pages/component"
 import { DOC_GUIDES, GUIDE_GROUPS, GuidePagination } from "./pages/guides"
@@ -28,6 +30,7 @@ import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/docs-cache"
 import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
+import { DockGlyph } from "./lib/site-dock"
 import { theme, toggleSiteTheme } from "./lib/theme"
 import { SiteToaster } from "./lib/notify"
 import { trackRecentPages } from "./lib/recent"
@@ -39,7 +42,7 @@ import "./pages/navigation.css"
 function ThemeToggle() {
   return (
     <button
-      class="icon-btn theme-toggle"
+      class="icon-btn theme-toggle chrome-glass"
       onClick={toggleSiteTheme}
       aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}
     >
@@ -71,7 +74,7 @@ function ThemeToggle() {
 
 function Logo() {
   return (
-    <a href="/" class="logo" aria-label="Sodium home">
+    <a href="/" class="logo chrome-glass" aria-label="Sodium home">
       <SodiumMark size={24} />
       <span>Sodium</span>
     </a>
@@ -79,12 +82,42 @@ function Logo() {
 }
 
 const SECTIONS = [
-  { href: "/primitives", label: "Primitives", match: (p: string) => p.startsWith("/primitives") },
-  { href: "/components", label: "Components", match: (p: string) => p.startsWith("/components") },
-  { href: "/blocks", label: "Blocks", match: (p: string) => p.startsWith("/blocks") },
-  { href: "/templates", label: "Templates", match: (p: string) => p.startsWith("/templates") },
-  { href: "/docs", label: "Docs", match: (p: string) => p === "/docs" || p.startsWith("/docs/") },
-]
+  {
+    href: "/primitives",
+    label: "Primitives",
+    shortLabel: "Prims",
+    icon: "primitives",
+    match: (p: string) => p.startsWith("/primitives"),
+  },
+  {
+    href: "/components",
+    label: "Components",
+    shortLabel: "Comps",
+    icon: "components",
+    match: (p: string) => p.startsWith("/components"),
+  },
+  {
+    href: "/blocks",
+    label: "Blocks",
+    shortLabel: "Blocks",
+    icon: "blocks",
+    match: (p: string) => p.startsWith("/blocks"),
+  },
+  {
+    href: "/templates",
+    label: "Templates",
+    shortLabel: "Pages",
+    icon: "templates",
+    match: (p: string) => p.startsWith("/templates"),
+  },
+  {
+    href: "/docs",
+    label: "Docs",
+    shortLabel: "Docs",
+    icon: "docs",
+    match: (p: string) => p === "/docs" || p.startsWith("/docs/"),
+  },
+] as const
 
 function GuideLinkGroups() {
   return (
@@ -141,81 +174,6 @@ function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLE
   )
 }
 
-function TopNav() {
-  let nav: HTMLElement | undefined
-  let indicator: HTMLElement | undefined
-  useIndicator(
-    () => nav,
-    () => indicator,
-  )
-  useGlide(
-    () => nav,
-    () => indicator,
-  )
-  return (
-    <nav class="topnav" aria-label="Main" ref={nav}>
-      <span class="nav-indicator" ref={indicator} aria-hidden="true" />
-      <For each={SECTIONS}>
-        {(s) => (
-          <a href={s.href} aria-current={s.match(path()) ? "page" : undefined}>
-            {s.label}
-          </a>
-        )}
-      </For>
-    </nav>
-  )
-}
-
-function useScrollState() {
-  const [scrolled, setScrolled] = createSignal(false)
-  const [progress, setProgress] = createSignal(0)
-  onSettled(() => {
-    let frame = 0
-    const read = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const y = window.scrollY
-        setScrolled(y > 4)
-        const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-        setProgress(max > 240 ? Math.min(1, Math.max(0, y / max)) : 0)
-      })
-    }
-    read()
-    addEventListener("scroll", read, { passive: true })
-    addEventListener("resize", read, { passive: true })
-    return () => {
-      cancelAnimationFrame(frame)
-      removeEventListener("scroll", read)
-      removeEventListener("resize", read)
-    }
-  })
-  createEffect(
-    () => path(),
-    () => {
-      requestAnimationFrame(() => {
-        setScrolled(window.scrollY > 4)
-        setProgress(0)
-      })
-    },
-  )
-  return { scrolled, progress }
-}
-
-function MenuIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      stroke-linecap="round"
-      aria-hidden="true"
-    >
-      <path d="M2.5 5.5h11M2.5 10.5h11" />
-    </svg>
-  )
-}
-
 function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const collection = createMemo(() => {
     const match = path().match(/^\/(components|blocks|templates)\/[^/]+/)
@@ -232,83 +190,81 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
     },
   )
   return (
-    <Drawer open={props.open} onOpenChange={props.onOpenChange}>
-      <DrawerContent class="mobile-menu" data-agent-hidden>
-        <DrawerTitle class="sr-only">Navigation</DrawerTitle>
-        <nav
-          class="mobile-menu-nav"
-          aria-label="Sections"
-          onClick={(event) => (event.target as Element).closest("a") && props.onOpenChange(false)}
-        >
-          <div class="mobile-menu-sections">
-            <For each={SECTIONS}>
-              {(s) => (
-                <a href={s.href} aria-current={s.match(path()) ? "page" : undefined}>
-                  {s.label}
-                </a>
-              )}
-            </For>
-          </div>
-          <Show
-            when={collection()}
-            fallback={
-              <div class="mobile-menu-guides" role="group" aria-label="Docs guides">
-                <GuideLinkGroups />
-              </div>
-            }
-          >
-            <div class="mobile-collection-nav sidebar" ref={local} role="group" aria-label="Collection navigation">
-              <CollectionLinks mode={collection()!} />
+    <DialogContent class="mobile-menu chrome-glass" data-agent-hidden>
+      <DialogTitle class="mobile-menu-title">Navigation</DialogTitle>
+      <nav
+        class="mobile-menu-nav"
+        aria-label="Sections"
+        onClick={(event) => (event.target as Element).closest("a") && props.onOpenChange(false)}
+      >
+        <div class="mobile-menu-sections" role="group" aria-label="Main sections">
+          <For each={SECTIONS}>
+            {(section) => (
+              <a href={section.href} aria-current={section.match(path()) ? "page" : undefined}>
+                {section.label}
+              </a>
+            )}
+          </For>
+        </div>
+        <Show
+          when={collection()}
+          fallback={
+            <div class="mobile-menu-guides" role="group" aria-label="Docs guides">
+              <GuideLinkGroups />
             </div>
-          </Show>
-          <div class="mobile-menu-meta">
-            <a href="/llms.txt" target="_blank" class="llms-pill">
-              <span class="signal-dot" aria-hidden="true" />
-              llms.txt
-            </a>
-            <a href="/brand" class="chip-link">
-              Brand kit
-            </a>
+          }
+        >
+          <div class="mobile-collection-nav sidebar" ref={local} role="group" aria-label="Collection navigation">
+            <CollectionLinks mode={collection()!} />
           </div>
-        </nav>
-      </DrawerContent>
-    </Drawer>
+        </Show>
+        <div class="mobile-menu-meta">
+          <a href="/brand" class="chip-link">
+            Brand kit
+          </a>
+        </div>
+      </nav>
+    </DialogContent>
   )
 }
 
-function TopBar() {
-  const { scrolled, progress } = useScrollState()
+function SiteChrome() {
   const [menu, setMenu] = createSignal(false)
+  const destinations = SECTIONS.map((section) => ({
+    ...section,
+    id: section.href,
+    icon: <DockGlyph icon={section.icon} />,
+  }))
+  onSettled(() => {
+    const narrow = matchMedia("(max-width: 960px)")
+    const closeWideMenu = () => {
+      if (!narrow.matches) setMenu(false)
+    }
+    narrow.addEventListener("change", closeWideMenu)
+    return () => narrow.removeEventListener("change", closeWideMenu)
+  })
   return (
-    <header class="topbar" data-scrolled={scrolled() ? "" : undefined} data-agent-hidden>
-      <div class="topbar-inner">
-        <Logo />
-        <TopNav />
-        <div class="topbar-end">
-          <SearchTrigger class="topbar-search" />
-          <a class="llms-pill" href="/llms.txt" target="_blank">
-            <span class="signal-dot" aria-hidden="true" />
-            llms.txt
-          </a>
-          <ThemeToggle />
-          <button
-            type="button"
-            class="icon-btn menu-btn"
-            aria-label="Open menu"
-            aria-expanded={menu() ? "true" : "false"}
-            onClick={() => setMenu(true)}
-          >
-            <MenuIcon />
-          </button>
-        </div>
-      </div>
-      <span
-        class="topbar-progress"
-        aria-hidden="true"
-        data-active={scrolled() && progress() > 0 ? "" : undefined}
-        style={{ transform: `scaleX(${progress()})` }}
-      />
-      <MobileMenu open={menu()} onOpenChange={setMenu} />
+    <header class="site-chrome" data-agent-hidden>
+      <Logo />
+      <ThemeToggle />
+      <Dialog open={menu()} onOpenChange={setMenu}>
+        <FloatingDock
+          mode="navigation"
+          class="site-dock chrome-glass"
+          label="Main"
+          items={destinations}
+          value={SECTIONS.find((section) => section.match(path()))?.href}
+        >
+          <span class="dock-divider" aria-hidden="true" />
+          <SearchTrigger>
+            <FloatingDockContent icon={<DockGlyph icon="search" />} label="Search" shortLabel="Search" />
+          </SearchTrigger>
+          <DialogTrigger data-sd-dock-item="" class="dock-menu-trigger" aria-label="Open menu">
+            <FloatingDockContent icon={<DockGlyph icon="menu" />} label="Menu" shortLabel="Menu" />
+          </DialogTrigger>
+        </FloatingDock>
+        <MobileMenu open={menu()} onOpenChange={setMenu} />
+      </Dialog>
     </header>
   )
 }
@@ -437,6 +393,27 @@ function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }
   }
   onSettled(() => {
     scrollActiveIntoView()
+    const wrap = nav?.parentElement
+    const layout = wrap?.parentElement
+    if (!wrap || !layout) return
+    let available = ""
+    const updateClearance = () => {
+      const top = Number.parseFloat(getComputedStyle(wrap).top)
+      const next = `${Math.max(0, layout.getBoundingClientRect().bottom - top)}px`
+      if (next === available) return
+      available = next
+      layout.style.setProperty("--layout-remaining", next)
+    }
+    updateClearance()
+    const observer = new ResizeObserver(updateClearance)
+    observer.observe(layout)
+    addEventListener("scroll", updateClearance, { passive: true })
+    addEventListener("resize", updateClearance, { passive: true })
+    return () => {
+      observer.disconnect()
+      removeEventListener("scroll", updateClearance)
+      removeEventListener("resize", updateClearance)
+    }
   })
   createEffect(
     () => [path(), props.mode] as const,
@@ -527,14 +504,14 @@ function App() {
 
   return (
     <div class="shell" data-sd-shell="">
-      <TopBar />
+      <SiteChrome />
       <SearchPalette />
       <SiteToaster />
 
       <Show
         when={!isFullWidth()}
         fallback={
-          <main class="main-home">
+          <main class={["main-home", { "main-home-landing": isHome() }]}>
             <Switch fallback={<Home />}>
               <Match when={isCatalog()}>
                 <Catalog />

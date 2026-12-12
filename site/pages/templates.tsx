@@ -10,6 +10,7 @@ import { tokenSystem } from "../lib/token-system"
 import { ArrowIcon } from "../lib/icons"
 import { prefersReducedMotion, useGlide } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
+import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./templates.css"
 
@@ -225,14 +226,11 @@ function Template(props: { item: RegistryItem }) {
 function Templates() {
   return (
     <article class="showcase templates-showcase">
-      <header class="showcase-head" data-agent-hidden>
-        <h1 class="showcase-title">Templates</h1>
-        <p class="showcase-description">
-          {TEMPLATES.length === 1 ? "A complete page" : `${TEMPLATES.length} complete pages`} for React and SolidJS,
-          composed from Sodium blocks. A template owns the page layout and the state its blocks share; each block still
-          works on its own.
-        </p>
-      </header>
+      <ShowcaseHead title="Templates" count={TEMPLATES.length}>
+        {TEMPLATES.length === 1 ? "A complete page" : `${TEMPLATES.length} complete pages`} for React and SolidJS,
+        composed from Sodium blocks. A template owns the page layout and the state its blocks share; each block still
+        works on its own.
+      </ShowcaseHead>
       <div class="templates">
         <For each={TEMPLATES}>{(item) => <Template item={item} />}</For>
       </div>

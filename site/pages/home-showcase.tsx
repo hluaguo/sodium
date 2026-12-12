@@ -464,7 +464,6 @@ export function HomeShowcase() {
   return (
     <section
       class="home-band home-showcase"
-      data-tone="light"
       ref={root}
       aria-labelledby="showcase-title"
       onPointerEnter={() => setHovered(true)}
@@ -475,7 +474,7 @@ export function HomeShowcase() {
       onFocusOut={(event) => setFocused(root.contains(event.relatedTarget as Node | null))}
     >
       <div class="home-workbench-inner home-band-inner">
-        <header class="workbench-heading" data-agent-hidden>
+        <header class="home-heading" data-agent-hidden>
           <h2 id="showcase-title">Components</h2>
           <a class="home-link" href="/components">
             View all {CATALOG_COMPONENTS.length} <ArrowIcon />

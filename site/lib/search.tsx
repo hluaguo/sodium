@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { installPrompt } from "@registry/agent-docs"
 import { FRAMEWORK_INFO } from "@registry/registry"
@@ -440,28 +441,16 @@ function SearchItems(props: { items: CommandData; meta: ReadonlyMap<string, Meta
   )
 }
 
-function SearchTrigger(props: { class?: string; compact?: boolean }) {
+function SearchTrigger(props: { children: JSX.Element }) {
   return (
     <button
       type="button"
-      class={["search-trigger", props.class, { compact: props.compact }]}
+      data-sd-dock-item=""
       onClick={() => openSearch()}
       aria-label="Search Sodium"
       aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
     >
-      <svg
-        viewBox="0 0 20 20"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="8.5" cy="8.5" r="5" />
-        <path d="m12.5 12.5 4 4" />
-      </svg>
-      <span class="search-trigger-label">Search</span>
-      <kbd>{isMac ? "⌘K" : "Ctrl K"}</kbd>
+      {props.children}
     </button>
   )
 }

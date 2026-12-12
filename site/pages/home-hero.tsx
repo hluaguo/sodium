@@ -1,149 +1,101 @@
-import { createEffect, createSignal, onSettled, For } from "solid-js"
-import type { JSX } from "@solidjs/web"
-import { ElasticSlider } from "@/components/ui/elastic-slider"
-import { FloatingDock, type FloatingDockItem } from "@/components/ui/floating-dock"
-import { FuseUndoButton } from "@/components/ui/fuse-undo-button"
-import { InteractiveMetricCard } from "@/components/ui/interactive-metric-card"
-import { StatefulButton, type ActionState } from "@/components/ui/stateful-button"
-import { RadialMenu } from "@/components/ui/radial-menu"
-import { FitPreview } from "./home-showcase"
-import { moveDockPointer, clearDockPointer } from "@/lib/sodium-floating-dock"
-import { FRAMEWORK_INFO, getItem, usageFor } from "@registry/registry"
-import { CATALOG_COMPONENTS, orderedBlocks } from "../lib/discovery"
-import {
-  useVisibleMotion,
-  useHomePointer,
-  flipHomeSurface,
-  selectHomeText,
-  createLinearizer,
-  homeMotionDuration,
-} from "../lib/home-feel"
+import { createSignal, For, onSettled, Show } from "solid-js"
+import { FRAMEWORK_INFO, getItem } from "@registry/registry"
+import { CATALOG_COMPONENTS, itemHref, orderedBlocks } from "../lib/discovery"
+import { createHeroField } from "../lib/home-hero-field"
+import { useVisibleMotion } from "../lib/home-feel"
 import { framework, setFramework } from "../lib/framework"
 import { usePageCommands } from "../lib/commands"
 import { copyText } from "../lib/clipboard"
-import { modLabel } from "../lib/keys"
 import { notify, notifyUndoable } from "../lib/notify"
-import { ArrowIcon, ArrowRightIcon, CodeIcon } from "../lib/icons"
-import { HomeInstallRail } from "./home-exhibit"
+import { ArrowRightIcon } from "../lib/icons"
+import { CopyIcon } from "../lib/copy"
+import { HeroDemoComponent, heroComponents, type HeroDemo } from "./home-hero-components"
 import "./home-hero.css"
 
-const DOCK_ICONS = [
-  ["Grid", "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"],
-  ["Files", "M3 6h7l2 3h9v11H3z"],
-  ["Search", "M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0"],
-  ["Tune", "M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6"],
-]
-const actionIcons = DOCK_ICONS.map(([label, path]) => ({
-  id: label.toLowerCase(),
-  label,
-  icon: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d={path} />
-    </svg>
-  ),
-}))
-
-function Dock() {
-  const items: FloatingDockItem[] = DOCK_ICONS.map(([label, path]) => ({
-    id: label.toLowerCase(),
-    label,
-    icon: (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linejoin="round"
-        stroke-linecap="round"
-      >
-        <path d={path} />
-      </svg>
-    ),
-  }))
-  return <FloatingDock items={items} defaultValue="grid" label="Workspace view" />
+const spots = [
+  [1100, 200],
+  [900, 340],
+  [1170, 470],
+  [1080, 215],
+  [890, 360],
+  [1160, 470],
+] as const
+const prompt = () =>
+  `Read ${location.origin}/llms.txt. Set up Sodium in this project and add Button, Input and Dialog from the ${framework()} registry.`
+const copyPrompt = async () => {
+  if (await copyText(prompt())) notify("Copied agent setup prompt")
+  else notify("Couldn't copy agent setup prompt", { error: true })
 }
 
-function HeroCopy() {
-  let trigger: HTMLButtonElement | undefined
-  let panel: HTMLDivElement | undefined
-  let closing: Animation | undefined
-  const [open, setOpen] = createSignal(false)
-  const [copyStatus, setCopyStatus] = createSignal("")
-  const attempts = createLinearizer()
-  let copyTimer: ReturnType<typeof setTimeout> | undefined
-  createEffect(framework, () => {
-    attempts.next()
-    clearTimeout(copyTimer)
-    setCopyStatus("")
-  })
-  onSettled(() => () => {
-    attempts.next()
-    clearTimeout(copyTimer)
-  })
-  const command = () =>
-    `npm install ${FRAMEWORK_INFO[framework()].packages.filter((p) => p.startsWith("@ui-sdk/")).join(" ")}`
-  const reveal = (next: boolean, keyboard = false) => {
-    if (next === open() || !panel || !trigger) return
-    setOpen(next)
-    if (next) {
-      const from = panel.hidden ? trigger.getBoundingClientRect() : panel.getBoundingClientRect()
-      closing?.cancel()
-      panel.hidden = false
-      panel.inert = false
-      flipHomeSurface(panel, from, keyboard)
-      panel.querySelector<HTMLElement>("button")?.focus({ preventScroll: true })
-    } else {
-      const surface = panel
-      const from = surface.getBoundingClientRect()
-      const to = trigger.getBoundingClientRect()
-      for (const animation of surface.getAnimations()) animation.cancel()
-      surface.inert = true
-      trigger.focus({ preventScroll: true })
-      const bounds = surface.getBoundingClientRect()
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches
-      closing = surface.animate(
-        reduced
-          ? [{ opacity: 1 }, { opacity: 0 }]
-          : [
-              {
-                transform: `translate(${from.left - bounds.left}px, ${from.top - bounds.top}px) scale(${from.width / bounds.width}, ${from.height / bounds.height})`,
-                opacity: 1,
-              },
-              {
-                transform: `translate(${to.left - bounds.left}px, ${to.top - bounds.top}px) scale(${to.width / bounds.width}, ${to.height / bounds.height})`,
-                opacity: 0,
-              },
-            ],
-        { duration: homeMotionDuration(surface, keyboard), easing: "cubic-bezier(.32,.72,0,1)" },
-      )
-      closing.onfinish = () => {
-        if (!open()) surface.hidden = true
-      }
-    }
+type Point = { x: number; y: number }
+type Box = Point & { w: number; h: number }
+type Task = { at: number; run: () => void }
+type Spawn = HeroDemo &
+  Box & {
+    el?: HTMLDivElement
+    start: number
+    exit?: number
+    phase: "gather" | "develop" | "live" | "exit"
+    tasks: Task[]
+    played: boolean
   }
-  const copy = async () => {
-    const attempt = attempts.next()
-    const value = command()
-    setCopyStatus("Copied")
-    clearTimeout(copyTimer)
-    const ok = await copyText(value)
-    if (!attempts.isCurrent(attempt)) return
-    if (ok) {
-      notify("Copied install command")
-      copyTimer = setTimeout(() => setCopyStatus(""), 1600)
-      return
-    }
-    reveal(true)
-    setCopyStatus(`Press ${modLabel}C to copy`)
-    selectHomeText(panel?.querySelector<HTMLElement>(".home-install-command") ?? undefined)
-  }
+
+const sizes: Record<HeroDemo["name"], readonly [number, number]> = {
+  "dynamic-island": [340, 156],
+  "split-flap": [332, 124],
+  "flip-card": [250, 192],
+  "dot-matrix": [160, 188],
+  "text-morph": [300, 108],
+  "otp-input": [324, 120],
+  "animated-number": [256, 140],
+  "thinking-indicator": [260, 100],
+  "tool-call": [296, 228],
+  "run-status": [248, 236],
+}
+const stageWidth = Math.max(...Object.values(sizes).map(([w]) => w))
+const stageHeight = Math.max(...Object.values(sizes).map(([, h]) => h))
+const hit = (a: Box, b: Box, pad: number) =>
+  Math.abs(a.x - b.x) < (a.w + b.w) / 2 + pad && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + pad
+const limit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+const smooth = (p: number) => p * p * (3 - 2 * p)
+
+export function HomeHero() {
+  let root!: HTMLElement
+  let canvas!: HTMLCanvasElement
+  let stage!: HTMLDivElement
+  let mark!: HTMLDivElement
+  let field: ReturnType<typeof createHeroField>
+  let raf = 0
+  let lastFrame = 0
+  let time = 0
+  let running = false
+  let reduced = false
+  const narrow = matchMedia("(max-width: 999px), (pointer: coarse)")
+  const [compact, setCompact] = createSignal(narrow.matches)
+  let user = false
+  let index = 0
+  let autoCount = 0
+  let autoAt = 900
+  let lastSpawn = -Infinity
+  let lastDraw = -Infinity
+  let tasks: Task[] = []
+  let all: Spawn[] = []
+  let live: Spawn[] = []
+  const [items, setItems] = createSignal<Spawn[]>([])
+  const current = () => items().at(-1)
+  const caption = (item: Spawn) => (
+    <a class="hero-caption" href={itemHref(getItem(item.name)!)} data-agent-hidden>
+      {item.name} ↗
+    </a>
+  )
+
   usePageCommands(() => [
     {
-      id: "home-copy-install",
-      label: "Copy install command",
-      detail: command(),
-      keywords: ["install", "copy", "npm"],
-      run: () => void copy(),
+      id: "home-copy-setup",
+      label: "Copy agent setup prompt",
+      detail: prompt(),
+      keywords: ["setup", "install", "copy", "agent"],
+      run: () => void copyPrompt(),
     },
     ...(["solid", "react"] as const).map((fw) => ({
       id: `home-framework-${fw}`,
@@ -165,525 +117,401 @@ function HeroCopy() {
       run: () => document.querySelector(".home-exhibit-section")?.scrollIntoView({ behavior: "instant" }),
     },
   ])
-  return (
-    <div class="home-hero-copy" data-agent-hidden>
-      <h1 id="home-title" class="home-title">
-        <span>UI components </span>
-        <span>for humans </span>
-        <span>&amp; agents</span>
-      </h1>
-      <div class="home-actions">
-        <a
-          class="home-cta"
-          href="/components"
-          aria-label={`Explore ${CATALOG_COMPONENTS.length} components for ${FRAMEWORK_INFO[framework()].label}`}
-        >
-          {CATALOG_COMPONENTS.length} components <ArrowRightIcon />
-        </a>
-        <a
-          class="home-pill"
-          href="/blocks"
-          aria-label={`Explore ${orderedBlocks.length} blocks and motion effects for ${FRAMEWORK_INFO[framework()].label}`}
-        >
-          {orderedBlocks.length} blocks &amp; motion <ArrowRightIcon />
-        </a>
-      </div>
-      <div
-        class="hero-install"
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && open()) {
-            event.stopPropagation()
-            reveal(false, true)
-          }
-        }}
-      >
-        <button
-          class="hero-install-trigger"
-          ref={trigger}
-          type="button"
-          aria-expanded={open() ? "true" : "false"}
-          aria-controls="hero-install-panel"
-          onClick={(event) => reveal(!open(), event.detail === 0)}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-          >
-            <path d="m4 7 5 5-5 5M12 17h8" />
-          </svg>
-          Install for {FRAMEWORK_INFO[framework()].label}
-          <span aria-hidden="true">{open() ? "−" : "+"}</span>
-        </button>
-        <div id="hero-install-panel" class="hero-install-panel" ref={panel} hidden>
-          <HomeInstallRail />
-          <span class="hero-copy-hint" role="status">
-            {copyStatus()}
-          </span>
-        </div>
-        <span class="sr-only" role="status">
-          {open() ? "" : copyStatus()}
-        </span>
-      </div>
-    </div>
-  )
-}
 
-function HeroCard(props: {
-  name: string
-  class: string
-  width: number
-  active: () => string | undefined
-  choose: (name?: string) => void
-  children: JSX.Element
-}) {
-  const item = getItem(props.name)!
-  let card: HTMLDivElement | undefined
-  let origin: HTMLDivElement | undefined
-  let trigger: HTMLButtonElement | undefined
-  let heading: HTMLHeadingElement | undefined
-  let code: HTMLElement | undefined
-  const [status, setStatus] = createSignal("Copy")
-  const attempts = createLinearizer()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  createEffect(framework, () => {
-    attempts.next()
-    clearTimeout(timer)
-    setStatus("Copy")
-  })
-  onSettled(() => () => {
-    attempts.next()
-    clearTimeout(timer)
-  })
-  const expanded = () => props.active() === props.name
-  const snippet = () => usageFor(item, framework()) ?? ""
-  const toggle = (next: boolean, keyboard = false) => {
-    if (!card || !origin) return
-    const from = card.getBoundingClientRect()
-    props.choose(next ? props.name : undefined)
-    if (next) {
-      card.dataset.expanded = "true"
-      queueMicrotask(() => heading?.focus({ preventScroll: true }))
-    } else {
-      delete card.dataset.expanded
-      trigger?.focus({ preventScroll: true })
-    }
-    flipHomeSurface(card, from, keyboard)
-  }
-  const copy = async () => {
-    const attempt = attempts.next()
-    const value = snippet()
-    clearTimeout(timer)
-    setStatus("Copied")
-    const ok = await copyText(value)
-    if (!attempts.isCurrent(attempt)) return
-    if (!ok) {
-      setStatus(`Press ${modLabel}C to copy`)
-      selectHomeText(code)
-    } else {
-      timer = setTimeout(() => setStatus("Copy"), 1600)
+  const bounds = () => {
+    const hero = root.getBoundingClientRect()
+    const rect = stage.getBoundingClientRect()
+    return {
+      x: rect.left - hero.left + rect.width / 2,
+      y: rect.top - hero.top + rect.height / 2,
+      w: rect.width,
+      h: rect.height,
     }
   }
-  return (
-    <div class={["cluster-origin", props.class]} ref={origin}>
-      <div
-        class="cluster-card"
-        ref={card}
-        inert={!!props.active() && !expanded()}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && expanded()) {
-            event.stopPropagation()
-            toggle(false, true)
-          }
-        }}
-      >
-        <div class="cluster-control">
-          <FitPreview layoutWidth={props.width} item={props.name}>
-            {props.children}
-          </FitPreview>
-        </div>
-        <button
-          class="cluster-name"
-          ref={trigger}
-          type="button"
-          data-agent-hidden
-          aria-label={`View ${item.title} code`}
-          aria-expanded={expanded() ? "true" : "false"}
-          onClick={(event) => toggle(true, event.detail === 0)}
-        >
-          {item.title} <CodeIcon />
-        </button>
-        <div class="cluster-detail" data-agent-hidden inert={!expanded()}>
-          <div class="cluster-detail-head">
-            <h3 ref={heading} tabindex={-1}>
-              {item.title}
-            </h3>
-            <button
-              type="button"
-              aria-label={`Close ${item.title} details`}
-              onClick={(event) => toggle(false, event.detail === 0)}
-            >
-              ×
-            </button>
-          </div>
-          <pre>
-            <code ref={code} tabindex={-1}>
-              {snippet()}
-            </code>
-          </pre>
-          <div class="cluster-detail-actions">
-            <button type="button" onClick={() => void copy()}>
-              {status()}
-            </button>
-            <a href={`/components/${props.name}`}>
-              Open docs <ArrowIcon />
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ArchiveExample() {
-  let root: HTMLDivElement | undefined
-  const [archived, setArchived] = createSignal(false)
-  const [reset, setReset] = createSignal(0)
-  return (
-    <div class="cluster-archive-control" ref={root}>
-      <FuseUndoButton
-        label="Archive draft"
-        undoLabel="Undo archive"
-        committedLabel="Draft archived"
-        resetKey={reset()}
-        onCommit={() => {
-          const hadFocus = root?.contains(document.activeElement)
-          setArchived(true)
-          if (hadFocus) {
-            queueMicrotask(() =>
-              root?.querySelector<HTMLButtonElement>(".cluster-restore")?.focus({ preventScroll: true }),
-            )
-          }
-        }}
-      />
-      <button
-        class="cluster-restore"
-        type="button"
-        hidden={!archived()}
-        onClick={() => {
-          setReset((value) => value + 1)
-          setArchived(false)
-          queueMicrotask(() =>
-            root?.querySelector<HTMLElement>('[data-slot="fuse-undo-button-trigger"]')?.focus({ preventScroll: true }),
-          )
-        }}
-      >
-        Restore draft
-      </button>
-    </div>
-  )
-}
-
-function HeroCluster() {
-  let cluster: HTMLDivElement | undefined
-  let cursor: HTMLDivElement | undefined
-  let desk: HTMLDivElement | undefined
-  let radial: HTMLDivElement | undefined
-  let deploy: HTMLDivElement | undefined
-  let dock: HTMLDivElement | undefined
-  let running = false
-  let interacted = false
-  let finished = false
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let frame = 0
-  let lifted: HTMLElement | undefined
-  useHomePointer(
-    () => desk,
-    (point) => {
-      if (!desk || !cluster) return
-      if (!point) {
-        if (lifted) delete lifted.dataset.deskActive
-        lifted = undefined
-        delete desk.dataset.deskEngaged
-        return
+  const locate = (item: Spawn, at: Point) => {
+    const area = bounds()
+    if (narrow.matches) return { x: area.x, y: area.y }
+    const dx = (area.w - item.w) / 2
+    const dy = (area.h - item.h) / 2
+    const target = {
+      x: limit(at.x, area.x - dx, area.x + dx),
+      y: limit(at.y, area.y - dy, area.y + dy),
+    }
+    const xs = [target.x]
+    const ys = [target.y]
+    for (const other of live) {
+      const x = (item.w + other.w) / 2 + 24
+      const y = (item.h + other.h) / 2 + 24
+      xs.push(other.x - x, other.x + x)
+      ys.push(other.y - y, other.y + y)
+    }
+    let best: Point | undefined
+    let distance = Infinity
+    for (const x of xs) {
+      for (const y of ys) {
+        if (Math.abs(x - area.x) > dx || Math.abs(y - area.y) > dy) continue
+        const box = { x, y, w: item.w, h: item.h }
+        if (live.some((other) => hit(box, other, 24))) continue
+        const d = Math.hypot(x - at.x, y - at.y)
+        if (d < distance) {
+          best = { x, y }
+          distance = d
+        }
       }
-      if (cluster.dataset.detailOpen === "true") return
-      const x = point.x - cluster.offsetLeft
-      const y = point.y - cluster.offsetTop
-      const next = [...cluster.querySelectorAll<HTMLElement>(".cluster-origin")].find(
-        (origin) =>
-          x >= origin.offsetLeft &&
-          x < origin.offsetLeft + origin.offsetWidth &&
-          y >= origin.offsetTop &&
-          y < origin.offsetTop + origin.offsetHeight,
-      )
-      if (!next || next === lifted) return
-      if (lifted) delete lifted.dataset.deskActive
-      lifted = next
-      lifted.dataset.deskActive = "true"
-      desk.dataset.deskEngaged = "true"
-    },
-  )
-  const [volume, setVolume] = createSignal(65)
-  const [deployState, setDeployState] = createSignal<ActionState>("idle")
-  const [runs, setRuns] = createSignal(1284)
-  const [action, setAction] = createSignal("Workspace actions")
-  let autoDeploy = false
-  let deployTimer: ReturnType<typeof setTimeout> | undefined
-  const deployRelease = () => {
-    setDeployState("loading")
-    clearTimeout(deployTimer)
-    deployTimer = setTimeout(() => {
-      setDeployState("success")
-      setRuns((n) => n + 1)
-      deployTimer = setTimeout(() => setDeployState("idle"), 1800)
-    }, 900)
-  }
-  const [active, setActive] = createSignal<string>()
-  const stop = () => {
-    clearTimeout(timer)
-    cancelAnimationFrame(frame)
-    if (cursor) delete cursor.dataset.visible
-    const dockRoot = dock?.querySelector<HTMLElement>('[data-slot="floating-dock"]')
-    if (dockRoot && cluster?.dataset.demo === "true") clearDockPointer(dockRoot)
-    if (cluster) delete cluster.dataset.demo
-    if (autoDeploy) {
-      autoDeploy = false
-      setDeployState("idle")
     }
+    return best
   }
-  const play = () => {
-    if (
-      !running ||
-      interacted ||
-      finished ||
-      !cluster ||
-      !cursor ||
-      !dock ||
-      !radial ||
-      !deploy ||
-      cluster.matches(":hover, :focus-within")
-    )
+  const refreshCalm = () =>
+    queueMicrotask(() => {
+      field?.recalm()
+      if (reduced) field?.draw(time, 0, true)
+    })
+  const remove = (item: Spawn) => {
+    live = live.filter((other) => other !== item)
+    all = all.filter((other) => other !== item)
+    item.tasks = []
+    setItems([...all])
+    refreshCalm()
+  }
+  const dissolve = (item: Spawn) => {
+    live = live.filter((other) => other !== item)
+    item.tasks = []
+    if (reduced || item.phase === "gather") {
+      remove(item)
       return
-    cluster.dataset.demo = "true"
-    cursor.dataset.visible = "true"
-    const start = performance.now()
-    let step = 0
-    const tick = (now: number) => {
-      if (!running || !cluster || !cursor || interacted) return
-      const time = now - start
-      const rect = desk?.getBoundingClientRect() ?? cluster.getBoundingClientRect()
-      const dockRoot = dock?.querySelector<HTMLElement>('[data-slot="floating-dock"]')
-      const dockRect = dockRoot?.getBoundingClientRect()
-      const radialTrigger = radial?.querySelector<HTMLButtonElement>("[data-sd-radial-trigger]")
-      const radialRect = radialTrigger?.getBoundingClientRect()
-      const deployRect = deploy?.querySelector("button")?.getBoundingClientRect()
-      if (!dockRoot || !dockRect || !radialRect || !deployRect) {
-        stop()
-        return
-      }
-      const lerp = (a: number, b: number, t: number) => {
-        const x = Math.min(1, Math.max(0, t))
-        return a + (b - a) * x * x * (3 - 2 * x)
-      }
-      const dx = dockRect.right - 12,
-        dy = dockRect.top + dockRect.height / 2
-      const rx = radialRect.left + radialRect.width / 2,
-        ry = radialRect.top + radialRect.height / 2
-      const bx = deployRect.left + deployRect.width / 2,
-        by = deployRect.top + deployRect.height / 2
-      let x = dx,
-        y = dy
-      if (time < 1400) {
-        x = lerp(dockRect.left + 12, dx, time / 1400)
-        moveDockPointer(dockRoot, x, y, "horizontal")
-      } else if (time < 2100) {
-        clearDockPointer(dockRoot)
-        x = lerp(dx, rx, (time - 1400) / 700)
-        y = lerp(dy, ry, (time - 1400) / 700)
-      } else if (time < 3400) {
-        x = rx
-        y = ry
-        if (step === 0) {
-          step = 1
-          radialTrigger?.click()
-        }
-      } else if (time < 4100) {
-        if (step === 1) {
-          step = 2
-          radialTrigger?.click()
-          radialTrigger?.blur()
-        }
-        x = lerp(rx, bx, (time - 3400) / 700)
-        y = lerp(ry, by, (time - 3400) / 700)
-      } else if (time < 6300) {
-        x = bx
-        y = by
-        if (step === 2) {
-          step = 3
-          autoDeploy = true
-          setDeployState("loading")
-        }
-        if (step === 3 && time >= 5000) {
-          step = 4
-          setDeployState("success")
-          setRuns((n) => n + 1)
-        }
-      } else {
-        finished = true
-        stop()
-        return
-      }
-      cursor.style.transform = `translate3d(${x - rect.left}px, ${y - rect.top}px, 0)`
-      frame = requestAnimationFrame(tick)
     }
-    frame = requestAnimationFrame(tick)
+    item.exit = time
+    item.phase = "exit"
+    if (item.el) {
+      item.el.dataset.spawnPhase = "exit"
+      item.el.inert = true
+    }
+    field?.impulse(item.x, item.y, time, 1.1)
   }
-  const schedule = () => {
-    stop()
-    if (running && !interacted && !finished) timer = setTimeout(play, 2200)
+  const position = (item: Spawn, point: Point) => {
+    item.x = point.x
+    item.y = point.y
+    item.el?.style.setProperty("--hero-x", `${point.x}px`)
+    item.el?.style.setProperty("--hero-y", `${point.y}px`)
   }
+  const summon = (at: Point, source?: Spawn) => {
+    if (narrow.matches && live.length) dissolve(live[0]!)
+    if (live.length >= 3) dissolve(live.find((item) => item !== source)!)
+    const name = heroComponents[index % heroComponents.length]!
+    const [w, h] = sizes[name]
+    const item: Spawn = {
+      name,
+      w,
+      h,
+      x: at.x,
+      y: at.y,
+      start: time,
+      phase: reduced ? "live" : "gather",
+      tasks: [],
+      played: reduced,
+      reduced: () => reduced,
+      fieldEffect: (effect) => {
+        if (reduced) return
+        if (effect === "gather") field?.attract(item.x, item.y, time)
+        else field?.impulse(item.x, item.y, time, 1)
+      },
+      after: (ms, fn) => {
+        if (!reduced) item.tasks.push({ at: time + ms, run: fn })
+      },
+    }
+    let point = locate(item, at)
+    while (!point && live.some((other) => other !== source)) {
+      dissolve(live.find((other) => other !== source)!)
+      point = locate(item, at)
+    }
+    if (!point) return
+    index++
+    position(item, point)
+    live.push(item)
+    all.push(item)
+    setItems([...all])
+    refreshCalm()
+    if (!reduced) {
+      field?.attract(item.x, item.y, time)
+      if (source) field?.impulse(source.x, source.y, time, 0.8)
+    }
+  }
+  const stopAuto = () => {
+    user = true
+  }
+  const nextDemo = () => {
+    stopAuto()
+    lastSpawn = time
+    summon(bounds())
+  }
+  const nextFrom = (event: MouseEvent, item: Spawn) => {
+    if (!event.isTrusted || (event.target as Element).closest("a")) return
+    stopAuto()
+    item.played = true
+    if (narrow.matches || (!reduced && time - lastSpawn < 900) || item.phase !== "live") return
+    lastSpawn = time
+    live = [...live.filter((other) => other !== item), item]
+    const run = () => {
+      if (!narrow.matches && live.includes(item)) summon(item, item)
+    }
+    if (reduced) run()
+    else tasks.push({ at: time + 380, run })
+  }
+  const emptyClick = (event: MouseEvent) => {
+    if (!event.isTrusted || (event.target as Element).closest(".home-hero-copy, .hero-spawn, .hero-controls")) return
+    if (narrow.matches || (!reduced && time - lastSpawn < 900)) return
+    stopAuto()
+    lastSpawn = time
+    const rect = root.getBoundingClientRect()
+    summon({ x: event.clientX - rect.left, y: event.clientY - rect.top })
+  }
+
+  const runTasks = (queue: Task[]) => {
+    const ready = queue.filter((task) => task.at <= time)
+    for (const task of ready) {
+      queue.splice(queue.indexOf(task), 1)
+      task.run()
+    }
+  }
+  const tick = (now: number) => {
+    raf = 0
+    if (!running || reduced) return
+    const dt = lastFrame ? Math.min(50, now - lastFrame) : 1000 / 60
+    lastFrame = now
+    time += dt
+    runTasks(tasks)
+    for (const item of all) {
+      const age = time - item.start
+      if (item.phase === "exit") {
+        const p = limit((time - item.exit!) / 600, 0, 1)
+        item.el?.style.setProperty("--r", `${7.4 * (1 - smooth(p))}px`)
+        if (p === 1) remove(item)
+        continue
+      }
+      if (item.phase === "gather" && age >= 520) {
+        item.phase = "develop"
+        if (item.el) item.el.dataset.spawnPhase = "develop"
+        field?.impulse(item.x, item.y, time, 1.5)
+      }
+      if (item.phase === "develop") {
+        const p = limit((age - 520) / 800, 0, 1)
+        item.el?.style.setProperty("--r", `${7.4 * smooth(p)}px`)
+        if (p === 1) {
+          item.phase = "live"
+          if (item.el) {
+            item.el.dataset.spawnPhase = "live"
+            item.el.inert = false
+          }
+        }
+      }
+      if (item.phase === "live" && age >= 1570 && !item.played) {
+        item.played = true
+        item.play?.()
+      }
+      runTasks(item.tasks)
+    }
+    if (!user && autoCount < spots.length && time >= autoAt) {
+      const [x, y] = spots[autoCount++]!
+      summon({ x: (x / 1440) * root.clientWidth, y: (y / 820) * root.clientHeight })
+      autoAt = time + 4200
+    }
+    if (time - lastDraw >= 28) {
+      field?.draw(time, lastDraw === -Infinity ? dt : Math.min(50, time - lastDraw))
+      lastDraw = time
+    }
+    raf = requestAnimationFrame(tick)
+  }
+
   useVisibleMotion(
-    () => cluster,
-    (visible) => {
-      running = visible
-      if (visible && cluster) cluster.dataset.intro = "true"
-      schedule()
+    () => root,
+    (active) => {
+      running = active
+      lastFrame = 0
+      lastDraw = -Infinity
+      if (active && !raf) raf = requestAnimationFrame(tick)
+      if (!active) {
+        cancelAnimationFrame(raf)
+        raf = 0
+        field?.clearPointer()
+      }
     },
   )
+
   onSettled(() => {
-    const takeControl = () => {
-      interacted = true
-      stop()
+    field = createHeroField(root, canvas, mark)
+    const motion = matchMedia("(prefers-reduced-motion: reduce)")
+    const dark = matchMedia("(prefers-color-scheme: dark)")
+    reduced = motion.matches
+    let disposed = false
+    const rebuild = () => {
+      if (disposed) return
+      root.dataset.compact = String(narrow.matches)
+      setCompact(narrow.matches)
+      if (narrow.matches) for (const item of live.slice(0, -1)) remove(item)
+      field?.build()
+      const previous = [...live]
+      live = []
+      for (const item of previous) {
+        const point = locate(item, item)
+        if (point) {
+          position(item, point)
+          live.push(item)
+        } else remove(item)
+      }
+      field?.recalm()
+      field?.draw(time, 0, reduced)
     }
-    window.addEventListener("pointermove", takeControl, { passive: true })
-    window.addEventListener("pointerdown", takeControl, { passive: true })
-    window.addEventListener("keydown", takeControl)
-    const focusControl = () => {
-      if (cluster?.dataset.demo !== "true") takeControl()
+    const recolor = () => {
+      field?.readStyle()
+      field?.draw(time, 0, reduced)
     }
-    cluster?.addEventListener("focusin", focusControl)
+    const onMotion = () => {
+      reduced = motion.matches
+      if (reduced) {
+        user = true
+        tasks = []
+        for (const item of all) {
+          if (item.phase === "exit") remove(item)
+          else {
+            item.phase = "live"
+            item.played = true
+            item.tasks = []
+            if (item.el) {
+              item.el.dataset.spawnPhase = "live"
+              item.el.inert = false
+            }
+          }
+        }
+        if (!live.length) summon(bounds())
+      }
+      recolor()
+    }
+    const onPointer = (event: PointerEvent) => {
+      if (!reduced && running) field?.pointer(event, time)
+    }
+    const clear = () => field?.clearPointer()
+    const reposition = () => field?.position()
+    rebuild()
+    if (reduced) onMotion()
+    const resize = new ResizeObserver(rebuild)
+    resize.observe(root)
+    resize.observe(stage)
+    resize.observe(mark)
+    const theme = new MutationObserver(recolor)
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] })
+    void document.fonts.ready.then(rebuild)
+    motion.addEventListener("change", onMotion)
+    narrow.addEventListener("change", rebuild)
+    dark.addEventListener("change", recolor)
+    window.addEventListener("scroll", reposition, { passive: true })
+    root.addEventListener("pointermove", onPointer, { passive: true })
+    root.addEventListener("pointerleave", clear)
+    root.addEventListener("pointercancel", clear)
     return () => {
-      stop()
-      window.removeEventListener("pointermove", takeControl)
-      window.removeEventListener("pointerdown", takeControl)
-      window.removeEventListener("keydown", takeControl)
-      cluster?.removeEventListener("focusin", focusControl)
-      clearTimeout(deployTimer)
+      disposed = true
+      running = false
+      cancelAnimationFrame(raf)
+      resize.disconnect()
+      theme.disconnect()
+      motion.removeEventListener("change", onMotion)
+      narrow.removeEventListener("change", rebuild)
+      dark.removeEventListener("change", recolor)
+      window.removeEventListener("scroll", reposition)
+      root.removeEventListener("pointermove", onPointer)
+      root.removeEventListener("pointerleave", clear)
+      root.removeEventListener("pointercancel", clear)
     }
   })
-  const cards = [
-    {
-      name: "floating-dock",
-      class: "cluster-dock",
-      width: 212,
-      render: () => (
-        <div ref={dock}>
-          <Dock />
-        </div>
-      ),
-    },
-    {
-      name: "elastic-slider",
-      class: "cluster-slider",
-      width: 240,
-      render: () => (
-        <ElasticSlider
-          label="Volume"
-          value={volume()}
-          onValueChange={setVolume}
-          min={0}
-          max={100}
-          unit="%"
-          ticks={11}
-        />
-      ),
-    },
-    {
-      name: "interactive-metric-card",
-      class: "cluster-metric",
-      width: 240,
-      render: () => (
-        <InteractiveMetricCard
-          label="Completed runs"
-          value={runs()}
-          change="+12.4%"
-          trend="up"
-          series={[22, 34, 28, 43, 37, 54, 46, 65, 56, 76, 61, 92]}
-          detail="Compared with the previous 7 days."
-        />
-      ),
-    },
-    {
-      name: "radial-menu",
-      class: "cluster-radial",
-      width: 224,
-      render: () => (
-        <div class="cluster-quick-actions" ref={radial}>
-          <RadialMenu
-            items={actionIcons}
-            label="Workspace actions"
-            radiusPx={48}
-            onSelect={(id) => setAction(actionIcons.find((i) => i.id === id)?.label ?? id)}
-          />
-          <span role="status">{action()}</span>
-        </div>
-      ),
-    },
-    {
-      name: "stateful-button",
-      class: "cluster-deploy",
-      width: 164,
-      render: () => (
-        <div ref={deploy}>
-          <StatefulButton
-            label="Deploy"
-            loadingLabel="Deploying…"
-            successLabel="Deployed"
-            state={deployState()}
-            onAction={deployRelease}
-          />
-        </div>
-      ),
-    },
-    { name: "fuse-undo-button", class: "cluster-archive", width: 180, render: ArchiveExample },
-  ]
-  return (
-    <div class="hero-desk" ref={desk}>
-      <div class="hero-cluster" ref={cluster} data-detail-open={active() ? "true" : undefined}>
-        <For each={cards}>
-          {(item) => (
-            <HeroCard name={item.name} class={item.class} width={item.width} active={active} choose={setActive}>
-              <item.render />
-            </HeroCard>
-          )}
-        </For>
-      </div>
-      <div class="cluster-cursor" ref={cursor} data-agent-hidden aria-hidden="true">
-        <svg width="20" height="24" viewBox="0 0 20 24">
-          <path
-            d="M2 2 17 13l-7 1.5-3 7z"
-            fill="currentColor"
-            stroke="var(--sd-surface)"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-          />
-        </svg>
-      </div>
-    </div>
-  )
-}
 
-export function HomeHero() {
   return (
-    <section class="home-band home-hero-band" data-tone="contrast" aria-labelledby="home-title">
-      <div class="home-band-inner home-hero">
-        <HeroCopy />
-        <HeroCluster />
+    <section
+      class="home-hero"
+      aria-labelledby="home-title"
+      ref={root}
+      onClick={emptyClick}
+      style={{ "--hero-stage-width": `${stageWidth}px`, "--hero-stage-height": `${stageHeight}px` }}
+    >
+      <canvas class="hero-field" ref={canvas} aria-hidden="true" />
+      <div class="home-hero-copy" data-calm data-agent-hidden>
+        <h1 id="home-title" class="home-title">
+          <span>UI components </span>
+          <span>for humans </span>
+          <span>&amp; agents</span>
+        </h1>
+        <div class="home-actions">
+          <a
+            class="home-cta"
+            href="/components"
+            aria-label={`Explore ${CATALOG_COMPONENTS.length} components for ${FRAMEWORK_INFO[framework()].label}`}
+          >
+            {CATALOG_COMPONENTS.length} components <ArrowRightIcon />
+          </a>
+          <a
+            class="home-pill"
+            href="/blocks"
+            aria-label={`Explore ${orderedBlocks.length} blocks and motion effects for ${FRAMEWORK_INFO[framework()].label}`}
+          >
+            {orderedBlocks.length} blocks &amp; motion <ArrowRightIcon />
+          </a>
+        </div>
+        <div class="hero-agent-line">
+          <span>Let your agent set it up</span>
+          <button
+            type="button"
+            class="hero-copy-prompt"
+            aria-label="Copy agent setup prompt"
+            onClick={() => void copyPrompt()}
+          >
+            <span class="hero-prompt-preview">
+              Read {location.host}/llms.txt<span> and set up Sodium</span>
+            </span>
+            <span class="hero-prompt-short">Copy agent setup prompt</span>
+            <CopyIcon />
+          </button>
+        </div>
       </div>
+      <div class="hero-playground" onFocusIn={stopAuto}>
+        <div class="hero-controls" data-calm data-agent-hidden>
+          <Show when={compact() && current()} keyed>
+            {caption}
+          </Show>
+          <button type="button" class="hero-next" onClick={nextDemo}>
+            Next demo <ArrowRightIcon />
+          </button>
+        </div>
+        <div class="hero-stage" ref={stage}>
+          <For each={items()}>
+            {(item) => (
+              <div
+                class="hero-spawn"
+                data-component={item.name}
+                data-spawn-phase={item.phase}
+                data-calm
+                ref={(el) => {
+                  item.el = el
+                }}
+                inert={item.phase !== "live"}
+                style={{
+                  "--hero-x": `${item.x}px`,
+                  "--hero-y": `${item.y}px`,
+                  width: `${item.w}px`,
+                  "--hero-height": `${item.h}px`,
+                  "--r": item.phase === "live" ? "7.4px" : "0px",
+                }}
+                onPointerDown={stopAuto}
+                onFocusIn={() => {
+                  item.played = true
+                }}
+                onClick={(event) => nextFrom(event, item)}
+              >
+                <HeroDemoComponent demo={item} />
+                <Show when={!compact()}>{caption(item)}</Show>
+              </div>
+            )}
+          </For>
+        </div>
+      </div>
+      <div class="hero-wordmark-region" ref={mark} aria-hidden="true" />
     </section>
   )
 }

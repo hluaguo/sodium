@@ -184,7 +184,7 @@ function McpUsage() {
           {recording() ? "Replay motion" : "Run motion"} <ArrowRightIcon />
         </button>
         <span class="feature-motion-time" aria-live="off">
-          {frames()[selected()]?.ms ?? 0}ms
+          <span>{frames()[selected()]?.ms ?? 0}</span>ms
         </span>
       </div>
       <div class="feature-motion-frames" role="group" aria-label="Captured frames">
@@ -242,7 +242,7 @@ export function HomeFeatures() {
   return (
     <section class="home-band home-features" aria-labelledby="home-features-title">
       <div class="home-band-inner">
-        <header class="home-editorial-head" data-agent-hidden>
+        <header class="home-heading" data-agent-hidden>
           <h2 id="home-features-title">Frameworks and tools</h2>
         </header>
         <div class="home-feature-tabs" role="group" aria-label="Select a tool preview" data-agent-hidden>

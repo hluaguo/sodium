@@ -37,7 +37,7 @@ function HomeFinale() {
     timer = setTimeout(() => setCopied(false), 1600)
   }
   return (
-    <section class="home-band home-finale" data-tone="contrast" data-agent-hidden aria-labelledby="home-finale-title">
+    <section class="home-band home-finale" data-agent-hidden aria-labelledby="home-finale-title">
       <div class="home-band-inner finale-inner">
         <div class="finale-copy">
           <h2 id="home-finale-title">Start building</h2>

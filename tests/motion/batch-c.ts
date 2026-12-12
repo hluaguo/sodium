@@ -183,7 +183,7 @@ try {
         await demo.screenshot({
           path: `${output}/${name}-${width}-${theme}.png`,
           animations: "disabled",
-          style: ".topbar { position: static !important; }",
+          style: ".site-chrome { display: none !important; }",
         })
       }
     }

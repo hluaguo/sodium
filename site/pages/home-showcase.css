@@ -1,25 +1,3 @@
-.home-workbench-inner,
-.theater-heading {
-  width: min(100%, var(--site-max, 78rem));
-  margin-inline: auto;
-  min-width: 0;
-}
-.workbench-heading,
-.theater-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-bottom: 2.5rem;
-}
-.home .workbench-heading h2:not([data-slot]),
-.home .theater-heading h2:not([data-slot]) {
-  margin: 0;
-  font: 600 clamp(2.5rem, 5vw, 4.5rem)/1.08 var(--site-font-display, var(--sd-font));
-  letter-spacing: -0.04em;
-  color: var(--sd-fg);
-}
 .home-showcase {
   min-width: 0;
 }
@@ -45,6 +23,7 @@
   border-radius: 12px;
   background: var(--sd-muted);
   color: var(--sd-muted-fg);
+  box-shadow: var(--site-inset);
 }
 .workbench-search:focus-within {
   outline: 2px solid var(--sd-ring);
@@ -120,7 +99,7 @@
 .workbench-group h3 {
   margin: 0 0 0.5rem;
   padding-inline: 0.75rem;
-  font: 500 0.75rem/1.5 var(--sd-font);
+  font: 500 0.75rem/1.5 var(--sd-font-mono);
   color: var(--sd-muted-fg);
 }
 .workbench-group button {
@@ -141,6 +120,19 @@
   font: 450 0.875rem/1.25 var(--sd-font);
   overflow-wrap: anywhere;
 }
+@media (forced-colors: none) {
+  .workbench-list {
+    background: var(--sd-bg);
+  }
+  .workbench-group button {
+    mix-blend-mode: difference;
+    color: white;
+  }
+  .workbench-list .workbench-selector {
+    background: var(--sd-fg);
+    box-shadow: var(--site-control-edge);
+  }
+}
 .workbench-group button[aria-current="true"] {
   font-weight: 600;
 }
@@ -148,13 +140,13 @@
   position: absolute;
   z-index: -1;
   inset: 0 auto auto 0;
-  border-radius: var(--sd-radius-sm);
   background: var(--sd-muted);
   opacity: 0;
   pointer-events: none;
   transition:
     transform var(--sd-duration) var(--sd-ease),
     opacity var(--sd-duration-fast) var(--sd-ease);
+  border-radius: 999px;
 }
 .workbench-empty {
   display: flex;
@@ -175,8 +167,7 @@
   min-width: 0;
   border-radius: 24px;
   background: var(--sd-surface);
-  box-shadow: var(--home-raise);
-  border: 1px solid var(--sd-border);
+  border: 1px solid var(--site-line);
   color: var(--sd-fg);
 }
 .workbench-stage-head,
@@ -192,8 +183,8 @@
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
-  font: 600 1rem/1.25 var(--sd-font);
   letter-spacing: -0.02em;
+  font: 650 1.375rem/1.5rem var(--site-font-display);
 }
 .workbench-stage-head a,
 .home-demo-unavailable a {
@@ -203,13 +194,16 @@
   gap: 0.5rem;
   min-height: 2rem;
   flex: none;
-  color: var(--sd-muted-fg);
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--sd-border);
+  color: var(--sd-fg);
   text-decoration: none;
-  font: 500 0.875rem var(--sd-font);
+  font: 500 0.8125rem var(--sd-font);
 }
 .workbench-stage-head a:hover,
 .home-demo-unavailable a:hover {
-  color: var(--sd-fg);
+  background: var(--sd-muted);
 }
 .workbench-viewport {
   isolation: isolate;
@@ -248,9 +242,19 @@
   font: 500 0.875rem var(--sd-font);
   border-top: 1px solid var(--sd-border);
 }
+.workbench-code-bar > span {
+  font: 0.75rem/1 var(--sd-font-mono);
+}
 .workbench-code-bar button {
-  color: var(--sd-muted-fg);
-  padding-left: 0;
+  color: var(--sd-fg);
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: var(--sd-muted);
+}
+.workbench-code-bar button:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--sd-bg);
+  background: var(--sd-fg);
+  box-shadow: var(--site-control-edge);
 }
 .workbench-code-panel {
   padding: 1rem 1.5rem 1.5rem;
@@ -327,11 +331,6 @@
   }
 }
 @media (max-width: 700px) {
-  .workbench-heading,
-  .theater-heading {
-    margin-bottom: 1.5rem;
-    gap: 0.5rem;
-  }
   .workbench {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -378,9 +377,11 @@
     padding: 0.75rem 1rem;
   }
   .workbench-stage-head h3 {
-    font-size: 0.875rem;
+    font-size: 1rem;
+    line-height: 1.125rem;
   }
   .workbench-stage-head a {
+    padding-inline: 0.5rem;
     font-size: 0.75rem;
   }
   .workbench-viewport {
@@ -432,20 +433,13 @@
 .home-showcase {
   box-sizing: border-box;
   height: var(--home-view-height);
-  padding-block: clamp(1.5rem, 4svh, 2.5rem);
+  padding-block: var(--home-band-padding);
 }
 .home-workbench-inner {
   height: 100%;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: clamp(1rem, 3svh, 1.5rem);
-}
-.workbench-heading {
-  margin-bottom: 0;
-}
-.home .workbench-heading h2:not([data-slot]),
-.home .theater-heading h2:not([data-slot]) {
-  font-size: clamp(2.5rem, min(5vw, 8svh), 4rem);
+  gap: var(--home-heading-gap);
 }
 .workbench {
   height: 100%;

@@ -3,14 +3,14 @@
   margin-top: 1.5rem;
 }
 .component-doc .doc-head .lede {
-  font-size: 1rem;
   line-height: 1.5;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
 }
 .component-doc .frame {
   min-width: 0;
   min-height: 0;
   grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--site-line);
   border-radius: var(--sd-radius-xl);
 }
 .component-doc .frame:not(.frame-block) .stage {
@@ -175,13 +175,11 @@
 }
 .component-doc .variants {
   gap: 0;
-  padding: 0.25rem;
-  border: 1px solid var(--hairline);
-  border-radius: var(--sd-radius-lg);
-  background: var(--sd-surface);
+  padding: 0;
+  border-block: 1px solid var(--site-line);
 }
 .component-doc .variant + .variant {
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid var(--site-line);
 }
 .component-doc .variant-intent {
   margin-left: auto;
@@ -248,7 +246,9 @@
 }
 .component-doc :is(#variants, #api) > h2:not([data-slot]) {
   margin: 2.5rem 0 1rem;
-  font-size: 1.25rem;
+  font-size: clamp(1.5rem, 2.25vw, 2rem);
+  letter-spacing: -0.035em;
+  font-weight: 650;
 }
 .component-doc .api-part + .api-part {
   margin-top: 1.5rem;

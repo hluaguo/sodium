@@ -1,101 +1,11 @@
 import "./home-exhibit.css"
 import { createSignal, createEffect, For, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { FRAMEWORK_INFO, FRAMEWORKS, getItem } from "@registry/registry"
-import { copyText } from "../lib/clipboard"
-import { CheckIcon, CopyIcon } from "../lib/copy"
+import { getItem } from "@registry/registry"
 import { orderedBlocks } from "../lib/discovery"
-import { framework, setFramework } from "../lib/framework"
-import { createLinearizer, selectHomeText } from "../lib/home-feel"
-import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, FrameworkIcon } from "../lib/icons"
+import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon } from "../lib/icons"
 import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
-import { modLabel } from "../lib/keys"
 import { LiveExample, DemoSkeleton, FitPreview, preloadExample, usePreviewVisibility } from "./home-showcase"
-
-type CopyStatus = "idle" | "copied" | "failed"
-
-function HomeInstallRail() {
-  let commandEl!: HTMLElement
-  let groupEl: HTMLDivElement | undefined
-  let indicatorEl: HTMLSpanElement | undefined
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const attempts = createLinearizer()
-  const [status, setStatus] = createSignal<CopyStatus>("idle")
-  const packages = () => FRAMEWORK_INFO[framework()].packages.filter((p) => p.startsWith("@ui-sdk/"))
-  const command = () => `npm install ${packages().join(" ")}`
-
-  useSegmentedIndicator(
-    () => groupEl,
-    () => indicatorEl,
-    framework,
-  )
-
-  const settle = (next: CopyStatus, token: number) => {
-    if (!attempts.isCurrent(token)) return
-    clearTimeout(timer)
-    setStatus(next)
-    if (next !== "failed")
-      timer = setTimeout(() => {
-        if (attempts.isCurrent(token)) setStatus("idle")
-      }, 1600)
-  }
-  createEffect(framework, () => {
-    attempts.next()
-    clearTimeout(timer)
-    setStatus("idle")
-  })
-  const copy = () => {
-    const token = attempts.next()
-    settle("copied", token)
-    void copyText(command()).then((ok) => {
-      if (!ok && attempts.isCurrent(token)) {
-        settle("failed", token)
-        selectHomeText(commandEl)
-      }
-    })
-  }
-
-  onSettled(() => () => {
-    attempts.next()
-    clearTimeout(timer)
-  })
-
-  return (
-    <div class="home-install-rail" data-agent-hidden>
-      <div class="home-install-framework exhibit-segmented" ref={groupEl} role="group" aria-label="Install framework">
-        <span class="nav-indicator" ref={indicatorEl} aria-hidden="true" />
-        <For each={FRAMEWORKS}>
-          {(fw) => (
-            <button type="button" aria-pressed={framework() === fw ? "true" : "false"} onClick={() => setFramework(fw)}>
-              <FrameworkIcon framework={fw} />
-              {FRAMEWORK_INFO[fw].label}
-            </button>
-          )}
-        </For>
-      </div>
-      <code class="home-install-command" ref={commandEl} tabindex={-1}>
-        {command()}
-      </code>
-      <button
-        class="home-install-copy"
-        type="button"
-        aria-label="Copy install command"
-        data-copy-status={status()}
-        onClick={copy}
-      >
-        {status() === "copied" ? <CheckIcon /> : <CopyIcon />}
-        {status() === "copied" ? "Copied" : status() === "failed" ? `Press ${modLabel}C` : "Copy"}
-      </button>
-      <span class="sr-only" role="status">
-        {status() === "copied"
-          ? "Copied install command"
-          : status() === "failed"
-            ? `Command selected. Press ${modLabel}C`
-            : ""}
-      </span>
-    </div>
-  )
-}
 
 const BLOCKS = [
   "image-compare",
@@ -425,14 +335,8 @@ function HomeExhibit() {
     }
   }
   return (
-    <section
-      class="home-band home-exhibit-section"
-      data-tone="contrast"
-      ref={root}
-      aria-labelledby="exhibit-title"
-      onKeyDown={onKeys}
-    >
-      <div class="theater-heading home-band-inner" data-agent-hidden>
+    <section class="home-band home-exhibit-section" ref={root} aria-labelledby="exhibit-title" onKeyDown={onKeys}>
+      <div class="home-heading home-band-inner" data-agent-hidden>
         <h2 id="exhibit-title">Blocks &amp; Motion</h2>
         <a class="home-link" href="/blocks">
           View all {orderedBlocks.length} <ArrowIcon />
@@ -523,5 +427,5 @@ function HomeExhibit() {
     </section>
   )
 }
-export { HomeInstallRail, HomeExhibit }
+export { HomeExhibit }
 export { HomeShowcase } from "./home-showcase"

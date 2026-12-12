@@ -17,6 +17,7 @@ import { fitPreview, preloadPreview } from "../lib/fit-preview"
 import { openSearch } from "../lib/search"
 import { flipVisibleCollection, useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
+import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 
 const FILTERS = ["All", ...COMPONENT_FAMILIES]
@@ -271,13 +272,10 @@ function Catalog() {
 
   return (
     <article class="showcase catalog">
-      <header class="showcase-head" data-agent-hidden>
-        <h1 class="showcase-title">Components</h1>
-        <p class="showcase-description">
-          {CATALOG_COMPONENTS.length} free, accessible React and SolidJS UI components for Next.js, Vite and Tailwind
-          CSS. Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
-        </p>
-      </header>
+      <ShowcaseHead title="Components" count={visible().length}>
+        {CATALOG_COMPONENTS.length} free, accessible React and SolidJS UI components for Next.js, Vite and Tailwind CSS.
+        Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
+      </ShowcaseHead>
 
       <div class="showcase-toolbar" data-agent-hidden>
         <div class="showcase-filters" ref={filters} role="group" aria-label="Filter by family">
@@ -306,7 +304,7 @@ function Catalog() {
               type="search"
               aria-label="Filter components"
               aria-keyshortcuts="/"
-              placeholder="Filter components"
+              placeholder="Filter"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
               onKeyDown={onFilterKeyDown}

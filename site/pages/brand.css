@@ -45,10 +45,10 @@
   & h1 {
     margin: 0;
     font-family: var(--site-font-display);
-    font-size: clamp(2rem, 4vw, 3rem);
-    font-weight: 600;
+    font-size: var(--site-title-size);
+    font-weight: var(--site-title-weight);
     line-height: 1.06;
-    letter-spacing: -0.03em;
+    letter-spacing: var(--site-title-tracking);
     color: var(--sd-fg);
   }
 }

@@ -11,7 +11,9 @@ import "./floating-dock.css"
 
 export type { FloatingDockOrientation } from "@/lib/sodium-floating-dock"
 export type FloatingDockItem = { id: string; label: string; icon: ReactNode }
-export type FloatingDockProps = {
+export type FloatingDockLink = FloatingDockItem & { href: string; shortLabel?: string }
+type ToolbarDockProps = {
+  mode?: "toolbar"
   items: FloatingDockItem[]
   label?: string
   orientation?: FloatingDockOrientation
@@ -20,7 +22,61 @@ export type FloatingDockProps = {
   onValueChange?: (id: string) => void
 }
 
-export function FloatingDock(props: FloatingDockProps) {
+type NavigationDockProps = {
+  mode: "navigation"
+  items: FloatingDockLink[]
+  label?: string
+  value?: string
+  className?: string
+  children?: ReactNode
+}
+export type FloatingDockProps = ToolbarDockProps | NavigationDockProps
+
+export function FloatingDockContent(props: { icon: ReactNode; label: string; shortLabel?: string }) {
+  return (
+    <>
+      <span data-sd-dock-glyph="" aria-hidden="true">
+        {props.icon}
+      </span>
+      <span data-sd-dock-label="" aria-hidden="true">
+        {props.label}
+      </span>
+      {props.shortLabel && (
+        <span data-sd-dock-short-label="" aria-hidden="true">
+          {props.shortLabel}
+        </span>
+      )}
+      <span data-sd-dock-dot="" aria-hidden="true" />
+    </>
+  )
+}
+
+function NavigationDock(props: NavigationDockProps) {
+  return (
+    <nav
+      data-slot="floating-dock"
+      data-mode="navigation"
+      className={props.className}
+      aria-label={props.label ?? "Navigation"}
+    >
+      {props.items.map((item) => (
+        <a
+          key={item.id}
+          data-sd-dock-item=""
+          href={item.href}
+          aria-label={item.label}
+          aria-current={props.value === item.id ? "page" : undefined}
+          data-active={props.value === item.id ? "" : undefined}
+        >
+          <FloatingDockContent icon={item.icon} label={item.label} shortLabel={item.shortLabel ?? item.label} />
+        </a>
+      ))}
+      {props.children}
+    </nav>
+  )
+}
+
+function ToolbarDock(props: ToolbarDockProps) {
   const [internal, setInternal] = useState<string>()
   const [focused, setFocused] = useState<string>()
   const value = props.value ?? internal ?? props.defaultValue ?? props.items[0]?.id
@@ -33,6 +89,7 @@ export function FloatingDock(props: FloatingDockProps) {
   return (
     <div
       data-slot="floating-dock"
+      data-mode="toolbar"
       role="toolbar"
       aria-label={props.label ?? "Workspace dock"}
       aria-orientation={props.orientation ?? "horizontal"}
@@ -66,15 +123,13 @@ export function FloatingDock(props: FloatingDockProps) {
             props.onValueChange?.(item.id)
           }}
         >
-          <span data-sd-dock-glyph="" aria-hidden="true">
-            {item.icon}
-          </span>
-          <span data-sd-dock-label="" aria-hidden="true">
-            {item.label}
-          </span>
-          <span data-sd-dock-dot="" aria-hidden="true" />
+          <FloatingDockContent icon={item.icon} label={item.label} />
         </Toggle>
       ))}
     </div>
   )
+}
+
+export function FloatingDock(props: FloatingDockProps) {
+  return props.mode === "navigation" ? <NavigationDock {...props} /> : <ToolbarDock {...props} />
 }

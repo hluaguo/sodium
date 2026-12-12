@@ -8,6 +8,7 @@ import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview, previewDemos, previewReady } from "../lib/fit-preview"
 import { CatalogIndex, EmptyResult } from "./catalog"
+import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./blocks.css"
 
@@ -209,13 +210,10 @@ function Blocks() {
 
   return (
     <article class="showcase blocks-showcase">
-      <header class="showcase-head" data-agent-hidden>
-        <h1 class="showcase-title">Blocks</h1>
-        <p class="showcase-description">
-          {orderedBlocks.length} free, copy-paste UI blocks and motion effects for React and SolidJS, from dashboards
-          with charts and data tables to AI agent interfaces, ecommerce, sign-in and account settings.
-        </p>
-      </header>
+      <ShowcaseHead title="Blocks" count={filtered().length}>
+        {orderedBlocks.length} free, copy-paste UI blocks and motion effects for React and SolidJS, from dashboards with
+        charts and data tables to AI agent interfaces, ecommerce, sign-in and account settings.
+      </ShowcaseHead>
 
       <div class="showcase-toolbar" data-agent-hidden>
         <div
@@ -253,7 +251,7 @@ function Blocks() {
               type="search"
               aria-label="Filter blocks"
               aria-keyshortcuts="/"
-              placeholder="Filter blocks"
+              placeholder="Filter"
               value={query()}
               onInput={(event) => setQuery(event.currentTarget.value)}
               onKeyDown={onFilterKeyDown}

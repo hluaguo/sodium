@@ -859,6 +859,48 @@ async function checkCatalog(page: Page) {
   console.log(`✓ catalog indicator: ${frames} distinct frames, transform-only continuity`)
 }
 
+async function checkHeroLayout(page: Page) {
+  await page.setViewportSize({ width: 960, height: 720 })
+  await page.goto(`${base}/`)
+  await page.keyboard.press("Tab")
+  const hero = page.locator(".home-hero")
+  await hero.locator('.hero-spawn[data-spawn-phase="live"]').waitFor()
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.evaluate(() => document.fonts.ready)
+  for (const [width, height] of [
+    [960, 720],
+    [900, 720],
+    [844, 390],
+    [667, 375],
+    [640, 360],
+    [320, 568],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.waitForFunction(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+      const copy = box(".home-hero-copy")
+      const word = box(".hero-wordmark-region")
+      const demo = box(".hero-spawn")
+      const next = box(".hero-next")
+      const dock = box(".site-dock")
+      const apart = (a: DOMRect, b: DOMRect) =>
+        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+      return (
+        demo.width > 0 &&
+        demo.height > 0 &&
+        demo.left >= 0 &&
+        demo.right <= innerWidth &&
+        [copy, demo, next].every((box) => box.bottom <= dock.top && apart(box, word)) &&
+        apart(copy, demo) &&
+        apart(copy, next) &&
+        apart(demo, next)
+      )
+    })
+  }
+  console.log("✓ homepage: autoplay after Tab and distinct copy, demo, controls and wordmark across resizes")
+}
+
 async function checkHome(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: "reduce" })
@@ -867,7 +909,9 @@ async function checkHome(page: Page) {
   await hero.waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
   const bandBackgrounds = () =>
-    page.locator(".home-band").evaluateAll((bands) => bands.map((band) => getComputedStyle(band).backgroundColor))
+    page
+      .locator(".home-hero, .home-band")
+      .evaluateAll((bands) => bands.map((band) => getComputedStyle(band).backgroundColor))
   for (const colorScheme of ["light", "dark"] as const) {
     await page.evaluate(() => localStorage.removeItem("sodium-theme"))
     await page.emulateMedia({ colorScheme })
@@ -889,49 +933,58 @@ async function checkHome(page: Page) {
   await page.waitForFunction(() => document.fonts.status === "loaded")
   console.log("✓ homepage: all band backgrounds follow both system themes and persisted overrides")
 
-  const anchored = () =>
-    hero
-      .locator(
-        '.cluster-origin, .cluster-control [data-slot="slider-control"], .cluster-control [data-slot="interactive-metric-card"], .cluster-control [data-slot="radial-menu"], .cluster-control [data-slot="stateful-button"], .cluster-control [data-slot="floating-dock"], .cluster-control [data-slot="fuse-undo-button-trigger"]',
-      )
-      .evaluateAll((objects) =>
-        objects.map((el) => {
-          const rect = el.getBoundingClientRect()
-          return [rect.x + scrollX, rect.y + scrollY, rect.width, rect.height]
-        }),
-      )
-  const before = await anchored()
-  const radial = hero.getByRole("button", { name: "Workspace actions" })
-  await radial.click()
-  assert.equal(await radial.getAttribute("aria-expanded"), "true")
-  await radial.click()
-  const deploy = hero.getByRole("button", { name: "Deploy", exact: true })
-  await deploy.click()
-  assert.equal(await deploy.getAttribute("data-state"), "loading")
-  const after = await anchored()
-  assert.ok(
-    before.every((rect, i) => rect.every((value, j) => Math.abs(value - after[i]![j]!) < 1)),
-    "Hero controls must stay anchored in document space",
-  )
-  const desk = hero.locator(".hero-cluster")
-  assert.equal(await desk.evaluate((el) => getComputedStyle(el).transform), "none")
-  assert.equal(await desk.getAttribute("data-home-motion"), "paused")
-  assert.ok(
-    await hero
-      .locator(".cluster-card")
-      .evaluateAll((cards) => cards.every((card) => getComputedStyle(card).transform === "none")),
-    "Hero cards must not move with reduced motion",
-  )
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
-  console.log("✓ homepage: stable mobile hero controls, no horizontal overflow, reduced motion and no page errors")
-
-  const thumb = hero.locator('[data-slot="slider-thumb"]')
-  const radialTrigger = hero.locator("[data-sd-radial-trigger]")
-  for (const control of [thumb, radialTrigger, deploy]) {
-    const box = await control.boundingBox()
-    assert.ok(box && box.width >= 44 && box.height >= 44, "Hero controls must retain 44px mobile targets")
+  const slot = hero.locator(".hero-spawn")
+  await slot.waitFor()
+  assert.equal(await slot.getAttribute("data-component"), "dynamic-island")
+  assert.equal(await hero.getAttribute("data-home-motion"), "paused")
+  assert.equal(await slot.getAttribute("data-spawn-phase"), "live")
+  const copy = hero.locator(".home-hero-copy")
+  const before = await copy.boundingBox()
+  const cycle = hero.getByRole("button", { name: "Cycle live status" })
+  const target = await cycle.boundingBox()
+  assert.ok(target && target.height >= 44 && target.width >= 44, "Hero controls must retain 44px mobile targets")
+  await cycle.click()
+  assert.equal(await slot.locator('[data-slot="dynamic-island"]').getAttribute("data-state"), "activity")
+  const nextDemo = hero.getByRole("button", { name: "Next demo" })
+  const nextBox = await nextDemo.boundingBox()
+  assert.ok(nextBox && nextBox.height >= 44)
+  for (const route of [
+    "/blocks/dynamic-island",
+    "/blocks/split-flap",
+    "/blocks/flip-card",
+    "/components/dot-matrix",
+    "/blocks/text-morph",
+    "/components/otp-input",
+    "/components/animated-number",
+    "/components/thinking-indicator",
+    "/components/tool-call",
+    "/components/run-status",
+  ]) {
+    assert.equal(await slot.count(), 1)
+    assert.equal(await slot.getAttribute("data-component"), route.split("/").at(-1))
+    assert.equal(await slot.getAttribute("data-spawn-phase"), "live")
+    assert.equal(await hero.locator(".hero-caption").getAttribute("href"), route)
+    assert.deepEqual(await copy.boundingBox(), before, "Changing demos must not move the copy")
+    assert.deepEqual(await nextDemo.boundingBox(), nextBox, "Changing captions must not move Next demo")
+    if (route === "/components/otp-input") {
+      const input = slot.getByRole("textbox", { name: "Verification code" })
+      await input.click()
+      await page.keyboard.type("123456")
+      assert.equal(await input.inputValue(), "123456")
+      assert.equal(await slot.locator("output").innerText(), "✓ Verified")
+    }
+    if (route === "/components/run-status") {
+      await page.setViewportSize({ width: 1280, height: 720 })
+      await slot.locator(".hero-caption").waitFor()
+      assert.equal(await slot.getAttribute("data-component"), "run-status")
+      await page.setViewportSize({ width: 390, height: 844 })
+      await hero.locator(".hero-controls .hero-caption").waitFor()
+    }
+    await nextDemo.press("Enter")
   }
-  assert.equal(await hero.getByRole("button", { name: "View Floating Dock code" }).isVisible(), true)
+  assert.equal(await slot.getAttribute("data-component"), "dynamic-island")
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
+  console.log("✓ homepage: keyboard demo navigation, stable touch targets, canonical links and editable OTP")
 
   const workbench = page.locator(".home-showcase")
   await workbench.scrollIntoViewIfNeeded()
@@ -996,6 +1049,11 @@ async function checkTheater(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height })
   await page.goto(`${base}/`)
   await page.waitForFunction(() => document.fonts.status === "loaded")
+  const headings = await page
+    .locator(".home-title, .home-heading > h2, .footer-inner")
+    .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().left))
+  assert.equal(headings.length, 6)
+  assert.ok(Math.max(...headings) - Math.min(...headings) < 1, `Homepage left edges differ at ${width}px`)
   const theater = page.locator(".home-exhibit-section")
   await theater.scrollIntoViewIfNeeded()
   const arrows = theater.locator(".theater-arrow")
@@ -1017,10 +1075,12 @@ async function checkTheater(page: Page, width: number, height: number) {
   }
   assert.ok(
     await page.evaluate(() => {
-      const header = document.querySelector(".topbar")!.getBoundingClientRect().height
-      return Array.from(document.querySelectorAll(".home-band")).every(
-        (el) => el.getBoundingClientRect().height <= innerHeight - header + 1,
-      )
+      const top = document.querySelector(".site-chrome .logo")!.getBoundingClientRect().bottom
+      const bottom = document.querySelector(".site-dock")!.getBoundingClientRect().top
+      return Array.from(document.querySelectorAll(".home-band")).every((el) => {
+        const available = el.matches(".home-showcase, .home-exhibit-section") ? bottom - top : innerHeight
+        return el.getBoundingClientRect().height <= available + 1
+      })
     }),
     `All home bands fit at ${width}px`,
   )
@@ -1048,6 +1108,17 @@ async function checkTheater(page: Page, width: number, height: number) {
     assert.notEqual(await read(), startValue, `${block} drag changes its value`)
     assert.equal(await card.getAttribute("data-index"), startIndex)
     assert.deepEqual(await transforms(), startTransforms, `${block} drag must not move the carousel`)
+  }
+  if (width > 800) {
+    const faq = page.locator(".home-faq")
+    const first = faq.getByRole("button", { name: "What is Sodium?", exact: true })
+    const other = faq.getByRole("button", { name: "Are Sodium components accessible?", exact: true })
+    await faq.scrollIntoViewIfNeeded()
+    const offset = () => other.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    const before = await offset()
+    await first.click()
+    assert.equal(await first.getAttribute("aria-expanded"), "false")
+    assert.equal(await offset(), before, "Toggling an FAQ moved the other column")
   }
   console.log(
     `✓ theater at ${width}×${height}: fixed arrow targets, viewport-fit sections, and isolated inner slider drags`,
@@ -1115,6 +1186,7 @@ try {
     (page) => checkTheater(page, 1440, 900),
     (page) => checkTheater(page, 1280, 720),
     (page) => checkTheater(page, 390, 844),
+    checkHeroLayout,
     checkHome,
     checkCatalog,
   ]

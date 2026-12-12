@@ -703,20 +703,20 @@ async function main() {
       })
       await page
         .locator(".stage-demo")
-        .screenshot({ path: join(outDir, "desktop-light.png"), style: ".topbar { position: static !important; }" })
+        .screenshot({ path: join(outDir, "desktop-light.png"), style: ".site-chrome { display: none !important; }" })
       await page.evaluate(() => {
         document.documentElement.dataset.theme = "dark"
       })
       await page
         .locator(".stage-demo")
-        .screenshot({ path: join(outDir, "desktop-dark.png"), style: ".topbar { position: static !important; }" })
+        .screenshot({ path: join(outDir, "desktop-dark.png"), style: ".site-chrome { display: none !important; }" })
       await page.setViewportSize({ width: 390, height: 844 })
       await page.evaluate(() => {
         document.documentElement.dataset.theme = "light"
       })
       await page
         .locator(".stage-demo")
-        .screenshot({ path: join(outDir, "mobile-light.png"), style: ".topbar { position: static !important; }" })
+        .screenshot({ path: join(outDir, "mobile-light.png"), style: ".site-chrome { display: none !important; }" })
 
       await page.setViewportSize({ width: 1280, height: 900 })
       await page.evaluate((t) => {
@@ -766,7 +766,7 @@ async function main() {
         document.documentElement.dataset.theme = t
       }, args.theme)
       await vPage.addStyleTag({
-        content: `.topbar, .sidebar, .doc-head, .inspector, .playground-code, .agent-panel, #example, .api-section, .doc > h2, .doc > p, .doc > table, .doc > ul, .site-footer { display: none !important; }
+        content: `.site-chrome, .sidebar, .doc-head, .inspector, .playground-code, .agent-panel, #example, .api-section, .doc > h2, .doc > p, .doc > table, .doc > ul, .site-footer { display: none !important; }
           .shell, .content, .doc, .stage { max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
           body { display: grid !important; place-items: center !important; min-height: 100vh !important; padding: 24px !important; }`,
       })

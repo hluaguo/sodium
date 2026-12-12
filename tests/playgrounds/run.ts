@@ -85,7 +85,7 @@ async function checkBlockLayout(page: Page, name: string) {
     await stage(page).screenshot({
       path: screenshotPath(name, width, theme),
       animations: "disabled",
-      style: ".topbar { position: static !important; }",
+      style: ".site-chrome { display: none !important; }",
     })
   }
   await page.evaluate(() => {
@@ -911,11 +911,26 @@ async function checkSelect(page: Page) {
   await variantNode?.dispose()
 }
 
+async function checkPreviewTheme(page: Page, selector: string) {
+  const mismatches = await page
+    .locator(selector)
+    .first()
+    .evaluate((preview) => {
+      const base = getComputedStyle(document.documentElement)
+      const demo = getComputedStyle(preview)
+      return ["--sd-bg", "--sd-fg", "--sd-surface", "--sd-muted", "--sd-border", "--sd-primary", "--sd-font"].filter(
+        (token) => demo.getPropertyValue(token) !== base.getPropertyValue(token),
+      )
+    })
+  assert.deepEqual(mismatches, [], `Site styling leaked into ${selector}`)
+}
+
 async function checkCatalogs(page: Page) {
   const blocks = freeBlocks.filter((item) => item.layer !== "template")
   await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
+  await checkPreviewTheme(page, ".workbench-preview")
   const galleryNode = await galleryPart.elementHandle()
   await page.getByRole("button", { name: "Search Sodium" }).click()
   await page.getByRole("option", { name: /Show code in Solid/ }).click()
@@ -928,12 +943,14 @@ async function checkCatalogs(page: Page) {
   const firstExhibitPreview = exhibits.first().locator(".exhibit-demo [data-slot]:visible").first()
   await exhibits.first().scrollIntoViewIfNeeded()
   await firstExhibitPreview.waitFor()
+  await checkPreviewTheme(page, ".exhibit-demo")
   assert.equal(await exhibits.count(), blocks.length)
   await page.getByRole("button", { name: "List", exact: true }).click()
   await page.locator(".block-index-card").first().waitFor()
   assert.equal(await page.locator(".block-index-card").count(), blocks.length)
   await page.getByRole("searchbox", { name: "Filter blocks" }).fill("research workbench")
   assert.equal(await page.locator(".block-index-card").count(), 1)
+  assert.equal(Number(await page.locator(".showcase-total").textContent()), 1)
   assert.equal(await page.locator(".block-index-card").getAttribute("href"), "/blocks/research-workbench")
   await page.getByRole("searchbox", { name: "Filter blocks" }).fill("")
   await page.getByRole("button", { name: "Demos", exact: true }).click()
@@ -955,6 +972,13 @@ async function checkCatalogs(page: Page) {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
 
+  await page.goto(`${base}/primitives`)
+  await page.locator(".primitive").first().waitFor()
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    "Primitives overflow at 320px",
+  )
+
   const primitiveCount = components.filter((item) => !item.block).length
   const buttonCard = page.locator('.cat-card[data-card="button"]')
   const liveButton = buttonCard.locator('[data-slot="button"]').first()
@@ -963,6 +987,7 @@ async function checkCatalogs(page: Page) {
     await page.goto(`${base}/components`)
     await buttonCard.scrollIntoViewIfNeeded()
     await liveButton.waitFor()
+    await checkPreviewTheme(page, ".cat-card-stage")
     assert.equal(await page.locator(".cat-card").count(), primitiveCount)
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -980,6 +1005,10 @@ async function checkCatalogs(page: Page) {
     .getByRole("group", { name: "Filter by family" })
     .getByRole("button", { name: "Actions & confirmation", exact: true })
     .click()
+  assert.equal(
+    Number(await page.locator(".showcase-total").textContent()),
+    await page.locator(".catalog-index-row").count(),
+  )
   assert.ok(await page.locator('[data-index-component="button"]').isVisible())
   assert.equal(await page.locator('[data-index-component="input"]').count(), 0)
   await page.getByRole("button", { name: "Demos", exact: true }).click()
@@ -991,10 +1020,45 @@ async function checkCatalogs(page: Page) {
   await page.goto(`${base}/components?group=Buttons+%26+actions&q=actions+and+confirmation&view=index`)
   await page.locator(".catalog-index-row").first().waitFor()
   assert.equal(await page.locator(".catalog-index-row").count(), 14)
-  await page.locator('.topnav a[href="/components"]').click()
+  const dock = page.locator('.site-dock[data-slot="floating-dock"][data-mode="navigation"]')
+  const dockItems = dock.locator("[data-sd-dock-item]:visible")
+  assert.equal(await dockItems.count(), 6)
+  const dockGeometry = () =>
+    dockItems.evaluateAll((items) =>
+      items.map((item) => {
+        const rect = item.getBoundingClientRect()
+        const label = item.querySelector("[data-sd-dock-label]")!
+        return { box: [rect.x, rect.y, rect.width, rect.height], label: label.getBoundingClientRect().toJSON() }
+      }),
+    )
+  const fixedDock = await dock.boundingBox()
+  const fixedItems = await dockGeometry()
+  assert.ok(fixedItems.every((item) => item.label.width > 0 && item.label.height > 0))
+  assert.equal(await dock.locator('[aria-current="page"]').getAttribute("aria-label"), "Components")
+  await dock.getByRole("link", { name: "Blocks", exact: true }).hover()
+  assert.deepEqual(await dock.boundingBox(), fixedDock)
+  assert.deepEqual(await dockGeometry(), fixedItems)
+  await dock.getByRole("link", { name: "Components", exact: true }).click()
   await liveButton.waitFor()
   assert.equal(new URL(page.url()).search, "")
   assert.equal(await page.locator(".cat-card").count(), primitiveCount)
+  assert.equal(Number(await page.locator(".showcase-total").textContent()), primitiveCount)
+  await page.setViewportSize({ width: 1280, height: 820 })
+  await page.evaluate(() => document.fonts.ready)
+  const label = await page.locator(".cat-card-meta").nth(1).boundingBox()
+  const dockBox = await dock.boundingBox()
+  assert.ok(label && dockBox && label.y + label.height / 2 < dockBox.y, "Dock covers the first row of catalog labels")
+
+  await page.setViewportSize({ width: 980, height: 820 })
+  const filter = page.getByRole("button", { name: "Form fields & editing", exact: true })
+  const position = await filter.boundingBox()
+  await filter.click()
+  assert.deepEqual(await filter.boundingBox(), position, "Changing the result count moved the filter under the pointer")
+
+  await page.goto(`${base}/templates`)
+  await checkPreviewTheme(page, ".template-stage")
+  await page.goto(`${base}/components/button`)
+  await checkPreviewTheme(page, ".stage-demo")
 }
 
 async function checkHoverCard(page: Page) {
