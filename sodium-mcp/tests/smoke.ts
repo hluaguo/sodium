@@ -959,7 +959,7 @@ async function checkMovingTarget({ call, raw }: Connection) {
 
 type SmokeCheck = (mcp: Connection, base: string) => Promise<void>
 
-const fixtures = {
+const fixtures: Record<string, SmokeCheck> = {
   inspection: fixture(checkInspection),
   snapshots: fixture(checkSnapshots),
   movingTarget: checkMovingTarget,
@@ -967,16 +967,20 @@ const fixtures = {
   network: fixture(checkNetwork),
 }
 
-const site = {
+const site: Record<string, SmokeCheck> = {
   dialog: checkDialog,
   controls: checkControls,
   buttonAndPopover: checkButtonAndPopover,
   registry: checkRegistry,
 }
 
-export function smokeCases(base: string, siteOnly = false) {
-  const checks: Record<string, SmokeCheck> = siteOnly ? site : { ...fixtures, ...site }
-  return Object.entries(checks).map(([id, check]) => ({
+export function smokeCases(base: string) {
+  const cases = [
+    ...Object.entries(fixtures).map(([id, check]) => ({ group: "fixtures", id, check })),
+    ...Object.entries(site).map(([id, check]) => ({ group: "site", id, check })),
+  ]
+  return cases.map(({ group, id, check }) => ({
+    group,
     id,
     async run() {
       const mcp = await connect({ SODIUM_REGISTRY_URL: base })

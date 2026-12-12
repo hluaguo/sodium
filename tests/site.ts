@@ -3,6 +3,8 @@ import { chromium } from "playwright-core"
 import { preview } from "vite"
 import { findChrome } from "../sodium-mcp/src/browser/launch.ts"
 
+export const siteUrl = "http://127.0.0.1:4173"
+
 export async function serveSite() {
   const server = await preview({ preview: { host: "127.0.0.1", port: 0 }, logLevel: "error" })
   return {

@@ -88,7 +88,8 @@ export function smokeInputs({ files: hashes }: Sources, build: string) {
     "sodium-mcp/package.json",
     "sodium-mcp/tests/harness.ts",
     "sodium-mcp/tests/smoke.ts",
-    "tests/mcp/smoke.ts",
+    "tests/mcp/smoke.spec.ts",
+    "playwright.config.ts",
     "tests/site.ts",
     "sodium/scripts/test-runner.ts",
   ]

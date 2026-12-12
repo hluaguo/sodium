@@ -30,7 +30,7 @@ export function slowestFirst<T>(items: T[], name: (item: T) => string, durations
   return items.toSorted((a, b) => weight(b) - weight(a))
 }
 
-export function caseTimings(suite: "playgrounds" | "motion" | "parity" | "smoke") {
+export function caseTimings(suite: "playgrounds" | "motion" | "parity") {
   const path = join(checkCacheDir, "timings", suite + ".json")
   let history: Record<string, number> = {}
   try {

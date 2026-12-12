@@ -108,7 +108,7 @@ The site build, registry tests and consumer installations share one production r
 
 Parity compares rendered markup and agent state in Chromium. Root checks save text snapshots only for mismatches. Playground checks exercise framework switching on representative pages and keep the layout and interaction checks for all selected demos. Run `node tests/playgrounds/run.ts project-board` after a site build to save screenshots for review. Direct `pnpm build` and `pnpm --dir sodium parity button` also run fresh, and direct parity runs save every comparison.
 
-MCP integration runs up to three independent browser sessions at once, capped by `SODIUM_CHECK_JOBS`. Site and component changes check the built site and both registry downloads. MCP server and harness changes also exercise standalone HTML fixtures. The timing report counts the selected groups separately. To run both directly after building the site and MCP package, use `node tests/mcp/smoke.ts`.
+MCP integration runs as Playwright Test cases (`mcp › site › …` and `mcp › fixtures › …`), one MCP server per worker. Site and component changes check the built site and both registry downloads. MCP server and harness changes also exercise standalone HTML fixtures. After building the site and MCP package, run them directly with `pnpm exec playwright test --project mcp`.
 
 ## License
 

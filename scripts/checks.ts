@@ -31,7 +31,7 @@ const tasks = {
   build: { name: "Site build", command: "pnpm build:site" },
   install: { name: "Consumer installations", command: 'node tests/install.ts "$@"', cwd: "sodium" },
   parity: { name: "React and Solid parity", command: 'node tests/parity/run.ts --failures-only "$@"', cwd: "sodium" },
-  smoke: { name: "MCP integration", command: 'node tests/mcp/smoke.ts "$@"' },
+  smoke: { name: "MCP integration", command: 'pnpm exec playwright test --project mcp "$@"' },
   motion: { name: "Motion browser tests", command: 'node tests/motion/run.ts "$@"' },
   playgrounds: { name: "Playground browser tests", command: 'node tests/playgrounds/run.ts --no-screenshots "$@"' },
 } satisfies Record<string, Check>
@@ -86,7 +86,10 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
       sitePages(true)
     } else if (file.startsWith("sodium-mcp/tests/unit/") || file === "sodium-mcp/tests/refinements.ts") {
       select("mcp", "site")
-    } else if (file === "tests/mcp/smoke.ts" || /^sodium-mcp\/(src|tests)\//.test(file)) {
+    } else if (
+      ["tests/mcp/smoke.spec.ts", "playwright.config.ts"].includes(file) ||
+      /^sodium-mcp\/(src|tests)\//.test(file)
+    ) {
       mcpChanged = true
       if (file.startsWith("sodium-mcp/")) select("mcp")
       select("site", "smoke")
@@ -291,7 +294,8 @@ function smokeJob(
   saves: Save[],
 ): Check | undefined {
   const cache = source && tryCache(() => smokeCache(smokeInputs(source, build), fresh, undefined, siteOnly))
-  if (!cache) return { ...tasks.smoke, args: siteOnly ? ["--site-only"] : [] }
+  const site = ["--grep", "mcp › site"]
+  if (!cache) return { ...tasks.smoke, args: siteOnly ? site : [] }
   const { run, total } = cache
   stats.smoke = { hits: run === "all" ? 0 : run === "site" ? total - 1 : total, total }
   if (run === "none") {
@@ -301,7 +305,7 @@ function smokeJob(
   tryCache(() => cache.start())
   return {
     ...tasks.smoke,
-    args: run === "site" ? ["--site-only"] : [],
+    args: run === "site" ? site : [],
     passed: () => {
       saves.push((current, output) => cache.save(smokeInputs(current.source, output())))
     },

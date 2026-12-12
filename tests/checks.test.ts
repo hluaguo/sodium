@@ -123,7 +123,7 @@ test("isolated test changes don't start unrelated builds or browsers", () => {
   assert.deepEqual(checks("tests/catalog.test.ts"), ["format", "runner", "site"])
   for (const path of ["sodium-mcp/tests/unit/pure.test.ts", "sodium-mcp/tests/refinements.ts"])
     assert.deepEqual(checks(path), ["format", "site", "mcp"])
-  assert.deepEqual(checks("tests/mcp/smoke.ts"), ["format", "site", "mcpBuild", "build", "smoke"])
+  assert.deepEqual(checks("tests/mcp/smoke.spec.ts"), ["format", "site", "mcpBuild", "build", "smoke"])
   assert.deepEqual(checks("tests/site.ts"), ["format", "site", "mcpBuild", "build", "smoke", "motion", "playgrounds"])
   assert.deepEqual(checks("sodium-mcp/tests/smoke.ts"), ["format", "site", "mcp", "mcpBuild", "build", "smoke"])
   assert.deepEqual(checks("site/app.tsx"), ["format", "site", "mcpBuild", "build", "smoke", "motion", "playgrounds"])
@@ -135,7 +135,12 @@ test("only MCP implementation or harness changes require standalone smoke fixtur
   const component = "sodium/registry/solid/ui/dialog.tsx"
   assert.equal(affectedPlan([site]).mcpSiteOnly, true)
   assert.equal(affectedPlan([component, "sodium-mcp/tests/unit/pure.test.ts"]).mcpSiteOnly, true)
-  for (const path of ["sodium-mcp/src/cli.ts", "sodium-mcp/tests/harness.ts", "tests/mcp/smoke.ts", "pnpm-lock.yaml"]) {
+  for (const path of [
+    "sodium-mcp/src/cli.ts",
+    "sodium-mcp/tests/harness.ts",
+    "tests/mcp/smoke.spec.ts",
+    "playwright.config.ts",
+  ]) {
     assert.ok(!affectedPlan([site, path]).mcpSiteOnly)
     assert.ok(!affectedPlan([path, site]).mcpSiteOnly)
   }

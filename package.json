@@ -9,9 +9,9 @@
     "build:site": "node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "registry": "node sodium/scripts/build-registry.ts --out public && node scripts/site-docs.ts",
-    "lint": "oxlint --type-aware --type-check --deny-warnings site scripts tests vite.config.ts && node sodium/scripts/house-rules.ts --scope=site",
+    "lint": "oxlint --type-aware --type-check --deny-warnings site scripts tests vite.config.ts playwright.config.ts && node sodium/scripts/house-rules.ts --scope=site",
     "rules": "node sodium/scripts/house-rules.ts --scope=site",
-    "lint:fix": "oxlint --type-aware --fix site scripts tests vite.config.ts",
+    "lint:fix": "oxlint --type-aware --fix site scripts tests vite.config.ts playwright.config.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check": "node scripts/checks.ts",
@@ -24,6 +24,7 @@
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.11",
     "oxfmt": "^0.82.0",
