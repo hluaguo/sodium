@@ -10,6 +10,9 @@
   [data-slot="flicker-grid-playback"] {
     min-width: 6rem;
   }
+  [data-sd-flicker-controls] > [data-slot="flicker-grid-playback"] {
+    border-end-start-radius: calc(var(--sd-block-radius) / 2);
+  }
   [data-slot="flicker-grid"] {
     --sd-flicker-grid-field-strength: 1;
     --sd-flicker-grid-word-strength: 1;

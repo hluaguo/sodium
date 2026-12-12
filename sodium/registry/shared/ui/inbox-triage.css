@@ -512,6 +512,11 @@
       }
     }
   }
+  @container sd-inbox (width > 26rem) {
+    [data-slot="inbox-triage"] [data-sd-inbox-search] > [data-slot="input"] {
+      border-start-end-radius: calc(var(--sd-block-top-right-radius, var(--sd-block-radius)) / 2);
+    }
+  }
   @container sd-inbox (max-width: 26rem) {
     [data-slot="inbox-triage-header"] {
       padding-inline: 0.75rem;

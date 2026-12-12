@@ -83,7 +83,7 @@
     min-height: 5.5rem;
     padding: 1rem 1.25rem;
     border: 0;
-    border-radius: var(--sd-radius-lg) var(--sd-radius-lg) 0 0;
+    border-radius: calc(var(--sd-radius-lg) - 1px) calc(var(--sd-radius-lg) - 1px) 0 0;
     background: transparent;
   }
 
@@ -150,6 +150,19 @@
   [data-block-dock] [data-sd-effort] [data-slot="segmented-control-item"] {
     min-height: 1.5rem;
     padding: 0 0.5rem;
+  }
+  [data-block-dock] [data-sd-effort] {
+    & > [data-slot="segmented-control-item"]:first-of-type,
+    &:has([data-slot="segmented-control-item"]:first-of-type[data-checked])
+      > [data-slot="segmented-control-indicator"] {
+      border-start-start-radius: calc(var(--sd-radius-sm) - 0.25rem);
+      border-end-start-radius: calc(var(--sd-radius-sm) - 0.25rem);
+    }
+    & > [data-slot="segmented-control-item"]:last-of-type,
+    &:has([data-slot="segmented-control-item"]:last-of-type[data-checked]) > [data-slot="segmented-control-indicator"] {
+      border-start-end-radius: calc(var(--sd-radius-sm) - 0.25rem);
+      border-end-end-radius: calc(var(--sd-radius-sm) - 0.25rem);
+    }
   }
   @keyframes block-beam {
     0% {

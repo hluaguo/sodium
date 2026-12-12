@@ -299,7 +299,7 @@
     position: absolute;
     inset: 0;
     border: 2px solid var(--sd-fg);
-    border-radius: inherit;
+    border-radius: calc(var(--sd-radius) - 1px);
     opacity: 0;
     scale: 0.96;
     pointer-events: none;

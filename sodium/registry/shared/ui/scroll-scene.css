@@ -163,6 +163,8 @@
     overflow-x: hidden;
     overflow-y: auto;
     border-radius: var(--_radius-inner);
+    border-bottom-left-radius: calc(var(--sd-block-radius) / 2);
+    border-bottom-right-radius: calc(var(--sd-block-radius) / 2);
     outline: none;
     scroll-timeline: --sd-scene-progress block;
     scroll-snap-type: y proximity;
@@ -525,6 +527,15 @@
     }
     to {
       scale: 1 1;
+    }
+  }
+
+  @container (width > 40rem) {
+    [data-sd-scene-nav] > [data-slot="button"]:last-child {
+      border-start-end-radius: calc(var(--sd-block-top-right-radius, var(--sd-block-radius)) / 2);
+    }
+    [data-sd-scene-space] {
+      border-bottom-right-radius: calc(var(--sd-block-radius) / 2);
     }
   }
 

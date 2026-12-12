@@ -290,6 +290,8 @@
     display: grid;
     min-width: 0;
     border-radius: var(--sd-radius-lg);
+    border-bottom-left-radius: calc(var(--sd-block-radius) / 2);
+    border-bottom-right-radius: calc(var(--sd-block-radius) / 2);
     background: var(--sd-muted);
     overflow: hidden;
   }

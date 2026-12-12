@@ -53,6 +53,12 @@
     transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
+  @container (width > 28rem) {
+    [data-sd-text-scramble-actions] > [data-slot="button"]:last-child {
+      border-start-end-radius: calc(var(--sd-block-top-right-radius, var(--sd-block-radius)) / 2);
+    }
+  }
+
   [data-sd-text-scramble-stage] {
     position: relative;
     display: grid;
@@ -62,6 +68,8 @@
     padding: 2rem 1.5rem;
     box-sizing: border-box;
     border-radius: var(--sd-radius-lg);
+    border-bottom-left-radius: calc(var(--sd-block-radius) / 2);
+    border-bottom-right-radius: calc(var(--sd-block-radius) / 2);
     background: var(--sd-muted);
     justify-items: center;
     overflow: clip;

@@ -126,7 +126,18 @@
     line-height: 1.5;
     overflow-wrap: anywhere;
   }
+  [data-sd-gallery-panel]:last-child [data-sd-accordion-gallery-frame] {
+    border-end-end-radius: calc(var(--sd-block-radius) / 2);
+  }
+  @container (width > 32rem) {
+    [data-sd-gallery-panel]:first-child [data-sd-accordion-gallery-frame] {
+      border-end-start-radius: calc(var(--sd-block-radius) / 2);
+    }
+  }
   @container (max-width: 32rem) {
+    [data-sd-gallery-panel]:last-child [data-sd-accordion-gallery-frame] {
+      border-end-start-radius: calc(var(--sd-block-radius) / 2);
+    }
     [data-sd-gallery-list] {
       display: grid;
     }

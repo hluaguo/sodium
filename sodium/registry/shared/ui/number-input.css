@@ -92,6 +92,15 @@
     }
   }
 
+  [data-slot="number-input-decrement"] {
+    border-start-start-radius: calc(var(--sd-radius) - 1px);
+    border-end-start-radius: calc(var(--sd-radius) - 1px);
+  }
+  [data-slot="number-input-increment"] {
+    border-start-end-radius: calc(var(--sd-radius) - 1px);
+    border-end-end-radius: calc(var(--sd-radius) - 1px);
+  }
+
   [data-slot="number-input-scrub-area-cursor"] {
     display: grid;
     place-items: center;

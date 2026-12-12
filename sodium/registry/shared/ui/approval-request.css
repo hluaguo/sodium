@@ -145,6 +145,10 @@
     gap: 0.5rem;
     margin-left: auto;
 
+    & > :last-child {
+      border-end-end-radius: calc(var(--sd-radius-lg) / 2 + 1px / 3);
+    }
+
     & [data-slot="hold-to-confirm"] {
       min-width: 10rem;
       min-height: var(--sd-control-md);

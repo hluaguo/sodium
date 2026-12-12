@@ -61,6 +61,21 @@
       }
     }
 
+    &[data-orientation="horizontal"] {
+      --_end-radius: calc(var(--sd-radius) - 0.25rem - 1px);
+
+      & > [data-slot="toolbar-button"]:first-child,
+      & > [data-slot="toggle-group"]:first-child > [data-slot="toggle"]:first-child {
+        border-start-start-radius: var(--_end-radius);
+        border-end-start-radius: var(--_end-radius);
+      }
+      & > [data-slot="toolbar-button"]:last-child,
+      & > [data-slot="toggle-group"]:last-child > [data-slot="toggle"]:last-child {
+        border-start-end-radius: var(--_end-radius);
+        border-end-end-radius: var(--_end-radius);
+      }
+    }
+
     & [data-slot="toolbar-separator"] {
       align-self: center;
       width: 1px;
