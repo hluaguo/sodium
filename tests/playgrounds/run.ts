@@ -925,11 +925,33 @@ async function checkPreviewTheme(page: Page, selector: string) {
   assert.deepEqual(mismatches, [], `Site styling leaked into ${selector}`)
 }
 
+async function checkThemeToggle(page: Page) {
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const reveal = await page.getByRole("button", { name: "Use dark theme" }).evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement)) throw new Error("Expected a theme button")
+    button.click()
+    const transition = document.activeViewTransition!
+    await transition.ready
+    const { x, y, width, height } = button.getBoundingClientRect()
+    const mask = getComputedStyle(document.documentElement, "::view-transition-old(root)").maskImage
+    const clickable = button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+    await transition.finished
+    return { mask, clickable }
+  })
+  assert.match(reveal.mask, /radial-gradient\(circle/)
+  assert.ok(reveal.clickable, "The theme reveal blocked a second click")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.getByRole("button", { name: "Use light theme" }).press("Enter")
+  assert.equal(await page.evaluate(() => !!document.activeViewTransition), false)
+  assert.equal(await page.evaluate(() => localStorage.getItem("sodium-theme")), "light")
+}
+
 async function checkCatalogs(page: Page) {
   const blocks = freeBlocks.filter((item) => item.layer !== "template")
   await page.goto(`${base}/?intro=0`)
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
+  await checkThemeToggle(page)
   await checkPreviewTheme(page, ".workbench-preview")
   const galleryNode = await galleryPart.elementHandle()
   await page.getByRole("button", { name: "Search Sodium" }).click()

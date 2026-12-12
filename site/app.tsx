@@ -27,7 +27,7 @@ import { Templates } from "./pages/templates"
 import { BrandPage } from "./pages/brand"
 import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
-import { slideIndicator, useGlide } from "./lib/motion"
+import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/docs-cache"
 import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
 import { DockGlyph } from "./lib/site-dock"
@@ -40,10 +40,30 @@ import { applyHead, pageMeta } from "./lib/seo"
 import "./pages/navigation.css"
 
 function ThemeToggle() {
+  function revealTheme(button: HTMLButtonElement) {
+    if (
+      prefersReducedMotion() ||
+      !document.startViewTransition ||
+      !CSS.supports("selector(:active-view-transition-type(theme))")
+    ) {
+      toggleSiteTheme()
+      return
+    }
+
+    const { left, top, width, height } = button.getBoundingClientRect()
+    const x = left + width / 2
+    const y = top + height / 2
+    const transition = document.startViewTransition(() => {
+      document.documentElement.style.setProperty("--theme-origin", `${x}px ${y}px`)
+      transition.types.add("theme")
+      toggleSiteTheme()
+    })
+  }
+
   return (
     <button
       class="icon-btn theme-toggle chrome-glass"
-      onClick={toggleSiteTheme}
+      onClick={(event) => revealTheme(event.currentTarget)}
       aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}
     >
       <svg

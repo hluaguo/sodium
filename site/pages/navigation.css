@@ -56,6 +56,33 @@
 .theme-toggle svg[data-visible="false"] {
   opacity: 0;
 }
+@property --theme-reveal {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+:root:active-view-transition-type(theme) {
+  view-transition-name: none;
+}
+:root:active-view-transition-type(theme)::view-transition {
+  pointer-events: none;
+}
+:root:active-view-transition-type(theme)::view-transition-group(root) {
+  animation: none;
+}
+:root:active-view-transition-type(theme)::view-transition-old(root) {
+  mask-image: radial-gradient(
+    circle farthest-corner at var(--theme-origin),
+    transparent var(--theme-reveal),
+    black calc(var(--theme-reveal) + 1px)
+  );
+  animation: theme-reveal var(--sd-duration-scene) var(--sd-ease-in-out) both;
+}
+@keyframes theme-reveal {
+  to {
+    --theme-reveal: 100%;
+  }
+}
 .logo .sd-brand-signal {
   transform-box: fill-box;
   transform-origin: center;
