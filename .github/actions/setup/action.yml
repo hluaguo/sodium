@@ -41,20 +41,28 @@ runs:
       with:
         key: deps-${{ steps.key.outputs.deps }}
         path: |
-          ~/setup-pnpm/node_modules
           node_modules
           sodium/node_modules
           sodium-mcp/node_modules
           !node_modules/.vite
-    - if: steps.deps.outputs.cache-hit == 'true' && inputs.role != 'browser'
+    - uses: actions/cache@v5
+      id: pnpm
+      if: >-
+        inputs.role == 'static' || steps.setup.outputs.mode == 'workspace' ||
+        (steps.deps.outcome == 'success' && steps.deps.outputs.cache-hit != 'true')
+      with:
+        key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package.json') }}
+        path: ~/setup-pnpm/node_modules
+    - if: steps.pnpm.outputs.cache-hit == 'true'
       shell: bash
       run: echo "$HOME/setup-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
     - uses: pnpm/action-setup@v4
-      if: steps.deps.outcome == 'success' && steps.deps.outputs.cache-hit != 'true'
+      if: steps.pnpm.outcome == 'success' && steps.pnpm.outputs.cache-hit != 'true'
       with:
         dest: ~/setup-pnpm
-        run_install: |
-          - args: [--frozen-lockfile]
+    - if: steps.deps.outcome == 'success' && steps.deps.outputs.cache-hit != 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
     - uses: actions/cache@v5
       if: inputs.role == 'static' || steps.setup.outputs.mode == 'workspace'
       with:
