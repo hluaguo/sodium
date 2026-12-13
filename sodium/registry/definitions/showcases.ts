@@ -1823,6 +1823,63 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "csv-import",
+    title: "CSV Import",
+    description:
+      "Drop a local file or paste spreadsheet rows. Edit the text, check column names and preview the first three rows before importing.",
+    registryDependencies: ["csv", "file-input", "textarea", "button", "select", "checkbox"],
+    helpers: ["csv-import"],
+    parts: ["CsvImport"],
+    usage: '<CsvImport defaultValue={text} defaultName="stops.csv" onImport={saveDataset} />',
+    props: [
+      {
+        name: "onImport",
+        type: "(data: CsvDataset) => void | Promise<void>",
+        description:
+          "Required. Receives the dataset name, unique column names and original string cells after confirmation. Reject to keep the draft for retry.",
+      },
+      { name: "title", type: "string", default: '"Import data"', description: "Heading and accessible name." },
+      {
+        name: "defaultValue / defaultName",
+        type: "string",
+        description: "Initial delimited text and optional filename. File contents are read locally.",
+      },
+      {
+        name: "defaultDelimiter",
+        type: "CsvDelimiter",
+        description: "Comma, semicolon or tab. Omit to infer from the first delimited row.",
+      },
+      {
+        name: "defaultHeader",
+        type: "boolean",
+        default: "true",
+        description: "Treat the first record as column names. Empty or repeated names receive unique labels.",
+      },
+    ],
+    keyboard: [
+      ["Enter / Space", "Browse files, switch the header option or confirm the import."],
+      ["Arrow keys", "Choose a separator in the open list."],
+    ],
+    agent: {
+      actions: ["press", "setValue", "clear", "setChecked", "addFiles", "removeFile", "open", "setOpen", "setQuery"],
+      reads: ["label", "checked", "items", "value", "open", "query"],
+      note: "Set Delimited text to paste rows, inspect the table and press Import rows to pass the data to onImport.",
+    },
+    block: {
+      group: "Data & operations",
+      features: [
+        "CSV, TSV or pasted text",
+        "Editable preview",
+        "Up to 2 MB, 20,000 rows, 64 columns and 200,000 cells",
+      ],
+      steps: [
+        { ref: "Delimited text", action: "setValue", args: ["Name;Seats\nHarbor;18\nCentral;7"] },
+        { ref: "Separator", action: "setValue", args: ["semicolon"] },
+        { ref: "Import rows", action: "press" },
+      ],
+    },
+  }),
+  freeBlock({
     name: "distribution-explorer",
     title: "Distribution Explorer",
     description:

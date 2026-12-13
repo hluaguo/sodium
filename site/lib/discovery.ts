@@ -157,6 +157,7 @@ const blockOrder: Record<string, string[]> = {
   "Data & operations": [
     "activity-heatmap",
     "metric-explorer",
+    "csv-import",
     "distribution-explorer",
     "evaluation-dashboard",
     "usage-dashboard",

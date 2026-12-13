@@ -103,6 +103,13 @@ const bindings: Record<string, Record<string, string[]>> = {
   "scroll-scene": { "segmented-control": ["setValue"], button: ["press"] },
   "card-stack": { button: ["press"] },
   "morph-tray": { button: ["press"] },
+  "csv-import": {
+    button: ["press"],
+    "file-input": ["setValue", "addFiles", "removeFile", "clear", "open"],
+    textarea: ["setValue", "clear"],
+    checkbox: ["setChecked"],
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+  },
   "distribution-explorer": { "segmented-control": ["setValue"], slider: ["setValue"], "animated-number": [] },
   "comparison-table": { toggle: ["setPressed"] },
   "focus-grid": { toggle: ["setPressed"] },
