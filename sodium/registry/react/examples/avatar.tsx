@@ -14,7 +14,7 @@ function Example() {
         <AvatarFallback>GH</AvatarFallback>
       </Avatar>
       <Avatar>
-        <AvatarImage src="/missing.png" alt="Ada Lovelace" />
+        <AvatarImage src="data:image/png," alt="Ada Lovelace" />
         <AvatarFallback>AL</AvatarFallback>
       </Avatar>
       <Avatar size="sm" shape="square">

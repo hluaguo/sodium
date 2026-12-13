@@ -59,7 +59,7 @@ export function AvatarDemo(props: { v: Values }) {
   return (
     <Avatar size={props.v.size} shape={props.v.shape}>
       <AvatarImage
-        src={props.v.broken ? "/missing.png" : "https://avatars.githubusercontent.com/u/79226042?v=4"}
+        src={props.v.broken ? "data:image/png," : "https://avatars.githubusercontent.com/u/79226042?v=4"}
         alt="Solid"
       />
       <AvatarFallback>SO</AvatarFallback>
