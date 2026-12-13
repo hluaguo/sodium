@@ -8,14 +8,15 @@ import { aliasesFor } from "@registry/keywords"
 import { variantsFor } from "@registry/variants"
 import { FRAMEWORK_INFO, itemHref, previewHref, registry, TOKEN_SYSTEM_INFO } from "../lib/catalog"
 import { usePageCommands } from "../lib/commands"
-import { CopyButton } from "../lib/copy"
+import { CopyButton, SparkIcon } from "../lib/copy"
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { ArrowIcon, ClearIcon, CodeIcon, ResetIcon, SearchIcon } from "../lib/icons"
+import { useSegmentedIndicator } from "../lib/motion"
 import { notifyCopy, notifyUndoable } from "../lib/notify"
 import { SaveExample } from "../lib/saved-examples"
-import { readStarter, starterExample, starterLink, starterPresets, type Starter } from "../lib/starter"
+import { readStarter, starterExample, starterLink, starterPresets, starterPrompt, type Starter } from "../lib/starter"
 import { StarterDownload } from "../lib/starter-download"
 import { theme } from "../lib/theme"
 import { Mode, previewPalette, ThemeKnobs } from "../lib/theme-controls"
@@ -245,6 +246,13 @@ export function StarterPage() {
   const appearance = () => starter().appearance
   const changeTheme = (settings: ThemeSettings, persist = true) =>
     update({ appearance: sameTheme(settings, defaultTheme) ? undefined : settings }, persist)
+  let format: HTMLDivElement | undefined
+  let indicator: HTMLSpanElement | undefined
+  useSegmentedIndicator(
+    () => format,
+    () => indicator,
+    () => (starter().sourceOnly ? "source" : "vite"),
+  )
   let list: HTMLDivElement | undefined
   let addButton: HTMLButtonElement | undefined
   createEffect(
@@ -363,7 +371,7 @@ export function StarterPage() {
   return (
     <div class="showcase starter">
       <ShowcaseHead title="Project starter" count={starter().items.length}>
-        Choose examples, tune the theme and download a working Vite project.
+        Choose examples, tune the theme and download a Vite project or the source for your app.
       </ShowcaseHead>
       <Show when={starter().unavailable}>
         <p role="status" class="starter-next" data-agent-hidden>
@@ -535,6 +543,23 @@ export function StarterPage() {
         <div class="starter-settings">
           <FrameworkSwitch value={starter().framework} onChange={(framework) => update({ framework })} />
           <TokenSystemSwitch value={starter().tokens} onChange={(tokens) => update({ tokens })} />
+          <div ref={format} class="segmented starter-format" role="group" aria-label="Download format">
+            <span class="nav-indicator segmented-indicator" ref={indicator} aria-hidden="true" />
+            <button
+              type="button"
+              aria-pressed={starter().sourceOnly ? "false" : "true"}
+              onClick={() => update({ sourceOnly: false })}
+            >
+              Vite app
+            </button>
+            <button
+              type="button"
+              aria-pressed={starter().sourceOnly ? "true" : "false"}
+              onClick={() => update({ sourceOnly: true })}
+            >
+              Source only
+            </button>
+          </div>
         </div>
         <div class="starter-actions">
           <CopyButton label="Copy link" text={projectLink} disabled={!starter().items.length} size="md" />
@@ -544,12 +569,31 @@ export function StarterPage() {
           <StarterDownload starter={starter()} />
         </div>
       </section>
-      <p class="starter-next" data-agent-hidden>
-        Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit the
-        demos in <code>src/examples/</code> and{" "}
-        <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>. Use{" "}
-        <code>npm run dev:agent</code> for local <a href="/docs/mcp">Sodium MCP</a> access.
-      </p>
+      <Show
+        when={starter().sourceOnly}
+        fallback={
+          <p class="starter-next" data-agent-hidden>
+            Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit the
+            demos in <code>src/examples/</code> and{" "}
+            <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>. Use{" "}
+            <code>npm run dev:agent</code> for local <a href="/docs/mcp">Sodium MCP</a> access.
+          </p>
+        }
+      >
+        <div class="starter-integrate" data-agent-hidden>
+          <p class="starter-next">
+            Add the examples, shared dependencies and theme to an existing {FRAMEWORK_INFO[starter().framework].label}{" "}
+            app. Follow <code>SODIUM.md</code> in the ZIP or copy the setup prompt for your coding agent.
+          </p>
+          <CopyButton
+            label="Copy install prompt"
+            icon={<SparkIcon />}
+            text={() => starterPrompt(starter(), location.origin)}
+            disabled={!starter().items.length}
+            variant="outline"
+          />
+        </div>
+      </Show>
       <ExamplePicker open={picker()} onChange={setPicker} items={starter().items} onAdd={add} />
       <Dialog open={filesOpen()} onOpenChange={setFilesOpen}>
         <DialogContent class="starter-files" data-agent-hidden>

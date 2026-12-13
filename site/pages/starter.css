@@ -194,6 +194,16 @@
 .starter-settings {
   flex-wrap: wrap;
 }
+.starter-integrate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.starter-integrate p {
+  flex: 1 1 24rem;
+}
 .starter-actions {
   gap: 0.5rem;
 }
@@ -311,6 +321,10 @@
   flex-wrap: wrap;
   justify-content: space-between;
 }
+.starter-settings .segmented,
+.starter-theme-tools .segmented {
+  margin-bottom: 0;
+}
 .starter-theme-tools .segmented button {
   font-size: var(--sd-text-xs);
   padding-inline: 0.5rem;
@@ -370,6 +384,17 @@
   padding: 1rem;
 }
 @media (width <= 460px) {
+  .starter-settings .segmented button {
+    padding-inline: 0.5rem;
+  }
+  .starter-format {
+    display: flex;
+    flex-basis: 100%;
+  }
+  .starter-format button {
+    flex: 1;
+    justify-content: center;
+  }
   .starter-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -21,7 +21,9 @@ Reorder the examples with the arrows below the list or press **Alt + ↑** or **
 
 Open **Theme** to adjust spacing, corner radii and primary colors in both modes. Copy the CSS for an existing app or share a project link with your examples and theme. Choose **View files** to search the generated project and copy or download individual files, including the theme overrides in `src/app.css`.
 
-Extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.
+For a **Vite app**, extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.
+
+For an existing app, choose **Source only**. The ZIP includes the selected source, shared dependencies, examples, theme and an integration guide in `SODIUM.md`. **Copy install prompt** gives your coding agent the matching registry docs, variant names and theme overrides.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
 

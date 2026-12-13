@@ -54,11 +54,12 @@ export async function downloadPrimitive(name: string, framework: Framework, toke
 
 export async function starterContents(starter: Starter) {
   const files = starterFiles(starter, await snapshot(starter.framework), license, location.origin)
-  files.set("public/font-licenses.txt", [geist, mono].join("\n\n"))
+  if (!starter.sourceOnly) files.set("public/font-licenses.txt", [geist, mono].join("\n\n"))
   return files
 }
 
 export async function downloadStarter(starter: Starter) {
   const name = starter.items.length === 1 ? starter.items[0].replace("/", "-") : "starter"
-  downloadZip(`${name}-${starter.framework}`, await starterContents(starter))
+  const suffix = starter.sourceOnly ? "-source" : ""
+  downloadZip(`${name}-${starter.framework}${suffix}`, await starterContents(starter))
 }

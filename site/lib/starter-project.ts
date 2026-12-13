@@ -277,6 +277,44 @@ export function primitiveFiles(
   return files
 }
 
+function integrationGuide(starter: Starter, demos: Demo[], dependencies: Set<string>, origin: string) {
+  const { framework, tokens, appearance } = starter
+  const theme = TOKEN_SYSTEM_INFO[tokens]
+  const frameworkPackages = FRAMEWORK_INFO[framework].dependencies.filter((name) => !name.startsWith("@ui-sdk/"))
+  const packages = [...dependencies].filter((name) => !frameworkPackages.includes(name)).sort()
+  return [
+    "# Add Sodium to an existing app",
+    "",
+    `This selection uses ${frameworkPackages.map((spec) => "`" + spec + "`").join(" and ")} with ${theme.label}.`,
+    "",
+    "## Install missing packages",
+    "",
+    "Keep compatible dependencies that are already installed. Use your project's package manager.",
+    "",
+    "```sh",
+    "npm install " + packages.join(" "),
+    "```",
+    "",
+    "## Merge the source",
+    "",
+    "1. Copy the contents of `src/` into your source directory. Compare existing files before merging. Keep `SODIUM-LICENSE.txt` with the source.",
+    "2. Map `@/` to your source directory in TypeScript and your bundler, or adapt the imports to your existing alias.",
+    tokens === "tailwind"
+      ? `3. Merge \`${theme.stylesheet}\` with your Tailwind v4 entry. It imports Tailwind, so keep only one Tailwind import. Preserve the layer order.`
+      : `3. Import \`${theme.stylesheet}\` once from your app entry.`,
+    ...(appearance ? ["4. Load `src/styles/sodium-overrides.css` after the theme for your custom settings."] : []),
+    "",
+    "## Examples",
+    "",
+    "Each file exports `Example`. Adapt the fixture data and callbacks to your app.",
+    "",
+    ...demos.map((demo) => `- [${demo.title}](${origin}${demo.href}) in \`src/examples/${demo.id}.tsx\``),
+    "",
+    `[Edit selection](${origin}${starterLink(starter)}) · [Setup guide](${origin}/docs)`,
+    "",
+  ].join("\n")
+}
+
 export function starterFiles(starter: Starter, snapshot: StarterSnapshot, license: string, origin: string) {
   if (!starter.items.length) throw new Error("Choose at least one example.")
   const { files, dependencies, index, install } = sourceFiles(snapshot, starter.framework, starter.tokens)
@@ -298,6 +336,12 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
     }
   })
   const { framework, tokens } = starter
+  if (starter.sourceOnly) {
+    if (starter.appearance) files.set("src/styles/sodium-overrides.css", themeCss(starter.appearance) + "\n")
+    files.set("SODIUM-LICENSE.txt", license)
+    files.set("SODIUM.md", integrationGuide(starter, demos, dependencies, origin))
+    return files
+  }
   const tailwind = tokens === "tailwind"
   files.set("package.json", manifest(framework, tailwind, dependencies))
   files.set("tsconfig.json", tsConfig(framework))
