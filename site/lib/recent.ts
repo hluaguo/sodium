@@ -20,8 +20,7 @@ function trackRecentPages(isKnown: (href: string) => boolean) {
     () => path().replace(/\/$/, "") || "/",
     (href) => {
       if (!isKnown(href)) return
-      const next = [href, ...recent().filter((h) => h !== href)].slice(0, LIMIT)
-      setRecent(next)
+      const next = setRecent((pages) => [href, ...pages.filter((h) => h !== href)].slice(0, LIMIT))
       try {
         localStorage.setItem(KEY, JSON.stringify(next))
       } catch {}

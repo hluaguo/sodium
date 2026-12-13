@@ -222,7 +222,7 @@ export default defineConfig({
     },
     dedupe: ["solid-js", "@solidjs/web", "@ui-sdk/core", "@ui-sdk/solid"],
   },
-  optimizeDeps: { exclude: ["@ui-sdk/core"] },
+  optimizeDeps: { entries: ["index.html"], exclude: ["@ui-sdk/core"] },
   server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
   build: { target: "es2023" },
 })
