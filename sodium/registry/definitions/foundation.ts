@@ -27,6 +27,11 @@ export const foundation: RegistryItem[] = [
     "Download a string as a file with downloadText(filename, content, mimeType).",
   ),
   primitive(
+    "distribution",
+    "Distribution",
+    "Summarize finite samples with distribution(values). Use percentile(95) for a linearly interpolated percentile or bins(24) for equal-width counts.",
+  ),
+  primitive(
     "csv",
     "CSV",
     "Serialize rows of strings and numbers with toCsv(rows). Delimiters and line breaks inside cells are escaped.",

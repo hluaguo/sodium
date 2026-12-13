@@ -1,6 +1,7 @@
 import { demoSteps } from "./scenarios.ts"
 import type { RegistryItem } from "./contracts.ts"
 const bindings: Record<string, Record<string, string[]>> = {
+  histogram: { slider: ["setValue"] },
   "elastic-slider": { slider: ["setValue"] },
   field: { input: [] },
   "json-viewer": { tree: ["setExpanded", "expand", "collapse", "expandAll", "collapseAll", "setValue", "setChecked"] },
@@ -96,6 +97,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "scroll-scene": { "segmented-control": ["setValue"], button: ["press"] },
   "card-stack": { button: ["press"] },
   "morph-tray": { button: ["press"] },
+  "distribution-explorer": { "segmented-control": ["setValue"], slider: ["setValue"], "animated-number": [] },
   "comparison-table": { toggle: ["setPressed"] },
   "focus-grid": { toggle: ["setPressed"] },
   "connection-beam": { button: ["press"] },
@@ -172,6 +174,14 @@ const bindings: Record<string, Record<string, string[]>> = {
   "changelog-feed": { button: ["press"], collapsible: ["setOpen"] },
   "work-grid": { "segmented-control": ["setValue"] },
   navbar: { "navigation-menu": ["setValue", "close"] },
+  "benchmark-report": {
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+    button: ["press"],
+    "segmented-control": ["setValue"],
+    "animated-number": [],
+    slider: ["setValue"],
+    toggle: ["setPressed"],
+  },
   portfolio: { "segmented-control": ["setValue"], "copy-button": ["copy"] },
 }
 

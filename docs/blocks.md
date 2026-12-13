@@ -4,6 +4,8 @@ A block composes an interface for one task. Give it the application data it need
 
 Comparison Table takes rows and columns and lets a reader inspect and pin their intersection. Hover Collection tracks the pointer across cell boundaries. Toggle exposes whether a value is pressed. The block connects those behaviors to the selected row and column, draws the guides, and reports the selected IDs through `onValueChange`. [Comparison Table](../sodium/registry/solid/ui/comparison-table.tsx) · [Example with benchmark data](../sodium/registry/solid/examples/comparison-table.tsx)
 
+[Distribution Explorer](../sodium/registry/solid/ui/distribution-explorer.tsx) plots a sample with Histogram. Choose P50, P95 or P99 to compare the same percentile with a baseline. Set `better` to `"lower"` for latency or `"higher"` for throughput. A zero baseline leaves the relative change blank. Pass an array of measurements or call `distribution(samples)` once and share the result between views.
+
 Execution Inspector accepts an `ExecutionRun` with nested spans and an optional span to approve. It calculates the step count and elapsed time from those spans. Its weekly report lives in the example. Agent Composer and Agent Workspace likewise receive their reply handlers through `onSend`. [Execution Inspector example](../sodium/registry/solid/examples/execution-inspector.tsx) · [Agent Composer example](../sodium/registry/solid/examples/agent-composer.tsx)
 
 Sign In, API Keys, and Account Settings enable actions when the caller supplies the corresponding handler. They show success after the handler resolves. API key creation requires a nonempty secret string. Status Page shows an empty state until the caller supplies services.

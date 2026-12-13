@@ -1760,6 +1760,62 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "distribution-explorer",
+    title: "Distribution Explorer",
+    description:
+      "Check the median and tail percentiles of a sample, compare with a baseline and inspect individual histogram ranges.",
+    registryDependencies: ["distribution", "histogram", "animated-number", "segmented-control"],
+    helpers: ["distribution-explorer"],
+    parts: ["DistributionExplorer"],
+    usage: '<DistributionExplorer title="Query latency" samples={samples} unit="ms" defaultPercentile={95} />',
+    props: [
+      { name: "title", type: "string", description: "Metric name and accessible section label." },
+      {
+        name: "samples",
+        type: "readonly number[] | Distribution",
+        description: "Observations to plot. Pass a precomputed distribution to reuse sorted values.",
+      },
+      { name: "unit", type: "string", description: "Unit for the headline and chart." },
+      { name: "fractionDigits", type: "number", default: "0", description: "Decimal places in the headline." },
+      { name: "bins", type: "number", default: "24", description: "Number of ranges on the horizontal axis." },
+      {
+        name: "baseline",
+        type: "{ label: string, samples: readonly number[] | Distribution }",
+        description: "Optional comparison at the same percentile. A zero baseline omits the percentage change.",
+      },
+      {
+        name: "better",
+        type: '"lower" | "higher"',
+        description: "Which direction indicates an improvement. Omit for a neutral change.",
+      },
+      {
+        name: "percentile / defaultPercentile",
+        type: "50 | 95 | 99",
+        default: "50",
+        description: "Controlled or initial percentile for the readout and dotted marker.",
+      },
+      {
+        name: "onPercentileChange",
+        type: "(percentile: Percentile) => void",
+        description: "Receives the chosen percentile.",
+      },
+      { name: "--sd-distribution-height", type: "CSS length", default: "10rem", description: "Plot height." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Choose a percentile or step through the focused histogram."],
+      ["Home / End", "Jump to the first or last option or range."],
+    ],
+    agent: { actions: ["setValue"], reads: ["label", "value", "items", "min", "max", "step"] },
+    block: {
+      group: "Data & operations",
+      features: ["Median and tail percentiles", "Optional baseline comparison", "Keyboard range inspection"],
+      steps: [
+        { ref: "Percentile", action: "setValue", args: ["95"] },
+        { ref: "Query latency range", action: "setValue", args: [17] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "comparison-table",
     title: "Comparison Table",
     category: "Motion",
@@ -4643,6 +4699,101 @@ export const showcases: RegistryItem[] = [
       group: "Portfolio",
       features: ["Header follows the section being read", "Work, experience and contact", "First page template"],
       steps: [{ ref: "Filter work", action: "setValue", args: ["Experiments"] }],
+    },
+  }),
+  freeBlock({
+    name: "benchmark-report",
+    layer: "template",
+    title: "Benchmark Report",
+    description:
+      "Compare releases against a baseline, inspect a pinned metric at P50, P95 or P99 and export the results.",
+    registryDependencies: [
+      "distribution-explorer",
+      "comparison-table",
+      "select",
+      "button",
+      "distribution",
+      "csv",
+      "download-text",
+    ],
+    helpers: ["benchmark-report"],
+    parts: ["BenchmarkReport"],
+    usage: '<BenchmarkReport title="Build benchmarks" metrics={metrics} baseline={baseline} releases={releases} />',
+    props: [
+      { name: "title", type: "string", default: '"Benchmarks"', description: "Page heading." },
+      {
+        name: "metrics",
+        type: "readonly BenchmarkMetric[]",
+        description: "Ordered metrics with a stable id, label and optional unit, fractionDigits and better direction.",
+      },
+      {
+        name: "baseline",
+        type: "BenchmarkRelease",
+        description: "Reference release with id, label and samples keyed by metric id.",
+      },
+      {
+        name: "releases",
+        type: "readonly BenchmarkRelease[]",
+        description:
+          "Releases to compare. Each can include findings and raw samples or precomputed distributions for each metric.",
+      },
+      {
+        name: "release / defaultRelease",
+        type: "string",
+        description: "Controlled or initial release id. Defaults to the first release.",
+      },
+      { name: "onReleaseChange", type: "(id: string) => void", description: "Receives the selected release id." },
+      {
+        name: "percentile / defaultPercentile",
+        type: "50 | 95 | 99",
+        default: "50",
+        description: "Percentile shared by the chart, table and export.",
+      },
+      {
+        name: "onPercentileChange",
+        type: "(percentile: Percentile) => void",
+        description: "Receives the new percentile.",
+      },
+      {
+        name: "selection / defaultSelection",
+        type: "ComparisonSelection | null",
+        description:
+          'Pinned metric row id and column "baseline" or "release". Clearing the pin shows the first release metric.',
+      },
+      {
+        name: "onSelectionChange",
+        type: "(selection: ComparisonSelection | null) => void",
+        description: "Reports a pinned or released table value.",
+      },
+      {
+        name: "onExport",
+        type: "(csv: string) => void",
+        description: "Receive unrounded values for the current comparison instead of downloading a CSV file.",
+      },
+      {
+        name: "--sd-report-gutter / --sd-report-gutter-compact",
+        type: "CSS length",
+        default: "2rem / 1rem",
+        description: "Page side padding.",
+      },
+      { name: "--sd-report-height", type: "CSS length", default: "9rem", description: "Histogram height." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Move through percentiles, histogram ranges or comparison cells."],
+      ["Space / Enter", "Pin the focused metric or clear the pin."],
+    ],
+    agent: {
+      actions: ["setOpen", "setValue", "clear", "setQuery", "press", "setPressed"],
+      reads: ["label", "value", "open", "query", "items", "pressed", "min", "max", "step"],
+    },
+    block: {
+      group: "Data & operations",
+      features: ["Release comparison", "Linked histogram and table", "CSV export"],
+      steps: [
+        { ref: "Peak memory, v1.2: 254 MB", action: "setPressed", args: [true] },
+        { ref: "Percentile", action: "setValue", args: ["95"] },
+        { ref: "Release", action: "setValue", args: ["1.1"] },
+      ],
     },
   }),
 ]

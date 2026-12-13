@@ -2,7 +2,7 @@
 
 A template composes blocks into a complete page. It owns the page layout and any state that multiple blocks need to share. Each block keeps its own task and can still be used on another page.
 
-For example, a benchmark report could put a release selector above a Comparison Table and a findings section. The template would use the selected release to supply both sections with the same dataset. The table would still own keyboard navigation and value pinning. [Comparison Table example](../sodium/registry/solid/examples/comparison-table.tsx)
+[Benchmark Report](https://sodium-ui.dev/templates/benchmark-report) compares a release with a baseline. Choose P50, P95 or P99 in Distribution Explorer to update the chart marker, table values and CSV export. Pin a table cell to plot the samples behind the number. The selected metric follows the reader across releases. The [example](../sodium/registry/solid/examples/benchmark-report.tsx) uses simulated builds. Supply your own measurements and findings through the [template props](../sodium/registry/solid/ui/benchmark-report.tsx).
 
 Portfolio is Sodium's first template, at [/templates/portfolio](https://sodium-ui.dev/templates/portfolio). It places a Navbar above an introduction, a Work Grid, an experience Timeline and a contact section. The template owns one piece of shared state: the section being read. It follows the reader with the Scroll Spy primitive and passes the current section to the header, so the header's links mark where you are. When you click a header link, the template scrolls to that section and moves focus there. Each block still works on its own page. [Portfolio source](../sodium/registry/solid/ui/portfolio.tsx) · [Example](../sodium/registry/solid/examples/portfolio.tsx)
 

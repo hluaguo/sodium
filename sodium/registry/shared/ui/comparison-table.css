@@ -135,6 +135,48 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  @container (max-width: 18rem) {
+    [data-sd-comparison-stage] {
+      --_metric-width: 6.25rem;
+      min-width: calc(var(--_metric-width) + var(--sd-comparison-columns) * 3.5rem);
+    }
+    [data-slot="comparison-table"] [data-slot="toggle"][data-sd-comparison-cell] {
+      padding-inline: 0;
+    }
+    [data-sd-comparison-value] {
+      padding-inline: 0.25rem;
+    }
+    [data-sd-comparison-stage]:has(thead th:nth-child(4)) {
+      min-width: calc(var(--sd-comparison-columns) * 4rem);
+
+      & :is(table, caption, thead, tbody) {
+        display: block;
+      }
+      & caption {
+        font-size: 1.25rem;
+        padding-bottom: 1rem;
+      }
+      & tr {
+        display: grid;
+        grid-template-columns: repeat(var(--sd-comparison-columns), minmax(0, 1fr));
+      }
+      & thead th:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      & tbody th {
+        grid-column: 1 / -1;
+        padding-block: 0.75rem 0;
+      }
+      & [data-sd-comparison-unit] {
+        display: inline;
+        margin-inline-start: 0.5rem;
+      }
+    }
+  }
   @media (max-width: 640px) {
     [data-slot="comparison-table"] {
       padding: var(--sd-block-padding-compact);

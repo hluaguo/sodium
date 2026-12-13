@@ -194,7 +194,8 @@ function Introduction() {
         </li>
         <li>
           <strong>Templates</strong> compose blocks into a complete page. <a href="/templates/portfolio">Portfolio</a>{" "}
-          shares the section being read between its header and its content.
+          shares the section being read between its header and its content. In{" "}
+          <a href="/templates/benchmark-report">Benchmark Report</a>, a pinned table value selects the samples to plot.
         </li>
       </ul>
 

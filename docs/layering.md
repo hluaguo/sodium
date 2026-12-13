@@ -7,7 +7,7 @@ Choose a layer by asking what someone can take from Sodium and reuse in their ow
 | [Primitives](primitives.md) | Reusable behavior supplied by UI SDK or Sodium.                                 | UI SDK’s Toggle primitive handles pressed state. Sodium’s Hover Collection tracks the pointer across gaps. |
 | [Components](components.md) | A reusable control or visual effect with its own rendering and public API.      | Sodium’s Toggle adds sizes and visual variants to the UI SDK primitive.                                    |
 | [Blocks](blocks.md)         | A working interface for a task, with data and callbacks supplied by the caller. | Comparison Table lets a reader compare metrics and pin a value.                                            |
-| [Templates](templates.md)   | A complete page composed from blocks.                                           | A benchmark report is a possible first template.                                                           |
+| [Templates](templates.md)   | A complete page composed from blocks.                                           | Benchmark Report connects a release selector, a histogram and a comparison table.                          |
 
 ## Registering an item
 

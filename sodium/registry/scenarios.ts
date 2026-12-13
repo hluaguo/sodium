@@ -61,6 +61,7 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Prompt", action: "setValue", args: [["Review ", { type: "file", value: "notes.md", label: "notes.md" }]] },
   ],
   "file-input": [{ ref: "Attachments", action: "removeFile", args: ["brief.txt"] }],
+  histogram: [{ ref: "Response time", action: "setValue", args: [17] }],
   waterfall: [
     { ref: "Agent run", action: "collapse", args: ["retrieve"] },
     { ref: "Agent run", action: "expand", args: ["retrieve"] },

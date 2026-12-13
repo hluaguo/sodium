@@ -88,6 +88,7 @@ const families: Record<string, string[]> = {
   ],
   "Data & display": [
     "avatar",
+    "histogram",
     "waterfall",
     "timeline",
     "local-time",
@@ -150,6 +151,7 @@ const blockOrder: Record<string, string[]> = {
   "Data & operations": [
     "activity-heatmap",
     "metric-explorer",
+    "distribution-explorer",
     "evaluation-dashboard",
     "usage-dashboard",
     "reconciliation-desk",
@@ -314,7 +316,7 @@ const primitiveGroups: [title: string, names: string[]][] = [
   ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion"]],
   ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],
   ["State", ["pending-action", "color-scheme", "clock", "readout"]],
-  ["Data & export", ["clipboard", "csv", "download-text"]],
+  ["Data & export", ["distribution", "clipboard", "csv", "download-text"]],
 ]
 const groupedPrimitives = new Set(primitiveGroups.flatMap(([, names]) => names))
 export const PRIMITIVE_GROUPS = [

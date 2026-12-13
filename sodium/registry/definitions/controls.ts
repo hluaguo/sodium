@@ -1702,6 +1702,80 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "histogram",
+    title: "Histogram",
+    type: "registry:ui",
+    category: "Display",
+    description:
+      "Inspect a frequency distribution by hovering, dragging or stepping through the ranges with arrow keys.",
+    ...ui("histogram", ["histogram"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "distribution"],
+    parts: ["Histogram"],
+    usage: '<Histogram label="Response time" samples={samples} unit="ms" />',
+    props: [
+      { name: "label", type: "string", description: "Accessible name for the chart and its slider." },
+      {
+        name: "samples",
+        type: "readonly number[] | Distribution",
+        description: "Raw observations or the result of distribution(samples). Nonfinite observations are ignored.",
+      },
+      {
+        name: "bins",
+        type: "number",
+        default: "24",
+        description:
+          "Number of equal-width ranges, from 2 to 64. The last range includes the maximum. Identical samples share one bar.",
+      },
+      { name: "unit", type: "string", description: "Unit after each range and axis label." },
+      {
+        name: "value / defaultValue",
+        type: "number",
+        description: "Controlled or initial zero-based range index. Defaults to the most frequent range.",
+      },
+      {
+        name: "onValueChange",
+        type: "(index: number, bin: DistributionBin) => void",
+        description: "Reports the selected range and count. Hover previews are temporary.",
+      },
+      {
+        name: "marker",
+        type: "number",
+        description: "A reference value on the sample axis. Values outside the axis are hidden.",
+      },
+      {
+        name: "formatValue",
+        type: "(value: number) => string",
+        description: "Format numeric range bounds and axis labels.",
+      },
+      { name: "--sd-histogram-height", type: "CSS length", default: "8rem", description: "Plot height." },
+      {
+        name: "--sd-histogram-bar",
+        type: "CSS color",
+        default: "var(--sd-border-control)",
+        description: "Fill of unselected bars.",
+      },
+      {
+        name: "--sd-histogram-duration",
+        type: "CSS time",
+        default: "var(--sd-duration-slow)",
+        description: "Transition time for the bars and reference marker.",
+      },
+    ],
+    attributes: [{ part: "histogram-bin", attrs: ["data-active"] }],
+    agent: {
+      actions: ["setValue"],
+      reads: ["label", "value", "min", "max", "step"],
+      note: "Set the zero-based range index.",
+    },
+    controls: [{ name: "bins", kind: "select", options: ["12", "24", "48"], default: "24" }],
+    keyboard: [
+      ["Arrow keys", "Move by one range."],
+      ["Page Up / Page Down", "Move by five ranges."],
+      ["Home / End", "Inspect the first or last range."],
+    ],
+  },
+  {
     name: "waterfall",
     preview: "tall",
     title: "Waterfall",
