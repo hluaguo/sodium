@@ -26,3 +26,5 @@ public/.well-known/agent-skills/
 !/skills/sodium-mcp/
 /skills/*/*
 !/skills/*/SKILL.md
+
+.turbo/

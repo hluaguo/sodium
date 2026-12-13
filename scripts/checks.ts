@@ -1,7 +1,9 @@
-import { execFileSync, spawn } from "node:child_process"
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname } from "node:path"
+import { execFileSync, spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { readFileSync, statSync } from "node:fs"
 import { fileURLToPath } from "node:url"
+import { findChrome } from "../sodium-mcp/src/browser/launch.ts"
+import { hasBrowserTests, parseShard, type BrowserSelection } from "./browser-tests.ts"
 import { components as catalog } from "../sodium/registry/registry.ts"
 import { affectedComponents, registryChanges, sitePreviewFiles } from "./component-checks.ts"
 import { entryName, isKeyed } from "../sodium/scripts/definition-inputs.ts"
@@ -22,22 +24,7 @@ const fullSuite = [
 ] as const
 type CheckId = (typeof fullSuite)[number]
 
-const tasks = {
-  format: {
-    name: "Format",
-    command: "pnpm format:check && pnpm --dir sodium format:check && pnpm --dir sodium-mcp format:check",
-  },
-  runner: { name: "CI tests", command: "node --test tests/*.test.ts" },
-  site: { name: "Site lint", command: "pnpm lint" },
-  registry: { name: "Registry lint and tests", command: "pnpm lint && pnpm test:registry:built", cwd: "sodium" },
-  mcp: { name: "MCP lint and unit tests", command: "pnpm lint && pnpm test", cwd: "sodium-mcp" },
-  mcpBuild: { name: "MCP build", command: "pnpm build", cwd: "sodium-mcp" },
-  build: { name: "Site build", command: "pnpm build" },
-  install: { name: "Consumer installations", command: 'node tests/install.ts "$@"', cwd: "sodium" },
-  parity: { name: "Parity build", command: "pnpm parity:build", cwd: "sodium" },
-} satisfies Partial<Record<CheckId, Task>>
-
-type CheckPlan = { checks: CheckId[]; components?: string[]; mcpSiteOnly?: boolean }
+export type CheckPlan = { checks: CheckId[]; components?: string[]; mcpSiteOnly?: boolean }
 export const fullPlan: CheckPlan = { checks: [...fullSuite] }
 
 const docsOnly = new Set([
@@ -94,6 +81,7 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
       select("site", "build", file.startsWith("tests/motion/") ? "motion" : "playgrounds")
       allPreviews = true
     } else if (/^sodium\/(tests|bench)\//.test(file)) {
+      if (file.endsWith(".spec.ts") && !file.startsWith("sodium/tests/parity/")) return fullPlan
       select("registry")
       if (file.startsWith("sodium/tests/parity/")) {
         select("parity")
@@ -161,147 +149,81 @@ export function planSince(base: string) {
 
 export type Stage = "static" | "browser"
 
-type Task = { name: string; command: string; cwd?: string; env?: Record<string, string> }
+const browserBuilds = [
+  { check: "build", task: "//#build:site", output: "dist" },
+  { check: "mcpBuild", task: "sodium-mcp#build", output: "sodium-mcp/dist" },
+  { check: "parity", task: "sodium#parity:build", output: "sodium/tests/parity/dist" },
+] as const
 
-function sh({ name, command, cwd, env }: Task, args: string[] = []) {
-  const start = performance.now()
-  return new Promise<boolean>((resolve) => {
-    const child = spawn("bash", ["-c", command, "bash", ...args], {
-      cwd,
-      env: { ...process.env, ...env },
-      stdio: ["ignore", "pipe", "pipe"],
-    })
-    const output: Buffer[] = []
-    child.stdout.on("data", (chunk: Buffer) => output.push(chunk))
-    child.stderr.on("data", (chunk: Buffer) => output.push(chunk))
-    child.on("close", (code) => {
-      const seconds = ((performance.now() - start) / 1000).toFixed(1)
-      if (code === 0) console.log(`✓ ${name} (${seconds}s)`)
-      else console.log(`✗ ${name} (${seconds}s)\n${Buffer.concat(output).toString().trimEnd()}\n`)
-      resolve(code === 0)
-    })
-  })
+export function browserOutputs(plan: CheckPlan) {
+  return browserBuilds.filter(({ check }) => plan.checks.includes(check))
 }
 
-const specs = {
-  smoke: ["mcp", "tests/mcp/smoke.spec.ts"],
-  motion: ["motion", "tests/motion/motion.spec.ts"],
-  playgrounds: ["playgrounds", "tests/playgrounds/playgrounds.spec.ts"],
-  parity: ["parity", "sodium/tests/parity/parity.spec.ts"],
-} as const
-
-const testList = "tests/results/browser-tests.txt"
-
-export function browserTests({ checks, components, mcpSiteOnly }: CheckPlan) {
-  return (["parity", "smoke", "motion", "playgrounds"] as const)
-    .filter((id) => checks.includes(id))
-    .flatMap((id) => {
-      const spec = `[${specs[id][0]}] › ${specs[id][1]}`
-      if (id === "smoke") return [mcpSiteOnly ? `${spec} › site` : spec]
-      if (!components) return [spec]
-      const shared = id === "parity" ? [] : [`${spec} › shared`]
-      return [...shared, ...components.map((name) => `${spec} › ${name}`)]
-    })
-}
-
-type Listed = {
-  file: string
-  title: string
-  suites?: Listed[]
-  specs?: { title: string; tests: { projectName: string }[] }[]
-}
-export type Shard = { index: number; count: number }
-
-export function parseShard(value: string) {
-  const [index, count] = value.split("/").map(Number)
-  if (!/^\d+\/\d+$/.test(value) || index < 1 || index > count)
-    throw new Error(`Invalid shard "${value}". Use --shard i/n with 1 <= i <= n.`)
-  return { index, count }
-}
-
-export function shardTests(files: Listed[], { index, count }: Shard) {
-  const projects = new Map<string, string[]>()
-  const walk = (suite: Listed, titles: string[]) => {
-    for (const spec of suite.specs ?? [])
-      for (const { projectName } of spec.tests) {
-        if (!projects.has(projectName)) projects.set(projectName, [])
-        projects.get(projectName)!.push([`[${projectName}]`, suite.file, ...titles, spec.title].join(" › "))
-      }
-    for (const child of suite.suites ?? []) walk(child, [...titles, child.title])
-  }
-  for (const file of files) walk(file, [])
-  let offset = 0
-  return [...projects.values()].flatMap((tests) => {
-    const kept = tests.filter((_, position) => (offset + position) % count === index - 1)
-    offset += tests.length
-    return kept
-  })
-}
-
-function writeList(path: string, tests: string[]) {
-  mkdirSync(dirname(path), { recursive: true })
-  writeFileSync(path, tests.join("\n") + "\n")
-  return path
-}
-
-export async function runChecks(plan: CheckPlan, stages: Stage[], shard?: Shard) {
+export function taskNames(plan: CheckPlan, stages: Stage[]) {
   const selected = (id: CheckId) => plan.checks.includes(id)
-  const runs: Promise<boolean>[] = []
+  const tasks = new Set<string>()
   if (stages.includes("static")) {
-    for (const id of ["format", "runner", "site", "mcp"] as const) if (selected(id)) runs.push(sh(tasks[id]))
-    if (selected("registry") || selected("install")) {
-      const env = { SODIUM_REGISTRY_DIR: "dist" }
-      const distribution = sh({ name: "Production registry", command: "pnpm build", cwd: "sodium" })
-      if (selected("registry")) runs.push(distribution.then((ok) => ok && sh({ ...tasks.registry, env })))
-      if (selected("install") && plan.components?.length !== 0)
-        runs.push(distribution.then((ok) => ok && sh({ ...tasks.install, env }, plan.components)))
-    }
+    if (selected("format")) tasks.add("//#format:check").add("sodium#format:check").add("sodium-mcp#format:check")
+    if (selected("runner")) tasks.add("//#test:runner")
+    if (selected("site")) tasks.add("//#lint")
+    if (selected("mcp")) tasks.add("sodium-mcp#lint").add("sodium-mcp#test")
+    if (selected("registry")) tasks.add("//#build:registry").add("sodium#lint").add("sodium#test:registry:built")
+    if (selected("install") && plan.components?.length !== 0)
+      tasks.add("//#build:registry").add("sodium#test:install:built")
   }
   if (stages.includes("browser")) {
-    let tests = browserTests(plan)
-    if (shard && tests.length) {
-      const listing = execFileSync(
-        "pnpm",
-        ["exec", "playwright", "test", "--list", "--reporter=json", "--test-list", writeList(testList, tests)],
-        { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
-      )
-      tests = shardTests((JSON.parse(listing) as { suites: Listed[] }).suites, shard)
-      console.log(`Shard ${shard.index}/${shard.count}: ${tests.length} browser tests`)
-    }
-    const builds = [
-      ...(selected("build") ? [sh(tasks.build)] : []),
-      ...(selected("mcpBuild") ? [sh(tasks.mcpBuild)] : []),
-      ...(tests.length && selected("parity") ? [sh(tasks.parity)] : []),
-    ]
-    runs.push(
-      Promise.all(builds).then(async (built) => {
-        if (!built.every(Boolean)) return false
-        if (!tests.length) return true
-        const args = ["exec", "playwright", "test", "--test-list", writeList(testList, tests), "--pass-with-no-tests"]
-        const child = spawn("pnpm", args, { stdio: "inherit" })
-        return new Promise<boolean>((resolve) => child.on("close", (code) => resolve(code === 0)))
-      }),
-    )
+    if (selected("build")) tasks.add("//#build:registry")
+    for (const build of browserOutputs(plan)) tasks.add(build.task)
+    if (hasBrowserTests(plan)) tasks.add("//#test:browser")
   }
-  return (await Promise.all(runs)).every(Boolean)
+  return [...tasks]
 }
 
-const usage = "Usage: pnpm check [--full | --changed [base]] [--static | --browser] [--shard i/n]"
+export function runTasks(tasks: string[], selection: BrowserSelection, force = false) {
+  if (!tasks.length) return
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    SODIUM_RUNTIME: `${process.platform}-${process.arch}-${process.version}`,
+    SODIUM_REGISTRY_DIR: "../public",
+    SODIUM_COMPONENTS: JSON.stringify(selection.plan.components),
+    SODIUM_BROWSER_PLAN: JSON.stringify(selection),
+    TURBO_TELEMETRY_DISABLED: "1",
+  }
+  if (tasks.includes("//#build:site")) {
+    const history = execFileSync(
+      "git",
+      ["log", "--no-merges", "--format=%H", "--", "site", "skills", "registry", "sodium/registry"],
+      { maxBuffer: 64 * 1024 * 1024 },
+    )
+    env.SODIUM_SITE_HISTORY = createHash("sha256").update(history).digest("hex")
+  }
+  if (tasks.includes("//#test:browser")) {
+    const chrome = findChrome()
+    env.SODIUM_CHROME =
+      process.platform === "linux"
+        ? execFileSync(chrome, ["--version"], { encoding: "utf8" }).trim()
+        : String(statSync(chrome).mtimeMs)
+  }
+  const args = ["run", ...tasks, "--only", "--continue=dependencies-successful", "--output-logs=errors-only"]
+  if (force || process.env.SODIUM_SCREENSHOTS === "1") args.push("--force")
+  const result = spawnSync("turbo", args, { env, stdio: "inherit" })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw new Error("Checks failed")
+}
+
+const usage = "Usage: pnpm check [--full | --changed [base]] [--static | --browser] [--shard i/n] [--force]"
 
 if (import.meta.main) {
   try {
     const args = process.argv.slice(2)
-    const take = (flag: string) => {
-      const at = args.indexOf(flag)
-      return at < 0 ? undefined : args.splice(at, 2)[1]
-    }
-    const shardArg = take("--shard")
-    const shard = shardArg === undefined ? undefined : parseShard(shardArg)
+    const at = args.indexOf("--shard")
+    const shard = at < 0 ? undefined : parseShard(args.splice(at, 2)[1] ?? "")
     const stages = (["static", "browser"] as const).filter((stage) => args.includes("--" + stage))
-    const [mode, base, ...extra] = args.filter((arg) => arg !== "--static" && arg !== "--browser")
+    const force = args.includes("--force")
+    const [mode, base, ...extra] = args.filter((arg) => !["--static", "--browser", "--force"].includes(arg))
     if (
       (mode && mode !== "--full" && mode !== "--changed") ||
-      (mode === "--full" && base !== undefined) ||
+      (mode !== "--changed" && base !== undefined) ||
       extra.length
     )
       throw new Error(usage)
@@ -318,8 +240,7 @@ if (import.meta.main) {
       }
     }
     const start = performance.now()
-    if (!(await runChecks(plan, stages.length ? stages : ["static", "browser"], shard)))
-      throw new Error("Checks failed")
+    runTasks(taskNames(plan, stages.length ? stages : ["static", "browser"]), { plan, shard }, force)
     console.log(`Checks passed (${((performance.now() - start) / 1000).toFixed(1)}s)`)
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))

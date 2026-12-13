@@ -27,7 +27,9 @@ export function affectedComponents(paths: string[]): string[] | undefined {
   const owners = new Set<string>()
   const pages = new Set<string>()
   for (const path of changed) {
-    if (/^(?:(?:solid|react)\/(?:ui|examples|variants)|shared\/(?:ui|lib))\//.test(path)) continue
+    const [scope, kind] = path.split("/")
+    if (scope === "shared" && (kind === "ui" || kind === "lib")) continue
+    if (FRAMEWORKS.some((framework) => framework === scope) && ["ui", "examples", "variants"].includes(kind)) continue
     const name = entryName(path)
     if (!name || !components.some((item) => item.name === name)) return undefined
     matched.add(path)

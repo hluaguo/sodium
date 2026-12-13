@@ -100,9 +100,23 @@ Open `http://localhost:5173` for the docs and live playgrounds. Work on the site
 
 For repeat installations, `pnpm setup:deps` uses the frozen workspace lockfile and prefers packages in the local pnpm store. Add `--offline` to require a warm store.
 
-Run `pnpm check` for changes since `origin/main`, including uncommitted work. Use `pnpm check --full` to run every check. See the [contributor guide](AGENTS.md) for browser tests and package checks, and the [registry guide](sodium/README.md#contribute) for adding a component or block.
+### Checks
 
-Checks run in two stages. `pnpm check --static` covers formatting, lint, unit tests, registry tests and consumer installations. `pnpm check --browser` builds what the browser tests need, then runs one Playwright Test run over four projects: `parity`, `playgrounds`, `motion` and `mcp`. With no stage flag, both run. Change-based runs pass Playwright a test list of the affected components and the shared page checks. GitHub Actions runs the static stage once and splits the browser stage with `--shard i/6`, which spreads every project's tests evenly across the shards. On CI, a failed test is retried once with a trace, and a failing run uploads one merged HTML report.
+| Command                       | Scope                                                   |
+| ----------------------------- | ------------------------------------------------------- |
+| `pnpm check`                  | Changes since `origin/main`, including uncommitted work |
+| `pnpm check --changed`        | Staged, unstaged and new files since `HEAD`             |
+| `pnpm check --changed <base>` | Changes since the merge base with a branch or commit    |
+| `pnpm check --full`           | Every check                                             |
+| `pnpm check --full --force`   | Every check with Turborepo cache reads disabled         |
+
+Both stages run by default. Use `--static` for format, lint, unit tests, registry tests and isolated consumer installations. Use `--browser` for the selected builds and Playwright tests. Turborepo reuses successful tasks and restores their outputs from `.turbo/cache`. Browser results also depend on the selected tests, browser version and shard. Add `--force` to any command to rerun its tasks. Screenshot runs always bypass task cache reads.
+
+GitHub Actions compares against a successful `dev` commit that is an ancestor of the checkout. For a pull request, that commit must also contain the base commit. Without a usable baseline, pull requests compare against their base and pushes run the full suite. A manual Check run forces the full suite.
+
+Small changes finish in one job. For larger runs, CI builds once, lists Playwright tests and balances up to 12 shards by estimated runtime. Static checks run alongside those shards. To reproduce a shard, use the same base and shard numbers shown in Actions, for example `pnpm check --changed <base> --browser --shard 2/8 --force`. CI retries failed tests once with tracing, fails on flaky results and merges failure reports into HTML.
+
+Playwright discovers specs from [its project configuration](playwright.config.ts). Group component tests under `test.describe(item.name, ...)` and shared checks under `test.describe("shared", ...)`. New projects and unrecognized groups run by default on browser plans. If a suite needs another build, declare it in [turbo.json](turbo.json) and register its task and output directory in [checks.ts](scripts/checks.ts). See the [contributor guide](AGENTS.md) and [registry guide](sodium/README.md#contribute) for package checks and new components.
 
 Parity compares rendered markup and agent state of the React and Solid examples. On a mismatch, it attaches both snapshots to the test result. Playground tests exercise every live preview and framework switching on representative pages. Set `SODIUM_SCREENSHOTS=1` to save block layout screenshots to `tests/results/free-blocks/`. MCP integration runs one MCP server per worker against the built site, both registry downloads and, for MCP changes, standalone HTML fixtures.
 

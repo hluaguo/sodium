@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [dev]
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
@@ -12,51 +13,90 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-
 jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      shards: ${{ steps.check.outputs.shards }}
+      plan: ${{ steps.check.outputs.plan }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find verified dev commits
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          commits=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?branch=dev&event=push&status=success&per_page=30" --jq '[.workflow_runs[].head_sha] | join(" ")' || true)
+          echo "GREEN_COMMITS=$commits" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup
+      - id: check
+        name: Check changes and prepare parallel tests
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: pnpm check:ci
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.shards != '[]'
+        with:
+          name: browser
+          path: tests/results/browser.tar.zst
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-inline
+          path: tests/results/blob
+          if-no-files-found: ignore
+          retention-days: 7
+
   static:
     name: Static
+    needs: check
+    if: needs.check.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: pnpm check --static
-        run: |
-          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then set -- --changed "$BASE"; else set -- --full; fi
-          pnpm check "$@" --static
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm check:ci --static
+        env:
+          CHECK_PLAN: ${{ needs.check.outputs.plan }}
 
   browser:
-    name: Browser (${{ matrix.shard }}/6)
+    name: Browser (${{ matrix.shard }}/${{ strategy.job-total }})
+    needs: check
+    if: needs.check.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]
+        shard: ${{ fromJSON(needs.check.outputs.shards) }}
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: ./.github/actions/setup
         with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: pnpm check --browser
-        run: |
-          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then set -- --changed "$BASE"; else set -- --full; fi
-          pnpm check "$@" --browser --shard ${{ matrix.shard }}/6
+          browser-only: "true"
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser
+      - run: tar --zstd -xf browser.tar.zst
+      - run: node node_modules/@playwright/test/cli.js test --test-list tests/results/shards/${{ matrix.shard }}.txt
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -67,24 +107,26 @@ jobs:
 
   report:
     name: Browser report
-    needs: browser
-    if: failure()
+    needs: [check, browser]
+    if: failure() && (needs.check.result == 'failure' || needs.browser.result == 'failure')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           pattern: blob-*
           path: blobs
           merge-multiple: true
-      - run: pnpm exec playwright merge-reports --reporter html blobs
+      - uses: ./.github/actions/setup
+        if: hashFiles('blobs/*.zip') != ''
+        with:
+          browser-only: "true"
+      - run: node node_modules/@playwright/test/cli.js merge-reports --reporter html blobs
+        if: hashFiles('blobs/*.zip') != ''
       - uses: actions/upload-artifact@v4
+        if: hashFiles('blobs/*.zip') != ''
         with:
           name: browser-report
           path: playwright-report

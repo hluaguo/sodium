@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm registry && vite",
-    "build": "node sodium/scripts/build-registry.ts --production --out public && pnpm build:site",
+    "build": "pnpm build:registry && pnpm build:site",
+    "build:registry": "node sodium/scripts/build-registry.ts --production --out public",
     "build:site": "node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "registry": "node sodium/scripts/build-registry.ts --out public && node scripts/site-docs.ts",
@@ -15,7 +16,10 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check": "node scripts/checks.ts",
-    "setup:deps": "pnpm install --frozen-lockfile --prefer-offline"
+    "setup:deps": "pnpm install --frozen-lockfile --prefer-offline",
+    "check:ci": "node scripts/ci.ts",
+    "test:runner": "node --test tests/*.test.ts",
+    "test:browser": "node scripts/browser-tests.ts"
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
@@ -32,6 +36,7 @@
     "oxlint-tsgolint": "^7.0.2009",
     "playwright-core": "1.65.2",
     "shiki": "^4.6.0",
+    "turbo": "2.11.14",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "wrangler": "^4.171.1",

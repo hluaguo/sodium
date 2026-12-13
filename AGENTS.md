@@ -26,7 +26,7 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 ## Branches and CI
 
 - Commit and push to `dev` only. Merge `dev` into `main` through a pull request; pushes to `main` deploy the site (`.github/workflows/deploy.yml`).
-- Pull requests and pushes to `dev` run `pnpm check` against the changes: the static stage once, the browser stage in six Playwright shards (`.github/workflows/check.yml`).
+- Pull requests and pushes to `dev` use the same Turborepo graph as `pnpm check`. GitHub Actions runs small changes inline and shares one build across larger Playwright runs. See [check.yml](.github/workflows/check.yml).
 
 ## Dependencies
 
@@ -36,7 +36,7 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 ## Checks
 
 - Root: `pnpm lint`. `sodium/` and `sodium-mcp/` run their own `pnpm lint` and tests from inside each folder.
-- `pnpm check` runs what the working tree's changes need against `origin/main` (`--changed` for uncommitted work, `--full` for everything).
+- `pnpm check` selects changes against `origin/main` (`--changed` for uncommitted work, `--full` for everything). Add `--force` to bypass task cache reads.
 - Browser: after `pnpm build`, `pnpm exec playwright test --project playgrounds -g <name>` (also `motion`; `mcp` needs `pnpm --dir sodium-mcp build`, `parity` runs with `pnpm --dir sodium parity`).
 
 ## Adding a component, block or variant

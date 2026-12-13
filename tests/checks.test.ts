@@ -4,7 +4,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { browserTests, changeSet, affectedPlan, fullPlan, parseShard, shardTests } from "../scripts/checks.ts"
+import { verifiedBase } from "../scripts/ci.ts"
+import { changeSet, affectedPlan, fullPlan, taskNames } from "../scripts/checks.ts"
+import { browserCases, parseShard, shardCount, splitTests } from "../scripts/browser-tests.ts"
 import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
 
 test("changed checks include consumers and fall back to the full gate for shared or unknown inputs", () => {
@@ -47,7 +49,7 @@ test("changed checks include consumers and fall back to the full gate for shared
     checks: ["format", "site", "registry", "mcpBuild", "install", "build", "parity", "smoke", "motion", "playgrounds"],
     mcpSiteOnly: true,
   })
-  for (const file of ["pnpm-lock.yaml", "sodium-mcp/package.json", "new-tool.ts"])
+  for (const file of ["pnpm-lock.yaml", "sodium-mcp/package.json", "sodium/tests/adapter/new.spec.ts", "new-tool.ts"])
     assert.deepEqual(affectedPlan(["README.md", file]), fullPlan)
 })
 
@@ -85,15 +87,25 @@ test("Git selection covers branch commits, both sides of renames, working edits 
   write(".gitignore", "ignored\n")
   git("add", ".")
   git("commit", "-m", "base")
+  const commit = () => git("rev-parse", "HEAD").toString().trim()
+  const base = commit()
   git("switch", "-c", "work")
   write("committed.ts", "committed")
   git("add", "committed.ts")
   git("commit", "-m", "branch change")
+  const work = commit()
   git("switch", "base")
   write("upstream.ts", "base only")
   git("add", "upstream.ts")
   git("commit", "-m", "upstream change")
+  const upstream = commit()
   git("switch", "work")
+  assert.equal(verifiedBase([], undefined, cwd), undefined)
+  assert.equal(verifiedBase(["bad", "0".repeat(40), upstream, base], undefined, cwd), base)
+  assert.equal(verifiedBase([upstream], base, cwd), base)
+  assert.equal(verifiedBase([work], upstream, cwd), undefined)
+  assert.equal(verifiedBase([base], work, cwd), work)
+  assert.equal(verifiedBase([work, base], base, cwd), work)
   git("mv", "old.ts", "renamed.ts")
   write("edited.ts", "working edit")
   write("new\npath.ts", "new")
@@ -208,44 +220,80 @@ test("definition changes narrow by entry, while renames and changes outside entr
   )
 })
 
-test("browser tests select whole specs, shared page checks and affected components", () => {
-  assert.deepEqual(browserTests(fullPlan), [
-    "[parity] › sodium/tests/parity/parity.spec.ts",
-    "[mcp] › tests/mcp/smoke.spec.ts",
-    "[motion] › tests/motion/motion.spec.ts",
-    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts",
-  ])
-  assert.deepEqual(browserTests(affectedPlan(["sodium/registry/solid/examples/folio-turn.tsx"])), [
-    "[parity] › sodium/tests/parity/parity.spec.ts › folio-turn",
-    "[mcp] › tests/mcp/smoke.spec.ts › site",
-    "[motion] › tests/motion/motion.spec.ts › shared",
-    "[motion] › tests/motion/motion.spec.ts › folio-turn",
-    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › shared",
-    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › folio-turn",
-  ])
-  assert.deepEqual(browserTests(affectedPlan(["site/pages/home.tsx"])), [
-    "[mcp] › tests/mcp/smoke.spec.ts › site",
-    "[motion] › tests/motion/motion.spec.ts › shared",
-    "[playgrounds] › tests/playgrounds/playgrounds.spec.ts › shared",
-  ])
-  assert.deepEqual(browserTests(affectedPlan(["scripts/checks.ts"])), [])
+test("the task graph shares one registry and omits unneeded builds", () => {
+  const tasks = (file: string) => taskNames(affectedPlan([file]), ["static", "browser"])
+  assert.deepEqual(tasks("README.md"), ["//#format:check", "sodium#format:check", "sodium-mcp#format:check"])
+  assert.ok(!tasks("scripts/checks.ts").includes("//#test:browser"))
+  assert.ok(!tasks("sodium-mcp/README.md").includes("//#test:browser"))
+  assert.ok(tasks("sodium-mcp/README.md").includes("//#build:site"))
+  assert.ok(!tasks("sodium/tests/parity/serve.ts").includes("//#build:site"))
+  assert.ok(!tasks("tests/motion/motion.spec.ts").includes("sodium-mcp#build"))
+  const all = taskNames(fullPlan, ["static", "browser"])
+  assert.equal(all.filter((task) => task === "//#build:registry").length, 1)
+  for (const stage of ["static", "browser"] as const) {
+    const selected = taskNames(fullPlan, [stage])
+    assert.equal(selected.includes("//#test:browser"), stage === "browser")
+    assert.equal(selected.includes("sodium#test:install:built"), stage === "static")
+    assert.ok(selected.includes("//#build:registry"))
+  }
 })
 
-test("shards spread every project's tests evenly and cover each test exactly once", () => {
-  const spec = (title: string, project: string) => ({ title, tests: [{ projectName: project }] })
-  const files = [
-    { file: "a.spec.ts", title: "a.spec.ts", specs: [spec("x", "a"), spec("y", "a")], suites: [] },
-    {
-      file: "b.spec.ts",
-      title: "b.spec.ts",
-      suites: [{ file: "b.spec.ts", title: "dialog", specs: [spec("one", "b"), spec("two", "b"), spec("three", "b")] }],
-    },
-  ]
-  const shards = [1, 2].map((index) => shardTests(files, { index, count: 2 }))
-  assert.deepEqual(shards, [
-    ["[a] › a.spec.ts › x", "[b] › b.spec.ts › dialog › one", "[b] › b.spec.ts › dialog › three"],
-    ["[a] › a.spec.ts › y", "[b] › b.spec.ts › dialog › two"],
+const suite = (projectName: string, groups: string[], file = projectName + ".spec.ts") => ({
+  file,
+  title: file,
+  suites: groups.map((title) => ({ file, title, specs: [{ title: "demo", tests: [{ projectName }] }] })),
+})
+const files = [
+  suite("parity", ["folio-turn", "input"]),
+  suite("mcp", ["site", "fixtures"]),
+  suite("motion", ["shared", "folio-turn"]),
+  suite("playgrounds", ["shared", "folio-turn", "input"]),
+]
+
+test("Playwright discovery covers new files, shared groups and additional frameworks by default", () => {
+  const select = (file: string) => browserCases(files, affectedPlan([file])).map((item) => item.title)
+  assert.equal(browserCases(files, fullPlan).length, 9)
+  assert.deepEqual(select("sodium/registry/solid/examples/folio-turn.tsx"), [
+    "[parity] › parity.spec.ts › folio-turn › demo",
+    "[mcp] › mcp.spec.ts › site › demo",
+    "[motion] › motion.spec.ts › shared › demo",
+    "[motion] › motion.spec.ts › folio-turn › demo",
+    "[playgrounds] › playgrounds.spec.ts › shared › demo",
+    "[playgrounds] › playgrounds.spec.ts › folio-turn › demo",
   ])
+  assert.deepEqual(select("site/pages/home.tsx"), [
+    "[mcp] › mcp.spec.ts › site › demo",
+    "[motion] › motion.spec.ts › shared › demo",
+    "[playgrounds] › playgrounds.spec.ts › shared › demo",
+  ])
+  assert.deepEqual(select("scripts/checks.ts"), [])
+  const expanded = [...files, suite("playgrounds", ["navigation"], "new.spec.ts"), suite("new-adapter", ["input"])]
+  const tests = browserCases(expanded, affectedPlan(["site/pages/home.tsx"]))
+  assert.deepEqual(
+    tests.slice(-2).map((item) => item.title),
+    ["[playgrounds] › new.spec.ts › navigation › demo", "[new-adapter] › new-adapter.spec.ts › input › demo"],
+  )
+  assert.throws(() => browserCases(files.slice(1), fullPlan), /No tests selected for parity/)
+  for (const check of ["playgrounds", "parity"] as const)
+    assert.throws(
+      () => browserCases(files, { checks: [check], components: ["dialog", "input"] }),
+      new RegExp(`Missing ${check} tests for dialog`),
+    )
+  assert.throws(() => browserCases([...files, files[0]], fullPlan), /Duplicate/)
+})
+
+test("weighted shards bound fan-out, split expensive tests and cover every case exactly once", () => {
+  const cases = browserCases(files, fullPlan)
+  assert.equal(shardCount([]), 0)
+  assert.equal(shardCount(cases), 1)
+  assert.equal(shardCount(Array(9).fill({ seconds: 10 })), 1)
+  assert.equal(shardCount(Array(15).fill({ seconds: 10 })), 2)
+  assert.equal(shardCount(Array(200).fill({ seconds: 12 })), 12)
+  const shards = splitTests(cases, 2)
+  assert.deepEqual(shards.flat().sort(), cases.map((item) => item.title).sort())
+  for (const shard of shards) assert.equal(shard.filter((name) => name.startsWith("[mcp]")).length, 1)
+  assert.deepEqual(shards, splitTests(cases, 2))
+  assert.throws(() => splitTests(cases, cases.length + 1))
   assert.deepEqual(parseShard("2/6"), { index: 2, count: 6 })
-  for (const value of ["0/2", "3/2", "1", "a/b"]) assert.throws(() => parseShard(value))
+  for (const value of ["0/2", "3/2", "1", "a/b", "2/3/4", "1/9007199254740992"]) assert.throws(() => parseShard(value))
 })

@@ -3,7 +3,7 @@ import { createServer } from "node:http"
 import { extname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
-export const parityUrl = "http://127.0.0.1:4174"
+export const parityUrl = `http://127.0.0.1:${process.env.SODIUM_PARITY_PORT ?? 4174}`
 
 const dist = fileURLToPath(new URL("./dist", import.meta.url))
 const types: Record<string, string> = {
