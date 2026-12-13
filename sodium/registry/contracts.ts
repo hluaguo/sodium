@@ -1,6 +1,6 @@
 import type { BentoShape } from "./shared/lib/sodium-bento"
 
-export const UI_SDK_VERSION = "0.1.0-beta.24"
+export const UI_SDK_VERSION = "0.1.0-beta.25"
 export const SOLID_VERSION = "^2.0.4"
 export const REACT_VERSION = "^19.0.0"
 

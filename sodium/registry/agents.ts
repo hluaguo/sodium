@@ -34,7 +34,6 @@ const bindings: Record<string, Record<string, string[]>> = {
   "action-log": { button: ["press"] },
   suggestions: { button: ["press"] },
   "floating-dock": { toggle: ["setPressed"] },
-  "local-time": { "local-time": [] },
   "theme-switch": { "segmented-control": ["setValue"] },
   "disclosure-pill": { collapsible: ["setOpen", "press"] },
   "dynamic-island": { toggle: ["setPressed"] },

@@ -1189,7 +1189,7 @@ export const showcases: RegistryItem[] = [
       ],
       steps: [
         { ref: "Tessel Shelf", action: "choose", args: ["finish", "walnut"] },
-        { ref: "Tessel Shelf", action: "setAddOn", args: ["doors", true] },
+        { ref: "Tessel Shelf", action: "setAddOn", args: ["back", true] },
         { ref: "Bay 2 door open", action: "setPressed", args: [true] },
         { ref: "Tessel Shelf", action: "setQuantity", args: [2] },
       ],

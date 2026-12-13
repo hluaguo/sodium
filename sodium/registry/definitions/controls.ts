@@ -4273,8 +4273,8 @@ export const controls: RegistryItem[] = [
     attributes: [{ part: "local-time", attrs: ["data-offset"] }],
     agent: {
       actions: [],
-      reads: [],
-      note: "Read-only. The time text is in a <time> element with a datetime attribute that carries the zone offset.",
+      reads: ["label", "value"],
+      note: "Read-only. The label identifies the place. The value matches the time element’s datetime, including the UTC offset.",
     },
     controls: [
       { name: "offset", kind: "select", options: ["hover", "always", "none"], default: "hover" },

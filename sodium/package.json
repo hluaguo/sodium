@@ -22,8 +22,8 @@
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
-    "@ui-sdk/core": "0.1.0-beta.24",
-    "@ui-sdk/solid": "0.1.0-beta.24",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
@@ -32,7 +32,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@ui-sdk/react": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.25",
     "@vitejs/plugin-react": "6.3.1",
     "modern-web-guidance": "1.0.4",
     "oxc-parser": "0.160.0",
