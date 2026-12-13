@@ -4,8 +4,9 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
-import { verifiedBase } from "../scripts/ci.ts"
-import { changeSet, affectedPlan, fullPlan, taskNames } from "../scripts/checks.ts"
+import { setupMode, verifiedBase } from "../scripts/ci.ts"
+import { changeSet } from "../scripts/changes.ts"
+import { affectedPlan, fullPlan, taskNames } from "../scripts/checks.ts"
 import { browserCases, parseShard, shardCount, splitTests } from "../scripts/browser-tests.ts"
 import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
 
@@ -106,6 +107,14 @@ test("Git selection covers branch commits, both sides of renames, working edits 
   assert.equal(verifiedBase([work], upstream, cwd), undefined)
   assert.equal(verifiedBase([base], work, cwd), work)
   assert.equal(verifiedBase([work, base], base, cwd), work)
+  assert.equal(setupMode(undefined, cwd), "workspace")
+  assert.equal(setupMode(work, cwd), "skip")
+  write("README.md", "docs")
+  assert.equal(setupMode(work, cwd), "format")
+  assert.equal(setupMode(base, cwd), "workspace", "an earlier unverified code commit still requires dependencies")
+  write("edited.ts", "also changed")
+  assert.equal(setupMode(work, cwd), "workspace")
+  rmSync(join(cwd, "README.md"))
   git("mv", "old.ts", "renamed.ts")
   write("edited.ts", "working edit")
   write("new\npath.ts", "new")

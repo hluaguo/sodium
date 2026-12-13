@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process"
 import { appendFileSync } from "node:fs"
-import { hasBrowserTests, listBrowserTests, shardCount, splitTests, writeTests } from "./browser-tests.ts"
-import { browserOutputs, type CheckPlan, fullPlan, planSince, runTasks, taskNames } from "./checks.ts"
+import { changeSet, formatWorkspaces, isFormatPath } from "./changes.ts"
+import type { CheckPlan } from "./checks.ts"
 
 export function verifiedBase(candidates: string[], base?: string, cwd = process.cwd()) {
   const ancestor = (from: string, to: string) =>
@@ -11,21 +11,33 @@ export function verifiedBase(candidates: string[], base?: string, cwd = process.
   return candidates.find((sha) => ancestor(sha, "HEAD") && (!base || ancestor(base, sha))) ?? base
 }
 
+export function setupMode(base?: string, cwd = process.cwd()) {
+  if (!base) return "workspace"
+  const { files } = changeSet(base, cwd)
+  if (!files.length) return "skip"
+  return files.every(isFormatPath) ? "format" : "workspace"
+}
+
 const output = (name: string, value: unknown) => {
-  const line = `${name}=${JSON.stringify(value)}\n`
+  const line = `${name}=${typeof value === "string" ? value : JSON.stringify(value)}\n`
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, line)
   else console.log(line.trim())
 }
 
-function prepare(plan: CheckPlan, force: boolean) {
+function summary(checks: string[], tests: number, count: number) {
+  const title = `${tests} browser tests, ${count} ${count === 1 ? "shard" : "shards"}`
+  const selected = checks.join(", ") || "No changes since the last successful check"
+  console.log(title, selected)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${title}\n\n${selected}\n`)
+}
+
+async function prepare(base: string | undefined, force: boolean) {
+  const { browserOutputs, fullPlan, planSince, runTasks, taskNames } = await import("./checks.ts")
+  const { hasBrowserTests, listBrowserTests, shardCount, splitTests, writeTests } = await import("./browser-tests.ts")
+  const plan = base ? planSince(base) : fullPlan
   const cases = hasBrowserTests(plan) ? listBrowserTests(plan) : []
   const count = shardCount(cases)
-  const summary = `${cases.length} browser tests, ${count} ${count === 1 ? "shard" : "shards"}`
-  console.log(summary)
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    const checks = plan.checks.join(", ") || "No changes since the last successful check"
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### ${summary}\n\n${checks}\n`)
-  }
+  summary(plan.checks, cases.length, count)
   if (count < 2) {
     runTasks(taskNames(plan, ["static", "browser"]), { plan, tests: cases.map((item) => item.title) }, force)
     output("shards", [])
@@ -48,12 +60,25 @@ function prepare(plan: CheckPlan, force: boolean) {
 if (import.meta.main) {
   const force = process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
   if (process.argv[2] === "--static") {
+    const { runTasks, taskNames } = await import("./checks.ts")
     const plan = JSON.parse(process.env.CHECK_PLAN!) as CheckPlan
     runTasks(taskNames(plan, ["static"]), { plan }, force)
   } else {
     const candidates = process.env.GREEN_COMMITS?.split(/\s+/) ?? []
     const base = force ? undefined : verifiedBase(candidates, process.env.PR_BASE)
-    if (!base) console.log("Using the full suite")
-    prepare(base ? planSince(base) : fullPlan, force)
+    const mode = setupMode(base)
+    if (process.argv[2] === "--setup") {
+      console.log(`Setup: ${mode}. Baseline: ${base ?? "full suite"}`)
+      output("mode", mode)
+    } else if (mode === "workspace") {
+      await prepare(base, force)
+    } else {
+      summary(mode === "format" ? ["format"] : [], 0, 0)
+      if (mode === "format") {
+        for (const cwd of formatWorkspaces)
+          execFileSync(process.execPath, ["--run", "format:check"], { cwd, stdio: "inherit" })
+      }
+      output("shards", [])
+    }
   }
 }

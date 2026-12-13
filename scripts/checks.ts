@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url"
 import { findChrome } from "../sodium-mcp/src/browser/launch.ts"
 import { hasBrowserTests, parseShard, type BrowserSelection } from "./browser-tests.ts"
 import { components as catalog } from "../sodium/registry/registry.ts"
+import { changeSet, formatWorkspaces, isFormatPath } from "./changes.ts"
 import { affectedComponents, registryChanges, sitePreviewFiles } from "./component-checks.ts"
 import { entryName, isKeyed } from "../sodium/scripts/definition-inputs.ts"
 
@@ -27,15 +28,6 @@ type CheckId = (typeof fullSuite)[number]
 export type CheckPlan = { checks: CheckId[]; components?: string[]; mcpSiteOnly?: boolean }
 export const fullPlan: CheckPlan = { checks: [...fullSuite] }
 
-const docsOnly = new Set([
-  ".gitignore",
-  "README.md",
-  "AGENTS.md",
-  "sodium/AGENTS.md",
-  "sodium-mcp/AGENTS.md",
-  "sodium/README.md",
-  "sodium/DESIGN.md",
-])
 const checkScripts = /^scripts\/(checks|component-checks)\.ts$/
 const previewScripts = new Set(["scripts/prerender.ts", "scripts/highlight-cache.ts"])
 
@@ -52,7 +44,7 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
   let mcpChanged = false
   for (const file of files) {
     select("format")
-    if (docsOnly.has(file) || file.startsWith("docs/")) continue
+    if (isFormatPath(file)) continue
     if (file.startsWith("skills/") || file === "scripts/skills.ts") {
       select("site", "mcp", "mcpBuild", "runner", "build")
     } else if (file === "sodium-mcp/README.md") {
@@ -118,15 +110,6 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
   }
 }
 
-export function changeSet(base: string, cwd = process.cwd()) {
-  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })
-  const ref = git("rev-parse", "--verify", "--end-of-options", `${base}^{commit}`).trim()
-  const ancestor = git("merge-base", ref, "HEAD").trim()
-  const tracked = git("diff", "--name-only", "--no-renames", "-z", ancestor, "--")
-  const untracked = git("ls-files", "--others", "--exclude-standard", "-z")
-  return { files: (tracked + untracked).split("\0").filter(Boolean), ancestor, git }
-}
-
 export function planSince(base: string) {
   const { files, ancestor, git } = changeSet(base)
   const plan = affectedPlan(files, (file) => {
@@ -163,7 +146,9 @@ export function taskNames(plan: CheckPlan, stages: Stage[]) {
   const selected = (id: CheckId) => plan.checks.includes(id)
   const tasks = new Set<string>()
   if (stages.includes("static")) {
-    if (selected("format")) tasks.add("//#format:check").add("sodium#format:check").add("sodium-mcp#format:check")
+    if (selected("format")) {
+      for (const dir of formatWorkspaces) tasks.add(`${dir === "." ? "//" : dir}#format:check`)
+    }
     if (selected("runner")) tasks.add("//#test:runner")
     if (selected("site")) tasks.add("//#lint")
     if (selected("mcp")) tasks.add("sodium-mcp#lint").add("sodium-mcp#test")

@@ -24,6 +24,8 @@ jobs:
       github.head_ref != 'dev' || github.base_ref != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
     permissions:
       contents: read
       actions: read
@@ -43,11 +45,11 @@ jobs:
           commits=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/check.yml/runs?branch=dev&event=push&status=success&per_page=30" --jq '[.workflow_runs[].head_sha] | join(" ")' || true)
           echo "GREEN_COMMITS=$commits" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup
+        with:
+          role: check
       - id: check
         name: Check changes and prepare parallel tests
-        env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-        run: pnpm check:ci
+        run: node --run check:ci
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.shards != '[]'
         with:
@@ -75,7 +77,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: pnpm check:ci --static
+        with:
+          role: static
+      - run: node --run check:ci -- --static
         env:
           CHECK_PLAN: ${{ needs.check.outputs.plan }}
 
@@ -95,7 +99,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          browser-only: "true"
+          role: browser
       - uses: actions/download-artifact@v4
         with:
           name: browser
@@ -128,7 +132,7 @@ jobs:
       - uses: ./.github/actions/setup
         if: hashFiles('blobs/*.zip') != ''
         with:
-          browser-only: "true"
+          role: browser
       - run: node node_modules/@playwright/test/cli.js merge-reports --reporter html blobs
         if: hashFiles('blobs/*.zip') != ''
       - uses: actions/upload-artifact@v4
