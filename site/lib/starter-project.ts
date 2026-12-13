@@ -1,3 +1,4 @@
+import { htmlBuild } from "./starter-html.ts"
 import { themeCss } from "./theme-settings.ts"
 import { viteConfig } from "./vite-config.ts"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework, type TokenSystem } from "./catalog.ts"
@@ -8,6 +9,7 @@ import sitePackage from "../../package.json" with { type: "json" }
 import sodiumPackage from "../../sodium/package.json" with { type: "json" }
 
 const versions = sodiumPackage.devDependencies
+const linkLimit = 5
 
 type Items = ReturnType<typeof compileDistribution>["items"]
 export type StarterSnapshot = { schema: 1; framework: Framework; items: Items }
@@ -25,6 +27,7 @@ function manifest(framework: Framework, tailwind: boolean, dependencies: Set<str
       dev: "vite",
       "dev:agent": "vite --mode agent",
       build: "tsc --noEmit && vite build",
+      "build:html": "tsc --noEmit && node scripts/build-html.mjs",
       preview: "vite preview",
     },
     dependencies: {
@@ -84,6 +87,7 @@ function entry(starter: Starter, demos: Demo[]) {
   const react = starter.framework === "react"
   const style = TOKEN_SYSTEM_INFO[starter.tokens].stylesheet.replace(/^src\//, "./")
   const many = demos.length > 1
+  const compact = demos.length > linkLimit
   const pages = demos.map(
     ({ id, title, template }) =>
       `  { id: ${JSON.stringify(id)}, title: ${JSON.stringify(title)}, template: ${template}, load: () => import("./examples/${id}") },`,
@@ -98,10 +102,33 @@ const id = new URLSearchParams(location.search).get("example")
 const current = pages.find((page) => page.id === id) ?? pages[${demos.findIndex((demo) => demo.id === starter.show)}]
 const { Example } = await current.load()
 document.title = current.title
-`
-    : `import { Example } from "./examples/${demos[0].id}"\n`
-  const menu = many
+${
+  compact
     ? `
+const position = pages.indexOf(current)
+const relative = (offset: number) => "?example=" + encodeURIComponent(pages[(position + offset + pages.length) % pages.length].id)
+`
+    : ""
+}`
+    : `import { Example } from "./examples/${demos[0].id}"\n`
+  const menu = compact
+    ? `
+      <nav aria-label="Examples">
+        <a href={relative(-1)} aria-label="Previous example">←</a>
+        <select
+          aria-label="Choose example"
+          ${react ? "defaultValue" : "value"}={current.id}
+          onChange={(event) => { location.search = "?example=" + encodeURIComponent(event.currentTarget.value) }}
+        >
+          {pages.map((page) => (
+            <option${react ? " key={page.id}" : ""} value={page.id}>{page.title}</option>
+          ))}
+        </select>
+        <span>{position + 1} / {pages.length}</span>
+        <a href={relative(1)} aria-label="Next example">→</a>
+      </nav>`
+    : many
+      ? `
       <nav aria-label="Examples">
         {pages.map((page) => (
           <a${react ? " key={page.id}" : ""} href={\`?example=\${encodeURIComponent(page.id)}\`} aria-current={page === current ? "page" : undefined}>
@@ -109,7 +136,7 @@ document.title = current.title
           </a>
         ))}
       </nav>`
-    : ""
+      : ""
   const layout = many
     ? ' data-template={current.template ? "" : undefined}'
     : demos[0].template
@@ -181,6 +208,33 @@ const styles = `body {
   gap: 1rem;
   min-width: 0;
   padding: clamp(1rem, 4vw, 3rem);
+}
+`
+
+const compactNavigation = `
+#app > nav select {
+  min-width: 0;
+  width: min(20rem, 100%);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--sd-border-control);
+  border-radius: var(--sd-radius);
+  background: var(--sd-surface);
+  color: var(--sd-fg);
+  font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
+}
+
+#app > nav span {
+  padding-inline: 0.5rem;
+  color: var(--sd-muted-fg);
+  white-space: nowrap;
+  font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
+}
+
+#app > nav:has(select) {
+  flex-wrap: nowrap;
+  align-items: center;
+  border-bottom: 1px solid var(--sd-border);
+  padding: 0.75rem 0.5rem;
 }
 `
 
@@ -348,9 +402,13 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
   files.set("vite.config.ts", viteConfig(framework, tailwind))
   files.set("index.html", html)
   files.set("src/main.tsx", entry(starter, demos))
+  files.set("scripts/build-html.mjs", htmlBuild)
   files.set("src/agent.ts", devAgent(framework))
   const overrides = starter.appearance ? themeCss(starter.appearance) + "\n\n" : ""
-  files.set("src/app.css", overrides + styles + (demos.length > 1 ? navigation : ""))
+  files.set(
+    "src/app.css",
+    overrides + styles + (demos.length > 1 ? navigation : "") + (demos.length > linkLimit ? compactNavigation : ""),
+  )
   files.set(".gitignore", "node_modules/\ndist/\n*.local\n")
   files.set("LICENSE", license)
   files.set(
@@ -366,6 +424,8 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
       "```",
       "",
       "Run `npm run build` to type-check and create the production build in `dist/`.",
+      "",
+      "Run `npm run build:html` to make a single `dist/sodium.html` file with the examples, scripts, styles, fonts and license notices. Open it directly in a browser. External links and any services you add still need a connection.",
       "",
       ...(starter.appearance
         ? [

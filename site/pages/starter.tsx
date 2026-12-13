@@ -575,8 +575,9 @@ export function StarterPage() {
           <p class="starter-next" data-agent-hidden>
             Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit the
             demos in <code>src/examples/</code> and{" "}
-            <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>. Use{" "}
-            <code>npm run dev:agent</code> for local <a href="/docs/mcp">Sodium MCP</a> access.
+            <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>. Run{" "}
+            <code>npm run build:html</code> for a single offline file. Use <code>npm run dev:agent</code> for local{" "}
+            <a href="/docs/mcp">Sodium MCP</a> access.
           </p>
         }
       >

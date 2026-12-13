@@ -23,6 +23,8 @@ Open **Theme** to adjust spacing, corner radii and primary colors in both modes.
 
 For a **Vite app**, extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.
 
+Run `npm run build:html` in a downloaded Vite app to bundle the examples, styles, fonts and license notices in one `dist/sodium.html` file. Open it directly in a browser, even offline.
+
 For an existing app, choose **Source only**. The ZIP includes the selected source, shared dependencies, examples, theme and an integration guide in `SODIUM.md`. **Copy install prompt** gives your coding agent the matching registry docs, variant names and theme overrides.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
