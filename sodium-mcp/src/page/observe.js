@@ -463,9 +463,10 @@
               top: y ? Math.max(a.top, b.top) : a.top, bottom: y ? Math.min(a.bottom, b.bottom) : a.bottom}
     }
     const hasArea = r => r.right > r.left && r.bottom > r.top
+    const topLayer = ":popover-open, :modal, :fullscreen"
     function ancestorClip(el) {
       const parent = el.parentElement
-      if (!parent) return viewport
+      if (!parent || el.matches(topLayer)) return viewport
       if (!clips.has(parent)) {
         const css = style(parent)
         clips.set(parent, intersect(ancestorClip(parent), rect(parent),
@@ -504,7 +505,7 @@
       if (el !== document.body && el !== document.documentElement &&
           (css.overflowX !== "visible" || css.maskImage !== "none") && el.children.length) {
         for (const child of el.querySelectorAll(controls)) {
-          if (!painted(child)) continue
+          if (!painted(child) || child.closest(topLayer) !== el.closest(topLayer)) continue
           const r = rect(child)
           if (r.bottom <= visible.top || r.top >= visible.bottom) continue
           if (r.right > box.right + 1 || r.left < box.left - 1) {
@@ -537,6 +538,7 @@
         if (adornment(a, b) || adornment(b, a)) continue
         const overlap = intersect(a.box, b.box)
         if (overlap.bottom - overlap.top > 1 && overlap.right - overlap.left > 1) {
+          if (a.el.closest(topLayer) !== b.el.closest(topLayer)) continue
           flag("control-overlap", a.el, {other: selector(b.el), label: label(a.el), otherLabel: label(b.el)})
         }
       }

@@ -154,7 +154,7 @@ The JPEG labels the sizes and frame indices. The `viewports` array gives the per
 
 Retrieve one full-resolution result with `sodium_frame` using its `frameIndex` as `index`, for example `{"capture_id":"report","index":0}`. Use `source: "recording"` for the comparison sheet. The entire sheet counts as one still for `sodium_compare`.
 
-With or without `viewports`, set `full_region` to include parts of the target beyond the viewport. This requires `region` and allows up to 4 megapixels and 8192 pixels on either side per image. The capture still respects ancestor clipping. Fixed overlays can cover content. The audit uses the live viewport, and `captureRegion` coordinates remain relative to it.
+With or without `viewports`, set `full_region` to include parts of the target beyond the viewport. This requires `region` and allows up to 4 megapixels and 8192 pixels on either side per image. The capture respects ancestor clipping within the same browser layer. Open popovers, modal dialogs and fullscreen elements escape outer clipping. Controls in different layers can cover each other without triggering a `control-overlap` finding. Fixed overlays can cover content. The audit uses the live viewport, and `captureRegion` coordinates remain relative to it.
 
 ### Control snapshot detail
 
