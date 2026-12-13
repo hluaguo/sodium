@@ -383,6 +383,15 @@ function McpGuide() {
       <h2 id="tool-reference">Tool reference</h2>
       <dl class="mcp-reference">
         <dt>
+          <code>sodium_components</code>
+        </dt>
+        <dd>
+          Find an example by <code>query</code> or look up a <code>name</code> for source files, dependencies and agent
+          actions. When your client lists <code>layer</code> and <code>uses</code>, combine them to find pages that use
+          a particular component. Open a <a href="/starter">project starter</a> and run <code>npm run dev:agent</code>{" "}
+          in the extracted project to inspect it locally.
+        </dd>
+        <dt>
           <code>sodium_open</code>
         </dt>
         <dd>

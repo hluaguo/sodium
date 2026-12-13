@@ -31,6 +31,7 @@ export function compileDistribution(framework: Framework) {
       files,
       meta: {
         layer: item.layer,
+        category: item.category,
         framework: framework === "react" ? "react@19" : "solid@2",
         agent: item.agent,
         block: item.block,

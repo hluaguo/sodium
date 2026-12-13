@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
-import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection } from "../lib/discovery"
+import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection, searchTerms } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon, ResetIcon } from "../lib/icons"
 import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
@@ -122,10 +122,7 @@ function Blocks() {
   })
   const matching = createMemo(() =>
     orderedBlocks.filter((block) =>
-      matchesCollection(
-        [block.title, block.name, block.description, block.block!.group, ...block.block!.features].join(" "),
-        query(),
-      ),
+      matchesCollection([block.title, block.description, block.block!.group, ...searchTerms(block)].join(" "), query()),
     ),
   )
   const filtered = createMemo(() => matching().filter((block) => group() === "All" || block.block!.group === group()))

@@ -8,7 +8,16 @@ export type IndexItem = {
   type: string
   title?: string
   description?: string
-  meta?: { layer?: string | null }
+  meta?: {
+    layer?: string | null
+    category?: string
+    group?: string
+    keywords?: string[]
+    requires?: string[]
+    exampleDependencies?: string[]
+    variants?: { name: string; title: string; dependencies?: string[] }[]
+    resources?: { page: string | null; docs: string | null; starter?: string | null }
+  }
 }
 
 export type AgentMeta = { actions?: string[]; reads?: string[]; note?: string }
@@ -26,7 +35,6 @@ export type RegistryItem = IndexItem & {
   registryDependencies?: string[]
   files?: { path: string; type?: string; target?: string }[]
   meta?: {
-    resources?: { page: string | null; docs: string | null }
     snapshot?: { revision: string; path: string; sha256: string }
     hashes?: Record<string, string>
     demos?: { example: string[]; variants: Record<string, string[]> }
@@ -58,6 +66,7 @@ export class RegistryClient {
       return {
         page: paths.page ? this.baseUrl + paths.page : null,
         docs: paths.docs ? this.baseUrl + paths.docs : null,
+        ...(paths.starter ? { starter: this.baseUrl + paths.starter } : {}),
       }
     if (item.type !== "registry:ui") return { page: null, docs: null }
     const group = item.meta?.layer === "template" ? "templates" : item.meta?.block ? "blocks" : "components"

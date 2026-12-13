@@ -63,15 +63,41 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 Headless utilities appear as `kind: "utility"` with their installable registry URL and null page and docs links.
 
-`sodium_components` reads Sodium's registry. Pass `query` to search names, titles, descriptions and composition layers (40 per page, with `nextOffset`), or `name` for one item:
+Use `sodium_components` without opening a browser. Choose a search, a `name` lookup, a `starter` selection or a live `check`. Set `framework` to `solid` (default) or `react`.
+
+### Search by task or dependency
+
+Combine any of these filters. Omit all three to browse the registry in order.
+
+- `query` matches words in names, titles, descriptions, layers, categories, groups, features, aliases and variants. Exact names rank first. Matching variant IDs appear in `variants`. Try `login` for Sign In or `button with icon` for a specific example.
+- `layer` selects `primitive`, `component`, `block` or `template`. Themes have a null layer.
+- `uses` finds items that require another registry item directly or through their dependencies. It ignores dependencies exclusive to examples.
+
+```json
+{ "layer": "template", "uses": "histogram", "limit": 5 }
+```
+
+The result gives `total`, `items` and `nextOffset`. Pass `nextOffset` as `offset` for the next page. `limit` accepts 1–40 and defaults to 40. The last page returns `nextOffset: null`.
+
+### Inspect one item
 
 ```json
 { "name": "dialog", "framework": "react" }
 ```
 
-Registries with composition metadata also return a `layer` in search and detail results. Its values are `primitive`, `component`, `block` and `template`. Themes have a null layer.
+An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. UI items also include a `starter` link when the registry publishes one. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
-An item reports its kind (component, block, template, theme or utility), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. React projects with plain CSS can use the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
+### Share a working example
+
+```json
+{ "starter": ["dialog", "button/with-icon"], "framework": "react", "tokens": "tailwind" }
+```
+
+Pass 1–20 UI names or `item/variant` IDs. Choose `css` (default) or `tailwind` for `tokens`. The result includes a shareable `starter` URL, the unique `examples` in selection order, the framework registry `index` and a dependency-first `installOrder` including theme and example-specific requirements. The first example opens by default. An unknown variant returns the available IDs. Both `uses` and `starter` require a registry index with dependency metadata.
+
+The tool only reads the index. Open the link to try the selection and download the Vite project. After extracting it, run `npm install` and `npm run dev`. For local agent inspection, `npm run dev:agent` exposes the UI SDK bridge to scripts on the development page. Use this mode with trusted local code and sample data. Production builds omit the bridge.
+
+### Check a live page
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 

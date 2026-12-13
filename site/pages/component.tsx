@@ -880,9 +880,12 @@ function CodeInstallPanel(props: {
 function VariantFit(props: { layoutWidth: number; reflow: boolean; children: JSX.Element }) {
   let frame: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
-  onSettled(() => {
-    if (!props.reflow && frame && fit) return fitPreview(frame, fit, { layoutWidth: props.layoutWidth })
-  })
+  createEffect(
+    () => [props.reflow, props.layoutWidth] as const,
+    ([reflow, layoutWidth]) => {
+      if (!reflow && frame && fit) return fitPreview(frame, fit, { layoutWidth })
+    },
+  )
   return (
     <div
       class={props.reflow ? undefined : "fit-preview-frame"}
@@ -918,7 +921,12 @@ function VariantView(props: {
   })
   onSettled(() => {
     const syncHash = () => {
-      if (location.hash === `#variant-${props.variant.name}`) setOpen(true)
+      const id = "variant-" + props.variant.name
+      if (location.hash !== "#" + id) return
+      setOpen(true)
+      requestAnimationFrame(() => {
+        if (location.hash === "#" + id) document.getElementById(id)?.scrollIntoView({ block: "start" })
+      })
     }
     syncHash()
     addEventListener("hashchange", syncHash)

@@ -1,6 +1,8 @@
 import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
-import { installPrompt } from "./catalog.ts"
+import { aliasesFor } from "@registry/keywords"
+import { variantsFor } from "@registry/variants"
+import { installPrompt, components } from "./catalog.ts"
 import { FRAMEWORK_INFO } from "./catalog.ts"
 import {
   COMPONENT_FAMILIES,
@@ -102,7 +104,7 @@ const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
     title: c.title,
     detail: c.description,
     kind: c.category,
-    keywords: [c.name, c.category, category, category.replace("&", "and"), "component"],
+    keywords: [c.name, c.category, category, category.replace("&", "and"), "component", ...aliasesFor(c.name)],
   })),
 }))
 
@@ -120,6 +122,7 @@ const BLOCK_ENTRIES = BLOCK_GROUPS.map((group) => ({
       group.replace("&", "and"),
       ...(MOTION_GROUPS.includes(group) ? ["motion"] : []),
       ...c.block!.features,
+      ...aliasesFor(c.name),
     ],
   })),
 }))
@@ -130,7 +133,7 @@ const PRIMITIVE_ENTRIES = PRIMITIVE_GROUPS.flatMap((group) =>
     title: item.title,
     detail: item.description,
     kind: "Primitive",
-    keywords: [item.name, "primitive", "headless", group.title],
+    keywords: [item.name, "primitive", "headless", group.title, ...aliasesFor(item.name)],
   })),
 )
 
@@ -139,8 +142,18 @@ const TEMPLATE_ENTRIES: Entry[] = TEMPLATES.map((c) => ({
   title: c.title,
   detail: c.description,
   kind: "Template",
-  keywords: [c.name, "template", "page", ...c.block!.features],
+  keywords: [c.name, "template", "page", ...c.block!.features, ...aliasesFor(c.name)],
 }))
+
+const VARIANT_ENTRIES = components.flatMap((item) =>
+  variantsFor(item.name).map<Entry>((variant) => ({
+    href: itemHref(item) + "#variant-" + variant.name,
+    title: item.title + " · " + variant.title,
+    detail: "Variant",
+    kind: "Variant",
+    keywords: [item.name, variant.name, "variant", ...aliasesFor(item.name)],
+  })),
+)
 
 const toItem = (entry: Entry): CommandDataItem => ({ value: entry.href, label: entry.title, keywords: entry.keywords })
 
@@ -151,6 +164,7 @@ const STATIC_ENTRIES = [
   ...BLOCK_ENTRIES.flatMap((g) => g.entries),
   ...PRIMITIVE_ENTRIES,
   ...TEMPLATE_ENTRIES,
+  ...VARIANT_ENTRIES,
 ]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
 const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
@@ -269,6 +283,7 @@ function SearchPalette() {
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),
       ...BLOCK_ENTRIES.map((g) => ({ type: "group" as const, label: g.group, items: g.entries.map(toItem) })),
       { type: "group" as const, label: "Templates", items: TEMPLATE_ENTRIES.map(toItem) },
+      { type: "group" as const, label: "Variants", items: VARIANT_ENTRIES.map(toItem) },
     ].filter((group) => group.items.length),
   )
 

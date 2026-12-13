@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { checkBridge } from "../registry/check.ts"
-import { FRAMEWORKS, type IndexItem } from "../registry/client.ts"
+import { planStarter, searchRegistry, unknownItem } from "../registry/discovery.ts"
+import { FRAMEWORKS } from "../registry/client.ts"
 import { ToolError } from "../util/errors.ts"
 import { defineTool } from "./define.ts"
 
@@ -10,15 +11,26 @@ export const components = defineTool({
   name: "sodium_components",
   title: "Sodium components",
   description:
-    "Look up Sodium's registry. With query, list matching registry items; with name, return one item's " +
-    "bridge actions and reads, dependencies, files and docs. Use the returned docs for framework and token setup. " +
+    "Find Sodium UI by query, layer, or uses (a dependency). Request name for live docs, actions, files and install details. " +
+    "Pass starter with item or item/variant names for a shareable Vite project and dependency order. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
     "Use composition and scope with check to verify delegated actions. Match framework to the project.",
   input: z.object({
-    query: z
+    query: z.string().optional().describe("Search names, descriptions, groups, features, aliases and variants."),
+    layer: z.enum(["primitive", "component", "block", "template"]).optional(),
+    uses: z
       .string()
+      .min(1)
       .optional()
-      .describe("Case-insensitive words matched against names, titles, descriptions and composition layers."),
+      .describe("Find items that depend on this name, directly or through another item."),
+    limit: z.number().int().min(1).max(LIST_LIMIT).default(LIST_LIMIT),
+    starter: z
+      .array(z.string().min(1).max(120))
+      .min(1)
+      .max(20)
+      .optional()
+      .describe('UI examples to combine, e.g. ["dialog", "button/with-icon"].'),
+    tokens: z.enum(["css", "tailwind"]).optional().describe("Starter token system. Defaults to CSS."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
     check: z.boolean().default(false),
     composition: z.string().min(1).optional().describe("With check, verify a named composite item inside scope."),
@@ -32,20 +44,18 @@ export const components = defineTool({
   }),
   annotations: { readOnlyHint: true, openWorldHint: true },
   async run(args, { session, registry }) {
-    if ([args.name !== undefined, args.query !== undefined, args.check].filter(Boolean).length > 1) {
-      throw new ToolError("Specify one of query, name or check.")
-    }
+    const searching = args.query !== undefined || args.layer !== undefined || args.uses !== undefined
+    if ([args.name !== undefined, searching, args.check, !!args.starter].filter(Boolean).length > 1)
+      throw new ToolError("Specify one of search (query, layer, uses), name, starter or check.")
+    if (args.tokens && !args.starter) throw new ToolError("Use tokens with starter.")
     if ((args.composition || args.scope) && !(args.check && args.composition && args.scope))
       throw new ToolError("Specify check=true, composition and scope together.")
     if (args.check)
       return { value: await checkBridge(session.current(), registry, args.framework, args.composition, args.scope) }
+    if (args.starter) return { value: await planStarter(registry, args.framework, args.starter, args.tokens ?? "css") }
     if (args.name !== undefined) {
       const item = await registry.item(args.framework, args.name)
-      if (!item) {
-        const names = (await registry.index(args.framework)).map((entry) => entry.name)
-        const close = names.filter((name) => name.includes(args.name!) || args.name!.includes(name)).slice(0, 8)
-        throw new ToolError(`No registry item named '${args.name}'.`, close.length ? { didYouMean: close } : {})
-      }
+      if (!item) throw unknownItem(args.name, await registry.index(args.framework))
       const meta = item.meta ?? {}
       return {
         value: {
@@ -77,27 +87,8 @@ export const components = defineTool({
         },
       }
     }
-    const words = (args.query ?? "").toLowerCase().split(/\s+/).filter(Boolean)
     const items = await registry.index(args.framework)
-    const matches = items.filter((item) => {
-      const text = [item.name, item.title, item.description, item.meta?.layer].join(" ").toLowerCase()
-      return words.every((word) => text.includes(word))
-    })
-    const page = matches.slice(args.offset, args.offset + LIST_LIMIT)
-    const next = args.offset + page.length
-    return {
-      value: {
-        framework: args.framework,
-        total: matches.length,
-        items: page.map((item: IndexItem) => ({
-          name: item.name,
-          title: item.title,
-          description: item.description,
-          layer: item.meta?.layer,
-        })),
-        nextOffset: next < matches.length ? next : null,
-      },
-    }
+    return { value: { framework: args.framework, ...searchRegistry(items, args) } }
   },
 })
 

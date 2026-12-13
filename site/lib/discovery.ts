@@ -1,3 +1,5 @@
+import { aliasesFor } from "../../sodium/registry/keywords.ts"
+import { variantsFor } from "../../sodium/registry/variants.ts"
 import { components, freeBlocks, registry, type RegistryItem } from "./catalog.ts"
 
 const families: Record<string, string[]> = {
@@ -297,6 +299,23 @@ export function resolveCollectionGroup(value: string | null, noun: string, group
   const aliases = noun === "components" ? componentAliases : blockAliases
   const group = value && (groups.includes(value) ? value : aliases[value])
   return group && groups.includes(group) ? group : "All"
+}
+
+const termsByName = new Map(
+  registry.map((item) => [
+    item.name,
+    [
+      item.name,
+      item.category,
+      item.layer ?? "",
+      ...aliasesFor(item.name),
+      ...(item.block?.features ?? []),
+      ...variantsFor(item.name).flatMap((variant) => [variant.name, variant.title]),
+    ],
+  ]),
+)
+export function searchTerms(item: RegistryItem) {
+  return termsByName.get(item.name) ?? []
 }
 
 export const matchesCollection = (content: string, term: string) => {

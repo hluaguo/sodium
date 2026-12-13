@@ -9,6 +9,7 @@ import {
   CATALOG_COMPONENTS,
   itemHref,
   matchesCollection,
+  searchTerms,
 } from "../lib/discovery"
 import { prefetchComponent } from "../lib/docs-cache"
 import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
@@ -23,7 +24,7 @@ import "./showcase.css"
 const FILTERS = ["All", ...COMPONENT_FAMILIES]
 
 const matches = (item: RegistryItem, term: string) =>
-  matchesCollection([item.title, item.name, item.description, item.category, familyOf(item)].join(" "), term)
+  matchesCollection([item.title, item.description, familyOf(item), ...searchTerms(item)].join(" "), term)
 
 const previewShapes: Record<string, BentoShape> = {
   "radial-menu": "standard",

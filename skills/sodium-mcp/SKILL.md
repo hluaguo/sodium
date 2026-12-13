@@ -34,4 +34,6 @@ For example, on [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), capture
 
 Search `sodium_components` by `query`, then request `name` and the project’s `framework` (`react` or `solid`). Inspect the returned docs, dependencies and demo. For requested installs, follow the [framework and theme instructions](https://sodium-ui.dev/llms.txt). The shadcn CLI path applies to configured React projects with plain CSS.
 
+When the tool lists `layer` and `uses`, combine them to find compositions. For example, `{"layer":"template","uses":"histogram"}` finds pages using a histogram, including through nested blocks. For a new project, pass a selection such as `{"starter":["dialog","button/with-icon"],"framework":"react","tokens":"css"}` if supported. Share the returned link. Its `installOrder` includes the examples’ extra dependencies. A downloaded project can expose the local bridge with `npm run dev:agent`.
+
 On a page exposing the bridge, use `check: true` to compare live actions with the registry. For a composition, add its name as `composition` and a unique CSS `scope`. This checks the exposed contract. Exercise the actual interaction separately.

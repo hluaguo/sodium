@@ -6,6 +6,7 @@ import { variantsFor } from "@registry/variants"
 import { itemHref, registry } from "../lib/catalog"
 import { usePageCommands } from "../lib/commands"
 import { CopyButton } from "../lib/copy"
+import { aliasesFor } from "@registry/keywords"
 import { loadVariants } from "../lib/docs-cache"
 import { fitPreview, previewDemos } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
@@ -22,7 +23,14 @@ const options = registry
   .flatMap((item) => {
     if (item.type !== "registry:ui") return []
     const detail = item.layer === "template" ? "Template" : (item.block?.group ?? item.category)
-    const keywords = [item.name, item.layer ?? "", detail, item.description, ...(item.block?.features ?? [])]
+    const keywords = [
+      item.name,
+      item.layer ?? "",
+      detail,
+      item.description,
+      ...aliasesFor(item.name),
+      ...(item.block?.features ?? []),
+    ]
     return [
       { value: item.name, label: item.title, keywords, detail },
       ...variantsFor(item.name).map((variant) => ({
