@@ -11,6 +11,7 @@ import { variantsFor } from "../../sodium/registry/variants.ts"
 
 export const starterPresets = [
   { name: "Analytics", items: ["benchmark-report", "metric-explorer", "activity-heatmap"] },
+  { name: "Events", items: ["conference-schedule", "meeting-planner", "calendar/unavailable", "availability-grid"] },
   { name: "Account", items: ["sign-in", "account-settings", "api-keys"] },
   { name: "Agent", items: ["agent-composer", "conversation", "execution-inspector"] },
   { name: "Portfolio", items: ["portfolio", "navbar/island", "work-grid"] },

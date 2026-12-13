@@ -1,0 +1,147 @@
+@layer sodium {
+  [data-slot="session-agenda"] {
+    container: session-agenda / inline-size;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    width: min(100%, 38rem);
+    min-width: 0;
+    padding: var(--sd-agenda-padding, var(--sd-block-padding));
+    border-radius: var(--sd-block-radius);
+    background: var(--sd-surface);
+    color: var(--sd-fg);
+    font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+    overflow-wrap: anywhere;
+
+    & [data-slot="session-agenda-header"] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    & [data-slot="session-agenda-title"] {
+      margin: 0;
+      font: 600 1.125rem/1.5 var(--sd-font);
+      letter-spacing: -0.025em;
+    }
+    & [data-slot="session-agenda-day"] {
+      margin: 0;
+      padding-block: 1.25rem 0.5rem;
+      font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
+      color: var(--sd-muted-fg);
+    }
+    & [data-sd-agenda-entry]:first-child [data-slot="session-agenda-day"] {
+      padding-block-start: 0.25rem;
+    }
+    & [data-slot="input-group"] {
+      min-width: 0;
+    }
+    & [data-sd-session] {
+      display: grid;
+      grid-template-columns: 5.25rem minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 0.75rem;
+      padding-block: 0.75rem;
+    }
+    & [data-sd-session-time],
+    & [data-sd-session-summary] {
+      display: grid;
+      gap: 0.25rem;
+      min-width: 0;
+    }
+    & [data-sd-session] > [data-sd-session-summary] {
+      padding-block-start: 0.25rem;
+    }
+    & [data-sd-session-time] {
+      padding-block-start: 0.25rem;
+      font: 500 var(--sd-text-sm)/1.5 var(--sd-font-mono);
+    }
+    & [data-sd-session-time] time + time,
+    & [data-sd-session-summary] > span {
+      color: var(--sd-muted-fg);
+      font-weight: 400;
+    }
+    & [data-sd-session-time] time + time {
+      font-size: var(--sd-text-xs);
+    }
+    & [data-sd-session-summary] strong {
+      font: 600 var(--sd-text-lg)/1.5 var(--sd-font);
+      letter-spacing: -0.02em;
+    }
+    & [data-sd-session-summary] [data-sd-session-conflict] {
+      color: var(--sd-fg);
+      font-size: var(--sd-text-xs);
+    }
+    & [data-sd-session-conflict]::before {
+      display: inline-block;
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      margin-inline-end: 0.5rem;
+      border-radius: 50%;
+      background: var(--sd-warning);
+    }
+    & [data-slot="collapsible-trigger"] {
+      align-items: start;
+      gap: 0.5rem;
+      padding-block: 0.25rem;
+      line-height: 1.5;
+    }
+    & [data-sd-chevron] {
+      margin-block-start: 0.25rem;
+    }
+    & [data-sd-bookmark] {
+      box-sizing: border-box;
+      padding: 0;
+      width: var(--sd-control-md);
+    }
+    & [data-sd-bookmark][data-pressed] {
+      background: transparent;
+      color: var(--sd-fg);
+    }
+    & [data-sd-bookmark][data-pressed] svg {
+      fill: currentColor;
+    }
+    & [data-sd-bookmark]:hover {
+      background: var(--sd-muted);
+    }
+    & [data-sd-agenda-empty] {
+      margin: 0;
+      padding-block: 2rem;
+      color: var(--sd-muted-fg);
+      text-align: center;
+    }
+  }
+
+  @container session-agenda (width < 25rem) {
+    [data-slot="session-agenda"] [data-sd-session] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0 0.5rem;
+    }
+    [data-slot="session-agenda"] [data-sd-session-time] {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    [data-slot="session-agenda"] [data-sd-session-time] time + time {
+      font-size: inherit;
+    }
+    [data-slot="session-agenda"] [data-sd-session-time] time + time::before {
+      content: "– ";
+    }
+    [data-slot="session-agenda"] [data-sd-bookmark] {
+      grid-column: 2;
+      grid-row: 2;
+    }
+  }
+
+  @media (width <= 640px) {
+    [data-slot="session-agenda"] {
+      padding: var(--sd-agenda-padding, var(--sd-block-padding-compact));
+    }
+  }
+}

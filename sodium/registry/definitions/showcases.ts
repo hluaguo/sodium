@@ -498,6 +498,69 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "session-agenda",
+    title: "Session Agenda",
+    description: "Search a program, expand session details and bookmark a personal agenda with conflict warnings.",
+    registryDependencies: ["schedule", "collapsible", "input", "toggle", "flip"],
+    helpers: ["session-agenda"],
+    parts: ["SessionAgenda"],
+    usage: '<SessionAgenda sessions={sessions} timeZone="Europe/London" defaultSaved={["sound"]} />',
+    props: [
+      {
+        name: "sessions",
+        type: "readonly AgendaSession[]",
+        description:
+          "Each session has a unique id, title and start and end in Unix milliseconds. Include a speaker, room, track and description as needed.",
+      },
+      { name: "title", type: "string", default: '"Sessions"', description: "Heading and accessible name." },
+      {
+        name: "timeZone",
+        type: "string",
+        description: "Time zone ID for grouping and displaying sessions by local start date.",
+      },
+      {
+        name: "date",
+        type: "string",
+        description: "Show one local date in YYYY-MM-DD format. Conflicts still include saved sessions on other dates.",
+      },
+      { name: "locale / hour12", type: "string / boolean", description: "Date and time formatting." },
+      {
+        name: "saved / defaultSaved",
+        type: "readonly string[]",
+        description:
+          "Controlled or initial bookmarked IDs. Controlled bookmarks without a change callback are read-only.",
+      },
+      {
+        name: "onSavedChange",
+        type: "(ids: string[]) => void",
+        description: "Receives the updated selection across all dates and filters.",
+      },
+      {
+        name: "--sd-agenda-padding",
+        type: "CSS length",
+        description: "Space around the agenda. Set to 0 to place it on a page.",
+      },
+    ],
+    keyboard: [
+      ["Enter / Space", "Expand a session or toggle a bookmark."],
+      ["Tab", "Move between search, details and bookmarks."],
+    ],
+    agent: {
+      actions: ["setPressed", "setValue", "clear", "setOpen", "press"],
+      reads: ["label", "pressed", "value", "open"],
+      note: "Save a session by title and local start time. Search and Saved sessions only filter the list without changing the bookmarks.",
+    },
+    block: {
+      group: "Work & planning",
+      features: ["Local dates", "Session search", "Bookmarks", "Schedule conflicts"],
+      steps: [
+        { ref: "Save Working with physical models, Fri, May 21, 11:30", action: "setPressed", args: [true] },
+        { ref: "Saved sessions only", action: "setPressed", args: [true] },
+        { ref: "Details for Working with physical models, Fri, May 21, 11:30", action: "setOpen", args: [true] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "meeting-planner",
     title: "Meeting Planner",
     description: "Pick an available meeting date and time, review the details, and confirm a booking.",
@@ -4793,6 +4856,94 @@ export const showcases: RegistryItem[] = [
         { ref: "Peak memory, v1.2: 254 MB", action: "setPressed", args: [true] },
         { ref: "Percentile", action: "setValue", args: ["95"] },
         { ref: "Release", action: "setValue", args: ["1.1"] },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "conference-schedule",
+    layer: "template",
+    title: "Conference Schedule",
+    description: "Browse a program in local time, bookmark sessions, catch overlaps and export a personal calendar.",
+    registryDependencies: ["schedule", "session-agenda", "time-zone-picker", "button", "icalendar", "download-text"],
+    helpers: ["conference-schedule"],
+    parts: ["ConferenceSchedule"],
+    usage: '<ConferenceSchedule id="assembly-2027.example" title="Assembly" sessions={sessions} zones={zones} />',
+    props: [
+      {
+        name: "id",
+        type: "string",
+        description: "Stable event identifier used to namespace calendar entries across exports.",
+      },
+      {
+        name: "title / venue",
+        type: "string",
+        description: "Page heading and optional location. The location also appears in each calendar entry.",
+      },
+      {
+        name: "sessions",
+        type: "readonly AgendaSession[]",
+        description:
+          "Sessions with unique id, title, start and end in epoch milliseconds, plus optional speaker, room, track and description.",
+      },
+      {
+        name: "zones",
+        type: "readonly TimeZoneOption[]",
+        description:
+          "IANA time zones or named options. The first zone is the default. Supply a single zone for a fixed venue.",
+      },
+      {
+        name: "timeZone / defaultTimeZone",
+        type: "string",
+        description: "Controlled or initial zone. Sessions are grouped by their local start date.",
+      },
+      {
+        name: "onTimeZoneChange",
+        type: "(zone: string) => void",
+        description: "Reports a new time zone. Changing zones clears the day filter.",
+      },
+      {
+        name: "locale / hour12",
+        type: "string / boolean",
+        description: "Language and clock format for dates and times.",
+      },
+      {
+        name: "saved / defaultSaved",
+        type: "readonly string[]",
+        description: "Controlled or initial session IDs. Overlapping sessions count once toward total time.",
+      },
+      {
+        name: "onSavedChange",
+        type: "(ids: string[]) => void",
+        description: "Receives the full selection, including sessions outside the active filters.",
+      },
+      {
+        name: "onExport",
+        type: "(calendar: string, sessions: readonly AgendaSession[]) => void",
+        description: "Handle the iCalendar text and saved sessions in place of the default .ics download.",
+      },
+      {
+        name: "--sd-conference-gutter / --sd-conference-gutter-compact",
+        type: "CSS length",
+        default: "2rem / 1rem",
+        description: "Page side padding.",
+      },
+    ],
+    keyboard: [
+      ["Arrow keys / Enter", "Pick a time zone from the filtered list."],
+      ["Space / Enter", "Select a day, expand details or toggle a bookmark."],
+    ],
+    agent: {
+      actions: ["press", "setOpen", "setValue", "clear", "setQuery", "setPressed"],
+      reads: ["label", "value", "open", "query", "items", "pressed"],
+    },
+    block: {
+      group: "Work & planning",
+      features: ["Local dates and times", "Personal agenda with overlap warnings", "Calendar download"],
+      steps: [
+        { ref: "Save Where should focus go?, Fri, May 21, 11:30", action: "setPressed", args: [true] },
+        { ref: "Time zone", action: "setValue", args: ["Asia/Tokyo"] },
+        { ref: "Show Fri, May 21", action: "press" },
+        { ref: "Saved sessions only", action: "setPressed", args: [true] },
       ],
     },
   }),

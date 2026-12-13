@@ -6,6 +6,8 @@ Comparison Table takes rows and columns and lets a reader inspect and pin their 
 
 [Distribution Explorer](../sodium/registry/solid/ui/distribution-explorer.tsx) plots a sample with Histogram. Choose P50, P95 or P99 to compare the same percentile with a baseline. Set `better` to `"lower"` for latency or `"higher"` for throughput. A zero baseline leaves the relative change blank. Pass an array of measurements or call `distribution(samples)` once and share the result between views.
 
+[Session Agenda](../sodium/registry/solid/ui/session-agenda.tsx) groups talks by the local day they start. Search across rooms, speakers, titles and descriptions, expand details, or show only bookmarks. A saved talk that overlaps one outside the filter still shows a warning. Pass `saved` and `onSavedChange` to keep the selection in your app, or use `defaultSaved` for local state.
+
 Execution Inspector accepts an `ExecutionRun` with nested spans and an optional span to approve. It calculates the step count and elapsed time from those spans. Its weekly report lives in the example. Agent Composer and Agent Workspace likewise receive their reply handlers through `onSend`. [Execution Inspector example](../sodium/registry/solid/examples/execution-inspector.tsx) · [Agent Composer example](../sodium/registry/solid/examples/agent-composer.tsx)
 
 Sign In, API Keys, and Account Settings enable actions when the caller supplies the corresponding handler. They show success after the handler resolves. API key creation requires a nonempty secret string. Status Page shows an empty state until the caller supplies services.

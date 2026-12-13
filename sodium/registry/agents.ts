@@ -47,6 +47,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "breadcrumb-trail": { button: ["press"], menu: ["setOpen"] },
   "deal-pipeline": { button: ["press"], input: ["setValue", "clear"] },
   "customer-directory": { button: ["press"], input: ["setValue", "clear"] },
+  "session-agenda": { toggle: ["setPressed"], input: ["setValue", "clear"], collapsible: ["setOpen", "press"] },
   "meeting-planner": { button: ["press"] },
   "feedback-roadmap": { "segmented-control": ["setValue"], toggle: ["setPressed"] },
   "project-board": { button: ["press"], checkbox: ["setChecked"], input: ["setValue", "clear"] },
@@ -174,6 +175,13 @@ const bindings: Record<string, Record<string, string[]>> = {
   "changelog-feed": { button: ["press"], collapsible: ["setOpen"] },
   "work-grid": { "segmented-control": ["setValue"] },
   navbar: { "navigation-menu": ["setValue", "close"] },
+  "conference-schedule": {
+    button: ["press"],
+    combobox: ["setOpen", "setValue", "clear", "setQuery"],
+    toggle: ["setPressed"],
+    input: ["setValue", "clear"],
+    collapsible: ["setOpen", "press"],
+  },
   "benchmark-report": {
     select: ["setOpen", "setValue", "clear", "setQuery"],
     button: ["press"],

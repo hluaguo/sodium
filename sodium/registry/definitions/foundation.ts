@@ -32,6 +32,17 @@ export const foundation: RegistryItem[] = [
     "Summarize finite samples with distribution(values). Use percentile(95) for a linearly interpolated percentile or bins(24) for equal-width counts.",
   ),
   primitive(
+    "schedule",
+    "Schedule",
+    "Group timed entries by local start date with scheduleDays(items, options). Use scheduleSummary(items, savedIds) for overlaps and booked time without double counting.",
+    { registryDependencies: ["clock"] },
+  ),
+  primitive(
+    "icalendar",
+    "iCalendar",
+    "Turn timed events into a calendar file with toICalendar(events). Supply unique UIDs and start and end instants as Date objects or Unix milliseconds.",
+  ),
+  primitive(
     "csv",
     "CSV",
     "Serialize rows of strings and numbers with toCsv(rows). Delimiters and line breaks inside cells are escaped.",
