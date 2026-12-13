@@ -134,6 +134,28 @@ To open a collapsed preview, pass `{"scroll_to":"#variant-expand","expand":true}
 
 Pass `style_property` with a `region` or `scroll_to` target to inspect a CSS property, for example `{"region":"#variant-expand [data-slot=navbar-brand]","style_property":"color"}`. When both targets are supplied, the style check uses `region`. The response echoes the inspected target in `style.target` and its argument name in `style.targetFrom`. Nested selectors include their parent rules, using `:is()` to preserve selector lists. For an expansion longer than 4,096 characters the report supplies the authored selector and its nesting chain. The `style` report includes the computed value and the winning directly matched declaration’s selector, value, importance, origin, layer and available source location. A null layer denotes unlayered CSS. Inherited or initial values can have no direct declaration. During motion, the computed value can differ from the underlying declaration.
 
+### Compare responsive layouts
+
+Use `viewports` on `sodium_inspect` to check several sizes in place. For example, select a metric once, then compare how the active chart and table reflow.
+
+```json
+{
+  "region": "[data-slot=benchmark-report]",
+  "viewports": [320, 768, { "width": 1440, "height": 900 }],
+  "full_region": true,
+  "padding": 8,
+  "save_as": "report"
+}
+```
+
+Pass one to six sizes. Widths in pixels keep the original height. Explicit sizes accept the same bounds as `sodium_open` (320–1920 wide and 240–1200 high). Each resize waits for two animation frames and up to 500 ms for finite motion. `motionPending` flags a timeout. The tool resolves the target again at each size, so prefer a role or selector if the app remounts controls. It restores the original viewport and scroll positions, including existing nested scroll containers around scoped inspections. The page stays live. App responses to resizing, requested disclosure expansion and other state changes can persist.
+
+The JPEG labels the sizes and frame indices. The `viewports` array gives the per-size reports, including any requested snapshots and CSS explanations. With audits enabled, `totalFindings` sums the findings across sizes. An unavailable target gets an `error` at that size and increments `unavailable`. Other images remain usable. If no size succeeds, the tool returns an error and keeps the previous capture.
+
+Retrieve one full-resolution result with `sodium_frame` using its `frameIndex` as `index`, for example `{"capture_id":"report","index":0}`. Use `source: "recording"` for the comparison sheet. The entire sheet counts as one still for `sodium_compare`.
+
+With or without `viewports`, set `full_region` to include parts of the target beyond the viewport. This requires `region` and allows up to 4 megapixels and 8192 pixels on either side per image. The capture still respects ancestor clipping. Fixed overlays can cover content. The audit uses the live viewport, and `captureRegion` coordinates remain relative to it.
+
 ### Control snapshot detail
 
 - `sodium_open` accepts `theme` (`"light"` or `"dark"`), `scroll_y`, viewport dimensions and `reduced_motion`. Its opening `capabilities.browser` gives short call examples for role/name lookup, physical input, motion, focus and CSS inspection. `capabilities.uiSdk` is null on a plain page. When a bridge is present it lists its available methods and whether `refTargets` can resolve mounted elements. The default `snapshot: "auto"` includes full bridge state for up to 15 components and 6,000 serialized characters. Larger snapshots return counts by kind and up to eight refs with labels and supported actions, prioritizing actionable controls. If a ref offers `setValue` and the bridge has `act`, use `sodium_act` to open a panel, then `sodium_capture` with a pointer path to check hover and focus. The URL-only `snapshot: "none"` skips discovery. On plain pages it limits the accessibility snapshot to 2,400 characters and sets `ariaTruncated` when needed.

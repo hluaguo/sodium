@@ -177,3 +177,61 @@ export async function comparisonSheet(captures: [ComparedCapture, ComparedCaptur
   }
   return { image: await canvas.encode("jpeg", 85), pairs }
 }
+
+export type ViewportPanel = {
+  viewport: { width: number; height: number }
+  image?: Buffer
+  frameIndex?: number
+  findings?: number
+}
+
+export async function viewportSheet(panels: ViewportPanel[]) {
+  const tiles = await Promise.all(
+    panels.map(async (panel) => ({
+      ...panel,
+      tile: panel.image && (await loadImage(panel.image)),
+    })),
+  )
+  const columns = Math.ceil(tiles.length / Math.ceil(tiles.length / 3))
+  const gap = 12
+  const header = 32
+  const rows = Array.from({ length: Math.ceil(tiles.length / columns) }, (_, index) =>
+    tiles.slice(index * columns, (index + 1) * columns),
+  )
+  const rowWidth = (row: typeof tiles) => row.reduce((sum, entry) => sum + Math.max(entry.tile?.width ?? 0, 240), 0)
+  const rowHeight = (row: typeof tiles) => Math.max(40, ...row.map((entry) => entry.tile?.height ?? 0))
+  const scale = Math.min(
+    1,
+    1720 / Math.max(...rows.map(rowWidth)),
+    1500 / rows.reduce((sum, row) => sum + rowHeight(row), 0),
+  )
+  const width = (entry: (typeof tiles)[number]) => Math.max(216, Math.round((entry.tile?.width ?? 0) * scale))
+  const height = (row: typeof tiles) => Math.max(40, Math.round(rowHeight(row) * scale))
+  const { canvas, ctx } = context(
+    gap + Math.max(...rows.map((row) => row.reduce((sum, entry) => sum + width(entry) + gap, 0))),
+    gap + rows.reduce((sum, row) => sum + header + height(row) + gap, 0),
+  )
+  ctx.fillStyle = BACKGROUND
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  let y = gap
+  for (const row of rows) {
+    let x = gap
+    for (const panel of row) {
+      const { viewport, tile, frameIndex, findings } = panel
+      const size = `${viewport.width} × ${viewport.height}`
+      const summary = findings === undefined ? "" : `   ·   ${findings} finding${findings === 1 ? "" : "s"}`
+      if (tile) {
+        label(ctx, `#${frameIndex}    ${size}${summary}`, x, y + 6)
+        const w = Math.max(1, Math.round(tile.width * scale))
+        const h = Math.max(1, Math.round(tile.height * scale))
+        ctx.drawImage(tile, x + Math.floor((width(panel) - w) / 2), y + header, w, h)
+      } else {
+        label(ctx, size, x, y + 6)
+        label(ctx, "Unavailable", x, y + header)
+      }
+      x += width(panel) + gap
+    }
+    y += height(row) + header + gap
+  }
+  return canvas.encode("jpeg", 92)
+}

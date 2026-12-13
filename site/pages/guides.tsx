@@ -404,7 +404,9 @@ function McpGuide() {
         </dt>
         <dd>
           Get a full-resolution screenshot and layout findings in one call. Set <code>region</code> to crop to a control
-          or container, or <code>scroll_to</code> to inspect a section farther down the page.
+          or container, or <code>scroll_to</code> to inspect a section farther down the page. If your client lists{" "}
+          <code>viewports</code>, try <code>[360, 768, 1280]</code> to compare widths without reloading. Use{" "}
+          <code>full_region</code> for a tall example.
         </dd>
         <dt>
           <code>sodium_snapshot</code>

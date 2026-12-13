@@ -1,13 +1,10 @@
-import type { ElementHandle } from "playwright-core"
 import { z } from "zod"
+import { Viewport, ViewportWidth } from "../browser/viewport.ts"
+import { inspectLayout } from "../capture/inspect.ts"
 import { Action } from "../capture/actions.ts"
 import { compareCaptures } from "../capture/compare.ts"
 import { recordCapture } from "../capture/record.ts"
-import { viewportCrop } from "../capture/regions.ts"
-import { pageSnapshot } from "../page/bridge.ts"
-import { auditLayout, pageMedia, scrollPage } from "../page/scripts.ts"
-import { inspectProperty } from "../page/styles.ts"
-import { resolveInspection, Target } from "../page/targets.ts"
+import { Target } from "../page/targets.ts"
 import { ToolError } from "../util/errors.ts"
 import { defineTool } from "./define.ts"
 
@@ -57,12 +54,27 @@ export const inspect = defineTool({
   title: "Inspect layout",
   description:
     "Inspect the open page in one full-resolution screenshot. Optionally scroll, crop and audit a region.\n" +
+    "Pass viewports for a responsive comparison on the live page, then use sodium_frame by frameIndex. " +
     "Findings identify overflow, clipped controls, word breaks, overlaps, grid holes and scaled-down demos.\n" +
     "expand opens a disclosure before inspection. style_property explains a declaration on the region or scroll_to target. " +
     "save_as keeps the image for sodium_compare or sodium_frame.",
   input: z
     .object({
+      viewports: z
+        .array(z.union([ViewportWidth, Viewport]))
+        .min(1)
+        .max(6)
+        .optional()
+        .describe(
+          "Compare widths at the current height or explicit sizes, e.g. [320, 768, {width:1440,height:900}]. Restores viewport and scroll.",
+        ),
       region: Target.optional(),
+      full_region: z
+        .boolean()
+        .default(false)
+        .describe(
+          "Include the part of a region outside the viewport, up to 4 megapixels. Ancestor clipping still applies.",
+        ),
       padding: z.number().int().min(0).max(240).default(24),
       scroll_y: z.number().int().min(0).optional(),
       scroll_to: Target.optional(),
@@ -83,70 +95,11 @@ export const inspect = defineTool({
     if (args.save_as === "latest") throw new ToolError("'latest' is reserved. Choose another save_as name.")
     if (args.scroll_to !== undefined && args.scroll_y !== undefined)
       throw new ToolError("Specify either scroll_to or scroll_y.")
+    if (args.full_region && !args.region) throw new ToolError("full_region requires a region.")
     if (args.style_property && !args.region && !args.scroll_to)
       throw new ToolError("style_property requires a region or scroll_to target.")
-    const page = session.current()
-    let component: ElementHandle | null = null
-    let destination: ElementHandle | null = null
-    try {
-      if (args.scroll_to !== undefined) {
-        destination = await resolveInspection(page, args.scroll_to, args.expand)
-        await destination.evaluate((el: Element) => el.scrollIntoView({ block: "center", behavior: "instant" }))
-      } else if (args.scroll_y !== undefined) {
-        await scrollPage(page, args.scroll_y)
-      }
-      if (args.region !== undefined) {
-        component = await resolveInspection(page, args.region, args.expand)
-        if (args.scroll_y === undefined && args.scroll_to === undefined) await component.scrollIntoViewIfNeeded()
-      }
-      const viewport = page.viewportSize()!
-      const [left, top, right, bottom] = component
-        ? await viewportCrop(page, component, args.padding)
-        : [0, 0, viewport.width, viewport.height]
-      const scroll = await page.evaluate(() => ({ x: scrollX, y: scrollY }))
-      const report: Record<string, unknown> = {
-        ...(await pageSnapshot(page, args.snapshot)),
-        viewport,
-        scroll,
-      }
-      if (args.audit) Object.assign(report, await auditLayout(page, component))
-      else Object.assign(report, { auditSummary: { audited: false }, findings: [] })
-      const cdp = await page.context().newCDPSession(page)
-      let shot: { data: string }
-      try {
-        if (args.style_property)
-          report.style = {
-            targetFrom: component ? "region" : "scroll_to",
-            target: args.region ?? args.scroll_to,
-            ...(await inspectProperty(cdp, (component ?? destination)!, args.style_property)),
-          }
-        shot = (await cdp.send("Page.captureScreenshot", {
-          format: "jpeg",
-          quality: 95,
-          captureBeyondViewport: false,
-          clip: { x: left + scroll.x, y: top + scroll.y, width: right - left, height: bottom - top, scale: 1 },
-        })) as { data: string }
-      } finally {
-        await cdp.detach().catch(() => {})
-      }
-      const image = Buffer.from(shot.data, "base64")
-      if (args.region !== undefined)
-        report.captureRegion = { x: left, y: top, width: right - left, height: bottom - top }
-      const config = {
-        url: page.url(),
-        viewport,
-        scroll,
-        region: args.region ?? null,
-        captureRegion: report.captureRegion ?? null,
-        ...(await pageMedia(page)),
-      }
-      const still = [{ ms: 0, data: image }]
-      session.captures.retain(args.save_as, { report, recording: still, frames: still, config })
-      return { value: report, image }
-    } finally {
-      await destination?.dispose().catch(() => {})
-      await component?.dispose().catch(() => {})
-    }
+    const { report, image } = await inspectLayout(session.current(), session.captures, args)
+    return { value: report, image }
   },
 })
 

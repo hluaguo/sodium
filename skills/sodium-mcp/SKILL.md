@@ -23,6 +23,10 @@ For example, on [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), capture
 }
 ```
 
+## Inspect across screen sizes
+
+If `sodium_inspect` supports `viewports`, prepare the page once and pass `{"viewports":[360,768,1280],"save_as":"layout"}`. Use `region` for one subtree and `full_region: true` for a tall example. Check each size for findings and errors. Read the full-resolution image for a successful size with `sodium_frame`, passing its `frameIndex` as `index`. Resizing can trigger app state changes. Reopen from the same initial state when that matters.
+
 ## Compare the evidence
 
 - Check `findings`, console reports and the timing of visible changes. Use `watches` for specific elements. Inspect a moment between thumbnails with `sodium_frame` using `source: "recording"` and a recording index.
