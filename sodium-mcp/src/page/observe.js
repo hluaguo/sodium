@@ -477,6 +477,28 @@
     function painted(el) {
       return el.checkVisibility({opacityProperty: true, visibilityProperty: true}) && hasArea(rect(el))
     }
+    function canReveal(control, boundary) {
+      const box = rect(control)
+      let left = box.left, right = box.left
+      for (let child = control; child !== boundary; child = child.parentElement) {
+        if (style(child).position === "fixed") return false
+        const node = child.parentElement, css = style(node)
+        if (node !== boundary && css.overflowX === "visible") continue
+        const bounds = rect(node)
+        const scale = node.offsetWidth ? bounds.width / node.offsetWidth : 1
+        const start = bounds.left + node.clientLeft * scale
+        if (css.overflowX === "auto" || css.overflowX === "scroll") {
+          const range = node.scrollWidth - node.clientWidth
+          const offset = node.scrollLeft + (css.direction === "rtl" ? range : 0)
+          left -= (range - offset) * scale
+          right += offset * scale
+        }
+        left = Math.max(left, start)
+        right = Math.min(right, start + node.clientWidth * scale - box.width)
+        if (left > right + 1) return false
+      }
+      return true
+    }
     const interactive = []
     const modal = document.querySelector(":modal")
     const overflow = document.documentElement.scrollWidth - innerWidth
@@ -508,7 +530,7 @@
           if (!painted(child) || child.closest(topLayer) !== el.closest(topLayer)) continue
           const r = rect(child)
           if (r.bottom <= visible.top || r.top >= visible.bottom) continue
-          if (r.right > box.right + 1 || r.left < box.left - 1) {
+          if ((r.right > box.right + 1 || r.left < box.left - 1) && !canReveal(child, el)) {
             flag("clipped-overflow", el, {control: selector(child), label: label(child)})
             break
           }

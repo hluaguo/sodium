@@ -119,16 +119,16 @@ Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It retur
 { "region": { "by": "css", "value": ".stage-demo" }, "padding": 8, "save_as": "demo-dark" }
 ```
 
-| Finding               | Observed condition                                                                                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.         |
-| `clipped-overflow`    | An overflow or masked container cuts off a control or places it outside its horizontal bounds.                                                 |
-| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                         |
-| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                        |
-| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells. |
-| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                    |
+| Finding               | Observed condition                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.                                         |
+| `clipped-overflow`    | A container clips a control horizontally. The audit skips controls that can fit completely after scrolling an auto or scroll region, including nested and right-to-left rails. |
+| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                                                         |
+| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                                                        |
+| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells.                                 |
+| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                                                    |
 
-Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. So is a control drawn wholly inside a text field's padding, such as a clear or reveal button, which forms one composite control with the field. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when a scrollable rail, overlapping controls or a partial last row is intentional. Document overflow is checked on whole-viewport inspections.
+Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. So is a control drawn wholly inside a text field's padding, such as a clear or reveal button, which forms one composite control with the field. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when overlapping controls or a partial last row are intentional. Document overflow is checked on whole-viewport inspections.
 
 To open a collapsed preview, pass `{"scroll_to":"#variant-expand","expand":true}` to `sodium_inspect`. A scoped role target can open its disclosure before looking up a control inside it. Expansion opens enclosing native details and activates a collapsed ARIA button when the target or scope is that button or contains it as its only direct disclosure button.
 

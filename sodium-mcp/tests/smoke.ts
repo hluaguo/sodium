@@ -71,7 +71,9 @@ const FIXTURES = {
     #overlap {position:relative;height:40px} #overlap button {position:absolute;top:0}
     #tiles {display:grid;grid-template-columns:repeat(3,70px);gap:4px}
     #tiny {transform:scale(.55);transform-origin:top left}
-    </style><div id="wide">Wide</div><div id="rail"><button>Agent interfaces</button></div>
+    </style><div id="wide">Wide</div>
+    <div style="width:100px;overflow:auto;white-space:nowrap" dir="rtl"><button>First</button><button>Second</button><button>Third</button></div>
+    <div id="rail"><button>Agent interfaces</button></div>
     <button id="wrap">Unbreakable</button><div id="overlap"><button>One</button><button>Two</button></div>
     <div id="tiles"><div>A</div><div style="grid-column:3">B</div><div>C</div></div>
     <div id="tiny"><button>Preview</button></div>`,
@@ -313,6 +315,7 @@ async function checkSnapshots(call: Call, url: string) {
   )
   assert.deepEqual(found["horizontal-overflow"].offenders, ["#wide"])
   assert.equal(found["grid-empty-holes"].emptyCells, 3)
+  assert.equal(broken.auditSummary.byIssue["clipped-overflow"], 1)
   assert.equal(found["clipped-overflow"].label, "Agent interfaces")
   const [compare] = await call("sodium_compare", { baseline: "clean", candidate: "broken" })
   assert.equal(compare.framePairs.length, 1)
