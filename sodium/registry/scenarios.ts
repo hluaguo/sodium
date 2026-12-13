@@ -79,6 +79,10 @@ export const scenarios: Record<string, DemoStep[]> = {
   "color-picker": [{ ref: "Label color", action: "setValue", args: ["#16a34a"] }],
   "code-block": [{ ref: "Copy vite.config.ts", action: "copy" }],
   "number-input": [{ ref: "Budget", action: "setValue", args: [42] }],
+  calendar: [
+    { ref: "Visit dates", action: "next" },
+    { ref: "Visit dates", action: "setValue", args: [["2027-04-05", "2027-04-10"]] },
+  ],
   "date-picker": [
     { ref: "Release date", action: "setValue", args: ["2026-12-12"] },
     { ref: "Release date", action: "setOpen", args: [true] },

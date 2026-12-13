@@ -25,6 +25,7 @@ const families: Record<string, string[]> = {
     "textarea",
     "file-input",
     "color-picker",
+    "calendar",
     "date-picker",
     "date-input",
     "time-input",

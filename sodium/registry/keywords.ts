@@ -8,6 +8,7 @@ const aliases: Record<string, string[]> = {
   "audit-log": ["activity history"],
   "benchmark-report": ["performance", "regression", "percentile", "statistics"],
   "breadcrumb-trail": ["breadcrumbs"],
+  calendar: ["date range", "month", "booking", "schedule", "date picker"],
   "changelog-feed": ["release notes", "product updates"],
   "color-picker": ["eyedropper", "swatch"],
   combobox: ["autocomplete", "typeahead", "searchable select"],

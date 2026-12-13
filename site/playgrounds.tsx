@@ -102,6 +102,7 @@ const MeterDemo = lazy(() => import("@registry/solid/examples/meter").then((m) =
 const NumberInputDemo = lazy(() =>
   import("@registry/solid/examples/number-input").then((m) => ({ default: m.Example })),
 )
+const CalendarDemo = lazy(() => import("@registry/solid/examples/calendar").then((m) => ({ default: m.Example })))
 const DatePickerDemo = lazy(() => import("@registry/solid/examples/date-picker").then((m) => ({ default: m.Example })))
 const PasswordInputDemo = lazy(() =>
   import("@registry/solid/examples/password-input").then((m) => ({ default: m.Example })),
@@ -837,6 +838,17 @@ export const playgrounds: Record<string, Playground> = {
     ),
     snippet: (v) =>
       `<NumberInput defaultValue={24} min={0} max={100} step={${v.step}}${v.currency ? ' format={{ style: "currency", currency: "USD" }}' : ""}${v.disabled ? " disabled" : ""}>\n  <NumberInputScrubArea>Budget</NumberInputScrubArea>\n  <NumberInputGroup>\n    <NumberInputDecrement aria-label="Decrease">−</NumberInputDecrement>\n    <NumberInputControl aria-label="Budget" />\n    <NumberInputIncrement aria-label="Increase">+</NumberInputIncrement>\n  </NumberInputGroup>\n</NumberInput>`,
+  },
+  calendar: {
+    Demo: (props) => (
+      <CalendarDemo
+        fixedWeeks={props.v.fixedWeeks}
+        showOutsideDays={props.v.showOutsideDays}
+        disabled={props.v.disabled}
+      />
+    ),
+    snippet: (v) =>
+      `<Calendar aria-label="Visit dates" mode="range" defaultValue={["2027-03-09", "2027-03-14"]}${v.fixedWeeks ? " fixedWeeks" : ""} showOutsideDays={${v.showOutsideDays}}${v.disabled ? " disabled" : ""} />`,
   },
   "date-picker": {
     Demo: (props) => <DatePickerDemo fixedWeeks={props.v.fixedWeeks} disabled={props.v.disabled} />,
