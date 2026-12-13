@@ -158,6 +158,7 @@ const blockOrder: Record<string, string[]> = {
     "activity-heatmap",
     "metric-explorer",
     "csv-import",
+    "column-profile",
     "distribution-explorer",
     "evaluation-dashboard",
     "usage-dashboard",
@@ -340,7 +341,10 @@ const primitiveGroups: [title: string, names: string[]][] = [
   ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion"]],
   ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],
   ["State", ["pending-action", "color-scheme", "clock", "readout"]],
-  ["Data & export", ["table-view", "distribution", "schedule", "clipboard", "csv", "icalendar", "download-text"]],
+  [
+    "Data & export",
+    ["table-view", "column-summary", "distribution", "schedule", "clipboard", "csv", "icalendar", "download-text"],
+  ],
 ]
 const groupedPrimitives = new Set(primitiveGroups.flatMap(([, names]) => names))
 export const PRIMITIVE_GROUPS = [

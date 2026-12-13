@@ -16,6 +16,8 @@ const aliases: Record<string, string[]> = {
   "comparison-table": ["data table", "matrix"],
   conversation: ["chat thread", "messages"],
   "customer-directory": ["contacts", "crm"],
+  "column-profile": ["analytics", "histogram", "facets", "filters", "data quality", "missing values"],
+  "column-summary": ["statistics", "facets", "distinct", "frequency", "categorical"],
   "csv-import": ["paste", "tsv", "upload", "spreadsheet", "parse", "columns", "delimiter"],
   csv: ["tsv", "spreadsheet", "parse", "delimiter"],
   "data-table": ["table", "datagrid", "data grid", "sortable", "spreadsheet", "pagination", "selection"],

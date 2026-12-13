@@ -11,6 +11,8 @@ const notes: Record<string, string> = {
     "Pass a time element and an IANA zone such as Asia/Tokyo. The first tick runs immediately in a visible tab. Call the returned function to stop.",
   "color-scheme":
     "Give the toggle a stable label such as Dark mode. The preference follows the system until the first choice. Call the returned function on unmount.",
+  "column-summary":
+    "The four filled cells have a median of 21. Empty strings and missing values are excluded. A code with a leading zero stays text, so 06 and 6 remain separate categories.",
   csv: "Quoted commas and line breaks stay inside their cells. Set delimiter explicitly for ambiguous files. Set escapeFormulas to prefix formula-like strings with an apostrophe when exporting for spreadsheets.",
   distribution:
     "The median is 46 and the 95th percentile is 74.2. Non-finite readings are skipped. Empty samples produce no bins and return undefined for percentiles.",

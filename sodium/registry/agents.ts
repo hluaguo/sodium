@@ -103,6 +103,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "scroll-scene": { "segmented-control": ["setValue"], button: ["press"] },
   "card-stack": { button: ["press"] },
   "morph-tray": { button: ["press"] },
+  "column-profile": { slider: ["setValue"], toggle: ["setPressed"] },
   "csv-import": {
     button: ["press"],
     "file-input": ["setValue", "addFiles", "removeFile", "clear", "open"],

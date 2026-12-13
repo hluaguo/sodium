@@ -1823,6 +1823,63 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "column-profile",
+    title: "Column Profile",
+    description:
+      "Inspect one column, compare common values and narrow a dataset to a category, numeric range or empty cells.",
+    registryDependencies: ["column-summary", "distribution", "histogram", "toggle"],
+    helpers: ["column-profile"],
+    parts: ["ColumnProfile"],
+    usage: '<ColumnProfile title="Minutes per trip" values={minutes} filter={filter()} onFilterChange={setFilter} />',
+    usageReact:
+      '<ColumnProfile title="Minutes per trip" values={minutes} filter={filter} onFilterChange={setFilter} />',
+    props: [
+      { name: "title", type: "string", description: "Heading and accessible name for the column." },
+      {
+        name: "values",
+        type: "readonly ColumnValue[]",
+        description:
+          "Strings, numbers and missing values. Numeric columns show a histogram with a median marker. Mixed values or leading-zero codes show categories.",
+      },
+      {
+        name: "categorical",
+        type: "boolean",
+        default: "false",
+        description: "Keep numeric labels, such as postal codes, as distinct categories.",
+      },
+      { name: "limit", type: "number", default: "5", description: "Maximum number of frequent categories to display." },
+      {
+        name: "filter",
+        type: "ColumnFilter | null",
+        description: "The active category, empty-cell or numeric range filter.",
+      },
+      {
+        name: "onFilterChange",
+        type: "(filter: ColumnFilter | null) => void",
+        description:
+          "Pass with filter to enable filter controls. Use matchesColumn from column-summary to apply the result to your rows.",
+      },
+      { name: "--sd-profile-height", type: "CSS length", default: "6rem", description: "Numeric plot height." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Move through the ranges in a numeric column."],
+      ["Space", "Toggle a range, category or empty-cell filter."],
+    ],
+    agent: {
+      actions: ["setValue", "setPressed"],
+      reads: ["label", "value", "min", "max", "step", "pressed"],
+      note: "Move the range slider, then toggle Filter range. Text columns expose a toggle for each frequent value.",
+    },
+    block: {
+      group: "Data & operations",
+      features: ["Missing and distinct counts", "Median and distribution", "Categorical and range filtering"],
+      steps: [
+        { ref: "Minutes per trip range", action: "setValue", args: [4] },
+        { ref: "Filter range", action: "setPressed", args: [true] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "csv-import",
     title: "CSV Import",
     description:

@@ -43,6 +43,12 @@ export const foundation: RegistryItem[] = [
     "Turn timed events into a calendar file with toICalendar(events). Supply unique UIDs and start and end instants as Date objects or Unix milliseconds.",
   ),
   primitive(
+    "column-summary",
+    "Column Summary",
+    "Summarize missing values, frequent categories or a numeric distribution with summarizeColumn(values). Filter rows by category, range or empty cell with matchesColumn.",
+    { registryDependencies: ["distribution"] },
+  ),
+  primitive(
     "table-view",
     "Table View",
     "Search rows with filterRows, order values with sortRows and slice one-based pages with pageRows. Empty values sort last in both directions.",
