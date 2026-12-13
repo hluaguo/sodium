@@ -1,6 +1,7 @@
 import { previewDemos } from "./examples"
 import { observeBentoContent } from "@/lib/sodium-bento-layout"
 import { previewCorners } from "./preview-radius"
+import "./fit-preview.css"
 
 type FitOptions = {
   layoutWidth: number

@@ -1,5 +1,6 @@
 import { Errored, lazy, Loading } from "solid-js"
 import { render } from "@solidjs/web"
+import { isCustomization } from "./lib/playground-settings"
 import examples from "virtual:sodium-docs/examples"
 import "@registry/shared/styles/theme.css"
 import "./preview.css"
@@ -12,7 +13,14 @@ if (Object.hasOwn(examples, id)) {
   const example = examples[id]
   document.title = example.title + " · Sodium"
   root.toggleAttribute("data-template", !!example.template)
-  const Example = lazy(async () => ({ default: (await example.load()).Example }))
+  const Example = lazy(async () => {
+    if (isCustomization(location.hash)) {
+      const { configuredExample } = await import("./custom-preview")
+      const preview = configuredExample(id, location.hash)
+      if (preview) return { default: preview }
+    }
+    return { default: (await example.load()).Example }
+  })
   render(
     () => (
       <Errored

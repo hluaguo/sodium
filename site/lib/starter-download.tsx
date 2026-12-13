@@ -44,10 +44,10 @@ export function StarterDownload(props: { starter: Starter; compact?: boolean }) 
   )
 }
 
-function embedExample(id: string) {
+function embedExample(id: string, settings = "") {
   const { item, title } = starterExample(id)!
   const frame = document.createElement("iframe")
-  frame.src = location.origin + previewHref(id)
+  frame.src = location.origin + previewHref(id) + settings
   frame.title = title + " · Sodium"
   frame.loading = "lazy"
   frame.width = "100%"
@@ -56,7 +56,7 @@ function embedExample(id: string) {
   return frame.outerHTML
 }
 
-export function ExampleStarter(props: { id: string }) {
+export function ExampleStarter(props: { id: string; settings?: string }) {
   return (
     <div class="example-starter" data-agent-hidden>
       <StarterDownload
@@ -66,8 +66,11 @@ export function ExampleStarter(props: { id: string }) {
       <a {...buttonAttrs("ghost", "sm")} href={starterHref([props.id], framework(), tokenSystem())}>
         Customize <ArrowIcon />
       </a>
-      <CopyButton label="Copy preview link" text={() => location.origin + previewHref(props.id, theme())} />
-      <CopyButton label="Copy embed" text={() => embedExample(props.id)} />
+      <CopyButton
+        label="Copy preview link"
+        text={() => location.origin + previewHref(props.id, theme()) + (props.settings ?? "")}
+      />
+      <CopyButton label="Copy embed" text={() => embedExample(props.id, props.settings)} />
     </div>
   )
 }

@@ -18,6 +18,7 @@ import { TextBlock } from "../lib/text-block"
 import { CodeBlock, LoadFallback, SourceFile } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { useApi, useSource, type FrameworkDocs, type SourceLoader } from "../lib/docs-cache"
+import { controlHash, isCustomization, readControls } from "../lib/playground-settings"
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { previewCorners } from "../lib/preview-radius"
@@ -353,14 +354,14 @@ function ComponentDocs(props: { item: RegistryItem }) {
   )
 }
 
-function PreviewLink(props: { id: string }) {
+function PreviewLink(props: { id: string; settings?: string }) {
   return (
     <a
-      href={previewHref(props.id, theme())}
+      href={previewHref(props.id, theme()) + (props.settings ?? "")}
       class="stage-pill-btn stage-pill-ghost demo-preview-link"
       target="_blank"
       rel="noopener"
-      title="Open the complete example in a new tab"
+      title={props.settings ? "Open the customized playground in a new tab" : "Open the complete example in a new tab"}
     >
       <span>Open</span> Preview <ArrowIcon />
     </a>
@@ -375,9 +376,13 @@ function PlaygroundView(props: {
   retry: () => void
 }) {
   const [values, setValues] = createStore<Record<string, any>>((draft: Record<string, any>) => {
-    for (const control of props.item.controls ?? []) draft[control.name] = control.default
+    Object.assign(draft, readControls(props.item.controls, location.hash))
   }, {})
+  const [customize, setCustomize] = createSignal(isCustomization(location.hash))
   const [changed, setChanged] = createSignal(false)
+  const settings = createMemo(() => controlHash(props.item.controls, values))
+  const canReset = () => changed() || Boolean(settings())
+  const share = () => location.origin + itemHref(props.item) + (settings() || "#customize")
   const set = (name: string, value: unknown) => {
     setValues((draft) => {
       draft[name] = value
@@ -431,15 +436,39 @@ function PlaygroundView(props: {
     }
   })
 
-  const resetDemo = () => {
+  const restore = (hash: string) => {
     setValues((draft) => {
-      for (const control of props.item.controls ?? []) draft[control.name] = control.default
+      Object.assign(draft, readControls(props.item.controls, hash))
     })
     setRevision((n) => n + 1)
     setChanged(false)
   }
-  usePageCommands(() =>
-    changed()
+  onSettled(() => {
+    const sync = () => {
+      if (!isCustomization(location.hash)) return
+      restore(location.hash)
+      setCustomize(true)
+    }
+    addEventListener("hashchange", sync)
+    return () => removeEventListener("hashchange", sync)
+  })
+  const resetDemo = () => {
+    if (isCustomization(location.hash)) history.replaceState(history.state, "", location.pathname + location.search)
+    restore("")
+  }
+  usePageCommands(() => [
+    ...(hasControls()
+      ? [
+          {
+            id: "share-playground",
+            label: "Copy playground link",
+            detail: "Reopen this demo with the same controls",
+            keywords: ["customize", "settings", "share"],
+            run: () => notifyCopy(share(), "Copied playground link"),
+          },
+        ]
+      : []),
+    ...(canReset()
       ? [
           {
             id: "reset",
@@ -450,14 +479,14 @@ function PlaygroundView(props: {
             run: resetDemo,
           },
         ]
-      : [],
-  )
+      : []),
+  ])
 
   const ResetButton = () => (
     <button
       type="button"
-      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !changed() }]}
-      disabled={!changed()}
+      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !canReset() }]}
+      disabled={!canReset()}
       aria-label="Reset demo"
       onClick={resetDemo}
     >
@@ -523,18 +552,18 @@ function PlaygroundView(props: {
           fallback={
             <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
               <ResetButton />
-              <PreviewLink id={props.item.name} />
+              <PreviewLink id={props.item.name} settings={settings()} />
             </div>
           }
         >
-          <Collapsible data-agent-hidden>
+          <Collapsible open={customize()} onOpenChange={setCustomize} data-agent-hidden>
             <div class="demo-toolbar" data-agent-hidden>
               <CollapsibleTrigger class="demo-customize-toggle doc-disclosure-toggle">
                 <Chevron />
                 Customize
               </CollapsibleTrigger>
               <ResetButton />
-              <PreviewLink id={props.item.name} />
+              <PreviewLink id={props.item.name} settings={settings()} />
             </div>
             <CollapsiblePanel keepMounted class="customize-panel">
               <aside class="inspector" aria-label="Controls">
@@ -549,6 +578,10 @@ function PlaygroundView(props: {
                     )}
                   </For>
                 </div>
+                <div class="inspector-share">
+                  <span>Only these control settings are shared.</span>
+                  <CopyButton label="Copy playground link" text={share} />
+                </div>
               </aside>
             </CollapsiblePanel>
           </Collapsible>
@@ -559,6 +592,7 @@ function PlaygroundView(props: {
         docs={props.docs}
         failed={props.failed}
         retry={props.retry}
+        settings={settings()}
         snippet={() => props.pg.snippet(values, framework())}
       />
       <input type="hidden" id="agent-steps" value={JSON.stringify(demoSteps(props.item))} data-agent-hidden />
@@ -587,6 +621,7 @@ function CodeInstallPanel(props: {
   docs?: FrameworkDocs
   failed: boolean
   retry: () => void
+  settings?: string
   snippet: () => string
 }) {
   const [expanded, setExpanded] = createSignal(false)
@@ -750,7 +785,7 @@ function CodeInstallPanel(props: {
                 </p>
                 <TokenSystemSwitch />
               </div>
-              <ExampleStarter id={props.item.name} />
+              <ExampleStarter id={props.item.name} settings={props.settings} />
               <Show when={framework() === "react" && tokenSystem() === "css"}>
                 <TextBlock
                   text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
