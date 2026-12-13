@@ -1,3 +1,4 @@
+import { themeCss } from "./theme-settings.ts"
 import { viteConfig } from "./vite-config.ts"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework } from "./catalog.ts"
 import { starterExample, starterLink, type Starter } from "./starter.ts"
@@ -252,7 +253,8 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
   files.set("index.html", html)
   files.set("src/main.tsx", entry(starter, demos))
   files.set("src/agent.ts", devAgent(framework))
-  files.set("src/app.css", styles + (demos.length > 1 ? navigation : ""))
+  const overrides = starter.appearance ? themeCss(starter.appearance) + "\n\n" : ""
+  files.set("src/app.css", overrides + styles + (demos.length > 1 ? navigation : ""))
   files.set(".gitignore", "node_modules/\ndist/\n*.local\n")
   files.set("LICENSE", license)
   files.set(
@@ -269,6 +271,12 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
       "",
       "Run `npm run build` to type-check and create the production build in `dist/`.",
       "",
+      ...(starter.appearance
+        ? [
+            "Your theme overrides are at the top of `src/app.css`. The primary color follows the current light or dark scheme.",
+            "",
+          ]
+        : []),
       "## Inspect locally with an agent",
       "",
       `Run \`npm run dev:agent\` to enable the UI SDK bridge for [Sodium MCP](${origin}/docs/mcp). Open the local Vite URL with \`sodium_open\` to inspect the live controls. Use \`sodium_components\` with \`framework: "${framework}"\` to look up their source and usage.`,

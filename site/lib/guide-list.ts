@@ -136,7 +136,7 @@ export const GUIDE_META: GuideMeta[] = [
     pageTitle: "Custom CSS themes and dark mode in React and Solid",
     detail: "Preview component styles and copy a light and dark theme",
     description:
-      "Customize Sodium in React or Solid by overriding --sd-* CSS variables after the theme import. Preview button and input styles and copy the CSS for light and dark mode.",
+      "Customize Sodium in React or Solid by overriding --sd-* CSS variables after the theme import. Preview both modes, copy the CSS or apply your theme to a Vite starter.",
     keywords: ["theme", "dark mode", "light", "customize", "radius", "css", "tailwind", "color scheme"],
     markdown: "/docs/theming.md",
     answers: [
@@ -161,6 +161,7 @@ export const GUIDE_META: GuideMeta[] = [
     ],
     related: [
       ["/docs/design-tokens", "All design tokens"],
+      ["/starter#theme", "Edit a project theme"],
       ["/components/input", "Input"],
       ["/components/button", "Button"],
     ],

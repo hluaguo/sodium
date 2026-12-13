@@ -1,0 +1,20 @@
+.theme-knobs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+  font-size: var(--sd-text-sm);
+}
+.theme-knobs [data-slot="slider"] {
+  gap: 0.25rem;
+}
+.theme-knobs [data-slot="slider-control"] {
+  padding-inline: 0.5rem;
+  height: 1.5rem;
+}
+.theme-knobs [data-slot="slider-value"] {
+  font: var(--sd-text-xs)/1.25rem var(--sd-font-mono);
+}
+.theme-knobs [data-unit="px"] [data-slot="slider-value"]::after {
+  content: "px";
+}

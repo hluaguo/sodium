@@ -1,5 +1,6 @@
 import { Errored, lazy, Loading } from "solid-js"
 import { render } from "@solidjs/web"
+import { readAppearance, themeVars } from "./lib/theme-settings"
 import { isCustomization } from "./lib/playground-settings"
 import examples from "virtual:sodium-docs/examples"
 import "@fontsource-variable/geist"
@@ -9,7 +10,14 @@ import "./preview.css"
 import "./agent"
 
 const root = document.getElementById("example")!
-const id = new URLSearchParams(location.search).get("example") ?? ""
+const params = new URLSearchParams(location.search)
+const id = params.get("example") ?? ""
+const appearance = readAppearance(params)
+if (appearance) {
+  for (const [property, value] of Object.entries(themeVars(appearance))) {
+    document.documentElement.style.setProperty(property, value)
+  }
+}
 
 if (Object.hasOwn(examples, id)) {
   const example = examples[id]

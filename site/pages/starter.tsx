@@ -15,6 +15,16 @@ import { notifyCopy, notifyUndoable } from "../lib/notify"
 import { readStarter, starterExample, starterLink, starterPresets, type Starter } from "../lib/starter"
 import { StarterDownload } from "../lib/starter-download"
 import { theme } from "../lib/theme"
+import { Mode, previewPalette, ThemeKnobs } from "../lib/theme-controls"
+import {
+  defaultTheme,
+  sameTheme,
+  themeCss,
+  themePresets,
+  themeVars,
+  withAppearance,
+  type ThemeSettings,
+} from "../lib/theme-settings"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
@@ -104,7 +114,42 @@ function ExamplePicker(props: {
   )
 }
 
-function stage(id: string) {
+function StarterTheme(props: {
+  settings: ThemeSettings
+  onChange: (settings: ThemeSettings, persist?: boolean) => void
+  dark: boolean
+  onPreview: (dark: boolean) => void
+}) {
+  return (
+    <div class="starter-theme">
+      <div class="starter-styles" role="group" aria-label="Theme presets">
+        <For each={themePresets}>
+          {(preset) => (
+            <button
+              type="button"
+              aria-pressed={sameTheme(props.settings, preset.settings) ? "true" : "false"}
+              onClick={() => props.onChange(preset.settings)}
+            >
+              {preset.name}
+            </button>
+          )}
+        </For>
+      </div>
+      <ThemeKnobs
+        settings={props.settings}
+        onChange={(settings) => props.onChange(settings, false)}
+        onCommit={props.onChange}
+        onPreview={props.onPreview}
+      />
+      <div class="starter-theme-tools">
+        <Mode dark={props.dark} change={props.onPreview} />
+        <CopyButton label="Copy CSS" text={() => themeCss(props.settings)} />
+      </div>
+    </div>
+  )
+}
+
+function stage(id: string, appearance: () => ThemeSettings | undefined, dark: () => boolean) {
   const { item, variant, title } = starterExample(id)!
   const Example = previewDemos[id]
   const [reset, setReset] = createSignal(0)
@@ -126,14 +171,28 @@ function stage(id: string) {
         >
           <ResetIcon /> <span>Reset</span>
         </button>
-        <a class="starter-tool" href={previewHref(id, theme())} target="_blank" rel="noopener">
+        <a
+          class="starter-tool"
+          href={withAppearance(previewHref(id, dark() ? "dark" : "light"), appearance())}
+          target="_blank"
+          rel="noopener"
+        >
           Preview <ArrowIcon />
         </a>
         <a class="starter-tool" href={itemHref(item) + (variant ? "#variant-" + variant : "")}>
           Docs <ArrowIcon />
         </a>
       </header>
-      <div class="starter-canvas" data-sodium-block data-template={item.layer === "template" ? "" : undefined}>
+      <div
+        class="starter-canvas"
+        data-sodium-block
+        data-template={item.layer === "template" ? "" : undefined}
+        style={{
+          ...previewPalette(dark()),
+          ...themeVars(appearance() ?? defaultTheme),
+          "color-scheme": dark() ? "dark" : "light",
+        }}
+      >
         <div class={["starter-frame", { "fit-preview-frame": !reflow }]} ref={frame}>
           <div class={reflow ? "starter-fluid" : "fit-preview-content"} ref={content}>
             <For each={[reset()]}>
@@ -171,6 +230,13 @@ function read() {
 export function StarterPage() {
   const [starter, setStarter] = createSignal(read)
   const [picker, setPicker] = createSignal(false)
+  const [editing, setEditing] = createSignal(location.hash === "#theme")
+  const [mode, setMode] = createSignal<boolean>()
+  const dark = () => mode() ?? theme() === "dark"
+  const selected = createMemo(() => starter().show)
+  const appearance = () => starter().appearance
+  const changeTheme = (settings: ThemeSettings, persist = true) =>
+    update({ appearance: sameTheme(settings, defaultTheme) ? undefined : settings }, persist)
   let list: HTMLDivElement | undefined
   let addButton: HTMLButtonElement | undefined
   createEffect(
@@ -188,11 +254,12 @@ export function StarterPage() {
   const presetName = createMemo(
     () => starterPresets.find((preset) => preset.items.join(",") === starter().items.join(","))?.name,
   )
-  const update = (changes: Partial<Starter>) => {
+  const update = (changes: Partial<Starter>, persist = true) => {
     const next = { ...starter(), ...changes }
     if (changes.items) next.unavailable = 0
     setStarter(next)
-    if (location.pathname.replace(/\/$/, "") === "/starter") history.replaceState(history.state, "", starterLink(next))
+    if (persist && location.pathname.replace(/\/$/, "") === "/starter")
+      history.replaceState(history.state, "", starterLink(next))
   }
   const choose = (items: string[]) => {
     const previous = starter()
@@ -201,10 +268,12 @@ export function StarterPage() {
       notifyUndoable("Replaced your selection", () => update({ items: previous.items, show: previous.show }))
     }
     update({ items, show: items[0] })
+    setEditing(false)
   }
   const add = (id: string) => {
     setPicker(false)
     if (starter().items.includes(id)) return
+    setEditing(false)
     update({ items: [...starter().items, id], show: id })
   }
   const remove = (id: string) => {
@@ -241,6 +310,13 @@ export function StarterPage() {
       run: () => setPicker(true),
     },
     {
+      id: "edit-theme",
+      label: editing() ? "Show selected examples" : "Edit project theme",
+      detail: "Adjust spacing, corners and light and dark primary colors",
+      keywords: ["appearance", "theme", "styles", "css", "radius", "height"],
+      run: () => setEditing((value) => !value),
+    },
+    {
       id: "share-starter",
       label: "Copy project link",
       detail: "Share the selected examples and project settings",
@@ -251,7 +327,7 @@ export function StarterPage() {
   return (
     <div class="showcase starter">
       <ShowcaseHead title="Project starter" count={starter().items.length}>
-        Try examples together and download the TypeScript, styles and Vite setup in one ZIP.
+        Choose examples, tune the theme and download a working Vite project.
       </ShowcaseHead>
       <Show when={starter().unavailable}>
         <p role="status" class="starter-next" data-agent-hidden>
@@ -273,44 +349,96 @@ export function StarterPage() {
         </For>
       </div>
       <div class="starter-workspace">
-        <section class="starter-list" data-agent-hidden aria-label="Selected examples">
+        <section
+          class="starter-list"
+          data-editing={editing() ? "" : undefined}
+          data-agent-hidden
+          aria-label="Project settings"
+        >
           <div class="starter-list-head">
-            <span>Examples</span>
-            <Button ref={addButton} variant="ghost" size="sm" onClick={() => setPicker(true)} aria-label="Add example">
-              <SearchIcon /> Add
-            </Button>
+            <div role="group" aria-label="Project controls">
+              <button type="button" aria-pressed={!editing() ? "true" : "false"} onClick={() => setEditing(false)}>
+                Examples
+              </button>
+              <button
+                type="button"
+                aria-pressed={editing() ? "true" : "false"}
+                onClick={() => setEditing(true)}
+                data-custom={appearance() ? "" : undefined}
+              >
+                Theme
+              </button>
+            </div>
+            <Show
+              when={!editing()}
+              fallback={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    changeTheme(defaultTheme)
+                    setMode(undefined)
+                  }}
+                  aria-label="Reset theme"
+                >
+                  <ResetIcon />
+                </Button>
+              }
+            >
+              <Button
+                ref={addButton}
+                variant="ghost"
+                size="sm"
+                onClick={() => setPicker(true)}
+                aria-label="Add example"
+              >
+                <SearchIcon /> Add
+              </Button>
+            </Show>
           </div>
-          <div class="starter-rows" ref={list}>
-            <For each={starter().items}>
-              {(id) => {
-                const { title } = starterExample(id)!
-                return (
-                  <div class="starter-row" data-current={id === starter().show ? "" : undefined}>
-                    <button
-                      type="button"
-                      class="starter-select"
-                      aria-pressed={id === starter().show ? "true" : "false"}
-                      onClick={() => update({ show: id })}
-                    >
-                      <span>{title}</span>
-                      <span>{details.get(id)}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="starter-remove"
-                      aria-label={"Remove " + title}
-                      onClick={() => remove(id)}
-                    >
-                      <ClearIcon />
-                    </button>
-                  </div>
-                )
-              }}
-            </For>
-          </div>
+          <Show
+            when={!editing()}
+            fallback={
+              <StarterTheme
+                settings={appearance() ?? defaultTheme}
+                onChange={changeTheme}
+                dark={dark()}
+                onPreview={setMode}
+              />
+            }
+          >
+            <div class="starter-rows" ref={list}>
+              <For each={starter().items}>
+                {(id) => {
+                  const { title } = starterExample(id)!
+                  return (
+                    <div class="starter-row" data-current={id === starter().show ? "" : undefined}>
+                      <button
+                        type="button"
+                        class="starter-select"
+                        aria-pressed={id === starter().show ? "true" : "false"}
+                        onClick={() => update({ show: id })}
+                      >
+                        <span>{title}</span>
+                        <span>{details.get(id)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="starter-remove"
+                        aria-label={"Remove " + title}
+                        onClick={() => remove(id)}
+                      >
+                        <ClearIcon />
+                      </button>
+                    </div>
+                  )
+                }}
+              </For>
+            </div>
+          </Show>
         </section>
         <For
-          each={starter().show ? [starter().show] : []}
+          each={selected() ? [selected()] : []}
           fallback={
             <div class="starter-empty" data-agent-hidden>
               <p>Choose a preset or add your first example.</p>
@@ -320,7 +448,7 @@ export function StarterPage() {
             </div>
           }
         >
-          {stage}
+          {(id) => stage(id, appearance, dark)}
         </For>
       </div>
       <section class="starter-export" aria-label="Download project" data-agent-hidden>
@@ -335,8 +463,9 @@ export function StarterPage() {
       </section>
       <p class="starter-next" data-agent-hidden>
         Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit the
-        demos in <code>src/examples/</code>. Use <code>npm run dev:agent</code> for local{" "}
-        <a href="/docs/mcp">Sodium MCP</a> access.
+        demos in <code>src/examples/</code> and{" "}
+        <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>. Use{" "}
+        <code>npm run dev:agent</code> for local <a href="/docs/mcp">Sodium MCP</a> access.
       </p>
       <ExamplePicker open={picker()} onChange={setPicker} items={starter().items} onAdd={add} />
     </div>

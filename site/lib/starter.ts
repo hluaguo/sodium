@@ -1,3 +1,4 @@
+import { readAppearance, withAppearance, type ThemeSettings } from "./theme-settings.ts"
 import {
   FRAMEWORKS,
   TOKEN_SYSTEMS,
@@ -27,6 +28,7 @@ export type Starter = StarterSettings & {
   items: string[]
   show: string
   unavailable?: number
+  appearance?: ThemeSettings
 }
 
 export type StarterExample = {
@@ -54,12 +56,13 @@ export function readStarter(search: string, fallback: StarterSettings): Starter 
   return {
     items,
     unavailable: requested.length - items.length,
+    appearance: readAppearance(params),
     show: show && items.includes(show) ? show : (items[0] ?? ""),
     framework: FRAMEWORKS.find((name) => name === params.get("framework")) ?? fallback.framework,
     tokens: TOKEN_SYSTEMS.find((name) => name === params.get("tokens")) ?? fallback.tokens,
   }
 }
 
-export function starterLink({ items, show, framework, tokens }: Starter) {
-  return starterHref(items, framework, tokens, show)
+export function starterLink({ items, show, framework, tokens, appearance }: Starter) {
+  return withAppearance(starterHref(items, framework, tokens, show), appearance)
 }

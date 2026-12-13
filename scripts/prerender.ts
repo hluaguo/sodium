@@ -145,6 +145,8 @@ function modified(meta: PageMeta): string | undefined {
         "site/lib/starter.ts",
         "site/lib/starter-project.ts",
         "site/lib/starter-archive.ts",
+        "site/lib/theme-settings.ts",
+        "site/lib/theme-controls.tsx",
       ])
       break
     case "brand":
@@ -392,6 +394,7 @@ function body(meta: PageMeta) {
         "<h1>Project starter</h1>",
         `<p>${esc(meta.description)}</p>`,
         list(starterPresets.map((preset) => link(starterHref(preset.items), preset.name))),
+        `<p>${link("/starter#theme", "Edit the theme")} to set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>`,
         "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",
       ].join("\n")
     case "brand":
