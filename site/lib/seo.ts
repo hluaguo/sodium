@@ -208,6 +208,19 @@ export const itemKind = (item: RegistryItem) =>
         ? "application block"
         : "component"
 
+export function socialTitle(meta: PageMeta) {
+  return meta.item?.title ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME
+}
+
+export function socialImage(meta?: PageMeta) {
+  const home = !meta || meta.kind === "home"
+  const path = home ? "/og.png" : `/og${meta.path}.png`
+  const alt = home
+    ? "Sodium UI components for humans and agents"
+    : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
+  return { path, url: absoluteUrl(path), alt }
+}
+
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
 const sourceCode = {
@@ -240,6 +253,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
     url,
     name: meta.title,
     description: meta.description,
+    image: socialImage(meta).url,
     inLanguage: "en",
     isPartOf: { "@id": WEBSITE_ID },
     ...(dateModified ? { dateModified } : {}),
@@ -369,6 +383,7 @@ export function applyHead(meta: PageMeta | undefined) {
   const title = meta?.title ?? NOT_FOUND_TITLE
   const description = meta?.description ?? SITE_DESCRIPTION
   const url = meta ? absoluteUrl(meta.path) : SITE_ORIGIN + location.pathname
+  const image = socialImage(meta)
   const schema = document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"][data-page]')
   if (!meta) schema?.remove()
   else if (schema?.dataset.page !== meta.path) {
@@ -384,6 +399,10 @@ export function applyHead(meta: PageMeta | undefined) {
   setAttr('meta[property="og:title"]', "content", title)
   setAttr('meta[property="og:description"]', "content", description)
   setAttr('meta[property="og:url"]', "content", url)
+  setAttr('meta[property="og:image"]', "content", image.url)
+  setAttr('meta[property="og:image:alt"]', "content", image.alt)
+  setAttr('meta[name="twitter:image"]', "content", image.url)
+  setAttr('meta[name="twitter:image:alt"]', "content", image.alt)
   setAttr('meta[name="robots"]', "content", meta ? ROBOTS : "noindex")
   for (const link of document.head.querySelectorAll('link[rel="alternate"][type="text/markdown"]')) link.remove()
   for (const alternate of meta?.markdown ?? []) {

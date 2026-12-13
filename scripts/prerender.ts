@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
+import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
 import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
@@ -49,6 +50,7 @@ import {
   absoluteUrl,
   itemKind,
   structuredData,
+  socialImage,
   NOT_FOUND_TITLE,
   pageMeta,
   ROBOTS,
@@ -451,7 +453,7 @@ const MANAGED = [
   /\s*<meta\s+name="description"[^>]*>/,
   /\s*<meta\s+name="robots"[^>]*>/,
   /\s*<link\s+rel="canonical"[^>]*>/,
-  /\s*<meta\s+property="og:(?:title|description|url)"[^>]*>/g,
+  /\s*<meta\s+property="og:(?:title|description|url|image(?::\w+)?)"[^>]*>/g,
 ]
 
 function head(template: string, tags: string[]) {
@@ -462,6 +464,7 @@ function head(template: string, tags: string[]) {
 
 function render(template: string, meta: PageMeta) {
   const url = absoluteUrl(meta.path)
+  const image = socialImage(meta)
   const tags = [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
@@ -470,6 +473,13 @@ function render(template: string, meta: PageMeta) {
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${image.url}" />`,
+    '<meta property="og:image:type" content="image/png" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    `<meta property="og:image:alt" content="${esc(image.alt)}" />`,
+    `<meta name="twitter:image" content="${image.url}" />`,
+    `<meta name="twitter:image:alt" content="${esc(image.alt)}" />`,
     ...meta.markdown
       .filter((m) => m.href.endsWith(".md"))
       .map((m) => `<link rel="alternate" type="text/markdown" href="${esc(m.href)}" title="${esc(m.title)}" />`),
@@ -490,7 +500,7 @@ function renderNotFound(template: string) {
   )
 }
 
-async function write(path: string, content: string) {
+async function write(path: string, content: string | Uint8Array) {
   const file = new URL(path, dist)
   await mkdir(dirname(file.pathname), { recursive: true })
   await writeFile(file, content)
@@ -515,11 +525,13 @@ const licenses = await Promise.all(
 await write("font-licenses.txt", licenses.join("\n\n"))
 
 const paths = sitePaths()
-for (const path of paths) {
+async function writePage(path: string) {
   const meta = pageMeta(path)
   if (!meta || meta.path !== path) throw new Error(`${path} is not a canonical page`)
   await write(path === "/" ? "index.html" : `${path.slice(1)}.html`, render(template, meta))
+  if (meta.kind !== "home") await write(socialImage(meta).path.slice(1), await socialCard(meta))
 }
+for (let index = 0; index < paths.length; index += 4) await Promise.all(paths.slice(index, index + 4).map(writePage))
 await write("404.html", renderNotFound(template))
 await write(
   "sitemap.xml",

@@ -34,6 +34,7 @@
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
     "@playwright/test": "1.65.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.11",
