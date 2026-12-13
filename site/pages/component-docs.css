@@ -179,6 +179,12 @@
 .component-doc .component-install p {
   margin: 0;
 }
+.example-starter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
 .component-install-intro {
   display: flex;
   flex-wrap: wrap;

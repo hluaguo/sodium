@@ -26,6 +26,7 @@ export type PageMeta = {
     | "block"
     | "template"
     | "brand"
+    | "starter"
   path: string
   title: string
   description: string
@@ -148,6 +149,17 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [LLMS],
     }
   }
+  if (path === "/starter") {
+    return {
+      kind: "starter",
+      path,
+      title: "React and Solid Vite project starter · Sodium",
+      description:
+        "Choose live Sodium examples and download a ready-to-run Vite project with TypeScript, React or Solid, and CSS variables or Tailwind CSS.",
+      crumbs: [HOME, { name: "Project starter", path }],
+      markdown: [LLMS],
+    }
+  }
   if (path === "/brand") {
     return {
       kind: "brand",
@@ -178,6 +190,7 @@ export function sitePaths(): string[] {
     TEMPLATES_CRUMB.path,
     ...TEMPLATES.map(itemHref),
     PRIMITIVES_CRUMB.path,
+    "/starter",
     "/brand",
   ]
 }
@@ -285,6 +298,17 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
       break
     case "templates":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
+      break
+    case "starter":
+      graph.push(
+        webPage(["WebPage", "WebApplication"], {
+          name: "Sodium project starter",
+          applicationCategory: "DeveloperApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          about: { "@id": SOFTWARE_ID },
+        }),
+      )
       break
     case "guide":
       graph.push(

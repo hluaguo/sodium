@@ -74,6 +74,7 @@
     & [data-slot="benchmark-report-findings"] ul {
       display: grid;
       gap: 0.5rem;
+      list-style: disc;
       padding-inline-start: 1.25rem;
       margin: 0;
       line-height: 1.6;

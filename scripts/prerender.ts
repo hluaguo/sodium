@@ -29,6 +29,8 @@ import {
   TEMPLATES,
 } from "../site/lib/discovery.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
+import { starterPresets } from "../site/lib/starter.ts"
+import { starterHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import {
   foundationExample,
@@ -137,6 +139,14 @@ function modified(meta: PageMeta): string | undefined {
           : []),
       ])
       break
+    case "starter":
+      date = lastCommit([
+        "site/pages/starter.tsx",
+        "site/lib/starter.ts",
+        "site/lib/starter-project.ts",
+        "site/lib/starter-archive.ts",
+      ])
+      break
     case "brand":
       date = lastCommit(["site/pages/brand.tsx", "site/lib/brand.tsx"])
       break
@@ -227,6 +237,7 @@ function itemBody(item: RegistryItem) {
   if (related.length) out.push(`<h2>${item.block ? "Built with" : "Uses"}</h2>`, list(related.map(itemLink)))
 
   out.push(
+    `<p>${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
     "<h2>Docs for agents</h2>",
     list(FRAMEWORKS.map((fw) => link(`/r/${fw}/${item.name}.md`, `${item.title} for ${label(fw)} (Markdown)`))),
   )
@@ -376,6 +387,13 @@ function body(meta: PageMeta) {
       return [`<h1>Templates</h1>`, `<p>${esc(meta.description)}</p>`, list(TEMPLATES.map(itemLink))].join("\n")
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
+    case "starter":
+      return [
+        "<h1>Project starter</h1>",
+        `<p>${esc(meta.description)}</p>`,
+        list(starterPresets.map((preset) => link(starterHref(preset.items), preset.name))),
+        "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",
+      ].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -408,7 +426,7 @@ ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
-<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
+<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/starter", "Project starter")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
 }
 

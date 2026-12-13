@@ -1,0 +1,334 @@
+import { createEffect, createMemo, createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
+import { Button } from "@/components/ui/button"
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemText, CommandList } from "@/components/ui/command"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { variantsFor } from "@registry/variants"
+import { itemHref, registry } from "../lib/catalog"
+import { usePageCommands } from "../lib/commands"
+import { CopyButton } from "../lib/copy"
+import { loadVariants } from "../lib/docs-cache"
+import { fitPreview, previewDemos } from "../lib/fit-preview"
+import { framework, FrameworkSwitch } from "../lib/framework"
+import { ArrowIcon, ClearIcon, ResetIcon, SearchIcon } from "../lib/icons"
+import { notifyCopy, notifyUndoable } from "../lib/notify"
+import { readStarter, starterExample, starterLink, starterPresets, type Starter } from "../lib/starter"
+import { StarterDownload } from "../lib/starter-download"
+import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
+import { ShowcaseHead } from "./showcase-head"
+import "./showcase.css"
+import "./starter.css"
+
+const options = registry
+  .flatMap((item) => {
+    if (item.type !== "registry:ui") return []
+    const detail = item.layer === "template" ? "Template" : (item.block?.group ?? item.category)
+    const keywords = [item.name, item.layer ?? "", detail, item.description, ...(item.block?.features ?? [])]
+    return [
+      { value: item.name, label: item.title, keywords, detail },
+      ...variantsFor(item.name).map((variant) => ({
+        value: item.name + "/" + variant.name,
+        label: item.title + " · " + variant.title,
+        keywords: [...keywords, variant.name, "variant"],
+        detail: "Variant",
+      })),
+    ]
+  })
+  .sort((a, b) => a.label.localeCompare(b.label))
+
+const details = new Map(options.map((option) => [option.value, option.detail]))
+
+function ExamplePicker(props: {
+  open: boolean
+  onChange: (open: boolean) => void
+  items: string[]
+  onAdd: (id: string) => void
+}) {
+  const available = createMemo(() => {
+    const selected = new Set(props.items)
+    return options.filter((option) => !selected.has(option.value))
+  })
+  return (
+    <Dialog open={props.open} onOpenChange={props.onChange}>
+      <DialogContent class="site-search" showClose={false} data-agent-hidden>
+        <DialogTitle class="sr-only">Add an example</DialogTitle>
+        <Command items={available()} onAction={props.onAdd}>
+          <div class="site-search-field">
+            <SearchIcon />
+            <CommandInput aria-label="Find an example" placeholder="Find a component, block, template or variant…" />
+            <kbd class="site-search-esc">esc</kbd>
+          </div>
+          <CommandEmpty class="site-search-empty">
+            {available().length ? "No other examples match your search." : "All examples are already in this project."}
+          </CommandEmpty>
+          <CommandList class="site-search-list">
+            {(state) => (
+              <For each={state.items}>
+                {(entry) => {
+                  if (typeof entry === "string" || "type" in entry) return null
+                  return (
+                    <CommandItem
+                      value={entry.value}
+                      label={entry.label}
+                      keywords={entry.keywords}
+                      class="site-search-item"
+                    >
+                      <CommandItemText class="site-search-title">{entry.label}</CommandItemText>
+                      <span class="site-search-detail">{details.get(entry.value)}</span>
+                    </CommandItem>
+                  )
+                }}
+              </For>
+            )}
+          </CommandList>
+          <footer class="site-search-foot" aria-hidden="true">
+            <span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd> Move
+            </span>
+            <span>
+              <kbd>↵</kbd> Add to project
+            </span>
+          </footer>
+        </Command>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function stage(id: string) {
+  const { item, variant, title } = starterExample(id)!
+  const Example = variant
+    ? lazy(async () => ({ default: (await loadVariants(item.name))[variant] }))
+    : previewDemos[item.name]
+  const [reset, setReset] = createSignal(0)
+  const reflow = item.block && item.category !== "Motion"
+  let frame: HTMLDivElement | undefined
+  let content: HTMLDivElement | undefined
+  onSettled(() => {
+    if (!reflow && frame && content) return fitPreview(frame, content, { layoutWidth: item.block ? 1024 : 544 })
+  })
+  return (
+    <section class="starter-preview" aria-label={title + " preview"}>
+      <header class="starter-preview-head" data-agent-hidden>
+        <span>{title}</span>
+        <button
+          class="starter-tool"
+          type="button"
+          aria-label={"Reset " + title}
+          onClick={() => setReset((value) => value + 1)}
+        >
+          <ResetIcon /> Reset
+        </button>
+        <a class="starter-tool" href={itemHref(item) + (variant ? "#variant-" + variant : "")}>
+          Docs <ArrowIcon />
+        </a>
+      </header>
+      <div class="starter-canvas" data-sodium-block data-template={item.layer === "template" ? "" : undefined}>
+        <div class={["starter-frame", { "fit-preview-frame": !reflow }]} ref={frame}>
+          <div class={reflow ? "starter-fluid" : "fit-preview-content"} ref={content}>
+            <For each={[reset()]}>
+              {() => (
+                <Errored
+                  fallback={(_error, retry) => (
+                    <Button variant="outline" data-agent-hidden onClick={() => retry()}>
+                      Retry preview
+                    </Button>
+                  )}
+                >
+                  <Loading
+                    fallback={
+                      <span class="preview-loading" data-preview-loading data-agent-hidden>
+                        Loading preview…
+                      </span>
+                    }
+                  >
+                    <Example />
+                  </Loading>
+                </Errored>
+              )}
+            </For>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function read() {
+  return readStarter(location.search, { framework: framework(), tokens: tokenSystem() })
+}
+
+export function StarterPage() {
+  const [starter, setStarter] = createSignal(read)
+  const [picker, setPicker] = createSignal(false)
+  let list: HTMLDivElement | undefined
+  let addButton: HTMLButtonElement | undefined
+  createEffect(
+    () => starter().show,
+    () => {
+      const selected = list?.querySelector<HTMLElement>("[data-current]")
+      if (!list || !selected) return
+      const row = selected.getBoundingClientRect()
+      const area = list.getBoundingClientRect()
+      if (row.top < area.top) list.scrollTop += row.top - area.top
+      else if (row.bottom > area.bottom) list.scrollTop += row.bottom - area.bottom
+    },
+  )
+  const projectLink = () => location.origin + starterLink(starter())
+  const presetName = createMemo(
+    () => starterPresets.find((preset) => preset.items.join(",") === starter().items.join(","))?.name,
+  )
+  const update = (changes: Partial<Starter>) => {
+    const next = { ...starter(), ...changes }
+    if (changes.items) next.unavailable = 0
+    setStarter(next)
+    if (location.pathname.replace(/\/$/, "") === "/starter") history.replaceState(history.state, "", starterLink(next))
+  }
+  const choose = (items: string[]) => {
+    const previous = starter()
+    if (items.join(",") === previous.items.join(",")) return
+    if (!presetName() && previous.items.length) {
+      notifyUndoable("Replaced your selection", () => update({ items: previous.items, show: previous.show }))
+    }
+    update({ items, show: items[0] })
+  }
+  const add = (id: string) => {
+    setPicker(false)
+    if (starter().items.includes(id)) return
+    update({ items: [...starter().items, id], show: id })
+  }
+  const remove = (id: string) => {
+    const previous = starter()
+    const index = previous.items.indexOf(id)
+    const rows = list?.querySelectorAll<HTMLButtonElement>(".starter-select")
+    const focus = rows?.[index + 1] ?? rows?.[index - 1] ?? addButton
+    focus?.focus({ preventScroll: true })
+    const items = previous.items.filter((value) => value !== id)
+    update({ items, show: id === previous.show ? (items[index] ?? items.at(-1) ?? "") : previous.show })
+    notifyUndoable("Removed " + starterExample(id)!.title, () => {
+      const current = starter().items
+      if (!current.includes(id)) update({ items: current.toSpliced(index, 0, id), show: id })
+    })
+  }
+  onSettled(() => {
+    const sync = () => {
+      if (location.pathname.replace(/\/$/, "") === "/starter") setStarter(read)
+    }
+    window.addEventListener("collectionnavigation", sync)
+    window.addEventListener("popstate", sync)
+    return () => {
+      window.removeEventListener("collectionnavigation", sync)
+      window.removeEventListener("popstate", sync)
+    }
+  })
+  usePageCommands(() => [
+    {
+      id: "add-example",
+      label: "Add an example",
+      detail: "Choose another demo for this starter",
+      key: "/",
+      keywords: ["search", "add", "project"],
+      run: () => setPicker(true),
+    },
+    {
+      id: "share-starter",
+      label: "Copy project link",
+      detail: "Share the selected examples and project settings",
+      keywords: ["starter", "copy", "url", "share"],
+      run: () => notifyCopy(projectLink(), "Copied project link"),
+    },
+  ])
+  return (
+    <div class="showcase starter">
+      <ShowcaseHead title="Project starter" count={starter().items.length}>
+        Try examples together and download the TypeScript, styles and Vite setup in one ZIP.
+      </ShowcaseHead>
+      <Show when={starter().unavailable}>
+        <p role="status" class="starter-next" data-agent-hidden>
+          Some examples in this link are unavailable. Only the examples listed below will be included.
+        </p>
+      </Show>
+      <div class="starter-presets" role="group" aria-label="Starter presets" data-agent-hidden>
+        <span>Presets</span>
+        <For each={starterPresets}>
+          {(preset) => (
+            <button
+              type="button"
+              aria-pressed={presetName() === preset.name ? "true" : "false"}
+              onClick={() => choose(preset.items)}
+            >
+              {preset.name}
+            </button>
+          )}
+        </For>
+      </div>
+      <div class="starter-workspace">
+        <section class="starter-list" data-agent-hidden aria-label="Selected examples">
+          <div class="starter-list-head">
+            <span>Examples</span>
+            <Button ref={addButton} variant="ghost" size="sm" onClick={() => setPicker(true)} aria-label="Add example">
+              <SearchIcon /> Add
+            </Button>
+          </div>
+          <div class="starter-rows" ref={list}>
+            <For each={starter().items}>
+              {(id) => {
+                const { title } = starterExample(id)!
+                return (
+                  <div class="starter-row" data-current={id === starter().show ? "" : undefined}>
+                    <button
+                      type="button"
+                      class="starter-select"
+                      aria-pressed={id === starter().show ? "true" : "false"}
+                      onClick={() => update({ show: id })}
+                    >
+                      <span>{title}</span>
+                      <span>{details.get(id)}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="starter-remove"
+                      aria-label={"Remove " + title}
+                      onClick={() => remove(id)}
+                    >
+                      <ClearIcon />
+                    </button>
+                  </div>
+                )
+              }}
+            </For>
+          </div>
+        </section>
+        <For
+          each={starter().show ? [starter().show] : []}
+          fallback={
+            <div class="starter-empty" data-agent-hidden>
+              <p>Choose a preset or add your first example.</p>
+              <Button variant="outline" onClick={() => setPicker(true)}>
+                Choose an example
+              </Button>
+            </div>
+          }
+        >
+          {stage}
+        </For>
+      </div>
+      <section class="starter-export" aria-label="Download project" data-agent-hidden>
+        <div class="starter-settings">
+          <FrameworkSwitch value={starter().framework} onChange={(framework) => update({ framework })} />
+          <TokenSystemSwitch value={starter().tokens} onChange={(tokens) => update({ tokens })} />
+        </div>
+        <div class="starter-actions">
+          <CopyButton label="Copy link" text={projectLink} disabled={!starter().items.length} size="md" />
+          <StarterDownload starter={starter()} />
+        </div>
+      </section>
+      <p class="starter-next" data-agent-hidden>
+        Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit the
+        demos in <code>src/examples/</code>. Use <code>npm run dev:agent</code> for local{" "}
+        <a href="/docs/mcp">Sodium MCP</a> access.
+      </p>
+      <ExamplePicker open={picker()} onChange={setPicker} items={starter().items} onAdd={add} />
+    </div>
+  )
+}

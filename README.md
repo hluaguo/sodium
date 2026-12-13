@@ -11,6 +11,12 @@
 
 [Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
+## Start a project
+
+[Choose examples and download a Vite starter](https://sodium-ui.dev/starter). Mix components, variants, blocks, motion effects and page templates. The ZIP includes editable TypeScript, shared dependencies, and your choice of React or Solid with CSS or Tailwind v4.
+
+Extract it and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.
+
 ## Try Sodium with your favourite agent
 
 Copy this prompt into your coding agent to find a starting point for your app. Tell it what you're building, or let it suggest a few ideas from the registry.

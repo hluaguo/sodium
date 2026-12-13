@@ -1,3 +1,4 @@
+import { viteConfig } from "../lib/vite-config"
 import { type Component, For, Show } from "solid-js"
 import { publicSkills } from "../../skills/registry.ts"
 import { CopyButton } from "../lib/copy"
@@ -16,18 +17,6 @@ const origin = () => location.origin
 function GetStarted() {
   const theme = () => TOKEN_SYSTEM_INFO[tokenSystem()]
   const tailwind = () => tokenSystem() === "tailwind"
-  const viteConfig = () => {
-    const adapter = isReact() ? "react" : "solid"
-    const plugin = isReact() ? "@vitejs/plugin-react" : "@solidjs/vite-plugin"
-    return `import ${adapter} from "${plugin}"
-${tailwind() ? 'import tailwindcss from "@tailwindcss/vite"\n' : ""}import { defineConfig } from "vite"
-
-export default defineConfig({
-  plugins: [${adapter}()${tailwind() ? ", tailwindcss()" : ""}],
-  optimizeDeps: { exclude: ["@ui-sdk/core"] },
-  resolve: { alias: { "@": "/src" } },
-})`
-  }
   return (
     <article class="doc guide" data-agent-hidden>
       <header class="doc-head">
@@ -38,7 +27,10 @@ export default defineConfig({
             <TokenSystemSwitch />
           </div>
         </div>
-        <p>Sodium is a copy-in library. The source belongs to your project.</p>
+        <p>
+          Sodium is a copy-in library. The source belongs to your project. Starting fresh?{" "}
+          <a href="/starter">Download a Vite starter</a> with your choice of examples.
+        </p>
       </header>
 
       <section class="guide-prompt">
@@ -93,7 +85,7 @@ export default defineConfig({
             UI SDK
           </span>{" "}
           runtime from pre-bundling and resolve <code>@/</code> to <code>src/</code>.
-          <TextBlock title="vite.config.ts" text={viteConfig()} />
+          <TextBlock title="vite.config.ts" text={viteConfig(framework(), tailwind()).trimEnd()} />
         </li>
         <li>
           Choose a <a href="/components">component</a> or <a href="/blocks">block</a> and copy the files from its

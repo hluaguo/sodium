@@ -24,7 +24,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "download-text",
     "Download Text",
-    "Download a string as a file with downloadText(filename, content, mimeType).",
+    "Save text with downloadText(filename, content, mimeType) or a binary file with downloadBlob(filename, blob).",
   ),
   primitive(
     "distribution",

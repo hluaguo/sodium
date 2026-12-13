@@ -78,6 +78,13 @@ const GUIDES: Entry[] = [
 
 const RESOURCES: Entry[] = [
   {
+    href: "/starter",
+    title: "Project starter",
+    detail: "Choose examples and download a Vite project",
+    kind: "Tool",
+    keywords: ["vite", "project", "starter", "download", "zip", "react", "solid", "tailwind", "boilerplate", "share"],
+  },
+  {
     href: "/brand",
     title: "Brand kit",
     detail: "Marks, lockups, typography and color",

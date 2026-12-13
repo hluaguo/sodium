@@ -22,13 +22,18 @@ export function setTokenSystem(next: TokenSystem) {
   } catch {}
 }
 
-export function TokenSystemSwitch(props: { class?: string }) {
+export function TokenSystemSwitch(props: {
+  class?: string
+  value?: TokenSystem
+  onChange?: (value: TokenSystem) => void
+}) {
+  const value = () => props.value ?? tokenSystem()
   let groupEl: HTMLDivElement | undefined
   let indicatorEl: HTMLSpanElement | undefined
   useSegmentedIndicator(
     () => groupEl,
     () => indicatorEl,
-    tokenSystem,
+    value,
   )
   return (
     <div
@@ -43,8 +48,8 @@ export function TokenSystemSwitch(props: { class?: string }) {
         {(system) => (
           <button
             type="button"
-            aria-pressed={tokenSystem() === system ? "true" : "false"}
-            onClick={() => setTokenSystem(system)}
+            aria-pressed={value() === system ? "true" : "false"}
+            onClick={() => (props.onChange ?? setTokenSystem)(system)}
           >
             {TOKEN_SYSTEM_INFO[system].label}
           </button>

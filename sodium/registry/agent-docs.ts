@@ -11,6 +11,7 @@ import {
   installItems,
   registry,
   resolveDependencies,
+  starterHref,
   TOKEN_SYSTEM_INFO,
   TOKEN_SYSTEMS,
   usageFor,
@@ -87,6 +88,8 @@ export function componentMarkdown(
 
   out.push(
     "## Install",
+    "",
+    `For a new project, [download a Vite starter with the complete example](${siteUrl}${starterHref([name], framework)}).`,
     "",
     `Follow the [shared ${info.label} setup](${siteUrl}/llms.txt) once per project. Fetch these registry items in order and write each file to its target path:`,
     "",
@@ -215,6 +218,8 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
     "",
+    `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
+    "",
     "## Setup (once per project)",
     "",
     "1. Choose the matching framework and install its packages:",
@@ -271,8 +276,8 @@ export function llmsTxt(siteUrl: string): string {
           `- ${i.title}: ${i.description} React: ${registryUrl(siteUrl, "react", i.name)} · Solid: ${registryUrl(siteUrl, "solid", i.name)}`,
       ),
     "",
-    ...CATEGORIES.flatMap((cat) => {
-      const items = components.filter((i) => i.category === cat)
+    ...[...CATEGORIES, "Templates"].flatMap((cat) => {
+      const items = components.filter((i) => (i.layer === "template" ? "Templates" : i.category) === cat)
       return items.length
         ? [
             `## ${cat}`,

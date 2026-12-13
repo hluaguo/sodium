@@ -1,0 +1,284 @@
+import { viteConfig } from "./vite-config.ts"
+import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework } from "./catalog.ts"
+import { starterExample, starterLink, type Starter } from "./starter.ts"
+import type { compileDistribution } from "../../sodium/scripts/distribution.ts"
+import sodiumPackage from "../../sodium/package.json" with { type: "json" }
+
+const versions = sodiumPackage.devDependencies
+
+type Items = ReturnType<typeof compileDistribution>["items"]
+export type StarterSnapshot = { schema: 1; framework: Framework; items: Items }
+
+const pretty = (data: unknown) => JSON.stringify(data, null, 2) + "\n"
+
+function manifest(framework: Framework, tailwind: boolean, dependencies: Set<string>) {
+  const react = framework === "react"
+  const plugin = react ? "@vitejs/plugin-react" : "@solidjs/vite-plugin"
+  return pretty({
+    name: "sodium-starter",
+    private: true,
+    type: "module",
+    scripts: {
+      dev: "vite",
+      "dev:agent": "vite --mode agent",
+      build: "tsc --noEmit && vite build",
+      preview: "vite preview",
+    },
+    dependencies: Object.fromEntries(
+      [...dependencies].sort().map((spec) => {
+        const at = spec.lastIndexOf("@")
+        return at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, "*"]
+      }),
+    ),
+    devDependencies: {
+      [plugin]: versions[plugin],
+      "@types/node": versions["@types/node"],
+      ...(react ? { "@types/react": versions["@types/react"], "@types/react-dom": versions["@types/react-dom"] } : {}),
+      ...(tailwind ? { "@tailwindcss/vite": "^4.0.0", tailwindcss: "^4.0.0" } : {}),
+      typescript: versions.typescript,
+      vite: versions.vite,
+    },
+  })
+}
+
+function tsConfig(framework: Framework) {
+  return pretty({
+    compilerOptions: {
+      target: "ES2023",
+      module: "ESNext",
+      moduleResolution: "bundler",
+      lib: ["ES2023", "DOM", "DOM.Iterable"],
+      jsx: framework === "react" ? "react-jsx" : "preserve",
+      ...(framework === "solid" ? { jsxImportSource: "@solidjs/web" } : {}),
+      paths: { "@/*": ["./src/*"] },
+      types: ["vite/client", "node"],
+      strict: true,
+      skipLibCheck: true,
+      noEmit: true,
+      isolatedModules: true,
+      verbatimModuleSyntax: true,
+      allowImportingTsExtensions: true,
+    },
+    include: ["src", "vite.config.ts"],
+  })
+}
+
+function devAgent(framework: Framework) {
+  return `import { elementOf } from "@ui-sdk/core/observe"
+import { createAgent } from "${FRAMEWORK_INFO[framework].agentImport}"
+
+Object.assign(window, { sodiumAgent: createAgent(), sodiumElementOf: elementOf })
+`
+}
+
+type Demo = { title: string; id: string; href: string; template: boolean }
+
+function entry(starter: Starter, demos: Demo[]) {
+  const react = starter.framework === "react"
+  const style = TOKEN_SYSTEM_INFO[starter.tokens].stylesheet.replace(/^src\//, "./")
+  const many = demos.length > 1
+  const pages = demos.map(
+    ({ id, title, template }) =>
+      `  { id: ${JSON.stringify(id)}, title: ${JSON.stringify(title)}, template: ${template}, load: () => import("./examples/${id}") },`,
+  )
+  const gallery = many
+    ? `
+const pages = [
+${pages.join("\n")}
+]
+
+const id = new URLSearchParams(location.search).get("example")
+const current = pages.find((page) => page.id === id) ?? pages[${demos.findIndex((demo) => demo.id === starter.show)}]
+const { Example } = await current.load()
+document.title = current.title
+`
+    : `import { Example } from "./examples/${demos[0].id}"\n`
+  const menu = many
+    ? `
+      <nav aria-label="Examples">
+        {pages.map((page) => (
+          <a${react ? " key={page.id}" : ""} href={\`?example=\${encodeURIComponent(page.id)}\`} aria-current={page === current ? "page" : undefined}>
+            {page.title}
+          </a>
+        ))}
+      </nav>`
+    : ""
+  const layout = many
+    ? ' data-template={current.template ? "" : undefined}'
+    : demos[0].template
+      ? ' data-template=""'
+      : ""
+  return `${react ? 'import { createRoot } from "react-dom/client"' : 'import { render } from "@solidjs/web"'}
+import "${style}"
+import "./app.css"
+${gallery}
+if (import.meta.env.DEV && import.meta.env.MODE === "agent") {
+  await import("./agent")
+}
+
+function App() {
+  return (
+    <>${menu}
+      <main${layout}>
+        <Example />
+      </main>
+    </>
+  )
+}
+
+${react ? 'createRoot(document.getElementById("app")!).render(<App />)' : 'render(() => <App />, document.getElementById("app")!)'}
+`
+}
+
+const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Sodium starter</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+`
+
+const styles = `body {
+  margin: 0;
+  color: var(--sd-fg);
+  background: var(--sd-bg);
+  font-family: var(--sd-font);
+}
+
+#app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100svh;
+}
+
+#app > main {
+  grid-row: 2;
+}
+
+#app > main:not([data-template]) {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+`
+
+const navigation = `
+#app > nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 1rem;
+}
+
+#app > nav a {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--sd-radius-sm);
+  font: 500 var(--sd-text-sm)/1.5 var(--sd-font);
+  color: var(--sd-muted-fg);
+  text-decoration: none;
+}
+
+#app > nav a:is(:hover, [aria-current]) {
+  background: var(--sd-muted);
+  color: var(--sd-fg);
+}
+`
+
+export function starterFiles(starter: Starter, snapshot: StarterSnapshot, license: string, origin: string) {
+  if (snapshot.schema !== 1 || snapshot.framework !== starter.framework) throw new Error("Unexpected registry format.")
+  if (!starter.items.length) throw new Error("Choose at least one example.")
+  const installed = new Set<string>()
+  const index = new Map(snapshot.items.map((item) => [item.name, item]))
+  const files = new Map<string, string>()
+  const dependencies = new Set<string>()
+  const install = (name: string) => {
+    const key = name === "theme" ? TOKEN_SYSTEM_INFO[starter.tokens].themeItem : name
+    if (installed.has(key)) return
+    const item = index.get(key)
+    if (!item) throw new Error("Missing registry item: " + key)
+    installed.add(key)
+    for (const dependency of item.registryDependencies) install(dependency)
+    for (const spec of item.dependencies) dependencies.add(spec)
+    for (const file of item.files) {
+      if (!/^src\/(?:[\w-]+\/)*[\w-]+\.(?:tsx?|css)$/.test(file.target)) throw new Error("Unexpected file path.")
+      if (files.has(file.target) && files.get(file.target) !== file.content)
+        throw new Error("Conflicting source files.")
+      files.set(file.target, file.content)
+    }
+  }
+  const demos = starter.items.map((id) => {
+    const selection = starterExample(id)
+    if (!selection) throw new Error("Unknown example: " + id)
+    const { item, variant, title } = selection
+    const sources = index.get(item.name)?.demos
+    const demo = variant ? sources?.variants.find((example) => example.name === variant) : sources?.example
+    if (!demo) throw new Error("Example unavailable. Reload and try again.")
+    install(item.name)
+    for (const dependency of demo.dependencies) install(dependency)
+    files.set(`src/examples/${id}.tsx`, demo.code.trimEnd() + "\n")
+    return {
+      id,
+      title,
+      href: itemHref(item) + (variant ? "#variant-" + variant : ""),
+      template: item.layer === "template",
+    }
+  })
+  const { framework, tokens } = starter
+  const tailwind = tokens === "tailwind"
+  files.set("package.json", manifest(framework, tailwind, dependencies))
+  files.set("tsconfig.json", tsConfig(framework))
+  files.set("vite.config.ts", viteConfig(framework, tailwind))
+  files.set("index.html", html)
+  files.set("src/main.tsx", entry(starter, demos))
+  files.set("src/agent.ts", devAgent(framework))
+  files.set("src/app.css", styles + (demos.length > 1 ? navigation : ""))
+  files.set(".gitignore", "node_modules/\ndist/\n*.local\n")
+  files.set("LICENSE", license)
+  files.set(
+    "README.md",
+    [
+      "# Sodium starter",
+      "",
+      `A ${FRAMEWORK_INFO[framework].label} project using Vite and ${TOKEN_SYSTEM_INFO[tokens].label}. Use Node.js 26.`,
+      "",
+      "```sh",
+      "npm install",
+      "npm run dev",
+      "```",
+      "",
+      "Run `npm run build` to type-check and create the production build in `dist/`.",
+      "",
+      "## Inspect locally with an agent",
+      "",
+      `Run \`npm run dev:agent\` to enable the UI SDK bridge for [Sodium MCP](${origin}/docs/mcp). Open the local Vite URL with \`sodium_open\` to inspect the live controls. Use \`sodium_components\` with \`framework: "${framework}"\` to look up their source and usage.`,
+      "",
+      "This mode exposes component state and actions to scripts running on the page. Use it only with trusted local code and sample data. Normal development and production builds leave it off.",
+      "",
+      "## Examples",
+      "",
+      ...demos.map((demo) => `- [${demo.title}](${origin}${demo.href}) in \`src/examples/${demo.id}.tsx\``),
+      "",
+      "Edit the example data and callbacks in `src/examples/`. The demos use local fixtures. Connect your own services before deploying them.",
+      "",
+      `The UI source lives in \`src/components/ui/\`. Import \`${TOKEN_SYSTEM_INFO[tokens].stylesheet}\` once, as in \`src/main.tsx\`. The \`@/\` alias points to \`src/\`.`,
+      "",
+      `[Edit this starter](${origin}${starterLink(starter)}) · [Sodium documentation](${origin}/docs)`,
+      "",
+    ].join("\n"),
+  )
+  return files
+}

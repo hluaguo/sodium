@@ -52,6 +52,7 @@ const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.C
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
 const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
+const StarterPage = lazy(() => import("./pages/starter").then((m) => ({ default: m.StarterPage })))
 const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 
@@ -255,6 +256,9 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
           </div>
         </Show>
         <div class="mobile-menu-meta">
+          <a href="/starter" class="chip-link">
+            Project starter
+          </a>
           <a href="/brand" class="chip-link">
             Brand kit
           </a>
@@ -508,6 +512,7 @@ function Footer() {
           <a href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
             GitHub
           </a>
+          <a href="/starter">Project starter</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -542,7 +547,13 @@ function App() {
   const isPrimitives = () => path() === "/primitives" || path() === "/primitives/"
   const isTemplatesIndex = () => path() === "/templates" || path() === "/templates/"
   const isFullWidth = () =>
-    isHome() || isBlocksIndex() || isBrand() || isCatalog() || isPrimitives() || isTemplatesIndex()
+    isHome() ||
+    isBlocksIndex() ||
+    isBrand() ||
+    isCatalog() ||
+    isPrimitives() ||
+    isTemplatesIndex() ||
+    meta()?.kind === "starter"
 
   return (
     <div class="shell" data-sd-shell="">
@@ -570,6 +581,9 @@ function App() {
                   </Match>
                   <Match when={isBlocksIndex()}>
                     <Blocks />
+                  </Match>
+                  <Match when={meta()?.kind === "starter"}>
+                    <StarterPage />
                   </Match>
                   <Match when={isBrand()}>
                     <BrandPage />

@@ -2,7 +2,7 @@ import { demoSteps } from "@registry/scenarios"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
-import { installPrompt } from "../lib/catalog.ts"
+import { installPrompt, starterHref } from "../lib/catalog.ts"
 import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
@@ -28,6 +28,7 @@ import {
 } from "../lib/docs-cache"
 import { fitPreview } from "../lib/fit-preview"
 import { previewCorners } from "../lib/preview-radius"
+import { ExampleStarter } from "../lib/starter-download"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEMPLATES } from "../lib/discovery"
@@ -139,6 +140,13 @@ function ComponentDocs(props: { item: RegistryItem }) {
           },
         ]
       : []),
+    {
+      id: "starter",
+      label: `Open ${props.item.title} in project starter`,
+      detail: "Choose more examples and download a Vite project",
+      keywords: ["starter", "vite", "example", "zip", "download"],
+      run: () => navigate(starterHref([props.item.name], framework(), tokenSystem())),
+    },
     {
       id: "markdown",
       label: `Open ${props.item.title} as Markdown`,
@@ -800,6 +808,7 @@ function CodeInstallPanel(props: {
                 </p>
                 <TokenSystemSwitch />
               </div>
+              <ExampleStarter id={props.item.name} />
               <Show when={framework() === "react" && tokenSystem() === "css"}>
                 <TextBlock
                   text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
@@ -981,6 +990,7 @@ function VariantView(props: {
                         )
                       }
                     />
+                    <ExampleStarter id={props.item.name + "/" + props.variant.name} />
                     <CodeBlock html={source().html} code={source().code} class="variant-code" />
                   </>
                 )}

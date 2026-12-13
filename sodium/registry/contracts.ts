@@ -175,9 +175,21 @@ export function itemHref(item: CatalogItem) {
   return `/${item.block ? "blocks" : "components"}/${item.name}`
 }
 
+export function starterHref(items: readonly string[], framework?: Framework, tokens?: TokenSystem, show?: string) {
+  const params = new URLSearchParams({ items: items.join(",") })
+  if (framework) params.set("framework", framework)
+  if (tokens) params.set("tokens", tokens)
+  if (show && show !== items[0]) params.set("show", show)
+  return "/starter?" + params
+}
+
 export function resourcesFor(item: CatalogItem, framework: Framework) {
   const ui = item.type === "registry:ui"
-  return { page: ui ? itemHref(item) : null, docs: ui ? `/r/${framework}/${item.name}.md` : null }
+  return {
+    page: ui ? itemHref(item) : null,
+    docs: ui ? `/r/${framework}/${item.name}.md` : null,
+    starter: ui ? starterHref([item.name], framework) : null,
+  }
 }
 
 export function usageFor(item: CatalogItem, framework: Framework) {
