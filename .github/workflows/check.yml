@@ -16,6 +16,12 @@ permissions:
 jobs:
   check:
     name: Check
+    # A dev push already checks this update. Forks can also have a branch named dev.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'synchronize' ||
+      github.event.pull_request.head.repo.id != github.event.repository.id ||
+      github.head_ref != 'dev' || github.base_ref != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
