@@ -1,11 +1,12 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { test } from "node:test"
+import { delimiter, join } from "node:path"
+import { test, type TestContext } from "node:test"
+import { parse } from "yaml"
 import { setupMode, verifiedBase } from "../scripts/ci.ts"
-import { changeSet } from "../scripts/changes.ts"
+import { changeSet, formatWorkspaces } from "../scripts/changes.ts"
 import { affectedPlan, fullPlan, taskNames } from "../scripts/checks.ts"
 import { browserCases, parseShard, shardCount, splitTests } from "../scripts/browser-tests.ts"
 import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
@@ -72,7 +73,7 @@ test("component browser cases follow file ownership, transitive installs and dem
   assert.equal(affectedPlan(["site/playgrounds.tsx", "sodium/registry/solid/examples/input.tsx"]).components, undefined)
 })
 
-test("Git selection covers branch commits, both sides of renames, working edits and non-ignored new paths", (t) => {
+function checkout(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), "sodium-ci-test-"))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const git = (...args: string[]) =>
@@ -83,12 +84,53 @@ test("Git selection covers branch commits, both sides of renames, working edits 
     )
   const write = (name: string, text: string) => writeFileSync(join(cwd, name), text)
   git("init", "--initial-branch=base")
+  const commit = () => git("rev-parse", "HEAD").toString().trim()
+  return { cwd, git, write, commit }
+}
+
+test(
+  "the Linux formatter cache runs the workspace scripts without a full installation",
+  { skip: process.platform !== "linux" },
+  (t) => {
+    const { cwd, git, write, commit } = checkout(t)
+    const copy = (path: string) => cpSync(path, join(cwd, path), { recursive: true, verbatimSymlinks: true })
+    for (const file of [".gitignore", "scripts/ci.ts", "scripts/changes.ts"]) copy(file)
+    for (const dir of formatWorkspaces) {
+      copy(join(dir, "package.json"))
+      copy(join(dir, ".oxfmtrc.json"))
+    }
+    git("add", ".")
+    git("commit", "-m", "base")
+    const env = {
+      GREEN_COMMITS: commit(),
+      PATH: process.env.PATH?.split(delimiter)
+        .filter((part) => !part.includes("node_modules"))
+        .join(delimiter),
+    }
+    const run = (...args: string[]) =>
+      execFileSync(process.execPath, args, { cwd, env, encoding: "utf8", stdio: "pipe" })
+    assert.match(run("--run", "check:ci"), /No changes/)
+    write("README.md", "# Docs\n")
+    assert.match(run("scripts/ci.ts", "--setup"), /mode=format/)
+    const setup = parse(readFileSync(".github/actions/setup/action.yml", "utf8"))
+    const format = setup.runs.steps.find((step: { id: string }) => step.id === "format")
+    for (const cached of globSync(format.with.path.trim().split("\n"))) copy(cached)
+    assert.match(run("--run", "check:ci"), /shards=\[\]/)
+    write("sodium-mcp/AGENTS.md", "#    Unformatted\n")
+    assert.throws(
+      () => run("--run", "check:ci"),
+      (error: { stdout: string }) => error.stdout.includes("AGENTS.md"),
+    )
+  },
+)
+
+test("Git selection covers branch commits, both sides of renames, working edits and non-ignored new paths", (t) => {
+  const { cwd, git, write, commit } = checkout(t)
   write("old.ts", "original")
   write("edited.ts", "original")
   write(".gitignore", "ignored\n")
   git("add", ".")
   git("commit", "-m", "base")
-  const commit = () => git("rev-parse", "HEAD").toString().trim()
   const base = commit()
   git("switch", "-c", "work")
   write("committed.ts", "committed")
