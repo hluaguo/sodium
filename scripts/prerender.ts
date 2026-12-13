@@ -484,6 +484,20 @@ const template = await readFile(new URL("index.html", dist), "utf8")
 if (!template.includes('<div id="app"></div>'))
   throw new Error("dist/index.html is not a fresh Vite build; run pnpm build")
 
+const fontPackages = [
+  "@fontsource-variable/archivo",
+  "@fontsource-variable/inter",
+  "@fontsource/ibm-plex-mono",
+  "@fontsource-variable/geist",
+  "@fontsource-variable/geist-mono",
+]
+const licenses = await Promise.all(
+  fontPackages.map(
+    async (name) => name + "\n\n" + (await readFile(new URL(import.meta.resolve(name + "/LICENSE")), "utf8")),
+  ),
+)
+await write("font-licenses.txt", licenses.join("\n\n"))
+
 const paths = sitePaths()
 for (const path of paths) {
   const meta = pageMeta(path)

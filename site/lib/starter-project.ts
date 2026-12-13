@@ -2,6 +2,7 @@ import { viteConfig } from "./vite-config.ts"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework } from "./catalog.ts"
 import { starterExample, starterLink, type Starter } from "./starter.ts"
 import type { compileDistribution } from "../../sodium/scripts/distribution.ts"
+import sitePackage from "../../package.json" with { type: "json" }
 import sodiumPackage from "../../sodium/package.json" with { type: "json" }
 
 const versions = sodiumPackage.devDependencies
@@ -24,12 +25,16 @@ function manifest(framework: Framework, tailwind: boolean, dependencies: Set<str
       build: "tsc --noEmit && vite build",
       preview: "vite preview",
     },
-    dependencies: Object.fromEntries(
-      [...dependencies].sort().map((spec) => {
-        const at = spec.lastIndexOf("@")
-        return at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, "*"]
-      }),
-    ),
+    dependencies: {
+      "@fontsource-variable/geist": sitePackage.dependencies["@fontsource-variable/geist"],
+      "@fontsource-variable/geist-mono": sitePackage.dependencies["@fontsource-variable/geist-mono"],
+      ...Object.fromEntries(
+        [...dependencies].sort().map((spec) => {
+          const at = spec.lastIndexOf("@")
+          return at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, "*"]
+        }),
+      ),
+    },
     devDependencies: {
       [plugin]: versions[plugin],
       "@types/node": versions["@types/node"],
@@ -109,6 +114,8 @@ document.title = current.title
       ? ' data-template=""'
       : ""
   return `${react ? 'import { createRoot } from "react-dom/client"' : 'import { render } from "@solidjs/web"'}
+import "@fontsource-variable/geist"
+import "@fontsource-variable/geist-mono"
 import "${style}"
 import "./app.css"
 ${gallery}
@@ -267,6 +274,8 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
       `Run \`npm run dev:agent\` to enable the UI SDK bridge for [Sodium MCP](${origin}/docs/mcp). Open the local Vite URL with \`sodium_open\` to inspect the live controls. Use \`sodium_components\` with \`framework: "${framework}"\` to look up their source and usage.`,
       "",
       "This mode exposes component state and actions to scripts running on the page. Use it only with trusted local code and sample data. Normal development and production builds leave it off.",
+      "",
+      "Geist and Geist Mono are bundled locally through Fontsource. Their faces are loaded in `src/main.tsx`.",
       "",
       "## Examples",
       "",

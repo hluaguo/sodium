@@ -221,7 +221,7 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     name: "Archivo",
     role: "Wordmark & display headlines",
     token: "--site-font-display",
-    stack: '"Archivo", ui-sans-serif, system-ui, sans-serif',
+    stack: '"Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif',
     weights: [500, 600, 700],
     sample: "Built for people. Operable by agents.",
     specimen: "Aa Bb Cc 11",
@@ -248,7 +248,7 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     name: "Inter",
     role: "UI chrome & documentation prose",
     token: "--site-font-sans",
-    stack: '"Inter", ui-sans-serif, system-ui, sans-serif',
+    stack: '"Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif',
     weights: [400, 500, 600],
     sample: "Copy-in components and blocks for React 19 and Solid 2 on UI SDK.",
     specimen: "Aa Bb Cc 09",
@@ -300,8 +300,8 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
 
 export const SODIUM_BRAND_CSS = `/* Sodium — Spectral Doublet website brand tokens */
 :root {
-  --site-font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --site-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --site-font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --site-font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --site-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Warm mineral monochrome (light) */

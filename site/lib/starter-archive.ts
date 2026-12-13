@@ -1,5 +1,7 @@
 import { gunzipSync, strFromU8, strToU8, zipSync } from "fflate"
 import { downloadBlob } from "@/lib/sodium-download-text"
+import geist from "@fontsource-variable/geist/LICENSE?raw"
+import mono from "@fontsource-variable/geist-mono/LICENSE?raw"
 import license from "../../LICENSE?raw"
 import type { Framework } from "./catalog"
 import type { Starter } from "./starter"
@@ -43,6 +45,7 @@ function snapshot(framework: Framework) {
 
 export async function downloadStarter(starter: Starter) {
   const files = starterFiles(starter, await snapshot(starter.framework), license, location.origin)
+  files.set("public/font-licenses.txt", [geist, mono].join("\n\n"))
   const archive = zipSync(Object.fromEntries(Array.from(files, ([path, text]) => [path, strToU8(text)])), { level: 6 })
   const name = starter.items.length === 1 ? starter.items[0].replace("/", "-") : "starter"
   downloadBlob(`sodium-${name}-${starter.framework}.zip`, new Blob([archive], { type: "application/zip" }))
