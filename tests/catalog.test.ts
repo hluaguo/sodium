@@ -11,7 +11,15 @@ test("every advertised resource has a canonical page or explicitly absent link",
   for (const item of registry) {
     assert.ok(!("sharedFiles" in item || "props" in item || "agent" in item || "keyboard" in item))
     for (const fw of FRAMEWORKS) {
-      const { page, docs } = resourcesFor(item, fw)
+      const { page, docs, preview, starter } = resourcesFor(item, fw)
+      if (item.layer === "primitive") {
+        assert.ok(paths.has("/primitives"))
+        assert.equal(page, `/primitives#${item.name}`)
+        assert.equal(docs, `/r/${fw}/${item.name}.md`)
+        assert.equal(preview, null)
+        assert.equal(starter, null)
+        continue
+      }
       if (item.type !== "registry:ui") {
         assert.equal(page, null)
         assert.equal(docs, null)

@@ -230,7 +230,10 @@ test("site pages outside the component route run shared page checks instead of e
   }
   for (const file of ["site/site.css", "index.html", "scripts/prerender.ts", "tests/site.ts"])
     assert.equal(affectedPlan([file]).components, undefined, file)
-  assert.deepEqual(affectedPlan(["site/pages/home.tsx", "sodium/registry/solid/ui/dialog.tsx"]).components, ["dialog"])
+  const dialog = "sodium/registry/solid/ui/dialog.tsx"
+  const affected = affectedPlan([dialog]).components
+  assert.ok(affected?.includes("dialog") && affected.includes("data-explorer"))
+  assert.deepEqual(affectedPlan(["site/pages/home.tsx", dialog]).components, affected)
   for (const file of [".gitignore", "docs/images/flicker.jpg"])
     assert.deepEqual(affectedPlan([file]).checks, ["format"])
   assert.deepEqual(affectedPlan(["scripts/checks.ts"]).checks, ["format", "runner", "site"])
