@@ -26,7 +26,7 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 ## Branches and CI
 
 - Commit and push to `dev` only. Merge `dev` into `main` through a pull request; pushes to `main` deploy the site (`.github/workflows/deploy.yml`).
-- Pull requests and pushes to `dev` use the same Turborepo graph as `pnpm check`. GitHub Actions runs small changes inline and shares one build across larger Playwright runs. See [check.yml](.github/workflows/check.yml).
+- Pull requests and pushes to `dev` use the same Turborepo graph as `pnpm check`. A push to `dev` also covers the update to this repository's `dev` → `main` pull request. GitHub Actions runs small changes inline and shares one build across larger Playwright runs. See [check.yml](.github/workflows/check.yml).
 
 ## Dependencies
 

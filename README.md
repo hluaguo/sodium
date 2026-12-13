@@ -112,7 +112,9 @@ For repeat installations, `pnpm setup:deps` uses the frozen workspace lockfile a
 
 Both stages run by default. Use `--static` for format, lint, unit tests, registry tests and isolated consumer installations. Use `--browser` for the selected builds and Playwright tests. Turborepo reuses successful tasks and restores their outputs from `.turbo/cache`. Browser results also depend on the selected tests, browser version and shard. Add `--force` to any command to rerun its tasks. Screenshot runs always bypass task cache reads.
 
-GitHub Actions compares against a successful `dev` commit that is an ancestor of the checkout. For a pull request, that commit must also contain the base commit. Without a usable baseline, pull requests compare against their base and pushes run the full suite. A manual Check run forces the full suite.
+GitHub Actions checks each push to `dev` once. When a push updates this repository's `dev` → `main` pull request, the pull request shows the push checks. GitHub marks the duplicate workflow as skipped before it allocates a runner. Opening or reopening a pull request, updating another branch or pushing to a fork's pull request still runs the pull request checks.
+
+CI compares against a successful `dev` commit that is an ancestor of the checkout. For a pull request run, that commit must also contain the base commit. Without a usable baseline, pull requests compare against their base and pushes run the full suite. A manual Check run forces the full suite.
 
 Small changes finish in one job. For larger runs, CI builds once, lists Playwright tests and balances up to 12 shards by estimated runtime. Static checks run alongside those shards. To reproduce a shard, use the same base and shard numbers shown in Actions, for example `pnpm check --changed <base> --browser --shard 2/8 --force`. CI retries failed tests once with tracing, fails on flaky results and merges failure reports into HTML.
 
