@@ -8,15 +8,21 @@ import { siteUrl } from "../site.ts"
 
 process.env.SODIUM_MCP_SERVER = resolve("sodium-mcp/dist/cli.js")
 
+const itemNames = (items: { name: string }[]) => items.map((item) => item.name).sort()
+
 test.describe("site", () => {
   for (const framework of FRAMEWORKS)
     test(`registry download (${framework})`, async () => {
-      const { snapshot } = await (await fetch(`${siteUrl}/r/${framework}/index.json`)).json()
+      const index = await fetch(`${siteUrl}/r/${framework}/index.json`)
+      assert.equal(index.status, 200, `${framework} registry index`)
+      const { snapshot, items } = await index.json()
       const response = await fetch(siteUrl + snapshot.path)
       assert.equal(response.status, 200)
       const data = Buffer.from(await response.arrayBuffer())
       assert.equal(digest(data), snapshot.sha256, `${framework} download checksum`)
-      assert.equal(readSnapshot(data, snapshot.revision).framework, framework)
+      const archive = readSnapshot(data, snapshot.revision)
+      assert.equal(archive.framework, framework)
+      assert.deepEqual(itemNames(archive.items), itemNames(items), `${framework} snapshot must match the served index`)
     })
 })
 
