@@ -2518,6 +2518,69 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "time-zone-picker",
+    title: "Time Zone Picker",
+    type: "registry:ui",
+    category: "Choice",
+    description: "Search cities, office aliases and UTC offsets. Show what time an event starts in each time zone.",
+    ...ui("time-zone-picker", ["time-zone-picker"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "clock", "combobox"],
+    parts: ["TimeZonePicker"],
+    usage: `<TimeZonePicker
+  zones={["Europe/London", "Asia/Tokyo", "America/New_York"]}
+  defaultValue="Europe/London"
+  at={Date.parse("2027-05-21T15:00:00Z")}
+/>`,
+    props: [
+      {
+        name: "zones",
+        type: "readonly TimeZoneOption[]",
+        description:
+          "Time zone IDs or { value, label, keywords? } entries in display order. Use IDs supported by Intl.DateTimeFormat.",
+      },
+      {
+        name: "at",
+        type: "number",
+        description: "Event time in milliseconds since the Unix epoch. If omitted, show only offsets as of mount.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "string | null",
+        description: "Selected time zone ID. Use null for no selection.",
+      },
+      {
+        name: "onValueChange",
+        type: "(zone, details) => void",
+        description: "Receives the selected ID or null when cleared. Call details.cancel() to keep the previous value.",
+      },
+      { name: "locale", type: "string", description: "Format local event times in this locale." },
+      { name: "hour12", type: "boolean", description: "Use a 12-hour clock. Defaults to the locale’s clock." },
+      { name: "label", type: "string", default: '"Time zone"', description: "Accessible name for the search field." },
+      { name: "name", type: "string", description: "Submit the selected ID with a form." },
+      { name: "placeholder", type: "string", description: "Prompt shown when the field is empty." },
+      { name: "disabled", type: "boolean", description: "Disable selection and omit the value from form submission." },
+    ],
+    attributes: [
+      { part: "combobox-input", attrs: ["data-open", "data-disabled"] },
+      { part: "combobox-item", attrs: ["data-selected", "data-highlighted"] },
+    ],
+    agent: {
+      actions: ["setOpen", "setValue", "clear", "setQuery"],
+      reads: ["label", "value", "items", "query", "open"],
+      note: "Target the combobox by label. Pass a time zone ID such as Asia/Kathmandu to setValue.",
+    },
+    controls: [
+      { name: "hour12", kind: "boolean", default: false },
+      { name: "disabled", kind: "boolean", default: false },
+    ],
+    keyboard: [
+      ["↓ / ↑", "Open the list and move through time zones."],
+      ["Enter", "Choose the highlighted time zone."],
+      ["Esc", "Close the list and restore the selection."],
+    ],
+  },
+  {
     name: "time-input",
     title: "Time Input",
     type: "registry:ui",

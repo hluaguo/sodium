@@ -30,6 +30,7 @@ const aliases: Record<string, string[]> = {
   "hover-card": ["preview popover"],
   "image-compare": ["before after"],
   "inbox-triage": ["mail", "messages"],
+  "time-zone-picker": ["timezone", "UTC", "world clock", "city", "offset"],
   "local-time": ["time zones", "timezone", "world clock"],
   "meeting-planner": ["scheduling", "time zones"],
   menu: ["dropdown"],

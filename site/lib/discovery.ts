@@ -48,6 +48,7 @@ const families: Record<string, string[]> = {
     "rating",
     "select",
     "combobox",
+    "time-zone-picker",
     "multi-select-tags",
     "slider",
     "rotation-dial",

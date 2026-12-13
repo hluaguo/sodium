@@ -9,6 +9,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "password-strength": { "password-input": ["setValue", "clear", "setVisible", "toggleVisible"] },
   "inline-search": { button: ["press"] },
   "inline-editable-text": { input: ["setValue", "clear"] },
+  "time-zone-picker": { combobox: ["setOpen", "setValue", "clear", "setQuery"] },
   "model-selector": { select: ["setOpen", "setValue", "clear", "setQuery"] },
   "effort-selector": { "segmented-control": ["setValue"] },
   "multi-select-tags": { select: ["setOpen", "setValue", "clear", "setQuery"] },

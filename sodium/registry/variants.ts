@@ -38,6 +38,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   slider: { steps: "Steps and formats", vertical: "Vertical", disabled: "Disabled" },
   tabs: { underline: "Underline", vertical: "Vertical", disabled: "Disabled tab" },
   accordion: { multiple: "Multiple open", disabled: "Disabled item" },
+  "time-zone-picker": { offices: "Office names and city aliases" },
   calendar: { unavailable: "Booking constraints", multiple: "Multiple dates", "two-months": "Two months" },
   "number-input": { stepper: "Stepper", scrub: "Scrub labels", formats: "Currency and percent" },
   "cursor-spotlight": { calm: "Quiet surface light" },

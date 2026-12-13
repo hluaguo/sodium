@@ -78,6 +78,9 @@ const ElasticSliderDemo = lazy(() =>
   import("@registry/solid/examples/elastic-slider").then((m) => ({ default: m.Example })),
 )
 const TagInputDemo = lazy(() => import("@registry/solid/examples/tag-input").then((m) => ({ default: m.Example })))
+const TimeZonePickerDemo = lazy(() =>
+  import("@registry/solid/examples/time-zone-picker").then((m) => ({ default: m.Example })),
+)
 const TimeInputDemo = lazy(() => import("@registry/solid/examples/time-input").then((m) => ({ default: m.Example })))
 const DateInputDemo = lazy(() => import("@registry/solid/examples/date-input").then((m) => ({ default: m.Example })))
 const PasswordStrengthDemo = lazy(() =>
@@ -863,6 +866,11 @@ export const playgrounds: Record<string, Playground> = {
   "tag-input": {
     Demo: () => <TagInputDemo />,
     snippet: () => `<TagInput label="Release labels" defaultValue={["motion", "tokens"]} maxTags={6} />`,
+  },
+  "time-zone-picker": {
+    Demo: (props) => <TimeZonePickerDemo disabled={props.v.disabled} hour12={props.v.hour12} />,
+    snippet: (v) =>
+      `<TimeZonePicker zones={zones} defaultValue="America/New_York" at={start} hour12={${v.hour12}}${v.disabled ? " disabled" : ""} />`,
   },
   "time-input": {
     Demo: (props) => <TimeInputDemo size={props.v.size} hourCycle={Number(props.v.hourCycle) as 12 | 24} />,

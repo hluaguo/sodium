@@ -92,6 +92,12 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Release labels", action: "setValue", args: ["docs"] },
     { ref: "Add tag", action: "press" },
   ],
+  "time-zone-picker": [
+    { ref: "Time zone", action: "setOpen", args: [true] },
+    { ref: "Time zone", action: "setQuery", args: ["05:45"] },
+    { ref: "Time zone", action: "setValue", args: ["Asia/Kathmandu"] },
+    { ref: "Time zone", action: "setOpen", args: [false] },
+  ],
   "time-input": [{ ref: "Daily digest time", action: "setValue", args: ["14:30"] }],
   "date-input": [{ ref: "Target launch date", action: "setValue", args: ["2026-06-16"] }],
   "password-strength": [{ ref: "New passphrase", action: "setValue", args: ["Sample-only1!"] }],
