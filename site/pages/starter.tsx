@@ -1,18 +1,20 @@
-import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemText, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { flip } from "@/lib/sodium-flip"
+import { moveItem } from "@/lib/sodium-reorder-list"
+import { aliasesFor } from "@registry/keywords"
 import { variantsFor } from "@registry/variants"
 import { FRAMEWORK_INFO, itemHref, previewHref, registry, TOKEN_SYSTEM_INFO } from "../lib/catalog"
 import { usePageCommands } from "../lib/commands"
 import { CopyButton } from "../lib/copy"
-import { aliasesFor } from "@registry/keywords"
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { ArrowIcon, ClearIcon, CodeIcon, ResetIcon, SearchIcon } from "../lib/icons"
 import { notifyCopy, notifyUndoable } from "../lib/notify"
+import { SaveExample } from "../lib/saved-examples"
 import { readStarter, starterExample, starterLink, starterPresets, type Starter } from "../lib/starter"
 import { StarterDownload } from "../lib/starter-download"
 import { theme } from "../lib/theme"
@@ -238,20 +240,21 @@ export function StarterPage() {
   const [mode, setMode] = createSignal<boolean>()
   const dark = () => mode() ?? theme() === "dark"
   const selected = createMemo(() => starter().show)
+  const position = createMemo(() => starter().items.indexOf(selected()))
+  const activeName = createMemo(() => starterExample(selected())?.title)
   const appearance = () => starter().appearance
   const changeTheme = (settings: ThemeSettings, persist = true) =>
     update({ appearance: sameTheme(settings, defaultTheme) ? undefined : settings }, persist)
   let list: HTMLDivElement | undefined
   let addButton: HTMLButtonElement | undefined
   createEffect(
-    () => starter().show,
+    () => [selected(), position(), editing()] as const,
     () => {
-      const selected = list?.querySelector<HTMLElement>("[data-current]")
-      if (!list || !selected) return
-      const row = selected.getBoundingClientRect()
-      const area = list.getBoundingClientRect()
-      if (row.top < area.top) list.scrollTop += row.top - area.top
-      else if (row.bottom > area.bottom) list.scrollTop += row.bottom - area.bottom
+      const row = list?.querySelector<HTMLElement>("[data-current]")
+      if (!list || !row) return
+      const bottom = row.offsetTop + row.offsetHeight
+      if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop
+      else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight
     },
   )
   const projectLink = () => location.origin + starterLink(starter())
@@ -291,6 +294,17 @@ export function StarterPage() {
     notifyUndoable("Removed " + starterExample(id)!.title, () => {
       const current = starter().items
       if (!current.includes(id)) update({ items: current.toSpliced(index, 0, id), show: id })
+    })
+  }
+  const move = (id: string, direction: -1 | 1) => {
+    if (!list) return
+    const entries = starter().items.map((id) => ({ id, label: starterExample(id)!.title }))
+    const moved = moveItem(entries, id, direction)
+    if (moved === entries) return
+    const rows = Array.from(list.querySelectorAll<HTMLElement>(".starter-row"), (el, i) => ({ el, key: entries[i].id }))
+    flip(rows, () => {
+      update({ items: moved.map((entry) => entry.id), show: id })
+      return true
     })
   }
   onSettled(() => {
@@ -440,6 +454,12 @@ export function StarterPage() {
                         type="button"
                         class="starter-select"
                         aria-pressed={id === starter().show ? "true" : "false"}
+                        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                        onKeyDown={(event) => {
+                          if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return
+                          event.preventDefault()
+                          move(id, event.key === "ArrowUp" ? -1 : 1)
+                        }}
                         onClick={() => update({ show: id })}
                       >
                         <span>{title}</span>
@@ -459,6 +479,42 @@ export function StarterPage() {
                 }}
               </For>
             </div>
+            <Show when={starter().items.length > 1}>
+              <div class="starter-order" role="group" aria-label="Reorder examples">
+                <span role="status" aria-atomic="true">
+                  <span class="sr-only">{activeName() + ", "}</span>
+                  Position {position() + 1} of {starter().items.length}
+                </span>
+                <For each={[-1, 1] as const}>
+                  {(direction) => {
+                    const up = direction === -1
+                    return (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        focusableWhenDisabled
+                        disabled={position() === (up ? 0 : starter().items.length - 1)}
+                        aria-label={"Move " + activeName() + (up ? " up" : " down")}
+                        title={up ? "Move up · Alt + ↑" : "Move down · Alt + ↓"}
+                        onClick={() => move(selected(), direction)}
+                      >
+                        <svg
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d={up ? "M8 13V3m-4 4 4-4 4 4" : "M8 3v10m-4-4 4 4 4-4"} />
+                        </svg>
+                      </Button>
+                    )
+                  }}
+                </For>
+              </div>
+            </Show>
           </Show>
         </section>
         <For

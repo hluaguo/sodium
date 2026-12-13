@@ -67,11 +67,26 @@
   gap: 0.25rem;
 }
 .starter-rows {
+  position: relative;
   display: grid;
   gap: 0.25rem;
   padding: 0.5rem;
   max-height: clamp(20rem, 46svh, 30rem);
   overflow-y: auto;
+  overflow-anchor: none;
+}
+.starter-order {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-top: 1px solid var(--hairline);
+  padding: 0.25rem 0.75rem 0.25rem 1.25rem;
+}
+.starter-order > span {
+  margin-inline-end: auto;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-xs);
+  font-variant-numeric: tabular-nums;
 }
 .starter-row {
   display: grid;
