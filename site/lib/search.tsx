@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { navigate, path } from "../router"
-import { DOC_GUIDES } from "../pages/guides"
+import { GUIDE_META } from "./guide-list"
 import { prefetchComponent } from "./examples"
 import { framework, setFramework } from "./framework"
 import { readTheme, theme, toggleSiteTheme } from "./theme"
@@ -41,7 +41,7 @@ import { recent } from "./recent"
 type Entry = { href: string; title: string; detail: string; kind: string; keywords: string[] }
 
 const GUIDES: Entry[] = [
-  ...DOC_GUIDES.map(({ href, title, detail, group, keywords }) => ({
+  ...GUIDE_META.map(({ href, title, detail, group, keywords }) => ({
     href,
     title,
     detail,

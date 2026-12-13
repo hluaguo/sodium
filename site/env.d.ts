@@ -1,5 +1,5 @@
 declare module "virtual:sodium-docs" {
-  const index: Record<string, () => Promise<{ default: unknown }>>
+  const index: Record<string, () => Promise<{ default: import("./lib/docs-cache").ApiDocs }>>
   export default index
 }
 

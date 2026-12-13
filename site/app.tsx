@@ -1,5 +1,4 @@
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
-import { Dynamic } from "@solidjs/web"
 import {
   lazy,
   Loading,
@@ -29,7 +28,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path } from "./router"
 
-import { DOC_GUIDES, GUIDE_GROUPS, GuideAnswers, GuidePagination } from "./pages/guides"
+import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
 
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
@@ -47,6 +46,7 @@ import { Toc } from "./lib/toc"
 import { applyHead, pageMeta } from "./lib/seo"
 import "./pages/navigation.css"
 
+const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
 const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
 const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.Catalog })))
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
@@ -162,7 +162,7 @@ function GuideLinkGroups() {
       {(group) => (
         <div class="guide-link-group" role="group" aria-label={group}>
           <div class="nav-title">{group}</div>
-          <For each={DOC_GUIDES.filter((guide) => guide.group === group)}>
+          <For each={GUIDE_META.filter((guide) => guide.group === group)}>
             {(guide) => (
               <a href={guide.href} aria-current={path().replace(/\/$/, "") === guide.href ? "page" : undefined}>
                 {guide.title}
@@ -524,7 +524,6 @@ function Footer() {
 }
 
 function App() {
-  const activeGuide = createMemo(() => DOC_GUIDES.find((guide) => guide.href === path().replace(/\/$/, "")))
   trackRecentPages(isKnownPage)
   const meta = createMemo(() => pageMeta(path()))
   createEffect(meta, applyHead)
@@ -602,15 +601,7 @@ function App() {
               <Sidebar mode={section()} />
               <main class="main">
                 <Switch fallback={<NotFound />}>
-                  <Match when={activeGuide()}>
-                    {(guide) => (
-                      <>
-                        <Dynamic component={guide().page} />
-                        <GuideAnswers guide={guide()} />
-                        <GuidePagination guide={guide()} />
-                      </>
-                    )}
-                  </Match>
+                  <Match when={meta()?.guide}>{(guide) => <GuidePage guide={guide()} />}</Match>
                   <Match when={meta()?.item} keyed>
                     {(item) => <ComponentPage item={item} />}
                   </Match>

@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { viteConfig } from "../lib/vite-config"
 import { type Component, For, Show } from "solid-js"
 import { publicSkills } from "../../skills/registry.ts"
@@ -7,7 +8,7 @@ import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, previewHref } from "../lib/catalog.t
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
-import { GUIDE_GROUPS, GUIDE_META, mcpConfig, type GuideMeta } from "../lib/guide-list"
+import { GUIDE_META, mcpConfig, type GuideMeta } from "../lib/guide-list"
 import { ArrowLeftIcon, ArrowRightIcon, FrameworkIcon, ReactIcon, SolidIcon, UiSdkIcon, ViteIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
@@ -525,8 +526,6 @@ function McpGuide() {
   )
 }
 
-type Guide = GuideMeta & { page: Component }
-
 const PAGES: Record<string, Component> = {
   "/docs": GetStarted,
   "/docs/introduction": Introduction,
@@ -538,9 +537,7 @@ const PAGES: Record<string, Component> = {
   "/docs/skills": SkillsGuide,
 }
 
-const DOC_GUIDES: Guide[] = GUIDE_META.map((guide) => ({ ...guide, page: PAGES[guide.href] }))
-
-function GuideAnswers(props: { guide: Guide }) {
+function GuideAnswers(props: { guide: GuideMeta }) {
   return (
     <section class="doc guide guide-answers" data-agent-hidden>
       <h2 id="questions">Common questions</h2>
@@ -566,11 +563,11 @@ function GuideAnswers(props: { guide: Guide }) {
   )
 }
 
-function GuidePagination(props: { guide: Guide }) {
-  const index = () => DOC_GUIDES.indexOf(props.guide)
+function GuidePagination(props: { guide: GuideMeta }) {
+  const index = () => GUIDE_META.indexOf(props.guide)
   return (
     <nav class="pager guide-pagination" aria-label="Guide pagination" data-agent-hidden>
-      <Show when={DOC_GUIDES[index() - 1]}>
+      <Show when={GUIDE_META[index() - 1]}>
         {(guide) => (
           <a href={guide().href} rel="prev">
             <span class="pager-dir">
@@ -581,7 +578,7 @@ function GuidePagination(props: { guide: Guide }) {
           </a>
         )}
       </Show>
-      <Show when={DOC_GUIDES[index() + 1]}>
+      <Show when={GUIDE_META[index() + 1]}>
         {(guide) => (
           <a href={guide().href} class="next" rel="next">
             <span class="pager-dir">
@@ -596,4 +593,12 @@ function GuidePagination(props: { guide: Guide }) {
   )
 }
 
-export { DOC_GUIDES, GUIDE_GROUPS, GuideAnswers, GuidePagination }
+export function GuidePage(props: { guide: GuideMeta }) {
+  return (
+    <>
+      <Dynamic component={PAGES[props.guide.href]} />
+      <GuideAnswers guide={props.guide} />
+      <GuidePagination guide={props.guide} />
+    </>
+  )
+}
