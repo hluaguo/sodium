@@ -1,12 +1,12 @@
 import "./showcase.css"
 import { itemHref } from "../lib/catalog.ts"
 import "./home-showcase.css"
-import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
+import { createSignal, createEffect, createMemo, Errored, For, Loading, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
 import { getItem, usageFor, type RegistryItem } from "../lib/catalog.ts"
 import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from "../lib/discovery"
-import { prefetchComponent } from "../lib/docs-cache"
+import { prefetchComponent, previewDemos as examples } from "../lib/examples"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { CheckIcon, CopyIcon } from "../lib/copy"
 import { inviteStar } from "../lib/notify"
@@ -16,14 +16,6 @@ import { modLabel } from "../lib/keys"
 import { prefersReducedMotion } from "../lib/motion"
 import { selectHomeText } from "../lib/home-feel"
 import { usePageCommands } from "../lib/commands"
-
-const exampleModules = import.meta.glob<{ Example: () => JSX.Element }>("../../sodium/registry/solid/examples/*.tsx")
-const examples = Object.fromEntries(
-  Object.entries(exampleModules).map(([path, load]) => [
-    path.split("/").at(-1)!.replace(".tsx", ""),
-    lazy(() => load().then((mod) => ({ default: mod.Example }))),
-  ]),
-)
 
 export async function preloadExample(item: RegistryItem): Promise<void> {
   await examples[item.name]?.preload()

@@ -2,7 +2,7 @@ import { demoSteps } from "@registry/scenarios"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
-import { installPrompt, starterHref } from "../lib/catalog.ts"
+import { installPrompt, previewHref, starterHref } from "../lib/catalog.ts"
 import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
@@ -16,19 +16,12 @@ import { sourceHref } from "../lib/repository"
 import { inviteStar, notifyCopy } from "../lib/notify"
 import { CodeBlock, TextBlock } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
-import {
-  loadApi,
-  getCachedVariants,
-  loadDocs,
-  loadVariants,
-  type ApiDocs,
-  type FrameworkDocs,
-  type ExampleComponent,
-  type VariantComponents,
-} from "../lib/docs-cache"
+import { loadApi, loadDocs, type ApiDocs, type FrameworkDocs } from "../lib/docs-cache"
+import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { previewCorners } from "../lib/preview-radius"
 import { ExampleStarter } from "../lib/starter-download"
+import { theme } from "../lib/theme"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEMPLATES } from "../lib/discovery"
@@ -92,7 +85,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const requestSource = () => request(true)
   const [loaded, setLoaded] = createSignal<{ framework: string; data: FrameworkDocs }>()
   const docs = () => (loaded()?.framework === framework() ? loaded()!.data : null)
-  const [variantComponents, setVariantComponents] = createSignal<VariantComponents | null>(null)
   const [failed, setFailed] = createSignal(false)
   const [attempt, setAttempt] = createSignal(0)
   const retry = () => {
@@ -141,6 +133,13 @@ function ComponentDocs(props: { item: RegistryItem }) {
         ]
       : []),
     {
+      id: "preview",
+      label: `Open ${props.item.title} preview`,
+      detail: "The complete example in a new tab",
+      keywords: ["preview", "standalone", "embed", "full screen", "share"],
+      run: () => window.open(previewHref(props.item.name, theme()), "_blank", "noopener"),
+    },
+    {
       id: "starter",
       label: `Open ${props.item.title} in project starter`,
       detail: "Choose more examples and download a Vite project",
@@ -161,20 +160,14 @@ function ComponentDocs(props: { item: RegistryItem }) {
     ([name]) => {
       let stale = false
 
-      const cachedVariants = getCachedVariants(name)
-
-      setVariantComponents(cachedVariants ?? null)
-      const fail = () => {
-        if (!stale) setFailed(true)
-      }
-      if (!cachedVariants && variantsFor(name).length) {
-        loadVariants(name).then((loaded) => {
-          if (!stale) setVariantComponents(loaded)
-        }, fail)
-      }
-      loadApi(name).then((data) => {
-        if (!stale) setApi(data)
-      }, fail)
+      loadApi(name).then(
+        (data) => {
+          if (!stale) setApi(data)
+        },
+        () => {
+          if (!stale) setFailed(true)
+        },
+      )
       return () => {
         stale = true
       }
@@ -264,7 +257,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
                   requestSource={requestSource}
                   item={props.item}
                   variant={variant}
-                  Example={variantComponents()?.[variant.name]}
                   source={docs()?.variants?.find((v) => v.name === variant.name)}
                   failed={failed()}
                   retry={retry}
@@ -418,6 +410,20 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </Show>
       </nav>
     </article>
+  )
+}
+
+function PreviewLink(props: { id: string }) {
+  return (
+    <a
+      href={previewHref(props.id, theme())}
+      class="stage-pill-btn stage-pill-ghost demo-preview-link"
+      target="_blank"
+      rel="noopener"
+      title="Open the complete example in a new tab"
+    >
+      <span>Open</span> Preview <ArrowIcon />
+    </a>
   )
 }
 
@@ -578,6 +584,7 @@ function PlaygroundView(props: {
           fallback={
             <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
               <ResetButton />
+              <PreviewLink id={props.item.name} />
             </div>
           }
         >
@@ -588,6 +595,7 @@ function PlaygroundView(props: {
                 Customize
               </CollapsibleTrigger>
               <ResetButton />
+              <PreviewLink id={props.item.name} />
             </div>
             <CollapsiblePanel keepMounted class="customize-panel">
               <aside class="inspector" aria-label="Controls">
@@ -909,7 +917,6 @@ function VariantView(props: {
   item: RegistryItem
   requestSource: () => void
   variant: Variant
-  Example?: ExampleComponent
   source?: { code: string; html: string; dependencies: string[] }
   failed: boolean
   retry: () => void
@@ -951,23 +958,21 @@ function VariantView(props: {
         <div class="variant-details">
           <div class="preview preview-variant" data-agent-hidden>
             <VariantFit layoutWidth={props.layoutWidth} reflow={props.reflow}>
-              <Show
-                when={props.Example}
-                fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
-              >
-                {(Ex) => (
-                  <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
-                    <Dynamic component={Ex()} />
-                  </Errored>
-                )}
-              </Show>
+              <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
+                <Loading fallback={<div class="skeleton variant-skeleton" data-preview-loading />}>
+                  <Dynamic component={previewDemos[props.item.name + "/" + props.variant.name]} />
+                </Loading>
+              </Errored>
             </VariantFit>
           </div>
           <Collapsible open={code()} onOpenChange={setCode}>
-            <CollapsibleTrigger class="variant-code-toggle" aria-label={`${props.variant.title} code`}>
-              <CodeIcon />
-              <span>Code</span>
-            </CollapsibleTrigger>
+            <div class="variant-actions">
+              <CollapsibleTrigger class="variant-code-toggle" aria-label={`${props.variant.title} code`}>
+                <CodeIcon />
+                <span>Code</span>
+              </CollapsibleTrigger>
+              <PreviewLink id={props.item.name + "/" + props.variant.name} />
+            </div>
             <CollapsiblePanel class="variant-code-panel">
               <Show when={props.source} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
                 {(source) => (

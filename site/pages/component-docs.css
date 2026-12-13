@@ -85,6 +85,16 @@
 .component-doc .demo-toolbar .demo-customize-toggle {
   width: auto;
 }
+.component-doc .variant-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.component-doc .demo-preview-link {
+  padding-inline: 0.5rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
 .component-doc .demo-reset {
   margin-inline-start: auto;
   min-width: 4.5rem;
@@ -317,6 +327,7 @@
     padding: 1.5rem 1rem;
   }
   .component-doc .demo-toolbar {
+    gap: 0.25rem;
     padding-inline: 0.5rem;
   }
   .component-doc .inspector-controls {
@@ -400,7 +411,8 @@
     min-width: 2rem;
     padding-inline: 0;
   }
-  .component-doc .demo-reset span {
+  .component-doc .demo-reset span,
+  .component-doc .demo-preview-link span {
     display: none;
   }
 }

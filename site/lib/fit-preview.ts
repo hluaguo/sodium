@@ -1,5 +1,4 @@
-import { lazy } from "solid-js"
-import type { JSX } from "@solidjs/web"
+import { previewDemos } from "./examples"
 import { observeBentoContent } from "@/lib/sodium-bento-layout"
 import { previewCorners } from "./preview-radius"
 
@@ -17,13 +16,6 @@ type FitOptions = {
 const MOBILE_MIN_SCALE = 0.8
 const previewHeights = new Map<string, number>()
 
-const exampleModules = import.meta.glob<{ Example: () => JSX.Element }>("../../sodium/registry/solid/examples/*.tsx")
-export const previewDemos = Object.fromEntries(
-  Object.entries(exampleModules).map(([path, load]) => [
-    path.split("/").at(-1)!.replace(".tsx", ""),
-    lazy(() => load().then((module) => ({ default: module.Example }))),
-  ]),
-)
 const warmed = new Set<string>()
 export const previewReady = (name: string) => warmed.has(name) || !previewDemos[name]
 export function preloadPreview(name: string) {

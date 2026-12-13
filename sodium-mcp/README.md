@@ -85,7 +85,7 @@ The result gives `total`, `items` and `nextOffset`. Pass `nextOffset` as `offset
 { "name": "dialog", "framework": "react" }
 ```
 
-An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. UI items also include a `starter` link when the registry publishes one. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
+An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a `starter` link and a standalone `preview` URL. Pass the latter to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
 ### Share a working example
 

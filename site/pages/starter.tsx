@@ -1,19 +1,20 @@
-import { createEffect, createMemo, createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemText, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { variantsFor } from "@registry/variants"
-import { itemHref, registry } from "../lib/catalog"
+import { itemHref, previewHref, registry } from "../lib/catalog"
 import { usePageCommands } from "../lib/commands"
 import { CopyButton } from "../lib/copy"
 import { aliasesFor } from "@registry/keywords"
-import { loadVariants } from "../lib/docs-cache"
-import { fitPreview, previewDemos } from "../lib/fit-preview"
+import { previewDemos } from "../lib/examples"
+import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { ArrowIcon, ClearIcon, ResetIcon, SearchIcon } from "../lib/icons"
 import { notifyCopy, notifyUndoable } from "../lib/notify"
 import { readStarter, starterExample, starterLink, starterPresets, type Starter } from "../lib/starter"
 import { StarterDownload } from "../lib/starter-download"
+import { theme } from "../lib/theme"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
@@ -105,9 +106,7 @@ function ExamplePicker(props: {
 
 function stage(id: string) {
   const { item, variant, title } = starterExample(id)!
-  const Example = variant
-    ? lazy(async () => ({ default: (await loadVariants(item.name))[variant] }))
-    : previewDemos[item.name]
+  const Example = previewDemos[id]
   const [reset, setReset] = createSignal(0)
   const reflow = item.block && item.category !== "Motion"
   let frame: HTMLDivElement | undefined
@@ -125,8 +124,11 @@ function stage(id: string) {
           aria-label={"Reset " + title}
           onClick={() => setReset((value) => value + 1)}
         >
-          <ResetIcon /> Reset
+          <ResetIcon /> <span>Reset</span>
         </button>
+        <a class="starter-tool" href={previewHref(id, theme())} target="_blank" rel="noopener">
+          Preview <ArrowIcon />
+        </a>
         <a class="starter-tool" href={itemHref(item) + (variant ? "#variant-" + variant : "")}>
           Docs <ArrowIcon />
         </a>

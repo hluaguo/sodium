@@ -29,7 +29,7 @@ import {
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { navigate, path } from "../router"
 import { DOC_GUIDES } from "../pages/guides"
-import { prefetchComponent } from "./docs-cache"
+import { prefetchComponent } from "./examples"
 import { framework, setFramework } from "./framework"
 import { readTheme, theme, toggleSiteTheme } from "./theme"
 import { tokenSystem } from "./token-system"

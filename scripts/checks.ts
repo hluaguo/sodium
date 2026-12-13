@@ -90,7 +90,7 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
         sitePages(false)
         pageNames.push(...(names as string[]))
       } else sitePages(true)
-    } else if (file.startsWith("site/") || file === "index.html") {
+    } else if (file.startsWith("site/") || file === "index.html" || file === "preview.html") {
       sitePages(sitePreviewFiles().has(file))
     } else if (file.startsWith("public/")) {
       sitePages(false)

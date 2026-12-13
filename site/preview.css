@@ -1,0 +1,35 @@
+body {
+  margin: 0;
+  color: var(--sd-fg);
+  background: var(--sd-bg);
+  font-family: var(--sd-font);
+}
+#example {
+  box-sizing: border-box;
+  min-height: 100svh;
+}
+#example:not([data-template]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+  gap: 1rem;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+.preview-message {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+  text-align: center;
+}
+.preview-message :is(h1, p) {
+  margin: 0;
+}
+.preview-message h1 {
+  font-size: var(--sd-text-lg);
+}
+.preview-message :is(h1, a) {
+  color: var(--sd-fg);
+}

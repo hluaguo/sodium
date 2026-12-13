@@ -11,6 +11,7 @@ import {
   installItems,
   registry,
   resolveDependencies,
+  previewHref,
   starterHref,
   TOKEN_SYSTEM_INFO,
   TOKEN_SYSTEMS,
@@ -55,7 +56,7 @@ function importLine(item: RegistryItem) {
   return `import { ${(item.parts ?? [item.title]).join(", ")} } from "@/components/ui/${item.name}"`
 }
 
-type VariantSource = { title: string; code: string; dependencies: string[] }
+type VariantSource = { name?: string; title: string; code: string; dependencies: string[] }
 
 export function componentMarkdown(
   name: string,
@@ -103,8 +104,11 @@ export function componentMarkdown(
   if (usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${usage}`), "")
 
   function demoSource(demo: VariantSource) {
+    const id = demo.name && demo.name !== "example" ? name + "/" + demo.name : name
     const extra = installItems(name, "css", demo.dependencies).filter((dep) => !resolveDependencies(name).includes(dep))
     return [
+      `[Open standalone preview](${siteUrl}${previewHref(id)})`,
+      "",
       ...(extra.length
         ? [
             "Also install these items for this example, in order.",
@@ -217,6 +221,8 @@ export function llmsTxt(siteUrl: string): string {
     "Copy source files into your project. React and Solid use the same stylesheet; all registry items are MIT-licensed.",
     "",
     "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
+    "",
+    `For a live example without the docs, open its \`meta.resources.preview\` URL. Choose a variant with \`example=item/variant\` and optionally set \`theme=light\` or \`theme=dark\`. [Example](${siteUrl}${previewHref("button/with-icon")}).`,
     "",
     `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
     "",

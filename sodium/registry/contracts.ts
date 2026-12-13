@@ -175,6 +175,12 @@ export function itemHref(item: CatalogItem) {
   return `/${item.block ? "blocks" : "components"}/${item.name}`
 }
 
+export function previewHref(example: string, theme?: "dark" | "light") {
+  const params = new URLSearchParams({ example })
+  if (theme) params.set("theme", theme)
+  return "/preview?" + params
+}
+
 export function starterHref(items: readonly string[], framework?: Framework, tokens?: TokenSystem, show?: string) {
   const params = new URLSearchParams({ items: items.join(",") })
   if (framework) params.set("framework", framework)
@@ -188,6 +194,7 @@ export function resourcesFor(item: CatalogItem, framework: Framework) {
   return {
     page: ui ? itemHref(item) : null,
     docs: ui ? `/r/${framework}/${item.name}.md` : null,
+    preview: ui ? previewHref(item.name) : null,
     starter: ui ? starterHref([item.name], framework) : null,
   }
 }

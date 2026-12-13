@@ -1,9 +1,11 @@
 import { Button, buttonAttrs } from "@/components/ui/button"
-import { starterHref } from "./catalog"
+import { CopyButton } from "./copy"
+import { previewHref, starterHref } from "./catalog"
 import { framework } from "./framework"
 import { ArrowIcon } from "./icons"
 import { notify } from "./notify"
-import type { Starter } from "./starter"
+import { starterExample, type Starter } from "./starter"
+import { theme } from "./theme"
 import { tokenSystem } from "./token-system"
 
 export function StarterDownload(props: { starter: Starter; compact?: boolean }) {
@@ -42,6 +44,18 @@ export function StarterDownload(props: { starter: Starter; compact?: boolean }) 
   )
 }
 
+function embedExample(id: string) {
+  const { item, title } = starterExample(id)!
+  const frame = document.createElement("iframe")
+  frame.src = location.origin + previewHref(id)
+  frame.title = title + " · Sodium"
+  frame.loading = "lazy"
+  frame.width = "100%"
+  frame.height = item.layer === "template" ? "800" : item.block ? "640" : "400"
+  frame.style.border = "0"
+  return frame.outerHTML
+}
+
 export function ExampleStarter(props: { id: string }) {
   return (
     <div class="example-starter" data-agent-hidden>
@@ -52,6 +66,8 @@ export function ExampleStarter(props: { id: string }) {
       <a {...buttonAttrs("ghost", "sm")} href={starterHref([props.id], framework(), tokenSystem())}>
         Customize <ArrowIcon />
       </a>
+      <CopyButton label="Copy preview link" text={() => location.origin + previewHref(props.id, theme())} />
+      <CopyButton label="Copy embed" text={() => embedExample(props.id)} />
     </div>
   )
 }

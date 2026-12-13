@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Sodium preview</title>
+    <script>
+      const theme = new URLSearchParams(location.search).get("theme")
+      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme
+    </script>
+  </head>
+  <body>
+    <main id="example"></main>
+    <script type="module" src="/site/preview.tsx"></script>
+  </body>
+</html>

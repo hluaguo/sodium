@@ -141,6 +141,26 @@ function sodiumDocs(): Plugin {
       const { registry, FRAMEWORKS, filesFor, usageFor } = await loadRegistry()
       const { variantsFor, variantPath } = await loadVariants()
 
+      if (id === `\0${PREFIX}examples`) {
+        const entries: string[] = []
+        for (const item of registry) {
+          if (item.type !== "registry:ui") continue
+          const add = (id: string, title: string, source: string) => {
+            const template = item.layer === "template" ? "template:true," : ""
+            const path = JSON.stringify("/sodium/registry/" + source)
+            entries.push(`${JSON.stringify(id)}:{title:${JSON.stringify(title)},${template}load:()=>import(${path})}`)
+          }
+          add(item.name, item.title, `solid/examples/${item.name}.tsx`)
+          for (const variant of variantsFor(item.name))
+            add(
+              item.name + "/" + variant.name,
+              item.title + " · " + variant.title,
+              variantPath("solid", item.name, variant.name),
+            )
+        }
+        return `export default {${entries.join(",")}}`
+      }
+
       if (id === `\0${INDEX}`) {
         const entries = registry
           .filter((item) => item.type === "registry:ui")
@@ -222,7 +242,10 @@ export default defineConfig({
     },
     dedupe: ["solid-js", "@solidjs/web", "@ui-sdk/core", "@ui-sdk/solid"],
   },
-  optimizeDeps: { entries: ["index.html"], exclude: ["@ui-sdk/core"] },
+  optimizeDeps: { entries: ["index.html", "preview.html"], exclude: ["@ui-sdk/core"] },
   server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
-  build: { target: "es2023" },
+  build: {
+    target: "es2023",
+    rolldownOptions: { input: { index: root("./index.html"), preview: root("./preview.html") } },
+  },
 })

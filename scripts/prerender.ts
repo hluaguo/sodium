@@ -30,7 +30,7 @@ import {
 } from "../site/lib/discovery.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
 import { starterPresets } from "../site/lib/starter.ts"
-import { starterHref } from "../sodium/registry/contracts.ts"
+import { previewHref, starterHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import {
   foundationExample,
@@ -237,7 +237,7 @@ function itemBody(item: RegistryItem) {
   if (related.length) out.push(`<h2>${item.block ? "Built with" : "Uses"}</h2>`, list(related.map(itemLink)))
 
   out.push(
-    `<p>${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
+    `<p>${link(previewHref(item.name), "Open standalone preview")} · ${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
     "<h2>Docs for agents</h2>",
     list(FRAMEWORKS.map((fw) => link(`/r/${fw}/${item.name}.md`, `${item.title} for ${label(fw)} (Markdown)`))),
   )

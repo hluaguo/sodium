@@ -3,7 +3,7 @@ import { type Component, For, Show } from "solid-js"
 import { publicSkills } from "../../skills/registry.ts"
 import { CopyButton } from "../lib/copy"
 import { DesignTokens, Theming, Motion } from "./foundations"
-import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "../lib/catalog.ts"
+import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, previewHref } from "../lib/catalog.ts"
 import { TextBlock } from "../lib/code"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
@@ -397,7 +397,12 @@ function McpGuide() {
         <dd>
           Open a <code>url</code> in a fresh browser context. Set <code>theme</code>, viewport dimensions,{" "}
           <code>reduced_motion</code> and <code>scroll_y</code> to reproduce a viewing condition. Dense pages return
-          counts by component kind and eight example refs.
+          counts by component kind and eight example refs. For the demo alone, use the registry’s <code>preview</code>{" "}
+          URL, such as{" "}
+          <a href={previewHref("benchmark-report")} target="_blank" rel="noopener">
+            Benchmark report
+          </a>
+          . Set <code>example</code> to an item name or an <code>item/variant</code> pair.
         </dd>
         <dt>
           <code>sodium_inspect</code>

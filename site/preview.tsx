@@ -1,0 +1,50 @@
+import { Errored, lazy, Loading } from "solid-js"
+import { render } from "@solidjs/web"
+import examples from "virtual:sodium-docs/examples"
+import "@registry/shared/styles/theme.css"
+import "./preview.css"
+import "./agent"
+
+const root = document.getElementById("example")!
+const id = new URLSearchParams(location.search).get("example") ?? ""
+
+if (Object.hasOwn(examples, id)) {
+  const example = examples[id]
+  document.title = example.title + " · Sodium"
+  root.toggleAttribute("data-template", !!example.template)
+  const Example = lazy(async () => ({ default: (await example.load()).Example }))
+  render(
+    () => (
+      <Errored
+        fallback={() => (
+          <div class="preview-message" role="alert" data-agent-hidden>
+            <p>Couldn’t load this example.</p>
+            <a href={location.href}>Reload preview</a>
+          </div>
+        )}
+      >
+        <Loading
+          fallback={
+            <span class="preview-message" role="status" data-agent-hidden>
+              Loading example…
+            </span>
+          }
+        >
+          <Example />
+        </Loading>
+      </Errored>
+    ),
+    root,
+  )
+} else {
+  render(
+    () => (
+      <div class="preview-message" data-agent-hidden>
+        <h1>Example unavailable</h1>
+        <p>This link doesn’t match a Sodium example.</p>
+        <a href="/components">Browse components</a>
+      </div>
+    ),
+    root,
+  )
+}

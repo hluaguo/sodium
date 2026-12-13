@@ -1,5 +1,6 @@
 @layer sodium {
   [data-slot="textarea"] {
+    box-sizing: border-box;
     width: 100%;
     min-width: 0;
     min-height: 4.5rem;

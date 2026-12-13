@@ -67,6 +67,7 @@ import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 
+import { previewDemos } from "./lib/examples"
 import { frameworks, regions, wait, type Values } from "./lib/playground-data"
 
 const SegmentedControlDemo = lazy(() =>
@@ -1083,12 +1084,9 @@ export const playgrounds: Record<string, Playground> = {
   },
 }
 
-const blockExamples = import.meta.glob<{ Example: () => JSX.Element }>("../sodium/registry/solid/examples/*.tsx")
 for (const item of freeBlocks) {
-  const load = blockExamples[`../sodium/registry/solid/examples/${item.name}.tsx`]!
-  const Demo = lazy(() => load().then((m) => ({ default: m.Example })))
   playgrounds[item.name] = {
-    Demo: () => <Demo />,
+    Demo: previewDemos[item.name],
     snippet: (_v, framework = "solid") => usageFor(item, framework) ?? "",
   }
 }
