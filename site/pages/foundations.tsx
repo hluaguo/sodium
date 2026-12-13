@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { SodiumToken } from "../../sodium/registry/tokens.ts"
-import { TextBlock } from "../lib/code"
+import { TextBlock } from "../lib/text-block"
 import { CopyIcon } from "../lib/copy"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import {

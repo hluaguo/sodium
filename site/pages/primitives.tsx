@@ -6,7 +6,7 @@ import { itemHref, PRIMITIVE_GROUPS, PRIMITIVES, primitiveConsumers } from "../l
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
-import { prefetchComponent } from "../lib/examples"
+import { prefetchComponent } from "../lib/prefetch"
 import { useGlide, useSegmentedIndicator } from "../lib/motion"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"

@@ -27,7 +27,7 @@ function renderSource(element: HTMLElement, { code, syntax }: HighlightedSource)
   element.replaceChildren(fragment)
 }
 
-function CodeBlock(props: { source: HighlightedSource; title?: string; class?: string }) {
+export function CodeBlock(props: { source: HighlightedSource; title?: string; class?: string }) {
   let content!: HTMLElement
   createEffect(
     () => props.source,
@@ -70,17 +70,3 @@ export function SourceFile(props: { file: { target: string; load: SourceLoader }
     </Show>
   )
 }
-
-function TextBlock(props: { text: string; title?: string; class?: string }) {
-  return (
-    <figure class={["code", "code-text", props.class]} data-agent-hidden>
-      <Show when={props.title}>
-        <figcaption>{props.title}</figcaption>
-      </Show>
-      <CopyButton class="code-copy" text={() => props.text} />
-      <pre>{props.text}</pre>
-    </figure>
-  )
-}
-
-export { CodeBlock, TextBlock }

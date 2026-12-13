@@ -3,13 +3,13 @@ import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "../lib/catalog.ts"
 import { registry, type RegistryItem } from "../lib/catalog.ts"
 import { itemHref, TEMPLATES } from "../lib/discovery"
-import { prefetchComponent } from "../lib/examples"
+import { prefetchComponent } from "../lib/prefetch"
+import { previewDemos } from "../lib/examples"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
 import { ArrowIcon } from "../lib/icons"
 import { prefersReducedMotion, useGlide } from "../lib/motion"
-import { playgrounds } from "../playgrounds"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./templates.css"
@@ -188,7 +188,7 @@ function Template(props: { item: RegistryItem }) {
         </details>
         <div class="template-stage" data-sodium-block ref={stage}>
           <Loading fallback={null}>
-            <Dynamic component={playgrounds[props.item.name].Demo} v={{}} />
+            <Dynamic component={previewDemos[props.item.name]} />
           </Loading>
           <div class="template-marks" aria-hidden="true" data-agent-hidden>
             <For each={marks()}>

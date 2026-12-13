@@ -7,7 +7,3 @@ export const previewDemos = Object.fromEntries(
     lazy(async () => ({ default: (await example.load()).Example })),
   ]),
 )
-
-export function prefetchComponent(id: string) {
-  void previewDemos[id]?.preload().catch(() => {})
-}

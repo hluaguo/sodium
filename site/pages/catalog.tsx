@@ -11,7 +11,7 @@ import {
   matchesCollection,
   searchTerms,
 } from "../lib/discovery"
-import { prefetchComponent } from "../lib/examples"
+import { prefetchComponent } from "../lib/prefetch"
 import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview } from "../lib/fit-preview"
