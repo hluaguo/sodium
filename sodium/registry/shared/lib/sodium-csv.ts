@@ -91,7 +91,12 @@ export function toCsv(
   const delimiter = options.delimiter ?? ","
   const cell = (value: string | number) => {
     let text = String(value)
-    if (options.escapeFormulas && typeof value === "string" && /^[\s\p{Cc}]*[=+\-@＝＋－＠]/u.test(text))
+    if (
+      options.escapeFormulas &&
+      typeof value === "string" &&
+      /^[\s\p{Cc}]*[=+\-@＝＋－＠]/u.test(text) &&
+      !/^[+-](?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(text)
+    )
       text = "'" + text
     return /["\r\n]/.test(text) || text.includes(delimiter) ? `"${text.replaceAll('"', '""')}"` : text
   }

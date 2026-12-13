@@ -1,0 +1,242 @@
+@layer sodium {
+  [data-slot="data-explorer"] {
+    container: data-explorer / inline-size;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    background: var(--sd-bg);
+    color: var(--sd-fg);
+    font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+    text-align: start;
+    overflow-wrap: anywhere;
+
+    & > [data-slot="csv-import"] {
+      margin-inline: auto;
+    }
+    & [data-sd-explorer-page] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      gap: 2rem;
+      box-sizing: border-box;
+      max-width: 76rem;
+      margin-inline: auto;
+      padding: 2rem var(--sd-explorer-gutter, 2rem) 3rem;
+    }
+    & [data-slot="data-explorer-header"],
+    & [data-sd-explorer-actions],
+    & [data-sd-explorer-search],
+    & [data-sd-explorer-filter],
+    & [data-sd-explorer-select] {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      min-width: 0;
+      gap: 0.75rem;
+      justify-content: space-between;
+    }
+    & [data-sd-explorer-actions] {
+      gap: 0.5rem;
+      justify-content: flex-start;
+    }
+    & [data-slot="data-explorer-title"] {
+      margin: 0;
+      font: 620 clamp(1.5rem, 4cqi, 2rem)/1.2 var(--sd-font);
+      letter-spacing: -0.04em;
+    }
+    & [data-sd-explorer-size] {
+      display: block;
+      margin-top: 0.25rem;
+      font-size: var(--sd-text-sm);
+      color: var(--sd-muted-fg);
+      font-variant-numeric: tabular-nums;
+    }
+    & [data-sd-explorer-body] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(16rem, 30%);
+      gap: clamp(1.5rem, 4cqi, 3rem);
+      align-items: start;
+    }
+    & [data-slot="data-explorer-records"],
+    & [data-slot="data-explorer-inspector"] {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1rem;
+    }
+    & [data-sd-explorer-search] [data-slot="input-group"] {
+      flex: 1 1 12rem;
+      min-width: 0;
+      & > svg {
+        position: absolute;
+        inset-inline-start: 0.75rem;
+        width: 1rem;
+        height: 1rem;
+        pointer-events: none;
+        color: var(--sd-muted-fg);
+      }
+      & input {
+        padding-inline-start: 2.25rem;
+      }
+    }
+    & [data-sd-explorer-select] {
+      color: var(--sd-muted-fg);
+      & [data-slot="select-trigger"] {
+        flex: 1;
+        min-width: 0;
+        color: var(--sd-fg);
+      }
+    }
+    & [data-slot="column-profile"] {
+      width: 100%;
+      background: transparent;
+      padding: 1.25rem 0 0;
+      border-radius: 0;
+      border-top: 1px solid var(--sd-border);
+    }
+    & [data-sd-explorer-filter] {
+      font-size: var(--sd-text-sm);
+      gap: 0.5rem;
+      & > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 100%;
+      }
+    }
+    & [data-sd-explorer-error] {
+      color: color-mix(in oklab, var(--sd-danger) 75%, var(--sd-fg));
+    }
+    & [data-sd-explorer-empty] {
+      color: var(--sd-muted-fg);
+    }
+    & [data-slot="data-table"] {
+      --sd-table-column-max: 14rem;
+      & td:not([data-sd-table-check]),
+      & th:not([data-sd-table-check]) {
+        min-width: 4rem;
+      }
+      & td:has([data-sd-explorer-row]) {
+        padding-block: 0.375rem;
+      }
+      & th [data-slot="button"] span,
+      & [data-sd-explorer-cell],
+      & [data-sd-explorer-row] span {
+        display: block;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        max-width: var(--sd-table-column-max);
+      }
+      & [data-sd-explorer-row] {
+        font-size: inherit;
+        justify-content: flex-start;
+        gap: 0.25rem;
+        padding-inline: 0.25rem;
+        margin-inline: -0.25rem;
+        max-width: 100%;
+        & svg {
+          width: 0.875rem;
+          height: 0.875rem;
+          color: var(--sd-muted-fg);
+        }
+        &:dir(rtl) svg {
+          rotate: 180deg;
+        }
+      }
+    }
+  }
+  [data-sd-explorer-record][data-slot="dialog-content"] {
+    box-sizing: border-box;
+    width: min(32rem, calc(100% - 2rem));
+    gap: 1rem;
+    & dl {
+      min-height: 0;
+      overflow-y: auto;
+      margin: 0;
+      border-block: 1px solid var(--sd-border);
+      font-size: var(--sd-text-sm);
+      overflow-wrap: anywhere;
+      & div {
+        display: grid;
+        gap: 0.5rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        padding-block: 0.75rem;
+      }
+      & div + div {
+        border-top: 1px solid var(--sd-border);
+      }
+    }
+    & dd {
+      margin: 0;
+      white-space: pre-wrap;
+      font-variant-numeric: tabular-nums;
+    }
+    & dt,
+    & dd span {
+      color: var(--sd-muted-fg);
+    }
+    & [data-slot="copy-button"] {
+      align-self: flex-start;
+    }
+  }
+  [data-sd-explorer-columns] [data-slot="select-item"] {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  [data-sd-explorer-dialog][data-slot="dialog-content"] {
+    box-sizing: border-box;
+    width: min(38rem, calc(100% - 2rem));
+    padding: var(--sd-block-padding);
+    & [data-slot="csv-import"] {
+      width: 100%;
+      padding: 0;
+      border-radius: 0;
+    }
+    & [data-slot="csv-import-header"] {
+      justify-content: flex-end;
+      position: absolute;
+      top: 1rem;
+      inset-inline-end: 3.5rem;
+    }
+  }
+  [data-sd-explorer-dialog] [data-slot="csv-import-title"],
+  [data-slot="data-explorer"] [data-slot="column-profile-title"] {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+  }
+  @container data-explorer (max-width: 60rem) {
+    [data-slot="data-explorer"] [data-sd-explorer-body] {
+      gap: 1.5rem;
+    }
+    [data-slot="data-explorer"] [data-slot="data-table"] {
+      --_table-x: 0.5rem;
+    }
+    [data-slot="data-explorer"] [data-sd-explorer-page] {
+      gap: 1.5rem;
+      padding: 1.5rem var(--sd-explorer-gutter, 1rem);
+    }
+  }
+  @container data-explorer (max-width: 49rem) {
+    [data-slot="data-explorer"] [data-sd-explorer-body] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container data-explorer (max-width: 32rem) {
+    [data-slot="data-explorer"] [data-sd-explorer-actions] :is([data-slot="button"], [data-sd-button]) {
+      padding-inline: 0.75rem;
+    }
+  }
+  @media (max-width: 640px) {
+    [data-sd-explorer-dialog][data-slot="dialog-content"] {
+      padding: var(--sd-block-padding-compact);
+      & [data-slot="dialog-title"] {
+        padding-inline-end: 5rem;
+      }
+    }
+  }
+}

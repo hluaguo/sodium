@@ -103,6 +103,16 @@ const bindings: Record<string, Record<string, string[]>> = {
   "scroll-scene": { "segmented-control": ["setValue"], button: ["press"] },
   "card-stack": { button: ["press"] },
   "morph-tray": { button: ["press"] },
+  "data-explorer": {
+    dialog: ["setOpen", "press"],
+    button: ["press"],
+    input: ["setValue", "clear"],
+    checkbox: ["setChecked"],
+    pagination: ["setPage", "next", "previous", "first", "last"],
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+    slider: ["setValue"],
+    toggle: ["setPressed"],
+  },
   "column-profile": { slider: ["setValue"], toggle: ["setPressed"] },
   "csv-import": {
     button: ["press"],

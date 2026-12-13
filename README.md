@@ -69,6 +69,7 @@ Connect [Sodium MCP](#sodium-mcp) for live inspection and recording. The two des
 
 - **[Button](https://sodium-ui.dev/components/button)** — Press **Save changes** to try an async action. The button shows pending feedback and guards against repeat presses.
 - **[Product Configurator](https://sodium-ui.dev/blocks/product-configurator)** — Choose a walnut finish, change the shelf width, and watch the quote update. Click a cabinet door or focus it and press Space to swing it open.
+- **[Data Explorer](https://sodium-ui.dev/preview?example=data-explorer)** — Try the sample bike trips or open a local CSV. Filter by a histogram range, copy a whole row into a spreadsheet or export a selection. Your data stays in the browser.
 - **[Conference Schedule](https://sodium-ui.dev/templates/conference-schedule)** — Browse a two-day program in your time zone, find overlapping sessions and download your saved talks as an .ics file.
 - **[Benchmark Report](https://sodium-ui.dev/templates/benchmark-report)** — Pin peak memory for v1.2 and switch from P50 to P95. See where the change in memory use reverses, then export the comparison as CSV. The example uses simulated builds.
 

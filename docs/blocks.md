@@ -2,6 +2,10 @@
 
 A block composes an interface for one task. Give it the application data it needs and callbacks for the decisions the user makes. Keep sample records and demo defaults in the example so another application can supply its own.
 
+[CSV Import](https://sodium-ui.dev/blocks/csv-import) accepts delimited files and pasted text. It shows the first three records, disambiguates repeated headers and catches ragged rows. Pass an async `onImport` to save the confirmed data. If the operation fails, the draft stays open.
+
+[Column Profile](https://sodium-ui.dev/blocks/column-profile) counts filled, empty and distinct values. It shows a histogram and median for numbers, or ranked bars for text. Give it the values before applying its own filter so the reader can still switch categories. The [Data Explorer template](https://sodium-ui.dev/templates/data-explorer) shows how to connect it to a table.
+
 Comparison Table takes rows and columns and lets a reader inspect and pin their intersection. Hover Collection tracks the pointer across cell boundaries. Toggle exposes whether a value is pressed. The block connects those behaviors to the selected row and column, draws the guides, and reports the selected IDs through `onValueChange`. [Comparison Table](../sodium/registry/solid/ui/comparison-table.tsx) · [Example with benchmark data](../sodium/registry/solid/examples/comparison-table.tsx)
 
 [Distribution Explorer](../sodium/registry/solid/ui/distribution-explorer.tsx) plots a sample with Histogram. Choose P50, P95 or P99 to compare the same percentile with a baseline. Set `better` to `"lower"` for latency or `"higher"` for throughput. A zero baseline leaves the relative change blank. Pass an array of measurements or call `distribution(samples)` once and share the result between views.

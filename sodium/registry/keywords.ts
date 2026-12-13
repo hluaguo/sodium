@@ -20,6 +20,7 @@ const aliases: Record<string, string[]> = {
   "column-summary": ["statistics", "facets", "distinct", "frequency", "categorical"],
   "csv-import": ["paste", "tsv", "upload", "spreadsheet", "parse", "columns", "delimiter"],
   csv: ["tsv", "spreadsheet", "parse", "delimiter"],
+  "data-explorer": ["csv", "tsv", "spreadsheet", "analytics", "file import", "sort", "table", "export"],
   "data-table": ["table", "datagrid", "data grid", "sortable", "spreadsheet", "pagination", "selection"],
   "table-view": ["table", "sort", "filter", "paginate", "search"],
   "date-picker": ["calendar"],
