@@ -1,17 +1,17 @@
 import { SaveExample } from "../lib/saved-examples"
-import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemText, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { variantsFor } from "@registry/variants"
-import { itemHref, previewHref, registry } from "../lib/catalog"
+import { FRAMEWORK_INFO, itemHref, previewHref, registry, TOKEN_SYSTEM_INFO } from "../lib/catalog"
 import { usePageCommands } from "../lib/commands"
 import { CopyButton } from "../lib/copy"
 import { aliasesFor } from "@registry/keywords"
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
-import { ArrowIcon, ClearIcon, ResetIcon, SearchIcon } from "../lib/icons"
+import { ArrowIcon, ClearIcon, CodeIcon, ResetIcon, SearchIcon } from "../lib/icons"
 import { notifyCopy, notifyUndoable } from "../lib/notify"
 import { readStarter, starterExample, starterLink, starterPresets, type Starter } from "../lib/starter"
 import { StarterDownload } from "../lib/starter-download"
@@ -30,6 +30,8 @@ import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./starter.css"
+
+const StarterFiles = lazy(() => import("./starter-files"))
 
 const options = registry
   .flatMap((item) => {
@@ -231,6 +233,7 @@ function read() {
 export function StarterPage() {
   const [starter, setStarter] = createSignal(read)
   const [picker, setPicker] = createSignal(false)
+  const [filesOpen, setFilesOpen] = createSignal(false)
   const [editing, setEditing] = createSignal(location.hash === "#theme")
   const [mode, setMode] = createSignal<boolean>()
   const dark = () => mode() ?? theme() === "dark"
@@ -309,6 +312,17 @@ export function StarterPage() {
     }
   })
   usePageCommands(() => [
+    ...(starter().items.length
+      ? [
+          {
+            id: "view-project-files",
+            label: "View project files",
+            detail: "Search and copy the files in this starter",
+            keywords: ["source", "inspect", "code", "zip", "download", "project"],
+            run: () => setFilesOpen(true),
+          },
+        ]
+      : []),
     {
       id: "add-example",
       label: "Add an example",
@@ -468,6 +482,9 @@ export function StarterPage() {
         </div>
         <div class="starter-actions">
           <CopyButton label="Copy link" text={projectLink} disabled={!starter().items.length} size="md" />
+          <Button variant="outline" size="md" disabled={!starter().items.length} onClick={() => setFilesOpen(true)}>
+            <CodeIcon /> View files
+          </Button>
           <StarterDownload starter={starter()} />
         </div>
       </section>
@@ -478,6 +495,38 @@ export function StarterPage() {
         <code>npm run dev:agent</code> for local <a href="/docs/mcp">Sodium MCP</a> access.
       </p>
       <ExamplePicker open={picker()} onChange={setPicker} items={starter().items} onAdd={add} />
+      <Dialog open={filesOpen()} onOpenChange={setFilesOpen}>
+        <DialogContent class="starter-files" data-agent-hidden>
+          <header>
+            <DialogTitle>Project files</DialogTitle>
+            <span>
+              {FRAMEWORK_INFO[starter().framework].label} · {TOKEN_SYSTEM_INFO[starter().tokens].label}
+            </span>
+          </header>
+          <Show when={filesOpen()}>
+            <Errored
+              fallback={(_error, retry) => (
+                <div class="starter-files-status" role="alert">
+                  Couldn’t load the file browser.
+                  <Button variant="outline" onClick={() => retry()}>
+                    Retry
+                  </Button>
+                </div>
+              )}
+            >
+              <Loading
+                fallback={
+                  <div class="starter-files-status" role="status">
+                    Loading files…
+                  </div>
+                }
+              >
+                <StarterFiles starter={starter()} />
+              </Loading>
+            </Errored>
+          </Show>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
