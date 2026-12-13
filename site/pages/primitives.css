@@ -221,31 +221,74 @@
   gap: 0.25rem;
   margin-block: -0.25rem;
 }
-.primitive-json {
-  display: inline-flex;
-  align-items: center;
-  height: 2rem;
-  padding-inline: 0.5rem;
-  border-radius: var(--sd-radius-sm);
-  color: var(--sd-muted-fg);
-  font: var(--sd-text-xs) / 1rem var(--sd-font-mono);
+.primitive-name a,
+.primitive-files a {
+  color: inherit;
   text-decoration: none;
 }
-.primitive-json:hover {
-  color: var(--sd-fg);
+.primitive-name a:hover,
+.primitive-files a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
-@media (hover: hover) and (pointer: fine) {
-  .primitive-json {
-    opacity: 0;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
-  }
-  .primitive:is(:hover, :focus-within) .primitive-json {
-    opacity: 1;
-  }
+.primitive-search,
+.primitive-tools,
+.primitive-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+}
+.primitive-search {
+  margin-block: 2rem;
+}
+.primitive-search + .primitives-layout {
+  margin-top: 0;
+}
+.primitive-empty {
+  padding-block: 2rem;
+  overflow-wrap: anywhere;
+}
+.primitive-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  min-width: 0;
+}
+.primitive-actions [aria-expanded="true"] {
+  background: var(--sd-selected);
+}
+.primitive-tools {
+  justify-content: space-between;
+}
+.primitive-tools .segmented {
+  margin-bottom: 0;
+}
+.primitive-files {
+  font-size: var(--sd-text-xs);
+}
+.primitive-code .code-copy {
+  opacity: 1;
+}
+.primitive-code .code figcaption {
+  padding-right: 3rem;
+  min-height: 2.5rem;
+  overflow-wrap: anywhere;
+}
+.primitive-code .primitive-desc {
+  max-width: 76ch;
+}
+.primitive-code .skeleton {
+  min-height: 9rem;
 }
 .primitive-relation a:focus-visible,
 .primitive-more:focus-visible,
-.primitive-json:focus-visible,
+.primitive-files a:focus-visible,
+.primitive-name a:focus-visible,
 .primitives-showcase .showcase-description a:focus-visible {
   outline: 2px solid var(--sd-ring);
   outline-offset: 2px;
@@ -270,6 +313,7 @@
   .primitives-layout {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 2rem;
+    gap: 1.5rem;
   }
   .primitives-rail {
     display: flex;
@@ -288,8 +332,9 @@
   .primitives-rail .primitives-rail-indicator {
     display: none;
   }
-  .primitive-group {
-    scroll-margin-top: 3rem;
+  .primitive-group,
+  .primitive {
+    scroll-margin-top: calc(var(--chrome-top) + 3.5rem);
   }
 }
 @media (max-width: 760px) {
@@ -311,5 +356,26 @@
   }
   .primitives-groups .primitives-row-indicator {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .primitive-search .showcase-filter-input,
+  .primitive-search input {
+    width: 100%;
+  }
+  .primitive {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.75rem;
+  }
+  .primitive-actions {
+    grid-area: auto;
+    margin-left: -0.5rem;
+  }
+  .primitive-files {
+    gap: 0.5rem 0.75rem;
+  }
+  .primitive-code .code pre {
+    padding-inline: 0.75rem;
   }
 }

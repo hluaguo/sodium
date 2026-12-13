@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseSync } from "oxc-parser"
-import { FRAMEWORKS, components, type Framework } from "../registry/registry.ts"
+import { FRAMEWORKS, registry, type Framework } from "../registry/registry.ts"
 import { demosFor } from "../scripts/demos.ts"
 import type { compileDistribution } from "../scripts/distribution.ts"
 
@@ -14,7 +14,7 @@ const output = process.env.SODIUM_REGISTRY_DIR ?? join(root, "dist")
 const selected = new Set<string>(
   process.env.SODIUM_COMPONENTS ? JSON.parse(process.env.SODIUM_COMPONENTS) : process.argv.slice(2),
 )
-const cases = components.filter((item) => !selected.size || selected.has(item.name))
+const cases = registry.filter((item) => item.layer && (!selected.size || selected.has(item.name)))
 if (selected.size && selected.size !== cases.length) throw new Error("Unknown installation test selection")
 
 function check(framework: Framework, dir: string) {

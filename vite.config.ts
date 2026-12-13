@@ -151,7 +151,7 @@ function sodiumDocs(): Plugin {
       ])
         this.addWatchFile(root(`./sodium/registry/${source}.ts`))
       this.addWatchFile(variantsFile)
-      const { registry, FRAMEWORKS, filesFor } = await loadRegistry()
+      const { registry, FRAMEWORKS, filesFor, examplePath } = await loadRegistry()
       const { variantsFor, variantPath } = await loadVariants()
 
       if (id === `\0${PREFIX}examples`) {
@@ -163,7 +163,7 @@ function sodiumDocs(): Plugin {
             const path = JSON.stringify("/sodium/registry/" + source)
             entries.push(`${JSON.stringify(id)}:{title:${JSON.stringify(title)},${template}load:()=>import(${path})}`)
           }
-          add(item.name, item.title, `solid/examples/${item.name}.tsx`)
+          add(item.name, item.title, examplePath(item, "solid"))
           for (const variant of variantsFor(item.name))
             add(
               item.name + "/" + variant.name,
@@ -196,7 +196,7 @@ function sodiumDocs(): Plugin {
         const files = filesFor(item, framework).map(
           ({ path, target }) => `{target:${JSON.stringify(target)},load:${source(path)}}`,
         )
-        const example = item.type === "registry:ui" ? source(`${framework}/examples/${name}.tsx`, true) : "null"
+        const example = item.layer ? source(examplePath(item, framework), true) : "null"
         const variants = variantsFor(name).map(
           ({ name: variant }) => `${JSON.stringify(variant)}:${source(variantPath(framework, name, variant), true)}`,
         )

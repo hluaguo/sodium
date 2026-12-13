@@ -368,7 +368,7 @@ test("copy prompts delegate shared setup to llms.txt and retain framework-specif
     for (const item of registry) {
       const prompt = installPrompt(item.name, base, framework)
       assert.ok(prompt.includes(`${base}/llms.txt`))
-      assert.equal(prompt.includes(registryUrl(base, framework, item.name, "md")), item.type === "registry:ui")
+      assert.equal(prompt.includes(registryUrl(base, framework, item.name, "md")), item.layer !== null)
       const urls = [...prompt.matchAll(/^- (https?:\/\/\S+\.json)$/gm)].map((match) => match[1])
       assert.deepEqual(
         urls,
@@ -533,7 +533,7 @@ for (const framework of FRAMEWORKS) {
       "index.json",
       "llms-full.txt",
       ...registry.map((item) => `${item.name}.json`),
-      ...components.map((item) => `${item.name}.md`),
+      ...registry.filter((item) => item.layer).map((item) => `${item.name}.md`),
     ]
     assert.deepEqual(readdirSync(join(output, prefix)).sort(), expectedFiles.sort())
     for (const item of registry) {

@@ -1,9 +1,13 @@
+import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { publicSkills } from "../skills/registry.ts"
+import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
 import {
+  examplePath,
+  resourcesFor,
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
@@ -101,7 +105,7 @@ function itemModified({ name }: CatalogItem) {
   return lastCommit([
     ...sources.map((file) => `sodium/registry/${file.path}`),
     ...FRAMEWORKS.flatMap((fw) => [
-      `sodium/registry/${fw}/examples/${item.name}.tsx`,
+      `sodium/registry/${examplePath(item, fw)}`,
       `sodium/registry/${fw}/variants/${item.name}/`,
     ]),
   ])
@@ -127,7 +131,10 @@ function modified(meta: PageMeta): string | undefined {
       date = newest(orderedBlocks.map(itemModified))
       break
     case "primitives":
-      date = newest([lastCommit(["site/pages/primitives.tsx"]), ...PRIMITIVES.map(itemModified)])
+      date = newest([
+        lastCommit(["site/pages/primitives.tsx", "sodium/registry/primitive-notes.ts"]),
+        ...PRIMITIVES.map(itemModified),
+      ])
       break
     case "guide":
       date = lastCommit([
@@ -353,12 +360,17 @@ function guideBody(meta: PageMeta) {
 
 function primitiveIndex() {
   return PRIMITIVES.map((item) => {
+    const path = examplePath(item, "react")
+    const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
+    const note = primitiveNote(item.name)
     const usedBy = primitiveConsumers(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
     return [
       `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
       `<p>${esc(item.description)}</p>`,
       usedBy.length ? `<p>Used by: ${usedBy.join(", ")}</p>` : "",
-      `<p>Registry: ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
+      code(usage, "ts"),
+      note ? `<p>${esc(note)}</p>` : "",
+      `<p>${FRAMEWORKS.map((framework) => link(resourcesFor(item, framework).docs!, label(framework) + " Markdown")).join(" · ")} · ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
     ]
       .filter(Boolean)
       .join("\n")
@@ -394,7 +406,8 @@ function body(meta: PageMeta) {
         "<h1>Project starter</h1>",
         `<p>${esc(meta.description)}</p>`,
         list(starterPresets.map((preset) => link(starterHref(preset.items), preset.name))),
-        `<p>${link("/starter#theme", "Edit the theme")} to set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>`,
+        '<h2 id="theme">Theme</h2>',
+        "<p>Set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>",
         "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",
       ].join("\n")
     case "brand":

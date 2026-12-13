@@ -1,5 +1,6 @@
 import {
   FRAMEWORK_INFO,
+  resourcesFor,
   TOKEN_SYSTEM_INFO,
   REGISTRY_LAYERS,
   type CatalogItem,
@@ -49,10 +50,13 @@ export function createCatalog<T extends CatalogItem>(items: T[]) {
     const item = getItem(name)
     if (!item) throw new Error(`Unknown registry item: ${name}`)
     const info = FRAMEWORK_INFO[framework]
+    const { docs } = resourcesFor(item, framework)
     return [
       `Add Sodium ${item.title} to this ${info.label} project.`,
-      item.type === "registry:ui"
-        ? `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${registryUrl(siteUrl, framework, name, "md")} for its API and examples.`
+      docs
+        ? item.layer === "primitive"
+          ? `Read ${siteUrl}${docs} for the TypeScript example and dependencies. See ${siteUrl}/llms.txt for project setup if needed.`
+          : `Read ${siteUrl}/llms.txt for shared setup and ${info.label} rules, then ${siteUrl}${docs} for its API and examples.`
         : `Use the target paths and npm dependencies in the registry JSON. See ${siteUrl}/llms.txt for project setup.`,
       ...(example ? [`Use the “${example}” example from the Markdown, including its additional dependencies.`] : []),
       "Install these registry items in order:",

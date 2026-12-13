@@ -9,7 +9,7 @@
 
 **Sodium gives you UI components, application blocks, and motion effects for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
 
-[Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
+[Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
 ## Start a project
 
@@ -22,6 +22,8 @@ Extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent`
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
 
 On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local. The starter ZIP always includes the original complete example.
+
+For a single behavior, open **Code** on the [primitives page](https://sodium-ui.dev/primitives#distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
 
 ## Try Sodium with your favourite agent
 

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { parseSync } from "oxc-parser"
-import { filesFor, registry, resolveDependencies, type Framework } from "../registry/registry.ts"
+import { examplePath, filesFor, getItem, registry, resolveDependencies, type Framework } from "../registry/registry.ts"
 import { variantPath, variantsFor } from "../registry/variants.ts"
 
 export type DemoSource = { name: string; title: string; code: string; dependencies: string[] }
@@ -33,12 +33,14 @@ export function demoDependencies(component: string, path: string, code: string) 
 }
 
 export function demosFor(framework: Framework, component: string): Demos {
+  const item = getItem(component)
+  if (!item || !item.layer) throw new Error(`Unknown example: ${component}`)
   function read(path: string, name: string, title: string) {
     const code = readFileSync(new URL("../registry/" + path, import.meta.url), "utf8")
     return { name, title, code, dependencies: demoDependencies(component, path, code) }
   }
   return {
-    example: read(`${framework}/examples/${component}.tsx`, "example", "Complete example"),
+    example: read(examplePath(item, framework), "example", item.layer === "primitive" ? "Usage" : "Complete example"),
     variants: variantsFor(component).map((v) => read(variantPath(framework, component, v.name), v.name, v.title)),
   }
 }

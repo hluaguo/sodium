@@ -37,6 +37,7 @@ export type RegistryItem = IndexItem & {
   meta?: {
     snapshot?: { revision: string; path: string; sha256: string }
     hashes?: Record<string, string>
+    usage?: string
     demos?: { example: string[]; variants: Record<string, string[]> }
     contract?: BridgeContract
     framework?: string

@@ -144,7 +144,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       kind: "primitives",
       path,
       title: "Headless primitives for React and Solid · Sodium",
-      description: `${PRIMITIVES.length} framework-free TypeScript behaviors behind Sodium components and blocks: FLIP layout animation, scroll spy, stick-to-bottom, clipboard, color scheme and more. Install each one on its own.`,
+      description: `${PRIMITIVES.length} headless TypeScript helpers for layout, motion, scheduling, data export and more. Copy a usage example or download the source with its dependencies.`,
       crumbs: [HOME, PRIMITIVES_CRUMB],
       markdown: [LLMS],
     }

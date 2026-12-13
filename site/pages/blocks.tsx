@@ -4,12 +4,12 @@ import { type RegistryItem } from "../lib/catalog.ts"
 import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection, searchTerms } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
-import { ArrowIcon, ClearIcon, FilterIcon, ResetIcon } from "../lib/icons"
+import { ArrowIcon, ResetIcon } from "../lib/icons"
 import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview, previewReady } from "../lib/fit-preview"
 import { CatalogIndex, EmptyResult } from "./catalog"
-import { ShowcaseHead } from "./showcase-head"
+import { ShowcaseHead, CollectionFilter } from "./showcase-head"
 import "./showcase.css"
 import "./blocks.css"
 
@@ -116,7 +116,7 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
 
 function Blocks() {
   let stage: HTMLDivElement | undefined
-  const { group, setGroup, query, setQuery, view, setView, onFilterKeyDown, filterRef } = useCollectionState({
+  const { group, setGroup, query, setQuery, view, setView, search } = useCollectionState({
     groups: GROUPS,
     noun: "blocks",
     onFilterChange: (mutate) => flipVisibleCollection(stage, mutate),
@@ -242,28 +242,7 @@ function Blocks() {
           </For>
         </div>
         <div class="showcase-subbar">
-          <div class="showcase-filter-input">
-            <FilterIcon />
-            <input
-              ref={filterRef}
-              type="search"
-              aria-label="Filter blocks"
-              aria-keyshortcuts="/"
-              placeholder="Filter"
-              value={query()}
-              onInput={(event) => setQuery(event.currentTarget.value)}
-              onKeyDown={onFilterKeyDown}
-            />
-            <kbd class="showcase-filter-key" aria-hidden="true">
-              /
-            </kbd>
-            <Show when={query()}>
-              <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
-                <ClearIcon />
-              </button>
-            </Show>
-          </div>
-
+          <CollectionFilter {...search} />
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
             <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>

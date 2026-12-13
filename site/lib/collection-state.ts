@@ -5,17 +5,18 @@ import { usePageCommands } from "./commands"
 type View = "live" | "index"
 
 function useCollectionState(options: {
-  groups: readonly string[]
+  groups?: readonly string[]
   noun: string
   onFilterChange?: (mutate: () => boolean) => boolean
 }) {
   const page = location.pathname
   const params = new URLSearchParams(location.search)
   const readGroup = (params: URLSearchParams) =>
-    resolveCollectionGroup(params.get("group"), options.noun, options.groups)
+    options.groups ? resolveCollectionGroup(params.get("group"), options.noun, options.groups) : "All"
+  const readView = (params: URLSearchParams) => (options.groups && params.get("view") === "index" ? "index" : "live")
   const [group, updateGroup] = createSignal(readGroup(params))
   const [query, updateQuery] = createSignal(params.get("q") ?? "")
-  const [view, setView] = createSignal<View>(params.get("view") === "index" ? "index" : "live")
+  const [view, setView] = createSignal<View>(readView(params))
 
   const change = (mutate: () => boolean) => (options.onFilterChange ? options.onFilterChange(mutate) : mutate())
   const setGroup = (value: string) =>
@@ -37,7 +38,7 @@ function useCollectionState(options: {
       const params = new URLSearchParams(location.search)
       const nextGroup = readGroup(params)
       const nextQuery = params.get("q") ?? ""
-      const nextView = params.get("view") === "index" ? "index" : "live"
+      const nextView = readView(params)
       change(() => {
         const changed = nextGroup !== group() || nextQuery !== query() || nextView !== view()
         updateGroup(nextGroup)
@@ -83,14 +84,18 @@ function useCollectionState(options: {
       keywords: ["filter", "find", "narrow"],
       run: focusFilter,
     },
-    {
-      id: "view",
-      label: view() === "live" ? "Show as list" : "Show live demos",
-      detail: view() === "live" ? "Names and descriptions in a compact list" : "Every item running in place",
-      key: "v",
-      keywords: ["view", "index", "list", "live", "grid"],
-      run: () => setView(view() === "live" ? "index" : "live"),
-    },
+    ...(options.groups
+      ? [
+          {
+            id: "view",
+            label: view() === "live" ? "Show as list" : "Show live demos",
+            detail: view() === "live" ? "Names and descriptions in a compact list" : "Every item running in place",
+            key: "v",
+            keywords: ["view", "index", "list", "live", "grid"],
+            run: () => setView(view() === "live" ? "index" : "live"),
+          },
+        ]
+      : []),
   ])
 
   const onFilterKeyDown = (event: KeyboardEvent) => {
@@ -107,9 +112,14 @@ function useCollectionState(options: {
     setQuery,
     view,
     setView,
-    onFilterKeyDown,
-    filterRef: (el: HTMLInputElement) => {
-      input = el
+    search: {
+      noun: options.noun,
+      query,
+      setQuery,
+      onFilterKeyDown,
+      filterRef: (el: HTMLInputElement) => {
+        input = el
+      },
     },
   }
 }

@@ -12,13 +12,13 @@ import {
   searchTerms,
 } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
-import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
+import { ArrowIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview } from "../lib/fit-preview"
 import { openSearch } from "../lib/search"
 import { flipVisibleCollection, useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
-import { ShowcaseHead } from "./showcase-head"
+import { ShowcaseHead, CollectionFilter } from "./showcase-head"
 import "./showcase.css"
 
 const FILTERS = ["All", ...COMPONENT_FAMILIES]
@@ -191,8 +191,7 @@ function Catalog() {
     setQuery,
     view,
     setView,
-    onFilterKeyDown,
-    filterRef,
+    search,
   } = useCollectionState({
     groups: FILTERS,
     noun: "components",
@@ -298,27 +297,7 @@ function Catalog() {
           </For>
         </div>
         <div class="showcase-subbar">
-          <div class="showcase-filter-input">
-            <FilterIcon />
-            <input
-              ref={filterRef}
-              type="search"
-              aria-label="Filter components"
-              aria-keyshortcuts="/"
-              placeholder="Filter"
-              value={query()}
-              onInput={(event) => setQuery(event.currentTarget.value)}
-              onKeyDown={onFilterKeyDown}
-            />
-            <kbd class="showcase-filter-key" aria-hidden="true">
-              /
-            </kbd>
-            <Show when={query()}>
-              <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
-                <ClearIcon />
-              </button>
-            </Show>
-          </div>
+          <CollectionFilter {...search} />
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
             <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>

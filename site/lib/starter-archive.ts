@@ -3,9 +3,9 @@ import { downloadBlob } from "@/lib/sodium-download-text"
 import geist from "@fontsource-variable/geist/LICENSE?raw"
 import mono from "@fontsource-variable/geist-mono/LICENSE?raw"
 import license from "../../LICENSE?raw"
-import type { Framework } from "./catalog"
+import type { Framework, TokenSystem } from "./catalog"
 import type { Starter } from "./starter"
-import { starterFiles, type StarterSnapshot } from "./starter-project"
+import { primitiveFiles, starterFiles, type StarterSnapshot } from "./starter-project"
 
 async function checksum(bytes: Uint8Array<ArrayBuffer>) {
   if (!crypto.subtle) throw new Error("Use HTTPS or localhost to verify the project source.")
@@ -43,10 +43,18 @@ function snapshot(framework: Framework) {
   return pending
 }
 
+function downloadZip(name: string, files: Map<string, string>) {
+  const archive = zipSync(Object.fromEntries(Array.from(files, ([path, text]) => [path, strToU8(text)])), { level: 6 })
+  downloadBlob(`sodium-${name}.zip`, new Blob([archive], { type: "application/zip" }))
+}
+
+export async function downloadPrimitive(name: string, framework: Framework, tokens: TokenSystem) {
+  downloadZip(name, primitiveFiles(name, framework, tokens, await snapshot(framework), license, location.origin))
+}
+
 export async function downloadStarter(starter: Starter) {
   const files = starterFiles(starter, await snapshot(starter.framework), license, location.origin)
   files.set("public/font-licenses.txt", [geist, mono].join("\n\n"))
-  const archive = zipSync(Object.fromEntries(Array.from(files, ([path, text]) => [path, strToU8(text)])), { level: 6 })
   const name = starter.items.length === 1 ? starter.items[0].replace("/", "-") : "starter"
-  downloadBlob(`sodium-${name}-${starter.framework}.zip`, new Blob([archive], { type: "application/zip" }))
+  downloadZip(`${name}-${starter.framework}`, files)
 }

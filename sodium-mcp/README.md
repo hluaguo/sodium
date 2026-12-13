@@ -61,7 +61,7 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 ## Find Sodium components
 
-Headless utilities appear as `kind: "utility"` with their installable registry URL and null page and docs links.
+Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
 Use `sodium_components` without opening a browser. Choose a search, a `name` lookup, a `starter` selection or a live `check`. Set `framework` to `solid` (default) or `react`.
 

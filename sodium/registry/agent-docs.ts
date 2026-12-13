@@ -1,4 +1,5 @@
 import { demoSteps } from "./scenarios.ts"
+import { primitiveNote } from "./primitive-notes.ts"
 import { agentContract } from "./agents.ts"
 import {
   CATEGORIES,
@@ -8,6 +9,7 @@ import {
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
+  itemHref,
   installItems,
   registry,
   resolveDependencies,
@@ -67,6 +69,47 @@ export function componentMarkdown(
 ): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
+  if (item.layer === "primitive") {
+    if (!example) throw new Error(`Missing TypeScript example for ${name}`)
+    const items = installItems(name, "css", example.dependencies)
+    const packages = [...new Set(items.flatMap((dep) => dependenciesFor(dep, framework)))]
+    const consumers = registry.filter((consumer) => consumer.registryDependencies.includes(name))
+    const note = primitiveNote(name)
+    return [
+      `# ${item.title}`,
+      "",
+      item.description,
+      "",
+      `[TypeScript primitive](${siteUrl}${itemHref(item)}) · MIT · Same source for React and Solid.`,
+      "",
+      "## Install",
+      "",
+      "Write each registry file to its target path in the following order. Resolve `@/` to `src/` or adjust the example import.",
+      "",
+      ...items.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name)})`),
+      "",
+      ...(packages.length ? [fence("sh", "npm install " + packages.join(" ")), ""] : []),
+      ...(items.some((dep) => dep.name === "theme")
+        ? [
+            `Import \`${TOKEN_SYSTEM_INFO.css.stylesheet}\` once. For Tailwind v4 use [theme-tailwind](${registryUrl(siteUrl, framework, "theme-tailwind")}) instead.`,
+            "",
+          ]
+        : []),
+      "## Usage",
+      "",
+      fence("ts", example.code.trimEnd()),
+      "",
+      ...(note ? [note, ""] : []),
+      ...(consumers.length
+        ? [
+            "## Used by",
+            "",
+            ...consumers.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name, "md")})`),
+            "",
+          ]
+        : []),
+    ].join("\n")
+  }
   const info = FRAMEWORK_INFO[framework]
   const other = FRAMEWORKS.find((f) => f !== framework)!
   const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
@@ -277,10 +320,10 @@ export function llmsTxt(siteUrl: string): string {
     "",
     ...registry
       .filter((i) => i.category === "Foundation")
-      .map(
-        (i) =>
-          `- ${i.title}: ${i.description} React: ${registryUrl(siteUrl, "react", i.name)} · Solid: ${registryUrl(siteUrl, "solid", i.name)}`,
-      ),
+      .map((i) => {
+        const ext = i.layer === "primitive" ? "md" : "json"
+        return `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, ext)}) · [Solid](${registryUrl(siteUrl, "solid", i.name, ext)})`
+      }),
     "",
     ...[...CATEGORIES, "Templates"].flatMap((cat) => {
       const items = components.filter((i) => (i.layer === "template" ? "Templates" : i.category) === cat)

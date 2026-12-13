@@ -18,6 +18,8 @@ Browse the catalog at [sodium-ui.dev](https://sodium-ui.dev). Each item's page h
 
 For example, a Deal Pipeline install includes its button, input, shared helpers, and theme. Its Markdown lists the files to fetch in dependency order. [React install guide](https://sodium-ui.dev/r/react/deal-pipeline.md) · [Solid install guide](https://sodium-ui.dev/r/solid/deal-pipeline.md).
 
+For headless [primitives](https://sodium-ui.dev/primitives), open **Code** to download the helper, [TypeScript example](registry/shared/examples/) and its dependencies. Each primitive has the same source in both framework registries. Its Markdown guide lists the setup it needs.
+
 ## Pin and upgrade a registry
 
 Save the framework index at `/r/react/index.json` or `/r/solid/index.json` and the archive at its `snapshot.path` when installing. Keep the original archive filename. The site publishes the current snapshot. A later deployment can retire that URL.

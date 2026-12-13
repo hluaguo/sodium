@@ -11,7 +11,7 @@ export const components = defineTool({
   name: "sodium_components",
   title: "Sodium components",
   description:
-    "Find Sodium UI by query, layer, or uses (a dependency). Request name for live docs, actions, files and install details. " +
+    "Find Sodium UI by query, layer, or uses (a dependency). Request name for docs, primitive usage, actions, files and install details. " +
     "Pass starter with item or item/variant names for a shareable Vite project and dependency order. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
     "Use composition and scope with check to verify delegated actions. Match framework to the project.",
@@ -67,6 +67,7 @@ export const components = defineTool({
           framework: args.framework,
           url: registry.itemUrl(args.framework, item.name),
           ...registry.resources(args.framework, item),
+          ...(meta.usage ? { usage: meta.usage } : {}),
           ...(meta.snapshot
             ? {
                 snapshot: {

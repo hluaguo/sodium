@@ -1,6 +1,7 @@
 import { themeCss } from "./theme-settings.ts"
 import { viteConfig } from "./vite-config.ts"
-import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework } from "./catalog.ts"
+import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework, type TokenSystem } from "./catalog.ts"
+import { primitiveNote } from "../../sodium/registry/primitive-notes.ts"
 import { starterExample, starterLink, type Starter } from "./starter.ts"
 import type { compileDistribution } from "../../sodium/scripts/distribution.ts"
 import sitePackage from "../../package.json" with { type: "json" }
@@ -206,15 +207,14 @@ const navigation = `
 }
 `
 
-export function starterFiles(starter: Starter, snapshot: StarterSnapshot, license: string, origin: string) {
-  if (snapshot.schema !== 1 || snapshot.framework !== starter.framework) throw new Error("Unexpected registry format.")
-  if (!starter.items.length) throw new Error("Choose at least one example.")
+function sourceFiles(snapshot: StarterSnapshot, framework: Framework, tokens: TokenSystem) {
+  if (snapshot.schema !== 1 || snapshot.framework !== framework) throw new Error("Unexpected registry format.")
   const installed = new Set<string>()
   const index = new Map(snapshot.items.map((item) => [item.name, item]))
   const files = new Map<string, string>()
   const dependencies = new Set<string>()
   const install = (name: string) => {
-    const key = name === "theme" ? TOKEN_SYSTEM_INFO[starter.tokens].themeItem : name
+    const key = name === "theme" ? TOKEN_SYSTEM_INFO[tokens].themeItem : name
     if (installed.has(key)) return
     const item = index.get(key)
     if (!item) throw new Error("Missing registry item: " + key)
@@ -228,6 +228,58 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
       files.set(file.target, file.content)
     }
   }
+  return { files, dependencies, index, install }
+}
+
+export function primitiveFiles(
+  name: string,
+  framework: Framework,
+  tokens: TokenSystem,
+  snapshot: StarterSnapshot,
+  license: string,
+  origin: string,
+) {
+  const { files, dependencies, index, install } = sourceFiles(snapshot, framework, tokens)
+  const item = index.get(name)
+  if (item?.meta.layer !== "primitive" || !item.demos) throw new Error("Primitive unavailable. Reload and try again.")
+  const example = item.demos.example
+  install(name)
+  for (const dependency of example.dependencies) install(dependency)
+  const stylesheet = TOKEN_SYSTEM_INFO[tokens].stylesheet
+  const note = primitiveNote(name)
+  files.set("src/example.ts", example.code.replaceAll('"@/lib/', '"./lib/'))
+  files.set("LICENSE", license)
+  files.set(
+    "README.md",
+    [
+      "# " + item.title,
+      "",
+      item.description,
+      "",
+      "Copy the files in `src/lib/` into your app. Keep their relative paths. The same TypeScript works with React and Solid.",
+      "",
+      ...(dependencies.size
+        ? ["Install any missing dependencies.", "", "```sh", "npm install " + [...dependencies].join(" "), "```", ""]
+        : []),
+      ...(files.has(stylesheet)
+        ? [
+            `Use \`${stylesheet}\` as your ${TOKEN_SYSTEM_INFO[tokens].label} theme entry if you do not already have one.`,
+            "",
+          ]
+        : []),
+      "See `src/example.ts` for usage.",
+      "",
+      ...(note ? [note, ""] : []),
+      `[View documentation](${origin}${item.meta.resources.page})`,
+      "",
+    ].join("\n"),
+  )
+  return files
+}
+
+export function starterFiles(starter: Starter, snapshot: StarterSnapshot, license: string, origin: string) {
+  if (!starter.items.length) throw new Error("Choose at least one example.")
+  const { files, dependencies, index, install } = sourceFiles(snapshot, starter.framework, starter.tokens)
   const demos = starter.items.map((id) => {
     const selection = starterExample(id)
     if (!selection) throw new Error("Unknown example: " + id)

@@ -291,11 +291,18 @@ export function StarterPage() {
   }
   onSettled(() => {
     const sync = () => {
-      if (location.pathname.replace(/\/$/, "") === "/starter") setStarter(read)
+      if (location.pathname.replace(/\/$/, "") !== "/starter") return
+      setStarter(read)
+      setEditing(location.hash === "#theme")
     }
+    const showTheme = () => {
+      if (location.hash === "#theme") setEditing(true)
+    }
+    window.addEventListener("hashchange", showTheme)
     window.addEventListener("collectionnavigation", sync)
     window.addEventListener("popstate", sync)
     return () => {
+      window.removeEventListener("hashchange", showTheme)
       window.removeEventListener("collectionnavigation", sync)
       window.removeEventListener("popstate", sync)
     }
@@ -362,6 +369,7 @@ export function StarterPage() {
               </button>
               <button
                 type="button"
+                id="theme"
                 aria-pressed={editing() ? "true" : "false"}
                 onClick={() => setEditing(true)}
                 data-custom={appearance() ? "" : undefined}

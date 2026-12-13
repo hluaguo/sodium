@@ -175,6 +175,10 @@ export function itemHref(item: CatalogItem) {
   return `/${item.block ? "blocks" : "components"}/${item.name}`
 }
 
+export function examplePath(item: Pick<RegistryItem, "name" | "layer">, framework: Framework) {
+  return item.layer === "primitive" ? `shared/examples/${item.name}.ts` : `${framework}/examples/${item.name}.tsx`
+}
+
 export function previewHref(example: string, theme?: "dark" | "light") {
   const params = new URLSearchParams({ example })
   if (theme) params.set("theme", theme)
@@ -191,9 +195,10 @@ export function starterHref(items: readonly string[], framework?: Framework, tok
 
 export function resourcesFor(item: CatalogItem, framework: Framework) {
   const ui = item.type === "registry:ui"
+  const documented = ui || item.layer === "primitive"
   return {
-    page: ui ? itemHref(item) : null,
-    docs: ui ? `/r/${framework}/${item.name}.md` : null,
+    page: documented ? itemHref(item) : null,
+    docs: documented ? `/r/${framework}/${item.name}.md` : null,
     preview: ui ? previewHref(item.name) : null,
     starter: ui ? starterHref([item.name], framework) : null,
   }

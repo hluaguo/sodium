@@ -8,6 +8,10 @@ UI SDK supplies unstyled controls and their interaction semantics. For example, 
 
 ## Sodium primitives
 
+[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
+
+For a new primitive, add a matching TypeScript file to [shared examples](../sodium/registry/shared/examples/) and a usage note in [primitive notes](../sodium/registry/primitive-notes.ts). The same example appears in the code panel, both framework Markdown guides and the `usage` field of a Sodium MCP lookup.
+
 Hover Collection grew out of a shared interaction in Comparison Table and Focus Grid. When the pointer crosses the padding around a value or the gap between tiles, the last hovered item stays active until the pointer enters another item or leaves the collection. The consumer decides what to highlight and what a click selects.
 
 Promote a local helper to a public Sodium primitive when another consumer can use its behavior independently. Hover Collection ships as `registry:lib` with `layer: "primitive"`. Consumers list `hover-collection` in their `registryDependencies`. [Hover Collection source](../sodium/registry/shared/lib/sodium-hover-collection.ts) · [Registry manifest](../sodium/registry/registry.ts)
