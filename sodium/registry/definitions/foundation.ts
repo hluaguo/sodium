@@ -43,9 +43,14 @@ export const foundation: RegistryItem[] = [
     "Turn timed events into a calendar file with toICalendar(events). Supply unique UIDs and start and end instants as Date objects or Unix milliseconds.",
   ),
   primitive(
+    "table-view",
+    "Table View",
+    "Search rows with filterRows, order values with sortRows and slice one-based pages with pageRows. Empty values sort last in both directions.",
+  ),
+  primitive(
     "csv",
     "CSV",
-    "Serialize rows of strings and numbers with toCsv(rows). Delimiters and line breaks inside cells are escaped.",
+    "Read comma, semicolon or tab-separated rows with parseCsv(text). Write quoted fields and multiline cells with toCsv(rows).",
   ),
   primitive(
     "flip",

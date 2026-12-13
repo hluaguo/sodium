@@ -11,7 +11,7 @@ const notes: Record<string, string> = {
     "Pass a time element and an IANA zone such as Asia/Tokyo. The first tick runs immediately in a visible tab. Call the returned function to stop.",
   "color-scheme":
     "Give the toggle a stable label such as Dark mode. The preference follows the system until the first choice. Call the returned function on unmount.",
-  csv: "The last row contains a comma. Its first cell is quoted automatically. Values are preserved as supplied, including spreadsheet formulas.",
+  csv: "Quoted commas and line breaks stay inside their cells. Set delimiter explicitly for ambiguous files. Set escapeFormulas to prefix formula-like strings with an apostrophe when exporting for spreadsheets.",
   distribution:
     "The median is 46 and the 95th percentile is 74.2. Non-finite readings are skipped. Empty samples produce no bins and return undefined for percentiles.",
   "download-text": "Call this from a user action. The browser handles the location and may ask for confirmation.",
@@ -28,6 +28,8 @@ const notes: Record<string, string> = {
     "Both IDs appear in overlaps. The ten shared minutes count once, so the total duration is 3,600,000 milliseconds.",
   "scroll-spy":
     "Use fragment links to sections with matching IDs. The active link gets aria-current. Call the returned function to remove the listeners.",
+  "table-view":
+    "Filter before sorting and paging. The first page contains both design pages in descending order. Return numbers from the value function for numeric comparison.",
   "stick-to-bottom":
     "Use a scrollable viewport, a growing log inside it and a Jump to latest button. Call the returned function on unmount.",
 }

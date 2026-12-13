@@ -1,6 +1,11 @@
 import { demoSteps } from "./scenarios.ts"
 import type { RegistryItem } from "./contracts.ts"
 const bindings: Record<string, Record<string, string[]>> = {
+  "data-table": {
+    checkbox: ["setChecked"],
+    button: ["press"],
+    pagination: ["setPage", "next", "previous", "first", "last"],
+  },
   histogram: { slider: ["setValue"] },
   "elastic-slider": { slider: ["setValue"] },
   field: { input: [] },

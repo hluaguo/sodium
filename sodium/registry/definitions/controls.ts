@@ -1702,6 +1702,105 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "data-table",
+    title: "Data Table",
+    type: "registry:ui",
+    preview: "wide",
+    category: "Display",
+    description:
+      "Sort, page and select typed rows in a native table. Supply your own cell content while sorting by the underlying values.",
+    ...ui("data-table", ["data-table"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "button", "checkbox", "pagination", "table-view"],
+    parts: ["DataTable"],
+    usage:
+      '<DataTable label="Page traffic" rows={pages} columns={columns} rowId={(row) => row.route} pageSize={4} selectable />',
+    props: [
+      { name: "label", type: "string", description: "Accessible name for the table and its pagination." },
+      { name: "rows", type: "readonly T[]", description: "Your records, in their original order." },
+      {
+        name: "columns",
+        type: "readonly TableColumn<T>[]",
+        description:
+          "Each column provides a unique id, label and value(row). Return numbers for numeric sorting. Set align to end or sortable to false per column.",
+      },
+      {
+        name: "rowId / rowLabel",
+        type: "(row: T) => string",
+        description:
+          "Stable unique id for selection and rendering, plus an optional accessible row name. Labels default to IDs.",
+      },
+      {
+        name: "renderCell",
+        type: "(row: T, column: TableColumn<T>) => JSX",
+        description: "Custom display content. Defaults to the column value.",
+      },
+      {
+        name: "sort / defaultSort",
+        type: "TableSort | null",
+        description: "Controlled or initial column and direction, asc or desc. Use null for source order.",
+      },
+      {
+        name: "onSortChange",
+        type: "(sort: TableSort | null) => void",
+        description: "A new sort returns to page one.",
+      },
+      { name: "pageSize", type: "number", default: "10", description: "Rows per page." },
+      {
+        name: "page / defaultPage",
+        type: "number",
+        default: "1",
+        description: "Controlled or initial one-based page.",
+      },
+      {
+        name: "onPageChange",
+        type: "(page: number) => void",
+        description: "Reports a page change or reset after sorting.",
+      },
+      {
+        name: "selectable",
+        type: "boolean",
+        default: "false",
+        description: "Show row checkboxes and a mixed-state checkbox for the current page.",
+      },
+      {
+        name: "selected / defaultSelected",
+        type: "readonly string[]",
+        description: "Controlled or initial selected IDs across pages.",
+      },
+      {
+        name: "onSelectionChange",
+        type: "(ids: string[]) => void",
+        description: "Reports all selected IDs, including those on other pages.",
+      },
+      { name: "density", type: '"regular" | "compact"', default: '"regular"', description: "Vertical cell spacing." },
+      { name: "emptyMessage", type: "string", default: '"No rows"', description: "Message when the input is empty." },
+      {
+        name: "--sd-table-column-max",
+        type: "CSS length",
+        default: "20rem",
+        description: "Maximum column width before wrapping.",
+      },
+    ],
+    attributes: [
+      { part: "data-table", attrs: ["data-density"] },
+      { part: "data-table-row", attrs: ["data-selected"] },
+    ],
+    keyboard: [
+      ["Enter / Space", "Press a column header to cycle through ascending, descending and source order."],
+      ["Space", "Select a focused row or all rows on this page."],
+    ],
+    agent: {
+      actions: ["setChecked", "press", "setPage", "next", "previous", "first", "last"],
+      reads: ["label", "row", "checked", "page"],
+      note: "Press a sort header, check a row or select the current page. The pagination control moves between pages.",
+    },
+    controls: [
+      { name: "selectable", kind: "boolean", default: true },
+      { name: "density", kind: "select", options: ["regular", "compact"], default: "regular" },
+    ],
+  },
+  {
     name: "histogram",
     title: "Histogram",
     type: "registry:ui",

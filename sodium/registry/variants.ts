@@ -32,6 +32,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   rating: { dots: "Dots", sizes: "Sizes", "read-only": "Read-only" },
   toggle: { multiple: "Multiple", "with-text": "With text", sizes: "Sizes" },
   "hover-card": { "time-zones": "Time zones" },
+  "data-table": { search: "With search" },
   "code-block": { folded: "Folded, without a header" },
   menu: { "context-menu": "Context menu" },
   avatar: { group: "Group", collaborators: "Collaborative avatars" },

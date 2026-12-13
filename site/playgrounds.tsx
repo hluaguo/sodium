@@ -44,6 +44,7 @@ const InlineSearchDemo = lazy(() =>
 )
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
+const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
@@ -498,6 +499,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <FileInputDemo multiple={props.v.multiple} disabled={props.v.disabled} />,
     snippet: (v) =>
       `<FileInput aria-label="Attachments"${v.multiple ? " multiple" : ""}${v.disabled ? " disabled" : ""} maxFiles={3} maxSize={5000000}>\n  <FileInputDropzone>\n    <FileInputTrigger>Browse files</FileInputTrigger>\n  </FileInputDropzone>\n  <FileInputList aria-label="Attached files">\n    <FileInputItem>{({ file }) => (<>\n      <span>{file.name}</span><span>{formatFileSize(file.size)}</span>\n      <FileInputItemRemove>Remove</FileInputItemRemove>\n    </>)}</FileInputItem>\n  </FileInputList>\n</FileInput>`,
+  },
+  "data-table": {
+    Demo: (props) => <DataTableDemo selectable={props.v.selectable} density={props.v.density} />,
+    snippet: (v) =>
+      `<DataTable label="Page traffic" rows={pages} columns={columns} rowId={(row) => row.route} pageSize={4}${v.selectable ? " selectable" : ""} density="${v.density}" />`,
   },
   histogram: {
     Demo: (props) => <HistogramDemo bins={Number(props.v.bins)} />,
