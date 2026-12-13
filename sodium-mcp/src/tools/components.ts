@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { checkBridge } from "../registry/check.ts"
 import { planStarter, searchRegistry, unknownItem } from "../registry/discovery.ts"
+import { readSource } from "../registry/source.ts"
 import { FRAMEWORKS } from "../registry/client.ts"
 import { ToolError } from "../util/errors.ts"
 import { defineTool } from "./define.ts"
@@ -12,6 +13,7 @@ export const components = defineTool({
   title: "Sodium components",
   description:
     "Find Sodium UI by query, layer, or uses (a dependency). Request name for docs, primitive usage, actions, files and install details. " +
+    "With name, pass source to read one file, example or variant. " +
     "Pass starter with item or item/variant names for a shareable Vite project and dependency order. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
     "Use composition and scope with check to verify delegated actions. Match framework to the project.",
@@ -32,6 +34,25 @@ export const components = defineTool({
       .describe('UI examples to combine, e.g. ["dialog", "button/with-icon"].'),
     tokens: z.enum(["css", "tailwind"]).optional().describe("Starter token system. Defaults to CSS."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
+    source: z
+      .string()
+      .min(1)
+      .max(250)
+      .optional()
+      .describe('With name: a listed file path or basename, "example", or "variant/with-icon".'),
+    start_line: z
+      .number()
+      .int()
+      .min(1)
+      .optional()
+      .describe("First source line, starting at 1. Continue with nextLine."),
+    lines: z
+      .number()
+      .int()
+      .min(1)
+      .max(240)
+      .optional()
+      .describe("Source lines to read, default 80. Up to 12,000 characters per response."),
     check: z.boolean().default(false),
     composition: z.string().min(1).optional().describe("With check, verify a named composite item inside scope."),
     scope: z
@@ -47,6 +68,8 @@ export const components = defineTool({
     const searching = args.query !== undefined || args.layer !== undefined || args.uses !== undefined
     if ([args.name !== undefined, searching, args.check, !!args.starter].filter(Boolean).length > 1)
       throw new ToolError("Specify one of search (query, layer, uses), name, starter or check.")
+    if (args.source && !args.name) throw new ToolError("Use source with one item name.")
+    if ((args.start_line || args.lines) && !args.source) throw new ToolError("Use start_line and lines with source.")
     if (args.tokens && !args.starter) throw new ToolError("Use tokens with starter.")
     if ((args.composition || args.scope) && !(args.check && args.composition && args.scope))
       throw new ToolError("Specify check=true, composition and scope together.")
@@ -56,6 +79,8 @@ export const components = defineTool({
     if (args.name !== undefined) {
       const item = await registry.item(args.framework, args.name)
       if (!item) throw unknownItem(args.name, await registry.index(args.framework))
+      if (args.source)
+        return { value: await readSource(registry, args.framework, item, args.source, args.start_line, args.lines) }
       const meta = item.meta ?? {}
       return {
         value: {

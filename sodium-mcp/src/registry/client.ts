@@ -1,4 +1,5 @@
 import { errorMessage, ToolError } from "../util/errors.ts"
+import { decodeArchive } from "./source.ts"
 
 export const FRAMEWORKS = ["solid", "react"] as const
 export type Framework = (typeof FRAMEWORKS)[number]
@@ -30,12 +31,14 @@ export type BridgeContract = {
   demo: { controls: Record<string, string[]>; steps: unknown[] }
 }
 
+type Snapshot = { revision: string; path: string; sha256: string }
+
 export type RegistryItem = IndexItem & {
   dependencies?: string[]
   registryDependencies?: string[]
-  files?: { path: string; type?: string; target?: string }[]
+  files?: { path: string; type?: string; target?: string; content?: string }[]
   meta?: {
-    snapshot?: { revision: string; path: string; sha256: string }
+    snapshot?: Snapshot
     hashes?: Record<string, string>
     usage?: string
     demos?: { example: string[]; variants: Record<string, string[]> }
@@ -88,21 +91,33 @@ export class RegistryClient {
     return (await this.#get(this.itemUrl(framework, name))) as RegistryItem
   }
 
-  #get(url: string): Promise<unknown> {
+  archive(framework: Framework, snapshot: Snapshot) {
+    if (
+      !/^[a-f0-9]{64}$/.test(snapshot.revision) ||
+      snapshot.path !== `/r/snapshots/${framework}-${snapshot.revision}.json.gzip`
+    )
+      throw new ToolError("Unexpected registry snapshot path.")
+    return this.#get(this.baseUrl + snapshot.path, (response) =>
+      decodeArchive(response, framework, snapshot.sha256, snapshot.revision),
+    )
+  }
+
+  #get<T = unknown>(url: string, decode?: (response: Response) => Promise<T>): Promise<T> {
     const cached = this.#cache.get(url)
-    if (cached && Date.now() - cached.at < CACHE_MS) return cached.value
+    if (cached && Date.now() - cached.at < CACHE_MS) return cached.value as Promise<T>
+    for (const [key, entry] of this.#cache) if (Date.now() - entry.at >= CACHE_MS) this.#cache.delete(key)
     const value = (async () => {
       let response: Response
       try {
         response = await fetch(url, {
           signal: AbortSignal.timeout(TIMEOUT_MS),
-          headers: { accept: "application/json" },
+          headers: { accept: decode ? "application/octet-stream" : "application/json" },
         })
       } catch (error) {
         throw new ToolError(`Could not reach the Sodium registry at ${url}: ${errorMessage(error)}`)
       }
       if (!response.ok) throw new ToolError(`The Sodium registry returned ${response.status} for ${url}.`)
-      return response.json()
+      return decode ? decode(response) : (response.json() as Promise<T>)
     })()
     this.#cache.set(url, { at: Date.now(), value })
     value.catch(() => this.#cache.delete(url))

@@ -79,6 +79,8 @@ Each demo includes source for both frameworks. Choose **React** or **Solid** to 
 
 Sodium MCP lets your coding agent click through a page in local Chromium and show you what happened between screenshots. It works with any web framework.
 
+Use `sodium_components` to find related examples and read their source without opening a browser. For example, `{"layer":"template","uses":"histogram"}` finds pages with a histogram. If the tool lists `source`, try `{"name":"data-explorer","source":"example","framework":"react"}` for the complete React example and its preview link.
+
 **One click, nine frames.** Click **Swap image** in [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal) and watch the wave appear from top to bottom. Read the capture from left to right. At 322 ms, the top slats already show the wave while the orbital drawing is still visible below.
 
 ![Nine frames of Slat Reveal, from before the click to 1039 ms afterward. Horizontal strips turn in sequence until the wave fills the image.](docs/images/slat-reveal-frames.webp)

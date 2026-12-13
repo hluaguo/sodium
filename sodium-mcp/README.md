@@ -87,6 +87,22 @@ The result gives `total`, `items` and `nextOffset`. Pass `nextOffset` as `offset
 
 An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a `starter` link and a standalone `preview` URL. Pass the latter to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
+### Read a file or example
+
+Use `name` and `source` together. Pass an installed path from `files`, a unique filename like `dialog.css`, `example`, or `variant/` followed by a key from `demos.variants`.
+
+```json
+{ "framework": "react", "name": "button", "source": "variant/with-icon" }
+```
+
+```json
+{ "name": "data-explorer", "source": "data-explorer.tsx", "start_line": 81, "lines": 40 }
+```
+
+The result contains unmodified `code`, the canonical `source`, full source `sha256`, one-based `startLine` and `endLine`, and `totalLines`. Pass `nextLine` as `start_line` until it is null. Each call reads up to `lines` complete lines (1–240, default 80) and 12,000 characters. Concatenate the excerpts directly, keeping the same framework, item, source and hash. An invalid source returns the available choices.
+
+Source lookup only reads registry data. It checks file hashes when present. Complete examples, primitive usage and variants come from the framework snapshot, verified against the archive hash and revision. Example results include additional `exampleDependencies` and a standalone `preview` when available. For an older registry without a snapshot, use its installed files or Markdown.
+
 ### Share a working example
 
 ```json
@@ -101,7 +117,7 @@ The tool only reads the index. Open the link to try the selection and download t
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 
-Current registries publish canonical resource links. Themes and headless utilities have null Markdown and page links. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
+Current registries publish canonical resource links. Themes have null Markdown and page links. Primitives link to their Markdown and entry in the primitives catalog. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
 
 The `contract` field separates actions on an instance, actions on child controls in a composition, state-dependent actions, and demo controls and steps. The default check verifies individual entries and accounts for group roles. To check a composition, select one root on a page that exposes both `sodiumAgent` and `sodiumElementOf`.
 

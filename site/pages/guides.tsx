@@ -388,9 +388,11 @@ function McpGuide() {
         </dt>
         <dd>
           Find an example by <code>query</code> or look up a <code>name</code> for source files, dependencies and agent
-          actions. When your client lists <code>layer</code> and <code>uses</code>, combine them to find pages that use
-          a particular component. Open a <a href="/starter">project starter</a> and run <code>npm run dev:agent</code>{" "}
-          in the extracted project to inspect it locally.
+          actions. If your client lists <code>source</code>, request a filename, <code>example</code> or a variant such
+          as <code>variant/with-icon</code> for Button. Open the returned preview to see the same example. When your
+          client lists <code>layer</code> and <code>uses</code>, combine them to find pages that use a particular
+          component. Open a <a href="/starter">project starter</a> and run <code>npm run dev:agent</code> in the
+          extracted project to inspect it locally.
         </dd>
         <dt>
           <code>sodium_open</code>
