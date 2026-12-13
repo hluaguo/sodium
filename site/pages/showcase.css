@@ -317,6 +317,11 @@
     align-content: center;
   }
 }
+.catalog-links {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 .cat-card-meta {
   display: flex;
   align-items: center;

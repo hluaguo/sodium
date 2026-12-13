@@ -1,3 +1,4 @@
+import { SaveExample } from "../lib/saved-examples"
 import { createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "../lib/catalog.ts"
@@ -160,6 +161,7 @@ function Template(props: { item: RegistryItem }) {
         </h2>
         <p class="template-desc">{props.item.description}</p>
         <div class="template-actions">
+          <SaveExample id={props.item.name} />
           <CopyButton
             text={() => installPrompt(props.item.name, location.origin, framework(), tokenSystem())}
             label="Copy prompt"

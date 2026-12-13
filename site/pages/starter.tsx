@@ -1,3 +1,4 @@
+import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandItemText, CommandList } from "@/components/ui/command"
@@ -430,6 +431,7 @@ export function StarterPage() {
                         <span>{title}</span>
                         <span>{details.get(id)}</span>
                       </button>
+                      <SaveExample id={id} />
                       <button
                         type="button"
                         class="starter-remove"

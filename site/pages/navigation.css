@@ -196,8 +196,7 @@
 }
 
 .site-chrome .logo,
-.site-chrome .github-link,
-.site-chrome .theme-toggle {
+.site-tools {
   position: fixed;
   top: max(var(--corner-inset), env(safe-area-inset-top, 0px));
   z-index: 40;
@@ -211,14 +210,23 @@
   --site-signal: #d98218;
 }
 
-.site-chrome .theme-toggle {
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   right: max(var(--corner-inset), env(safe-area-inset-right, 0px));
+}
+.site-tools .github-link,
+.site-tools .theme-toggle {
+  height: 2.75rem;
+  border-radius: 999px;
+}
+.site-chrome .theme-toggle {
   width: 2.75rem;
   color: var(--sd-fg);
 }
 
 .site-chrome .github-link {
-  right: calc(max(var(--corner-inset), env(safe-area-inset-right, 0px)) + 3.25rem);
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -243,8 +251,23 @@
   font: 500 var(--sd-text-xs) var(--sd-font-mono);
 }
 
-@media (max-width: 360px) {
+@media (max-width: 480px) {
   .site-chrome .logo span {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .site-tools .github-count {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 360px) {
+  .saved-trigger span {
     display: none;
   }
 }

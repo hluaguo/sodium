@@ -15,6 +15,8 @@
 
 [Choose examples and download a Vite starter](https://sodium-ui.dev/starter). Mix components, variants, blocks, motion effects and page templates. The ZIP includes editable TypeScript, local Geist fonts, shared dependencies and your choice of React or Solid with CSS or Tailwind v4.
 
+Bookmark examples as you browse or press **S** on a component, block or template page. Open **Saved examples** to revisit them, copy a project link or load the set into the starter. Bookmarks persist in this browser. The link includes the example IDs, framework and token system.
+
 Open **Theme** to adjust spacing, corner radii and primary colors in both modes. Copy the CSS for an existing app or share a project link with your examples and theme. The ZIP includes the same overrides.
 
 Extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.

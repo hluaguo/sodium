@@ -30,7 +30,8 @@ function GetStarted() {
         </div>
         <p>
           Sodium is a copy-in library. The source belongs to your project. Starting fresh?{" "}
-          <a href="/starter">Download a Vite starter</a> with your choice of examples.
+          <a href="/starter">Download a Vite starter</a> with your choice of examples. Bookmark demos as you browse,
+          then choose <strong>Open starter</strong> from <strong>Saved examples</strong>.
         </p>
       </header>
 

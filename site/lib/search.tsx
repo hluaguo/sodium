@@ -36,6 +36,7 @@ import { tokenSystem } from "./token-system"
 import { pageCommands, runPageShortcut } from "./commands"
 import { isMac, isSiteShortcut, modLabel } from "./keys"
 import { notifyCopy, notifyUndoable } from "./notify"
+import { openSaved } from "./saved-examples"
 import { recent } from "./recent"
 
 type Entry = { href: string; title: string; detail: string; kind: string; keywords: string[] }
@@ -256,6 +257,12 @@ function SearchPalette() {
         keywords: ["copy", "prompt", "agent", "install", "llms", "setup"],
       },
       {
+        value: "action:saved",
+        label: "Saved examples",
+        detail: "Open your bookmarks or use them in a starter",
+        keywords: ["favorites", "saved", "bookmarks", "collection", "starter", "share"],
+      },
+      {
         value: "action:llms",
         label: "Open llms.txt",
         detail: "The index agents read, in a new tab",
@@ -352,6 +359,10 @@ function SearchPalette() {
     }
     if (value === "action:prompt") {
       notifyCopy(setupPrompt(), `Copied ${FRAMEWORK_INFO[framework()].label} setup prompt`)
+      return
+    }
+    if (value === "action:saved") {
+      openSaved()
       return
     }
     if (value === "action:llms") {

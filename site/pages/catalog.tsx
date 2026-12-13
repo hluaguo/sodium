@@ -1,3 +1,4 @@
+import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
@@ -94,20 +95,22 @@ function LiveCard(props: {
           </div>
         </div>
       </div>
-      <a
-        class="cat-card-meta"
-        href={href()}
-        onPointerEnter={() => prefetchComponent(props.item.name)}
-        onFocus={() => prefetchComponent(props.item.name)}
-        data-agent-hidden
-      >
-        <span class="cat-card-title">{props.item.title}</span>
-        <span class="cat-card-end">
-          <span class="cat-card-open" aria-hidden="true">
-            <ArrowIcon />
+      <div class="catalog-links" data-agent-hidden>
+        <a
+          class="cat-card-meta"
+          href={href()}
+          onPointerEnter={() => prefetchComponent(props.item.name)}
+          onFocus={() => prefetchComponent(props.item.name)}
+        >
+          <span class="cat-card-title">{props.item.title}</span>
+          <span class="cat-card-end">
+            <span class="cat-card-open" aria-hidden="true">
+              <ArrowIcon />
+            </span>
           </span>
-        </span>
-      </a>
+        </a>
+        <SaveExample id={props.item.name} />
+      </div>
     </div>
   )
 }
@@ -160,6 +163,7 @@ function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean }) {
         <For each={props.items}>
           {(item) => (
             <li
+              class="catalog-links"
               data-index-component={props.blocks ? undefined : item.name}
               data-block-key={props.blocks ? item.name : undefined}
               data-collection-key={item.name}
@@ -174,6 +178,7 @@ function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean }) {
                 <span>{item.description}</span>
                 <ArrowIcon />
               </a>
+              <SaveExample id={item.name} />
             </li>
           )}
         </For>

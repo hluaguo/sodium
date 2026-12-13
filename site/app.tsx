@@ -30,6 +30,7 @@ import { path } from "./router"
 
 import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
 
+import { SavedExamples } from "./lib/saved-examples"
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
@@ -286,8 +287,11 @@ function SiteChrome() {
   return (
     <header class="site-chrome" data-agent-hidden>
       <Logo />
-      <GitHubLink />
-      <ThemeToggle />
+      <div class="site-tools">
+        <SavedExamples />
+        <GitHubLink />
+        <ThemeToggle />
+      </div>
       <Dialog open={menu()} onOpenChange={setMenu}>
         <FloatingDock
           mode="navigation"

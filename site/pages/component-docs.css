@@ -9,6 +9,11 @@
   justify-content: space-between;
   gap: 0.25rem 1rem;
 }
+.component-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
 .component-source-link {
   display: inline-flex;
   align-items: center;
@@ -89,6 +94,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.component-doc .variant-actions .save-example {
+  margin-inline-start: auto;
 }
 .component-doc .demo-preview-link {
   padding-inline: 0.5rem;

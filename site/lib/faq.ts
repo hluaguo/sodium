@@ -5,7 +5,7 @@ export const FAQ: FaqEntry[] = [
     id: "what",
     question: "What is Sodium?",
     answer:
-      "Sodium is a React component library that also supports SolidJS, with copy-paste UI components, application blocks and motion effects. Its typed actions make components usable by AI agents.",
+      "Sodium is a library of components, headless primitives, application blocks, templates and motion effects for React and Solid. You can copy the source into your app and use typed actions with AI agents.",
   },
   {
     id: "free",
@@ -17,7 +17,7 @@ export const FAQ: FaqEntry[] = [
     id: "install",
     question: "How do I install Sodium?",
     answer:
-      "Sodium is a shadcn registry: install a React button with npx shadcn@latest add https://sodium-ui.dev/r/react/button.json, or copy the source directly into your project.",
+      "Choose examples in the project starter and download a React or Solid app. For an existing project, copy the source and CSS, or use the shadcn CLI in a configured React app.",
   },
   {
     id: "shadcn",

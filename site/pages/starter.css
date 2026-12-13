@@ -75,7 +75,7 @@
 }
 .starter-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   border-radius: var(--sd-radius);
   color: var(--sd-fg);

@@ -1,3 +1,4 @@
+import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
 import { demoSteps } from "@registry/scenarios"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
@@ -144,6 +145,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
       keywords: ["markdown", "md", "agent", "docs", "llms"],
       run: () => window.open(`/r/${framework()}/${props.item.name}.md`, "_blank", "noopener"),
     },
+    bookmarkCommand(props.item.name),
   ])
 
   return (
@@ -157,14 +159,17 @@ function ComponentDocs(props: { item: RegistryItem }) {
               <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
             </Show>
           </p>
-          <a
-            class="component-source-link"
-            href={sourceHref(props.item.name, framework())}
-            target="_blank"
-            rel="noopener"
-          >
-            View source on GitHub <ArrowIcon />
-          </a>
+          <div class="component-actions">
+            <a
+              class="component-source-link"
+              href={sourceHref(props.item.name, framework())}
+              target="_blank"
+              rel="noopener"
+            >
+              View source on GitHub <ArrowIcon />
+            </a>
+            <SaveExample id={props.item.name} />
+          </div>
         </div>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -943,6 +948,7 @@ function VariantView(props: {
                 <CodeIcon />
                 <span>Code</span>
               </CollapsibleTrigger>
+              <SaveExample id={props.item.name + "/" + props.variant.name} />
               <PreviewLink id={props.item.name + "/" + props.variant.name} />
             </div>
             <CollapsiblePanel class="variant-code-panel">
