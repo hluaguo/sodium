@@ -69,6 +69,7 @@ export const scenarios: Record<string, DemoStep[]> = {
   histogram: [{ ref: "Response time", action: "setValue", args: [17] }],
   "line-chart": [{ ref: "Visitors", action: "setValue", args: [26] }],
   "chart-brush": [{ ref: "Date range", action: "setValue", args: [[5, 28]] }],
+  "glyph-editor": [{ ref: "Draw a glyph", action: "setCell", args: [1, 1, true] }],
   "easing-editor": [
     { ref: "Easing X1", action: "setValue", args: [0.32] },
     { ref: "Easing Y2", action: "decrement" },

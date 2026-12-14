@@ -1,0 +1,81 @@
+@layer sodium {
+  [data-slot="glyph-editor"] {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, var(--sd-glyph-size, 16rem));
+    aspect-ratio: 1;
+    color: var(--sd-fg);
+    cursor: crosshair;
+    touch-action: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    direction: ltr;
+    &[data-disabled] {
+      opacity: 0.5;
+      cursor: default;
+      touch-action: auto;
+    }
+    & [role="row"] {
+      display: flex;
+      flex: 1;
+    }
+    & [data-sd-pixel] {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      border-radius: var(--sd-radius-sm);
+      outline: none;
+      &::before {
+        content: "";
+        display: block;
+        background: currentColor;
+        width: 80%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        opacity: var(--sd-glyph-grid-opacity, 0.25);
+        transform: scale(0.26);
+        transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      }
+      &[data-underlay]::before {
+        transform: scale(1);
+        opacity: 0.12;
+      }
+      &[aria-selected="true"]::before {
+        transform: scale(1);
+        opacity: 1;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--sd-ring);
+        outline-offset: -1px;
+      }
+    }
+    &[data-shape="square"] [data-sd-pixel]::before {
+      border-radius: 0;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:not([data-disabled], [data-drawing]) [data-sd-pixel][aria-selected="false"]:hover::before {
+        opacity: 0.5;
+        transform: scale(0.75);
+      }
+      &:not([data-disabled], [data-drawing]) [data-sd-pixel][aria-selected="true"]:hover::before {
+        opacity: 0.75;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      & [data-sd-pixel]::before {
+        transition:
+          transform var(--sd-duration-fast) var(--sd-ease),
+          opacity var(--sd-duration-fast) var(--sd-ease);
+      }
+    }
+    @media (forced-colors: active) {
+      & [data-sd-pixel]::before {
+        forced-color-adjust: none;
+        background: CanvasText;
+      }
+      & [data-sd-pixel]:focus-visible {
+        outline-color: Highlight;
+      }
+    }
+  }
+}

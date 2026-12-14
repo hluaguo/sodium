@@ -3,6 +3,11 @@ import { deps, TOKEN_SYSTEM_INFO } from "../contracts.ts"
 import { primitive } from "./builders.ts"
 export const foundation: RegistryItem[] = [
   primitive(
+    "glyph-matrix",
+    "Glyph Matrix",
+    "Draw on square grids with glyphLine(rows, from, to, filled), rotate or mirror a glyph and export a currentColor SVG with glyphSvg(rows).",
+  ),
+  primitive(
     "cubic-bezier",
     "Cubic Bézier",
     "Read CSS easing functions with parseBezier(css), write them with bezierCss(curve) and sample progress at a time fraction with bezierProgress(curve, time).",

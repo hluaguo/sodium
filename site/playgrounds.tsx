@@ -47,6 +47,9 @@ const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").t
 const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
 const ChartBrushDemo = lazy(() => import("@registry/solid/examples/chart-brush").then((m) => ({ default: m.Example })))
+const GlyphEditorDemo = lazy(() =>
+  import("@registry/solid/examples/glyph-editor").then((m) => ({ default: m.Example })),
+)
 const EasingEditorDemo = lazy(() =>
   import("@registry/solid/examples/easing-editor").then((m) => ({ default: m.Example })),
 )
@@ -520,6 +523,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <ChartBrushDemo showLabels={props.v.showLabels} disabled={props.v.disabled} />,
     snippet: (v) =>
       `<ChartBrush label="Date range" points={points} defaultValue={[14, 37]} minPoints={4}${v.showLabels ? "" : " showLabels={false}"}${v.disabled ? " disabled" : ""} />`,
+  },
+  "glyph-editor": {
+    Demo: (props) => <GlyphEditorDemo shape={props.v.shape} mirrored={props.v.mirrored} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<GlyphEditor label="Draw a glyph" defaultValue={["...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."]} shape="${v.shape}"${v.mirrored ? ' symmetry="both"' : ""}${v.disabled ? " disabled" : ""} />`,
   },
   "easing-editor": {
     Demo: (props) => <EasingEditorDemo disabled={props.v.disabled} showValue={props.v.showValue} />,
