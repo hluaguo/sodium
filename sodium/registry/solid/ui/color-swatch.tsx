@@ -35,7 +35,9 @@ export function ColorSwatch(props: ColorSwatchProps) {
                       : "Copy"}
               </span>
             </span>
-            <code title={data().text}>{data().text}</code>
+            <span data-sd-swatch-value="" title={data().text}>
+              {data().text}
+            </span>
             {!data().hex ? <small>Invalid hex color</small> : props.description && <small>{props.description}</small>}
           </span>
         </>

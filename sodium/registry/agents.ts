@@ -81,7 +81,12 @@ const bindings: Record<string, Record<string, string[]>> = {
     "segmented-control": ["setValue"],
     toggle: ["setPressed"],
   },
-  "brand-kit": { "segmented-control": ["setValue"], button: ["press"], toggle: ["setPressed"] },
+  "brand-kit": {
+    tabs: ["setValue"],
+    "segmented-control": ["setValue"],
+    "copy-button": ["copy"],
+    toggle: ["setPressed"],
+  },
   "activity-heatmap": {
     toggle: ["setValue", "toggle", "setPressed"],
     select: ["setOpen", "clear", "setQuery"],

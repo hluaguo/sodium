@@ -1,12 +1,10 @@
-import { createMemo, createSignal, For, onCleanup, Show } from "solid-js"
-import {
-  contrastInk,
-  contrastRatio,
-  copyBrandText,
-  formatContrast,
-  weightLabel,
-} from "@registry/shared/lib/sodium-brand-kit"
-import { CheckIcon, CopyIcon } from "../lib/copy"
+import { createMemo, createSignal, For, Show } from "solid-js"
+import { weightLabel } from "@registry/shared/lib/sodium-brand-kit"
+import { CopyButton } from "@/components/ui/copy-button"
+import { ColorSwatch } from "@/components/ui/color-swatch"
+import { buttonAttrs } from "@/components/ui/button"
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control"
+import { Toggle } from "@/components/ui/toggle"
 import {
   SODIUM_BRAND_ASSETS,
   SODIUM_BRAND_CSS,
@@ -121,14 +119,6 @@ export function BrandPage() {
   const [format, setFormat] = createSignal<ColorFormat>("hex")
   const [typeId, setTypeId] = createSignal<BrandTypeSpec["id"]>("display")
   const [weight, setWeight] = createSignal<number>(600)
-  const [copiedKey, setCopiedKey] = createSignal<string | null>(null)
-  const [announcement, setAnnouncement] = createSignal("")
-
-  let timer: ReturnType<typeof setTimeout> | undefined
-  onCleanup(() => {
-    if (timer) clearTimeout(timer)
-  })
-
   const activeType = createMemo(
     () => SODIUM_BRAND_TYPOGRAPHY.find((t) => t.id === typeId()) ?? SODIUM_BRAND_TYPOGRAPHY[0],
   )
@@ -136,14 +126,6 @@ export function BrandPage() {
     const tf = activeType()
     return tf.weights.includes(weight()) ? weight() : tf.weights[0]
   })
-
-  const copy = async (key: string, label: string, value: string) => {
-    await copyBrandText(value)
-    setCopiedKey(key)
-    setAnnouncement(`Copied ${label}`)
-    if (timer) clearTimeout(timer)
-    timer = setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1800)
-  }
 
   const swatchName = (swatch: BrandSwatch) => (surface() === "dark" ? swatch.darkName : swatch.name)
   const swatchHex = (swatch: BrandSwatch) => (surface() === "dark" ? swatch.darkHex : swatch.hex)
@@ -166,100 +148,77 @@ export function BrandPage() {
         <div class="brand-head-copy">
           <p class="eyebrow">Spectral Doublet · Na 11 · 589 nm</p>
           <h1>Sodium Brand Kit</h1>
-          <p class="brand-lede">
-            Marks, typography, and warm mineral surfaces for the Sodium website. Copy clean SVGs or CSS tokens directly.
-          </p>
         </div>
 
         <div class="brand-head-actions">
-          <div class="brand-seg" role="group" aria-label="Preview surface">
-            <button
-              type="button"
-              aria-pressed={surface() === "light" ? "true" : "false"}
-              onClick={() => setSurface("light")}
-            >
-              Light
-            </button>
-            <button
-              type="button"
-              aria-pressed={surface() === "dark" ? "true" : "false"}
-              onClick={() => setSurface("dark")}
-            >
-              Dark
-            </button>
-          </div>
-          <button
-            type="button"
-            class={["brand-pill-btn", { active: showGrid() }]}
-            aria-pressed={showGrid() ? "true" : "false"}
-            onClick={() => setShowGrid((v) => !v)}
+          <SegmentedControl<Surface>
+            size="xs"
+            aria-label="Preview surface"
+            value={surface()}
+            onValueChange={(value) => {
+              if (value) setSurface(value)
+            }}
+          >
+            <SegmentedControlItem value="light">Light</SegmentedControlItem>
+            <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
+          </SegmentedControl>
+          <Toggle
+            variant="outline"
+            size="sm"
+            pressed={showGrid()}
+            onPressedChange={setShowGrid}
+            aria-label="Show construction grid"
           >
             <GridIcon />
             Grid
-          </button>
-          <button
-            type="button"
-            class={["brand-pill-btn", { copied: copiedKey() === "tokens" }]}
-            onClick={() => void copy("tokens", "CSS tokens", SODIUM_BRAND_CSS)}
-          >
-            <Show when={copiedKey() === "tokens"} fallback={<CopyIcon />}>
-              <CheckIcon />
-            </Show>
-            {copiedKey() === "tokens" ? "Copied CSS" : "Copy CSS"}
-          </button>
+          </Toggle>
+          <CopyButton size="sm" label="Copy CSS" text={SODIUM_BRAND_CSS} />
         </div>
       </header>
 
       <section class="brand-section" aria-labelledby="brand-marks-title">
         <div class="brand-section-head">
           <h2 id="brand-marks-title">Marks &amp; Lockups</h2>
-          <span class="brand-spec-meta">180° symmetric kinetic rails · 2px channel · {surface()} preview</span>
+          <span class="brand-spec-meta">180° symmetry · 2px gap</span>
         </div>
 
         <div class="brand-marks-grid">
           <For each={SODIUM_BRAND_ASSETS}>
-            {(asset) => {
-              const key = () => `svg:${asset.id}`
-              const copied = () => copiedKey() === key()
-              return (
-                <div class="brand-mark-card" data-grid={showGrid() ? "" : undefined}>
-                  <div class="brand-mark-stage">
-                    <ConstructionGrid />
-                    <div class="brand-mark-art">
-                      <MarkPreview id={asset.id} />
-                    </div>
-                  </div>
-                  <div class="brand-mark-foot">
-                    <div class="brand-mark-meta">
-                      <strong>{asset.name}</strong>
-                      <span>
-                        {asset.usage} · {asset.spec}
-                      </span>
-                    </div>
-                    <div class="brand-mark-actions">
-                      <button
-                        type="button"
-                        class={["brand-ghost-btn", { copied: copied() }]}
-                        onClick={() => void copy(key(), `${asset.name} SVG`, asset.svg(surface()))}
-                      >
-                        <Show when={copied()} fallback={<CopyIcon />}>
-                          <CheckIcon />
-                        </Show>
-                        {copied() ? "Copied" : "SVG"}
-                      </button>
-                      <a
-                        class="brand-ghost-btn"
-                        href={assetDownloadHref(asset)}
-                        download={asset.filename}
-                        aria-label={`Download ${asset.name} SVG`}
-                      >
-                        <DownloadIcon />
-                      </a>
-                    </div>
+            {(asset) => (
+              <div class="brand-mark-card" data-grid={showGrid() ? "" : undefined}>
+                <div class="brand-mark-stage">
+                  <ConstructionGrid />
+                  <div class="brand-mark-art">
+                    <MarkPreview id={asset.id} />
                   </div>
                 </div>
-              )
-            }}
+                <div class="brand-mark-foot">
+                  <div class="brand-mark-meta">
+                    <strong>{asset.name}</strong>
+                    <span>
+                      {asset.usage} · {asset.spec}
+                    </span>
+                  </div>
+                  <div class="brand-mark-actions">
+                    <CopyButton
+                      label="SVG"
+                      aria-label={`Copy ${asset.name} SVG`}
+                      size="sm"
+                      variant="ghost"
+                      text={asset.svg(surface())}
+                    />
+                    <a
+                      {...buttonAttrs("ghost", "icon")}
+                      href={assetDownloadHref(asset)}
+                      download={asset.filename}
+                      aria-label={`Download ${asset.name} SVG`}
+                    >
+                      <DownloadIcon />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            )}
           </For>
         </div>
       </section>
@@ -268,33 +227,34 @@ export function BrandPage() {
         <div class="brand-section-head">
           <h2 id="brand-type-title">Typography</h2>
           <div class="brand-inline-controls">
-            <div class="brand-seg" role="group" aria-label="Typeface">
+            <SegmentedControl<BrandTypeSpec["id"]>
+              size="xs"
+              aria-label="Typeface"
+              value={activeType().id}
+              onValueChange={(value) => {
+                if (value) setTypeId(value)
+              }}
+            >
               <For each={SODIUM_BRAND_TYPOGRAPHY}>
-                {(tf) => (
-                  <button
-                    type="button"
-                    aria-pressed={activeType().id === tf.id ? "true" : "false"}
-                    onClick={() => setTypeId(tf.id)}
-                  >
-                    {tf.name}
-                  </button>
-                )}
+                {(tf) => <SegmentedControlItem value={tf.id}>{tf.name}</SegmentedControlItem>}
               </For>
-            </div>
-            <div class="brand-seg" role="group" aria-label="Weight">
+            </SegmentedControl>
+            <SegmentedControl
+              size="xs"
+              aria-label="Weight"
+              value={String(activeWeight())}
+              onValueChange={(value) => {
+                if (value) setWeight(Number(value))
+              }}
+            >
               <For each={activeType().weights}>
-                {(w) => (
-                  <button
-                    type="button"
-                    aria-pressed={activeWeight() === w ? "true" : "false"}
-                    aria-label={`${weightLabel(w)} ${w}`}
-                    onClick={() => setWeight(w)}
-                  >
-                    {w}
-                  </button>
+                {(weight) => (
+                  <SegmentedControlItem value={String(weight)} aria-label={`${weightLabel(weight)} ${weight}`}>
+                    {weight}
+                  </SegmentedControlItem>
                 )}
               </For>
-            </div>
+            </SegmentedControl>
           </div>
         </div>
 
@@ -320,8 +280,6 @@ export function BrandPage() {
         <div class="brand-type-scale">
           <For each={activeType().scale}>
             {(step) => {
-              const key = () => `type:${activeType().id}:${step.role}`
-              const copied = () => copiedKey() === key()
               const css = () =>
                 [
                   `font-family: ${activeType().stack};`,
@@ -350,16 +308,7 @@ export function BrandPage() {
                   >
                     {step.sample}
                   </span>
-                  <button
-                    type="button"
-                    class={["brand-ghost-btn", { copied: copied() }]}
-                    onClick={() => void copy(key(), `${step.role} CSS`, css())}
-                  >
-                    <Show when={copied()} fallback={<CopyIcon />}>
-                      <CheckIcon />
-                    </Show>
-                    {copied() ? "Copied" : "CSS"}
-                  </button>
+                  <CopyButton label="CSS" aria-label={`Copy ${step.role} CSS`} size="sm" variant="ghost" text={css()} />
                 </div>
               )
             }}
@@ -372,97 +321,56 @@ export function BrandPage() {
           <h2 id="brand-palette-title">Color &amp; Surfaces</h2>
           <div class="brand-inline-controls">
             <span class="brand-spec-meta">Contrast vs {SURFACE_HEX[surface()]}</span>
-            <div class="brand-seg" role="group" aria-label="Color format">
-              <button
-                type="button"
-                aria-pressed={format() === "hex" ? "true" : "false"}
-                onClick={() => setFormat("hex")}
-              >
-                HEX
-              </button>
-              <button
-                type="button"
-                aria-pressed={format() === "oklch" ? "true" : "false"}
-                onClick={() => setFormat("oklch")}
-              >
-                OKLCH
-              </button>
-              <button
-                type="button"
-                aria-pressed={format() === "token" ? "true" : "false"}
-                onClick={() => setFormat("token")}
-              >
-                Token
-              </button>
-            </div>
+            <SegmentedControl<ColorFormat>
+              aria-label="Color format"
+              size="xs"
+              value={format()}
+              onValueChange={(value) => {
+                if (value) setFormat(value)
+              }}
+            >
+              <SegmentedControlItem value="hex">HEX</SegmentedControlItem>
+              <SegmentedControlItem value="oklch">OKLCH</SegmentedControlItem>
+              <SegmentedControlItem value="token">Token</SegmentedControlItem>
+            </SegmentedControl>
           </div>
         </div>
 
         <div class="brand-palette-grid">
           <For each={SODIUM_BRAND_PALETTE}>
-            {(swatch) => {
-              const key = () => `color:${swatch.id}`
-              const copied = () => copiedKey() === key()
-              const name = () => swatchName(swatch)
-              const hex = () => swatchHex(swatch)
-              const val = () => swatchValue(swatch)
-              const ratio = () => formatContrast(contrastRatio(hex(), SURFACE_HEX[surface()]))
-              return (
-                <button
-                  type="button"
-                  class={["brand-swatch", { copied: copied() }]}
-                  onClick={() => void copy(key(), `${name()} (${val()})`, val())}
-                >
-                  <span class="brand-swatch-chip" style={{ background: hex(), color: contrastInk(hex()) }}>
-                    <span>{ratio()}</span>
-                  </span>
-                  <span class="brand-swatch-info">
-                    <span class="brand-swatch-top">
-                      <strong>{name()}</strong>
-                      <span class="brand-swatch-status">{copied() ? "Copied" : "Copy"}</span>
-                    </span>
-                    <span class="brand-swatch-val">{val()}</span>
-                    <small>{swatch.role}</small>
-                  </span>
-                </button>
-              )
-            }}
+            {(swatch) => (
+              <ColorSwatch
+                label={swatchName(swatch)}
+                hex={swatchHex(swatch)}
+                value={swatchValue(swatch)}
+                description={swatch.role}
+                compareTo={SURFACE_HEX[surface()]}
+              />
+            )}
           </For>
         </div>
       </section>
 
       <section class="brand-section" aria-labelledby="brand-rules-title">
         <div class="brand-section-head">
-          <h2 id="brand-rules-title">Proportions &amp; Restraint</h2>
+          <h2 id="brand-rules-title">Usage</h2>
           <span class="brand-spec-meta">4px grid · 95:5 monochrome ratio</span>
         </div>
         <div class="brand-rules">
           <div class="brand-rule">
-            <strong>Clearspace</strong>
-            <p>
-              Maintain at least 25% of the mark height in open negative space on all four sides of the doublet rails.
-            </p>
+            <strong>Clear space</strong>
+            <p>Leave at least a quarter of the mark’s height clear on each side.</p>
           </div>
           <div class="brand-rule">
             <strong>Optical scale</strong>
-            <p>
-              Use the enclosed App Tile at 16px–20px favicons, the unboxed Signal Mark from 20px up, and the Lockup from
-              96px.
-            </p>
+            <p>Use the App Tile for favicons at 16–20px, the Signal Mark from 20px, and the full lockup from 96px.</p>
           </div>
           <div class="brand-rule">
-            <strong>589 nm signal discipline</strong>
-            <p>
-              Reserve Sodium D-Line amber strictly for the doublet dot and live status indicators—never for fills,
-              borders, or gradients.
-            </p>
+            <strong>Signal amber</strong>
+            <p>Reserve amber for the dot in the mark and live status indicators.</p>
           </div>
         </div>
       </section>
-
-      <span class="brand-sr" role="status" aria-live="polite">
-        {announcement()}
-      </span>
     </div>
   )
 }

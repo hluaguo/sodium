@@ -1027,7 +1027,7 @@ export const showcases: RegistryItem[] = [
     title: "Brand Kit",
     description:
       "Present original marks, a color palette, typography specifications and copyable design tokens in one workspace.",
-    registryDependencies: ["button", "segmented-control", "tabs", "toggle", "clipboard"],
+    registryDependencies: ["color-swatch", "copy-button", "segmented-control", "tabs", "toggle"],
     helpers: ["brand-kit"],
     parts: ["BrandKit"],
     usage: `<BrandKit name="Kestrel" marks={marks} palette={palette} typography={typefaces} onCopy={(payload) => track(payload)} />`,
@@ -1067,9 +1067,9 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "brand-kit", attrs: ["data-surface"] }],
     agent: {
-      actions: ["setValue", "press", "setPressed"],
+      actions: ["setValue", "copy", "setPressed"],
       reads: ["label", "value", "items", "pressed"],
-      note: "Switch surfaces or sections and copy a named asset or token.",
+      note: "Switch sections or surfaces. Use copy on a named asset, color or CSS token.",
     },
     features: [
       "Mark previews on light and dark surfaces",

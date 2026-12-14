@@ -12,7 +12,6 @@
   "sodium/registry/react/examples/prompt-composer.tsx": 1,
   "sodium/registry/react/examples/stateful-button.tsx": 1,
   "sodium/registry/react/examples/voice-visualizer.tsx": 1,
-  "sodium/registry/react/ui/brand-kit.tsx": 1,
   "sodium/registry/react/variants/dot-matrix/in-a-button.tsx": 1,
   "sodium/registry/react/variants/dot-matrix/resolve.tsx": 1,
   "sodium/registry/shared/lib/sodium-clock.ts": 1,
@@ -36,7 +35,6 @@
   "sodium/registry/solid/examples/prompt-composer.tsx": 1,
   "sodium/registry/solid/examples/stateful-button.tsx": 1,
   "sodium/registry/solid/examples/voice-visualizer.tsx": 1,
-  "sodium/registry/solid/ui/brand-kit.tsx": 1,
   "sodium/registry/solid/variants/dot-matrix/in-a-button.tsx": 1,
   "sodium/registry/solid/variants/dot-matrix/resolve.tsx": 1
 }

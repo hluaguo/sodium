@@ -62,47 +62,6 @@ export function weightLabel(weight: number): string {
   return WEIGHT_LABELS[weight] ?? String(weight)
 }
 
-function parseHex(hex: string): [number, number, number] {
-  const clean = hex.trim().replace(/^#/, "")
-  const full =
-    clean.length === 3
-      ? clean
-          .split("")
-          .map((ch) => ch + ch)
-          .join("")
-      : clean.slice(0, 6)
-  if (!/^[0-9a-fA-F]{6}$/.test(full)) return [24, 24, 24]
-  return [
-    Number.parseInt(full.slice(0, 2), 16),
-    Number.parseInt(full.slice(2, 4), 16),
-    Number.parseInt(full.slice(4, 6), 16),
-  ]
-}
-
-function relativeLuminance(hex: string): number {
-  const [r, g, b] = parseHex(hex).map((channel) => {
-    const s = channel / 255
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-export function contrastRatio(hexA: string, hexB: string): number {
-  const lumA = relativeLuminance(hexA)
-  const lumB = relativeLuminance(hexB)
-  const lighter = Math.max(lumA, lumB)
-  const darker = Math.min(lumA, lumB)
-  return (lighter + 0.05) / (darker + 0.05)
-}
-
-export function formatContrast(ratio: number): string {
-  return `${ratio.toFixed(1)}:1`
-}
-
-export function contrastInk(hex: string): string {
-  return contrastRatio(hex, "#181818") >= contrastRatio(hex, "#FAFAFA") ? "#181818" : "#FAFAFA"
-}
-
 export function formatBrandColor(color: BrandColor, format: BrandColorFormat): string {
   if (format === "oklch") return color.oklch
   if (format === "token") return `var(${color.token})`
@@ -139,5 +98,3 @@ export function formatBrandTokensCss(
   ]
   return lines.join("\n")
 }
-
-export { copyText as copyBrandText } from "./sodium-clipboard"
