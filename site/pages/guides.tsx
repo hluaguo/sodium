@@ -38,8 +38,9 @@ function GetStarted() {
         <p>
           Use <strong>Page</strong> to arrange the examples together. Select a section to change its width, then choose{" "}
           <strong>Phone</strong> to check the narrow layout. Both downloads include <code>src/sodium-page.tsx</code> and
-          its layout CSS. For a walkthrough, try the <a href="/recipes">recipes</a> for charts, forms and common
-          actions.
+          its layout CSS. Save named layouts in <a href="/starter#projects">Projects</a> or import{" "}
+          <code>sodium.project.json</code> from either ZIP to restore the settings in another browser. For a
+          walkthrough, try the <a href="/recipes">recipes</a> for charts, forms and common actions.
         </p>
       </header>
 

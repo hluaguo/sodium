@@ -4,6 +4,7 @@ import { viteConfig } from "./vite-config.ts"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework, type TokenSystem } from "./catalog.ts"
 import { primitiveNote } from "../../sodium/registry/primitive-notes.ts"
 import { starterExample, starterLink, type Starter } from "./starter.ts"
+import { projectConfig, projectFilename } from "./starter-config.ts"
 import { pageStyles, type PageLayout } from "./starter-layout.ts"
 import type { compileDistribution } from "../../sodium/scripts/distribution.ts"
 import sitePackage from "../../package.json" with { type: "json" }
@@ -16,6 +17,9 @@ type Items = ReturnType<typeof compileDistribution>["items"]
 export type StarterSnapshot = { schema: 1; framework: Framework; items: Items }
 
 const pretty = (data: unknown) => JSON.stringify(data, null, 2) + "\n"
+
+const restoreGuide = (origin: string) =>
+  `To reopen this selection, layout and theme, import \`${projectFilename}\` in [Projects](${origin}/starter#projects). Changes to source files stay in your local app.`
 
 function manifest(framework: Framework, tailwind: boolean, dependencies: Set<string>) {
   const react = framework === "react"
@@ -403,6 +407,8 @@ function integrationGuide(starter: Starter, demos: Demo[], dependencies: Set<str
     "",
     ...demos.map((demo) => `- [${demo.title}](${origin}${demo.href}) in \`src/examples/${demo.id}.tsx\``),
     "",
+    restoreGuide(origin),
+    "",
     `[Edit selection](${origin}${starterLink(starter)}) · [Setup guide](${origin}/docs)`,
     "",
   ].join("\n")
@@ -429,6 +435,7 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
     }
   })
   const { framework, tokens } = starter
+  files.set(projectFilename, pretty(projectConfig(starter)))
   if (starter.page) {
     files.set("src/sodium-page.tsx", pageSource(starter.page, demos, framework))
     files.set("src/styles/sodium-page.css", pageStyles)
@@ -501,6 +508,8 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
       "Edit the example data and callbacks in `src/examples/`. The demos use local fixtures. Connect your own services before deploying them.",
       "",
       `The UI source lives in \`src/components/ui/\`. Import \`${TOKEN_SYSTEM_INFO[tokens].stylesheet}\` once, as in \`src/main.tsx\`. The \`@/\` alias points to \`src/\`.`,
+      "",
+      restoreGuide(origin),
       "",
       `[Edit this starter](${origin}${starterLink(starter)}) · [Sodium documentation](${origin}/docs)`,
       "",

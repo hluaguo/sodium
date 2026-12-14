@@ -45,6 +45,7 @@ import "./showcase.css"
 import "./starter.css"
 
 const StarterFiles = lazy(() => import("./starter-files"))
+const StarterProjects = lazy(() => import("./starter-projects"))
 
 const options = registry
   .flatMap((item) => {
@@ -247,6 +248,7 @@ export function StarterPage() {
   const [starter, setStarter] = createSignal(read)
   const [picker, setPicker] = createSignal(false)
   const [filesOpen, setFilesOpen] = createSignal(false)
+  const [projectsOpen, setProjectsOpen] = createSignal(location.hash === "#projects")
   const [editing, setEditing] = createSignal(location.hash === "#theme")
   const [mode, setMode] = createSignal<boolean>()
   let previousPage: PageLayout | undefined
@@ -286,6 +288,34 @@ export function StarterPage() {
     setStarter(next)
     if (persist && location.pathname.replace(/\/$/, "") === "/starter")
       history.replaceState(history.state, "", starterLink(next))
+  }
+  const viewProjects = (open: boolean) => {
+    setProjectsOpen(open)
+    if (!open && location.hash === "#projects")
+      history.replaceState(history.state, "", location.pathname + location.search)
+  }
+  const openProject = (next: Starter, name: string) => {
+    const previous = starter()
+    const page = previousPage
+    const wasEditing = editing()
+    const previousMode = mode()
+    viewProjects(false)
+    if (starterLink(next) === starterLink(previous)) return
+    const restore = (value: Starter) => {
+      previousPage = undefined
+      setMode(undefined)
+      setEditing(false)
+      setStarter(value)
+      if (location.pathname.replace(/\/$/, "") === "/starter")
+        history.replaceState(history.state, "", starterLink(value))
+    }
+    restore(next)
+    notifyUndoable("Opened “" + name + "”", () => {
+      restore(previous)
+      previousPage = page
+      setEditing(wasEditing)
+      setMode(previousMode)
+    })
   }
   const setPage = (enabled: boolean) => {
     if (!!starter().page === enabled) return
@@ -340,15 +370,17 @@ export function StarterPage() {
       setStarter(read)
       previousPage = undefined
       setEditing(location.hash === "#theme")
+      setProjectsOpen(location.hash === "#projects")
     }
-    const showTheme = () => {
+    const showPanel = () => {
       if (location.hash === "#theme") setEditing(true)
+      setProjectsOpen(location.hash === "#projects")
     }
-    window.addEventListener("hashchange", showTheme)
+    window.addEventListener("hashchange", showPanel)
     window.addEventListener("collectionnavigation", sync)
     window.addEventListener("popstate", sync)
     return () => {
-      window.removeEventListener("hashchange", showTheme)
+      window.removeEventListener("hashchange", showPanel)
       window.removeEventListener("collectionnavigation", sync)
       window.removeEventListener("popstate", sync)
     }
@@ -365,6 +397,14 @@ export function StarterPage() {
           },
         ]
       : []),
+    {
+      id: "starter-projects",
+      label: "Saved projects",
+      detail: "Save, open and import project layouts",
+      key: "p",
+      keywords: ["starter", "save project", "projects", "json", "import", "export", "restore"],
+      run: () => viewProjects(true),
+    },
     {
       id: "add-example",
       label: "Add an example",
@@ -420,21 +460,36 @@ export function StarterPage() {
             )}
           </For>
         </div>
-        <div class="starter-layout-switch" role="group" aria-label="Project layout">
-          <button type="button" aria-pressed={!starter().page ? "true" : "false"} onClick={() => setPage(false)}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-              <path d="M5.5 3v10" />
+        <div class="starter-modes">
+          <Button variant="outline" aria-haspopup="dialog" aria-keyshortcuts="p" onClick={() => viewProjects(true)}>
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M1.5 4A1.5 1.5 0 0 1 3 2.5h3l2 2h5A1.5 1.5 0 0 1 14.5 6v6a1.5 1.5 0 0 1-1.5 1.5H3A1.5 1.5 0 0 1 1.5 12Z" />
             </svg>
-            Gallery
-          </button>
-          <button type="button" aria-pressed={starter().page ? "true" : "false"} onClick={() => setPage(true)}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
-              <path d="M2 6.5h12M8 7v7" />
-            </svg>
-            Page
-          </button>
+            Projects
+          </Button>
+          <div class="starter-layout-switch" role="group" aria-label="Project layout">
+            <button type="button" aria-pressed={!starter().page ? "true" : "false"} onClick={() => setPage(false)}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+                <path d="M5.5 3v10" />
+              </svg>
+              Gallery
+            </button>
+            <button type="button" aria-pressed={starter().page ? "true" : "false"} onClick={() => setPage(true)}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
+                <path d="M2 6.5h12M8 7v7" />
+              </svg>
+              Page
+            </button>
+          </div>
         </div>
       </div>
       <div class="starter-workspace">
@@ -675,6 +730,27 @@ export function StarterPage() {
         </div>
       </Show>
       <ExamplePicker open={picker()} onChange={setPicker} items={starter().items} onAdd={add} />
+      <Dialog open={projectsOpen()} onOpenChange={viewProjects}>
+        <DialogContent class="starter-projects" data-agent-hidden>
+          <DialogTitle>Projects</DialogTitle>
+          <Show when={projectsOpen()}>
+            <Errored
+              fallback={(_error, retry) => (
+                <div role="alert">
+                  Couldn’t load projects.{" "}
+                  <Button variant="outline" onClick={() => retry()}>
+                    Retry
+                  </Button>
+                </div>
+              )}
+            >
+              <Loading fallback={<p role="status">Loading projects…</p>}>
+                <StarterProjects starter={starter()} onOpen={openProject} />
+              </Loading>
+            </Errored>
+          </Show>
+        </DialogContent>
+      </Dialog>
       <Dialog open={filesOpen()} onOpenChange={setFilesOpen}>
         <DialogContent class="starter-files" data-agent-hidden>
           <header>

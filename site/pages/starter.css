@@ -421,6 +421,12 @@
   margin-block-end: 1rem;
   font-family: var(--site-font-sans);
 }
+.starter-modes {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
 .starter-layout-switch,
 .starter-sizes,
 .starter-page-control [role="group"] {
@@ -536,7 +542,19 @@
     height: max(21rem, 56svh);
     min-height: 0;
   }
-  .starter-layout-switch {
+  .starter-modes {
     width: 100%;
+    gap: 0.5rem;
+  }
+  .starter-layout-switch {
+    flex: 1;
+  }
+  .starter-layout-switch > button {
+    padding-inline: 0.5rem;
+  }
+}
+@media (width <= 360px) {
+  .starter-layout-switch svg {
+    display: none;
   }
 }

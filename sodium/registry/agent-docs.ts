@@ -276,6 +276,7 @@ export function llmsTxt(siteUrl: string): string {
     "",
     `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
     "For a responsive page, add `layout=page`, `heading`, `gap` (12, 24 or 40 pixels) and one comma-separated `spans` entry per item (4, 6, 8 or 12 columns). The page stacks below 640px.",
+    `Both ZIP formats include \`sodium.project.json\`. Import it in [Projects](${siteUrl}/starter#projects) to restore the selection, layout and theme. The file excludes source edits and live demo state.`,
     "",
     "## Setup (once per project)",
     "",

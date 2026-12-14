@@ -95,6 +95,13 @@ const RECIPE_ENTRIES: Entry[] = recipes.map((recipe) => ({
 
 const RESOURCES: Entry[] = [
   {
+    href: "/starter#projects",
+    title: "Saved projects",
+    detail: "Reopen layouts in this browser or import sodium.project.json",
+    kind: "Tool",
+    keywords: ["starter", "saved", "library", "projects", "restore", "import", "json"],
+  },
+  {
     href: "/starter",
     title: "Project starter",
     detail: "Compose a page or gallery, edit the theme and download a project",
@@ -288,7 +295,11 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
     [
       { type: "group" as const, label: "This page", items: strip(commandItems()) },
       { type: "group" as const, label: "Docs", items: GUIDES.map(toItem) },
-      { type: "group" as const, label: "Resources", items: RESOURCES.map(toItem) },
+      {
+        type: "group" as const,
+        label: "Resources",
+        items: RESOURCES.filter((entry) => entry.href.split("#")[0] !== here()).map(toItem),
+      },
       { type: "group" as const, label: "Recipes", items: RECIPE_ENTRIES.map(toItem) },
       { type: "group" as const, label: "Actions", items: strip(quickActions()) },
       { type: "group" as const, label: "Primitives", items: PRIMITIVE_ENTRIES.map(toItem) },
