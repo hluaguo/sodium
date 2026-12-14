@@ -844,12 +844,16 @@ async function open(page: Page, name: string) {
   }
   if (name === "toast" || name.startsWith("toast/")) {
     await section.getByRole("button").first().click()
-    if (name === "toast") {
-      await page
-        .locator('[data-ui-sdk-announcer][aria-live="polite"]')
-        .filter({ hasText: "Deployed Apollo. Live at apollo.sodium.dev" })
-        .waitFor({ state: "attached" })
-    }
+    const announcement =
+      name === "toast"
+        ? "Deployed Apollo. Live at apollo.sodium.dev"
+        : name === "toast/undo"
+          ? "Color studies archived"
+          : /\S/
+    await page
+      .locator('[data-ui-sdk-announcer][aria-live="polite"]')
+      .filter({ hasText: announcement })
+      .waitFor({ state: "attached" })
     return true
   }
   if (name === "navbar" || name.startsWith("navbar/")) {
