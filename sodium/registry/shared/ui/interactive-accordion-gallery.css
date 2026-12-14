@@ -22,13 +22,6 @@
     gap: 0.5rem;
     min-width: 0;
   }
-  [data-slot="interactive-accordion-gallery"] [data-sd-interactive-accordion-gallery-controls] {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    min-width: 0;
-  }
   [data-slot="interactive-accordion-gallery"] [data-sd-interactive-accordion-gallery-title] {
     font-size: 1.125rem;
     font-weight: 600;
@@ -97,6 +90,11 @@
     gap: 1rem;
   }
   [data-sd-gallery-content] {
+    min-width: 0;
+    overflow: clip;
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-gallery-artwork] {
     transform-origin: top left;
     min-width: 0;
     display: grid;
@@ -104,14 +102,13 @@
     gap: 0.75rem;
     padding: 3.5rem 1.25rem 1.25rem;
     box-sizing: border-box;
-    opacity: 1;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  [data-sd-gallery-content][aria-hidden="true"] [data-sd-gallery-artwork] {
+    width: var(--_gallery-exit-width, 100%);
   }
   [data-sd-gallery-content][aria-hidden="true"] {
     position: absolute;
-    inset: 0 auto auto 0;
-    width: var(--_gallery-exit-width, 100%);
-
+    inset: 0;
     opacity: 0;
     pointer-events: none;
     user-select: none;
@@ -152,9 +149,6 @@
   @media (prefers-reduced-motion: reduce) {
     [data-sd-gallery-motion] {
       transform: none;
-    }
-    [data-sd-gallery-content] {
-      transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }
 }

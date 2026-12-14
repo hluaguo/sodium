@@ -16,25 +16,20 @@ export function navigate(event: KeyboardEvent, index: number, count: number, sel
   list?.querySelectorAll<HTMLButtonElement>("[data-sd-gallery-trigger]")[next]?.focus()
 }
 
-export function prepareGalleryExit(list: HTMLElement | null | undefined, previous: number) {
-  const plates = list?.querySelectorAll<HTMLElement>("[data-sd-accordion-gallery-frame]")
-  const from = plates?.[previous]
-  if (!from || !from.offsetWidth) return
-  from.style.setProperty("--_gallery-exit-width", from.offsetWidth + "px")
-}
-
 const pending = new WeakMap<HTMLElement, () => void>()
 const motions = new WeakMap<HTMLElement, Animation>()
 
 export function flipGallery(list: HTMLElement | null | undefined, mutate: () => void) {
   if (!list) return mutate()
   pending.get(list)?.()
+  const from = list.querySelector<HTMLElement>("[data-active] [data-sd-accordion-gallery-frame]")
+  if (from?.offsetWidth) from.style.setProperty("--_gallery-exit-width", from.offsetWidth + "px")
   const parts = () => [...list.querySelectorAll<HTMLElement>("[data-sd-gallery-motion]")]
   const reduced = list.ownerDocument.defaultView!.matchMedia("(prefers-reduced-motion: reduce)")
   const cancel = (el: HTMLElement) => {
     motions.get(el)?.cancel()
-    const content = el.querySelector<HTMLElement>("[data-sd-gallery-content]")
-    if (content) motions.get(content)?.cancel()
+    const artwork = el.querySelector<HTMLElement>("[data-sd-gallery-artwork]")
+    if (artwork) motions.get(artwork)?.cancel()
   }
   if (reduced.matches) {
     parts().forEach(cancel)
@@ -55,7 +50,7 @@ export function flipGallery(list: HTMLElement | null | undefined, mutate: () => 
       el,
       before: first.get(el.dataset.sdGalleryMotion),
       last: el.getBoundingClientRect(),
-      content: el.querySelector<HTMLElement>("[data-sd-gallery-content]"),
+      artwork: el.querySelector<HTMLElement>("[data-sd-gallery-artwork]"),
     }))
     const listRect = list.getBoundingClientRect()
     const px = list.offsetWidth / Math.max(1, listRect.width)
@@ -77,20 +72,20 @@ export function flipGallery(list: HTMLElement | null | undefined, mutate: () => 
       }
       void animation.finished.then(done, done)
     }
-    for (const { el, before, last, content } of after) {
+    for (const { el, before, last, artwork } of after) {
       if (!before || !last.width || !last.height || !before.width || !before.height) continue
       const x = (before.left - last.left) * px,
         y = (before.top - last.top) * py
-      const sx = content ? before.width / last.width : 1
-      const sy = content ? before.height / last.height : 1
+      const sx = artwork ? before.width / last.width : 1
+      const sy = artwork ? before.height / last.height : 1
       if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue
       animate(el, [
         { transform: `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})` },
         { transform: "translate3d(0, 0, 0) scale(1, 1)" },
       ])
-      if (content) {
+      if (artwork) {
         animate(
-          content,
+          artwork,
           Array.from({ length: 33 }, (_, i) => {
             const t = i / 32
             return { offset: t, transform: `scale(${1 / (sx + (1 - sx) * t)}, ${1 / (sy + (1 - sy) * t)})` }

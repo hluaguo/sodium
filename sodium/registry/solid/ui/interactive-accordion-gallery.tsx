@@ -5,7 +5,6 @@ import "./interactive-accordion-gallery.css"
 import {
   flipGallery,
   navigate,
-  prepareGalleryExit,
   type GalleryPanel,
   type InteractiveAccordionGalleryProps,
 } from "@/lib/sodium-interactive-accordion-gallery"
@@ -19,10 +18,7 @@ export function InteractiveAccordionGallery(props: InteractiveAccordionGalleryPr
   let list!: HTMLDivElement
   const select = (next: number) => {
     if (next === selected()) return
-    flipGallery(list, () => {
-      prepareGalleryExit(list, selected())
-      setActive(next)
-    })
+    flipGallery(list, () => setActive(next))
   }
   return (
     <div data-slot="interactive-accordion-gallery" data-sodium-block="">
@@ -61,11 +57,13 @@ export function InteractiveAccordionGallery(props: InteractiveAccordionGalleryPr
                   aria-labelledby={uid + "-trigger-" + index()}
                   aria-hidden={selected() !== index() ? "true" : "false"}
                 >
-                  <svg viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                    <path d={panel.path} />
-                    <circle cx="120" cy="120" r="4" fill="currentColor" />
-                  </svg>
-                  <p>{panel.description}</p>
+                  <div data-sd-gallery-artwork="">
+                    <svg viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                      <path d={panel.path} />
+                      <circle cx="120" cy="120" r="4" fill="currentColor" />
+                    </svg>
+                    <p>{panel.description}</p>
+                  </div>
                 </div>
               </div>
             </section>
