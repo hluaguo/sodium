@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web"
 import type { ChangeDetails } from "@ui-sdk/core"
 import type { SegmentedControlValueChangeReason } from "@ui-sdk/core/segmented-control"
 import { Button as ButtonPrimitive } from "@ui-sdk/solid/button"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js"
 import { Button } from "./button"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs"
@@ -198,11 +198,10 @@ export function BrandKit(props: BrandKitProps) {
         <div data-sd-brand-controls="">
           <SegmentedControl
             aria-label="Preview surface"
-            data-sd-brand-segmented=""
+            size="xs"
             value={surface()}
             onValueChange={handleSurfaceChange}
           >
-            <SegmentedControlIndicator />
             <SegmentedControlItem value="light">Light</SegmentedControlItem>
             <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
           </SegmentedControl>
@@ -316,11 +315,10 @@ export function BrandKit(props: BrandKitProps) {
             <span data-sd-brand-hint="">Contrast vs {BRAND_SURFACE_HEX[surface()]}</span>
             <SegmentedControl
               aria-label="Color format"
-              data-sd-brand-segmented=""
+              size="xs"
               value={colorFormat()}
               onValueChange={handleFormatChange}
             >
-              <SegmentedControlIndicator />
               <SegmentedControlItem value="hex">HEX</SegmentedControlItem>
               <SegmentedControlItem value="oklch">OKLCH</SegmentedControlItem>
               <SegmentedControlItem value="token">Token</SegmentedControlItem>
@@ -387,13 +385,12 @@ export function BrandKit(props: BrandKitProps) {
                   >
                     <SegmentedControl
                       aria-label="Typeface"
-                      data-sd-brand-segmented=""
+                      size="xs"
                       value={tf().id}
                       onValueChange={(next) => {
                         if (next) setSelectedFamilyId(next)
                       }}
                     >
-                      <SegmentedControlIndicator />
                       <For each={props.typography}>
                         {(family) => <SegmentedControlItem value={family.id}>{family.name}</SegmentedControlItem>}
                       </For>
@@ -402,13 +399,12 @@ export function BrandKit(props: BrandKitProps) {
 
                   <SegmentedControl
                     aria-label="Font weight"
-                    data-sd-brand-segmented=""
+                    size="xs"
                     value={String(activeWeight())}
                     onValueChange={(next) => {
                       if (next) setSelectedWeight(Number(next))
                     }}
                   >
-                    <SegmentedControlIndicator />
                     <For each={tf().weights}>
                       {(w) => (
                         <SegmentedControlItem value={String(w)} aria-label={`${weightLabel(w)} ${w}`}>

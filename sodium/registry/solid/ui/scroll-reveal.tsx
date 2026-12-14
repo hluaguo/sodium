@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web"
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { Button } from "./button"
 import {
   clampRevealStagger,
@@ -127,7 +127,7 @@ export function ScrollReveal(props: ScrollRevealProps) {
           <div data-sd-reveal-controls="">
             <div data-sd-reveal-control-group="">
               <SegmentedControl
-                data-sd-reveal-segmented=""
+                size="xs"
                 aria-label="Reveal effect"
                 value={effect()}
                 onValueChange={(value) => {
@@ -137,13 +137,12 @@ export function ScrollReveal(props: ScrollRevealProps) {
                   setPhase((previous) => nextReplayPhase(previous))
                 }}
               >
-                <SegmentedControlIndicator />
                 <For each={SCROLL_REVEAL_EFFECTS}>
                   {(item) => <SegmentedControlItem value={item.value}>{item.label}</SegmentedControlItem>}
                 </For>
               </SegmentedControl>
               <SegmentedControl
-                data-sd-reveal-segmented=""
+                size="xs"
                 aria-label="Reveal direction"
                 value={direction()}
                 onValueChange={(value) => {
@@ -153,19 +152,12 @@ export function ScrollReveal(props: ScrollRevealProps) {
                   setPhase((previous) => nextReplayPhase(previous))
                 }}
               >
-                <SegmentedControlIndicator />
                 <For each={SCROLL_REVEAL_DIRECTIONS}>
                   {(item) => <SegmentedControlItem value={item.value}>{item.label}</SegmentedControlItem>}
                 </For>
               </SegmentedControl>
             </div>
-            <SegmentedControl
-              data-sd-reveal-segmented=""
-              aria-label="Reveal chapter"
-              value={chapterId() || null}
-              onValueChange={goTo}
-            >
-              <SegmentedControlIndicator />
+            <SegmentedControl size="xs" aria-label="Reveal chapter" value={chapterId() || null} onValueChange={goTo}>
               <For each={props.chapters}>
                 {(chapter) => (
                   <SegmentedControlItem value={chapter.id} aria-label={chapter.title}>

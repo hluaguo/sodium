@@ -12,6 +12,8 @@ const formerComponents = [
   "terminal",
   "action-log",
   "outcome-summary",
+  "scroll-reveal",
+  "scroll-scene",
 ]
 const formerBlocks = [
   "cursor-spotlight",
@@ -20,8 +22,6 @@ const formerBlocks = [
   "flip-card",
   "stories",
   "tactile-carousel",
-  "scroll-reveal",
-  "scroll-scene",
   "kinetic-headline",
   "card-stack",
   "morph-tray",

@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { Button } from "./button"
 import {
   clampRevealStagger,
@@ -124,7 +124,7 @@ export function ScrollReveal(props: ScrollRevealProps) {
           <div data-sd-reveal-controls="">
             <div data-sd-reveal-control-group="">
               <SegmentedControl
-                data-sd-reveal-segmented=""
+                size="xs"
                 aria-label="Reveal effect"
                 value={effect}
                 onValueChange={(value) => {
@@ -134,7 +134,6 @@ export function ScrollReveal(props: ScrollRevealProps) {
                   setPhase((previous) => nextReplayPhase(previous))
                 }}
               >
-                <SegmentedControlIndicator />
                 {SCROLL_REVEAL_EFFECTS.map((item) => (
                   <SegmentedControlItem key={item.value} value={item.value}>
                     {item.label}
@@ -142,7 +141,7 @@ export function ScrollReveal(props: ScrollRevealProps) {
                 ))}
               </SegmentedControl>
               <SegmentedControl
-                data-sd-reveal-segmented=""
+                size="xs"
                 aria-label="Reveal direction"
                 value={direction}
                 onValueChange={(value) => {
@@ -152,7 +151,6 @@ export function ScrollReveal(props: ScrollRevealProps) {
                   setPhase((previous) => nextReplayPhase(previous))
                 }}
               >
-                <SegmentedControlIndicator />
                 {SCROLL_REVEAL_DIRECTIONS.map((item) => (
                   <SegmentedControlItem key={item.value} value={item.value}>
                     {item.label}
@@ -160,13 +158,7 @@ export function ScrollReveal(props: ScrollRevealProps) {
                 ))}
               </SegmentedControl>
             </div>
-            <SegmentedControl
-              data-sd-reveal-segmented=""
-              aria-label="Reveal chapter"
-              value={chapterId || null}
-              onValueChange={goTo}
-            >
-              <SegmentedControlIndicator />
+            <SegmentedControl size="xs" aria-label="Reveal chapter" value={chapterId || null} onValueChange={goTo}>
               {props.chapters.map((chapter) => (
                 <SegmentedControlItem key={chapter.id} value={chapter.id} aria-label={chapter.title}>
                   {chapter.index}

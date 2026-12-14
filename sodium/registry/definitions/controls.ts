@@ -204,7 +204,12 @@ export const controls: RegistryItem[] = [
     parts: ["SegmentedControl", "SegmentedControlItem"],
     usage: `<SegmentedControl aria-label="View mode" defaultValue="overview">\n  <SegmentedControlItem value="overview">Overview</SegmentedControlItem>\n  <SegmentedControlItem value="activity">Activity</SegmentedControlItem>\n  <SegmentedControlItem value="settings">Settings</SegmentedControlItem>\n</SegmentedControl>`,
     props: [
-      { name: "size", type: `"sm" | "md" | "lg"`, default: '"md"', description: "Control height." },
+      {
+        name: "size",
+        type: `"xs" | "sm" | "md" | "lg"`,
+        default: '"md"',
+        description: "Control height. The compact xs size fits each label in a toolbar.",
+      },
       { name: "value / defaultValue", type: "string | null", description: "Controlled or initial selection." },
       { name: "onValueChange", type: "(value, details) => void", description: "Reports selection changes." },
       {
@@ -221,7 +226,7 @@ export const controls: RegistryItem[] = [
       { part: "segmented-control-item", attrs: ["data-checked", "data-unchecked", "data-disabled"] },
     ],
     agent: { actions: ["setValue"], reads: ["label", "value", "items"] },
-    controls: [{ name: "size", kind: "select", options: ["sm", "md", "lg"], default: "md" }],
+    controls: [{ name: "size", kind: "select", options: ["xs", "sm", "md", "lg"], default: "md" }],
     keyboard: [
       ["Arrow keys", "Move to and select an enabled item."],
       ["Space", "Select the focused item."],

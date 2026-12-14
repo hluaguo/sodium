@@ -161,14 +161,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "image-compare",
       "interactive-accordion-gallery",
     ],
-    "Scroll & interactive motion": [
-      "cursor-spotlight",
-      "focus-grid",
-      "scroll-reveal",
-      "scroll-scene",
-      "border-glow",
-      "scroll-progress",
-    ],
+    "Scroll & interactive motion": ["cursor-spotlight", "focus-grid", "border-glow", "scroll-progress"],
   },
   block: {
     "Work & planning": [
@@ -243,7 +236,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "subscription-plans",
     ],
     "Files & feedback": ["upload-progress-card", "collapsible-stack", "dynamic-island", "morph-bar"],
-    "Sites & content": ["navbar", "work-grid", "changelog-feed"],
+    "Sites & content": ["navbar", "work-grid", "scroll-reveal", "scroll-scene", "changelog-feed"],
     "Media & design": ["motion-editor", "motion-comparison", "brand-kit", "media-queue", "spatial-gallery"],
   },
   template: {

@@ -975,7 +975,7 @@ export const showcases: RegistryItem[] = [
     title: "Spatial Gallery",
     description:
       "Explore a collection in an interactive dimensional deck, switch projection, and shortlist selected artwork.",
-    registryDependencies: ["button", "toggle"],
+    registryDependencies: ["button", "segmented-control", "toggle"],
     helpers: ["spatial-gallery"],
     parts: ["SpatialGallery"],
     usage: `<SpatialGallery label="Architectural studies" items={items} defaultProjection="depth" onSelectedChange={(ids) => shortlist(ids)} />`,
@@ -1027,7 +1027,7 @@ export const showcases: RegistryItem[] = [
     title: "Brand Kit",
     description:
       "Present original marks, a color palette, typography specifications and copyable design tokens in one workspace.",
-    registryDependencies: ["button", "tabs", "toggle", "clipboard"],
+    registryDependencies: ["button", "segmented-control", "tabs", "toggle", "clipboard"],
     helpers: ["brand-kit"],
     parts: ["BrandKit"],
     usage: `<BrandKit name="Kestrel" marks={marks} palette={palette} typography={typefaces} onCopy={(payload) => track(payload)} />`,
@@ -1793,12 +1793,12 @@ export const showcases: RegistryItem[] = [
   }),
   showcase({
     name: "scroll-reveal",
-    layer: "component",
+    layer: "block",
     title: "Scroll Reveal",
     description:
       "Reveal an editorial grid as it enters a contained scroll viewport, with adjustable direction and motion style.",
     category: "Motion",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "segmented-control"],
     helpers: ["scroll-reveal"],
     parts: ["ScrollReveal"],
     usage: '<ScrollReveal chapters={chapters} defaultEffect="rise" defaultDirection="up" />',
@@ -1836,12 +1836,12 @@ export const showcases: RegistryItem[] = [
   }),
   showcase({
     name: "scroll-scene",
-    layer: "component",
+    layer: "block",
     title: "Scroll Scene",
     description:
       "Create a scroll-linked presentation with sticky artwork, layered depth and navigable narrative chapters.",
     category: "Motion",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "segmented-control"],
     helpers: ["scroll-scene"],
     parts: ["ScrollScene", "scrollSceneArtwork"],
     usage: '<ScrollScene steps={steps} depth="layered" height="32rem" />',

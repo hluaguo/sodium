@@ -14,7 +14,7 @@ import {
   CarouselViewport,
   createCarouselController,
 } from "@ui-sdk/react/carousel"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { buttonAttrs } from "./button"
 import { Toggle } from "./toggle"
 import {
@@ -101,11 +101,10 @@ export function SpatialGallery(props: SpatialGalleryProps) {
           {showProjectionToggle ? (
             <SegmentedControl
               aria-label="Projection"
-              data-sd-gallery-projection=""
+              size="xs"
               value={projection}
               onValueChange={handleProjectionChange}
             >
-              <SegmentedControlIndicator />
               <SegmentedControlItem value="depth">Depth</SegmentedControlItem>
               <SegmentedControlItem value="flat">Flat</SegmentedControlItem>
             </SegmentedControl>

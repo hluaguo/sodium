@@ -13,7 +13,7 @@ import {
   CarouselViewport,
   createCarouselController,
 } from "@ui-sdk/solid/carousel"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { buttonAttrs } from "./button"
 import { Toggle } from "./toggle"
@@ -110,11 +110,10 @@ export function SpatialGallery(props: SpatialGalleryProps) {
           <Show when={props.showProjectionToggle ?? true}>
             <SegmentedControl
               aria-label="Projection"
-              data-sd-gallery-projection=""
+              size="xs"
               value={projection()}
               onValueChange={handleProjectionChange}
             >
-              <SegmentedControlIndicator />
               <SegmentedControlItem value="depth">Depth</SegmentedControlItem>
               <SegmentedControlItem value="flat">Flat</SegmentedControlItem>
             </SegmentedControl>
