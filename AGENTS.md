@@ -12,12 +12,12 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 
 ## Layout
 
-| Path                                                          | What it is                                         |
-| ------------------------------------------------------------- | -------------------------------------------------- |
-| `site/`, `index.html`, `vite.config.ts`, `tests/`, `scripts/` | Docs site, sodium-ui.dev, in Solid 2               |
-| `sodium/`                                                     | Components, blocks, motion effects, registry build |
-| `sodium-mcp/`                                                 | Sodium MCP server                                  |
-| `skills/`                                                     | Public Sodium MCP and design skills                |
+| Path                                                          | What it is                                                   |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `site/`, `index.html`, `vite.config.ts`, `tests/`, `scripts/` | Docs site, sodium-ui.dev, in Solid 2                         |
+| `sodium/`                                                     | Primitives, components, blocks, templates and registry build |
+| `sodium-mcp/`                                                 | Sodium MCP server                                            |
+| `skills/`                                                     | Public Sodium MCP and design skills                          |
 
 - Keep internal skills in the ignored `.claude/skills/` directory. The site and MCP plugin use the public list in [skills/registry.ts](./skills/registry.ts).
 - `pnpm registry` generates `public/r`, `public/llms*.txt`, `public/sodium-mcp.md`, `public/docs/*.md` and `public/.well-known/agent-skills/`. Don't edit them.
@@ -40,12 +40,13 @@ Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [
 - `pnpm check` selects changes against `origin/main` (`--changed` for uncommitted work, `--full` for everything). Add `--force` to bypass task cache reads.
 - Browser: after `pnpm build`, `pnpm exec playwright test --project playgrounds -g <name>` (also `motion`; `mcp` needs `pnpm --dir sodium-mcp build`, `parity` runs with `pnpm --dir sodium parity`).
 
-## Adding a component, block or variant
+## Adding a registry item or variant
 
-1. Follow `sodium/AGENTS.md` and run its checks from `sodium/`.
-2. For a component, add a Solid playground in `site/playgrounds.tsx` (list composed controls in `playgroundControls` in `scripts/component-checks.ts`). Blocks and motion effects load their Solid example automatically.
-3. Take `agent.actions` from a real `sodiumAgent.snapshot()` on `pnpm dev`.
-4. At the root: `pnpm lint && pnpm build && pnpm exec playwright test --project playgrounds -g <name>`.
+1. Choose the layer from the installed source using [docs/layering.md](./docs/layering.md). Follow `sodium/AGENTS.md` and run its checks from `sodium/`.
+2. For a primitive, add the shared TypeScript example and usage note described in [docs/primitives.md](./docs/primitives.md).
+3. For `ui()` components and `section()` blocks, add a Solid playground in `site/playgrounds.tsx`. List extra controls used only in the playground in `playgroundControls` in `scripts/component-checks.ts`. A `showcase()` loads its Solid example automatically and can present a component, block or template.
+4. Take UI `agent.actions` from a real `sodiumAgent.snapshot()` on `pnpm dev`.
+5. Run `pnpm lint && pnpm build` at the root. Check the playground with `pnpm exec playwright test --project playgrounds -g <name>` or exercise the primitive and its consumers.
 
 ## Docs site
 
