@@ -1,9 +1,6 @@
 import { definePrimitive, elements } from "@ui-sdk/core"
 
-export type FuseUndoButtonProps = {
-  label?: string
-  undoLabel?: string
-  committedLabel?: string
+export type UndoControlOptions = {
   duration?: number
   resetKey?: number
   disabled?: boolean
@@ -25,12 +22,7 @@ export const fuseUndoPrimitive = definePrimitive({
     onCancel: "callback",
     onReset: "callback",
   },
-  state: (
-    options: Pick<
-      FuseUndoButtonProps,
-      "duration" | "resetKey" | "disabled" | "onArm" | "onCommit" | "onCancel" | "onReset"
-    >,
-  ): FuseState => ({ value: "idle", disabled: !!options.disabled, cycle: 0 }),
+  state: (options: UndoControlOptions): FuseState => ({ value: "idle", disabled: !!options.disabled, cycle: 0 }),
   sync: (options) => ({ disabled: !!options.disabled }),
   api: (context) => {
     let timer: ReturnType<typeof setTimeout> | undefined

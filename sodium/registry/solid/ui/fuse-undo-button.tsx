@@ -1,9 +1,13 @@
 import { createParts } from "@ui-sdk/solid/primitive"
 import type { JSX } from "@solidjs/web"
 import "./fuse-undo-button.css"
-import { fuseUndoPrimitive, type FuseUndoButtonProps } from "@/lib/sodium-fuse-undo-button"
+import { fuseUndoPrimitive, type UndoControlOptions } from "@/lib/sodium-fuse-undo-button"
 
-export type { FuseUndoButtonProps }
+export type FuseUndoButtonProps = UndoControlOptions & {
+  label?: string
+  undoLabel?: string
+  committedLabel?: string
+}
 const { Root, Trigger, ConfirmButton } = createParts(fuseUndoPrimitive, {
   root: "div",
   trigger: "button",

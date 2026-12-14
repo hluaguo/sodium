@@ -12,6 +12,8 @@ UI SDK supplies unstyled controls and their interaction semantics. For example, 
 
 [Copy Control](https://sodium-ui.dev/primitives#copy-control) binds a clipboard write to a native button. It manages concurrent presses, failure and feedback reset. Use [Clipboard](https://sodium-ui.dev/primitives#clipboard) for a single write without a control.
 
+[Action Control](https://sodium-ui.dev/primitives#action-control) uses Pending Action to run one submission at a time. Attach it to a native button for busy and retry states or install [Stateful Button](https://sodium-ui.dev/components/stateful-button#parts) for the styled version. [Undo Control](https://sodium-ui.dev/primitives#undo-control) gives a pending change a cancel window and returns focus to the trigger when it ends. [Fuse Undo Button](https://sodium-ui.dev/components/fuse-undo-button#parts) adds the countdown and announcements.
+
 [Hold Control](https://sodium-ui.dev/primitives#hold-control), [Slide Control](https://sodium-ui.dev/primitives#slide-control), [Angle Control](https://sodium-ui.dev/primitives#angle-control) and [Drawing Grid](https://sodium-ui.dev/primitives#drawing-grid) own the gestures and keyboard behavior behind four styled controls. Use their root parts with your own markup. The examples show how to bind a DOM element, reflect state and release listeners. The component wrappers add the labels, icons, sizing and visual feedback.
 
 For a new primitive, add a matching TypeScript file to [shared examples](../sodium/registry/shared/examples/) and a usage note in [primitive notes](../sodium/registry/primitive-notes.ts). The same example appears in the code panel, both framework Markdown guides and the `usage` field of a Sodium MCP lookup.

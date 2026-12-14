@@ -3607,9 +3607,9 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Stage a destructive action with a depleting countdown and a chance to undo before it commits.",
-    ...ui("fuse-undo-button", ["fuse-undo-button"]),
+    ...ui("fuse-undo-button"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "undo-control"],
     parts: ["FuseUndoButton"],
     usage: `<FuseUndoButton label="Archive workspace" onCommit={() => archive()} onCancel={() => cancel()} />`,
     props: [
@@ -3645,9 +3645,9 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A stable action button that morphs between idle, loading, success and error feedback.",
-    ...ui("stateful-button", ["stateful-button"]),
+    ...ui("stateful-button"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "action-control"],
     parts: ["StatefulButton"],
     usage: `<StatefulButton label="Save" onAction={() => save()} />`,
     props: [

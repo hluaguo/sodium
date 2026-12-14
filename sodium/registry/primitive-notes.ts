@@ -1,6 +1,10 @@
 const notes: Record<string, string> = {
   "copy-control":
     "Bind the root to a native button. The control ignores duplicate presses while writing, reports success or error, and resets after two seconds. Set resetAfter in milliseconds to change the delay. Release the binding when the button unmounts.",
+  "action-control":
+    "Bind the root to a button. While its action runs, further presses are ignored. Let the promise reject to show the retry state. Pass state to manage the result yourself.",
+  "undo-control":
+    "Keep both buttons inside the root. After the first press, press the trigger again or use Escape to undo. End or the confirm button commits immediately. Destroying the control clears the pending timer.",
   "hold-control":
     "Hold the supplied button for 900 ms. A trusted activation from assistive technology arms it for a second press. Keep the button text accessible. Return the cleanup when the view closes.",
   "slide-control":

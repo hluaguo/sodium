@@ -9,6 +9,18 @@ export const foundation: RegistryItem[] = [
     { source: "copy-button", dependencies: deps, registryDependencies: ["clipboard"] },
   ),
   primitive(
+    "action-control",
+    "Action Control",
+    "Run an async action once per press. Expose loading, success and error states to a custom button.",
+    { source: "stateful-button", dependencies: deps, registryDependencies: ["pending-action"] },
+  ),
+  primitive(
+    "undo-control",
+    "Undo Control",
+    "Delay an action so it can be undone. Coordinate the countdown, keyboard shortcuts and focus between two buttons.",
+    { source: "fuse-undo-button", dependencies: deps },
+  ),
+  primitive(
     "hold-control",
     "Hold Control",
     "Recognize a sustained press, cancel on release or Escape, and accept two virtual activations.",

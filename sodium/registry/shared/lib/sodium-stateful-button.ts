@@ -1,12 +1,9 @@
 import { definePrimitive } from "@ui-sdk/core"
+import { createPendingAction } from "./sodium-pending-action"
 
 export type ActionState = "idle" | "loading" | "success" | "error"
-export type StatefulButtonProps = {
+export type ActionControlOptions = {
   state?: ActionState
-  label?: string
-  loadingLabel?: string
-  successLabel?: string
-  errorLabel?: string
   disabled?: boolean
   onAction?: () => void | Promise<unknown>
 }
@@ -15,7 +12,7 @@ type ButtonState = { value: ActionState; disabled: boolean }
 export const statefulButtonPrimitive = definePrimitive({
   name: "stateful-button",
   options: { state: "string", disabled: "boolean", onAction: "callback" },
-  state: (options: Pick<StatefulButtonProps, "state" | "disabled" | "onAction">): ButtonState => ({
+  state: (options: ActionControlOptions): ButtonState => ({
     value: options.state ?? "idle",
     disabled: !!options.disabled,
   }),
@@ -24,7 +21,6 @@ export const statefulButtonPrimitive = definePrimitive({
     disabled: !!options.disabled,
   }),
   api: (context) => {
-    let pending = false
     let alive = true
     context.onDestroy(() => {
       alive = false
@@ -32,20 +28,22 @@ export const statefulButtonPrimitive = definePrimitive({
     const set = (value: ActionState) => {
       if (alive && context.options().state === undefined) context.store.set({ value })
     }
+    const perform = createPendingAction(
+      (pending) => {
+        if (pending) set("loading")
+      },
+      (error) => {
+        if (error) set("error")
+      },
+    )
     return {
       async run() {
-        if (pending || context.options().disabled || context.store.get().value === "loading") return
-        if (!context.options().onAction) return
-        pending = true
-        set("loading")
-        try {
-          await context.options().onAction?.()
+        const { disabled, onAction } = context.options()
+        if (!alive || disabled || !onAction || context.store.get().value === "loading") return
+        await perform(async () => {
+          await onAction()
           set("success")
-        } catch {
-          set("error")
-        } finally {
-          pending = false
-        }
+        })
       },
     }
   },

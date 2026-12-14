@@ -1,4 +1,12 @@
 const aliases: Record<string, string[]> = {
+  "action-control": ["async", "loading", "retry", "promise", "pending", "stateful button"],
+  "undo-control": ["timer", "delay", "cancel", "countdown", "reversible", "fuse undo button"],
+  "copy-control": ["clipboard", "copy button", "color swatch"],
+  "angle-control": ["dial", "rotation", "degrees"],
+  "hold-control": ["press", "hold to confirm"],
+  "slide-control": ["drag", "slide to confirm"],
+  "drawing-grid": ["glyph", "pixels", "draw"],
+  "scroll-progress": ["article", "reader", "chapter", "reading progress"],
   reorder: ["move", "sort", "sequence", "shift", "list"],
   "attachment-list": ["files", "chips", "upload", "remove"],
   "diff-lines": ["patch", "difference", "code changes", "source"],

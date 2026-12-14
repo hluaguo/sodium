@@ -1,8 +1,13 @@
 import { createParts } from "@ui-sdk/solid/primitive"
 import "./stateful-button.css"
-import { statefulButtonPrimitive, type StatefulButtonProps } from "@/lib/sodium-stateful-button"
+import { statefulButtonPrimitive, type ActionControlOptions } from "@/lib/sodium-stateful-button"
 
-export type { StatefulButtonProps }
+export type StatefulButtonProps = ActionControlOptions & {
+  label?: string
+  loadingLabel?: string
+  successLabel?: string
+  errorLabel?: string
+}
 export type { ActionState } from "@/lib/sodium-stateful-button"
 const { Root } = createParts(statefulButtonPrimitive, { root: "button" })
 export function StatefulButton(props: StatefulButtonProps) {
