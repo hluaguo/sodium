@@ -88,7 +88,9 @@ export class RegistryClient {
         ...(paths.preview ? { preview: this.baseUrl + paths.preview } : {}),
       }
     if (item.type !== "registry:ui") return { page: null, docs: null }
-    const group = item.meta?.layer === "template" ? "templates" : item.meta?.block ? "blocks" : "components"
+    const layer = item.meta?.layer
+    const group =
+      layer === "template" ? "templates" : layer === "block" || (!layer && item.meta?.block) ? "blocks" : "components"
     const name = encodeURIComponent(item.name)
     return { page: `${this.baseUrl}/${group}/${name}`, docs: `${this.baseUrl}/r/${framework}/${name}.md` }
   }

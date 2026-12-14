@@ -1,7 +1,15 @@
 import { createSignal } from "solid-js"
 import { prefersReducedMotion } from "./lib/motion"
 
-const [path, setPath] = createSignal(location.pathname)
+import { currentLocation } from "./lib/redirects"
+
+function readPath() {
+  const url = currentLocation(new URL(location.href))
+  if (url.href !== location.href) history.replaceState(history.state, "", url)
+  return url.pathname
+}
+
+const [path, setPath] = createSignal(readPath())
 
 function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
   if (!hash) return
@@ -25,7 +33,7 @@ function applyPath(next: string, resetScroll: boolean, hash = "") {
 }
 
 function navigate(to: string) {
-  const url = new URL(to, location.href)
+  const url = currentLocation(new URL(to, location.href))
   if (url.pathname === location.pathname) {
     const oldURL = location.href
     const queryChanged = url.search !== location.search
@@ -44,7 +52,7 @@ function navigate(to: string) {
   applyPath(url.pathname, true, url.hash)
 }
 
-window.addEventListener("popstate", () => applyPath(location.pathname, false, location.hash))
+window.addEventListener("popstate", () => applyPath(readPath(), false, location.hash))
 
 document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)

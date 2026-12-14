@@ -64,13 +64,13 @@ for (const framework of FRAMEWORKS) {
       meta: { layer: item.meta.layer },
     }
     catalogItems.push({ ...summary, files: item.files.map(({ path, type, target }) => ({ path, type, target })) })
-    const keywords = [...aliasesFor(item.name), ...(item.meta.block?.features ?? [])]
+    const keywords = [...aliasesFor(item.name), ...(item.meta.features ?? [])]
     index.push({
       ...summary,
       meta: {
         ...summary.meta,
         category: item.meta.category,
-        group: item.meta.block?.group,
+        group: item.meta.group,
         keywords: keywords.length ? keywords : undefined,
         requires: item.registryDependencies,
         exampleDependencies: demos?.example.dependencies.length ? demos.example.dependencies : undefined,

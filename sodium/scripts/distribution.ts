@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { gzipSync } from "node:zlib"
+import { groupOf } from "../registry/groups.ts"
+import { demoSteps } from "../registry/scenarios.ts"
 import { agentContract } from "../registry/agents.ts"
 import { dependenciesFor, filesFor, registry, resourcesFor, type Framework } from "../registry/registry.ts"
 import { demosFor } from "./demos.ts"
@@ -34,7 +36,12 @@ export function compileDistribution(framework: Framework) {
         category: item.category,
         framework: framework === "react" ? "react@19" : "solid@2",
         agent: item.agent,
-        block: item.block,
+        group: item.layer ? groupOf(item) : undefined,
+        features: item.features,
+        block:
+          item.layer === "block" || item.layer === "template"
+            ? { group: groupOf(item), features: item.features, steps: demoSteps(item) }
+            : undefined,
         resources,
         usage: item.layer === "primitive" ? demos?.example.code.trimEnd() : undefined,
         contract,

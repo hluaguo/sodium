@@ -77,12 +77,7 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
       "connection-beam",
       "media-queue",
       "activity-heatmap",
-      "diff-review",
-      "reorder-list",
-      "password-strength",
-      "tag-input",
-      "plan",
-      "context-usage-meter",
+      ...FEATURED,
     ])
     const measure = () => {
       const availableW = Math.max(1, frame.clientWidth - 16)
@@ -110,9 +105,7 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
         (Number(frame.dataset.layoutWidth) || undefined) ??
         (block
           ? (blockLayouts[item ?? ""] ?? Math.max(600, Math.min(900, availableW)))
-          : item === "diff-review"
-            ? 544
-            : Math.max(264, Math.min(712, availableW / zoom)))
+          : Math.max(264, Math.min(712, availableW / zoom)))
       const width = `${layoutW}px`
       if (natural.style.width !== width) natural.style.width = width
       const naturalW = Math.max(1, natural.offsetWidth, natural.scrollWidth) * zoom
@@ -195,7 +188,7 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
 }
 
 const HomeCode = lazy(() => import("./home-code"))
-const FEATURED = ["diff-review", "reorder-list", "password-strength", "tag-input", "plan", "context-usage-meter"]
+const FEATURED = ["glyph-editor", "line-chart", "calendar", "tag-input", "easing-editor", "context-usage-meter"]
 const GROUPS = COMPONENT_FAMILIES.map((family) => ({ family, items: familyItems(family) }))
 const ITEMS = GROUPS.flatMap((group) => group.items)
 type Scene = { item: RegistryItem; id: number }

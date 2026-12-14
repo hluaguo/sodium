@@ -1,7 +1,15 @@
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
-import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection, searchTerms } from "../lib/discovery"
+import {
+  BLOCK_GROUPS,
+  familyOf,
+  itemHref,
+  orderedBlocks,
+  blockItems,
+  matchesCollection,
+  searchTerms,
+} from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
 import { ArrowIcon, ResetIcon } from "../lib/icons"
@@ -98,14 +106,14 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
     <div class="block-index">
       <For each={BLOCK_GROUPS}>
         {(category) => (
-          <Show when={props.items.some((block) => block.block!.group === category)}>
+          <Show when={props.items.some((block) => familyOf(block) === category)}>
             <section>
               <Show when={props.grouped}>
                 <h2 class="showcase-family-title" data-agent-hidden>
                   {category}
                 </h2>
               </Show>
-              <CatalogIndex items={props.items.filter((block) => block.block!.group === category)} blocks />
+              <CatalogIndex items={props.items.filter((block) => familyOf(block) === category)} blocks />
             </section>
           </Show>
         )}
@@ -124,10 +132,10 @@ function Blocks() {
   const { group, setGroup, query, setQuery, view } = collection
   const matching = createMemo(() =>
     orderedBlocks.filter((block) =>
-      matchesCollection([block.title, block.description, block.block!.group, ...searchTerms(block)].join(" "), query()),
+      matchesCollection([block.title, block.description, familyOf(block), ...searchTerms(block)].join(" "), query()),
     ),
   )
-  const filtered = createMemo(() => matching().filter((block) => group() === "All" || block.block!.group === group()))
+  const filtered = createMemo(() => matching().filter((block) => group() === "All" || familyOf(block) === group()))
   const leading = (category: string) =>
     (category === "All" ? orderedBlocks : blockItems(category)).filter((item) => matching().includes(item)).slice(0, 2)
   const warm = (category: string) => Promise.all(leading(category).map((item) => preloadPreview(item.name)))
@@ -224,7 +232,7 @@ function Blocks() {
             <div class="exhibit-families">
               <For each={BLOCK_GROUPS}>
                 {(category) => (
-                  <Show when={filtered().some((block) => block.block!.group === category)}>
+                  <Show when={filtered().some((block) => familyOf(block) === category)}>
                     <section class="exhibit-family">
                       <Show when={group() === "All"}>
                         <h2 class="showcase-family-title" data-agent-hidden>
@@ -232,7 +240,7 @@ function Blocks() {
                         </h2>
                       </Show>
                       <div class="exhibits">
-                        <For each={filtered().filter((block) => block.block!.group === category)}>
+                        <For each={filtered().filter((block) => familyOf(block) === category)}>
                           {(block) => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}
                         </For>
                       </div>

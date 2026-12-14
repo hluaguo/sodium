@@ -202,7 +202,7 @@ export const GUIDE_META: GuideMeta[] = [
       ["/components/easing-editor", "Easing Editor"],
       ["/components/switch", "Switch"],
       ["/components/tabs", "Tabs"],
-      ["/blocks/slat-reveal", "Slat Reveal"],
+      ["/components/slat-reveal", "Slat Reveal"],
       ["/docs/mcp", "Record a transition"],
     ],
     prompt:
@@ -266,7 +266,7 @@ export const GUIDE_META: GuideMeta[] = [
       ["/docs/skills", "Agent skills"],
       ["/docs/motion", "Motion and reduced motion"],
       ["/docs/agents", "Agent Bridge"],
-      ["/blocks/slat-reveal", "Slat Reveal"],
+      ["/components/slat-reveal", "Slat Reveal"],
     ],
     detail: "Inspect layout defects and compare Chromium interaction filmstrips",
     description:

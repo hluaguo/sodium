@@ -32,14 +32,14 @@ const projects: ProjectIndexItem[] = [
     id: "reveal",
     title: "Scroll reveal",
     detail: "Scroll-driven transitions",
-    href: "https://sodium-ui.dev/blocks/scroll-reveal",
+    href: "https://sodium-ui.dev/components/scroll-reveal",
     image: { src: reveal, alt: "A rising sequence of black strips" },
   },
   {
     id: "tactile",
     title: "Tactile carousel",
     detail: "Pointer gestures",
-    href: "https://sodium-ui.dev/blocks/tactile-carousel",
+    href: "https://sodium-ui.dev/components/tactile-carousel",
     image: { src: tactile, alt: "A fan of five dark prints" },
   },
 ]

@@ -92,7 +92,8 @@ export const components = defineTool({
           title: item.title,
           description: item.description,
           layer: meta.layer,
-          kind: meta.layer === "template" ? "template" : kindOf(item.type, !!meta.block),
+          kind: kindOf(item.type, meta.layer, !!meta.block),
+          ...(meta.group ? { group: meta.group } : {}),
           framework: args.framework,
           url: registry.itemUrl(args.framework, item.name),
           ...registry.resources(args.framework, item),
@@ -137,9 +138,10 @@ export const components = defineTool({
   },
 })
 
-function kindOf(type: string, block: boolean) {
+function kindOf(type: string, layer: string | null | undefined, block: boolean) {
   if (type === "registry:lib") return "utility"
   if (type === "registry:style") return "theme"
+  if (layer === "component" || layer === "block" || layer === "template") return layer
   return block ? "block" : "component"
 }
 

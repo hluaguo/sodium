@@ -260,7 +260,7 @@ test("definition changes narrow by entry, while renames and changes outside entr
   for (const kind of ["controls", "showcases"]) {
     const path = `definitions/${kind}.ts`
     const entry = '{ name: "question-card", title: "Which?" }'
-    const before = `export const ${kind} = [{ name: "input", title: "输入" }, ${kind === "controls" ? entry : "freeBlock(" + entry + ")"}]`
+    const before = `export const ${kind} = [{ name: "input", title: "输入" }, ${kind === "controls" ? entry : "showcase(" + entry + ")"}]`
     const plan = (after: string) =>
       affectedPlan(["sodium/registry/" + path], () => registryChanges(path, before, after))
     assert.deepEqual(plan(before.replace("Which?", "Where?")).components, ["question-card"])

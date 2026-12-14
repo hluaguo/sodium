@@ -1,4 +1,5 @@
 import { itemHref, resourcesFor, getItem, type RegistryItem } from "./catalog.ts"
+import { currentPath } from "./redirects.ts"
 import { REPOSITORY } from "./repository.ts"
 import { FAQ } from "./faq.ts"
 import { familyOf, orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
@@ -48,14 +49,12 @@ const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
 const DOCS: Crumb = { name: "Docs", path: "/docs" }
 const LLMS: Alternate = { href: "/llms.txt", title: "Sodium for agents (llms.txt)" }
 
-const isMotion = (item: RegistryItem) => item.category === "Motion"
-
 function itemMeta(item: RegistryItem): PageMeta {
   const markdown = (["react", "solid"] as const).map((framework) => ({
     href: resourcesFor(item, framework).docs!,
     title: `${item.title} for ${framework === "react" ? "React" : "Solid"} (Markdown)`,
   }))
-  if (!item.block) {
+  if (item.layer === "component") {
     return {
       kind: "component",
       path: itemHref(item),
@@ -77,12 +76,11 @@ function itemMeta(item: RegistryItem): PageMeta {
       item,
     }
   }
-  const noun = isMotion(item) ? "motion effect" : "block"
   return {
     kind: "block",
     path: itemHref(item),
-    title: `${item.title} · React and Solid ${noun} · Sodium`,
-    description: `${item.description} A free, MIT-licensed ${noun} for React and Solid.`,
+    title: `${item.title} · React and Solid block · Sodium`,
+    description: `${item.description} A free, MIT-licensed block for React and Solid.`,
     crumbs: [HOME, BLOCKS, { name: item.title, path: itemHref(item) }],
     markdown,
     item,
@@ -102,7 +100,7 @@ function guideMeta(guide: GuideMeta): PageMeta {
 }
 
 export function pageMeta(pathname: string): PageMeta | undefined {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
+  const path = currentPath(pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname)
   if (path === "/") {
     return {
       kind: "home",
@@ -118,7 +116,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       kind: "components",
       path,
       title: `${CATALOG_COMPONENTS.length} React and Solid components · Sodium`,
-      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers and AI agent interfaces. Copy the source and style it with CSS tokens or Tailwind v4.`,
+      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers, charts and motion effects. Copy the source and style it with CSS tokens or Tailwind v4.`,
       crumbs: [HOME, COMPONENTS],
       markdown: [LLMS],
     }
@@ -127,8 +125,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "blocks",
       path,
-      title: "Blocks and motion effects for React and Solid · Sodium",
-      description: `${orderedBlocks.length} free application blocks and motion effects for React and Solid: complete, MIT-licensed interfaces built from Sodium components that AI agents can operate.`,
+      title: "Application blocks for React and Solid · Sodium",
+      description: `${orderedBlocks.length} free UI sections built from multiple React and Solid components. Explore sign-in forms, file transfers, dashboards and agent workflows.`,
       crumbs: [HOME, BLOCKS],
       markdown: [LLMS],
     }
@@ -148,7 +146,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       kind: "primitives",
       path,
       title: "Headless primitives for React and Solid · Sodium",
-      description: `${PRIMITIVES.length} headless TypeScript helpers for layout, motion, scheduling, data export and more. Copy a usage example or download the source with its dependencies.`,
+      description: `${PRIMITIVES.length} unstyled TypeScript primitives for controls, interaction, layout, motion and data. Copy a usage example or download the source with its dependencies.`,
       crumbs: [HOME, PRIMITIVES_CRUMB],
       markdown: [LLMS],
     }
@@ -220,10 +218,10 @@ const LICENSE = "https://opensource.org/licenses/MIT"
 export const itemKind = (item: RegistryItem) =>
   item.layer === "template"
     ? "page template"
-    : item.category === "Motion"
-      ? "motion effect"
-      : item.block
-        ? "application block"
+    : item.layer === "block"
+      ? "application block"
+      : item.category === "Motion"
+        ? "motion component"
         : "component"
 
 export function socialTitle(meta: PageMeta) {
@@ -389,13 +387,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
         description: meta.item!.description,
         url,
         isPartOf: { "@id": SOFTWARE_ID },
-        keywords: [
-          meta.item!.title,
-          itemKind(meta.item!),
-          meta.item!.block?.group ?? familyOf(meta.item!),
-          "React",
-          "Solid",
-        ],
+        keywords: [meta.item!.title, itemKind(meta.item!), familyOf(meta.item!), "React", "Solid"],
         ...(dateModified ? { dateModified } : {}),
         ...sourceCode,
       })

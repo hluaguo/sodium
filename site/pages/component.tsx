@@ -86,17 +86,19 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const recipes = createMemo(() => recipesFor(props.item.name))
 
   const isTemplate = () => props.item.layer === "template"
-  const siblings = createMemo(() => (isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents))
+  const siblings = createMemo(() =>
+    isTemplate() ? TEMPLATES : props.item.layer === "block" ? orderedBlocks : orderedComponents,
+  )
   const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
   const prev = createMemo(() => siblings()[index() - 1])
   const next = createMemo(() => siblings()[index() + 1])
-  const group = () => props.item.block?.group ?? familyOf(props.item)
+  const group = () => familyOf(props.item)
   const hrefOf = itemHref
-  const kind = () => (isTemplate() ? "template" : props.item.block ? "block" : "component")
+  const kind = () => props.item.layer
   const collection = () =>
     isTemplate()
       ? { href: "/templates", title: "Templates" }
-      : props.item.block
+      : props.item.layer === "block"
         ? { href: "/blocks", title: "Blocks" }
         : { href: "/components", title: "Components" }
   usePageCommands(() => [
@@ -141,7 +143,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
   ])
 
   return (
-    <article class={["doc", "component-doc", { "doc-block": !!props.item.block }]}>
+    <article class={["doc", "component-doc", { "doc-block": !!props.item.showcase }]}>
       <header class="doc-head" data-agent-hidden>
         <div class="component-links">
           <p class="eyebrow">
@@ -183,7 +185,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
               {(variant) => (
                 <VariantView
                   layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
-                  reflow={!!props.item.block && props.item.category !== "Motion"}
+                  reflow={!!props.item.showcase && props.item.category !== "Motion"}
                   item={props.item}
                   variant={variant}
                   load={docs()?.variants[variant.name]}
@@ -395,7 +397,7 @@ function PlaygroundView(props: {
   let demo: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   const hasControls = () => Boolean(props.item.controls?.length)
-  const reflow = () => !!props.item.block && props.item.category !== "Motion"
+  const reflow = () => !!props.item.showcase && props.item.category !== "Motion"
 
   onSettled(() => {
     const stage = fit
@@ -403,7 +405,7 @@ function PlaygroundView(props: {
     const matchCorners = reflow() ? previewCorners(stage) : undefined
     const resize = matchCorners && new ResizeObserver(() => matchCorners())
     resize?.observe(stage)
-    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: props.item.block ? 64 * 16 : 34 * 16 })
+    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: props.item.showcase ? 64 * 16 : 34 * 16 })
     let root = stage.firstElementChild
     let ready = !!stage.querySelector("[data-slot]")
     const observer = new MutationObserver(() => {
@@ -499,11 +501,11 @@ function PlaygroundView(props: {
 
   return (
     <section class="playground" aria-label={`${props.item.title} playground`}>
-      <div class={["frame", { "frame-block": !!props.item.block, "frame-solo": !props.item.block }]}>
+      <div class={["frame", { "frame-block": !!props.item.showcase, "frame-solo": !props.item.showcase }]}>
         <div class="stage">
           <div
             class={["stage-demo", { "fit-preview-frame": !reflow() }]}
-            data-sodium-block={props.item.block ? "" : undefined}
+            data-sodium-block={props.item.showcase ? "" : undefined}
             ref={demo}
             onPointerDown={(event) => {
               if (
@@ -1045,7 +1047,7 @@ function ControlField(props: { control: Control; value: any; onChange: (value: a
 }
 
 function StageSkeleton(props: { item: RegistryItem }) {
-  const kind = () => (!props.item.block ? "component" : props.item.category === "Motion" ? "motion" : "block")
+  const kind = () => (!props.item.showcase ? "component" : props.item.category === "Motion" ? "motion" : "block")
   return (
     <div class="stage-skeleton" data-kind={kind()} role="status" aria-label="Loading demo" data-agent-hidden>
       <Show

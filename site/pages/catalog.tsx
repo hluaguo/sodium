@@ -38,7 +38,8 @@ const previewShapes: Record<string, BentoShape> = {
   "expandable-notification": "wide",
   "collapsible-stack": "wide",
 }
-const previewShape = (item: RegistryItem) => previewShapes[item.name] ?? item.preview ?? "standard"
+const previewShape = (item: RegistryItem) =>
+  previewShapes[item.name] ?? item.preview ?? (item.showcase ? "wide" : "standard")
 
 function LiveCard(props: {
   item: RegistryItem
@@ -58,7 +59,7 @@ function LiveCard(props: {
     const width = (bento ? 52 : props.item.name === "radial-menu" ? 24 : 34) * 16
     return fitPreview(stage, fit, {
       layoutWidth: width,
-      maxLayoutWidth: width,
+      maxLayoutWidth: props.item.showcase ? 52 * 16 : width,
       bounded: () => matchMedia("(min-width: 680px)").matches,
       reserveHeight: bento,
       measurementKey: props.item.name,
@@ -127,7 +128,7 @@ function CatalogGrid(props: {
     }))
   })
   return (
-    <div class="catalog-grid">
+    <div class="catalog-grid" data-wide={props.items.every((item) => item.showcase) ? "" : undefined}>
       <For each={props.items}>
         {(item, index) => (
           <LiveCard

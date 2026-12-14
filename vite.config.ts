@@ -145,6 +145,7 @@ function sodiumDocs(): Plugin {
       for (const source of [
         "contracts",
         "graph",
+        "groups",
         "definitions/builders",
         "definitions/controls",
         "definitions/showcases",

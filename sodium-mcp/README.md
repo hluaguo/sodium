@@ -2,9 +2,9 @@
 
 **Record UI interactions frame by frame from your coding agent.** A button jumps when you hover. A dialog clips on mobile. Give Sodium MCP the page and the interaction, and your agent can bring back a timestamped filmstrip, inspect the frame where the layout changes, and replay the same input after a fix.
 
-**One click, nine frames.** In [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), the **Swap image** button turns eight horizontal slats to reveal a wave. Read the frames from left to right. At 322 ms, the top slats show the wave while the orbital drawing is still visible below.
+**One click, nine frames.** In [Slat Reveal](https://sodium-ui.dev/components/slat-reveal), the **Swap image** button turns eight horizontal slats to reveal a wave. Read the frames from left to right. At 322 ms, the top slats show the wave while the orbital drawing is still visible below.
 
-[![Nine timestamped frames from before the click to 1039 ms afterward, showing the wave appearing one slat at a time.](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-frames.webp)](https://sodium-ui.dev/blocks/slat-reveal)
+[![Nine timestamped frames from before the click to 1039 ms afterward, showing the wave appearing one slat at a time.](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-frames.webp)](https://sodium-ui.dev/components/slat-reveal)
 
 [Watch the default and reduced-motion recordings side by side](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-comparison.gif).
 
@@ -27,7 +27,7 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
 
 **Try a first recording.** Give your agent this prompt:
 
-> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
+> Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
 
 To try it on your own app, use your local development URL. To find an installable component, ask your agent to search the [Sodium registry](https://sodium-ui.dev/components).
 
@@ -70,7 +70,7 @@ Use `sodium_components` without opening a browser for a search, a `name` lookup 
 Combine any of these filters. Omit all three to browse the registry in order.
 
 - `query` matches words in names, titles, descriptions, layers, categories, groups, features, aliases and variants. Exact names rank first. Matching variant IDs appear in `variants`. Try `login` for Sign In or `button with icon` for a specific example.
-- `layer` selects `primitive`, `component`, `block` or `template`. Themes have a null layer.
+- `layer` selects `primitive`, `component`, `block` or `template`. Primitives supply unstyled interaction, layout and data mechanics. Components provide styled UI elements. Blocks coordinate several components in a section. Templates connect sections across a complete workflow. Themes have a null layer.
 - `uses` finds items that require another registry item directly or through their dependencies. It ignores dependencies exclusive to examples.
 
 ```json
@@ -101,7 +101,7 @@ A `name` lookup includes related recipes. The first page of a plain `query` can 
 { "name": "dialog", "framework": "react" }
 ```
 
-An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a standalone `preview` URL. Pass it to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
+An item reports its kind (component, block, template, theme or utility), `layer`, catalog `group` when available, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a standalone `preview` URL. Pass it to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
 ### Read a file or example
 

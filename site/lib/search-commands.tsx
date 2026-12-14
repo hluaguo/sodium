@@ -2,7 +2,7 @@ import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { aliasesFor } from "@registry/keywords"
 import { variantsFor } from "@registry/variants"
 import { recipeHref, recipes } from "@registry/recipes"
-import { installPrompt, components } from "./catalog.ts"
+import { installPrompt, uiItems } from "./catalog.ts"
 import { FRAMEWORK_INFO } from "./catalog.ts"
 import {
   COMPONENT_FAMILIES,
@@ -10,7 +10,6 @@ import {
   itemHref,
   BLOCK_GROUPS,
   blockItems,
-  MOTION_GROUPS,
   PRIMITIVE_GROUPS,
   TEMPLATES,
 } from "./discovery"
@@ -50,23 +49,23 @@ const GUIDES: Entry[] = [
   {
     href: "/primitives",
     title: "All primitives",
-    detail: "Headless behaviors behind components and blocks",
+    detail: "Unstyled controls, interaction and layout",
     kind: "Catalog",
     keywords: ["primitives", "headless", "hooks", "utilities", "lib", "behavior"],
   },
   {
     href: "/components",
     title: "All components",
-    detail: "Browse the component catalog",
+    detail: "Styled controls, displays and motion effects",
     kind: "Catalog",
-    keywords: ["catalog", "gallery", "index"],
+    keywords: ["catalog", "gallery", "index", "motion", "effects"],
   },
   {
     href: "/blocks",
     title: "All blocks",
-    detail: "Application screens and motion",
+    detail: "Ready-to-use UI sections",
     kind: "Catalog",
-    keywords: ["screens", "showcase", "motion"],
+    keywords: ["sections", "showcase", "workflow"],
   },
   {
     href: "/templates",
@@ -110,8 +109,16 @@ const COMPONENT_GROUPS = COMPONENT_FAMILIES.map((category) => ({
     href: hrefOf(c),
     title: c.title,
     detail: c.description,
-    kind: c.category,
-    keywords: [c.name, c.category, category, category.replace("&", "and"), "component", ...aliasesFor(c.name)],
+    kind: "Component",
+    keywords: [
+      c.name,
+      c.category,
+      category,
+      category.replace("&", "and"),
+      "component",
+      ...(c.features ?? []),
+      ...aliasesFor(c.name),
+    ],
   })),
 }))
 
@@ -121,14 +128,14 @@ const BLOCK_ENTRIES = BLOCK_GROUPS.map((group) => ({
     href: hrefOf(c),
     title: c.title,
     detail: c.description,
-    kind: group,
+    kind: "Block",
     keywords: [
       c.name,
       "block",
       group,
       group.replace("&", "and"),
-      ...(MOTION_GROUPS.includes(group) ? ["motion"] : []),
-      ...c.block!.features,
+      c.category,
+      ...(c.features ?? []),
       ...aliasesFor(c.name),
     ],
   })),
@@ -149,10 +156,10 @@ const TEMPLATE_ENTRIES: Entry[] = TEMPLATES.map((c) => ({
   title: c.title,
   detail: c.description,
   kind: "Template",
-  keywords: [c.name, "template", "page", ...c.block!.features, ...aliasesFor(c.name)],
+  keywords: [c.name, "template", "page", ...(c.features ?? []), ...aliasesFor(c.name)],
 }))
 
-const VARIANT_ENTRIES = components.flatMap((item) =>
+const VARIANT_ENTRIES = uiItems.flatMap((item) =>
   variantsFor(item.name).map<Entry>((variant) => ({
     href: itemHref(item) + "#variant-" + variant.name,
     title: item.title + " · " + variant.title,

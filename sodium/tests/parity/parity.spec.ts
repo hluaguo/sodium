@@ -163,7 +163,7 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
 
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
-  const block = getItem(name)?.block
+  const steps = getItem(name)?.steps
   if (name === "textured-progress") {
     const slider = section.getByRole("slider", { name: "Progress amount" })
     const bars = section.getByRole("progressbar")
@@ -189,7 +189,7 @@ async function open(page: Page, name: string) {
     await heads.press("Space")
     assert.equal(await heads.getAttribute("aria-pressed"), "true")
   }
-  if (block?.steps.length) {
+  if (steps?.length) {
     const result = await page.evaluate(async (steps) => {
       const agent = (
         window as unknown as {
@@ -201,7 +201,7 @@ async function open(page: Page, name: string) {
         }
       ).agent
       return agent.act({ steps })
-    }, block.steps)
+    }, steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
     if (name === "agent-composer") {
       await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()

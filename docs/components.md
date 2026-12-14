@@ -6,6 +6,6 @@ Sodium’s Toggle wraps the UI SDK Toggle primitive. The caller supplies a label
 
 [Data Table](https://sodium-ui.dev/components/data-table) accepts typed columns. Give each row a stable ID so selected records follow the reader across pages and sort changes. A column’s `value` determines ordering, while `renderCell` can format the value or add controls. Use [Table View](https://sodium-ui.dev/primitives#table-view) to filter before paging or export in the same order.
 
-In the registry, `ui()` supplies the `component` layer. Reusable visual effects also belong here. Text Highlight marks a phrase across line breaks and exposes its tone and stroke style. Its motion showcase uses `freeBlock()` with an explicit `layer: "component"` and keeps its existing demo route. [Text Highlight source](../sodium/registry/solid/ui/text-highlight.tsx) · [Registry manifest](../sodium/registry/registry.ts)
+In the registry, `ui()` supplies the `component` layer. Reusable visual effects also belong here. Text Highlight marks a phrase across line breaks and exposes its tone and stroke style. Its motion showcase uses `showcase()` with an explicit `layer: "component"` and appears in [Text & typography](https://sodium-ui.dev/components?group=Text+%26+typography). [Text Highlight source](../sodium/registry/solid/ui/text-highlight.tsx) · [Registry manifest](../sodium/registry/registry.ts)
 
 [All composition layers](layering.md)

@@ -6,8 +6,8 @@ import { test } from "node:test"
 import { join, posix } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
-  components,
-  freeBlocks,
+  uiItems,
+  showcaseItems,
   dependenciesFor,
   filesFor,
   FRAMEWORK_INFO,
@@ -479,7 +479,7 @@ for (const framework of FRAMEWORKS) {
       assert.ok(file.content.includes(fragment), fragment)
 
     const base = "https://sodium.example"
-    for (const item of components) {
+    for (const item of uiItems) {
       const plain = installPrompt(item.name, base, framework)
       const tailwind = installPrompt(item.name, base, framework, "tailwind")
       assert.equal(
@@ -607,7 +607,7 @@ test("every variant ships for both frameworks, imports registered components and
         const code = source(variantPath(framework, component, variant.name))
         for (const [, dep] of code.matchAll(/from\s+"@\/components\/ui\/([\w-]+)"/g)) {
           assert.ok(
-            components.some((entry) => entry.name === dep),
+            uiItems.some((entry) => entry.name === dep),
             `${framework}/${component}/${variant.name}: imports unknown component ${dep}`,
           )
         }
@@ -620,13 +620,13 @@ test("every variant ships for both frameworks, imports registered components and
   }
 })
 
-test("free blocks have public source, a complete example and verified agent steps", () => {
-  assert.ok(freeBlocks.length > 0)
-  for (const item of freeBlocks) {
+test("showcases have public source, a complete example and verified agent steps", () => {
+  assert.ok(showcaseItems.length > 0)
+  for (const item of showcaseItems) {
     assert.ok(item.category === "Blocks" || item.category === "Motion")
     assert.equal(item.type, "registry:ui")
-    assert.ok(item.block!.features.length > 0)
-    assert.ok(item.block!.steps.length > 0)
+    assert.ok(item.features!.length > 0)
+    assert.ok(item.steps!.length > 0)
     assert.ok(item.agent?.actions.length)
     for (const framework of FRAMEWORKS) {
       assert.ok(json(`r/${framework}/${item.name}.json`).files.length >= 2)

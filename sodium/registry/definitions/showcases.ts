@@ -1,6 +1,6 @@
 import { deps } from "../contracts.ts"
 import type { RegistryItem } from "../contracts.ts"
-import { freeBlock, ui } from "./builders.ts"
+import { showcase, ui } from "./builders.ts"
 const templateHeading = {
   name: "headingLevel",
   type: "1 | 2 | 3",
@@ -9,8 +9,9 @@ const templateHeading = {
 }
 
 export const showcases: RegistryItem[] = [
-  freeBlock({
+  showcase({
     name: "motion-comparison",
+    layer: "block",
     title: "Motion Comparison",
     description:
       "Scrub synchronized easing curves and compare equal time steps, a switch and a fan of cards at three playback speeds.",
@@ -63,18 +64,16 @@ export const showcases: RegistryItem[] = [
       reads: ["value", "label", "min", "max", "step"],
       note: "Set Preview time from 0 to 100 to inspect a frame. Use Replay preview to compare the whole duration.",
     },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Equal-time traces", "Synchronized scene playback", "Manual frame inspection"],
-      steps: [
-        { ref: "Preview scene", action: "setValue", args: ["fan"] },
-        { ref: "Preview time", action: "setValue", args: [65] },
-        { ref: "Playback speed", action: "setValue", args: ["0.25"] },
-      ],
-    },
+    features: ["Equal-time traces", "Synchronized scene playback", "Manual frame inspection"],
+    steps: [
+      { ref: "Preview scene", action: "setValue", args: ["fan"] },
+      { ref: "Preview time", action: "setValue", args: [65] },
+      { ref: "Playback speed", action: "setValue", args: ["0.25"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "dynamic-island",
+    layer: "block",
     title: "Dynamic Island",
     description: "An anchored status pill that morphs from standby to activity, timer and expanded session controls.",
     category: "Motion",
@@ -98,17 +97,15 @@ export const showcases: RegistryItem[] = [
       { name: "showModes", type: "boolean", default: "true", description: "Show the mode selector." },
     ],
     agent: { actions: ["setPressed", "press"], reads: ["label", "pressed"] },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Compositor-driven pill morph", "Live elapsed readout", "Pause and dismiss controls"],
-      steps: [
-        { ref: "Expanded", action: "setPressed", args: [true] },
-        { ref: "Pause", action: "press" },
-      ],
-    },
+    features: ["Compositor-driven pill morph", "Live elapsed readout", "Pause and dismiss controls"],
+    steps: [
+      { ref: "Expanded", action: "setPressed", args: [true] },
+      { ref: "Pause", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "morph-bar",
+    layer: "block",
     title: "Morph Bar",
     description:
       "An anchored selection pill that expands into batch actions and an inline confirmation or note composer.",
@@ -135,19 +132,17 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setPressed", "press", "setValue", "clear"], reads: ["label", "pressed", "value", "disabled"] },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Live selection summary", "Persistent anchored shell", "Inline action confirmation"],
-      steps: [
-        { ref: "Release plan", action: "setPressed", args: [true] },
-        { ref: "Selection actions", action: "press" },
-        { ref: "Tag", action: "press" },
-        { ref: "Action note", action: "setValue", args: ["Reviewed"] },
-      ],
-    },
+    features: ["Live selection summary", "Persistent anchored shell", "Inline action confirmation"],
+    steps: [
+      { ref: "Release plan", action: "setPressed", args: [true] },
+      { ref: "Selection actions", action: "press" },
+      { ref: "Tag", action: "press" },
+      { ref: "Action note", action: "setValue", args: ["Reviewed"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "cursor-spotlight",
+    layer: "component",
     title: "Cursor Spotlight",
     description:
       "A monochrome metric grid with a soft pointer-following surface highlight and an active tile detail readout.",
@@ -179,11 +174,8 @@ export const showcases: RegistryItem[] = [
       { name: "value / defaultValue / onValueChange", type: "string / callback", description: "Active tile." },
     ],
     agent: { actions: ["setPressed"], reads: ["label", "pressed"] },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Pointer-tracked compositor layer", "Fixed tile hit targets", "Selectable metric details"],
-      steps: [{ ref: "Latency", action: "setPressed", args: [true] }],
-    },
+    features: ["Pointer-tracked compositor layer", "Fixed tile hit targets", "Selectable metric details"],
+    steps: [{ ref: "Latency", action: "setPressed", args: [true] }],
   }),
   {
     name: "toolbar",
@@ -483,8 +475,9 @@ export const showcases: RegistryItem[] = [
     },
     controls: [],
   },
-  freeBlock({
+  showcase({
     name: "deal-pipeline",
+    layer: "block",
     title: "Deal Pipeline",
     description: "Track opportunity value, narrow the board by owner or account, and move deals between stages.",
     registryDependencies: ["button", "input", "flip"],
@@ -520,17 +513,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "placeholder"],
       note: "Search deals, filter by owner, or press the named stage action.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Pipeline totals", "Owner and text filters", "Stage changes"],
-      steps: [
-        { ref: "My deals", action: "press" },
-        { ref: "Advance Studio rollout", action: "press" },
-      ],
-    },
+    features: ["Pipeline totals", "Owner and text filters", "Stage changes"],
+    steps: [
+      { ref: "My deals", action: "press" },
+      { ref: "Advance Studio rollout", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "customer-directory",
+    layer: "block",
     title: "Customer Directory",
     description: "Find accounts, examine contact and relationship details, and manage customer follow-ups.",
     registryDependencies: ["button", "input"],
@@ -558,18 +549,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "placeholder"],
       note: "Search accounts, select an account, and update follow-up.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Searchable accounts", "Contact and activity detail", "Follow-up queue"],
-      steps: [
-        { ref: "Open Northline", action: "press" },
-        { ref: "Mark followed up", action: "press" },
-        { ref: "Needs follow-up", action: "press" },
-      ],
-    },
+    features: ["Searchable accounts", "Contact and activity detail", "Follow-up queue"],
+    steps: [
+      { ref: "Open Northline", action: "press" },
+      { ref: "Mark followed up", action: "press" },
+      { ref: "Needs follow-up", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "session-agenda",
+    layer: "block",
     title: "Session Agenda",
     description: "Search a program, expand session details and bookmark a personal agenda with conflict warnings.",
     registryDependencies: ["schedule", "collapsible", "input", "toggle", "flip"],
@@ -621,18 +610,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "pressed", "value", "open"],
       note: "Save a session by title and local start time. Search and Saved sessions only filter the list without changing the bookmarks.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Local dates", "Session search", "Bookmarks", "Schedule conflicts"],
-      steps: [
-        { ref: "Save Working with physical models, Fri, May 21, 11:30", action: "setPressed", args: [true] },
-        { ref: "Saved sessions only", action: "setPressed", args: [true] },
-        { ref: "Details for Working with physical models, Fri, May 21, 11:30", action: "setOpen", args: [true] },
-      ],
-    },
+    features: ["Local dates", "Session search", "Bookmarks", "Schedule conflicts"],
+    steps: [
+      { ref: "Save Working with physical models, Fri, May 21, 11:30", action: "setPressed", args: [true] },
+      { ref: "Saved sessions only", action: "setPressed", args: [true] },
+      { ref: "Details for Working with physical models, Fri, May 21, 11:30", action: "setOpen", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "meeting-planner",
+    layer: "block",
     title: "Meeting Planner",
     description: "Pick an available meeting date and time, review the details, and confirm a booking.",
     registryDependencies: ["button"],
@@ -663,18 +650,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "disabled"],
       note: "Navigate weeks, choose an available time, then book.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Week navigation", "Available time selection", "Booking feedback"],
-      steps: [
-        { ref: "Next week", action: "press" },
-        { ref: "09:00", action: "press" },
-        { ref: "Book meeting", action: "press" },
-      ],
-    },
+    features: ["Week navigation", "Available time selection", "Booking feedback"],
+    steps: [
+      { ref: "Next week", action: "press" },
+      { ref: "09:00", action: "press" },
+      { ref: "Book meeting", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "feedback-roadmap",
+    layer: "block",
     title: "Feedback Roadmap",
     description:
       "Rank a product backlog by community votes or recency, with reversible votes and clear delivery status.",
@@ -714,17 +699,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "pressed", "disabled", "items", "row"],
       note: "Set Sort feedback to votes or recent. Each feature has its own named Vote for … toggle; setPressed true or false to vote or withdraw.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Reversible votes", "Stable ranked backlog", "Vote or recency ordering", "Delivery statuses"],
-      steps: [
-        { ref: "Vote for Export activity to CSV", action: "setPressed", args: [true] },
-        { ref: "Sort feedback", action: "setValue", args: ["recent"] },
-      ],
-    },
+    features: ["Reversible votes", "Stable ranked backlog", "Vote or recency ordering", "Delivery statuses"],
+    steps: [
+      { ref: "Vote for Export activity to CSV", action: "setPressed", args: [true] },
+      { ref: "Sort feedback", action: "setValue", args: ["recent"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "project-board",
+    layer: "block",
     title: "Project Board",
     description: "Keep a team milestone on track with grouped work, task details, filters and completion.",
     registryDependencies: ["button", "checkbox", "input", "flip"],
@@ -750,20 +733,18 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "checked", "disabled", "value", "placeholder"],
       note: "Filter, select, complete or add tasks.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Work list and progress", "Task details", "Status filters and completion", "Inline task creation"],
-      steps: [
-        { ref: "View Finalize signup flow", action: "press" },
-        { ref: "Mark complete", action: "press" },
-        { ref: "New task", action: "setValue", args: ["Review budget"] },
-        { ref: "Add task", action: "press" },
-      ],
-    },
+    features: ["Work list and progress", "Task details", "Status filters and completion", "Inline task creation"],
+    steps: [
+      { ref: "View Finalize signup flow", action: "press" },
+      { ref: "Mark complete", action: "press" },
+      { ref: "New task", action: "setValue", args: ["Review budget"] },
+      { ref: "Add task", action: "press" },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "research-workbench",
+    layer: "block",
     title: "Research Workbench",
     description: "Trace collected findings to their sources, review the evidence, and compile a supported brief.",
     registryDependencies: ["hover-collection", "button", "animated-number", "status-glyph"],
@@ -814,18 +795,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items"],
       note: "Source and finding actions accept an id, a number or matching text. The submit action compiles kept findings with included evidence.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["Evidence-to-finding links", "Source and finding review", "Compile a supported brief"],
-      steps: [
-        { ref: "Why do new workspaces churn in their first 30 days?", action: "excludeSource", args: ["pricing"] },
-        { ref: "Why do new workspaces churn in their first 30 days?", action: "keepFinding", args: ["keys"] },
-        { ref: "Why do new workspaces churn in their first 30 days?", action: "submit" },
-      ],
-    },
+    features: ["Evidence-to-finding links", "Source and finding review", "Compile a supported brief"],
+    steps: [
+      { ref: "Why do new workspaces churn in their first 30 days?", action: "excludeSource", args: ["pricing"] },
+      { ref: "Why do new workspaces churn in their first 30 days?", action: "keepFinding", args: ["keys"] },
+      { ref: "Why do new workspaces churn in their first 30 days?", action: "submit" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "artifact-review",
+    layer: "block",
     title: "Artifact Review",
     description: "Inspect a generated document's versions, compare changes and approve it against a review checklist.",
     registryDependencies: ["button", "animated-number", "status-glyph"],
@@ -868,21 +847,19 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "version", "checked", "items"],
       note: "Select a version, review its checklist, and approve or request changes.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["Version history", "Inline word-level comparison", "Review progress and decision"],
-      steps: [
-        { ref: "Offline drafts release notes", action: "selectVersion", args: ["v2"] },
-        { ref: "Offline drafts release notes", action: "selectVersion", args: ["v3"] },
-        { ref: "Offline drafts release notes", action: "checkItem", args: ["accurate"] },
-        { ref: "Offline drafts release notes", action: "checkItem", args: ["limits"] },
-        { ref: "Offline drafts release notes", action: "approve" },
-      ],
-    },
+    features: ["Version history", "Inline word-level comparison", "Review progress and decision"],
+    steps: [
+      { ref: "Offline drafts release notes", action: "selectVersion", args: ["v2"] },
+      { ref: "Offline drafts release notes", action: "selectVersion", args: ["v3"] },
+      { ref: "Offline drafts release notes", action: "checkItem", args: ["accurate"] },
+      { ref: "Offline drafts release notes", action: "checkItem", args: ["limits"] },
+      { ref: "Offline drafts release notes", action: "approve" },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "inbox-triage",
+    layer: "block",
     title: "Inbox Triage",
     description:
       "Work through prioritized messages, preview context, complete a queue or take an item-specific action.",
@@ -930,19 +907,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "placeholder", "pressed", "checked", "items", "row"],
       note: "Search and filter the queue, select messages, then complete named messages or invoke supplied actions.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Priority and search filters", "Message preview", "Bulk completion and message actions"],
-      steps: [
-        { ref: "Search messages", action: "setValue", args: ["contract"] },
-        { ref: "Contract redlines for the renewal", action: "press" },
-        { ref: "Mark done: Contract redlines for the renewal", action: "press" },
-        { ref: "Search messages", action: "clear" },
-      ],
-    },
+    features: ["Priority and search filters", "Message preview", "Bulk completion and message actions"],
+    steps: [
+      { ref: "Search messages", action: "setValue", args: ["contract"] },
+      { ref: "Contract redlines for the renewal", action: "press" },
+      { ref: "Mark done: Contract redlines for the renewal", action: "press" },
+      { ref: "Search messages", action: "clear" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "spatial-gallery",
+    layer: "block",
     title: "Spatial Gallery",
     description:
       "Explore a collection in an interactive dimensional deck, switch projection, and shortlist selected artwork.",
@@ -986,17 +961,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "page", "playing", "value", "items", "pressed"],
       note: "Navigate the gallery by page, switch projection or shortlist the active item.",
     },
-    block: {
-      group: "Cards & image effects",
-      features: ["Perspective and flat projections", "Keyboard, pointer and swipe navigation", "Artwork selection"],
-      steps: [
-        { ref: "Architectural studies", action: "next" },
-        { ref: "Projection", action: "setValue", args: ["flat"] },
-      ],
-    },
+    features: ["Perspective and flat projections", "Keyboard, pointer and swipe navigation", "Artwork selection"],
+    steps: [
+      { ref: "Architectural studies", action: "next" },
+      { ref: "Projection", action: "setValue", args: ["flat"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "brand-kit",
+    layer: "block",
     title: "Brand Kit",
     description:
       "Present original marks, a color palette, typography specifications and copyable design tokens in one workspace.",
@@ -1044,22 +1017,20 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "pressed"],
       note: "Switch surfaces or sections and copy a named asset or token.",
     },
-    block: {
-      group: "Sites & content",
-      features: [
-        "Mark previews on light and dark surfaces",
-        "Palette contrast and code formats",
-        "Typography and CSS token copying",
-      ],
-      steps: [
-        { ref: "Preview surface", action: "setValue", args: ["dark"] },
-        { ref: "Brand kit sections", action: "setValue", args: ["palette"] },
-      ],
-    },
+    features: [
+      "Mark previews on light and dark surfaces",
+      "Palette contrast and code formats",
+      "Typography and CSS token copying",
+    ],
+    steps: [
+      { ref: "Preview surface", action: "setValue", args: ["dark"] },
+      { ref: "Brand kit sections", action: "setValue", args: ["palette"] },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "activity-heatmap",
+    layer: "block",
     title: "Activity Heatmap",
     description: "Explore daily activity across calendar ranges, isolate peaks, and inspect the events behind a day.",
     registryDependencies: ["animated-number", "button", "select", "tabs", "toggle"],
@@ -1115,19 +1086,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "pressed", "open", "disabled"],
       note: "Change the time range, choose intensity or a calendar date, and navigate through days.",
     },
-    block: {
-      group: "Data & operations",
-      features: ["Calendar activity grid", "Time range and intensity controls", "Keyboard navigation and day insights"],
-      steps: [
-        { ref: "Activity period", action: "setValue", args: ["90d"] },
-        { ref: "Intensity filter", action: "setValue", args: [["peak"]] },
-        { ref: "Previous day", action: "press" },
-        { ref: "Jump to peak day", action: "press" },
-      ],
-    },
+    features: ["Calendar activity grid", "Time range and intensity controls", "Keyboard navigation and day insights"],
+    steps: [
+      { ref: "Activity period", action: "setValue", args: ["90d"] },
+      { ref: "Intensity filter", action: "setValue", args: [["peak"]] },
+      { ref: "Previous day", action: "press" },
+      { ref: "Jump to peak day", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "ranked-breakdown",
+    layer: "block",
     title: "Ranked Breakdown",
     description: "Rank categories by total or change, compare trends and select a row to filter a linked view.",
     registryDependencies: [
@@ -1194,18 +1163,16 @@ export const showcases: RegistryItem[] = [
       actions: ["setValue", "clear", "setPressed", "press"],
       reads: ["label", "value", "items", "pressed", "disabled"],
     },
-    block: {
-      group: "Data & operations",
-      features: ["Total and change rankings", "Search with stable percentages", "Row selection and trend lines"],
-      steps: [
-        { ref: "Rank Sources", action: "setValue", args: ["change"] },
-        { ref: "Sources Newsletter", action: "setPressed", args: [true] },
-        { ref: "Search Sources", action: "setValue", args: ["news"] },
-      ],
-    },
+    features: ["Total and change rankings", "Search with stable percentages", "Row selection and trend lines"],
+    steps: [
+      { ref: "Rank Sources", action: "setValue", args: ["change"] },
+      { ref: "Sources Newsletter", action: "setPressed", args: [true] },
+      { ref: "Search Sources", action: "setValue", args: ["news"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "metric-explorer",
+    layer: "block",
     title: "Metric Explorer",
     description: "Compare data series, inspect individual points, switch chart modes and review the underlying values.",
     registryDependencies: ["animated-number", "button", "collapsible", "select", "switch", "tabs", "toggle"],
@@ -1252,26 +1219,24 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "pressed", "open", "checked", "disabled"],
       note: "Select a series, change visualization and compare baseline, navigate points or open the data table.",
     },
-    block: {
-      group: "Data & operations",
-      features: [
-        "Metric and time range selection",
-        "Line/bar visualizations and baseline",
-        "Point inspection and accessible data table",
-      ],
-      steps: [
-        { ref: "Metric", action: "setValue", args: ["Error rate"] },
-        { ref: "Time period", action: "setValue", args: ["30d"] },
-        { ref: "Chart mode", action: "setValue", args: [["bar"]] },
-        { ref: "Compare baseline", action: "setChecked", args: [false] },
-        { ref: "Previous point", action: "press" },
-        { ref: "Data table", action: "setOpen", args: [true] },
-      ],
-    },
+    features: [
+      "Metric and time range selection",
+      "Line/bar visualizations and baseline",
+      "Point inspection and accessible data table",
+    ],
+    steps: [
+      { ref: "Metric", action: "setValue", args: ["Error rate"] },
+      { ref: "Time period", action: "setValue", args: ["30d"] },
+      { ref: "Chart mode", action: "setValue", args: [["bar"]] },
+      { ref: "Compare baseline", action: "setChecked", args: [false] },
+      { ref: "Previous point", action: "press" },
+      { ref: "Data table", action: "setOpen", args: [true] },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "availability-grid",
+    layer: "block",
     title: "Availability Grid",
     description: "See team capacity over working days, focus on a team or date, and inspect individual availability.",
     registryDependencies: ["animated-number", "avatar", "button", "select", "toggle"],
@@ -1328,23 +1293,21 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "disabled", "open", "pressed"],
       note: "Filter by team or capacity, focus a date and press a named person-day cell for details.",
     },
-    block: {
-      group: "Work & planning",
-      features: [
-        "Working-day capacity timeline",
-        "Team and availability filters",
-        "Keyboard navigation and capacity details",
-      ],
-      steps: [
-        { ref: "Wednesday, December 9", action: "setPressed", args: [true] },
-        { ref: "Has capacity", action: "setPressed", args: [true] },
-        { ref: "Sofia Marín, Thursday, December 10: 8 h free", action: "press" },
-      ],
-    },
+    features: [
+      "Working-day capacity timeline",
+      "Team and availability filters",
+      "Keyboard navigation and capacity details",
+    ],
+    steps: [
+      { ref: "Wednesday, December 9", action: "setPressed", args: [true] },
+      { ref: "Has capacity", action: "setPressed", args: [true] },
+      { ref: "Sofia Marín, Thursday, December 10: 8 h free", action: "press" },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "product-configurator",
+    layer: "block",
     title: "Product Configurator",
     description:
       "Customize a modular product with a live visual preview, compatible options, quantity and a transparent quote.",
@@ -1392,23 +1355,21 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value"],
       note: "Choose a named option and value, set quantity and extras or submit the current quote.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: [
-        "3D shelf with clickable hinged doors",
-        "Compatible finishes and add-ons",
-        "Quantity, discounts and quote",
-      ],
-      steps: [
-        { ref: "Tessel Shelf", action: "choose", args: ["finish", "walnut"] },
-        { ref: "Tessel Shelf", action: "setAddOn", args: ["back", true] },
-        { ref: "Bay 2 door open", action: "setPressed", args: [true] },
-        { ref: "Tessel Shelf", action: "setQuantity", args: [2] },
-      ],
-    },
+    features: [
+      "3D shelf with clickable hinged doors",
+      "Compatible finishes and add-ons",
+      "Quantity, discounts and quote",
+    ],
+    steps: [
+      { ref: "Tessel Shelf", action: "choose", args: ["finish", "walnut"] },
+      { ref: "Tessel Shelf", action: "setAddOn", args: ["back", true] },
+      { ref: "Bay 2 door open", action: "setPressed", args: [true] },
+      { ref: "Tessel Shelf", action: "setQuantity", args: [2] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "study-session",
+    layer: "block",
     title: "Study Session",
     description:
       "Practice recall with tactile flashcard reveals, confidence ratings, relearning and a useful review summary.",
@@ -1446,17 +1407,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "disabled"],
       note: "Reveal the answer, then press the named rating. Undo or end the round when needed.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Dimensional card reveal", "Recall ratings and review queue", "Session progress and revisit"],
-      steps: [
-        { ref: "Show answer", action: "press" },
-        { ref: "Knew it", action: "press" },
-      ],
-    },
+    features: ["Dimensional card reveal", "Recall ratings and review queue", "Session progress and revisit"],
+    steps: [
+      { ref: "Show answer", action: "press" },
+      { ref: "Knew it", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "reconciliation-desk",
+    layer: "block",
     title: "Reconciliation Desk",
     description:
       "Match cleared transactions to one or more invoices with suggested evidence, exact totals and undoable confirmations.",
@@ -1485,18 +1444,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "checked", "pressed", "items", "disabled"],
       note: "Select a transaction and invoices, confirm a balanced total or undo a named match.",
     },
-    block: {
-      group: "Data & operations",
-      features: ["Ranked invoice suggestions", "Live amount comparison", "Confirm and undo matched transactions"],
-      steps: [
-        { ref: "Confirm match", action: "press" },
-        { ref: "Show transactions", action: "setValue", args: [["matched"]] },
-        { ref: "Northline Studio payment", action: "press" },
-      ],
-    },
+    features: ["Ranked invoice suggestions", "Live amount comparison", "Confirm and undo matched transactions"],
+    steps: [
+      { ref: "Confirm match", action: "press" },
+      { ref: "Show transactions", action: "setValue", args: [["matched"]] },
+      { ref: "Northline Studio payment", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "subscription-plans",
+    layer: "block",
     title: "Subscription Plans",
     description: "Compare plans, billing cycles and add-ons before confirming a quote.",
     registryDependencies: ["animated-number", "button", "checkbox", "radio", "toggle"],
@@ -1537,19 +1494,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "pressed", "checked", "disabled"],
       note: "Select the plan and cycle, adjust available add-ons and confirm the quote.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Monthly and annual comparison", "Feature matrix", "Add-ons and transparent review quote"],
-      steps: [
-        { ref: "Plan", action: "setValue", args: ["team"] },
-        { ref: "Billing cycle", action: "setValue", args: [["annual"]] },
-        { ref: "Extra storage", action: "setChecked", args: [true] },
-        { ref: "Confirm plan", action: "press" },
-      ],
-    },
+    features: ["Monthly and annual comparison", "Feature matrix", "Add-ons and transparent review quote"],
+    steps: [
+      { ref: "Plan", action: "setValue", args: ["team"] },
+      { ref: "Billing cycle", action: "setValue", args: [["annual"]] },
+      { ref: "Extra storage", action: "setChecked", args: [true] },
+      { ref: "Confirm plan", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "setup-checklist",
+    layer: "block",
     title: "Setup Checklist",
     description: "Guide workspace setup with editable steps, live progress and an explicit, resumable completion flow.",
     registryDependencies: ["animated-number", "button", "input", "radio", "select", "switch"],
@@ -1586,16 +1541,13 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "checked", "disabled", "open"],
       note: "Review or reopen steps, set fields, save and continue, and finish when required steps are complete.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Resume and edit steps", "Validated fields and optional skips", "Progress and completion payload"],
-      steps: [
-        { ref: "Join policy", action: "setValue", args: ["domain"] },
-        { ref: "Save and continue", action: "press" },
-      ],
-    },
+    features: ["Resume and edit steps", "Validated fields and optional skips", "Progress and completion payload"],
+    steps: [
+      { ref: "Join policy", action: "setValue", args: ["domain"] },
+      { ref: "Save and continue", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "tilt-card",
     layer: "component",
     title: "Tilt Card",
@@ -1632,13 +1584,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["press"], reads: ["label", "disabled"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Pointer-driven perspective", "Layered artwork planes", "Keyboard angle presets"],
-      steps: [{ ref: "Inspect right", action: "press" }],
-    },
+    features: ["Pointer-driven perspective", "Layered artwork planes", "Keyboard angle presets"],
+    steps: [{ ref: "Inspect right", action: "press" }],
   }),
-  freeBlock({
+  showcase({
     name: "morph-card",
     layer: "component",
     title: "Morph Card",
@@ -1662,14 +1611,11 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["press"], reads: ["label", "disabled"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Responsive editorial grid", "Shared-element expansion", "Escape and focus restoration"],
-      steps: [{ ref: "Open Orbit", action: "press" }],
-    },
+    features: ["Responsive editorial grid", "Shared-element expansion", "Escape and focus restoration"],
+    steps: [{ ref: "Open Orbit", action: "press" }],
     keyboard: [["Escape", "Return to the grid and restore focus."]],
   }),
-  freeBlock({
+  showcase({
     name: "flip-card",
     layer: "component",
     title: "Flip Card",
@@ -1683,16 +1629,13 @@ export const showcases: RegistryItem[] = [
       { name: "front / back", type: "() => JSX.Element", description: "Presentational content for each face." },
     ],
     agent: { actions: ["press"], reads: ["label", "disabled"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Horizontal and vertical axes", "Front and back plate", "Reduced-motion crossfade"],
-      steps: [
-        { ref: "Vertical", action: "press" },
-        { ref: "Flip plate", action: "press" },
-      ],
-    },
+    features: ["Horizontal and vertical axes", "Front and back plate", "Reduced-motion crossfade"],
+    steps: [
+      { ref: "Vertical", action: "press" },
+      { ref: "Flip plate", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "stories",
     layer: "component",
     title: "Stories",
@@ -1750,22 +1693,19 @@ export const showcases: RegistryItem[] = [
       actions: ["setPage", "next", "previous", "setPlaying", "play", "pause"],
       reads: ["label", "page", "playing"],
     },
-    block: {
-      group: "Cards & image effects",
-      features: ["Tap either side or swipe", "Timed segments with direct selection", "Pause and play"],
-      steps: [
-        { ref: "A day in the Alps", action: "pause" },
-        { ref: "A day in the Alps", action: "setPage", args: [2] },
-        { ref: "A day in the Alps", action: "next" },
-      ],
-    },
+    features: ["Tap either side or swipe", "Timed segments with direct selection", "Pause and play"],
+    steps: [
+      { ref: "A day in the Alps", action: "pause" },
+      { ref: "A day in the Alps", action: "setPage", args: [2] },
+      { ref: "A day in the Alps", action: "next" },
+    ],
     keyboard: [
       ["ArrowLeft / ArrowRight", "Move between stories in the viewer or the progress bar."],
       ["Home / End", "Visit the first or last story."],
       ["Enter / Space", "Activate the focused playback or navigation control."],
     ],
   }),
-  freeBlock({
+  showcase({
     name: "tactile-carousel",
     layer: "component",
     title: "Tactile Carousel",
@@ -1787,20 +1727,17 @@ export const showcases: RegistryItem[] = [
       actions: ["setPage", "next", "previous", "setPlaying", "play", "pause", "setPressed"],
       reads: ["label", "page", "playing", "pressed"],
     },
-    block: {
-      group: "Cards & image effects",
-      features: ["Native swipe and keyboard paging", "Gliding dot indicators", "Optional looping"],
-      steps: [
-        { ref: "Form sequence", action: "next" },
-        { ref: "Loop slides", action: "setPressed", args: [false] },
-      ],
-    },
+    features: ["Native swipe and keyboard paging", "Gliding dot indicators", "Optional looping"],
+    steps: [
+      { ref: "Form sequence", action: "next" },
+      { ref: "Loop slides", action: "setPressed", args: [false] },
+    ],
     keyboard: [
       ["ArrowLeft / ArrowRight", "Page through slides."],
       ["Home / End", "Select first or last slide."],
     ],
   }),
-  freeBlock({
+  showcase({
     name: "scroll-reveal",
     layer: "component",
     title: "Scroll Reveal",
@@ -1836,17 +1773,14 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items"],
       note: "Navigate a chapter, pick a reveal style and replay the visual entrance.",
     },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["View-timeline reveal", "Selectable motion and direction", "Replay and readable fallback"],
-      steps: [
-        { ref: "Reveal chapter", action: "setValue", args: ["rhythm"] },
-        { ref: "Reveal effect", action: "setValue", args: ["scale"] },
-        { ref: "Replay chapter", action: "press" },
-      ],
-    },
+    features: ["View-timeline reveal", "Selectable motion and direction", "Replay and readable fallback"],
+    steps: [
+      { ref: "Reveal chapter", action: "setValue", args: ["rhythm"] },
+      { ref: "Reveal effect", action: "setValue", args: ["scale"] },
+      { ref: "Replay chapter", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "scroll-scene",
     layer: "component",
     title: "Scroll Scene",
@@ -1886,16 +1820,13 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "disabled"],
       note: "Select a chapter or move forward through the scroll-linked scene.",
     },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Scroll-linked scene transition", "Sticky visual planes", "Accessible chapter navigation"],
-      steps: [
-        { ref: "Chapters", action: "setValue", args: ["orbit"] },
-        { ref: "Next chapter", action: "press" },
-      ],
-    },
+    features: ["Scroll-linked scene transition", "Sticky visual planes", "Accessible chapter navigation"],
+    steps: [
+      { ref: "Chapters", action: "setValue", args: ["orbit"] },
+      { ref: "Next chapter", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "kinetic-headline",
     layer: "component",
     title: "Kinetic Headline",
@@ -1934,17 +1865,14 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items"],
       note: "Navigate or replay the headline and choose the motion effect.",
     },
-    block: {
-      group: "Text & typography",
-      features: ["Masked word and line reveals", "Rise, flip and fade effects", "Accessible phrase navigation"],
-      steps: [
-        { ref: "Editorial headline", action: "next" },
-        { ref: "Editorial headline", action: "setEffect", args: ["flip"] },
-        { ref: "Editorial headline", action: "setValue", args: ["motion"] },
-      ],
-    },
+    features: ["Masked word and line reveals", "Rise, flip and fade effects", "Accessible phrase navigation"],
+    steps: [
+      { ref: "Editorial headline", action: "next" },
+      { ref: "Editorial headline", action: "setEffect", args: ["flip"] },
+      { ref: "Editorial headline", action: "setValue", args: ["motion"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "card-stack",
     layer: "component",
     title: "Card Stack",
@@ -1982,17 +1910,15 @@ export const showcases: RegistryItem[] = [
       ["Home / End", "Go to the first or last card."],
       ["Enter / Space", "Activate the focused navigation button."],
     ],
-    block: {
-      group: "Cards & image effects",
-      features: ["Swipe navigation", "Layered artwork", "Direct card selection"],
-      steps: [
-        { ref: "Next card", action: "press" },
-        { ref: "Card 3: Rectangular tube", action: "press" },
-      ],
-    },
+    features: ["Swipe navigation", "Layered artwork", "Direct card selection"],
+    steps: [
+      { ref: "Next card", action: "press" },
+      { ref: "Card 3: Rectangular tube", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "morph-tray",
+    layer: "component",
     title: "Morph Tray",
     category: "Motion",
     description: "Move between nested action panels and return to the root with a confirmation message.",
@@ -2034,18 +1960,16 @@ export const showcases: RegistryItem[] = [
       ["Enter / Space", "Open a row or confirm an action."],
       ["Escape", "Return to the parent view."],
     ],
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Nested action panels", "Back navigation", "Confirmation announcements"],
-      steps: [
-        { ref: "Workspace access", action: "press" },
-        { ref: "Editor", action: "press" },
-        { ref: "Apply editor role", action: "press" },
-      ],
-    },
+    features: ["Nested action panels", "Back navigation", "Confirmation announcements"],
+    steps: [
+      { ref: "Workspace access", action: "press" },
+      { ref: "Editor", action: "press" },
+      { ref: "Apply editor role", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "column-profile",
+    layer: "block",
     title: "Column Profile",
     description:
       "Inspect one column, compare common values and narrow a dataset to a category, numeric range or empty cells.",
@@ -2092,17 +2016,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "min", "max", "step", "pressed"],
       note: "Move the range slider, then toggle Filter range. Text columns expose a toggle for each frequent value.",
     },
-    block: {
-      group: "Data & operations",
-      features: ["Missing and distinct counts", "Median and distribution", "Categorical and range filtering"],
-      steps: [
-        { ref: "Minutes per trip range", action: "setValue", args: [4] },
-        { ref: "Filter range", action: "setPressed", args: [true] },
-      ],
-    },
+    features: ["Missing and distinct counts", "Median and distribution", "Categorical and range filtering"],
+    steps: [
+      { ref: "Minutes per trip range", action: "setValue", args: [4] },
+      { ref: "Filter range", action: "setPressed", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "csv-import",
+    layer: "block",
     title: "CSV Import",
     description:
       "Drop a local file or paste spreadsheet rows. Edit the text, check column names and preview the first three rows before importing.",
@@ -2144,22 +2066,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "checked", "items", "value", "open", "query"],
       note: "Set Delimited text to paste rows, inspect the table and press Import rows to pass the data to onImport.",
     },
-    block: {
-      group: "Data & operations",
-      features: [
-        "CSV, TSV or pasted text",
-        "Editable preview",
-        "Up to 2 MB, 20,000 rows, 64 columns and 200,000 cells",
-      ],
-      steps: [
-        { ref: "Delimited text", action: "setValue", args: ["Name;Seats\nHarbor;18\nCentral;7"] },
-        { ref: "Separator", action: "setValue", args: ["semicolon"] },
-        { ref: "Import rows", action: "press" },
-      ],
-    },
+    features: ["CSV, TSV or pasted text", "Editable preview", "Up to 2 MB, 20,000 rows, 64 columns and 200,000 cells"],
+    steps: [
+      { ref: "Delimited text", action: "setValue", args: ["Name;Seats\nHarbor;18\nCentral;7"] },
+      { ref: "Separator", action: "setValue", args: ["semicolon"] },
+      { ref: "Import rows", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "distribution-explorer",
+    layer: "block",
     title: "Distribution Explorer",
     description:
       "Check the median and tail percentiles of a sample, compare with a baseline and inspect individual histogram ranges.",
@@ -2205,17 +2121,15 @@ export const showcases: RegistryItem[] = [
       ["Home / End", "Jump to the first or last option or range."],
     ],
     agent: { actions: ["setValue"], reads: ["label", "value", "items", "min", "max", "step"] },
-    block: {
-      group: "Data & operations",
-      features: ["Median and tail percentiles", "Optional baseline comparison", "Keyboard range inspection"],
-      steps: [
-        { ref: "Percentile", action: "setValue", args: ["95"] },
-        { ref: "Query latency range", action: "setValue", args: [17] },
-      ],
-    },
+    features: ["Median and tail percentiles", "Optional baseline comparison", "Keyboard range inspection"],
+    steps: [
+      { ref: "Percentile", action: "setValue", args: ["95"] },
+      { ref: "Query latency range", action: "setValue", args: [17] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "comparison-table",
+    layer: "block",
     title: "Comparison Table",
     category: "Motion",
     description:
@@ -2267,17 +2181,15 @@ export const showcases: RegistryItem[] = [
       ["Home / End", "Move to the first or last value in the current row."],
       ["Enter / Space", "Pin or release the focused cell."],
     ],
-    block: {
-      group: "Data & operations",
-      features: ["Gliding row and column guides", "Native table semantics", "Pinned comparison values"],
-      steps: [
-        { ref: "Build time, Current: 42.8 s", action: "setPressed", args: [true] },
-        { ref: "Peak memory, Target: 160 MB", action: "setPressed", args: [true] },
-      ],
-    },
+    features: ["Gliding row and column guides", "Native table semantics", "Pinned comparison values"],
+    steps: [
+      { ref: "Build time, Current: 42.8 s", action: "setPressed", args: [true] },
+      { ref: "Peak memory, Target: 160 MB", action: "setPressed", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "focus-grid",
+    layer: "component",
     title: "Focus Grid",
     category: "Motion",
     description: "Trace a focus frame around specimen tiles and select one to pin its details.",
@@ -2311,13 +2223,10 @@ export const showcases: RegistryItem[] = [
       ["Tab", "Focus a specimen tile."],
       ["Enter / Space", "Pin or release the focused specimen."],
     ],
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Pointer and keyboard tracking", "Pinned selection", "Live specimen details"],
-      steps: [{ ref: "Pyrite", action: "setPressed", args: [true] }],
-    },
+    features: ["Pointer and keyboard tracking", "Pinned selection", "Live specimen details"],
+    steps: [{ ref: "Pyrite", action: "setPressed", args: [true] }],
   }),
-  freeBlock({
+  showcase({
     name: "connection-beam",
     layer: "component",
     title: "Connection Beam",
@@ -2353,18 +2262,15 @@ export const showcases: RegistryItem[] = [
       ["Tab", "Focus a control or select a route endpoint."],
       ["Enter / Space", "Select a direction or endpoint, or toggle playback."],
     ],
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Selectable signal routes", "Forward and reverse flow", "Pausable playback"],
-      steps: [
-        { ref: "Webhook", action: "press" },
-        { ref: "Audit", action: "press" },
-        { ref: "Reverse", action: "press" },
-        { ref: "Pause", action: "press" },
-      ],
-    },
+    features: ["Selectable signal routes", "Forward and reverse flow", "Pausable playback"],
+    steps: [
+      { ref: "Webhook", action: "press" },
+      { ref: "Audit", action: "press" },
+      { ref: "Reverse", action: "press" },
+      { ref: "Pause", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "rolling-text",
     layer: "component",
     title: "Rolling Text",
@@ -2379,16 +2285,13 @@ export const showcases: RegistryItem[] = [
       { name: "label", type: "string", description: "Title and accessible group name." },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
-    block: {
-      group: "Text & typography",
-      features: ["Grapheme-safe slot rolls", "Staggered phrase changes", "Hover and replay"],
-      steps: [
-        { ref: "Replay", action: "press" },
-        { ref: "Next phrase", action: "press" },
-      ],
-    },
+    features: ["Grapheme-safe slot rolls", "Staggered phrase changes", "Hover and replay"],
+    steps: [
+      { ref: "Replay", action: "press" },
+      { ref: "Next phrase", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "text-scramble",
     layer: "component",
     title: "Text Scramble",
@@ -2403,16 +2306,13 @@ export const showcases: RegistryItem[] = [
       { name: "label", type: "string", description: "Title and accessible group name." },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
-    block: {
-      group: "Text & typography",
-      features: ["Deterministic glyph sequence", "Staggered resolution", "Accessible live text"],
-      steps: [
-        { ref: "Replay", action: "press" },
-        { ref: "Next phrase", action: "press" },
-      ],
-    },
+    features: ["Deterministic glyph sequence", "Staggered resolution", "Accessible live text"],
+    steps: [
+      { ref: "Replay", action: "press" },
+      { ref: "Next phrase", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "text-morph",
     layer: "component",
     title: "Text Morph",
@@ -2427,14 +2327,12 @@ export const showcases: RegistryItem[] = [
       { name: "label", type: "string", description: "Title and accessible group name." },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
-    block: {
-      group: "Text & typography",
-      features: ["Stable shared character keys", "Interruptible position transitions", "Phrase choices"],
-      steps: [{ ref: "Signed", action: "press" }],
-    },
+    features: ["Stable shared character keys", "Interruptible position transitions", "Phrase choices"],
+    steps: [{ ref: "Signed", action: "press" }],
   }),
-  freeBlock({
+  showcase({
     name: "trip-itinerary",
+    layer: "block",
     title: "Trip Itinerary",
     description:
       "Build a multi-day schedule with activity details, editable travel plans, and in-context day navigation.",
@@ -2467,20 +2365,18 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "pressed", "disabled", "open"],
       note: "Choose a day and stop, edit its confirmation status or add a named activity.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["Multi-day itinerary", "Reorder and move activities", "Add and inspect activities"],
-      steps: [
-        { ref: "Trip days", action: "setValue", args: ["studio"] },
-        { ref: "Select Glasshouse garden", action: "press" },
-        { ref: "Confirm Glasshouse garden", action: "setPressed", args: [true] },
-        { ref: "New activity", action: "setValue", args: ["Sunset lookout"] },
-        { ref: "Add stop", action: "press" },
-      ],
-    },
+    features: ["Multi-day itinerary", "Reorder and move activities", "Add and inspect activities"],
+    steps: [
+      { ref: "Trip days", action: "setValue", args: ["studio"] },
+      { ref: "Select Glasshouse garden", action: "press" },
+      { ref: "Confirm Glasshouse garden", action: "setPressed", args: [true] },
+      { ref: "New activity", action: "setValue", args: ["Sunset lookout"] },
+      { ref: "Add stop", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "place-explorer",
+    layer: "block",
     title: "Place Explorer",
     description:
       "Discover places with indexed map pins, category and text filters, and a synchronized saved shortlist.",
@@ -2529,19 +2425,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "pressed", "items", "disabled"],
       note: "Filter places, select a named pin, save a location and show the saved list.",
     },
-    block: {
-      group: "Sites & content",
-      features: ["Schematic map and list synchronization", "Search and categories", "Saved places and detail actions"],
-      steps: [
-        { ref: "Place categories > Dining", action: "setPressed", args: [true] },
-        { ref: "Map pin: Courtyard café", action: "press" },
-        { ref: "Save selected place: Courtyard café", action: "setPressed", args: [true] },
-        { ref: "Saved places", action: "setPressed", args: [true] },
-      ],
-    },
+    features: ["Schematic map and list synchronization", "Search and categories", "Saved places and detail actions"],
+    steps: [
+      { ref: "Place categories > Dining", action: "setPressed", args: [true] },
+      { ref: "Map pin: Courtyard café", action: "press" },
+      { ref: "Save selected place: Courtyard café", action: "setPressed", args: [true] },
+      { ref: "Saved places", action: "setPressed", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "media-queue",
+    layer: "block",
     title: "Media Queue",
     description: "Explore a playback queue with waveform seeking, transport controls, and editable track order.",
     registryDependencies: ["button", "slider", "flip"],
@@ -2596,19 +2490,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "activeTrackId", "playing", "currentTime", "order", "loop", "items"],
       note: "Control playback, seek, select and reorder tracks or restore the queue.",
     },
-    block: {
-      group: "Sites & content",
-      features: ["Waveform seeking and transport", "Queue selection and reordering", "Playback state callbacks"],
-      steps: [
-        { ref: "Listening session", action: "next" },
-        { ref: "Listening session", action: "seek", args: [60] },
-        { ref: "Listening session", action: "moveTrack", args: ["Quiet Circuit", 1] },
-        { ref: "Listening session", action: "play" },
-      ],
-    },
+    features: ["Waveform seeking and transport", "Queue selection and reordering", "Playback state callbacks"],
+    steps: [
+      { ref: "Listening session", action: "next" },
+      { ref: "Listening session", action: "seek", args: [60] },
+      { ref: "Listening session", action: "moveTrack", args: ["Quiet Circuit", 1] },
+      { ref: "Listening session", action: "play" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "permission-matrix",
+    layer: "block",
     title: "Permission Matrix",
     description:
       "Compare roles against permission groups, stage changes locally, and explicitly review or discard the diff.",
@@ -2642,18 +2534,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "placeholder", "pressed", "disabled"],
       note: "Search permissions, stage a named role permission, review the diff and apply or discard.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Grouped role and permission grid", "Search and filter", "Explicit staged change review"],
-      steps: [
-        { ref: "Reviewer: Edit projects", action: "setPressed", args: [true] },
-        { ref: "Review changes", action: "setPressed", args: [true] },
-        { ref: "Apply changes", action: "press" },
-      ],
-    },
+    features: ["Grouped role and permission grid", "Search and filter", "Explicit staged change review"],
+    steps: [
+      { ref: "Reviewer: Edit projects", action: "setPressed", args: [true] },
+      { ref: "Review changes", action: "setPressed", args: [true] },
+      { ref: "Apply changes", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "order-tracker",
+    layer: "block",
     title: "Order Tracker",
     description: "Track multiple parcels through delivery checkpoints, inspect individual items and request an update.",
     registryDependencies: ["button", "toggle"],
@@ -2685,18 +2575,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "pressed"],
       note: "Select a parcel, inspect an item, and request an update through the supplied callback.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Parcel and checkpoint progress", "Item-level detail", "Delivery update callback"],
-      steps: [
-        { ref: "Parcel 2", action: "setPressed", args: [true] },
-        { ref: "View item: Grid notebook", action: "setPressed", args: [true] },
-        { ref: "Request delivery update", action: "press" },
-      ],
-    },
+    features: ["Parcel and checkpoint progress", "Item-level detail", "Delivery update callback"],
+    steps: [
+      { ref: "Parcel 2", action: "setPressed", args: [true] },
+      { ref: "View item: Grid notebook", action: "setPressed", args: [true] },
+      { ref: "Request delivery update", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "voice-session",
+    layer: "block",
     title: "Voice Session",
     description: "Talk to a voice agent with live state, captions, barge-in, a transcript and call controls.",
     registryDependencies: ["voice-visualizer", "conversation", "button", "toggle", "input"],
@@ -2730,22 +2618,20 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "pressed", "value", "disabled"],
       note: "Press Start call, then press a line under Say (or type in Message and press Send message). Speaking again interrupts the agent.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: [
-        "Agent state visualizer",
-        "Live captions and barge-in",
-        "Transcript with typed fallback",
-        "Mute and end call",
-      ],
-      steps: [
-        { ref: "Start call", action: "press" },
-        { ref: "Move my cleaning to Friday", action: "press" },
-      ],
-    },
+    features: [
+      "Agent state visualizer",
+      "Live captions and barge-in",
+      "Transcript with typed fallback",
+      "Mute and end call",
+    ],
+    steps: [
+      { ref: "Start call", action: "press" },
+      { ref: "Move my cleaning to Friday", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "agent-composer",
+    layer: "block",
     title: "Agent Composer",
     description: "Compose an agent request with mentions, attachments and model settings.",
     registryDependencies: [
@@ -2794,18 +2680,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open", "disabled"],
       note: "Select a model and effort level, edit the prompt or attachments, and press Send request.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["Mention tokens", "File attachments", "Model and effort selection", "Run, stop, and retry"],
-      steps: [
-        { ref: "Model", action: "setValue", args: ["deep"] },
-        { ref: "Effort", action: "setValue", args: ["deep"] },
-        { ref: "Send request", action: "press" },
-      ],
-    },
+    features: ["Mention tokens", "File attachments", "Model and effort selection", "Run, stop, and retry"],
+    steps: [
+      { ref: "Model", action: "setValue", args: ["deep"] },
+      { ref: "Effort", action: "setValue", args: ["deep"] },
+      { ref: "Send request", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "prompt-library",
+    layer: "block",
     title: "Prompt Library",
     description: "Search, categorize, preview, create, and insert reusable prompt templates into a draft.",
     registryDependencies: ["button", "input", "select", "textarea"],
@@ -2851,22 +2735,20 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "placeholder", "open", "query", "items", "disabled"],
       note: "Search by text or category, preview a named saved prompt, then press Insert prompt. Create from named form fields; removal requires explicit confirmation.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: [
-        "Search and category filtering",
-        "Prompt preview",
-        "Create and remove saved templates",
-        "Insert into a caller-owned draft",
-      ],
-      steps: [
-        { ref: "Search saved prompts", action: "setValue", args: ["review"] },
-        { ref: "Insert prompt", action: "press" },
-      ],
-    },
+    features: [
+      "Search and category filtering",
+      "Prompt preview",
+      "Create and remove saved templates",
+      "Insert into a caller-owned draft",
+    ],
+    steps: [
+      { ref: "Search saved prompts", action: "setValue", args: ["review"] },
+      { ref: "Insert prompt", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "parallel-run",
+    layer: "block",
     title: "Parallel Run",
     description:
       "Follow parallel research tasks, inspect retries and read the answer while the run controls stay in place.",
@@ -2905,19 +2787,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open", "disabled"],
       note: "Press a task name to toggle its steps. Stop, Resume and Replay depend on the run phase and callbacks.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: [
-        "Parallel research tasks",
-        "Expandable steps and retry details",
-        "Anchored controls",
-        "Answer and usage totals",
-      ],
-      steps: [{ ref: "Compare room acoustics", action: "press" }],
-    },
+    features: [
+      "Parallel research tasks",
+      "Expandable steps and retry details",
+      "Anchored controls",
+      "Answer and usage totals",
+    ],
+    steps: [{ ref: "Compare room acoustics", action: "press" }],
   }),
-  freeBlock({
+  showcase({
     name: "execution-inspector",
+    layer: "block",
     title: "Execution Inspector",
     description:
       "Inspect nested or parallel-agent execution traces, fork/join and wait intervals, step details, and human approval or recovery actions.",
@@ -2950,24 +2830,22 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "disabled"],
       note: "Inspect spans in Execution trace or press the named span in a parallel lane. Approve run is protected by data-agent-confirm.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: [
-        "Nested or parallel execution trace",
-        "Fork, join and wait intervals",
-        "Step details",
-        "Human approval",
-        "Run recovery",
-      ],
-      steps: [
-        { ref: "Execution trace", action: "setValue", args: ["retrieve"] },
-        { ref: "Execution trace", action: "setValue", args: ["review"] },
-        { ref: "Reject run", action: "press" },
-      ],
-    },
+    features: [
+      "Nested or parallel execution trace",
+      "Fork, join and wait intervals",
+      "Step details",
+      "Human approval",
+      "Run recovery",
+    ],
+    steps: [
+      { ref: "Execution trace", action: "setValue", args: ["retrieve"] },
+      { ref: "Execution trace", action: "setValue", args: ["review"] },
+      { ref: "Reject run", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "agent-workspace",
+    layer: "block",
     title: "Agent Workspace",
     description: "Browse project files, preview code and converse with an agent.",
     registryDependencies: ["resizable", "tree", "textarea", "button", "status-indicator", "tabs"],
@@ -3012,18 +2890,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "disabled"],
       note: "Select a file in Project files, type in Message, and press Send message.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["File navigator", "Resizable panes", "File context", "Message composer"],
-      steps: [
-        { ref: "Project files", action: "setValue", args: ["notes.md"] },
-        { ref: "Message", action: "setValue", args: ["Summarize these notes."] },
-        { ref: "Send message", action: "press" },
-      ],
-    },
+    features: ["File navigator", "Resizable panes", "File context", "Message composer"],
+    steps: [
+      { ref: "Project files", action: "setValue", args: ["notes.md"] },
+      { ref: "Message", action: "setValue", args: ["Summarize these notes."] },
+      { ref: "Send message", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "approval-inbox",
+    layer: "block",
     title: "Approval Inbox",
     description: "Filter and review pending agent requests with consequences before approving or rejecting.",
     registryDependencies: ["button", "input", "select", "status-indicator"],
@@ -3044,17 +2920,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open", "disabled"],
       note: "Filter or search requests and inspect details; Approve request requires human confirmation.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["Queue filters", "Request details", "Human confirmation", "Decision history"],
-      steps: [
-        { ref: "Request filter", action: "setValue", args: ["pending"] },
-        { ref: "Review Update project notes", action: "press" },
-      ],
-    },
+    features: ["Queue filters", "Request details", "Human confirmation", "Decision history"],
+    steps: [
+      { ref: "Request filter", action: "setValue", args: ["pending"] },
+      { ref: "Review Update project notes", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "evaluation-dashboard",
+    layer: "block",
     title: "Evaluation Dashboard",
     description:
       "Compare baseline and candidate evaluation runs with a score delta chart, case table, and review decisions.",
@@ -3083,17 +2957,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open"],
       note: "Filter evaluation cases, select a row, and mark it pass or fail.",
     },
-    block: {
-      group: "Data & operations",
-      features: ["Run comparison", "Score summaries", "Case filters", "Review decisions"],
-      steps: [
-        { ref: "Format weekly report", action: "press" },
-        { ref: "Mark pass", action: "press" },
-      ],
-    },
+    features: ["Run comparison", "Score summaries", "Case filters", "Review decisions"],
+    steps: [
+      { ref: "Format weekly report", action: "press" },
+      { ref: "Mark pass", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "document-processing-desk",
+    layer: "block",
     title: "Document Processing Desk",
     description: "Review uploaded documents alongside editable extracted fields, validation rules, and JSON export.",
     registryDependencies: ["button", "input", "file-input", "download-text"],
@@ -3119,18 +2991,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "disabled"],
       note: "Switch between documents, edit extracted fields, validate, and export JSON.",
     },
-    block: {
-      group: "Work & planning",
-      features: ["File intake", "Document selection", "Editable fields", "Validation and export"],
-      steps: [
-        { ref: "Select invoice-1043.pdf, needs validation", action: "press" },
-        { ref: "Total amount", action: "setValue", args: ["420.00"] },
-        { ref: "Validate document", action: "press" },
-      ],
-    },
+    features: ["File intake", "Document selection", "Editable fields", "Validation and export"],
+    steps: [
+      { ref: "Select invoice-1043.pdf, needs validation", action: "press" },
+      { ref: "Total amount", action: "setValue", args: ["420.00"] },
+      { ref: "Validate document", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "usage-dashboard",
+    layer: "block",
     title: "Usage Dashboard",
     description: "Track token consumption, costs, run counts, quota share, and daily history with CSV export.",
     registryDependencies: [
@@ -3165,14 +3035,12 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open"],
       note: "Switch Usage period between 7 and 30 days or press Export CSV.",
     },
-    block: {
-      group: "Data & operations",
-      features: ["Time ranges", "Usage history", "Quota breakdown", "CSV export"],
-      steps: [{ ref: "Usage period", action: "setValue", args: ["30"] }],
-    },
+    features: ["Time ranges", "Usage history", "Quota breakdown", "CSV export"],
+    steps: [{ ref: "Usage period", action: "setValue", args: ["30"] }],
   }),
-  freeBlock({
+  showcase({
     name: "workflow-editor",
+    layer: "block",
     title: "Workflow Editor",
     description: "Configure, add, reorder, validate, and preview a multi-step agent workflow.",
     registryDependencies: ["button", "input", "textarea", "select", "flip"],
@@ -3203,20 +3071,17 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open", "disabled"],
       note: "Select, add, reorder, or edit steps, then validate via Save workflow or Preview workflow.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["Step editor", "Add and reorder", "Validation", "Run preview"],
-      steps: [
-        { ref: "Move step up", action: "press" },
-        { ref: "Add step", action: "press" },
-        { ref: "Step name", action: "setValue", args: ["Check formatting"] },
-        { ref: "Step instruction", action: "setValue", args: ["Check the approved report formatting."] },
-        { ref: "Save workflow", action: "press" },
-        { ref: "Preview workflow", action: "press" },
-      ],
-    },
+    features: ["Step editor", "Add and reorder", "Validation", "Run preview"],
+    steps: [
+      { ref: "Move step up", action: "press" },
+      { ref: "Add step", action: "press" },
+      { ref: "Step name", action: "setValue", args: ["Check formatting"] },
+      { ref: "Step instruction", action: "setValue", args: ["Check the approved report formatting."] },
+      { ref: "Save workflow", action: "press" },
+      { ref: "Preview workflow", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "text-highlight",
     layer: "component",
     title: "Text Highlight",
@@ -3275,17 +3140,14 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "text-highlight", attrs: ["data-active", "data-variant", "data-tone"] }],
     agent: { actions: ["show", "hide", "toggle"], reads: ["active", "text"] },
-    block: {
-      group: "Text & typography",
-      features: ["Wrapped line strokes", "Semantic mark and tones", "In-view or manual reveal"],
-      steps: [
-        { ref: "Highlight variant", action: "setValue", args: ["underline"] },
-        { ref: "Highlight tone", action: "setValue", args: ["success"] },
-        { ref: "Replay highlights", action: "press" },
-      ],
-    },
+    features: ["Wrapped line strokes", "Semantic mark and tones", "In-view or manual reveal"],
+    steps: [
+      { ref: "Highlight variant", action: "setValue", args: ["underline"] },
+      { ref: "Highlight tone", action: "setValue", args: ["success"] },
+      { ref: "Replay highlights", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "flicker-grid",
     layer: "component",
     title: "Flicker Grid",
@@ -3382,16 +3244,13 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "flicker-grid", attrs: ["data-paused"] }],
     agent: { actions: ["pause", "play", "pulse"], reads: ["label", "paused"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["DPR-aware canvas", "Text and artwork masks", "Directional or radial pulse", "Pausable playback"],
-      steps: [
-        { ref: "Sodium field", action: "pause" },
-        { ref: "Sodium field", action: "pulse", args: [0.3, 0.5] },
-      ],
-    },
+    features: ["DPR-aware canvas", "Text and artwork masks", "Directional or radial pulse", "Pausable playback"],
+    steps: [
+      { ref: "Sodium field", action: "pause" },
+      { ref: "Sodium field", action: "pulse", args: [0.3, 0.5] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "orbit",
     layer: "component",
     title: "Orbit",
@@ -3446,16 +3305,13 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "orbit", attrs: ["data-paused", "data-held"] }],
     agent: { actions: ["pause", "play", "focusItem"], reads: ["label", "paused", "items"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Upright orbiting items", "Pause on hover and focus", "Keyboard-visible labels"],
-      steps: [
-        { ref: "Stack integrations", action: "pause" },
-        { ref: "Stack integrations", action: "focusItem", args: ["database"] },
-      ],
-    },
+    features: ["Upright orbiting items", "Pause on hover and focus", "Keyboard-visible labels"],
+    steps: [
+      { ref: "Stack integrations", action: "pause" },
+      { ref: "Stack integrations", action: "focusItem", args: ["database"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "split-flap",
     layer: "component",
     title: "Split Flap",
@@ -3510,13 +3366,10 @@ export const showcases: RegistryItem[] = [
       actions: ["setValue", "next", "previous", "play", "pause"],
       reads: ["label", "value", "message", "settled", "playing"],
     },
-    block: {
-      group: "Text & typography",
-      features: ["Hinged character tiles", "Retargetable steps", "Settled live announcements"],
-      steps: [{ ref: "Departures board", action: "next" }],
-    },
+    features: ["Hinged character tiles", "Retargetable steps", "Settled live announcements"],
+    steps: [{ ref: "Departures board", action: "next" }],
   }),
-  freeBlock({
+  showcase({
     name: "lens",
     layer: "component",
     title: "Lens",
@@ -3583,18 +3436,15 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["moveTo", "setZoom", "show", "hide", "setValue"], reads: ["position", "zoom", "visible"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Pointer and touch magnifier", "Keyboard positioning", "Controlled zoom"],
-      steps: [
-        { ref: "Board magnifier", action: "show" },
-        { ref: "Board magnifier", action: "moveTo", args: [0.4, 0.62] },
-        { ref: "Board magnifier", action: "setZoom", args: [3] },
-        { ref: "Magnification", action: "setValue", args: ["1.5"] },
-      ],
-    },
+    features: ["Pointer and touch magnifier", "Keyboard positioning", "Controlled zoom"],
+    steps: [
+      { ref: "Board magnifier", action: "show" },
+      { ref: "Board magnifier", action: "moveTo", args: [0.4, 0.62] },
+      { ref: "Board magnifier", action: "setZoom", args: [3] },
+      { ref: "Magnification", action: "setValue", args: ["1.5"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "type-ring",
     layer: "component",
     title: "Type Ring",
@@ -3650,13 +3500,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["pause", "play"], reads: ["paused"] },
-    block: {
-      group: "Text & typography",
-      features: ["Circular typography", "Stationary center", "Viewport-aware playback"],
-      steps: [{ ref: "Circular typography", action: "pause" }],
-    },
+    features: ["Circular typography", "Stationary center", "Viewport-aware playback"],
+    steps: [{ ref: "Circular typography", action: "pause" }],
   }),
-  freeBlock({
+  showcase({
     name: "shine-text",
     layer: "component",
     title: "Shine Text",
@@ -3730,18 +3577,15 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["play", "pause", "resume", "setValue", "press"], reads: ["mode", "active"] },
-    block: {
-      group: "Text & typography",
-      features: ["Neutral sheen", "Sweep and drift", "Viewport-aware playback"],
-      steps: [
-        { ref: "Sheen mode", action: "setValue", args: ["drift"] },
-        { ref: "Replay sheen", action: "press" },
-        { ref: "Ship interfaces agents can use", action: "pause" },
-        { ref: "Ship interfaces agents can use", action: "resume" },
-      ],
-    },
+    features: ["Neutral sheen", "Sweep and drift", "Viewport-aware playback"],
+    steps: [
+      { ref: "Sheen mode", action: "setValue", args: ["drift"] },
+      { ref: "Replay sheen", action: "press" },
+      { ref: "Ship interfaces agents can use", action: "pause" },
+      { ref: "Ship interfaces agents can use", action: "resume" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "mosaic-reveal",
     layer: "component",
     title: "Mosaic Reveal",
@@ -3811,13 +3655,10 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "pressed", "disabled"],
       note: "Use the demo's Reveal image toggle to resolve or restore the mosaic.",
     },
-    block: {
-      group: "Cards & image effects",
-      features: ["Real image loading", "Staggered tile opacity", "Stationary image region", "Reduced-motion fallback"],
-      steps: [{ ref: "Reveal image", action: "setPressed", args: [true] }],
-    },
+    features: ["Real image loading", "Staggered tile opacity", "Stationary image region", "Reduced-motion fallback"],
+    steps: [{ ref: "Reveal image", action: "setPressed", args: [true] }],
   }),
-  freeBlock({
+  showcase({
     name: "textured-progress",
     layer: "component",
     title: "Textured Progress",
@@ -3903,18 +3744,15 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "min", "max", "step", "pressed"],
       note: "The progress bars are read-only; the demo's Progress amount slider changes all three values, and Animate progress heads controls idle motion.",
     },
-    block: {
-      group: "Fields & backgrounds",
-      features: [
-        "Three neutral textures",
-        "Animated leading edges at rest",
-        "Unstretched composited fills",
-        "Viewport-aware playback",
-      ],
-      steps: [{ ref: "Progress amount", action: "setValue", args: [75] }],
-    },
+    features: [
+      "Three neutral textures",
+      "Animated leading edges at rest",
+      "Unstretched composited fills",
+      "Viewport-aware playback",
+    ],
+    steps: [{ ref: "Progress amount", action: "setValue", args: [75] }],
   }),
-  freeBlock({
+  showcase({
     name: "relief-field",
     layer: "component",
     title: "Relief Field",
@@ -3948,13 +3786,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setChecked"], reads: ["checked"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["WebGL relief", "Directional lighting", "CSS fallback"],
-      steps: [{ ref: "Light from right", action: "setChecked", args: [true] }],
-    },
+    features: ["WebGL relief", "Directional lighting", "CSS fallback"],
+    steps: [{ ref: "Light from right", action: "setChecked", args: [true] }],
   }),
-  freeBlock({
+  showcase({
     name: "moire-print",
     layer: "component",
     title: "Moiré Print",
@@ -3986,13 +3821,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setChecked"], reads: ["checked"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Optical interference", "Two printed plates", "User-controlled separation"],
-      steps: [{ ref: "Separate plates", action: "setChecked", args: [false] }],
-    },
+    features: ["Optical interference", "Two printed plates", "User-controlled separation"],
+    steps: [{ ref: "Separate plates", action: "setChecked", args: [false] }],
   }),
-  freeBlock({
+  showcase({
     name: "perspective-grid",
     layer: "component",
     title: "Perspective Grid",
@@ -4030,13 +3862,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["pause", "play"], reads: ["paused"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Seamless one-cell translation", "Perspective depth", "Pause and reduced motion"],
-      steps: [{ ref: "Perspective stage", action: "pause" }],
-    },
+    features: ["Seamless one-cell translation", "Perspective depth", "Pause and reduced motion"],
+    steps: [{ ref: "Perspective stage", action: "pause" }],
   }),
-  freeBlock({
+  showcase({
     name: "ascii-cranes",
     layer: "component",
     title: "ASCII Cranes",
@@ -4093,17 +3922,14 @@ export const showcases: RegistryItem[] = [
       reads: ["paused", "open", "label", "value", "disabled"],
       note: "Pause and play address the scene. The example accepts one to six cranes, slow, steady or fast flight and left, right or mixed directions. Enter a prompt to enable Send message. History restores recent scenes.",
     },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Folded wings", "ASCII shading", "Flight direction and speed", "Viewport-aware playback"],
-      steps: [
-        { ref: "Describe the flock", action: "setValue", args: ["two slow cranes flying left"] },
-        { ref: "Send message", action: "press" },
-        { ref: "Paper cranes", action: "pause" },
-      ],
-    },
+    features: ["Folded wings", "ASCII shading", "Flight direction and speed", "Viewport-aware playback"],
+    steps: [
+      { ref: "Describe the flock", action: "setValue", args: ["two slow cranes flying left"] },
+      { ref: "Send message", action: "press" },
+      { ref: "Paper cranes", action: "pause" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "signal-field",
     layer: "component",
     title: "Signal Field",
@@ -4146,13 +3972,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["pause", "play"], reads: ["paused"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Stationary vector traces", "Independent transform-only highlights", "Pause and reduced motion"],
-      steps: [{ ref: "Signal stage", action: "pause" }],
-    },
+    features: ["Stationary vector traces", "Independent transform-only highlights", "Pause and reduced motion"],
+    steps: [{ ref: "Signal stage", action: "pause" }],
   }),
-  freeBlock({
+  showcase({
     name: "border-glow",
     layer: "component",
     title: "Border Glow",
@@ -4223,17 +4046,14 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["trace", "clear", "press"], reads: ["activeCard"] },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Proximity border arc", "Static keyboard focus", "One-shot trace"],
-      steps: [
-        { ref: "Sodium features", action: "trace", args: ["registry"] },
-        { ref: "Sodium features", action: "clear" },
-        { ref: "Trace bridge card", action: "press" },
-      ],
-    },
+    features: ["Proximity border arc", "Static keyboard focus", "One-shot trace"],
+    steps: [
+      { ref: "Sodium features", action: "trace", args: ["registry"] },
+      { ref: "Sodium features", action: "clear" },
+      { ref: "Trace bridge card", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "slat-reveal",
     layer: "component",
     title: "Slat Reveal",
@@ -4279,13 +4099,10 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "slat-reveal", attrs: ["data-revealed"] }],
     agent: { actions: ["reveal", "reset", "toggle"], reads: ["label", "revealed"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Staggered hinged strips", "Reversible reveal", "Reduced-motion fade"],
-      steps: [{ ref: "Graphic studies", action: "reveal" }],
-    },
+    features: ["Staggered hinged strips", "Reversible reveal", "Reduced-motion fade"],
+    steps: [{ ref: "Graphic studies", action: "reveal" }],
   }),
-  freeBlock({
+  showcase({
     name: "folio-turn",
     layer: "component",
     title: "Folio Turn",
@@ -4340,14 +4157,12 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "folio-turn", attrs: ["data-opened"] }],
     agent: { actions: ["open", "close", "toggle"], reads: ["label", "opened"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Two-sided 3D leaf", "Articulated outer fold", "Anchored toggle", "Reduced-motion crossfade"],
-      steps: [{ ref: "Form studies", action: "open" }],
-    },
+    features: ["Two-sided 3D leaf", "Articulated outer fold", "Anchored toggle", "Reduced-motion crossfade"],
+    steps: [{ ref: "Form studies", action: "open" }],
   }),
-  freeBlock({
+  showcase({
     name: "project-index",
+    layer: "component",
     title: "Project Index",
     category: "Motion",
     description:
@@ -4381,13 +4196,10 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "project-index-link", attrs: ["data-previewing"] }],
     agent: { actions: ["preview"], reads: ["label", "value"] },
-    block: {
-      group: "Sites & content",
-      features: ["Native stationary links", "Hover and focus preview", "Persistent mobile artwork"],
-      steps: [{ ref: "Selected projects", action: "preview", args: ["tactile"] }],
-    },
+    features: ["Native stationary links", "Hover and focus preview", "Persistent mobile artwork"],
+    steps: [{ ref: "Selected projects", action: "preview", args: ["tactile"] }],
   }),
-  freeBlock({
+  showcase({
     name: "aurora",
     layer: "component",
     title: "Aurora",
@@ -4453,17 +4265,14 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["pause", "play", "press", "setValue"], reads: ["paused"] },
-    block: {
-      group: "Fields & backgrounds",
-      features: ["Transform-only drift", "Two intensities", "Pause and reduced motion"],
-      steps: [
-        { ref: "Ambient hero", action: "pause" },
-        { ref: "Aurora intensity", action: "setValue", args: ["subtle"] },
-        { ref: "Ambient hero", action: "play" },
-      ],
-    },
+    features: ["Transform-only drift", "Two intensities", "Pause and reduced motion"],
+    steps: [
+      { ref: "Ambient hero", action: "pause" },
+      { ref: "Aurora intensity", action: "setValue", args: ["subtle"] },
+      { ref: "Ambient hero", action: "play" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "marquee",
     layer: "component",
     title: "Marquee",
@@ -4478,18 +4287,15 @@ export const showcases: RegistryItem[] = [
       { name: "label", type: "string", description: "Visible heading." },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
-    block: {
-      group: "Text & typography",
-      features: ["Loop and pause", "Direction and speed", "Static reduced-motion grid"],
-      steps: [
-        { ref: "Pause", action: "press" },
-        { ref: "Reverse", action: "press" },
-        { ref: "Fast", action: "press" },
-      ],
-    },
+    features: ["Loop and pause", "Direction and speed", "Static reduced-motion grid"],
+    steps: [
+      { ref: "Pause", action: "press" },
+      { ref: "Reverse", action: "press" },
+      { ref: "Fast", action: "press" },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "image-compare",
     layer: "component",
     title: "Image Compare",
@@ -4568,25 +4374,22 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setValue"], reads: ["label", "value", "min", "max", "step", "items"] },
-    block: {
-      group: "Cards & image effects",
-      features: [
-        "Drag or hover-follow",
-        "Horizontal or vertical",
-        "Keyboard slider",
-        "Before, Split and After presets",
-        "Optional intro hint",
-      ],
-      steps: [
-        { ref: "Comparison view", action: "setValue", args: ["before"] },
-        { ref: "Comparison view", action: "setValue", args: ["after"] },
-        { ref: "Comparison view", action: "setValue", args: ["split"] },
-        { ref: "Comparison position", action: "setValue", args: [75] },
-      ],
-    },
+    features: [
+      "Drag or hover-follow",
+      "Horizontal or vertical",
+      "Keyboard slider",
+      "Before, Split and After presets",
+      "Optional intro hint",
+    ],
+    steps: [
+      { ref: "Comparison view", action: "setValue", args: ["before"] },
+      { ref: "Comparison view", action: "setValue", args: ["after"] },
+      { ref: "Comparison view", action: "setValue", args: ["split"] },
+      { ref: "Comparison position", action: "setValue", args: [75] },
+    ],
   }),
 
-  freeBlock({
+  showcase({
     name: "scroll-progress",
     layer: "component",
     title: "Scroll Progress",
@@ -4605,14 +4408,11 @@ export const showcases: RegistryItem[] = [
       { name: "label", type: "string", description: "Visible heading." },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
-    block: {
-      group: "Scroll & interactive motion",
-      features: ["Contained reader", "Live scroll progress", "Section navigation"],
-      steps: [{ ref: "Jump to Contrast", action: "press" }],
-    },
+    features: ["Contained reader", "Live scroll progress", "Section navigation"],
+    steps: [{ ref: "Jump to Contrast", action: "press" }],
   }),
 
-  freeBlock({
+  showcase({
     name: "interactive-accordion-gallery",
     layer: "component",
     title: "Interactive Accordion Gallery",
@@ -4631,14 +4431,12 @@ export const showcases: RegistryItem[] = [
       { name: "label", type: "string", description: "Visible heading." },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
-    block: {
-      group: "Cards & image effects",
-      features: ["Responsive expanding panels", "Original geometric plates", "Roving keyboard focus"],
-      steps: [{ ref: "Orbit", action: "press" }],
-    },
+    features: ["Responsive expanding panels", "Original geometric plates", "Roving keyboard focus"],
+    steps: [{ ref: "Orbit", action: "press" }],
   }),
-  freeBlock({
+  showcase({
     name: "command-palette",
+    layer: "block",
     title: "Command Palette",
     description: "Search grouped commands, open nested pages and run recent commands again, built on Command.",
     registryDependencies: ["command", "button", "flip"],
@@ -4662,18 +4460,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "query", "pages", "items"],
       note: "Use `setQuery` to filter and `run` with a command value; a command with a page opens it.",
     },
-    block: {
-      group: "AI & developer tools",
-      features: ["Ranked command search", "Nested command pages", "Recent commands", "Keyboard navigation"],
-      steps: [
-        { ref: "Search commands", action: "setQuery", args: ["theme"] },
-        { ref: "Search commands", action: "run", args: ["theme"] },
-        { ref: "Search commands", action: "run", args: ["dark"] },
-      ],
-    },
+    features: ["Ranked command search", "Nested command pages", "Recent commands", "Keyboard navigation"],
+    steps: [
+      { ref: "Search commands", action: "setQuery", args: ["theme"] },
+      { ref: "Search commands", action: "run", args: ["theme"] },
+      { ref: "Search commands", action: "run", args: ["dark"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "sign-in",
+    layer: "block",
     title: "Sign In",
     description:
       "Sign in with a password, a passkey or an emailed link, with inline validation and a clear signed-in state.",
@@ -4709,18 +4505,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "checked"],
       note: "Fill Email and Password, then press Sign in. The password reads as redacted.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Inline validation", "Password, passkey or emailed link", "Forgot password flow", "Signed-in state"],
-      steps: [
-        { ref: "Email", action: "setValue", args: ["ada@example.com"] },
-        { ref: "Password", action: "setValue", args: ["analytical-engine"] },
-        { ref: "Sign in", action: "press" },
-      ],
-    },
+    features: ["Inline validation", "Password, passkey or emailed link", "Forgot password flow", "Signed-in state"],
+    steps: [
+      { ref: "Email", action: "setValue", args: ["ada@example.com"] },
+      { ref: "Password", action: "setValue", args: ["analytical-engine"] },
+      { ref: "Sign in", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "account-settings",
+    layer: "block",
     title: "Account Settings",
     description:
       "Edit a profile, turn on two-factor authentication, sign out other sessions and delete the account behind a typed confirmation.",
@@ -4760,18 +4554,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "checked"],
       note: "Edit Name, Email or Time zone, then press Save changes. Two-factor authentication is a switch. Delete account asks for DELETE in Type DELETE to confirm before its second press.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Profile with validation", "Two-factor switch", "Session sign-out", "Typed delete confirmation"],
-      steps: [
-        { ref: "Name", action: "setValue", args: ["Ada King"] },
-        { ref: "Save changes", action: "press" },
-        { ref: "Two-factor authentication", action: "setChecked", args: [true] },
-      ],
-    },
+    features: ["Profile with validation", "Two-factor switch", "Session sign-out", "Typed delete confirmation"],
+    steps: [
+      { ref: "Name", action: "setValue", args: ["Ada King"] },
+      { ref: "Save changes", action: "press" },
+      { ref: "Two-factor authentication", action: "setChecked", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "api-keys",
+    layer: "block",
     title: "API Keys",
     description: "Create scoped API keys, copy each secret once, and revoke keys with an inline confirmation.",
     registryDependencies: ["pending-action", "button", "copy-button", "field", "input", "select"],
@@ -4800,18 +4592,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value"],
       note: "Set Key name and Permission, then press Create key. Revoke asks for a second press.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Scoped key creation", "One-time secret reveal", "Copy to clipboard", "Inline revoke confirmation"],
-      steps: [
-        { ref: "Key name", action: "setValue", args: ["CI deploys"] },
-        { ref: "Permission", action: "setValue", args: ["write"] },
-        { ref: "Create key", action: "press" },
-      ],
-    },
+    features: ["Scoped key creation", "One-time secret reveal", "Copy to clipboard", "Inline revoke confirmation"],
+    steps: [
+      { ref: "Key name", action: "setValue", args: ["CI deploys"] },
+      { ref: "Permission", action: "setValue", args: ["write"] },
+      { ref: "Create key", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "team-members",
+    layer: "block",
     title: "Team Members",
     description:
       "Invite people by email, change roles, resend or revoke invites, and remove members against a seat limit.",
@@ -4855,23 +4645,21 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value"],
       note: "Set Email address and Invite as, then press Send invite. Each member has a Role for <name> select; Remove <name> asks for a second press.",
     },
-    block: {
-      group: "Accounts & commerce",
-      features: [
-        "Email invites with seat limit",
-        "Per-member roles",
-        "Resend and revoke invites",
-        "Inline remove confirmation",
-      ],
-      steps: [
-        { ref: "Email address", action: "setValue", args: ["lin@example.com"] },
-        { ref: "Invite as", action: "setValue", args: ["admin"] },
-        { ref: "Send invite", action: "press" },
-      ],
-    },
+    features: [
+      "Email invites with seat limit",
+      "Per-member roles",
+      "Resend and revoke invites",
+      "Inline remove confirmation",
+    ],
+    steps: [
+      { ref: "Email address", action: "setValue", args: ["lin@example.com"] },
+      { ref: "Invite as", action: "setValue", args: ["admin"] },
+      { ref: "Send invite", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "status-page",
+    layer: "block",
     title: "Status Page",
     description:
       "Show live service status, ongoing incidents and 30 or 90 days of uptime, with each service's incident history.",
@@ -4903,22 +4691,20 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open"],
       note: "Set Uptime range to 30 or 90. Each service is a collapsible named after it; open it to read its incidents. Uptime reads as <name> uptime.",
     },
-    block: {
-      group: "Data & operations",
-      features: [
-        "Overall and per-service status",
-        "Ongoing incident updates",
-        "30 and 90 day uptime",
-        "Incident history per service",
-      ],
-      steps: [
-        { ref: "Uptime range", action: "setValue", args: ["90"] },
-        { ref: "API", action: "setOpen", args: [true] },
-      ],
-    },
+    features: [
+      "Overall and per-service status",
+      "Ongoing incident updates",
+      "30 and 90 day uptime",
+      "Incident history per service",
+    ],
+    steps: [
+      { ref: "Uptime range", action: "setValue", args: ["90"] },
+      { ref: "API", action: "setOpen", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "audit-log",
+    layer: "block",
     title: "Audit Log",
     description:
       "Search and filter who changed what, grouped by day, with each event's before and after values and CSV export.",
@@ -4944,18 +4730,16 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open"],
       note: "Search events by any word, set Action to a category, then open an event by its sentence to read what changed.",
     },
-    block: {
-      group: "Data & operations",
-      features: ["Search across events", "Filter by action", "Grouped by day", "Before and after values", "CSV export"],
-      steps: [
-        { ref: "Search events", action: "setValue", args: ["Alan"] },
-        { ref: "Action", action: "setValue", args: ["members"] },
-        { ref: "role of Alan Turing", action: "setOpen", args: [true] },
-      ],
-    },
+    features: ["Search across events", "Filter by action", "Grouped by day", "Before and after values", "CSV export"],
+    steps: [
+      { ref: "Search events", action: "setValue", args: ["Alan"] },
+      { ref: "Action", action: "setValue", args: ["members"] },
+      { ref: "role of Alan Turing", action: "setOpen", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "usage-slider-calculator",
+    layer: "block",
     title: "Usage Slider Calculator",
     description: "Estimate seat and event costs with live pricing, billing cadence, and a recommended tier.",
     registryDependencies: ["button", "slider", "animated-number"],
@@ -4970,18 +4754,16 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setValue", "press"], reads: ["label", "value"] },
-    block: {
-      group: "Accounts & commerce",
-      features: ["Seat and event sliders", "Monthly and annual billing", "Live cost breakdown", "Tier recommendation"],
-      steps: [
-        { ref: "Team seats", action: "setValue", args: [20] },
-        { ref: "Annual", action: "press" },
-        { ref: "Choose Team plan", action: "press" },
-      ],
-    },
+    features: ["Seat and event sliders", "Monthly and annual billing", "Live cost breakdown", "Tier recommendation"],
+    steps: [
+      { ref: "Team seats", action: "setValue", args: [20] },
+      { ref: "Annual", action: "press" },
+      { ref: "Choose Team plan", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "shortcut-cheatsheet",
+    layer: "block",
     title: "Shortcut Cheatsheet",
     description: "Find, pin and test keyboard shortcuts in a filterable keycap directory.",
     registryDependencies: ["button", "input", "flip"],
@@ -4997,18 +4779,16 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setValue", "clear", "press"], reads: ["label", "value"] },
-    block: {
-      group: "AI & developer tools",
-      features: ["Category search and filters", "Keycap tester", "Pinned favorites"],
-      steps: [
-        { ref: "Editing", action: "press" },
-        { ref: "Test Save document", action: "press" },
-        { ref: "Pin Save document", action: "press" },
-      ],
-    },
+    features: ["Category search and filters", "Keycap tester", "Pinned favorites"],
+    steps: [
+      { ref: "Editing", action: "press" },
+      { ref: "Test Save document", action: "press" },
+      { ref: "Pin Save document", action: "press" },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "changelog-feed",
+    layer: "block",
     title: "Changelog Feed",
     description: "Browse release updates by version and category, with expandable editorial details.",
     registryDependencies: ["button", "collapsible", "flip"],
@@ -5023,18 +4803,16 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["press", "setOpen"], reads: ["label", "open"] },
-    block: {
-      group: "Sites & content",
-      features: ["Category filters", "Version navigation", "Expandable release details"],
-      steps: [
-        { ref: "Fixed", action: "press" },
-        { ref: "Jump to v2.7.1", action: "press" },
-        { ref: "Release v2.7.1 details", action: "setOpen", args: [true] },
-      ],
-    },
+    features: ["Category filters", "Version navigation", "Expandable release details"],
+    steps: [
+      { ref: "Fixed", action: "press" },
+      { ref: "Jump to v2.7.1", action: "press" },
+      { ref: "Release v2.7.1 details", action: "setOpen", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "work-grid",
+    layer: "block",
     title: "Work Grid",
     description:
       "Projects as captioned artwork in a responsive grid, filtered by tag, with videos that play only on screen.",
@@ -5067,14 +4845,12 @@ export const showcases: RegistryItem[] = [
     ],
     attributes: [{ part: "work-grid-list", attrs: [] }],
     agent: { actions: ["setValue"], reads: ["label", "value"] },
-    block: {
-      group: "Sites & content",
-      features: ["Tag filter with FLIP reorder", "Artwork zoom inside a fixed frame", "Video plays only on screen"],
-      steps: [{ ref: "Filter work", action: "setValue", args: ["Mobile"] }],
-    },
+    features: ["Tag filter with FLIP reorder", "Artwork zoom inside a fixed frame", "Video plays only on screen"],
+    steps: [{ ref: "Filter work", action: "setValue", args: ["Mobile"] }],
   }),
-  freeBlock({
+  showcase({
     name: "navbar",
+    layer: "block",
     title: "Navbar",
     description:
       "A site's top bar with links, dropdown sections and actions that glides, expands, floats or hides, folding into a menu when narrow.",
@@ -5169,13 +4945,10 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value"],
       note: "Sections open through the navigation menu; links and actions are native anchors.",
     },
-    block: {
-      group: "Sites & content",
-      features: ["Gliding pill and expanding panels", "Floating island and hide on scroll", "Menu on narrow screens"],
-      steps: [{ ref: "Site", action: "setValue", args: ["resources"] }],
-    },
+    features: ["Gliding pill and expanding panels", "Floating island and hide on scroll", "Menu on narrow screens"],
+    steps: [{ ref: "Site", action: "setValue", args: ["resources"] }],
   }),
-  freeBlock({
+  showcase({
     name: "portfolio",
     layer: "template",
     title: "Portfolio",
@@ -5214,13 +4987,10 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: { actions: ["setValue", "copy"], reads: ["label", "value"] },
-    block: {
-      group: "Portfolio",
-      features: ["Header follows the section being read", "Work, experience and contact", "First page template"],
-      steps: [{ ref: "Filter work", action: "setValue", args: ["Experiments"] }],
-    },
+    features: ["Header follows the section being read", "Work, experience and contact", "First page template"],
+    steps: [{ ref: "Filter work", action: "setValue", args: ["Experiments"] }],
   }),
-  freeBlock({
+  showcase({
     name: "motion-studio",
     layer: "template",
     title: "Motion Studio",
@@ -5285,25 +5055,22 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "pressed", "open", "min", "max", "step"],
       note: "Choose a preset or edit Curve X1 through Curve Y2. Use Set as reference before editing the second curve. Export CSS opens the format selector and download actions.",
     },
-    block: {
-      group: "Sites & content",
-      features: [
-        "Custom easing curves",
-        "Pinned motion comparison",
-        "CSS and token export",
-        "Shareable playback settings",
-      ],
-      steps: [
-        { ref: "Snap", action: "setPressed", args: [true] },
-        { ref: "Set as reference", action: "press" },
-        { ref: "Anticipate", action: "setPressed", args: [true] },
-        { ref: "Motion duration", action: "setValue", args: [680] },
-        { ref: "Preview scene", action: "setValue", args: ["fan"] },
-        { ref: "Preview time", action: "setValue", args: [40] },
-      ],
-    },
+    features: [
+      "Custom easing curves",
+      "Pinned motion comparison",
+      "CSS and token export",
+      "Shareable playback settings",
+    ],
+    steps: [
+      { ref: "Snap", action: "setPressed", args: [true] },
+      { ref: "Set as reference", action: "press" },
+      { ref: "Anticipate", action: "setPressed", args: [true] },
+      { ref: "Motion duration", action: "setValue", args: [680] },
+      { ref: "Preview scene", action: "setValue", args: ["fan"] },
+      { ref: "Preview time", action: "setValue", args: [40] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "site-analytics",
     layer: "template",
     title: "Site Analytics",
@@ -5396,21 +5163,18 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "items", "pressed", "open", "min", "max", "step", "checked", "query"],
       note: "Set Visible period to an inclusive pair of indices. Choose a page and source to combine filters. Open CSV to paste local data or choose a file. Export CSV includes all matching records in the visible period.",
     },
-    block: {
-      group: "Data & operations",
-      features: [
-        "Local CSV import and export",
-        "Adjustable time window and previous period",
-        "Linked page and source filters",
-      ],
-      steps: [
-        { ref: "Time range", action: "setValue", args: ["7"] },
-        { ref: "Sources Newsletter", action: "setPressed", args: [true] },
-        { ref: "Landing pages /docs", action: "setPressed", args: [true] },
-      ],
-    },
+    features: [
+      "Local CSV import and export",
+      "Adjustable time window and previous period",
+      "Linked page and source filters",
+    ],
+    steps: [
+      { ref: "Time range", action: "setValue", args: ["7"] },
+      { ref: "Sources Newsletter", action: "setPressed", args: [true] },
+      { ref: "Landing pages /docs", action: "setPressed", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "data-explorer",
     layer: "template",
     title: "Data Explorer",
@@ -5493,23 +5257,20 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "open", "checked", "row", "items", "query", "value", "page", "pressed"],
       note: "Inspect a row to copy it as tab-separated text. Open CSV to paste or choose a file. Changing search or filters clears selection. Export saves the selection or all matching rows across pages.",
     },
-    block: {
-      group: "Data & operations",
-      features: [
-        "Local file or clipboard import",
-        "Column profiles and missing values",
-        "Row details with tab-separated copy",
-        "Search, filter and export selected rows in sort order",
-      ],
-      steps: [
-        { ref: "Inspect column", action: "setValue", args: ["1"] },
-        { ref: "Filter by West", action: "setPressed", args: [true] },
-        { ref: "Sort by Minutes", action: "press" },
-        { ref: "Select row 1", action: "setChecked", args: [true] },
-      ],
-    },
+    features: [
+      "Local file or clipboard import",
+      "Column profiles and missing values",
+      "Row details with tab-separated copy",
+      "Search, filter and export selected rows in sort order",
+    ],
+    steps: [
+      { ref: "Inspect column", action: "setValue", args: ["1"] },
+      { ref: "Filter by West", action: "setPressed", args: [true] },
+      { ref: "Sort by Minutes", action: "press" },
+      { ref: "Select row 1", action: "setChecked", args: [true] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "benchmark-report",
     layer: "template",
     title: "Benchmark Report",
@@ -5595,17 +5356,14 @@ export const showcases: RegistryItem[] = [
       actions: ["setOpen", "setValue", "clear", "setQuery", "press", "setPressed"],
       reads: ["label", "value", "open", "query", "items", "pressed", "min", "max", "step"],
     },
-    block: {
-      group: "Data & operations",
-      features: ["Release comparison", "Linked histogram and table", "CSV export"],
-      steps: [
-        { ref: "Peak memory, v1.2: 254 MB", action: "setPressed", args: [true] },
-        { ref: "Percentile", action: "setValue", args: ["95"] },
-        { ref: "Release", action: "setValue", args: ["1.1"] },
-      ],
-    },
+    features: ["Release comparison", "Linked histogram and table", "CSV export"],
+    steps: [
+      { ref: "Peak memory, v1.2: 254 MB", action: "setPressed", args: [true] },
+      { ref: "Percentile", action: "setValue", args: ["95"] },
+      { ref: "Release", action: "setValue", args: ["1.1"] },
+    ],
   }),
-  freeBlock({
+  showcase({
     name: "conference-schedule",
     layer: "template",
     title: "Conference Schedule",
@@ -5683,15 +5441,12 @@ export const showcases: RegistryItem[] = [
       actions: ["press", "setOpen", "setValue", "clear", "setQuery", "setPressed"],
       reads: ["label", "value", "open", "query", "items", "pressed"],
     },
-    block: {
-      group: "Work & planning",
-      features: ["Local dates and times", "Personal agenda with overlap warnings", "Calendar download"],
-      steps: [
-        { ref: "Save Where should focus go?, Fri, May 21, 11:30", action: "setPressed", args: [true] },
-        { ref: "Time zone", action: "setValue", args: ["Asia/Tokyo"] },
-        { ref: "Show Fri, May 21", action: "press" },
-        { ref: "Saved sessions only", action: "setPressed", args: [true] },
-      ],
-    },
+    features: ["Local dates and times", "Personal agenda with overlap warnings", "Calendar download"],
+    steps: [
+      { ref: "Save Where should focus go?, Fri, May 21, 11:30", action: "setPressed", args: [true] },
+      { ref: "Time zone", action: "setValue", args: ["Asia/Tokyo"] },
+      { ref: "Show Fri, May 21", action: "press" },
+      { ref: "Saved sessions only", action: "setPressed", args: [true] },
+    ],
   }),
 ]

@@ -147,7 +147,7 @@ try {
     await page.reload()
     await visual.first().waitFor()
     const before = await stage(page).innerText()
-    const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), getItem(name)!.block!.steps)
+    const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), getItem(name)!.steps!)
     assert.ok(result.ok, `${name}: agent steps failed: ${JSON.stringify(result)}`)
     assert.notEqual(await stage(page).innerText(), before, `${name}: agent steps must visibly change the stage`)
     assert.deepEqual(errors, [])

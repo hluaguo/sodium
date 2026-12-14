@@ -204,7 +204,7 @@ try {
     await checkMotion(page, name)
     await page.emulateMedia({ reducedMotion: "reduce" })
     await page.getByRole("button", { name: "Reset demo", exact: true }).click()
-    const steps = getItem(name)!.block!.steps
+    const steps = getItem(name)!.steps!
     const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
     await settle(page)

@@ -10,7 +10,7 @@ function embedExample(id: string, settings = "") {
   frame.title = title + " · Sodium"
   frame.loading = "lazy"
   frame.width = "100%"
-  frame.height = item.layer === "template" ? "800" : item.block ? "640" : "400"
+  frame.height = item.layer === "template" ? "800" : item.showcase ? "640" : "400"
   frame.style.border = "0"
   return frame.outerHTML
 }

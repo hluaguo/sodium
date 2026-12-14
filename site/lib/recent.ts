@@ -1,4 +1,5 @@
 import { createEffect, createSignal } from "solid-js"
+import { currentPath } from "./redirects"
 import { path } from "../router"
 
 const KEY = "sodium:recent"
@@ -7,7 +8,9 @@ const LIMIT = 6
 function read(): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]")
-    return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").slice(0, LIMIT) : []
+    return Array.isArray(value)
+      ? [...new Set(value.filter((v): v is string => typeof v === "string").map(currentPath))].slice(0, LIMIT)
+      : []
   } catch {
     return []
   }

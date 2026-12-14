@@ -152,7 +152,7 @@ async function checkProductConfigurator(page: Page) {
 }
 
 async function checkFolioTurn(page: Page) {
-  await page.goto("/blocks/folio-turn")
+  await page.goto("/components/folio-turn")
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
   const openFolio = scope(page).getByRole("button", { name: "Open folio" })
   await openFolio.focus()
@@ -213,7 +213,7 @@ async function checkComparisonTable(page: Page) {
 }
 
 async function checkFocusGrid(page: Page) {
-  await page.goto("/blocks/focus-grid")
+  await page.goto("/components/focus-grid")
   const tiles = scope(page).locator("[data-sd-focus-grid]")
   const pyrite = tiles.getByRole("button", { name: "Pyrite" })
   const calcite = tiles.getByRole("button", { name: "Calcite" })
@@ -236,7 +236,7 @@ async function checkFocusGrid(page: Page) {
 }
 
 async function checkMoirePrint(page: Page) {
-  await page.goto("/blocks/moire-print")
+  await page.goto("/components/moire-print")
   const plates = scope(page).getByRole("switch", { name: "Separate plates" })
   const overlay = scope(page).locator("[data-sd-moire-overlay]")
   await plates.focus()
@@ -256,7 +256,7 @@ async function checkMoirePrint(page: Page) {
 }
 
 async function checkLens(page: Page) {
-  await page.goto("/blocks/lens")
+  await page.goto("/components/lens")
   const lens = scope(page).locator('[data-slot="lens"]')
   await lens.waitFor()
   await lens.scrollIntoViewIfNeeded()
@@ -280,7 +280,7 @@ async function checkLens(page: Page) {
 }
 
 async function checkBorderGlow(page: Page) {
-  await page.goto("/blocks/border-glow")
+  await page.goto("/components/border-glow")
   const glow = scope(page).locator('[data-slot="border-glow"]')
   await glow.waitFor()
   await glow.scrollIntoViewIfNeeded()
@@ -300,7 +300,7 @@ async function checkBorderGlow(page: Page) {
 }
 
 async function checkShineText(page: Page) {
-  await page.goto("/blocks/shine-text")
+  await page.goto("/components/shine-text")
   const shine = scope(page).locator('[data-slot="shine-text"]').first()
   await shine.waitFor()
   await shine.scrollIntoViewIfNeeded()
@@ -329,7 +329,7 @@ async function checkShineText(page: Page) {
 }
 
 async function checkMosaicReveal(page: Page) {
-  await page.goto("/blocks/mosaic-reveal")
+  await page.goto("/components/mosaic-reveal")
   const demo = scope(page)
   const mosaic = demo.locator('[data-slot="mosaic-reveal"]')
   const stage = mosaic.locator('[data-slot="mosaic-reveal-stage"]')
@@ -421,7 +421,7 @@ async function checkFeedbackRoadmapMotion(page: Page) {
 }
 
 async function checkFlickerArtwork(page: Page) {
-  await page.goto("/blocks/flicker-grid")
+  await page.goto("/components/flicker-grid")
   const variant = page.locator("#variant-halftone-artwork")
   await variant.locator(".variant-preview-toggle").click()
   const field = variant.locator('[data-slot="flicker-grid"]')
@@ -525,7 +525,7 @@ async function checkFlickerArtwork(page: Page) {
 }
 
 async function checkTexturedProgress(page: Page) {
-  await page.goto("/blocks/textured-progress")
+  await page.goto("/components/textured-progress")
   const demo = scope(page)
   const slider = demo.getByRole("slider", { name: "Progress amount" })
   const bars = demo.getByRole("progressbar")
@@ -725,7 +725,7 @@ async function checkTexturedProgress(page: Page) {
 }
 
 async function checkAurora(page: Page) {
-  await page.goto("/blocks/aurora")
+  await page.goto("/components/aurora")
   const aurora = scope(page).locator('[data-slot="aurora"]')
   await aurora.waitFor()
   await aurora.scrollIntoViewIfNeeded()
@@ -753,7 +753,7 @@ async function checkAurora(page: Page) {
 }
 
 async function checkTextMorph(page: Page) {
-  await page.goto("/blocks/text-morph")
+  await page.goto("/components/text-morph")
   const sharedChar = scope(page).locator("[data-sd-morph-char]").filter({ hasText: /^e$/ })
   await sharedChar.waitFor()
   const beforeChar = await sharedChar.elementHandle()
@@ -951,10 +951,10 @@ async function checkHome(page: Page) {
   assert.ok(nextBox && nextBox.height >= 44)
   for (const route of [
     "/blocks/dynamic-island",
-    "/blocks/split-flap",
-    "/blocks/flip-card",
+    "/components/split-flap",
+    "/components/flip-card",
     "/components/dot-matrix",
-    "/blocks/text-morph",
+    "/components/text-morph",
     "/components/otp-input",
     "/components/animated-number",
     "/components/thinking-indicator",
@@ -993,16 +993,16 @@ async function checkHome(page: Page) {
     const indicator = document.querySelector(".workbench-selector")?.getBoundingClientRect()
     return row && indicator && Math.abs(row.x - indicator.x) < 1 && Math.abs(row.y - indicator.y) < 1
   })
-  await workbench.getByRole("searchbox", { name: "Search components" }).fill("Reorder List")
-  const row = workbench.getByRole("button", { name: "Reorder List", exact: true })
+  await workbench.getByRole("searchbox", { name: "Search components" }).fill("Glyph Editor")
+  const row = workbench.getByRole("button", { name: "Glyph Editor", exact: true })
   await row.press("Enter")
   await row.press("Space")
-  await page.waitForFunction(() => document.querySelector(".workbench-stage-head h3")?.textContent === "Reorder List")
+  await page.waitForFunction(() => document.querySelector(".workbench-stage-head h3")?.textContent === "Glyph Editor")
   assert.equal(new URL(page.url()).pathname, "/")
   assert.equal(await row.getAttribute("aria-pressed"), "true")
   assert.equal(
     await workbench.getByRole("link", { name: "Open docs" }).getAttribute("href"),
-    "/components/reorder-list",
+    "/components/glyph-editor",
   )
   assert.equal(await workbench.locator(".workbench-preview").evaluate((el) => getComputedStyle(el).opacity), "1")
 
@@ -1128,7 +1128,7 @@ async function checkTheater(page: Page, width: number, height: number) {
 async function checkConnectionBeam(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.emulateMedia({ reducedMotion: "no-preference" })
-  await page.goto("/blocks/connection-beam")
+  await page.goto("/components/connection-beam")
   const beam = scope(page).locator('[data-slot="connection-beam"]').first()
   await beam.waitFor()
   for (const direction of ["Forward", "Reverse"]) {

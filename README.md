@@ -1,5 +1,5 @@
 <h1>
-  <a href="https://sodium-ui.dev/blocks/flicker-grid">
+  <a href="https://sodium-ui.dev/components/flicker-grid">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sodium-flicker-grid.png">
       <img src="docs/images/sodium-flicker-grid.gif" alt="Sodium" width="1024">
@@ -9,7 +9,7 @@
 
 **Sodium gives you UI components, application blocks, and motion effects for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
 
-[Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
+[Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore UI blocks](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
 ## Use an example
 
@@ -77,7 +77,7 @@ Sodium MCP lets your coding agent click through a page in local Chromium and sho
 
 Use `sodium_components` to find related examples and read their source without opening a browser. For example, `{"layer":"template","uses":"histogram"}` finds pages with a histogram. If the tool lists `source`, try `{"name":"data-explorer","source":"example","framework":"react"}` for the complete React example and its preview link.
 
-**One click, nine frames.** Click **Swap image** in [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal) and watch the wave appear from top to bottom. Read the capture from left to right. At 322 ms, the top slats already show the wave while the orbital drawing is still visible below.
+**One click, nine frames.** Click **Swap image** in [Slat Reveal](https://sodium-ui.dev/components/slat-reveal) and watch the wave appear from top to bottom. Read the capture from left to right. At 322 ms, the top slats already show the wave while the orbital drawing is still visible below.
 
 ![Nine frames of Slat Reveal, from before the click to 1039 ms afterward. Horizontal strips turn in sequence until the wave fills the image.](docs/images/slat-reveal-frames.webp)
 
@@ -86,7 +86,7 @@ Use `sodium_components` to find related examples and read their source without o
 
 With reduced motion enabled, the same click reveals the wave in a single 150 ms fade.
 
-<a href="https://sodium-ui.dev/blocks/slat-reveal">
+<a href="https://sodium-ui.dev/components/slat-reveal">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/slat-reveal-comparison.png">
     <img src="docs/images/slat-reveal-comparison.gif" alt="Two recordings of the same click. On the left, strips of a wave appear over an orbital drawing. On the right, the whole wave fades in together." width="1000">
@@ -99,7 +99,7 @@ With Node.js 22.18 or later and Chrome or Chromium installed, configure your MCP
 
 **Try it with your agent**
 
-> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
+> Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
 
 ## Develop locally
 

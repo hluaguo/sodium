@@ -3,7 +3,6 @@ import "./home-exhibit.css"
 import { createSignal, createEffect, For, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { getItem } from "../lib/catalog.ts"
-import { orderedBlocks } from "../lib/discovery"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon } from "../lib/icons"
 import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
 import { LiveExample, DemoSkeleton, FitPreview, preloadExample, usePreviewVisibility } from "./home-showcase"
@@ -312,7 +311,7 @@ function HomeExhibit() {
       <div class="home-heading home-band-inner" data-agent-hidden>
         <h2 id="exhibit-title">Blocks &amp; Motion</h2>
         <a class="home-link" href="/blocks">
-          View all {orderedBlocks.length} <ArrowIcon />
+          Browse blocks <ArrowIcon />
         </a>
       </div>
       <div
@@ -320,7 +319,7 @@ function HomeExhibit() {
         ref={track}
         tabindex={0}
         role="region"
-        aria-label="Live block carousel"
+        aria-label="Blocks and motion examples"
         data-dragging={dragging() ? "" : undefined}
         style={{ "--drag": `${drag()}px` }}
         onPointerDown={onDown}

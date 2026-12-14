@@ -214,4 +214,4 @@ export const scenarios: Record<string, DemoStep[]> = {
   "action-log": [{ ref: "Undo: Pushed 3 commits", action: "press" }],
   suggestions: [{ ref: "Open a pull request", action: "press" }],
 }
-export const demoSteps = (item: RegistryItem) => item.block?.steps ?? scenarios[item.name] ?? []
+export const demoSteps = (item: RegistryItem) => item.steps ?? scenarios[item.name] ?? []

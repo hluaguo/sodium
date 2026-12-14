@@ -301,6 +301,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 17rem;
   }
+  .catalog-grid[data-wide] {
+    grid-auto-rows: clamp(21rem, 30vw, 26rem);
+  }
   .cat-card {
     grid-column: var(--tablet-column);
     grid-row: var(--tablet-row);

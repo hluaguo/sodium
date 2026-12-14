@@ -18,6 +18,6 @@ Sign In, API Keys, and Account Settings enable actions when the caller supplies 
 
 The eight blocks that use the shared layout install `block-layout.css` and their own styles. Agent Composer and Agent Workspace also share `agent-dock.css`. Older copies can keep using their installed `block-shell.css` during a gradual upgrade.
 
-Register a block with `freeBlock()`, which defaults to `layer: "block"`. List installable Sodium dependencies in `registryDependencies` and implementation helpers in `helpers`. The block’s example is the live preview for its catalog page. [Contribution guide](../sodium/AGENTS.md) · [Registry manifest](../sodium/registry/registry.ts)
+Use `section()` for a block with playground props, or `showcase()` with `layer: "block"` for a full-width example. Add the block to a single task group in [groups.ts](../sodium/registry/groups.ts). List installable Sodium dependencies in `registryDependencies` and implementation helpers in `helpers`. The block’s example is the live preview for its catalog page. [Contribution guide](../sodium/AGENTS.md) · [Registry manifest](../sodium/registry/registry.ts)
 
 [All composition layers](layering.md)

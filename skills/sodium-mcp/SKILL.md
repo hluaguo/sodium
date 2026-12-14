@@ -13,7 +13,7 @@ For a component lookup, skip the browser and start with the registry below. For 
 2. Use `sodium_inspect` for layout and a screenshot. Check a finding against the visible task before treating it as a defect. For an ambiguous `sodium_query` result, narrow the role and accessible name with `exact: true` or a CSS `scope`. Pass the unique match’s `target` to the capture.
 3. Prepare the starting state with a supported `sodium_act` step if available. Record the actual input with `sodium_capture`. Use a sequence for interactions such as opening a dialog and pressing Escape. Set `accessibility: true` for focus and ARIA state. Keep portaled overlays inside the recording by omitting a tight crop.
 
-For example, on [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), capture the artwork along with the button.
+For example, on [Slat Reveal](https://sodium-ui.dev/components/slat-reveal), capture the artwork along with the button.
 
 ```json
 {

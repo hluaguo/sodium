@@ -1,10 +1,10 @@
+import { groups } from "./groups.ts"
 import { demoSteps } from "./scenarios.ts"
 import { recipes, recipeDocs, recipesFor } from "./recipes.ts"
 import { primitiveNote } from "./primitive-notes.ts"
 import { agentContract } from "./agents.ts"
 import {
-  CATEGORIES,
-  components,
+  groupOf,
   dependenciesFor,
   filesFor,
   FRAMEWORK_INFO,
@@ -120,7 +120,7 @@ export function componentMarkdown(
   const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
   if (item.layer) out.push(`Composition layer: ${item.layer}`, "")
   out.push(`Also for ${FRAMEWORK_INFO[other].label}: ${registryUrl(siteUrl, other, item.name, "md")}`, "")
-  if (item.block) {
+  if (item.features?.length) {
     out.push(
       item.layer === "template"
         ? "## Page template"
@@ -128,9 +128,9 @@ export function componentMarkdown(
           ? "## Motion effect"
           : "## Application block",
       "",
-      `MIT-licensed · ${item.block.group}`,
+      `MIT-licensed · ${groupOf(item)}`,
       "",
-      ...item.block.features.map((feature) => `- ${feature}`),
+      ...item.features.map((feature) => `- ${feature}`),
       "",
     )
   }
@@ -333,20 +333,21 @@ export function llmsTxt(siteUrl: string): string {
         return `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, ext)}) · [Solid](${registryUrl(siteUrl, "solid", i.name, ext)})`
       }),
     "",
-    ...[...CATEGORIES, "Templates"].flatMap((cat) => {
-      const items = components.filter((i) => (i.layer === "template" ? "Templates" : i.category) === cat)
-      return items.length
-        ? [
-            `## ${cat}`,
-            "",
-            ...items.map(
-              (i) =>
-                `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, "md")}) · [Solid](${registryUrl(siteUrl, "solid", i.name, "md")})`,
-            ),
-            "",
-          ]
-        : []
-    }),
+    ...(["component", "block", "template"] as const).flatMap((layer) => [
+      `## ${layer[0].toUpperCase() + layer.slice(1)}s`,
+      "",
+      ...Object.entries(groups[layer]).flatMap(([group, names]) => [
+        `### ${group}`,
+        "",
+        ...names
+          .map((name) => getItem(name)!)
+          .map(
+            (i) =>
+              `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, "md")}) · [Solid](${registryUrl(siteUrl, "solid", i.name, "md")})`,
+          ),
+        "",
+      ]),
+    ]),
     "## Reproducible installs",
     "",
     "Save the framework index and its snapshot archive together. Verify the archive SHA-256 and compare installed files with meta.hashes before upgrading. Preserve local edits and review changes to shared files across every installed item.",

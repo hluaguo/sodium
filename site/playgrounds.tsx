@@ -1,6 +1,6 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { freeBlocks, type Framework } from "./lib/catalog.ts"
+import { showcaseItems, type Framework } from "./lib/catalog.ts"
 import { jsxAttribute, jsxText } from "./lib/playground-settings"
 import { previewDemos } from "./lib/examples"
 import { Button } from "@/components/ui/button"
@@ -847,7 +847,7 @@ export const playgrounds: Record<string, Playground> = {
   },
 }
 
-for (const item of freeBlocks) {
+for (const item of showcaseItems) {
   const Example = previewDemos[item.name]
   playgrounds[item.name] = {
     Demo: () => <Example headingLevel={2} />,

@@ -652,7 +652,7 @@ function App() {
               </main>
             }
           >
-            <div class={["layout", { "layout-block": Boolean(meta()?.item?.block) }]}>
+            <div class={["layout", { "layout-block": Boolean(meta()?.item?.showcase) }]}>
               <Sidebar mode={section()} />
               <main class="main">
                 <Switch fallback={<NotFound />}>

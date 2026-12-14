@@ -108,7 +108,9 @@ export type Showcase = {
   preview?: BentoShape
   previewCompactTall?: boolean
   controls?: Control[]
-  block?: { group: string; features: string[]; steps: DemoStep[] }
+  showcase?: boolean
+  features?: string[]
+  steps?: DemoStep[]
 }
 
 export type Documentation = {
@@ -133,8 +135,8 @@ export type RegistryItem = Installation &
 
 export type CatalogItem = Omit<
   RegistryItem,
-  "implementations" | "sharedFiles" | "dependencies" | keyof Documentation | "agent" | "block"
-> & { block?: Pick<NonNullable<Showcase["block"]>, "group" | "features"> }
+  "implementations" | "sharedFiles" | "dependencies" | keyof Documentation | "agent" | "steps"
+>
 export function projectItem({
   name,
   title,
@@ -145,7 +147,8 @@ export function projectItem({
   preview,
   previewCompactTall,
   controls,
-  block,
+  showcase,
+  features,
   registryDependencies,
 }: RegistryItem): CatalogItem {
   return {
@@ -158,7 +161,8 @@ export function projectItem({
     preview,
     previewCompactTall,
     controls,
-    block: block ? { group: block.group, features: block.features } : undefined,
+    showcase,
+    features,
     registryDependencies,
   }
 }
@@ -166,7 +170,7 @@ export function projectItem({
 export function itemHref(item: CatalogItem) {
   if (item.layer === "primitive") return `/primitives#${item.name}`
   if (item.layer === "template") return `/templates/${item.name}`
-  return `/${item.block ? "blocks" : "components"}/${item.name}`
+  return `/${item.layer === "block" ? "blocks" : "components"}/${item.name}`
 }
 
 export function examplePath(item: Pick<RegistryItem, "name" | "layer">, framework: Framework) {

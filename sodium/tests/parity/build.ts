@@ -3,7 +3,7 @@ import { availableParallelism } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { build } from "vite"
-import { components, FRAMEWORKS, getItem, type Framework } from "../../registry/registry.ts"
+import { uiItems, FRAMEWORKS, getItem, type Framework } from "../../registry/registry.ts"
 import { variantIds } from "../../registry/variants.ts"
 import { frameworkAppConfig } from "../../scripts/framework-vite.ts"
 
@@ -11,10 +11,10 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const root = here("../..")
 export const parityDist = here("./dist")
 export const updateCases = new Set(["approval-request", "question-card", "theme-switch", "local-time"])
-export const parityNames = [...components.map((item) => item.name), ...variantIds].sort()
+export const parityNames = [...uiItems.map((item) => item.name), ...variantIds].sort()
 
 function checkRegistered(framework: Framework) {
-  const all = components.map((item) => item.name)
+  const all = uiItems.map((item) => item.name)
   const dir = `registry/${framework}/examples`
   const examples = readdirSync(join(root, dir))
     .filter((file) => file.endsWith(".tsx"))
@@ -43,7 +43,7 @@ function parityEntries(framework: Framework) {
   return [
     ...parityNames.map((name) => ({
       name,
-      block: !!getItem(name)?.block,
+      block: !!getItem(name)?.showcase,
       path: join(root, `registry/${framework}/${name.includes("/") ? "variants" : "examples"}/${name}.tsx`),
     })),
     { name: "updates", block: false, path: here(`./${framework}/updates.tsx`) },

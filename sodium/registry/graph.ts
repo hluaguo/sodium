@@ -14,8 +14,11 @@ export function createCatalog<T extends CatalogItem>(items: T[]) {
   const byName = new Map(items.map((item) => [item.name, item]))
   if (byName.size !== items.length) throw new Error("Duplicate registry names")
   const getItem = (name: string) => byName.get(name)
-  const components = items.filter((item) => item.type === "registry:ui")
-  const freeBlocks = components.filter((item) => item.block !== undefined)
+  const uiItems = items.filter((item) => item.type === "registry:ui")
+  const showcaseItems = uiItems.filter((item) => item.showcase)
+  const components = uiItems.filter((item) => item.layer === "component")
+  const blocks = uiItems.filter((item) => item.layer === "block")
+  const templates = uiItems.filter((item) => item.layer === "template")
   const chains = new Map<string, T[]>()
   function resolveDependencies(name: string, path: string[] = []): T[] {
     const cached = chains.get(name)
@@ -65,5 +68,15 @@ export function createCatalog<T extends CatalogItem>(items: T[]) {
     ].join("\n")
   }
 
-  return { getItem, components, freeBlocks, resolveDependencies, installItems, installPrompt }
+  return {
+    getItem,
+    uiItems,
+    showcaseItems,
+    components,
+    blocks,
+    templates,
+    resolveDependencies,
+    installItems,
+    installPrompt,
+  }
 }

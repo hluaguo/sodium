@@ -4,7 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, extname, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { parseSync } from "oxc-parser"
-import { freeBlocks } from "../registry/registry.ts"
+import { showcaseItems } from "../registry/registry.ts"
 
 export type Violation = { rule: string; file: string; line: number; message: string }
 type Source = { file: string; text: string }
@@ -265,7 +265,7 @@ function transitionParts(value: string) {
 }
 
 export const blockStyles = new Map<string, boolean>()
-for (const item of freeBlocks)
+for (const item of showcaseItems)
   for (const file of item.sharedFiles)
     if (file.path.endsWith(".css")) {
       const path = `sodium/registry/${file.path}`

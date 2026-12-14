@@ -1,9 +1,9 @@
 import { itemHref } from "./catalog.ts"
-import { components } from "./catalog.ts"
+import { uiItems } from "./catalog.ts"
 
 type Suggestion = { href: string; title: string; detail: string }
 
-const PAGES: (Suggestion & { name: string })[] = components.map((item) => ({
+const PAGES: (Suggestion & { name: string })[] = uiItems.map((item) => ({
   name: item.name,
   href: itemHref(item),
   title: item.title,

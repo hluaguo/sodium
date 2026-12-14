@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
+import { redirects } from "../site/lib/redirects.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
 import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
@@ -173,7 +174,7 @@ function modified(meta: PageMeta): string | undefined {
 }
 
 function itemBody(item: RegistryItem) {
-  const group = item.layer === "primitive" ? "" : ` in the ${esc(item.block?.group ?? familyOf(item))} group`
+  const group = item.layer === "primitive" ? "" : ` in the ${esc(familyOf(item))} group`
   const agents = item.agent ? " AI agents can read and operate it through the UI SDK agent bridge." : ""
   const out = [
     `<h1>${esc(item.title)}</h1>`,
@@ -183,7 +184,7 @@ function itemBody(item: RegistryItem) {
   out.push(
     `<p>View source on GitHub · ${FRAMEWORKS.map((fw) => link(sourceHref(item.name, fw), label(fw))).join(" · ")}</p>`,
   )
-  if (item.block) out.push(list(item.block.features.map(inline)))
+  if (item.features) out.push(list(item.features.map(inline)))
 
   out.push(
     "<h2>Install</h2>",
@@ -244,7 +245,8 @@ function itemBody(item: RegistryItem) {
   const related = item.registryDependencies
     .map((name) => getItem(name))
     .filter((dep): dep is RegistryItem => dep?.type === "registry:ui")
-  if (related.length) out.push(`<h2>${item.block ? "Built with" : "Uses"}</h2>`, list(related.map(itemLink)))
+  if (related.length)
+    out.push(`<h2>${item.layer === "component" ? "Uses" : "Built with"}</h2>`, list(related.map(itemLink)))
   const guides = recipesFor(item.name)
   if (guides.length) out.push("<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title))))
 
@@ -388,14 +390,14 @@ function body(meta: PageMeta) {
       return [
         "<h1>UI components for humans &amp; agents</h1>",
         `<p>${esc(SITE_DESCRIPTION)}</p>`,
-        `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
+        `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
         `<h2>${link("/recipes", "Recipes")}</h2>`,
         list(recipes.map((entry) => link(recipeHref(entry), entry.title))),
         "<h2>Components</h2>",
         componentIndex(3),
-        "<h2>Blocks &amp; Motion</h2>",
+        "<h2>Blocks</h2>",
         blockIndex(3),
         "<h2>Frequently asked questions</h2>",
         ...FAQ.map((q) => `<h3>${esc(q.question)}</h3>\n<p>${esc(q.answer)}</p>`),
@@ -540,6 +542,12 @@ const licenses = await Promise.all(
 await write("font-licenses.txt", licenses.join("\n\n"))
 
 const paths = sitePaths()
+const routeRules = Array.from(redirects, ([from, to]) => {
+  if (paths.includes(from) || !paths.includes(to))
+    throw new Error(`Invalid page redirect ${from} → ${to}. Update site/lib/redirects.ts.`)
+  return `${from} ${to} 301\n${from}/ ${to} 301\n`
+})
+await write("_redirects", routeRules.join(""))
 async function writePage(path: string) {
   const meta = pageMeta(path)
   if (!meta || meta.path !== path) throw new Error(`${path} is not a canonical page`)

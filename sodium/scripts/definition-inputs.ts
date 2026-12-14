@@ -25,7 +25,7 @@ function entryKey(entry: Node | null): string | undefined {
   }
   const call = entry?.type === "CallExpression" ? (entry as Node & { callee: Node & { name?: string } }) : undefined
   const object =
-    call?.callee.type === "Identifier" && call.callee.name === "freeBlock" ? (call.arguments as Node[])[0] : entry
+    call?.callee.type === "Identifier" && call.callee.name === "showcase" ? (call.arguments as Node[])[0] : entry
   if (object?.type !== "ObjectExpression") return undefined
   const first = (
     object.properties as (Node & { key: Node & { name?: string }; value: Node & { value?: unknown } })[]

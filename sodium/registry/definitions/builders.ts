@@ -42,22 +42,27 @@ export const ui = (name: string, helpers: string[] = [], styles: string[] = []) 
   }
 }
 
-type BlockDefinition = Omit<
+export function section(...args: Parameters<typeof ui>) {
+  return { ...ui(...args), layer: "block" as const }
+}
+
+type ShowcaseDefinition = Omit<
   RegistryItem,
   "type" | "category" | "layer" | "sharedFiles" | "implementations" | "dependencies" | "registryDependencies"
 > & {
-  layer?: "component" | "block" | "template"
+  layer: "component" | "block" | "template"
   registryDependencies: string[]
   helpers?: string[]
   styles?: string[]
   category?: "Blocks" | "Motion"
 }
-export const freeBlock = (definition: BlockDefinition): RegistryItem => {
-  const { registryDependencies, helpers, styles, category, layer = "block", ...item } = definition
+export const showcase = (definition: ShowcaseDefinition): RegistryItem => {
+  const { registryDependencies, helpers, styles, category, layer, ...item } = definition
   return {
     ...item,
     ...ui(item.name, helpers, styles),
     layer,
+    showcase: true,
     type: "registry:ui",
     category: category ?? "Blocks",
     dependencies: deps,

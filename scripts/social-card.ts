@@ -39,7 +39,16 @@ const families: Record<string, keyof typeof patterns> = {
   "Feedback & progress": "pulse",
   "Data & display": "chart",
   "Agent interaction": "message",
-  "Agent execution & review": "terminal",
+  "Date & time": "date",
+  "Charts & visualization": "chart",
+  "Motion controls": "sliders",
+  "Scheduling & travel": "date",
+  "Files & feedback": "fields",
+  "Media & design": "play",
+  "Design tools": "sliders",
+  "Data & reporting": "rows",
+  Scheduling: "clock",
+  "Agent workflows": "terminal",
   "Work & planning": "rows",
   "AI & developer tools": "terminal",
   "Data & operations": "chart",
@@ -78,7 +87,7 @@ function glyph(meta: PageMeta) {
   if (/switch|slider/.test(item.name)) return patterns.sliders
   if (/confirm|approval|check/.test(item.name)) return patterns.check
   if (/voice|wave/.test(item.name)) return patterns.pulse
-  return patterns[families[item.block?.group ?? familyOf(item)] ?? "components"]
+  return patterns[families[familyOf(item)] ?? "components"]
 }
 
 function dotField(ctx: SKRSContext2D, glyph: readonly string[], color: string) {
