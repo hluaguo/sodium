@@ -216,6 +216,35 @@ export function ArrowLeftIcon() {
   )
 }
 
+const toolPaths = {
+  book: "M8 4C6 2.5 3.5 2.5 1.5 3v10c2-.5 4.5-.5 6.5 1 2-1.5 4.5-1.5 6.5-1V3c-2-.5-4.5-.5-6.5 1Zm0 0v10",
+  monitor: "M2.5 2.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1ZM8 12v2m-3 0h6",
+  phone:
+    "M5.5 1.5h5a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 4 13V3a1.5 1.5 0 0 1 1.5-1.5ZM7.5 12h1",
+  add: "M8 2.5v11M2.5 8h11",
+  upload: "M8 10V2m-3 3 3-3 3 3M2 10v2.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V10",
+  download: "M8 2v8m-3-3 3 3 3-3M2 10v2.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V10",
+  check: "m2.5 8 3.5 3.5L13.5 4",
+  trash: "M2 4h12M6 4V2h4v2M4 4l.5 9a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1l.5-9M7 7v4m2-4v4",
+  undo: "M2 6h7a4.5 4.5 0 0 1 0 9H7M5 3 2 6l3 3",
+}
+
+export function ToolIcon(props: { name: keyof typeof toolPaths }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linejoin="round"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d={toolPaths[props.name]} />
+    </svg>
+  )
+}
+
 export function CodeIcon() {
   return (
     <svg

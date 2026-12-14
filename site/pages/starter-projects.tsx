@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { downloadText } from "@/lib/sodium-download-text"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "../lib/catalog"
 import { CopyButton } from "../lib/copy"
+import { ToolIcon } from "../lib/icons"
 import { isTyping } from "../lib/keys"
 import { starterLink, type Starter } from "../lib/starter"
 import {
@@ -150,7 +151,6 @@ export default function StarterProjects(props: { starter: Starter; onOpen: (star
         else setError("Drop one project file at a time.")
       }}
     >
-      <p>Save this layout, examples and theme in this browser.</p>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -169,12 +169,19 @@ export default function StarterProjects(props: { starter: Starter; onOpen: (star
         </Button>
       </form>
       <Show when={!available(name()) && name().trim()}>
-        <p>Choose another name or update the existing project.</p>
+        <p>Name already in use.</p>
       </Show>
       <Show when={volatile()}>
         <p role="alert">Storage is unavailable. Export any projects you want to keep before reloading.</p>
       </Show>
-      <Show when={entries().length} fallback={<p class="projects-empty">No saved projects yet.</p>}>
+      <Show
+        when={entries().length}
+        fallback={
+          <p class="projects-empty">
+            Drop <code>sodium.project.json</code> here
+          </p>
+        }
+      >
         <ul ref={list} aria-label="Saved projects">
           <For each={entries()}>
             {({ project, starter }) => (
@@ -196,12 +203,13 @@ export default function StarterProjects(props: { starter: Starter; onOpen: (star
                       </span>
                     </span>
                     <Show when={project.href === current()}>
-                      <small>Current</small>
+                      <ToolIcon name="check" />
                     </Show>
                   </button>
                   <Button
                     variant="ghost"
                     size="icon"
+                    title="Manage"
                     aria-label={"Manage " + project.name}
                     aria-expanded={expanded() === project ? "true" : "false"}
                     onClick={() => {
@@ -243,6 +251,8 @@ export default function StarterProjects(props: { starter: Starter; onOpen: (star
                       <Button
                         variant="ghost"
                         size="sm"
+                        aria-label="Replace with current"
+                        title="Replace with current project"
                         disabled={!props.starter.items.length || project.href === current()}
                         onClick={() =>
                           write(
@@ -251,24 +261,28 @@ export default function StarterProjects(props: { starter: Starter; onOpen: (star
                           )
                         }
                       >
-                        Replace with current
+                        Update
                       </Button>
-                      <CopyButton label="Copy link" text={() => location.origin + project.href} />
+                      <CopyButton ariaLabel="Copy link" size="icon" text={() => location.origin + project.href} />
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon"
+                        title="Export JSON"
+                        aria-label="Export JSON"
                         onClick={() =>
                           downloadText(projectFilename, JSON.stringify(project, null, 2) + "\n", "application/json")
                         }
                       >
-                        Export JSON
+                        <ToolIcon name="download" />
                       </Button>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon"
+                        title="Delete"
+                        aria-label="Delete"
                         onClick={() => write(except(project), "Deleted “" + project.name + "”")}
                       >
-                        Delete
+                        <ToolIcon name="trash" />
                       </Button>
                     </div>
                   </div>
@@ -292,14 +306,21 @@ export default function StarterProjects(props: { starter: Starter; onOpen: (star
             event.currentTarget.value = ""
           }}
         />
-        <Button variant="outline" size="sm" onClick={() => file.click()}>
-          Import JSON
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Import JSON"
+          title="Import sodium.project.json"
+          onClick={() => file.click()}
+        >
+          <ToolIcon name="upload" /> Import
         </Button>
-        <p role="status" ref={feedback} tabindex={-1}>
-          {status() || "Or drop sodium.project.json from a ZIP"}
+        <p class="sr-only" role="status" ref={feedback} tabindex={-1}>
+          {status()}
         </p>
         <Show when={prior()}>
           <Button variant="ghost" size="sm" onClick={undo}>
+            <ToolIcon name="undo" />
             Undo
           </Button>
         </Show>

@@ -44,11 +44,12 @@ function CopyButton(props: {
         title={props.label ? undefined : spoken()}
         onClick={() => {
           const run = ++attempt
-          settle("copied")
           void copyText(props.text()).then((ok) => {
             if (run !== attempt) return
-            if (ok) props.onCopied?.()
-            else {
+            if (ok) {
+              settle("copied")
+              props.onCopied?.()
+            } else {
               settle("failed")
               props.onFailure?.()
             }

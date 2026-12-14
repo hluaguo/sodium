@@ -12,7 +12,7 @@ import { CopyButton, SparkIcon } from "../lib/copy"
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { framework, FrameworkSwitch } from "../lib/framework"
-import { ArrowIcon, ClearIcon, CodeIcon, ResetIcon, SearchIcon } from "../lib/icons"
+import { ArrowIcon, ClearIcon, CodeIcon, ResetIcon, SearchIcon, ToolIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { notifyCopy, notifyUndoable } from "../lib/notify"
 import { SaveExample } from "../lib/saved-examples"
@@ -90,7 +90,7 @@ function ExamplePicker(props: {
         <Command items={available()} onAction={props.onAdd}>
           <div class="site-search-field">
             <SearchIcon />
-            <CommandInput aria-label="Find an example" placeholder="Find a component, block, template or variant…" />
+            <CommandInput aria-label="Find an example" placeholder="Find an example…" />
             <kbd class="site-search-esc">esc</kbd>
           </div>
           <CommandEmpty class="site-search-empty">
@@ -183,21 +183,29 @@ function stage(id: string, appearance: () => ThemeSettings | undefined, dark: ()
         <button
           class="starter-tool"
           type="button"
+          title="Reset"
           aria-label={"Reset " + title}
           onClick={() => setReset((value) => value + 1)}
         >
-          <ResetIcon /> <span>Reset</span>
+          <ResetIcon />
         </button>
         <a
           class="starter-tool"
+          aria-label="Preview"
+          title="Preview"
           href={withAppearance(previewHref(id, dark() ? "dark" : "light"), appearance())}
           target="_blank"
           rel="noopener"
         >
-          Preview <ArrowIcon />
+          <ArrowIcon />
         </a>
-        <a class="starter-tool" href={itemHref(item) + (variant ? "#variant-" + variant : "")}>
-          Docs <ArrowIcon />
+        <a
+          class="starter-tool"
+          aria-label="Docs"
+          title="Docs"
+          href={itemHref(item) + (variant ? "#variant-" + variant : "")}
+        >
+          <ToolIcon name="book" />
         </a>
       </header>
       <div
@@ -445,7 +453,6 @@ export function StarterPage() {
       </Show>
       <div class="starter-toolbar" data-agent-hidden>
         <div class="starter-presets" role="group" aria-label="Starter presets">
-          <span>Presets</span>
           <For each={starterPresets}>
             {(preset) => (
               <button
@@ -534,8 +541,9 @@ export function StarterPage() {
                 size="sm"
                 onClick={() => setPicker(true)}
                 aria-label="Add example"
+                title="Add example"
               >
-                <SearchIcon /> Add
+                <ToolIcon name="add" />
               </Button>
             </Show>
           </div>
@@ -559,6 +567,9 @@ export function StarterPage() {
                       <button
                         type="button"
                         class="starter-select"
+                        aria-description={
+                          starter().page ? (starter().page?.widths[id] ?? 12) + " of 12 columns" : details.get(id)
+                        }
                         aria-pressed={id === starter().show ? "true" : "false"}
                         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                         onKeyDown={(event) => {
@@ -569,15 +580,17 @@ export function StarterPage() {
                         onClick={() => update({ show: id })}
                       >
                         <span>{title}</span>
-                        <span>
-                          {details.get(id)}
-                          {starter().page ? " · " + (starter().page?.widths[id] ?? 12) + "/12" : ""}
-                        </span>
+                        <Show when={starter().page}>
+                          <span class="starter-span" aria-hidden="true">
+                            <span style={{ transform: `scaleX(${(starter().page?.widths[id] ?? 12) / 12})` }} />
+                          </span>
+                        </Show>
                       </button>
                       <SaveExample id={id} />
                       <button
                         type="button"
                         class="starter-remove"
+                        title="Remove"
                         aria-label={"Remove " + title}
                         onClick={() => remove(id)}
                       >
@@ -592,7 +605,7 @@ export function StarterPage() {
               <div class="starter-order" role="group" aria-label="Reorder examples">
                 <span role="status" aria-atomic="true">
                   <span class="sr-only">{activeName() + ", "}</span>
-                  Position {position() + 1} of {starter().items.length}
+                  {position() + 1} / {starter().items.length}
                 </span>
                 <For each={[-1, 1] as const}>
                   {(direction) => {
@@ -641,7 +654,6 @@ export function StarterPage() {
               each={selected() ? [selected()] : []}
               fallback={
                 <div class="starter-empty" data-agent-hidden>
-                  <p>Choose a preset or add your first example.</p>
                   <Button variant="outline" onClick={() => setPicker(true)}>
                     Choose an example
                   </Button>
@@ -685,48 +697,58 @@ export function StarterPage() {
           </div>
         </div>
         <div class="starter-actions">
-          <CopyButton label="Copy link" text={projectLink} disabled={!starter().items.length} size="md" />
-          <Button variant="outline" size="md" disabled={!starter().items.length} onClick={() => setFilesOpen(true)}>
-            <CodeIcon /> View files
+          <CopyButton ariaLabel="Copy link" text={projectLink} disabled={!starter().items.length} size="icon" />
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="View files"
+            title="View files"
+            disabled={!starter().items.length}
+            onClick={() => setFilesOpen(true)}
+          >
+            <CodeIcon />
           </Button>
           <StarterDownload starter={starter()} />
         </div>
       </section>
-      <Show
-        when={starter().sourceOnly}
-        fallback={
-          <p class="starter-next" data-agent-hidden>
-            Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit{" "}
-            <Show
-              when={starter().page}
-              fallback={
-                <>
-                  the demos in <code>src/examples/</code>
-                </>
-              }
-            >
-              the layout in <code>src/sodium-page.tsx</code>
-            </Show>{" "}
-            and <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>.
-            Run <code>npm run build:html</code> for a single offline file. Use <code>npm run dev:agent</code> for local{" "}
-            <a href="/docs/mcp">Sodium MCP</a> access.
-          </p>
-        }
-      >
-        <div class="starter-integrate" data-agent-hidden>
-          <p class="starter-next">
-            Add the examples, shared dependencies and theme to an existing {FRAMEWORK_INFO[starter().framework].label}{" "}
-            app. Follow <code>SODIUM.md</code> in the ZIP or copy the setup prompt for your coding agent.
-          </p>
-          <CopyButton
-            label="Copy install prompt"
-            icon={<SparkIcon />}
-            text={() => starterPrompt(starter(), location.origin)}
-            disabled={!starter().items.length}
-            variant="outline"
-          />
-        </div>
-      </Show>
+      <details class="starter-setup" data-agent-hidden>
+        <summary>Setup</summary>
+        <Show
+          when={starter().sourceOnly}
+          fallback={
+            <p class="starter-next">
+              Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit{" "}
+              <Show
+                when={starter().page}
+                fallback={
+                  <>
+                    the demos in <code>src/examples/</code>
+                  </>
+                }
+              >
+                the layout in <code>src/sodium-page.tsx</code>
+              </Show>{" "}
+              and <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>
+              . Run <code>npm run build:html</code> for a single offline file. Use <code>npm run dev:agent</code> for
+              local <a href="/docs/mcp">Sodium MCP</a> access.
+            </p>
+          }
+        >
+          <div class="starter-integrate" data-agent-hidden>
+            <p class="starter-next">
+              Add the examples, shared dependencies and theme to an existing {FRAMEWORK_INFO[starter().framework].label}{" "}
+              app. Follow <code>SODIUM.md</code> in the ZIP or copy the setup prompt for your coding agent.
+            </p>
+            <CopyButton
+              label="Copy install prompt"
+              icon={<SparkIcon />}
+              text={() => starterPrompt(starter(), location.origin)}
+              disabled={!starter().items.length}
+              variant="outline"
+            />
+          </div>
+        </Show>
+      </details>
       <ExamplePicker open={picker()} onChange={setPicker} items={starter().items} onAdd={add} />
       <Dialog open={projectsOpen()} onOpenChange={viewProjects}>
         <DialogContent class="starter-projects" data-agent-hidden>

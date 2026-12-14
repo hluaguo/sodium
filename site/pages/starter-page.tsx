@@ -1,8 +1,7 @@
 import { createEffect, createSignal, For } from "solid-js"
 import { Input } from "@/components/ui/input"
-import { CopyIcon } from "../lib/copy"
-import { ArrowIcon, ResetIcon } from "../lib/icons"
-import { notifyCopy } from "../lib/notify"
+import { CopyButton } from "../lib/copy"
+import { ArrowIcon, ResetIcon, ToolIcon } from "../lib/icons"
 import { pagePreviewLink } from "../lib/starter"
 import { StarterComposition } from "../lib/starter-composition"
 import { columnChoices, headingLimit, pageGaps, type PageLayout } from "../lib/starter-layout"
@@ -58,7 +57,7 @@ export function PageSettings(props: {
       </div>
       <Input
         aria-label="Page heading"
-        placeholder="Page heading (optional)"
+        placeholder="Page heading"
         maxlength={headingLimit}
         value={props.page.heading}
         onValueChange={(heading) => props.change({ ...props.page, heading })}
@@ -102,10 +101,12 @@ export function PageStage(props: {
             {(name) => (
               <button
                 type="button"
+                aria-label={name}
+                title={name}
                 aria-pressed={phone() === (name === "Phone") ? "true" : "false"}
                 onClick={() => setPhone(name === "Phone")}
               >
-                {name}
+                <ToolIcon name={name === "Phone" ? "phone" : "monitor"} />
               </button>
             )}
           </For>
@@ -114,21 +115,14 @@ export function PageStage(props: {
           type="button"
           class="starter-tool"
           aria-label="Reset page preview"
+          title="Reset"
           onClick={() => setReset((n) => n + 1)}
         >
-          <ResetIcon /> <span>Reset</span>
+          <ResetIcon />
         </button>
-        <button
-          type="button"
-          class="starter-tool"
-          aria-label="Copy preview link"
-          title="Copy preview link"
-          onClick={() => notifyCopy(location.origin + preview(), "Copied preview link")}
-        >
-          <CopyIcon /> <span>Copy preview</span>
-        </button>
-        <a class="starter-tool" href={preview()} target="_blank" rel="noopener">
-          Preview <ArrowIcon />
+        <CopyButton ariaLabel="Copy preview link" size="icon" text={() => location.origin + preview()} />
+        <a class="starter-tool" href={preview()} aria-label="Preview" title="Preview" target="_blank" rel="noopener">
+          <ArrowIcon />
         </a>
       </header>
       <div
