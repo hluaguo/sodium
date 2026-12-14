@@ -1,0 +1,109 @@
+@layer sodium {
+  [data-slot="attachment-list"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    color: var(--sd-fg);
+    list-style: none;
+  }
+  [data-slot="attachment-list-item"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: min(16rem, 100%);
+    height: var(--sd-control-sm);
+    position: relative;
+    padding: 0 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-muted);
+    font-size: var(--sd-text-xs);
+    animation: sd-attachment-pop var(--sd-duration-spring) var(--sd-spring) both;
+
+    & > svg {
+      flex: none;
+      width: 1rem;
+      height: 1rem;
+      color: var(--sd-muted-fg);
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & > span {
+      overflow: hidden;
+      font-weight: 500;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & > small {
+      flex: 0 1 auto;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--sd-muted-fg);
+      font-family: var(--sd-font-mono);
+    }
+  }
+
+  [data-slot="attachment-list"] [data-slot="button"] {
+    --_h: 1.5rem;
+    --_fg: var(--sd-muted-fg);
+    --_hover: var(--sd-accent);
+
+    border-radius: 0.25rem;
+    opacity: 0;
+    transition:
+      opacity var(--sd-duration-fast) var(--sd-ease),
+      background-color var(--sd-duration-fast) var(--sd-ease),
+      color var(--sd-duration-fast) var(--sd-ease);
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+    }
+    &:hover {
+      --_fg: var(--sd-fg);
+    }
+    &:focus-visible {
+      opacity: 1;
+    }
+  }
+  [data-slot="attachment-list-item"]:is(:hover, :focus-within) [data-slot="button"] {
+    opacity: 1;
+  }
+
+  [data-slot="attachment-list-item"] > [data-slot="button"] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0.25rem;
+    margin-block: auto;
+  }
+  [data-slot="attachment-list-item"]:has(> [data-slot="button"]):is(:hover, :focus-within) > svg {
+    opacity: 0;
+  }
+
+  @keyframes sd-attachment-pop {
+    from {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+
+  @media (hover: none) {
+    [data-slot="attachment-list"] [data-slot="button"] {
+      opacity: 1;
+    }
+    [data-slot="attachment-list-item"]:has(> [data-slot="button"]) > svg {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes sd-attachment-pop {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

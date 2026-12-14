@@ -14,6 +14,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "elastic-slider": { slider: ["setValue"] },
   field: { input: [] },
   "json-viewer": { tree: ["setExpanded", "expand", "collapse", "expandAll", "collapseAll", "setValue", "setChecked"] },
+  "attachment-list": { button: ["press"] },
   "tag-input": { input: ["setValue", "clear"], button: ["press"] },
   "password-strength": { meter: [], "password-input": ["setValue", "clear", "setVisible", "toggleVisible"] },
   "inline-search": { button: ["press"] },

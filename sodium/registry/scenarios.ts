@@ -112,6 +112,10 @@ export const scenarios: Record<string, DemoStep[]> = {
   ],
   "time-input": [{ ref: "Daily digest time", action: "setValue", args: ["14:30"] }],
   "date-input": [{ ref: "Target launch date", action: "setValue", args: ["2026-06-16"] }],
+  "attachment-list": [
+    { ref: "Remove attachment: brief.md", action: "press" },
+    { ref: "Restore files", action: "press" },
+  ],
   "password-strength": [{ ref: "New passphrase", action: "setValue", args: ["Sample-only1!"] }],
   "inline-search": [
     { ref: "Open release items", action: "press" },

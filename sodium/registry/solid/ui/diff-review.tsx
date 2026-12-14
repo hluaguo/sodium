@@ -1,6 +1,8 @@
-import { For, Show } from "solid-js"
+import { createMemo, For, Show } from "solid-js"
 import type { ChangeDetails } from "@ui-sdk/core"
 import { createParts } from "@ui-sdk/solid/primitive"
+import { buttonAttrs } from "./button"
+import { DiffLines } from "./diff-lines"
 import { AnimatedNumber } from "./animated-number"
 import { StatusGlyph } from "./status-glyph"
 import {
@@ -23,8 +25,6 @@ const { Root, Hunk, Keep, Discard, KeepAll } = createParts(diffReviewPrimitive, 
   keepAll: "button",
 })
 
-const sign = { add: "+", del: "−", ctx: " " } as const
-
 export type DiffReviewProps = {
   files: DiffFile[]
   label?: string
@@ -44,7 +44,7 @@ export function DiffReview(props: DiffReviewProps) {
       aria-label={props.label ?? "Proposed changes"}
     >
       {(state) => {
-        const stats = () => diffStats(props.files, state.value)
+        const stats = createMemo(() => diffStats(props.files, state.value))
         return (
           <>
             <header data-sd-diff-summary="">
@@ -63,7 +63,9 @@ export function DiffReview(props: DiffReviewProps) {
                   −<AnimatedNumber value={stats().deletions} />
                 </span>
               </span>
-              <KeepAll aria-disabled={stats().pending ? undefined : "true"}>Keep all</KeepAll>
+              <KeepAll {...buttonAttrs("outline", "sm")} aria-disabled={stats().pending ? undefined : "true"}>
+                Keep all
+              </KeepAll>
             </header>
             <For each={props.files}>
               {(file) => (
@@ -85,26 +87,23 @@ export function DiffReview(props: DiffReviewProps) {
                               </Show>
                             </span>
                             <span data-sd-diff-actions="">
-                              <Discard value={hunk.id} aria-label={`Discard: ${name()}`}>
+                              <Discard
+                                {...buttonAttrs(decision() === "discarded" ? "outline" : "ghost", "sm")}
+                                value={hunk.id}
+                                aria-label={`Discard: ${name()}`}
+                              >
                                 {decision() === "discarded" ? "Discarded" : "Discard"}
                               </Discard>
-                              <Keep value={hunk.id} aria-label={`Keep: ${name()}`}>
+                              <Keep
+                                {...buttonAttrs(decision() === "kept" ? "primary" : "ghost", "sm")}
+                                value={hunk.id}
+                                aria-label={`Keep: ${name()}`}
+                              >
                                 {decision() === "kept" ? "Kept" : "Keep"}
                               </Keep>
                             </span>
                           </div>
-                          <div data-sd-diff-lines="">
-                            <For each={hunk.lines}>
-                              {(line) => (
-                                <div data-type={line.type}>
-                                  <span data-sd-diff-sign="" aria-hidden="true">
-                                    {sign[line.type]}
-                                  </span>
-                                  <span>{line.text}</span>
-                                </div>
-                              )}
-                            </For>
-                          </div>
+                          <DiffLines label={name()} lines={hunk.lines} lineNumbers={hunk.lineNumbers} />
                         </Hunk>
                       )
                     }}

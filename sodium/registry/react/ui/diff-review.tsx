@@ -1,6 +1,8 @@
 "use client"
 import type { ChangeDetails } from "@ui-sdk/core"
 import { createParts } from "@ui-sdk/react/primitive"
+import { buttonAttrs } from "./button"
+import { DiffLines } from "./diff-lines"
 import { AnimatedNumber } from "./animated-number"
 import { StatusGlyph } from "./status-glyph"
 import {
@@ -22,8 +24,6 @@ const { Root, Hunk, Keep, Discard, KeepAll } = createParts(diffReviewPrimitive, 
   discard: "button",
   keepAll: "button",
 })
-
-const sign = { add: "+", del: "−", ctx: " " } as const
 
 export type DiffReviewProps = {
   files: DiffFile[]
@@ -62,7 +62,9 @@ export function DiffReview(props: DiffReviewProps) {
                   −<AnimatedNumber value={stats.deletions} />
                 </span>
               </span>
-              <KeepAll aria-disabled={stats.pending ? undefined : "true"}>Keep all</KeepAll>
+              <KeepAll {...buttonAttrs("outline", "sm")} aria-disabled={stats.pending ? undefined : "true"}>
+                Keep all
+              </KeepAll>
             </header>
             {props.files.map((file) => (
               <div key={file.path} data-sd-diff-file="">
@@ -80,24 +82,23 @@ export function DiffReview(props: DiffReviewProps) {
                           {decision ? <StatusGlyph status={decision === "kept" ? "complete" : "skipped"} /> : null}
                         </span>
                         <span data-sd-diff-actions="">
-                          <Discard value={hunk.id} aria-label={`Discard: ${name}`}>
+                          <Discard
+                            {...buttonAttrs(decision === "discarded" ? "outline" : "ghost", "sm")}
+                            value={hunk.id}
+                            aria-label={`Discard: ${name}`}
+                          >
                             {decision === "discarded" ? "Discarded" : "Discard"}
                           </Discard>
-                          <Keep value={hunk.id} aria-label={`Keep: ${name}`}>
+                          <Keep
+                            {...buttonAttrs(decision === "kept" ? "primary" : "ghost", "sm")}
+                            value={hunk.id}
+                            aria-label={`Keep: ${name}`}
+                          >
                             {decision === "kept" ? "Kept" : "Keep"}
                           </Keep>
                         </span>
                       </div>
-                      <div data-sd-diff-lines="">
-                        {hunk.lines.map((line, i) => (
-                          <div key={i} data-type={line.type}>
-                            <span data-sd-diff-sign="" aria-hidden="true">
-                              {sign[line.type]}
-                            </span>
-                            <span>{line.text}</span>
-                          </div>
-                        ))}
-                      </div>
+                      <DiffLines label={name} lines={hunk.lines} lineNumbers={hunk.lineNumbers} />
                     </Hunk>
                   )
                 })}

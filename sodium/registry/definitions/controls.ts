@@ -1630,6 +1630,42 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "attachment-list",
+    title: "Attachment List",
+    type: "registry:ui",
+    category: "Input",
+    description: "Display attached files as compact chips with optional sizes and removal controls.",
+    ...ui("attachment-list"),
+    dependencies: deps,
+    registryDependencies: ["theme", "button"],
+    parts: ["AttachmentList"],
+    usage: `<AttachmentList items={files} onRemove={(id) => removeFile(id)} />`,
+    props: [
+      {
+        name: "items",
+        type: "readonly Attachment[]",
+        description: "A stable, unique id and full name per file. Supply size as formatted text when available.",
+      },
+      {
+        name: "onRemove",
+        type: "(id: string) => void",
+        description: "Remove the matching file from items. Omit to display read-only files.",
+      },
+      { name: "label", type: "string", description: "Accessible list name.", default: '"Attachments"' },
+    ],
+    attributes: [{ part: "attachment-list-item", attrs: ["data-slot"] }],
+    agent: {
+      actions: ["press"],
+      reads: ["label"],
+      note: "Press Remove attachment followed by the file name. Each action targets its file id.",
+    },
+    keyboard: [
+      ["Tab", "Move between removable files."],
+      ["Enter / Space", "Remove a file and focus its neighbor."],
+    ],
+    controls: [{ name: "removable", kind: "boolean", default: true }],
+  },
+  {
     name: "file-input",
     title: "File Input",
     type: "registry:ui",
@@ -2436,6 +2472,48 @@ export const controls: RegistryItem[] = [
       ["↑ ↓", "Move between visible rows."],
       ["← →", "Fold or unfold an object or array."],
       ["Enter", "Fold a branch, or wrap one long value."],
+    ],
+  },
+  {
+    name: "diff-lines",
+    title: "Diff Lines",
+    type: "registry:ui",
+    category: "Display",
+    preview: "wide",
+    description: "Show added, removed and unchanged lines with optional original and revised line numbers.",
+    ...ui("diff-lines", ["diff-lines"]),
+    dependencies: deps,
+    registryDependencies: ["theme"],
+    parts: ["DiffLines"],
+    usage: `<DiffLines lines={changes} lineNumbers={[18, 21]} wrap />`,
+    props: [
+      {
+        name: "lines",
+        type: "readonly DiffLine[]",
+        description: 'Plain text rows with type "add", "del" or "ctx". Include indentation in text.',
+      },
+      {
+        name: "lineNumbers",
+        type: "boolean | readonly [number, number]",
+        default: "false",
+        description: "Show both gutters. Pass true to start at one or a pair of starting line numbers.",
+      },
+      { name: "wrap", type: "boolean", default: "false", description: "Wrap long lines within the available width." },
+      {
+        name: "label",
+        type: "string",
+        default: '"Code changes"',
+        description: "Accessible name for this group of changes.",
+      },
+    ],
+    attributes: [
+      { part: "diff-lines", attrs: ["data-wrap", "data-line-numbers"] },
+      { part: "diff-line", attrs: ["data-type"] },
+    ],
+    agent: { actions: [], reads: [], note: "Read-only text. Use Diff Review for keep and discard actions." },
+    controls: [
+      { name: "lineNumbers", kind: "boolean", default: true },
+      { name: "wrap", kind: "boolean", default: true },
     ],
   },
   {
@@ -4522,7 +4600,7 @@ export const controls: RegistryItem[] = [
     ...section("prompt-composer"),
     features: ["Attachments", "Queued messages", "Send and stop actions"],
     dependencies: deps,
-    registryDependencies: ["theme", "button", "textarea", "status-glyph"],
+    registryDependencies: ["theme", "button", "textarea", "status-glyph", "attachment-list"],
     parts: ["PromptComposer"],
     usage: `<PromptComposer running={running} onSubmit={(text) => send(text)} onStop={() => stop()} queue={queue}>\n  <ModelSelector models={models} defaultValue="atlas" />\n</PromptComposer>`,
     props: [
@@ -4539,7 +4617,7 @@ export const controls: RegistryItem[] = [
       },
       {
         name: "attachments",
-        type: "ComposerAttachment[]",
+        type: "readonly ComposerAttachment[]",
         description: "Files above the field, removable when onRemoveAttachment is set.",
       },
       {
@@ -4580,11 +4658,16 @@ export const controls: RegistryItem[] = [
     ...section("diff-review", ["diff-review"]),
     features: ["Hunk comparison", "Keep or discard", "Change summary"],
     dependencies: deps,
-    registryDependencies: ["theme", "animated-number", "status-glyph"],
+    registryDependencies: ["theme", "button", "animated-number", "status-glyph", "diff-lines"],
     parts: ["DiffReview"],
     usage: `<DiffReview files={files} onValueChange={(decisions) => save(decisions)} />`,
     props: [
-      { name: "files", type: "DiffFile[]", description: "Paths with hunks of added, deleted and context lines." },
+      {
+        name: "files",
+        type: "DiffFile[]",
+        description:
+          "File paths and hunks of added, deleted and context lines. Set lineNumbers on a hunk for original and revised line numbers.",
+      },
       {
         name: "value / defaultValue",
         type: 'Record<string, "kept" | "discarded">',

@@ -1,7 +1,9 @@
 import { createChange, definePrimitive, type ChangeDetails } from "@ui-sdk/core"
 
-export type DiffLine = { type: "add" | "del" | "ctx"; text: string }
-export type DiffHunk = { id: string; header?: string; lines: DiffLine[] }
+import type { DiffLine, DiffLinesProps } from "@/lib/sodium-diff-lines"
+
+export type { DiffLine }
+export type DiffHunk = { id: string; header?: string; lines: DiffLine[]; lineNumbers?: DiffLinesProps["lineNumbers"] }
 export type DiffFile = { path: string; hunks: DiffHunk[] }
 export type HunkDecision = "kept" | "discarded"
 export type DiffDecisions = Record<string, HunkDecision>
@@ -75,7 +77,13 @@ export const diffReviewPrimitive = definePrimitive({
       keepAll: (event?: Event) => {
         const value = context.store.get().value
         const next = { ...value }
-        for (const { hunk } of hunks()) next[hunk.id] ??= "kept"
+        let pending = false
+        for (const { hunk } of hunks()) {
+          if (next[hunk.id]) continue
+          next[hunk.id] = "kept"
+          pending = true
+        }
+        if (!pending) return
         return change("value", next, { reason: "keep-all", event })
       },
     }

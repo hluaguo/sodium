@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { PromptComposer, type ComposerAttachment, type QueuedMessage } from "@/components/ui/prompt-composer"
 
 export function Example(props: { placeholder?: string } = {}) {
+  const counter = useRef(1)
   const [running, setRunning] = useState(false)
   const [queue, setQueue] = useState<QueuedMessage[]>([])
   const [files, setFiles] = useState<ComposerAttachment[]>([{ id: "brief", name: "session-brief.md", size: "4 KB" }])
@@ -44,12 +45,10 @@ export function Example(props: { placeholder?: string } = {}) {
           variant="ghost"
           size="icon"
           aria-label="Attach file"
-          onClick={() =>
-            setFiles((items) => [
-              ...items,
-              { id: String(items.length + 1), name: `notes-${items.length + 1}.txt`, size: "1 KB" },
-            ])
-          }
+          onClick={() => {
+            const number = ++counter.current
+            setFiles((items) => [...items, { id: String(number), name: `notes-${number}.txt`, size: "1 KB" }])
+          }}
         >
           <svg
             viewBox="0 0 16 16"

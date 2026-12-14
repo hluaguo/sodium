@@ -95,55 +95,12 @@
     }
   }
 
-  [data-sd-composer-attachments],
   [data-sd-composer-queue] {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    flex-direction: column;
     margin: 0;
     padding: 0;
     list-style: none;
-  }
-
-  [data-sd-composer-attachments] > li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    max-width: 16rem;
-    height: var(--sd-control-sm);
-    position: relative;
-    padding: 0 0.5rem;
-    border-radius: var(--sd-radius-sm);
-    background: var(--sd-muted);
-    font-size: var(--sd-text-xs);
-    animation: sd-composer-pop var(--sd-duration-spring) var(--sd-spring) both;
-
-    &:first-child {
-      border-start-start-radius: calc(var(--sd-radius-xl) / 2);
-    }
-
-    & > svg {
-      flex: none;
-      width: 1rem;
-      height: 1rem;
-      color: var(--sd-muted-fg);
-      transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    }
-    & > span {
-      overflow: hidden;
-      font-weight: 500;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    & > small {
-      flex: none;
-      color: var(--sd-muted-fg);
-      font-family: var(--sd-font-mono);
-    }
-  }
-
-  [data-sd-composer-queue] {
-    flex-direction: column;
     gap: 0.25rem;
     padding-inline: 0.75rem;
 
@@ -165,7 +122,6 @@
     }
   }
 
-  [data-sd-composer-attachments] [data-slot="button"],
   [data-sd-composer-queue] [data-slot="button"] {
     --_h: 1.5rem;
     --_fg: var(--sd-muted-fg);
@@ -189,27 +145,10 @@
       opacity: 1;
     }
   }
-  [data-sd-composer-attachments] > li:hover [data-slot="button"],
   [data-sd-composer-queue] > li:hover [data-slot="button"] {
     opacity: 1;
   }
 
-  [data-sd-composer-attachments] > li > [data-slot="button"] {
-    position: absolute;
-    inset-block: 0;
-    left: 0.25rem;
-    margin-block: auto;
-  }
-  [data-sd-composer-attachments] > li:has(> [data-slot="button"]):is(:hover, :focus-within) > svg {
-    opacity: 0;
-  }
-
-  @keyframes sd-composer-pop {
-    from {
-      opacity: 0;
-      scale: 0.9;
-    }
-  }
   @keyframes sd-composer-rise {
     from {
       opacity: 0;
@@ -218,12 +157,8 @@
   }
 
   @media (hover: none) {
-    [data-sd-composer-attachments] [data-slot="button"],
     [data-sd-composer-queue] [data-slot="button"] {
       opacity: 1;
-    }
-    [data-sd-composer-attachments] > li:has(> [data-slot="button"]) > svg {
-      opacity: 0;
     }
   }
 
@@ -231,11 +166,6 @@
     [data-sd-composer-send][data-mode] > svg:is([data-sd-send-arrow], [data-sd-send-stop]) {
       rotate: none;
       scale: none;
-    }
-    @keyframes sd-composer-pop {
-      from {
-        opacity: 0;
-      }
     }
     @keyframes sd-composer-rise {
       from {

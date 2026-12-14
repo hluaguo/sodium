@@ -1,11 +1,12 @@
 import { createSignal, For, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
+import { AttachmentList, type Attachment } from "./attachment-list"
 import { Button } from "./button"
 import { StatusGlyph } from "./status-glyph"
 import { Textarea } from "./textarea"
 import "./prompt-composer.css"
 
-export type ComposerAttachment = { id: string; name: string; size?: string }
+export type ComposerAttachment = Attachment
 export type QueuedMessage = { id: string; text: string }
 
 export type PromptComposerProps = {
@@ -15,7 +16,7 @@ export type PromptComposerProps = {
   running?: boolean
   onSubmit?: (text: string) => void
   onStop?: () => void
-  attachments?: ComposerAttachment[]
+  attachments?: readonly ComposerAttachment[]
   onRemoveAttachment?: (id: string) => void
   queue?: QueuedMessage[]
   onRemoveQueued?: (id: string) => void
@@ -36,6 +37,11 @@ const X = () => (
 )
 
 export function PromptComposer(props: PromptComposerProps) {
+  let input: HTMLTextAreaElement | undefined
+  const removeAttachment = (id: string) => {
+    if (props.attachments?.length === 1) input?.focus()
+    props.onRemoveAttachment?.(id)
+  }
   const [draft, setDraft] = createSignal(() => props.defaultValue ?? "")
   const empty = () => !draft().trim()
   const mode = () => (props.running && empty() ? "stop" : "send")
@@ -70,42 +76,12 @@ export function PromptComposer(props: PromptComposerProps) {
         </ul>
       </Show>
       <div data-sd-composer-box="">
-        <Show when={props.attachments?.length}>
-          <ul data-sd-composer-attachments="" aria-label="Attachments">
-            <For each={props.attachments}>
-              {(file) => (
-                <li>
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.5"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M4 2.5h5l3 3v8H4Z" />
-                    <path d="M9 2.5v3h3" />
-                  </svg>
-                  <span>{file.name}</span>
-                  <Show when={file.size}>
-                    <small>{file.size}</small>
-                  </Show>
-                  <Show when={props.onRemoveAttachment}>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove attachment: ${file.name}`}
-                      onClick={() => props.onRemoveAttachment?.(file.id)}
-                    >
-                      <X />
-                    </Button>
-                  </Show>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
+        <AttachmentList
+          items={props.attachments ?? []}
+          onRemove={props.onRemoveAttachment ? removeAttachment : undefined}
+        />
         <Textarea
+          ref={input}
           aria-label={props.label ?? "Message"}
           placeholder={props.placeholder ?? "Ask anything"}
           rows={1}

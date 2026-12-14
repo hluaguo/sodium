@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { PromptComposer, type ComposerAttachment, type QueuedMessage } from "@/components/ui/prompt-composer"
 
 export function Example(props: { placeholder?: string } = {}) {
+  let counter = 1
   const [running, setRunning] = createSignal(false)
   const [queue, setQueue] = createSignal<QueuedMessage[]>([])
   const [files, setFiles] = createSignal<ComposerAttachment[]>([
@@ -44,12 +45,10 @@ export function Example(props: { placeholder?: string } = {}) {
           variant="ghost"
           size="icon"
           aria-label="Attach file"
-          onClick={() =>
-            setFiles((items) => [
-              ...items,
-              { id: String(items.length + 1), name: `notes-${items.length + 1}.txt`, size: "1 KB" },
-            ])
-          }
+          onClick={() => {
+            const number = ++counter
+            setFiles((items) => [...items, { id: String(number), name: `notes-${number}.txt`, size: "1 KB" }])
+          }}
         >
           <svg
             viewBox="0 0 16 16"

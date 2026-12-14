@@ -1,0 +1,43 @@
+"use client"
+import { useMemo, type CSSProperties } from "react"
+import { diffRows, type DiffLine, type DiffLinesProps } from "@/lib/sodium-diff-lines"
+import "./diff-lines.css"
+
+export type { DiffLine, DiffLinesProps }
+
+export function DiffLines(props: DiffLinesProps) {
+  const layout = useMemo(() => diffRows(props.lines, props.lineNumbers), [props.lines, props.lineNumbers])
+  return (
+    <div
+      data-slot="diff-lines"
+      role="group"
+      dir="ltr"
+      aria-label={props.label ?? "Code changes"}
+      data-wrap={props.wrap ? "" : undefined}
+      data-line-numbers={props.lineNumbers ? "" : undefined}
+      style={{ "--sd-diff-digits": layout.width } as CSSProperties}
+    >
+      {layout.rows.map((row, i) => (
+        <div data-slot="diff-line" data-type={row.type} key={i}>
+          {props.lineNumbers ? (
+            <>
+              <span data-sd-diff-number="" aria-hidden="true">
+                {row.before}
+              </span>
+              <span data-sd-diff-number="" aria-hidden="true">
+                {row.after}
+              </span>
+            </>
+          ) : null}
+          <span data-sd-diff-sign="" aria-hidden="true">
+            {row.sign}
+          </span>
+          <span data-sd-diff-code="">
+            {row.change ? <span data-sd-diff-kind="">{row.change} </span> : null}
+            {row.text}
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}

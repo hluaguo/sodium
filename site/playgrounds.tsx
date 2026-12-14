@@ -43,6 +43,10 @@ const InlineSearchDemo = lazy(() =>
   import("@registry/solid/examples/inline-search").then((m) => ({ default: m.Example })),
 )
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
+const AttachmentListDemo = lazy(() =>
+  import("@registry/solid/examples/attachment-list").then((m) => ({ default: m.Example })),
+)
+const DiffLinesDemo = lazy(() => import("@registry/solid/examples/diff-lines").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
 const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
@@ -499,6 +503,15 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <TokenInputDemo placeholder={props.v.placeholder} readOnly={props.v.readOnly} />,
     snippet: (v) =>
       `<TokenInput${v.readOnly ? " readOnly" : ""} defaultValue={["Summarize ", { type: "file", value: "brief.md", label: "brief.md" }]}>\n  <TokenInputEditor aria-label="Prompt" placeholder=${jsxAttribute(v.placeholder)} />\n  <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]} />\n</TokenInput>`,
+  },
+  "attachment-list": {
+    Demo: (props) => <AttachmentListDemo removable={props.v.removable} />,
+    snippet: (v) => `<AttachmentList items={files}${v.removable ? " onRemove={removeFile}" : ""} />`,
+  },
+  "diff-lines": {
+    Demo: (props) => <DiffLinesDemo lineNumbers={props.v.lineNumbers} wrap={props.v.wrap} />,
+    snippet: (v) =>
+      `<DiffLines label="Format count" lines={changes}${v.lineNumbers ? " lineNumbers={[18, 21]}" : ""}${v.wrap ? " wrap" : ""} />`,
   },
   "file-input": {
     Demo: (props) => <FileInputDemo multiple={props.v.multiple} disabled={props.v.disabled} />,
