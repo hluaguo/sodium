@@ -7,7 +7,7 @@ import "./thinking-indicator.css"
 export type { ThinkingPhase }
 
 export type ThinkingIndicatorProps = {
-  variant?: "text" | "mutation"
+  variant?: "mutation" | "text"
   phase?: ThinkingPhase
   paused?: boolean
   label?: string
@@ -23,6 +23,7 @@ function MutationOrb() {
 }
 
 export function ThinkingIndicator(props: ThinkingIndicatorProps) {
+  const variant = () => props.variant ?? "mutation"
   const text = () =>
     props.done
       ? (props.doneLabel ?? (props.elapsed === undefined ? "Done" : `Thought for ${formatElapsed(props.elapsed)}`))
@@ -30,13 +31,13 @@ export function ThinkingIndicator(props: ThinkingIndicatorProps) {
   return (
     <span
       data-slot="thinking-indicator"
-      data-variant={props.variant ?? "text"}
-      data-phase={props.variant === "mutation" ? (props.phase ?? "thinking") : undefined}
+      data-variant={variant()}
+      data-phase={variant() === "mutation" ? (props.phase ?? "thinking") : undefined}
       data-paused={props.paused ? "" : undefined}
       data-state={props.done ? "done" : "active"}
       role="status"
     >
-      <Show when={props.variant === "mutation"}>
+      <Show when={variant() === "mutation"}>
         <MutationOrb />
       </Show>
       <span data-sd-thinking-readable="">{text()}</span>

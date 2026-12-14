@@ -734,7 +734,7 @@ export const playgrounds: Record<string, Playground> = {
   "thinking-indicator": {
     Demo: (props) => <ThinkingIndicatorDemo label={props.v.label} done={props.v.done} variant={props.v.variant} />,
     snippet: (v) =>
-      `<ThinkingIndicator${v.variant === "mutation" ? ' variant="mutation"' : ""} label=${jsxAttribute(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
+      `<ThinkingIndicator${v.variant === "text" ? ' variant="text"' : ""} label=${jsxAttribute(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
   },
   "dot-matrix": {
     Demo: (props) => <DotMatrixDemo pattern={props.v.pattern} status={props.v.status} size={props.v.size} />,

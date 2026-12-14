@@ -11,7 +11,6 @@ import { AnimatedNumber } from "@/components/ui/animated-number"
 import { ThinkingIndicator } from "@/components/ui/thinking-indicator"
 import { ToolCall, type ToolCallStatus } from "@/components/ui/tool-call"
 import { RunStatus, type BackgroundRun } from "@/components/ui/run-status"
-import { StatusGlyph } from "@/components/ui/status-glyph"
 
 export const heroComponents = [
   "dynamic-island",
@@ -327,7 +326,6 @@ export function HeroDemoComponent(props: { demo: HeroDemo }) {
         </Match>
         <Match when={props.demo.name === "thinking-indicator"}>
           <Button variant="ghost" class="hero-thinking-control" aria-label="Replay agent thinking" onClick={think}>
-            <StatusGlyph status={thought() ? "complete" : "pending"} />
             <ThinkingIndicator label="Reading the field…" done={thought()} doneLabel="Field read" />
           </Button>
         </Match>

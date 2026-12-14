@@ -7,7 +7,7 @@ import "./thinking-indicator.css"
 export type { ThinkingPhase }
 
 export type ThinkingIndicatorProps = {
-  variant?: "text" | "mutation"
+  variant?: "mutation" | "text"
   phase?: ThinkingPhase
   paused?: boolean
   label?: string
@@ -17,21 +17,20 @@ export type ThinkingIndicatorProps = {
 }
 
 export function ThinkingIndicator(props: ThinkingIndicatorProps) {
+  const variant = props.variant ?? "mutation"
   const text = props.done
     ? (props.doneLabel ?? (props.elapsed === undefined ? "Done" : `Thought for ${formatElapsed(props.elapsed)}`))
     : (props.label ?? thinkingPhases[props.phase ?? "thinking"])
   return (
     <span
       data-slot="thinking-indicator"
-      data-variant={props.variant ?? "text"}
-      data-phase={props.variant === "mutation" ? (props.phase ?? "thinking") : undefined}
+      data-variant={variant}
+      data-phase={variant === "mutation" ? (props.phase ?? "thinking") : undefined}
       data-paused={props.paused ? "" : undefined}
       data-state={props.done ? "done" : "active"}
       role="status"
     >
-      {props.variant === "mutation" && (
-        <canvas ref={mountThinkingMutation} data-sd-thinking-orb="" aria-hidden="true" />
-      )}
+      {variant === "mutation" && <canvas ref={mountThinkingMutation} data-sd-thinking-orb="" aria-hidden="true" />}
       <span data-sd-thinking-readable="">{text}</span>
       <span data-sd-thinking-letters="" aria-hidden="true">
         {Array.from(text).map((char, index) => (

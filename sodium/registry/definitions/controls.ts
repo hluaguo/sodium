@@ -3751,8 +3751,7 @@ export const controls: RegistryItem[] = [
     title: "Thinking Indicator",
     type: "registry:ui",
     category: "Agent",
-    description:
-      "A working label with elapsed time and an optional particle orb that changes shape as the agent works.",
+    description: "A particle orb that changes shape as the agent works, with a status label and optional elapsed time.",
     ...ui("thinking-indicator", ["elapsed", "thinking-mutation"]),
     dependencies: deps,
     registryDependencies: ["theme", "animated-number", "ambient-motion"],
@@ -3761,9 +3760,9 @@ export const controls: RegistryItem[] = [
     props: [
       {
         name: "variant",
-        type: '"text" | "mutation"',
-        description: "Mutation adds an orb that responds to a nearby pointer or touch.",
-        default: '"text"',
+        type: '"mutation" | "text"',
+        description: 'The orb responds to a nearby pointer or touch. Use "text" to hide the orb.',
+        default: '"mutation"',
       },
       {
         name: "phase",
@@ -3817,7 +3816,7 @@ export const controls: RegistryItem[] = [
       note: "A polite status region for people. Agents read the work itself, not its progress label.",
     },
     controls: [
-      { name: "variant", kind: "select", options: ["text", "mutation"], default: "text" },
+      { name: "variant", kind: "select", options: ["mutation", "text"], default: "mutation" },
       { name: "label", kind: "text", default: "Searching the codebase" },
       { name: "done", kind: "boolean", default: false },
     ],

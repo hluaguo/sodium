@@ -42,7 +42,7 @@ function Example() {
           "--sd-thinking-indicator-size": "1.25rem",
         }}
       >
-        <ThinkingIndicator variant="mutation" phase={phase()} paused={paused()} done={done()} />
+        <ThinkingIndicator phase={phase()} paused={paused()} done={done()} />
         <div style={{ display: "flex", gap: ".5rem" }}>
           <Button
             size="sm"
@@ -107,7 +107,7 @@ function Example() {
               }}
             >
               <span aria-hidden="true" style={{ display: "flex" }}>
-                <ThinkingIndicator variant="mutation" phase={item} paused={paused()} />
+                <ThinkingIndicator phase={item} paused={paused()} />
               </span>
             </Toggle>
           )}
