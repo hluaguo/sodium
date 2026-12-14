@@ -199,6 +199,8 @@ export const GUIDE_META: GuideMeta[] = [
       },
     ],
     related: [
+      ["/templates/motion-studio", "Motion Studio"],
+      ["/components/easing-editor", "Easing Editor"],
       ["/components/switch", "Switch"],
       ["/components/tabs", "Tabs"],
       ["/blocks/slat-reveal", "Slat Reveal"],

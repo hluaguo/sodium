@@ -220,7 +220,7 @@
       opacity: 0.25;
     }
   }
-  @container sd-compare (width < 25rem) {
+  @container sd-compare (width < 22rem) {
     [data-slot="motion-comparison-controls"] {
       display: grid;
       grid-template-columns: minmax(0, 1fr);

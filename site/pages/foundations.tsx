@@ -1,6 +1,8 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { parseBezier } from "@/lib/sodium-cubic-bezier"
+import { motionLink } from "@/lib/sodium-motion-studio"
 import type { SodiumToken } from "../../sodium/registry/tokens.ts"
 import { TextBlock } from "../lib/text-block"
 import { CopyIcon } from "../lib/copy"
@@ -238,6 +240,18 @@ export function Motion() {
   const [run, setRun] = createSignal(0)
   const replay = () => setRun((n) => n + 1)
   const sample = createMemo(() => motionCss(curve().cssVar, duration()))
+  const studio = createMemo(() => {
+    const points = parseBezier(curve().value)
+    if (!points) return
+    return motionLink(new URL("/templates/motion-studio", location.origin).href, {
+      curve: points,
+      reference: [0, 0, 1, 1],
+      duration: parseFloat(durations.find((token) => token.cssVar === duration())!.value),
+      time: 0.36,
+      scene: "trace",
+      speed: slow() ? "0.25" : "1",
+    })
+  })
   return (
     <article class="doc guide foundations" data-agent-hidden>
       <Header path="/docs/motion" />
@@ -321,6 +335,13 @@ export function Motion() {
         </div>
         <p class="system-motion">Your device requests reduced motion. Both examples use a fade.</p>
       </div>
+      <Show when={studio()}>
+        {(link) => (
+          <p>
+            <a href={link()}>Edit this curve in Motion Studio</a>
+          </p>
+        )}
+      </Show>
       <h2 id="motion-css">Animate an indicator</h2>
       <p>
         Apply <code>indicator</code> to the moving surface and keep the button in place. The duration menu shows desktop

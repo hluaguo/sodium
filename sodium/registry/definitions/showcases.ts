@@ -5221,6 +5221,89 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "motion-studio",
+    layer: "template",
+    title: "Motion Studio",
+    description:
+      "Edit a CSS easing curve, pin a reference and compare both on a shared timeline. Copy a transition or download Sodium tokens with reduced motion support.",
+    helpers: ["motion-studio"],
+    registryDependencies: [
+      "button",
+      "copy-button",
+      "cubic-bezier",
+      "dialog",
+      "download-text",
+      "easing-editor",
+      "input",
+      "motion-comparison",
+      "segmented-control",
+      "slider",
+      "toggle",
+    ],
+    parts: ["MotionStudio"],
+    usage: "<MotionStudio defaultValue={{ curve: [0.32, 0.72, 0, 1], duration: 420 }} />",
+    props: [
+      templateHeading,
+      { name: "title", type: "string", default: '"Motion studio"', description: "Page title." },
+      {
+        name: "presets",
+        type: "readonly MotionPreset[]",
+        description:
+          "Named curves for the preset strip. Omit for six starting points or pass an empty array to hide the strip.",
+      },
+      {
+        name: "defaultValue",
+        type: "Partial<MotionSession>",
+        description:
+          "Initial curve, reference, duration (50–2000 ms in 10 ms increments), scene, time fraction and speed.",
+      },
+      {
+        name: "onValueChange",
+        type: "(value: MotionDesign) => void",
+        description: "Receive the curve, reference and duration as they change.",
+      },
+      {
+        name: "shareBase",
+        type: "string",
+        description:
+          "Provide the HTTP or HTTPS page URL to enable sharing. Restore a link with readMotionHash(location.hash) at startup.",
+      },
+      {
+        name: "--sd-studio-gutter",
+        type: "CSS length",
+        default: "2rem",
+        description: "Horizontal page padding, reduced to 1rem in compact layouts.",
+      },
+    ],
+    keyboard: [
+      ["Arrow keys", "Choose a preset or adjust the focused coordinate, timeline or duration."],
+      ["Enter / Escape", "Apply or discard the typed CSS curve."],
+      ["Escape", "Close the CSS export dialog."],
+    ],
+    agent: {
+      actions: ["press", "copy", "setOpen", "setValue", "toggle", "setPressed", "clear", "increment", "decrement"],
+      reads: ["label", "value", "pressed", "open", "min", "max", "step"],
+      note: "Choose a preset or edit Curve X1 through Curve Y2. Use Set as reference before editing the second curve. Export CSS opens the format selector and download actions.",
+    },
+    block: {
+      group: "Sites & content",
+      features: [
+        "Custom easing curves",
+        "Pinned motion comparison",
+        "CSS and token export",
+        "Shareable playback settings",
+      ],
+      steps: [
+        { ref: "Snap", action: "setPressed", args: [true] },
+        { ref: "Set as reference", action: "press" },
+        { ref: "Anticipate", action: "setPressed", args: [true] },
+        { ref: "Motion duration", action: "setValue", args: [680] },
+        { ref: "Preview scene", action: "setValue", args: ["fan"] },
+        { ref: "Preview time", action: "setValue", args: [40] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "site-analytics",
     layer: "template",
     title: "Site Analytics",
