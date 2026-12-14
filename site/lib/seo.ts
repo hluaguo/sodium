@@ -29,7 +29,6 @@ export type PageMeta = {
     | "block"
     | "template"
     | "brand"
-    | "starter"
   path: string
   title: string
   description: string
@@ -160,7 +159,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       path,
       title: "Practical UI recipes for React and Solid · Sodium",
       description:
-        "Try working React and Solid examples for charts, CSV exports, file previews, booking calendars, undo and agent approvals. Copy the code or download a project.",
+        "Try working React and Solid examples for charts, CSV exports, file previews, booking calendars, undo and agent approvals. See how each one works and copy the source.",
       crumbs: [HOME, RECIPES],
       markdown: [{ href: "/docs/recipes.md", title: "UI recipes (Markdown)" }],
     }
@@ -176,17 +175,6 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       description: recipe.summary,
       crumbs: [HOME, RECIPES, { name: recipe.title, path }],
       markdown: [{ href: recipeDocs(recipe), title: recipe.title + " (Markdown)" }],
-    }
-  }
-  if (path === "/starter") {
-    return {
-      kind: "starter",
-      path,
-      title: "React and Solid Vite project starter · Sodium",
-      description:
-        "Arrange live examples into a responsive page or gallery, preview phone layouts and download a React or Solid Vite project with CSS variables or Tailwind CSS.",
-      crumbs: [HOME, { name: "Project starter", path }],
-      markdown: [LLMS],
     }
   }
   if (path === "/brand") {
@@ -221,7 +209,6 @@ export function sitePaths(): string[] {
     RECIPES.path,
     ...recipes.map(recipeHref),
     PRIMITIVES_CRUMB.path,
-    "/starter",
     "/brand",
   ]
 }
@@ -372,17 +359,6 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
             text,
           })),
           isAccessibleForFree: true,
-        }),
-      )
-      break
-    case "starter":
-      graph.push(
-        webPage(["WebPage", "WebApplication"], {
-          name: "Sodium project starter",
-          applicationCategory: "DeveloperApplication",
-          operatingSystem: "Any",
-          isAccessibleForFree: true,
-          about: { "@id": SOFTWARE_ID },
         }),
       )
       break

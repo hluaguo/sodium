@@ -2,13 +2,10 @@ import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { DialogTrigger } from "@ui-sdk/solid/dialog"
 import { buttonAttrs } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { itemHref, starterHref } from "./catalog"
-import { CopyButton } from "./copy"
-import { framework } from "./framework"
-import { ArrowIcon, ClearIcon } from "./icons"
+import { itemHref } from "./catalog"
+import { ClearIcon } from "./icons"
 import { notify, notifyUndoable } from "./notify"
-import { starterExample } from "./starter"
-import { tokenSystem } from "./token-system"
+import { exampleInfo } from "./example-info"
 import "./saved-examples.css"
 
 const KEY = "sodium:saved-examples"
@@ -17,7 +14,7 @@ function readSaved(): string[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]")
     if (Array.isArray(stored))
-      return [...new Set(stored.filter((id): id is string => typeof id === "string" && !!starterExample(id)))]
+      return [...new Set(stored.filter((id): id is string => typeof id === "string" && !!exampleInfo(id)))]
   } catch {}
   return []
 }
@@ -63,13 +60,13 @@ function toggleSaved(id: string) {
     return
   }
   persist(saved().toSpliced(index, 1))
-  notifyUndoable("Removed " + starterExample(id)!.title + " from saved", () => {
+  notifyUndoable("Removed " + exampleInfo(id)!.title + " from saved", () => {
     if (!saved().includes(id)) persist(saved().toSpliced(index, 0, id))
   })
 }
 
 export function bookmarkCommand(id: string) {
-  const name = starterExample(id)!.title
+  const name = exampleInfo(id)!.title
   return {
     id: "bookmark",
     label: saved().includes(id) ? "Remove " + name + " from saved" : "Save " + name,
@@ -81,7 +78,7 @@ export function bookmarkCommand(id: string) {
 }
 
 export function SaveExample(props: { id: string }) {
-  const title = () => starterExample(props.id)!.title
+  const title = () => exampleInfo(props.id)!.title
   const active = createMemo(() => saved().includes(props.id))
   return (
     <button
@@ -103,7 +100,6 @@ export function SavedExamples() {
   let title: HTMLHeadingElement | undefined
   let undoButton: HTMLButtonElement | undefined
   const [removed, setRemoved] = createSignal<{ ids: string[]; index: number }>()
-  const project = () => starterHref(saved(), framework(), tokenSystem())
   const close = () => {
     setRemoved(undefined)
     setOpen(false)
@@ -159,22 +155,17 @@ export function SavedExamples() {
           when={saved().length}
           fallback={
             <p>
-              Use the bookmark beside an example to save it here.{" "}
               <a href="/components" onClick={close}>
                 Browse components
               </a>{" "}
-              or{" "}
-              <a href="/starter" onClick={close}>
-                start a project
-              </a>
-              .
+              to bookmark examples.
             </p>
           }
         >
           <ul ref={list} aria-label="Saved examples">
             <For each={saved()}>
               {(id) => {
-                const { item, variant, title } = starterExample(id)!
+                const { item, variant, title } = exampleInfo(id)!
                 return (
                   <li>
                     <a href={itemHref(item) + (variant ? "#variant-" + variant : "")} onClick={close}>
@@ -215,12 +206,6 @@ export function SavedExamples() {
             <button {...buttonAttrs("ghost", "sm")} ref={undoButton} type="button" onClick={undo}>
               Undo
             </button>
-          </Show>
-          <Show when={saved().length}>
-            <CopyButton variant="outline" text={() => location.origin + project()} label="Copy link" />
-            <a {...buttonAttrs("primary", "sm")} href={project()} onClick={close}>
-              Open starter <ArrowIcon />
-            </a>
           </Show>
         </footer>
       </DialogContent>

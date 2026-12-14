@@ -63,7 +63,7 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
-Use `sodium_components` without opening a browser for a search, a `name` lookup, a `recipe` or a `starter` selection. A live `check` uses the open page. Set `framework` to `solid` (default) or `react`.
+Use `sodium_components` without opening a browser for a search, a `name` lookup or a `recipe`. A live `check` uses the open page. Set `framework` to `solid` (default) or `react`.
 
 ### Search by task or dependency
 
@@ -87,7 +87,7 @@ Pass `recipe: true` to list walkthroughs. Narrow the list with `query` or set `u
 { "recipe": true, "query": "spreadsheet", "uses": "csv" }
 ```
 
-Pass a returned slug to get the walkthrough, a task to try, links to the guide, Markdown and live preview, and a starter with its install order. You can choose `tokens` and `format` as for any starter. Send the returned `readSource` object to `sodium_components` to read the exact example in your framework.
+Pass a returned slug for steps, a task to try, links to the guide, Markdown and live preview, and a dependency-first `installOrder`. Set `tokens` to `css` (default) or `tailwind` for the matching theme. Send the returned `readSource` object to `sodium_components` to read the exact example in your framework.
 
 ```json
 { "recipe": "export-table-csv", "framework": "react", "format": "source" }
@@ -101,7 +101,7 @@ A `name` lookup includes related recipes. The first page of a plain `query` can 
 { "name": "dialog", "framework": "react" }
 ```
 
-An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a `starter` link and a standalone `preview` URL. Pass the latter to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
+An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a standalone `preview` URL. Pass it to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
 ### Read a file or example
 
@@ -118,30 +118,6 @@ Use `name` and `source` together. Pass an installed path from `files`, a unique 
 The result contains unmodified `code`, the canonical `source`, full source `sha256`, one-based `startLine` and `endLine`, and `totalLines`. Pass `nextLine` as `start_line` until it is null. Each call reads up to `lines` complete lines (1–240, default 80) and 12,000 characters. Concatenate the excerpts directly, keeping the same framework, item, source and hash. An invalid source returns the available choices.
 
 Source lookup only reads registry data. It checks file hashes when present. Complete examples, primitive usage and variants come from the framework snapshot, verified against the archive hash and revision. Example results include additional `exampleDependencies` and a standalone `preview` when available. For an older registry without a snapshot, use its installed files or Markdown.
-
-### Share a working example
-
-```json
-{ "starter": ["dialog", "button/with-icon"], "framework": "react", "tokens": "tailwind" }
-```
-
-Pass 1–20 UI names or `item/variant` IDs. Choose `css` (default) or `tailwind` for `tokens`. The result includes a shareable `starter` URL, the unique `examples` in selection order, the framework registry `index` and a dependency-first `installOrder` including theme and example-specific requirements. The first example opens by default. An unknown variant returns the available IDs. Both `uses` and `starter` require a registry index with dependency metadata.
-
-To arrange the selection on one page, send `page` with `starter`. The result adds a standalone `preview` link for `sodium_open`. Open `starter` to edit the layout and download the project. Set `format` to `source` for an existing app or keep the default `vite` for a runnable project.
-
-```json
-{
-  "starter": ["interactive-metric-card", "histogram", "activity-heatmap"],
-  "projectName": "Service metrics",
-  "page": { "heading": "Operations", "spans": [6, 6, 12], "gap": 24 }
-}
-```
-
-`page: {}` stacks the examples. Use an optional `heading` of up to 80 characters and a `gap` of 12, 24 (default) or 40 pixels. Supply one `spans` entry per unique example in order. Each section occupies 4, 6, 8 or 12 columns out of 12 and wraps when it no longer fits. Sections stack below 640 pixels of content width. The heading travels in both URLs, so keep it public.
-
-Pass an optional `projectName` of 1–80 characters with `starter` to include a `projectFile` object. Save that object as `sodium.project.json` and import it in [Projects](https://sodium-ui.dev/starter#projects) to reopen the selection and layout. The name stays out of shared URLs. This tool reads the index and leaves files and browser storage untouched.
-
-Open the link to try the selection and download the Vite project. After extracting it, run `npm install` and `npm run dev`. For local agent inspection, `npm run dev:agent` exposes the UI SDK bridge to scripts on the development page. Use this mode with trusted local code and sample data. Production builds omit the bridge.
 
 ### Check a live page
 

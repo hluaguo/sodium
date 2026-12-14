@@ -248,9 +248,6 @@ export function HomeFeatures() {
             <a class="home-link" href="/recipes">
               Recipes <ArrowRightIcon />
             </a>
-            <a class="home-link" href="/starter">
-              Project starter <ArrowRightIcon />
-            </a>
           </div>
         </header>
         <div class="home-feature-tabs" role="group" aria-label="Select a tool preview" data-agent-hidden>

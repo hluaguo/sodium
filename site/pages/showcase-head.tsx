@@ -6,7 +6,6 @@ import { prefetchComponent } from "../lib/prefetch"
 import { Show, For } from "solid-js"
 import { ClearIcon, FilterIcon, ArrowIcon } from "../lib/icons"
 import type { useCollectionState } from "../lib/collection-state"
-import type { JSX } from "@solidjs/web"
 
 export function ShowcaseHead(props: { title: string; count: number }) {
   return (
@@ -46,7 +45,6 @@ export function CollectionFilter(props: ReturnType<typeof useCollectionState>["s
 }
 
 export function CollectionToolbar(props: {
-  children?: JSX.Element
   state: ReturnType<typeof useCollectionState>
   groups: string[]
   count: number
@@ -102,7 +100,6 @@ export function CollectionToolbar(props: {
       </div>
       <div class="showcase-subbar">
         <CollectionFilter {...search} />
-        {props.children}
         <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
           <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
           <button

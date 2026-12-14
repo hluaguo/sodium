@@ -54,7 +54,6 @@ const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.C
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
 const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
-const StarterPage = lazy(() => import("./pages/starter").then((m) => ({ default: m.StarterPage })))
 const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
 const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
 const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
@@ -260,9 +259,6 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
           </div>
         </Show>
         <div class="mobile-menu-meta">
-          <a href="/starter" class="chip-link">
-            Project starter
-          </a>
           <a href="/brand" class="chip-link">
             Brand kit
           </a>
@@ -570,7 +566,6 @@ function Footer() {
             GitHub
           </a>
           <a href="/recipes">Recipes</a>
-          <a href="/starter">Project starter</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -611,8 +606,7 @@ function App() {
     isPrimitives() ||
     isTemplatesIndex() ||
     meta()?.kind === "recipes" ||
-    meta()?.kind === "recipe" ||
-    meta()?.kind === "starter"
+    meta()?.kind === "recipe"
 
   return (
     <div class="shell" data-sd-shell="">
@@ -640,9 +634,6 @@ function App() {
                   </Match>
                   <Match when={isBlocksIndex()}>
                     <Blocks />
-                  </Match>
-                  <Match when={meta()?.kind === "starter"}>
-                    <StarterPage />
                   </Match>
                   <Match when={isBrand()}>
                     <BrandPage />

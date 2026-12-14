@@ -15,7 +15,6 @@ import {
   registry,
   resolveDependencies,
   previewHref,
-  starterHref,
   TOKEN_SYSTEM_INFO,
   TOKEN_SYSTEMS,
   usageFor,
@@ -138,8 +137,6 @@ export function componentMarkdown(
 
   out.push(
     "## Install",
-    "",
-    `For a new project, [download a Vite starter with the complete example](${siteUrl}${starterHref([name], framework)}).`,
     "",
     `Follow the [shared ${info.label} setup](${siteUrl}/llms.txt) once per project. Fetch these registry items in order and write each file to its target path:`,
     "",
@@ -273,10 +270,6 @@ export function llmsTxt(siteUrl: string): string {
     "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
     "",
     `For a live example without the docs, open its \`meta.resources.preview\` URL. Choose a variant with \`example=item/variant\` and optionally set \`theme=light\` or \`theme=dark\`. [Example](${siteUrl}${previewHref("button/with-icon")}).`,
-    "",
-    `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
-    "For a responsive page, add `layout=page`, `heading`, `gap` (12, 24 or 40 pixels) and one comma-separated `spans` entry per item (4, 6, 8 or 12 columns). The page stacks below 640px.",
-    `Both ZIP formats include \`sodium.project.json\`. Import it in [Projects](${siteUrl}/starter#projects) to restore the selection, layout and theme. The file excludes source edits and live demo state.`,
     "",
     "## Setup (once per project)",
     "",

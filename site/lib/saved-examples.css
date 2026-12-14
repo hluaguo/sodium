@@ -53,8 +53,7 @@
   outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.cat-card, .catalog-index li, .exhibit, .starter-row):not(:hover, :focus-within)
-    .save-example[aria-pressed="false"] {
+  :is(.cat-card, .catalog-index li, .exhibit):not(:hover, :focus-within) .save-example[aria-pressed="false"] {
     opacity: 0;
   }
 }
@@ -121,10 +120,5 @@
     & > button:first-child {
       margin-inline-end: auto;
     }
-  }
-}
-@media (max-width: 400px) {
-  .saved-examples[data-slot="dialog-content"] footer > a {
-    width: 100%;
   }
 }

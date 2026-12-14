@@ -105,11 +105,6 @@
   .component-api,
   .not-found,
   .showcase-head,
-  .starter-presets,
-  .starter-list,
-  .starter-export,
-  .starter-next,
-  .starter-preview-head,
   .showcase-toolbar,
   .showcase-family-title,
   .showcase-empty,
@@ -1099,7 +1094,7 @@ h3:not([data-sodium-block] *) {
   }
 }
 
-.example-starter {
+.preview-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

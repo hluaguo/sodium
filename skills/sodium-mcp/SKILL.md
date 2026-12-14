@@ -40,6 +40,6 @@ Search `sodium_components` by `query`, then request `name` and the project’s `
 
 When the tool lists `source`, read the relevant file or example directly. Try `{"name":"button","framework":"react","source":"variant/with-icon"}`, `source: "example"` or a filename from `files`. Use `start_line` and `lines` to narrow the excerpt. Continue from `nextLine` when needed. An example's `preview` opens the same demo in the browser.
 
-When the tool lists `layer` and `uses`, combine them to find compositions. For example, `{"layer":"template","uses":"histogram"}` finds pages using a histogram, including through nested blocks. For a new project, pass a selection such as `{"starter":["dialog","button/with-icon"],"framework":"react","tokens":"css"}` if supported. Share the returned link. Its `installOrder` includes the examples’ extra dependencies. A downloaded project can expose the local bridge with `npm run dev:agent`.
+When the tool lists `layer` and `uses`, combine them to find compositions. For example, `{"layer":"template","uses":"histogram"}` finds pages using a histogram, including through nested blocks.
 
 On a page exposing the bridge, use `check: true` to compare live actions with the registry. For a composition, add its name as `composition` and a unique CSS `scope`. This checks the exposed contract. Exercise the actual interaction separately.

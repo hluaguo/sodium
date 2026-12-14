@@ -28,7 +28,6 @@ const patterns = {
   lock: ["..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", ".#####."],
   sparkle: ["...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."],
   play: [".#.....", ".###...", ".#####.", ".######", ".#####.", ".###...", ".#....."],
-  download: ["...#...", "...#...", ".#.#.#.", "..###..", "...#...", ".......", "#######"],
 } as const
 
 const families: Record<string, keyof typeof patterns> = {
@@ -56,7 +55,6 @@ const families: Record<string, keyof typeof patterns> = {
 function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
-    if (meta.kind === "starter") return patterns.download
     if (meta.kind === "recipes") return patterns.layers
     if (meta.recipe) {
       if (meta.recipe.group === "Actions") return patterns.check
@@ -124,7 +122,7 @@ for (const [name, alias] of [
 export function socialCard(meta: PageMeta) {
   const canvas = createCanvas(1200, 630)
   const ctx = canvas.getContext("2d")
-  const palette = meta.item?.category === "Motion" || meta.kind === "starter" || meta.path === "/docs/mcp" ? night : ink
+  const palette = meta.item?.category === "Motion" || meta.path === "/docs/mcp" ? night : ink
   ctx.lang = "en"
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, 1200, 630)
@@ -150,7 +148,7 @@ export function socialCard(meta: PageMeta) {
   ctx.fillStyle = palette.muted
   ctx.font = '450 23px "Sodium Mono"'
   ctx.letterSpacing = "0px"
-  const kind = meta.item ? itemKind(meta.item) : (meta.guide?.group ?? (meta.kind === "starter" ? "Vite" : "Library"))
+  const kind = meta.item ? itemKind(meta.item) : (meta.guide?.group ?? "Library")
   ctx.fillText(kind.toUpperCase(), 76, top - 20)
   ctx.font = '400 24px "Sodium Mono"'
   ctx.letterSpacing = "-0.8px"

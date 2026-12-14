@@ -127,7 +127,6 @@ export async function planRecipe(
   framework: Framework,
   slug: string,
   tokens: "css" | "tailwind",
-  format?: "vite" | "source",
 ) {
   const { items, recipes } = await registry.catalog(framework)
   const recipe = recipes.find((entry) => entry.slug === slug)
@@ -143,7 +142,6 @@ export async function planRecipe(
     )
   }
   const [name, variant] = recipe.example.split("/")
-  const starter = await planStarter(registry, framework, [recipe.example], tokens, undefined, format)
   const path = items.find((item) => item.name === name)?.meta?.resources?.preview
   const preview = path ? new URL(registry.baseUrl + path) : undefined
   preview?.searchParams.set("example", recipe.example)
@@ -156,7 +154,9 @@ export async function planRecipe(
     docs: registry.baseUrl + recipe.docs,
     tryIt: recipe.tryIt,
     steps: recipe.steps,
-    ...starter,
+    framework,
+    tokens,
+    installOrder: recipeDependencies(items, recipe.example, tokens),
     preview: preview?.href,
     readSource: { name, framework, source: variant ? "variant/" + variant : "example" },
   }
@@ -189,20 +189,13 @@ export function searchRegistry(items: IndexItem[], search: Search) {
   }
 }
 
-export async function planStarter(
-  registry: RegistryClient,
-  framework: Framework,
-  ids: string[],
-  tokens: "css" | "tailwind",
-  page?: { heading?: string; spans?: number[]; gap?: number },
-  format: "vite" | "source" = "vite",
-  projectName?: string,
-) {
-  const items = await registry.index(framework)
+function recipeDependencies(items: IndexItem[], example: string, tokens: "css" | "tailwind") {
+  const [name, variant, extra] = example.split("/")
   const index = new Map(items.map((item) => [item.name, item]))
-  const examples = [...new Set(ids)]
-  if (page?.spans && page.spans.length !== examples.length) {
-    throw new ToolError("Provide one page.spans value per unique example, in order.", { examples })
+  const entry = index.get(name)
+  const selected = entry?.meta?.variants?.find((v) => v.name === variant)
+  if (entry?.type !== "registry:ui" || extra !== undefined || (variant !== undefined && !selected)) {
+    throw new ToolError(`Unknown recipe example '${example}'.`)
   }
   const order = new Set<string>()
   const pending = new Set<string>()
@@ -217,54 +210,7 @@ export async function planStarter(
     pending.delete(name)
     order.add(name)
   }
-  let link: URL | undefined
-  for (const id of examples) {
-    const [name, variant, extra] = id.split("/")
-    const item = index.get(name)
-    if (!item) throw unknownItem(name, items)
-    if (item.type !== "registry:ui") throw new ToolError(`'${name}' has no example. Choose a UI item for the starter.`)
-    const path = item.meta?.resources?.starter
-    if (!path)
-      throw new ToolError("This registry does not publish starters. Try a name lookup for installation details.")
-    link ??= new URL(registry.baseUrl + path)
-    const selected = item.meta?.variants?.find((entry) => entry.name === variant)
-    if (variant !== undefined && (!selected || extra !== undefined)) {
-      throw new ToolError(`No example named '${id}'.`, {
-        available: [name, ...(item.meta?.variants?.map((entry) => name + "/" + entry.name) ?? [])],
-      })
-    }
-    visit(name)
-    const deps = selected ? selected.dependencies : item.meta?.exampleDependencies
-    for (const dependency of deps ?? []) visit(dependency)
-  }
-  if (!link) throw new ToolError("Choose at least one example.")
-  link.searchParams.set("items", examples.join(","))
-  link.searchParams.set("framework", framework)
-  link.searchParams.set("tokens", tokens)
-  let preview: URL | undefined
-  if (page) {
-    const path = index.get(examples[0].split("/")[0])?.meta?.resources?.preview
-    if (!path) throw new ToolError("This registry does not publish preview links. Omit page for a gallery.")
-    preview = new URL(registry.baseUrl + path)
-    preview.searchParams.delete("example")
-    preview.searchParams.set("items", examples.join(","))
-    const heading = page.heading?.replace(/[\r\n\t]/g, " ").trim()
-    for (const url of [link, preview]) {
-      url.searchParams.set("layout", "page")
-      if (page.spans?.some((span) => span !== 12)) url.searchParams.set("spans", page.spans.join(","))
-      if (heading) url.searchParams.set("heading", heading)
-      if (page.gap && page.gap !== 24) url.searchParams.set("gap", String(page.gap))
-    }
-  }
-  if (format === "source") link.searchParams.set("format", "source")
-  return {
-    framework,
-    tokens,
-    examples,
-    starter: link.href,
-    ...(projectName ? { projectFile: { version: 1, name: projectName, href: "/starter" + link.search } } : {}),
-    ...(preview ? { preview: preview.href } : {}),
-    installOrder: [...order],
-    index: `${registry.baseUrl}/r/${framework}/index.json`,
-  }
+  visit(name)
+  for (const dep of (selected ? selected.dependencies : entry.meta?.exampleDependencies) ?? []) visit(dep)
+  return [...order]
 }

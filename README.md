@@ -11,27 +11,15 @@
 
 [Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
-## Start a project
+## Use an example
 
-[Choose examples and download a Vite starter](https://sodium-ui.dev/starter). Mix components, variants, blocks, motion effects and page templates. The ZIP includes editable TypeScript, local Geist fonts, shared dependencies and your choice of React or Solid with CSS or Tailwind v4.
+Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Open an item's **Install** panel to copy its source and dependencies. The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
 
-Open the [dashboard preset](https://sodium-ui.dev/starter?items=interactive-metric-card,histogram,activity-heatmap&layout=page&spans=6,6,12&heading=Operations) to compose one responsive page. Select a section to set its width, use **Alt + ↑/↓** to reorder it, and switch to **Phone** to check how the sections stack. **Copy preview** shares the standalone page. **Copy link** shares the editable project. Both ZIP formats include `src/sodium-page.tsx` and its layout CSS.
-
-Bookmark examples as you browse or press **S** on a component, block or template page. Open **Saved examples** to revisit them, copy a project link or load the set into the starter. Bookmarks persist in this browser. The link includes the example IDs, framework and token system.
-
-Reorder the examples with the arrows below the list or press **Alt + ↑** or **Alt + ↓** on a focused example. The selected example opens first when someone follows the project link or runs the downloaded app.
-
-Open **Theme** to adjust spacing, corner radii and primary colors in both modes. Copy the CSS for an existing app or share a project link with your examples and theme. Choose **View files** to search the generated project and copy or download individual files, including the theme overrides in `src/app.css`.
-
-For a **Vite app**, extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.
-
-Run `npm run build:html` in a downloaded Vite app to bundle the examples, styles, fonts and license notices in one `dist/sodium.html` file. Open it directly in a browser, even offline.
-
-For an existing app, choose **Source only**. The ZIP includes the selected source, shared dependencies, examples, theme and an integration guide in `SODIUM.md`. **Copy install prompt** gives your coding agent the matching registry docs, variant names and theme overrides.
+Press **S** on an item page to bookmark the example. Open **Saved examples** to find it again in this browser.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
 
-On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local. The starter ZIP always includes the original complete example.
+On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local.
 
 For a single behavior, open **Code** on the [primitives page](https://sodium-ui.dev/primitives#distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
 

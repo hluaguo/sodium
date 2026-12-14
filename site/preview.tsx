@@ -19,19 +19,11 @@ if (appearance) {
   }
 }
 
-const pageItems = params.get("layout") === "page" ? (params.get("items") ?? "").split(",") : []
-const selected = [...new Set(pageItems.filter((name) => Object.hasOwn(examples, name)))]
-if (selected.length || Object.hasOwn(examples, id)) {
+if (Object.hasOwn(examples, id)) {
   const example = examples[id]
-  document.title = (selected.length ? "Page preview" : example.title) + " · Sodium"
-  root.toggleAttribute("data-template", !!selected.length || !!example?.template)
+  document.title = example.title + " · Sodium"
+  root.toggleAttribute("data-template", !!example.template)
   const Example = lazy(async () => {
-    if (selected.length) {
-      const { StarterComposition, readPageLayout } = await import("./lib/starter-composition")
-      const page = readPageLayout(params, pageItems)!
-      if (page.heading.trim()) document.title = page.heading.trim() + " · Sodium"
-      return { default: () => <StarterComposition items={selected} page={page} /> }
-    }
     if (isCustomization(location.hash)) {
       const { configuredExample } = await import("./custom-preview")
       const preview = configuredExample(id, location.hash)

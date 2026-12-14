@@ -18,8 +18,7 @@ import {
   tokenValue,
 } from "../lib/foundations"
 import { Mode, previewPalette, ThemeKnobs } from "../lib/theme-controls"
-import { defaultTheme, readAppearance, themeCss, themeVars, withAppearance } from "../lib/theme-settings"
-import { starterHref } from "../lib/catalog"
+import { defaultTheme, readAppearance, themeCss, themeVars } from "../lib/theme-settings"
 import { GUIDE_META } from "../lib/guide-list"
 import { ResetIcon } from "../lib/icons"
 import { notifyCopy } from "../lib/notify"
@@ -207,18 +206,7 @@ export function Theming() {
         mode and the second in dark mode. Sodium sets the color scheme on the document root.
       </p>
       <TextBlock text={themeCss(settings())} title="app.css" />
-      <p>
-        <a
-          href={
-            withAppearance(
-              starterHref(["sign-in", "button", "account-settings"], framework(), tokenSystem()),
-              settings(),
-            ) + "#theme"
-          }
-        >
-          Use this theme in a starter
-        </a>
-      </p>
+
       <h2 id="theme-mode">Switch color schemes</h2>
       <p>Pass the user’s choice to this function from a theme switcher in React or Solid.</p>
       <TextBlock title="theme.ts" text={themeModeExample} />

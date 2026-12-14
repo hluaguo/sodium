@@ -2,7 +2,7 @@ import { Dynamic } from "@solidjs/web"
 import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js"
 import { recipeDocs, recipeHref, recipes, type Recipe } from "@registry/recipes"
 import { VARIANTS } from "@registry/variants"
-import { getItem, installPrompt, itemHref, previewHref, starterHref } from "../lib/catalog"
+import { getItem, installPrompt, itemHref, previewHref } from "../lib/catalog"
 import { CodeBlock, LoadFallback } from "../lib/code"
 import { useCollectionState } from "../lib/collection-state"
 import { usePageCommands } from "../lib/commands"
@@ -15,7 +15,7 @@ import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, ResetIcon } from "../lib/icon
 import { flipVisibleCollection } from "../lib/motion"
 import { mountNearby } from "../lib/mount-nearby"
 import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
-import { ExampleStarter } from "../lib/starter-download"
+import { PreviewLinks } from "../lib/preview-links"
 import { theme } from "../lib/theme"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { CollectionToolbar, EmptyResult, ShowcaseHead } from "./showcase-head"
@@ -93,23 +93,7 @@ export function Recipes() {
         count={visible().length}
         total={recipes.length}
         label="Filter recipes by group"
-      >
-        <Show when={visible().length}>
-          <a
-            class="recipe-bundle"
-            href={starterHref(
-              visible().map((recipe) => recipe.example),
-              framework(),
-              tokenSystem(),
-            )}
-            aria-label={`Open ${visible().length} ${visible().length === 1 ? "example" : "examples"} in project starter`}
-            title="Open filtered recipes in starter"
-          >
-            <span>Open in starter</span>
-            <ArrowIcon />
-          </a>
-        </Show>
-      </CollectionToolbar>
+      />
       <div class="recipe-grid" data-view={view()} ref={stage}>
         <For
           each={visible()}
@@ -169,7 +153,7 @@ function RecipeSource(props: { recipe: Recipe }) {
           <>
             <CodeBlock source={data()} />
             <div class="recipe-toolbar">
-              <ExampleStarter id={props.recipe.example} />
+              <PreviewLinks id={props.recipe.example} />
               <CopyButton
                 variant="outline"
                 label="Copy install prompt"

@@ -183,9 +183,6 @@
   width: 1rem;
   height: 1rem;
 }
-.showcase-subbar > a + .showcase-view {
-  margin-inline-start: 0;
-}
 .showcase-view-indicator {
   z-index: 0;
   background: var(--sd-surface);
@@ -513,9 +510,6 @@
   }
   .showcase-filter-input input {
     width: 100%;
-  }
-  .showcase-subbar:has(.recipe-bundle) {
-    grid-template-columns: minmax(0, 1fr) auto auto;
   }
   .catalog-index-row {
     position: relative;

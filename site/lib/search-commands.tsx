@@ -95,39 +95,6 @@ const RECIPE_ENTRIES: Entry[] = recipes.map((recipe) => ({
 
 const RESOURCES: Entry[] = [
   {
-    href: "/starter#projects",
-    title: "Saved projects",
-    detail: "Reopen layouts in this browser or import sodium.project.json",
-    kind: "Tool",
-    keywords: ["starter", "saved", "library", "projects", "restore", "import", "json"],
-  },
-  {
-    href: "/starter",
-    title: "Project starter",
-    detail: "Compose a page or gallery, edit the theme and download a project",
-    kind: "Tool",
-    keywords: [
-      "vite",
-      "project",
-      "starter",
-      "download",
-      "zip",
-      "react",
-      "solid",
-      "tailwind",
-      "boilerplate",
-      "page builder",
-      "layout",
-      "compose",
-      "columns",
-      "responsive",
-      "share",
-      "theme",
-      "radius",
-      "spacing",
-    ],
-  },
-  {
     href: "/brand",
     title: "Brand kit",
     detail: "Marks, lockups, typography and color",
@@ -256,8 +223,8 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
       {
         value: "action:saved",
         label: "Saved examples",
-        detail: "Open your bookmarks or use them in a starter",
-        keywords: ["favorites", "saved", "bookmarks", "collection", "starter", "share"],
+        detail: "Revisit your bookmarks",
+        keywords: ["favorites", "saved", "bookmarks", "collection"],
       },
       {
         value: "action:llms",

@@ -35,8 +35,7 @@ import {
   TEMPLATES,
 } from "../site/lib/discovery.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
-import { presetLink, starterPresets } from "../site/lib/starter.ts"
-import { previewHref, starterHref } from "../sodium/registry/contracts.ts"
+import { previewHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import {
   foundationExample,
@@ -158,21 +157,6 @@ function modified(meta: PageMeta): string | undefined {
           : []),
       ])
       break
-    case "starter":
-      date = lastCommit([
-        "site/pages/starter.tsx",
-        "site/lib/starter.ts",
-        "site/lib/starter-layout.ts",
-        "site/lib/starter-composition.tsx",
-        "site/pages/starter-page.tsx",
-        "site/lib/starter-project.ts",
-        "site/pages/starter-projects.tsx",
-        "site/lib/starter-config.ts",
-        "site/lib/starter-archive.ts",
-        "site/lib/theme-settings.ts",
-        "site/lib/theme-controls.tsx",
-      ])
-      break
     case "brand":
       date = lastCommit(["site/pages/brand.tsx", "site/lib/brand.tsx"])
       break
@@ -265,7 +249,7 @@ function itemBody(item: RegistryItem) {
   if (guides.length) out.push("<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title))))
 
   out.push(
-    `<p>${link(previewHref(item.name), "Open standalone preview")} · ${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
+    `<p>${link(previewHref(item.name), "Open standalone preview")}</p>`,
     "<h2>Docs for agents</h2>",
     list(FRAMEWORKS.map((fw) => link(`/r/${fw}/${item.name}.md`, `${item.title} for ${label(fw)} (Markdown)`))),
   )
@@ -426,7 +410,6 @@ function body(meta: PageMeta) {
       return [
         "<h1>Recipes</h1>",
         `<p>${esc(meta.description)}</p>`,
-        `<p>${link(starterHref(recipes.map((entry) => entry.example)), "Open all recipes in project starter")}</p>`,
         ...recipes.map((entry) => `<h2>${link(recipeHref(entry), entry.title)}</h2><p>${esc(entry.summary)}</p>`),
       ].join("\n")
     case "recipe": {
@@ -434,7 +417,7 @@ function body(meta: PageMeta) {
       return [
         `<h1>${esc(recipe.title)}</h1>`,
         `<p>${esc(recipe.summary)}</p>`,
-        `<p>${link(previewHref(recipe.example), "Try the example")} · ${link(starterHref([recipe.example]), "Open project starter")}</p>`,
+        `<p>${link(previewHref(recipe.example), "Try the example")}</p>`,
         `<p>${esc(recipe.tryIt)}</p>`,
         ...recipe.steps.map(([name, text], i) => `<h2 id="step-${i + 1}">${esc(name)}</h2><p>${esc(text)}</p>`),
         "<h2>Built with</h2>",
@@ -444,19 +427,6 @@ function body(meta: PageMeta) {
     }
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
-    case "starter":
-      return [
-        "<h1>Project starter</h1>",
-        `<p>${esc(meta.description)}</p>`,
-        list(starterPresets.map((preset) => link(presetLink(preset), preset.name))),
-        "<h2>Page layout</h2>",
-        "<p>Choose Page to combine examples in a responsive grid. Set the width of each section, adjust spacing and preview the stacked phone layout. Download the page in React or Solid or open the standalone preview.</p>",
-        '<h2 id="projects">Projects</h2>',
-        "<p>Save named layouts in this browser. Import sodium.project.json from the Vite or source ZIP to restore a selection, layout and theme on another device.</p>",
-        '<h2 id="theme">Theme</h2>',
-        "<p>Set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>",
-        "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",
-      ].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -489,7 +459,7 @@ ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
-<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/recipes", "Recipes")} · ${link("/starter", "Project starter")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
+<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/recipes", "Recipes")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
 }
 

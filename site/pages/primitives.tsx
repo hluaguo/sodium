@@ -109,7 +109,7 @@ function PrimitiveCode(props: { item: RegistryItem }) {
     const library = framework()
     const tokens = tokenSystem()
     try {
-      const { downloadPrimitive } = await import("../lib/starter-archive")
+      const { downloadPrimitive } = await import("../lib/primitive-download")
       await downloadPrimitive(name, library, tokens)
     } catch (error) {
       notify("Couldn’t download the primitive", {

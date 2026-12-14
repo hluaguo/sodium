@@ -11,7 +11,6 @@ export {
   itemHref,
   resourcesFor,
   previewHref,
-  starterHref,
   type CatalogItem as RegistryItem,
   type Control,
   type Framework,

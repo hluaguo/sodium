@@ -18,7 +18,6 @@ import {
   itemHref,
   installItems,
   previewHref,
-  starterHref,
 } from "../sodium/registry/registry.ts"
 import { demosFor } from "../sodium/scripts/demos.ts"
 
@@ -62,7 +61,7 @@ for (const recipe of recipes) {
         throw new Error(`Recipe ${recipe.slug} names ${part} but its ${framework} example never installs it.`)
     parts.push(
       "## " + FRAMEWORK_INFO[framework].label,
-      `[Open project starter](${absoluteUrl(starterHref([recipe.example], framework))}) · [API reference](${absoluteUrl(`/r/${framework}/${name}.md`)})`,
+      `[API reference](${absoluteUrl(`/r/${framework}/${name}.md`)})`,
       "Install the following registry files in order.",
       items
         .map((item, i) => `${i + 1}. [${item.name}](${absoluteUrl(`/r/${framework}/${item.name}.json`)})`)

@@ -179,14 +179,6 @@ export function previewHref(example: string, theme?: "dark" | "light") {
   return "/preview?" + params
 }
 
-export function starterHref(items: readonly string[], framework?: Framework, tokens?: TokenSystem, show?: string) {
-  const params = new URLSearchParams({ items: items.join(",") })
-  if (framework) params.set("framework", framework)
-  if (tokens) params.set("tokens", tokens)
-  if (show && show !== items[0]) params.set("show", show)
-  return "/starter?" + params
-}
-
 export function resourcesFor(item: CatalogItem, framework: Framework) {
   const ui = item.type === "registry:ui"
   const documented = ui || item.layer === "primitive"
@@ -194,7 +186,6 @@ export function resourcesFor(item: CatalogItem, framework: Framework) {
     page: documented ? itemHref(item) : null,
     docs: documented ? `/r/${framework}/${item.name}.md` : null,
     preview: ui ? previewHref(item.name) : null,
-    starter: ui ? starterHref([item.name], framework) : null,
   }
 }
 

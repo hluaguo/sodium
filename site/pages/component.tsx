@@ -2,7 +2,7 @@ import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
-import { installPrompt, previewHref, starterHref, usageFor } from "../lib/catalog.ts"
+import { installPrompt, previewHref, usageFor } from "../lib/catalog.ts"
 import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { recipeHref, recipesFor } from "@registry/recipes"
@@ -23,7 +23,7 @@ import { controlHash, isCustomization, readControls } from "../lib/playground-se
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { previewCorners } from "../lib/preview-radius"
-import { ExampleStarter } from "../lib/starter-download"
+import { PreviewLinks } from "../lib/preview-links"
 import { theme } from "../lib/theme"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
@@ -131,13 +131,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
       detail: "The complete example in a new tab",
       keywords: ["preview", "standalone", "embed", "full screen", "share"],
       run: () => window.open(previewHref(props.item.name, theme()), "_blank", "noopener"),
-    },
-    {
-      id: "starter",
-      label: `Open ${props.item.title} in project starter`,
-      detail: "Choose more examples and download a Vite project",
-      keywords: ["starter", "vite", "example", "zip", "download"],
-      run: () => navigate(starterHref([props.item.name], framework(), tokenSystem())),
     },
     {
       id: "markdown",
@@ -805,7 +798,7 @@ function CodeInstallPanel(props: {
                 </p>
                 <TokenSystemSwitch />
               </div>
-              <ExampleStarter id={props.item.name} settings={props.settings} />
+              <PreviewLinks id={props.item.name} settings={props.settings} />
               <Show when={framework() === "react" && tokenSystem() === "css"}>
                 <TextBlock
                   text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
@@ -1006,7 +999,7 @@ function VariantView(props: {
                         )
                       }
                     />
-                    <ExampleStarter id={props.item.name + "/" + props.variant.name} />
+                    <PreviewLinks id={props.item.name + "/" + props.variant.name} />
                     <CodeBlock source={source()} class="variant-code" />
                   </>
                 )}

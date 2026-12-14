@@ -29,18 +29,9 @@ function GetStarted() {
           </div>
         </div>
         <p>
-          Sodium is a copy-in library. The source belongs to your project. Starting fresh?{" "}
-          <a href="/starter">Download a Vite starter</a> with your choice of examples. Bookmark demos as you browse,
-          then choose <strong>Open starter</strong> from <strong>Saved examples</strong>. Choose{" "}
-          <strong>View files</strong> to search, copy or download individual files. For an existing app choose{" "}
-          <strong>Source only</strong> and follow <code>SODIUM.md</code> in the ZIP.
-        </p>
-        <p>
-          Use <strong>Page</strong> to arrange the examples together. Select a section to change its width, then choose{" "}
-          <strong>Phone</strong> to check the narrow layout. Both downloads include <code>src/sodium-page.tsx</code> and
-          its layout CSS. Save named layouts in <a href="/starter#projects">Projects</a> or import{" "}
-          <code>sodium.project.json</code> from either ZIP to restore the settings in another browser. For a
-          walkthrough, try the <a href="/recipes">recipes</a> for charts, forms and common actions.
+          Copy the theme and component source into your app. Choose your framework above, then follow the setup steps
+          below. For working examples, browse the <a href="/recipes">recipes</a> or bookmark a demo to revisit it in{" "}
+          <strong>Saved examples</strong>.
         </p>
       </header>
 
@@ -401,12 +392,8 @@ function McpGuide() {
           actions. If your client lists <code>source</code>, request a filename, <code>example</code> or a variant such
           as <code>variant/with-icon</code> for Button. Open the returned preview to see the same example. When your
           client lists <code>layer</code> and <code>uses</code>, combine them to find pages that use a particular
-          component. If the tool offers <code>page</code>, send a <code>starter</code> list with{" "}
-          <code>{'{"spans":[6,6]}'}</code> as its page layout to preview two examples side by side. Open a{" "}
-          <a href="/starter">project starter</a> and run <code>npm run dev:agent</code> in the extracted project to
-          inspect it locally. To find a <a href="/recipes">recipe</a>, try{" "}
-          <code>{'{"recipe":true,"query":"csv"}'}</code> when available. Use the recipe slug to get its steps and the
-          exact arguments for reading the example source.
+          component. To find a <a href="/recipes">recipe</a>, try <code>{'{"recipe":true,"query":"csv"}'}</code> when
+          available. Use the recipe slug to get its steps and the exact arguments for reading the example source.
         </dd>
         <dt>
           <code>sodium_open</code>
