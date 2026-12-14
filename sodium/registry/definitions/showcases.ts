@@ -1544,6 +1544,79 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "stories",
+    layer: "component",
+    title: "Stories",
+    description:
+      "Swipe through portrait images with short captions, timed progress bars and a soft wipe between scenes.",
+    category: "Motion",
+    registryDependencies: [],
+    parts: ["Stories"],
+    usage: `<Stories label="A day in the Alps" items={stories} interval={6000} />`,
+    props: [
+      {
+        name: "items",
+        type: "readonly Story[]",
+        description: "Each story has an id, image src, alt text, a short title and an optional label above it.",
+      },
+      { name: "label", type: "string", default: '"Stories"', description: "Accessible name for the sequence." },
+      {
+        name: "page / defaultPage / onPageChange",
+        type: "number / callback",
+        default: "1",
+        description: "Control the current story or receive its number, starting at one.",
+      },
+      {
+        name: "playing / defaultPlaying / onPlayingChange",
+        type: "boolean / callback",
+        default: "true",
+        description:
+          "Hover or hold to pause. Manual navigation and keyboard focus stop playback. Reduced motion starts paused.",
+      },
+      {
+        name: "interval",
+        type: "number",
+        default: "5000",
+        description: "Milliseconds before advancing to the next story.",
+      },
+      {
+        name: "--sd-stories-width",
+        type: "CSS length",
+        default: "19rem",
+        description: "Maximum width within the available space.",
+      },
+      {
+        name: "--sd-stories-ratio",
+        type: "CSS ratio",
+        default: "5 / 8",
+        description: "Width to height of the image frame.",
+      },
+    ],
+    attributes: [
+      { part: "carousel", attrs: ["data-playing", "data-paused"] },
+      { part: "carousel-item", attrs: ["data-active", "data-in-view"] },
+      { part: "carousel-indicator", attrs: ["data-selected"] },
+    ],
+    agent: {
+      actions: ["setPage", "next", "previous", "setPlaying", "play", "pause"],
+      reads: ["label", "page", "playing"],
+    },
+    block: {
+      group: "Cards & image effects",
+      features: ["Tap either side or swipe", "Timed segments with direct selection", "Pause and play"],
+      steps: [
+        { ref: "A day in the Alps", action: "pause" },
+        { ref: "A day in the Alps", action: "setPage", args: [2] },
+        { ref: "A day in the Alps", action: "next" },
+      ],
+    },
+    keyboard: [
+      ["ArrowLeft / ArrowRight", "Move between stories in the viewer or the progress bar."],
+      ["Home / End", "Visit the first or last story."],
+      ["Enter / Space", "Activate the focused playback or navigation control."],
+    ],
+  }),
+  freeBlock({
     name: "tactile-carousel",
     layer: "component",
     title: "Tactile Carousel",

@@ -95,6 +95,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "tilt-card": { button: ["press"] },
   "morph-card": { button: ["press"] },
   "flip-card": { button: ["press"] },
+  stories: { carousel: ["setPage", "next", "previous", "setPlaying", "play", "pause"] },
   "tactile-carousel": {
     carousel: ["setPage", "next", "previous", "setPlaying", "play", "pause"],
     toggle: ["setPressed"],

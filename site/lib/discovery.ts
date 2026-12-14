@@ -217,6 +217,7 @@ const blockOrder: Record<string, string[]> = {
     "tilt-card",
     "morph-card",
     "flip-card",
+    "stories",
     "tactile-carousel",
     "card-stack",
     "lens",

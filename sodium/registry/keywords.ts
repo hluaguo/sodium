@@ -64,6 +64,7 @@ const aliases: Record<string, string[]> = {
   "sign-in": ["authentication", "login", "log in", "passkey"],
   slider: ["range"],
   "status-page": ["uptime", "incident"],
+  stories: ["story viewer", "photo carousel", "slideshow", "swipe", "autoplay"],
   "subscription-plans": ["pricing", "billing"],
   switch: ["toggle"],
   "tactile-carousel": ["slideshow"],
