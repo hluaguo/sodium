@@ -3,6 +3,7 @@ import { REPOSITORY } from "./repository.ts"
 import { FAQ } from "./faq.ts"
 import { familyOf, orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
+import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/registry/recipes.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
 export const SITE_NAME = "Sodium"
@@ -21,6 +22,8 @@ export type PageMeta = {
     | "components"
     | "blocks"
     | "templates"
+    | "recipes"
+    | "recipe"
     | "primitives"
     | "component"
     | "block"
@@ -34,6 +37,7 @@ export type PageMeta = {
   markdown: Alternate[]
   item?: RegistryItem
   guide?: GuideMeta
+  recipe?: Recipe
 }
 
 const HOME: Crumb = { name: SITE_NAME, path: "/" }
@@ -41,6 +45,7 @@ const COMPONENTS: Crumb = { name: "Components", path: "/components" }
 const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
 const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
 const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
+const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
 const DOCS: Crumb = { name: "Docs", path: "/docs" }
 const LLMS: Alternate = { href: "/llms.txt", title: "Sodium for agents (llms.txt)" }
 
@@ -149,6 +154,30 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [LLMS],
     }
   }
+  if (path === RECIPES.path) {
+    return {
+      kind: "recipes",
+      path,
+      title: "Practical UI recipes for React and Solid · Sodium",
+      description:
+        "Try working React and Solid examples for charts, CSV exports, file previews, booking calendars, undo and agent approvals. Copy the code or download a project.",
+      crumbs: [HOME, RECIPES],
+      markdown: [{ href: "/docs/recipes.md", title: "UI recipes (Markdown)" }],
+    }
+  }
+  if (path.startsWith("/recipes/")) {
+    const recipe = recipes.find((entry) => recipeHref(entry) === path)
+    if (!recipe) return
+    return {
+      kind: "recipe",
+      recipe,
+      path,
+      title: recipe.title + " in React and Solid · Sodium",
+      description: recipe.summary,
+      crumbs: [HOME, RECIPES, { name: recipe.title, path }],
+      markdown: [{ href: recipeDocs(recipe), title: recipe.title + " (Markdown)" }],
+    }
+  }
   if (path === "/starter") {
     return {
       kind: "starter",
@@ -189,6 +218,8 @@ export function sitePaths(): string[] {
     ...orderedBlocks.map(itemHref),
     TEMPLATES_CRUMB.path,
     ...TEMPLATES.map(itemHref),
+    RECIPES.path,
+    ...recipes.map(recipeHref),
     PRIMITIVES_CRUMB.path,
     "/starter",
     "/brand",
@@ -312,6 +343,37 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
       break
     case "templates":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
+      break
+    case "recipes":
+      graph.push(
+        webPage("CollectionPage", {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: recipes.length,
+            itemListElement: recipes.map((entry, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: entry.title,
+              url: absoluteUrl(recipeHref(entry)),
+            })),
+          },
+        }),
+      )
+      break
+    case "recipe":
+      graph.push(
+        webPage("TechArticle", {
+          headline: meta.recipe!.title,
+          articleSection: meta.recipe!.group,
+          hasPart: meta.recipe!.steps.map(([name, text], i) => ({
+            "@type": "WebPageElement",
+            "@id": url + "#step-" + (i + 1),
+            name,
+            text,
+          })),
+          isAccessibleForFree: true,
+        }),
+      )
       break
     case "starter":
       graph.push(

@@ -20,6 +20,7 @@ import {
   type CatalogItem,
 } from "../sodium/registry/registry.ts"
 import { variantsFor } from "../sodium/registry/variants.ts"
+import { recipeDocs, recipeHref, recipes, recipesFor } from "../sodium/registry/recipes.ts"
 import {
   BLOCK_GROUPS,
   blockItems,
@@ -125,6 +126,15 @@ function modified(meta: PageMeta): string | undefined {
       break
     case "templates":
       date = newest(TEMPLATES.map(itemModified))
+      break
+    case "recipe":
+    case "recipes":
+      date = newest([
+        lastCommit(["site/pages/recipes.tsx", "sodium/registry/recipes.ts"]),
+        ...(meta.recipe ? [meta.recipe] : recipes).flatMap((entry) =>
+          entry.parts.map((part) => itemModified(getItem(part)!)),
+        ),
+      ])
       break
     case "components":
       date = newest(CATALOG_COMPONENTS.map(itemModified))
@@ -249,6 +259,8 @@ function itemBody(item: RegistryItem) {
     .map((name) => getItem(name))
     .filter((dep): dep is RegistryItem => dep?.type === "registry:ui")
   if (related.length) out.push(`<h2>${item.block ? "Built with" : "Uses"}</h2>`, list(related.map(itemLink)))
+  const guides = recipesFor(item.name)
+  if (guides.length) out.push("<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title))))
 
   out.push(
     `<p>${link(previewHref(item.name), "Open standalone preview")} · ${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
@@ -369,10 +381,12 @@ function primitiveIndex() {
     const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
     const note = primitiveNote(item.name)
     const usedBy = primitiveConsumers(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
+    const guides = recipesFor(item.name).map((recipe) => link(recipeHref(recipe), recipe.title))
     return [
       `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
       `<p>${esc(item.description)}</p>`,
       usedBy.length ? `<p>Used by: ${usedBy.join(", ")}</p>` : "",
+      guides.length ? `<p>Recipes · ${guides.join(", ")}</p>` : "",
       code(usage, "ts"),
       note ? `<p>${esc(note)}</p>` : "",
       `<p>${FRAMEWORKS.map((framework) => link(resourcesFor(item, framework).docs!, label(framework) + " Markdown")).join(" · ")} · ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
@@ -391,6 +405,8 @@ function body(meta: PageMeta) {
         `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
+        `<h2>${link("/recipes", "Recipes")}</h2>`,
+        list(recipes.map((entry) => link(recipeHref(entry), entry.title))),
         "<h2>Components</h2>",
         componentIndex(3),
         "<h2>Blocks &amp; Motion</h2>",
@@ -404,6 +420,26 @@ function body(meta: PageMeta) {
       return [`<h1>Blocks</h1>`, `<p>${esc(meta.description)}</p>`, blockIndex(2)].join("\n")
     case "templates":
       return [`<h1>Templates</h1>`, `<p>${esc(meta.description)}</p>`, list(TEMPLATES.map(itemLink))].join("\n")
+    case "recipes":
+      return [
+        "<h1>Recipes</h1>",
+        `<p>${esc(meta.description)}</p>`,
+        `<p>${link(starterHref(recipes.map((entry) => entry.example)), "Open all recipes in project starter")}</p>`,
+        ...recipes.map((entry) => `<h2>${link(recipeHref(entry), entry.title)}</h2><p>${esc(entry.summary)}</p>`),
+      ].join("\n")
+    case "recipe": {
+      const recipe = meta.recipe!
+      return [
+        `<h1>${esc(recipe.title)}</h1>`,
+        `<p>${esc(recipe.summary)}</p>`,
+        `<p>${link(previewHref(recipe.example), "Try the example")} · ${link(starterHref([recipe.example]), "Open project starter")}</p>`,
+        `<p>${esc(recipe.tryIt)}</p>`,
+        ...recipe.steps.map(([name, text], i) => `<h2 id="step-${i + 1}">${esc(name)}</h2><p>${esc(text)}</p>`),
+        "<h2>Built with</h2>",
+        list(recipe.parts.map((name) => itemLink(getItem(name)!))),
+        `<p>${link(recipeDocs(recipe), "React and Solid source in Markdown")}</p>`,
+      ].join("\n")
+    }
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
     case "starter":
@@ -449,7 +485,7 @@ ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
-<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/starter", "Project starter")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
+<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/recipes", "Recipes")} · ${link("/starter", "Project starter")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
 }
 

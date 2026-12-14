@@ -6,6 +6,7 @@ import { Dynamic, type JSX } from "@solidjs/web"
 import { installPrompt, previewHref, starterHref, usageFor } from "../lib/catalog.ts"
 import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
+import { recipeHref, recipesFor } from "@registry/recipes"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
@@ -84,6 +85,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const { data: api, failed, retry } = useApi(() => props.item.name)
   const docs = () => api()?.sources[framework()]
   const variants = createMemo(() => variantsFor(props.item.name))
+  const recipes = createMemo(() => recipesFor(props.item.name))
 
   const isTemplate = () => props.item.layer === "template"
   const siblings = createMemo(() => (isTemplate() ? TEMPLATES : props.item.block ? orderedBlocks : orderedComponents))
@@ -213,6 +215,20 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </section>
       </Show>
 
+      <Show when={recipes().length}>
+        <section id="recipes" data-agent-hidden>
+          <h2>Recipes</h2>
+          <For each={recipes()}>
+            {(recipe) => (
+              <a class="component-recipe" href={recipeHref(recipe)}>
+                <strong>{recipe.title}</strong>
+                <ArrowRightIcon />
+                <span>{recipe.summary}</span>
+              </a>
+            )}
+          </For>
+        </section>
+      </Show>
       <Show when={failed() && !api()}>
         <LoadFallback failed retry={retry} />
       </Show>

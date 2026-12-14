@@ -1099,6 +1099,12 @@ h3:not([data-sodium-block] *) {
   }
 }
 
+.example-starter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
 .code {
   position: relative;
   margin: 0;

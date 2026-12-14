@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { aliasesFor } from "@registry/keywords"
 import { variantsFor } from "@registry/variants"
+import { recipeHref, recipes } from "@registry/recipes"
 import { installPrompt, components } from "./catalog.ts"
 import { FRAMEWORK_INFO } from "./catalog.ts"
 import {
@@ -77,7 +78,22 @@ const GUIDES: Entry[] = [
     kind: "Catalog",
     keywords: ["templates", "pages", "portfolio", "layout", "site"],
   },
+  {
+    href: "/recipes",
+    title: "All recipes",
+    detail: "Step-by-step examples for React and Solid",
+    kind: "Catalog",
+    keywords: ["recipes", "examples", "guide", "how to", "tutorial", "patterns"],
+  },
 ]
+
+const RECIPE_ENTRIES: Entry[] = recipes.map((recipe) => ({
+  href: recipeHref(recipe),
+  title: recipe.title,
+  detail: recipe.group + " recipe",
+  kind: "Recipe",
+  keywords: ["recipe", "example", recipe.group, ...recipe.parts, ...recipe.keywords],
+}))
 
 const RESOURCES: Entry[] = [
   {
@@ -180,6 +196,7 @@ const toItem = (entry: Entry): CommandDataItem => ({ value: entry.href, label: e
 const STATIC_ENTRIES = [
   ...GUIDES,
   ...RESOURCES,
+  ...RECIPE_ENTRIES,
   ...COMPONENT_GROUPS.flatMap((g) => g.entries),
   ...BLOCK_ENTRIES.flatMap((g) => g.entries),
   ...PRIMITIVE_ENTRIES,
@@ -304,6 +321,7 @@ function SearchPalette() {
       { type: "group" as const, label: "This page", items: strip(commandItems()) },
       { type: "group" as const, label: "Docs", items: GUIDES.map(toItem) },
       { type: "group" as const, label: "Resources", items: RESOURCES.map(toItem) },
+      { type: "group" as const, label: "Recipes", items: RECIPE_ENTRIES.map(toItem) },
       { type: "group" as const, label: "Actions", items: strip(quickActions()) },
       { type: "group" as const, label: "Primitives", items: PRIMITIVE_ENTRIES.map(toItem) },
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),

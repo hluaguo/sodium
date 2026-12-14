@@ -57,6 +57,13 @@ function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
     if (meta.kind === "starter") return patterns.download
+    if (meta.kind === "recipes") return patterns.layers
+    if (meta.recipe) {
+      if (meta.recipe.group === "Actions") return patterns.check
+      if (meta.recipe.group === "Data")
+        return meta.recipe.example.startsWith("line-chart") ? patterns.pulse : patterns.rows
+      return meta.recipe.example.startsWith("calendar") ? patterns.date : patterns.fields
+    }
     if (meta.path === "/docs/mcp") return patterns.terminal
     if (meta.path === "/docs/motion") return patterns.play
     if (meta.kind === "blocks" || meta.kind === "components" || meta.kind === "primitives" || meta.kind === "templates")

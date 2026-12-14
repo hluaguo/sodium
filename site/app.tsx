@@ -13,6 +13,7 @@ import {
   Switch,
 } from "solid-js"
 import { itemHref, type RegistryItem } from "./lib/catalog.ts"
+import { recipes } from "@registry/recipes"
 import {
   BLOCK_GROUPS,
   COMPONENT_FAMILIES,
@@ -55,6 +56,8 @@ const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blo
 const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
 const StarterPage = lazy(() => import("./pages/starter").then((m) => ({ default: m.StarterPage })))
 const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
+const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
+const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 
 function ThemeToggle() {
@@ -153,7 +156,7 @@ const SECTIONS = [
     label: "Docs",
     shortLabel: "Docs",
     icon: "docs",
-    match: (p: string) => p === "/docs" || p.startsWith("/docs/"),
+    match: (p: string) => p === "/docs" || p.startsWith("/docs/") || p === "/recipes" || p.startsWith("/recipes/"),
   },
 ] as const
 
@@ -380,6 +383,9 @@ function GuideSidebarLinks() {
         <a href="/templates">
           Templates <span class="nav-count">{TEMPLATES.length}</span>
         </a>
+        <a href="/recipes">
+          Recipes <span class="nav-count">{recipes.length}</span>
+        </a>
       </div>
     </>
   )
@@ -516,6 +522,7 @@ function Footer() {
           <a href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
             GitHub
           </a>
+          <a href="/recipes">Recipes</a>
           <a href="/starter">Project starter</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
@@ -556,6 +563,8 @@ function App() {
     isCatalog() ||
     isPrimitives() ||
     isTemplatesIndex() ||
+    meta()?.kind === "recipes" ||
+    meta()?.kind === "recipe" ||
     meta()?.kind === "starter"
 
   return (
@@ -596,6 +605,12 @@ function App() {
                   </Match>
                   <Match when={isTemplatesIndex()}>
                     <Templates />
+                  </Match>
+                  <Match when={meta()?.kind === "recipes"}>
+                    <Recipes />
+                  </Match>
+                  <Match when={meta()?.recipe} keyed>
+                    {(recipe) => <RecipePage recipe={recipe} />}
                   </Match>
                 </Switch>
               </main>

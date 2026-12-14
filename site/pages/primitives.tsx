@@ -1,6 +1,7 @@
 import { createSignal, createEffect, createMemo, For, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { primitiveNote } from "@registry/primitive-notes"
+import { recipeHref, recipesFor } from "@registry/recipes"
 import { installPrompt, resourcesFor, type RegistryItem } from "../lib/catalog.ts"
 import { scrollSpy, scrollToSection } from "@/lib/sodium-scroll-spy"
 import {
@@ -38,6 +39,7 @@ const content = new Map(
             group.title,
             ...searchTerms(item),
             ...primitiveConsumers(item.name).map((consumer) => consumer.title),
+            ...recipesFor(item.name).map((recipe) => recipe.title),
           ].join(" "),
         ] as const,
     ),
@@ -156,6 +158,7 @@ function Primitive(props: { item: RegistryItem }) {
   const [expanded, setExpanded] = createSignal(false)
   const buildsOn = () => PRIMITIVES.filter((primitive) => props.item.registryDependencies.includes(primitive.name))
   const usedBy = () => primitiveConsumers(props.item.name)
+  const recipes = createMemo(() => recipesFor(props.item.name))
 
   return (
     <li class="primitive" id={props.item.name}>
@@ -171,10 +174,18 @@ function Primitive(props: { item: RegistryItem }) {
             {(part) => (part.code ? <code>{part.value}</code> : part.value)}
           </For>
         </p>
-        <Show when={buildsOn().length || usedBy().length}>
+        <Show when={buildsOn().length || usedBy().length || recipes().length}>
           <dl class="primitive-relations">
             <ItemLinks label="Builds on" items={buildsOn()} />
             <ItemLinks label="Used by" items={usedBy()} />
+            <Show when={recipes().length}>
+              <div class="primitive-relation">
+                <dt>Recipes</dt>
+                <dd>
+                  <For each={recipes()}>{(recipe) => <a href={recipeHref(recipe)}>{recipe.title}</a>}</For>
+                </dd>
+              </div>
+            </Show>
           </dl>
         </Show>
       </div>

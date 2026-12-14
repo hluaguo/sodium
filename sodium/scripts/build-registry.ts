@@ -3,6 +3,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { componentMarkdown, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
 import { aliasesFor } from "../registry/keywords.ts"
+import { recipes, recipeDocs, recipeHref } from "../registry/recipes.ts"
 import { FRAMEWORKS, registry } from "../registry/registry.ts"
 import { generateThemes } from "./generate-themes.ts"
 import { compileDistribution } from "./distribution.ts"
@@ -91,7 +92,20 @@ for (const framework of FRAMEWORKS) {
     homepage: SITE_URL,
   }
   await write("registry.json", JSON.stringify({ ...catalog, items: catalogItems }, null, 2) + "\n")
-  await write("index.json", JSON.stringify({ ...catalog, snapshot, items: index }, null, 2) + "\n")
+  const guides = recipes.map((recipe) => ({
+    slug: recipe.slug,
+    title: recipe.title,
+    group: recipe.group,
+    summary: recipe.summary,
+    keywords: recipe.keywords,
+    example: recipe.example,
+    parts: recipe.parts,
+    tryIt: recipe.tryIt,
+    steps: recipe.steps.map(([title, body]) => ({ title, body })),
+    page: recipeHref(recipe),
+    docs: recipeDocs(recipe),
+  }))
+  await write("index.json", JSON.stringify({ ...catalog, snapshot, items: index, recipes: guides }, null, 2) + "\n")
   await write("llms-full.txt", docs.join("\n\n---\n\n"))
   await removeStaleEntries(dir, written)
 }

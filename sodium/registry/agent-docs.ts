@@ -1,4 +1,5 @@
 import { demoSteps } from "./scenarios.ts"
+import { recipes, recipeDocs, recipesFor } from "./recipes.ts"
 import { primitiveNote } from "./primitive-notes.ts"
 import { agentContract } from "./agents.ts"
 import {
@@ -69,6 +70,10 @@ export function componentMarkdown(
 ): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
+  const related = recipesFor(name)
+  const guides = related.length
+    ? ["## Recipes", "", ...related.map((recipe) => `- [${recipe.title}](${siteUrl}${recipeDocs(recipe)})`), ""]
+    : []
   if (item.layer === "primitive") {
     if (!example) throw new Error(`Missing TypeScript example for ${name}`)
     const items = installItems(name, "css", example.dependencies)
@@ -82,6 +87,7 @@ export function componentMarkdown(
       "",
       `[TypeScript primitive](${siteUrl}${itemHref(item)}) · MIT · Same source for React and Solid.`,
       "",
+      ...guides,
       "## Install",
       "",
       "Write each registry file to its target path in the following order. Resolve `@/` to `src/` or adjust the example import.",
@@ -170,6 +176,7 @@ export function componentMarkdown(
     for (const variant of variants) out.push(`### ${variant.title}`, "", ...demoSource(variant))
   }
 
+  out.push(...guides)
   if (item.props?.length) {
     out.push("## Props", "", "| Prop | Part | Type | Default | Description |", "| --- | --- | --- | --- | --- |")
     for (const p of item.props) {
@@ -268,6 +275,7 @@ export function llmsTxt(siteUrl: string): string {
     `For a live example without the docs, open its \`meta.resources.preview\` URL. Choose a variant with \`example=item/variant\` and optionally set \`theme=light\` or \`theme=dark\`. [Example](${siteUrl}${previewHref("button/with-icon")}).`,
     "",
     `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
+    "For a responsive page, add `layout=page`, `heading`, `gap` (12, 24 or 40 pixels) and one comma-separated `spans` entry per item (4, 6, 8 or 12 columns). The page stacks below 640px.",
     "",
     "## Setup (once per project)",
     "",
@@ -311,6 +319,12 @@ export function llmsTxt(siteUrl: string): string {
     'Use `agent.act({ steps })` to invoke component actions by accessible label. Changes go through component callbacks with `details.source === "agent"`. See the [agent bridge guide](' +
       siteUrl +
       "/docs/agents).",
+    "",
+    "## Recipes",
+    "",
+    `[Runnable recipes](${siteUrl}/docs/recipes.md) include a live example, an installation list and source for both frameworks. Both registry indexes also list recipes by example and part.`,
+    "",
+    ...recipes.map((recipe) => `- [${recipe.title}](${siteUrl}${recipeDocs(recipe)}) · ${recipe.example}`),
     "",
     "## Foundation",
     "",
