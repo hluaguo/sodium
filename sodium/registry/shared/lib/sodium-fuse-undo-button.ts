@@ -30,7 +30,7 @@ export const fuseUndoPrimitive = definePrimitive({
     const clear = () => clearTimeout(timer)
     const restoreFocus = () => {
       const confirm = elements(context, "confirmButton")[0]?.el
-      if (confirm && confirm.ownerDocument.activeElement === confirm) elements(context, "trigger")[0]?.el.focus()
+      if (confirm?.matches(":focus")) elements(context, "trigger")[0]?.el.focus()
     }
     const reset = () => {
       clear()

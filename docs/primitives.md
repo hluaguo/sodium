@@ -8,7 +8,7 @@ UI SDK supplies unstyled controls and their interaction semantics. For example, 
 
 ## Sodium primitives
 
-[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
+[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. In the **Controls** group, **Usage** runs the example on native elements. Its preview styles stay on the docs page. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
 
 [Copy Control](https://sodium-ui.dev/primitives#copy-control) binds a clipboard write to a native button. It manages concurrent presses, failure and feedback reset. Use [Clipboard](https://sodium-ui.dev/primitives#clipboard) for a single write without a control.
 

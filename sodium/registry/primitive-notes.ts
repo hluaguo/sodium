@@ -12,7 +12,7 @@ const notes: Record<string, string> = {
   "angle-control":
     "Give the element an accessible name. The control announces whole degrees. Use arrow keys for single steps and Page Up or Page Down for 15 degrees.",
   "drawing-grid":
-    "The example draws both diagonals by mirroring a corner and the center. Use the root part for pointer and keyboard input. Give each cell a zero-based data-sd-pixel index in row order. setCell takes a one-based row, column and fill state.",
+    "Start with three rows of three gridcells. Give each cell a zero-based data-sd-pixel index in row order. Draw with the pointer or use arrow keys and Space. setCell takes a one-based row, column and fill state.",
   "glyph-matrix":
     "Each row is a string of # and . characters. glyphLine interpolates across skipped cells using zero-based indices. glyphSvg produces an SVG that inherits the text color.",
   "cubic-bezier":

@@ -189,6 +189,12 @@ function Introduction() {
         </li>
       </ul>
 
+      <p>
+        Open <strong>Parts</strong> on <a href="/blocks/motion-editor#parts">Motion Editor</a> to follow its controls
+        down to their primitives or up to the pages that use them. Try a native control under <strong>Code</strong> on
+        the <a href="/primitives#action-control">Primitives</a> page.
+      </p>
+
       <h2 id="styling-and-tokens">Styling and tokens</h2>
       <p>
         Each part has a <code>data-slot</code> attribute. Other <code>data-*</code> attributes describe its state, so

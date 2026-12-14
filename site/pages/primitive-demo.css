@@ -1,0 +1,144 @@
+* {
+  box-sizing: border-box;
+}
+
+.example {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--sd-fg);
+  min-height: 3rem;
+}
+
+button,
+[role="slider"] {
+  font: inherit;
+  color: inherit;
+  padding: 0.5rem 0.75rem;
+  min-height: 2.25rem;
+  cursor: pointer;
+  background: var(--sd-surface);
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-radius-sm);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.example:has([data-slot="stateful-button"]),
+.example[data-slot="fuse-undo-button"] {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: 2.25rem 2.25rem;
+  justify-items: center;
+}
+.example:has([data-slot="stateful-button"]) > :first-child,
+.example[data-slot="fuse-undo-button"] > button {
+  grid-column: 1 / -1;
+  min-width: 6rem;
+}
+
+button[data-slot="hold-to-confirm"] {
+  min-width: 9rem;
+}
+
+button:hover {
+  border-color: var(--sd-muted-fg);
+}
+
+button:active {
+  background: var(--sd-muted);
+}
+
+:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 2px;
+}
+
+button[aria-disabled="true"] {
+  cursor: default;
+  color: var(--sd-muted-fg);
+}
+
+button[data-state="error"] {
+  color: var(--sd-danger);
+}
+
+output {
+  font: var(--sd-text-xs) var(--sd-font-mono);
+  width: 4ch;
+}
+
+[role="slider"] {
+  padding: 0;
+  touch-action: none;
+  border-radius: 99px;
+  cursor: grab;
+}
+
+[role="slider"]:active {
+  cursor: grabbing;
+}
+
+[data-slot="rotation-dial"] {
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+}
+
+[data-slot="rotation-dial"]::after {
+  content: "";
+  width: 2px;
+  height: 1.25rem;
+  background: var(--sd-fg);
+  rotate: var(--angle);
+  translate: 0 -50%;
+  transform-origin: center bottom;
+}
+
+[data-slot="slide-to-confirm"] {
+  width: min(11rem, 70%);
+  padding: 0.25rem;
+}
+
+[data-sd-slide-travel] {
+  width: calc(100% - 2rem);
+}
+
+[data-sd-slide-thumb] {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--sd-fg);
+}
+
+[role="grid"] {
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+
+[role="row"] {
+  display: flex;
+}
+
+[role="gridcell"] {
+  display: grid;
+  padding: 0.125rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--sd-radius-sm);
+}
+
+[role="gridcell"]::after {
+  content: "";
+  background: var(--sd-border);
+  border-radius: inherit;
+}
+
+[role="gridcell"][aria-selected="true"]::after {
+  background: var(--sd-fg);
+}

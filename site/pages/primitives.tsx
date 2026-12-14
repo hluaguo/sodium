@@ -1,5 +1,6 @@
-import { createSignal, createEffect, createMemo, For, Show } from "solid-js"
+import { createSignal, createEffect, createMemo, For, Show, lazy, Loading, Errored } from "solid-js"
 import { Button } from "@/components/ui/button"
+import { groups as registryGroups } from "@registry/groups"
 import { primitiveNote } from "@registry/primitive-notes"
 import { recipeHref, recipesFor } from "@registry/recipes"
 import { installPrompt, partsOf, usedBy, resourcesFor, type RegistryItem } from "../lib/catalog.ts"
@@ -19,6 +20,7 @@ import { CollectionFilter, ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./primitives.css"
 
+const PrimitiveDemo = lazy(() => import("./primitive-demo"))
 const content = new Map(
   PRIMITIVE_GROUPS.flatMap((group) =>
     group.items.map(
@@ -91,6 +93,13 @@ function PrimitiveCode(props: { item: RegistryItem }) {
           </Button>
         </div>
       </div>
+      <Show when={!source() && registryGroups.primitive.Controls.includes(props.item.name)}>
+        <Errored fallback={(_, retry) => <LoadFallback failed retry={retry} />}>
+          <Loading fallback={<div class="primitive-demo" aria-busy="true" />}>
+            <PrimitiveDemo name={props.item.name} title={props.item.title} />
+          </Loading>
+        </Errored>
+      </Show>
       <Show when={file()} fallback={<LoadFallback failed={api.failed()} retry={api.retry} />}>
         {(entry) => <SourceFile file={entry()} />}
       </Show>

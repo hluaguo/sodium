@@ -6,6 +6,7 @@ export function attachAngle(dial: HTMLElement, output: HTMLOutputElement) {
   const root = control.part("root")
   const render = () => {
     applyAttrs(dial, attrs(root))
+    dial.style.setProperty("--angle", control.get().value + "deg")
     output.value = control.get().value + "°"
   }
   render()
