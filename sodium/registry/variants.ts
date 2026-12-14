@@ -46,6 +46,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   "image-compare": { hover: "Soft hover follow", vertical: "Vertical", images: "Image sources" },
   "animated-number": { currency: "Currency", suffix: "Units and suffixes", inline: "Inline in a button" },
   "context-usage-meter": { compaction: "Before and after compaction" },
+  "thinking-indicator": { mutation: "Mutation" },
   "execution-inspector": { "parallel-agents": "Parallel agents" },
   "flicker-grid": {
     "empty-state": "Quiet empty state",

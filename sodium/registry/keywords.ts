@@ -69,6 +69,7 @@ const aliases: Record<string, string[]> = {
   "tactile-carousel": ["slideshow"],
   "tag-input": ["chips", "tokens"],
   "theme-switch": ["dark mode", "color scheme"],
+  "thinking-indicator": ["mutation", "thinking orb", "agent activity", "particle loader", "cursor gravity"],
   toast: ["notification", "snackbar"],
   tree: ["file explorer", "hierarchy"],
   "usage-dashboard": ["analytics", "billing"],
