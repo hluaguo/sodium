@@ -34,7 +34,7 @@ Read [DESIGN.md](./DESIGN.md) before UI work, including changes to the docs site
 - **Component:** `registry/{solid,react}/ui/<name>.tsx` plus `registry/shared/ui/<name>.css` wrapping ui-sdk parts (`variant`/`size` as `data-*`); an entry in `registry/definitions/` with `agent.actions` from a real `sodiumAgent.snapshot()`; matching `registry/{solid,react}/examples/<name>.tsx` (`usageReact` for framework-specific snippets).
 - **Block or motion effect:** same files, registered with `freeBlock` (`registryDependencies`, `helpers`, `block` group, features and agent steps verified through the agent bridge). Application data and callbacks go in the public API, demo fixtures in the examples. `category: "Motion"` for presentation effects, `layer: "component"` for reusable effects.
 - **Variant:** `registry/{solid,react}/variants/<component>/<variant>.tsx` with identical behavior, listed in display order in `registry/variants.ts`. Every control needs a label unique on the page.
-- Classify by what the consumer reuses: primitive (one headless behavior), component, block (a task), template (a page). Reclassifying keeps names, install targets and demo routes. See [docs/layering.md](../docs/layering.md).
+- Read [docs/layering.md](../docs/layering.md) before adding or moving items. Primitives own a small unstyled mechanism. Components style reusable elements and expose props and variants. Build each block from multiple components for one complete section. Templates coordinate sections across a full page or multi-page workflow. Keep names, install targets and existing demo links working.
 
 ## Registry compiler
 

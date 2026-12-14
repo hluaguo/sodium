@@ -267,7 +267,7 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "Copy source files into your project. React and Solid use the same stylesheet; all registry items are MIT-licensed.",
     "",
-    "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
+    "Primitives supply small unstyled controls, behaviors and layout mechanics. Components combine primitives into ready-to-use styled elements with props and variants. Blocks combine multiple components into complete UI sections. Templates connect those sections into full-page or multi-page workflows. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
     "",
     `For a live example without the docs, open its \`meta.resources.preview\` URL. Choose a variant with \`example=item/variant\` and optionally set \`theme=light\` or \`theme=dark\`. [Example](${siteUrl}${previewHref("button/with-icon")}).`,
     "",

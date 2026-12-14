@@ -1,6 +1,6 @@
 # Components
 
-A component provides a reusable control or visual effect. Its public API describes what a caller can render, configure, or interact with.
+A component is a ready-to-use, styled UI element. It combines primitives and smaller elements into a visual pattern with clear props, parts and variants. Button, Dialog and Menu each supply a complete interaction that can serve many different tasks.
 
 Sodium’s Toggle wraps the UI SDK Toggle primitive. The caller supplies a label and can control the pressed state. Sodium adds `size` and `variant`, with one stylesheet shared by React and Solid. A toolbar can use it for bold text, and a comparison table can use it to pin a value. Each caller gives the pressed state its meaning. [React Toggle](../sodium/registry/react/ui/toggle.tsx) · [Solid Toggle](../sodium/registry/solid/ui/toggle.tsx) · [Shared styles](../sodium/registry/shared/ui/toggle.css)
 

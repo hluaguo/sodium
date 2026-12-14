@@ -172,23 +172,20 @@ function Introduction() {
       <h2 id="primitives-and-blocks">Composition layers</h2>
       <ul>
         <li>
-          <strong>Primitives</strong> share one behavior.{" "}
-          <a href={`/r/${framework()}/hover-collection.json`}>Hover Collection</a> keeps the active item steady as the
-          pointer crosses a grid gap.
+          <a href="/primitives">Primitives</a> handle one unstyled behavior, from keyboard focus to layout.{" "}
+          <a href="/primitives#hover-collection">Hover Collection</a> tracks the pointer across gaps.
         </li>
         <li>
-          <strong>Components</strong> give a control or visual effect a reusable API.{" "}
-          <a href="/components/toggle">Toggle</a> exposes a pressed state, while{" "}
-          <a href="/blocks/text-highlight">Text Highlight</a> marks a phrase as it wraps.
+          <a href="/components">Components</a> give primitives a finished appearance and clear props.{" "}
+          <a href="/components/toggle">Toggle</a> adds sizes, variants and a visible pressed state.
         </li>
         <li>
-          <strong>Blocks</strong> compose a task. <a href="/blocks/comparison-table">Comparison Table</a> combines hover
-          tracking and toggles so a reader can compare and pin values.
+          <a href="/blocks">Blocks</a> combine components into a complete section.{" "}
+          <a href="/blocks/comparison-table">Comparison Table</a> lets a reader compare and pin results.
         </li>
         <li>
-          <strong>Templates</strong> compose blocks into a complete page. <a href="/templates/portfolio">Portfolio</a>{" "}
-          shares the section being read between its header and its content. In{" "}
-          <a href="/templates/benchmark-report">Benchmark Report</a>, a pinned table value selects the samples to plot.
+          <a href="/templates">Templates</a> connect sections across a full page or application. In{" "}
+          <a href="/templates/benchmark-report">Benchmark Report</a>, the pinned value selects the samples to plot.
         </li>
       </ul>
 

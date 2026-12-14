@@ -1,6 +1,6 @@
 # Templates
 
-A template composes blocks into a complete page. It owns the page layout and any state that multiple blocks need to share. Each block keeps its own task and can still be used on another page.
+A template is a full-page or multi-page application blueprint. It assembles blocks, components and primitives into an end-to-end experience. It owns page layout and shared state while each section remains usable on another page.
 
 [Data Explorer](https://sodium-ui.dev/templates/data-explorer) pairs CSV Import and Column Profile with Data Table. Open a file, choose a column, then select a category, a histogram range or the empty cells. Search words match across columns. A new search resets the column filter. Changing search or filters clears the selection. Sorting and paging preserve it. Open a row from the first column to see every field and copy the row into a spreadsheet.
 

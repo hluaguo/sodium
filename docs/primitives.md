@@ -1,6 +1,6 @@
 # Primitives
 
-A primitive owns a reusable behavior. Sodium uses primitives from **UI SDK** and also ships its own when a behavior is useful across multiple interfaces.
+A primitive is a small, unstyled mechanism with a stable API. It can handle a control’s interaction and accessibility, calculate a layout or manage a single behavior. Sodium uses UI SDK primitives and publishes framework-independent TypeScript for its own mechanics.
 
 ## UI SDK primitives
 

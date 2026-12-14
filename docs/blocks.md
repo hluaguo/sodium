@@ -1,6 +1,6 @@
 # Blocks
 
-A block composes an interface for one task. Give it the application data it needs and callbacks for the decisions the user makes. Keep sample records and demo defaults in the example so another application can supply its own.
+A block is a complete UI section built from multiple components. Its controls work together on one task. Give it application data and callbacks for the decisions the user makes. Keep sample records in the example so another application can supply its own.
 
 [CSV Import](https://sodium-ui.dev/blocks/csv-import) accepts delimited files and pasted text. It shows the first three records, disambiguates repeated headers and catches ragged rows. Pass an async `onImport` to save the confirmed data. If the operation fails, the draft stays open.
 
