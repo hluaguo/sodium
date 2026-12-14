@@ -14,7 +14,7 @@ export const components = defineTool({
   description:
     "Find Sodium UI by query, layer, or uses (a dependency). Request name for docs, primitive usage, actions, files and install details. " +
     "With name, pass source to read one file, example or variant. " +
-    "Pass starter with item or item/variant names for a shareable Vite project and dependency order. " +
+    "Pass starter with item or item/variant names for a project and dependency order. Add page to compose a responsive layout and get a live preview. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
     "Use composition and scope with check to verify delegated actions. Match framework to the project.",
   input: z.object({
@@ -33,6 +33,23 @@ export const components = defineTool({
       .optional()
       .describe('UI examples to combine, e.g. ["dialog", "button/with-icon"].'),
     tokens: z.enum(["css", "tailwind"]).optional().describe("Starter token system. Defaults to CSS."),
+    format: z
+      .enum(["vite", "source"])
+      .optional()
+      .describe("Starter ZIP for a new Vite app (default) or an existing app."),
+    page: z
+      .strictObject({
+        heading: z.string().max(80).optional(),
+        spans: z
+          .array(z.literal([4, 6, 8, 12]))
+          .min(1)
+          .max(20)
+          .optional()
+          .describe("Columns per unique example, out of 12. Defaults to full width."),
+        gap: z.literal([12, 24, 40]).optional().describe("Section spacing in pixels. Default 24."),
+      })
+      .optional()
+      .describe("With starter, arrange examples on one page. An empty object stacks them."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
     source: z
       .string()
@@ -71,11 +88,15 @@ export const components = defineTool({
     if (args.source && !args.name) throw new ToolError("Use source with one item name.")
     if ((args.start_line || args.lines) && !args.source) throw new ToolError("Use start_line and lines with source.")
     if (args.tokens && !args.starter) throw new ToolError("Use tokens with starter.")
+    if ((args.page || args.format) && !args.starter) throw new ToolError("Use page and format with starter.")
     if ((args.composition || args.scope) && !(args.check && args.composition && args.scope))
       throw new ToolError("Specify check=true, composition and scope together.")
     if (args.check)
       return { value: await checkBridge(session.current(), registry, args.framework, args.composition, args.scope) }
-    if (args.starter) return { value: await planStarter(registry, args.framework, args.starter, args.tokens ?? "css") }
+    if (args.starter)
+      return {
+        value: await planStarter(registry, args.framework, args.starter, args.tokens ?? "css", args.page, args.format),
+      }
     if (args.name !== undefined) {
       const item = await registry.item(args.framework, args.name)
       if (!item) throw unknownItem(args.name, await registry.index(args.framework))

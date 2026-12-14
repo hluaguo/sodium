@@ -124,10 +124,15 @@ export async function planStarter(
   framework: Framework,
   ids: string[],
   tokens: "css" | "tailwind",
+  page?: { heading?: string; spans?: number[]; gap?: number },
+  format: "vite" | "source" = "vite",
 ) {
   const items = await registry.index(framework)
   const index = new Map(items.map((item) => [item.name, item]))
   const examples = [...new Set(ids)]
+  if (page?.spans && page.spans.length !== examples.length) {
+    throw new ToolError("Provide one page.spans value per unique example, in order.", { examples })
+  }
   const order = new Set<string>()
   const pending = new Set<string>()
   const visit = (name: string) => {
@@ -165,11 +170,28 @@ export async function planStarter(
   link.searchParams.set("items", examples.join(","))
   link.searchParams.set("framework", framework)
   link.searchParams.set("tokens", tokens)
+  if (format === "source") link.searchParams.set("format", "source")
+  let preview: URL | undefined
+  if (page) {
+    const path = index.get(examples[0].split("/")[0])?.meta?.resources?.preview
+    if (!path) throw new ToolError("This registry does not publish preview links. Omit page for a gallery.")
+    preview = new URL(registry.baseUrl + path)
+    preview.searchParams.delete("example")
+    preview.searchParams.set("items", examples.join(","))
+    const heading = page.heading?.replace(/[\r\n\t]/g, " ").trim()
+    for (const url of [link, preview]) {
+      url.searchParams.set("layout", "page")
+      if (page.spans?.some((span) => span !== 12)) url.searchParams.set("spans", page.spans.join(","))
+      if (heading) url.searchParams.set("heading", heading)
+      if (page.gap && page.gap !== 24) url.searchParams.set("gap", String(page.gap))
+    }
+  }
   return {
     framework,
     tokens,
     examples,
     starter: link.href,
+    ...(preview ? { preview: preview.href } : {}),
     installOrder: [...order],
     index: `${registry.baseUrl}/r/${framework}/index.json`,
   }
