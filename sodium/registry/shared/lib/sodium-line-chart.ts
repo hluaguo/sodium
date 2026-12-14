@@ -18,13 +18,15 @@ const full = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 })
 
 function scaleFor([min, max]: SeriesDomain) {
   const span = max - min
-  if (!span || !Number.isFinite(span)) return [min, max] as const
+  const fallback = { domain: [min, max] as const, intervals: span ? 4 : 0 }
+  if (!span || !Number.isFinite(span)) return fallback
   const power = Math.pow(10, Math.floor(Math.log10(span / 4)))
   const step = power * ([1, 2, 2.5, 5, 10].find((n) => n * power >= span / 4) ?? 10)
   const floor = Math.floor(min / step) * step
   const ceiling = Math.ceil(max / step) * step
-  if (!Number.isFinite(ceiling - floor) || floor > min || ceiling < max) return [min, max] as const
-  return [floor, ceiling] as const
+  const intervals = Math.round((ceiling - floor) / step)
+  if (!Number.isFinite(ceiling - floor) || floor > min || ceiling < max || !intervals || intervals > 6) return fallback
+  return { domain: [floor, ceiling] as const, intervals }
 }
 
 function formatNumber(value: number) {
@@ -43,7 +45,8 @@ export function lineChartLayout({
   const values = points.map((point) => point.value)
   const comparison = points.map((point) => point.comparison)
   const extent = seriesExtent(values, comparison)
-  const domain = extent && scaleFor(zeroBased ? [Math.min(0, extent[0]), Math.max(0, extent[1])] : extent)
+  const scale = scaleFor(zeroBased && extent ? [Math.min(0, extent[0]), Math.max(0, extent[1])] : (extent ?? [0, 0]))
+  const { domain, intervals } = scale
   const origin = domain && domain[0] <= 0 && domain[1] >= 0 ? 0 : undefined
   const plot = plotSeries(values, { domain, origin })
   const previous = seriesExtent(comparison) && plotSeries(comparison, { domain })
@@ -73,13 +76,20 @@ export function lineChartLayout({
     const other = reading.otherY === undefined ? "No data" : reading.comparison
     return [reading.point.label, label + " " + current, ...(previous ? [comparisonLabel + " " + other] : [])].join(", ")
   }
-  const steps = plot.min === plot.max ? [0.5] : [1, 0.75, 0.5, 0.25, 0]
-  const ticks = steps.map((fraction) => {
-    const n = plot.min * (1 - fraction) + plot.max * fraction
-    const value = Number(n.toPrecision(12)) || 0
+  const steps = Array.from({ length: intervals + 1 }, (_, i) => {
+    const fraction = intervals ? i / intervals : 0.5
+    const n = plot.min * fraction + plot.max * (1 - fraction)
+    const nearZero = Math.abs(n) < Math.max(Math.abs(plot.max), Math.abs(plot.min)) * Number.EPSILON
+    return { y: fraction * 100, value: nearZero ? 0 : Number(n.toPrecision(14)) }
+  })
+  const compactLabels = steps.map(({ value }) =>
+    Math.abs(value) >= 10000 ? compact.format(value) : formatNumber(value),
+  )
+  const repeated = new Set(compactLabels).size !== steps.length
+  const ticks = steps.map(({ value, y }, i) => {
     return {
-      y: (1 - fraction) * 100,
-      label: formatValue ? formatValue(value) : Math.abs(value) >= 10000 ? compact.format(value) : formatNumber(value),
+      y,
+      label: formatValue ? formatValue(value) : repeated ? String(value) : compactLabels[i],
     }
   })
   const labels = length === 1 ? [0] : length >= 5 ? [0, Math.floor((length - 1) / 2), length - 1] : [0, length - 1]

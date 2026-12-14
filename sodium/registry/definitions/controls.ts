@@ -1928,6 +1928,83 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "chart-brush",
+    title: "Chart Brush",
+    type: "registry:ui",
+    category: "Display",
+    description:
+      "Choose a window of readings by dragging a handle or panning the whole range across an overview chart.",
+    ...ui("chart-brush", ["chart-brush"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "plot-series"],
+    parts: ["ChartBrush"],
+    usage: '<ChartBrush label="Date range" points={points} defaultValue={[14, 37]} minPoints={4} />',
+    props: [
+      { name: "label", type: "string", description: "Name for the range and its start and end handles." },
+      {
+        name: "points",
+        type: "readonly BrushPoint[]",
+        description:
+          "Equally spaced entries with a label and a numeric or missing value. Pass the full series here and slice it for the detail chart.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "readonly [number, number]",
+        description: "Controlled or initial start and end indices, both inclusive. Defaults to the entire series.",
+      },
+      {
+        name: "minPoints",
+        type: "number",
+        default: "2",
+        description: "Fewest observations in the window. The two handles never cross.",
+      },
+      {
+        name: "onValueChange",
+        type: "(range: BrushRange) => void",
+        description: "Receives both indices while the user resizes or moves the window.",
+      },
+      {
+        name: "onValueCommit",
+        type: "(range: BrushRange) => void",
+        description: "Save the new bounds when an interaction finishes.",
+      },
+      {
+        name: "disabled",
+        type: "boolean",
+        default: "false",
+        description: "Prevent pointer, keyboard and agent changes.",
+      },
+      {
+        name: "showLabels",
+        type: "boolean",
+        default: "true",
+        description: "Display the label and dates above the chart.",
+      },
+      {
+        name: "--sd-chart-brush-height",
+        type: "CSS length",
+        default: "4rem",
+        description: "Plot height with a minimum of 44px.",
+      },
+    ],
+    attributes: [{ part: "chart-brush-window", attrs: ["data-dragging", "data-fixed"] }],
+    agent: {
+      actions: ["setValue"],
+      reads: ["label", "value", "min", "max", "step"],
+      note: "Pass the inclusive start and end indices as a pair.",
+    },
+    controls: [
+      { name: "showLabels", kind: "boolean", default: true },
+      { name: "disabled", kind: "boolean", default: false },
+    ],
+    keyboard: [
+      ["Tab", "Focus the start and end handles in order."],
+      ["Arrow keys", "Move the focused handle one step."],
+      ["Page Up / Page Down", "Move by five readings."],
+      ["Home / End", "Move as far as the other handle and the minimum window allow."],
+    ],
+  },
+  {
     name: "histogram",
     title: "Histogram",
     type: "registry:ui",

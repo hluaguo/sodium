@@ -94,6 +94,7 @@ const families: Record<string, string[]> = {
     "avatar",
     "data-table",
     "line-chart",
+    "chart-brush",
     "sparkline",
     "histogram",
     "waterfall",

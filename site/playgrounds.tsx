@@ -46,6 +46,7 @@ const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input")
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
 const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
+const ChartBrushDemo = lazy(() => import("@registry/solid/examples/chart-brush").then((m) => ({ default: m.Example })))
 const LineChartDemo = lazy(() => import("@registry/solid/examples/line-chart").then((m) => ({ default: m.Example })))
 const SparklineDemo = lazy(() => import("@registry/solid/examples/sparkline").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
@@ -516,6 +517,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <SparklineDemo area={props.v.area} showEnd={props.v.showEnd} />,
     snippet: (v) =>
       `<Sparkline values={requests} label="Hourly requests, up from 2,160 to 4,284"${v.area ? " area" : ""}${v.showEnd ? " showEnd" : ""} />`,
+  },
+  "chart-brush": {
+    Demo: (props) => <ChartBrushDemo showLabels={props.v.showLabels} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<ChartBrush label="Date range" points={points} defaultValue={[14, 37]} minPoints={4}${v.showLabels ? "" : " showLabels={false}"}${v.disabled ? " disabled" : ""} />`,
   },
   histogram: {
     Demo: (props) => <HistogramDemo bins={Number(props.v.bins)} />,

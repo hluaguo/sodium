@@ -35,6 +35,7 @@ const aliases: Record<string, string[]> = {
   "file-input": ["upload", "dropzone"],
   "floating-dock": ["launcher", "bottom navigation"],
   histogram: ["bar chart", "distribution", "statistics"],
+  "chart-brush": ["range selection", "zoom", "timeline", "window", "interval", "scrubber", "slider", "date range"],
   "line-chart": ["analytics", "time series", "graph", "area chart", "comparison", "scrub", "trend"],
   sparkline: ["trend", "mini chart", "inline chart", "time series", "line", "KPI"],
   "plot-series": ["SVG", "time series", "sparkline", "line chart", "downsample", "area"],

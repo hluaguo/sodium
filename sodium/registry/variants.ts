@@ -33,6 +33,7 @@ export const VARIANTS: Record<string, Record<string, string>> = {
   toggle: { multiple: "Multiple", "with-text": "With text", sizes: "Sizes" },
   "hover-card": { "time-zones": "Time zones" },
   "data-table": { search: "With search" },
+  "line-chart": { zoom: "Zoom with a chart brush", gaps: "Missing and negative readings" },
   "code-block": { folded: "Folded, without a header" },
   menu: { "context-menu": "Context menu" },
   avatar: { group: "Group", collaborators: "Collaborative avatars" },

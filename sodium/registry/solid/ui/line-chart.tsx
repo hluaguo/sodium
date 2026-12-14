@@ -38,7 +38,9 @@ export function LineChart(props: LineChartProps) {
             </div>
             <div data-sd-line-grid="" dir="ltr">
               <div data-sd-line-axis="" aria-hidden="true">
-                <For each={layout().ticks}>{(tick) => <span>{tick.label}</span>}</For>
+                <For each={layout().ticks} keyed={false}>
+                  {(tick) => <span>{tick().label}</span>}
+                </For>
               </div>
               <Slider<number>
                 value={selected()}
@@ -58,7 +60,9 @@ export function LineChart(props: LineChartProps) {
                   onKeyDown={clear}
                 >
                   <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-                    <For each={layout().ticks}>{(tick) => <path data-sd-guide="" d={"M0 " + tick.y + "H100"} />}</For>
+                    <For each={layout().ticks} keyed={false}>
+                      {(tick) => <path data-sd-guide="" d={"M0 " + tick().y + "H100"} />}
+                    </For>
                     <Show when={props.area}>
                       <path data-slot="line-chart-area" d={layout().plot.area} />
                     </Show>
@@ -87,7 +91,9 @@ export function LineChart(props: LineChartProps) {
                 </SliderControl>
               </Slider>
               <div data-sd-line-labels="" aria-hidden="true">
-                <For each={layout().labels}>{(item) => <span style={{ left: item.x + "%" }}>{item.label}</span>}</For>
+                <For each={layout().labels} keyed={false}>
+                  {(item) => <span style={{ left: item().x + "%" }}>{item().label}</span>}
+                </For>
               </div>
             </div>
           </>
