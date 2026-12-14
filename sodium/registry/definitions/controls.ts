@@ -1857,7 +1857,8 @@ export const controls: RegistryItem[] = [
     title: "Sparkline",
     type: "registry:ui",
     category: "Display",
-    description: "Show a small inline trend with gaps for missing readings, an optional area and an endpoint marker.",
+    description:
+      "Show an inline trend with a line, shaded area or bars. Mark the last reading and leave gaps for missing values.",
     ...ui("sparkline"),
     dependencies: deps,
     registryDependencies: ["theme", "plot-series"],
@@ -1880,7 +1881,19 @@ export const controls: RegistryItem[] = [
         description:
           "Optional minimum and maximum for comparing several sparklines. Values outside the domain are clamped.",
       },
-      { name: "area", type: "boolean", default: "false", description: "Fill the area under each continuous segment." },
+      {
+        name: "variant",
+        type: '"line" | "bar"',
+        default: '"line"',
+        description:
+          "Bars include zero in the automatic scale. Longer series keep the largest magnitude in each of 128 intervals.",
+      },
+      {
+        name: "area",
+        type: "boolean",
+        default: "false",
+        description: "Fill the area under each continuous line segment.",
+      },
       { name: "showEnd", type: "boolean", default: "false", description: "Mark the last available reading." },
       {
         name: "--sd-sparkline-width / --sd-sparkline-height",
@@ -1895,13 +1908,14 @@ export const controls: RegistryItem[] = [
         description: "Line thickness. The chart inherits the text color.",
       },
     ],
-    attributes: [{ part: "sparkline", attrs: ["data-empty"] }],
+    attributes: [{ part: "sparkline", attrs: ["data-empty", "data-variant"] }],
     agent: {
       actions: [],
       reads: [],
       note: "Static chart. Supply a trend summary with label when the line carries information.",
     },
     controls: [
+      { name: "variant", kind: "select", options: ["line", "bar"], default: "line" },
       { name: "area", kind: "boolean", default: true },
       { name: "showEnd", kind: "boolean", default: true },
     ],
@@ -3122,7 +3136,7 @@ export const controls: RegistryItem[] = [
     ...section("password-strength", ["password-strength"]),
     features: ["Private password entry", "Requirements checklist", "Live strength meter"],
     dependencies: deps,
-    registryDependencies: ["theme", "password-input"],
+    registryDependencies: ["theme", "password-input", "meter", "status-glyph"],
     parts: ["PasswordStrength"],
     usage: `<PasswordStrength label="New passphrase" />`,
     props: [
@@ -3135,7 +3149,7 @@ export const controls: RegistryItem[] = [
     agent: {
       actions: ["setValue", "clear", "setVisible", "toggleVisible"],
       reads: ["label", "visible", "placeholder"],
-      note: "Nonempty passwords are redacted. The score measures checklist completion, not entropy; use only sample values in agent prompts.",
+      note: "Passwords are redacted. Read the number of met criteria from the meter. Use only sample values in agent prompts.",
     },
     keyboard: [
       ["Tab", "Move to the visibility toggle."],
@@ -3755,7 +3769,7 @@ export const controls: RegistryItem[] = [
     ...section("upload-progress-card"),
     features: ["File status", "Upload progress", "Cancel and retry"],
     dependencies: deps,
-    registryDependencies: ["theme", "progress", "button"],
+    registryDependencies: ["theme", "progress", "button", "status-glyph"],
     parts: ["UploadProgressCard"],
     usage: `<UploadProgressCard name="project-brief.pdf" size="2.4 MB" progress={64} status="uploading" onCancel={() => cancel()} />`,
     props: [
@@ -3799,7 +3813,7 @@ export const controls: RegistryItem[] = [
     ...section("interactive-metric-card"),
     features: ["Animated total", "Recent measurements", "Expandable details"],
     dependencies: deps,
-    registryDependencies: ["theme", "animated-number", "collapsible"],
+    registryDependencies: ["theme", "animated-number", "collapsible", "sparkline"],
     parts: ["InteractiveMetricCard"],
     usage: `<InteractiveMetricCard label="Completed runs" value={1284} change="+12.4%" trend="up" series={[22, 34, 28, 43, 65, 92] } detail="Compared with the previous seven days." />`,
     props: [
@@ -3807,7 +3821,8 @@ export const controls: RegistryItem[] = [
       { name: "value", type: "number", description: "Current metric." },
       { name: "change", type: "string", description: "Formatted comparison label." },
       { name: "trend", type: '"up" | "down" | "neutral"', description: "Semantic comparison direction." },
-      { name: "series", type: "number[]", description: "Nonnegative history measurements." },
+      { name: "series", type: "readonly number[]", description: "Recent measurements, including negative values." },
+      { name: "seriesLabel", type: "string", description: "Accessible summary of the trend." },
       { name: "detail", type: "string", description: "Additional context shown when expanded." },
       { name: "prefix / suffix", type: "string", description: "Optional unit or currency text." },
       { name: "fractionDigits", type: "number", description: "Decimal places." },
@@ -4606,7 +4621,7 @@ export const controls: RegistryItem[] = [
     description: "One turn in a conversation, with copy, retry and a version picker that appear on intent.",
     ...ui("message"),
     dependencies: deps,
-    registryDependencies: ["theme", "button", "tooltip", "animated-number", "clipboard"],
+    registryDependencies: ["theme", "button", "tooltip", "animated-number", "copy-button"],
     parts: ["Message", "MessageAction", "MessageCopy", "BranchPicker"],
     usage: `<Message from="assistant" actions={<>\n  <MessageCopy text={reply} />\n  <BranchPicker index={2} count={3} onIndexChange={setVersion} />\n</>}>\n  {reply}\n</Message>`,
     props: [
@@ -4644,9 +4659,9 @@ export const controls: RegistryItem[] = [
     ],
     attributes: [{ part: "message", attrs: ["data-from"] }],
     agent: {
-      actions: ["press"],
+      actions: ["press", "copy", "setOpen"],
       reads: ["label"],
-      note: "Copy, Retry, Previous version and Next version are buttons an agent can press.",
+      note: "Use copy on a copy button. Press Retry or a version arrow to change the reply.",
     },
     controls: [],
   },
@@ -4749,7 +4764,7 @@ export const controls: RegistryItem[] = [
     ...section("terminal"),
     features: ["Command copy", "Output history", "Exit status"],
     dependencies: deps,
-    registryDependencies: ["theme", "button", "status-glyph", "readout", "clipboard"],
+    registryDependencies: ["theme", "button", "status-glyph", "readout", "copy-button"],
     parts: ["Terminal"],
     usage: `<Terminal command="pnpm test" status="running" output={log} />`,
     props: [
@@ -4761,9 +4776,9 @@ export const controls: RegistryItem[] = [
     ],
     attributes: [{ part: "terminal", attrs: ["data-status"] }],
     agent: {
-      actions: [],
+      actions: ["press", "copy"],
       reads: ["label", "value"],
-      note: "A read-only terminal component whose value is its status. Copy command and the fold toggle are pressable buttons.",
+      note: "Read the run status on the terminal, copy the command or press the disclosure to see earlier output.",
     },
     controls: [{ name: "status", kind: "select", options: ["running", "success", "error"], default: "success" }],
   },

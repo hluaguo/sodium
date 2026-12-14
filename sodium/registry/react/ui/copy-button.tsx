@@ -13,6 +13,7 @@ export function CopyButton(props: CopyButtonProps) {
       disabled={props.disabled}
       onCopy={props.onCopy}
       aria-label={props.label ?? "Copy"}
+      title={props.size === "icon" ? (props.label ?? "Copy") : undefined}
       data-variant={props.variant ?? "outline"}
       data-size={props.size ?? "md"}
     >

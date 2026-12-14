@@ -521,9 +521,9 @@ export const playgrounds: Record<string, Playground> = {
       `<GlyphLoop frames={wave} label="Wave" shape="${v.shape}" fps={${v.fps}}${v.paused ? " paused" : ""} />`,
   },
   sparkline: {
-    Demo: (props) => <SparklineDemo area={props.v.area} showEnd={props.v.showEnd} />,
+    Demo: (props) => <SparklineDemo variant={props.v.variant} area={props.v.area} showEnd={props.v.showEnd} />,
     snippet: (v) =>
-      `<Sparkline values={requests} label="Hourly requests, up from 2,160 to 4,284"${v.area ? " area" : ""}${v.showEnd ? " showEnd" : ""} />`,
+      `<Sparkline values={requests} label="Hourly requests, up from 2,160 to 4,284"${v.variant === "bar" ? ' variant="bar"' : v.area ? " area" : ""}${v.showEnd ? " showEnd" : ""} />`,
   },
   "chart-brush": {
     Demo: (props) => <ChartBrushDemo showLabels={props.v.showLabels} disabled={props.v.disabled} />,

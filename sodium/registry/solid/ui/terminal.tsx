@@ -1,9 +1,9 @@
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
+import { createMemo, createSignal, For, Show } from "solid-js"
 import { createParts } from "@ui-sdk/solid/primitive"
 import { Button } from "./button"
 import { StatusGlyph } from "./status-glyph"
 import { defineReadout } from "@/lib/sodium-readout"
-import { copyText } from "@/lib/sodium-clipboard"
+import { CopyButton } from "./copy-button"
 import "./terminal.css"
 
 export type TerminalStatus = "running" | "success" | "error"
@@ -20,9 +20,6 @@ export type TerminalProps = {
 
 export function Terminal(props: TerminalProps) {
   const [expanded, setExpanded] = createSignal(false)
-  const [copied, setCopied] = createSignal(false)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  onSettled(() => () => clearTimeout(timer))
   const status = () => props.status ?? "success"
   const lines = createMemo(() =>
     (props.output ?? "")
@@ -38,13 +35,6 @@ export function Terminal(props: TerminalProps) {
       : status() === "error"
         ? `exit ${props.exitCode ?? 1}`
         : (props.duration ?? "Done")
-  const copy = async () => {
-    const ok = await copyText(props.command)
-    setCopied(ok)
-    clearTimeout(timer)
-    if (!ok) return
-    timer = setTimeout(() => setCopied(false), 1600)
-  }
   return (
     <Root value={status()} aria-label={`Command: ${props.command}`}>
       <header data-sd-terminal-head="">
@@ -52,40 +42,7 @@ export function Terminal(props: TerminalProps) {
           $
         </span>
         <code>{props.command}</code>
-        <Button
-          variant="ghost"
-          size="icon"
-          data-sd-terminal-copy=""
-          data-copied={copied() ? "" : undefined}
-          aria-label={copied() ? "Copied" : "Copy command"}
-          onClick={copy}
-        >
-          <svg
-            data-sd-copy-icon=""
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="5.5" y="5.5" width="7" height="7" rx="1.5" />
-            <path d="M10.5 3.5h-5a2 2 0 0 0-2 2v5" />
-          </svg>
-          <svg
-            data-sd-copied-icon=""
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m3.75 8.25 2.75 2.75 5.75-6" />
-          </svg>
-        </Button>
+        <CopyButton text={props.command} variant="ghost" size="icon" label="Copy command" />
         <span data-sd-terminal-meta="">{meta()}</span>
         <StatusGlyph status={status() === "running" ? "running" : status() === "error" ? "error" : "complete"} />
       </header>

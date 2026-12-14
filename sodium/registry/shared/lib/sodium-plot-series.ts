@@ -26,12 +26,12 @@ export function seriesExtent(...groups: readonly (readonly SeriesValue[])[]): Se
 const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const coordinate = (ratio: number) => Math.round(ratio * 1000000) / 10000
 
-export function plotSeries(values: readonly SeriesValue[], options: PlotOptions = {}) {
+function scaleFor(values: readonly SeriesValue[], domain?: SeriesDomain, includeZero = false) {
   const length = values.length
   const extent = seriesExtent(values)
-  const domain = options.domain
-  const [min, max] =
-    domain && finite(domain[0]) && finite(domain[1]) && domain[0] <= domain[1] ? domain : (extent ?? [0, 1])
+  const fallback: SeriesDomain =
+    includeZero && extent ? [Math.min(0, extent[0]), Math.max(0, extent[1])] : (extent ?? [0, 1])
+  const [min, max] = domain && finite(domain[0]) && finite(domain[1]) && domain[0] <= domain[1] ? domain : fallback
   const scale = finite(max - min) ? 1 : 0.5
   const bottom = min * scale
   const span = max * scale - bottom
@@ -41,6 +41,34 @@ export function plotSeries(values: readonly SeriesValue[], options: PlotOptions 
     const value = values[index]
     if (finite(value)) return { index, value, x: x(index), y: y(value) }
   }
+  return { x, y, min, max, extent, point }
+}
+
+export function plotBars(values: readonly SeriesValue[], options: Pick<PlotOptions, "domain" | "resolution"> = {}) {
+  const { y, extent } = scaleFor(values, options.domain, true)
+  const base = y(0)
+  const count = finite(options.resolution)
+    ? Math.min(values.length, Math.max(1, Math.floor(options.resolution)))
+    : values.length
+  let cursor = 0
+  let last = -1
+  const bars = Array.from({ length: count }, (_, index) => {
+    const end = Math.floor(((index + 1) * values.length) / count)
+    let peak: number | undefined
+    for (; cursor < end; cursor++) {
+      const value = values[cursor]
+      if (finite(value) && (peak === undefined || Math.abs(value) > Math.abs(peak))) peak = value
+    }
+    if (peak !== undefined) last = index
+    const top = peak === undefined ? base : y(peak)
+    return { top: Math.min(base, top), height: Math.abs(top - base), value: peak }
+  })
+  return { bars, extent, last }
+}
+
+export function plotSeries(values: readonly SeriesValue[], options: PlotOptions = {}) {
+  const length = values.length
+  const { x, y, min, max, extent, point } = scaleFor(values, options.domain)
   const base = finite(options.origin) ? y(options.origin) : 100
   const resolution = finite(options.resolution) ? Math.max(1, Math.floor(options.resolution)) : 1024
   const stride = Math.max(1, Math.ceil(length / resolution))

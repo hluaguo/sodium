@@ -39,10 +39,11 @@
     opacity: 0;
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
-    & :is([data-slot="button"], [data-sd-button])[data-size="icon"] {
+    & :is([data-slot="button"], [data-sd-button], [data-slot="copy-button"])[data-size="icon"] {
       --_h: var(--sd-control-sm);
 
       width: var(--sd-control-sm);
+      height: var(--sd-control-sm);
       padding: 0;
       border-radius: var(--sd-radius-sm);
       color: var(--sd-muted-fg);
@@ -59,39 +60,6 @@
   [data-slot="message"]:is(:hover, :focus-within) [data-sd-message-actions],
   [data-slot="message"]:last-child [data-sd-message-actions] {
     opacity: 1;
-  }
-
-  [data-sd-copy] {
-    position: relative;
-
-    & > svg {
-      position: absolute;
-      inset: 0;
-      margin: auto;
-      transition:
-        opacity var(--sd-duration-fast) var(--sd-ease),
-        scale var(--sd-duration-spring) var(--sd-spring);
-    }
-    & [data-sd-copied-icon] {
-      opacity: 0;
-      scale: 0.5;
-    }
-    & [data-sd-copied-icon] path {
-      stroke-dasharray: 1;
-      stroke-dashoffset: 1;
-      transition: stroke-dashoffset var(--sd-duration-slow) var(--sd-ease) calc(var(--sd-stagger) * 2);
-    }
-    &[data-copied] [data-sd-copy-icon] {
-      opacity: 0;
-      scale: 0.5;
-    }
-    &[data-copied] [data-sd-copied-icon] {
-      opacity: 1;
-      scale: 1;
-    }
-    &[data-copied] [data-sd-copied-icon] path {
-      stroke-dashoffset: 0;
-    }
   }
 
   [data-slot="branch-picker"] {
@@ -144,12 +112,6 @@
   @media (hover: none) {
     [data-sd-message-actions] {
       opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-sd-copy][data-sd-copy] > svg:is([data-sd-copy-icon], [data-sd-copied-icon]) {
-      scale: none;
     }
   }
 }

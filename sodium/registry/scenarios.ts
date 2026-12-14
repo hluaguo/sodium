@@ -200,6 +200,11 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Proposed changes", action: "discardHunk", args: ["src/auth/session.test.ts #1"] },
     { ref: "Proposed changes", action: "keepAll" },
   ],
+  terminal: [
+    { ref: "Show 4 earlier lines", action: "press" },
+    { ref: "Show fewer lines", action: "press" },
+    { ref: "Copy command", action: "copy" },
+  ],
   message: [{ ref: "Previous version", action: "press" }],
   conversation: [{ ref: "Stream a reply", action: "press" }],
   citation: [{ ref: "Source: datatracker.ietf.org", action: "setOpen", args: [true] }],

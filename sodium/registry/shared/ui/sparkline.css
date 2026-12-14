@@ -35,6 +35,26 @@
     & [data-slot="sparkline-end"] {
       stroke-width: 6px;
     }
+    & [data-slot="sparkline-bars"] {
+      display: flex;
+      height: 100%;
+    }
+    & [data-slot="sparkline-bar"] {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      border-radius: 0.25rem;
+      background: currentColor;
+      opacity: 0.32;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+
+      &:hover {
+        opacity: 0.65;
+      }
+      &[data-end] {
+        opacity: 1;
+      }
+    }
     &[data-empty]::after {
       content: "";
       position: absolute;

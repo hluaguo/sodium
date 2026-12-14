@@ -5,7 +5,7 @@ const requests = [
   3980, 3720, 3830, 4120, 4284,
 ]
 
-export function Example(props: { area?: boolean; showEnd?: boolean } = {}) {
+export function Example(props: { variant?: "line" | "bar"; area?: boolean; showEnd?: boolean } = {}) {
   return (
     <div style={{ display: "flex", "align-items": "center", "flex-wrap": "wrap", gap: "1.5rem" }}>
       <div style={{ display: "grid", gap: "0.25rem" }}>
@@ -15,6 +15,7 @@ export function Example(props: { area?: boolean; showEnd?: boolean } = {}) {
       <Sparkline
         label="Hourly requests, up from 2,160 to 4,284"
         values={requests}
+        variant={props.variant}
         area={props.area ?? true}
         showEnd={props.showEnd ?? true}
       />

@@ -1,8 +1,16 @@
 import { Progress } from "./progress"
+import { StatusGlyph, type GlyphStatus } from "./status-glyph"
 import { Button } from "./button"
 import "./upload-progress-card.css"
 
 export type UploadState = "uploading" | "complete" | "error" | "paused" | "canceled"
+const glyph: Record<UploadState, GlyphStatus> = {
+  uploading: "running",
+  complete: "complete",
+  error: "error",
+  paused: "waiting",
+  canceled: "skipped",
+}
 export type UploadProgressCardProps = {
   name: string
   size?: string
@@ -20,12 +28,10 @@ export function UploadProgressCard(props: UploadProgressCardProps) {
   return (
     <div data-slot="upload-progress-card" data-status={status()}>
       <div data-sd-upload-top="">
-        <span data-sd-upload-icon="" aria-hidden="true">
-          {status() === "complete" ? "✓" : status() === "error" ? "!" : status() === "canceled" ? "×" : "↑"}
-        </span>
+        <StatusGlyph status={glyph[status()]} />
         <span data-sd-upload-name="">
           <strong>{props.name}</strong>
-          <small>
+          <small role="status">
             {props.size ? props.size + " · " : ""}
             {text()}
           </small>
@@ -37,7 +43,18 @@ export function UploadProgressCard(props: UploadProgressCardProps) {
         ) : null}
         {(status() === "uploading" || status() === "paused") && props.onCancel ? (
           <Button variant="ghost" size="icon" aria-label="Cancel upload" onClick={() => props.onCancel?.()}>
-            ×
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="m4 4 8 8M4 12l8-8" />
+            </svg>
           </Button>
         ) : null}
       </div>

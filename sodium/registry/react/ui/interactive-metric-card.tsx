@@ -1,5 +1,5 @@
 "use client"
-import type { CSSProperties } from "react"
+import { Sparkline } from "./sparkline"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible"
 import { AnimatedNumber } from "./animated-number"
 import "./interactive-metric-card.css"
@@ -9,7 +9,8 @@ export type InteractiveMetricCardProps = {
   value: number
   change?: string
   trend?: "up" | "down" | "neutral"
-  series: number[]
+  series: readonly number[]
+  seriesLabel?: string
   detail?: string
   prefix?: string
   suffix?: string
@@ -17,7 +18,6 @@ export type InteractiveMetricCardProps = {
   defaultOpen?: boolean
 }
 export function InteractiveMetricCard(props: InteractiveMetricCardProps) {
-  const scale = () => Math.max(1, ...props.series)
   return (
     <div data-slot="interactive-metric-card">
       <div data-sd-metric-top="">
@@ -35,15 +35,12 @@ export function InteractiveMetricCard(props: InteractiveMetricCardProps) {
           fractionDigits={props.fractionDigits}
         />
       </div>
-      <div data-sd-metric-chart="" aria-label="Recent measurements" role="img">
-        {props.series.map((point, i) => (
-          <span
-            key={i}
-            style={{ "--sd-metric-scale": Math.max(0.06, Math.max(0, point) / scale()) } as CSSProperties}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
+      <Sparkline
+        variant="bar"
+        showEnd
+        values={props.series}
+        label={props.seriesLabel ?? "Recent " + props.label.toLowerCase()}
+      />
       <Collapsible defaultOpen={props.defaultOpen}>
         <CollapsibleTrigger aria-label={props.label + " details"}>Details</CollapsibleTrigger>
         <CollapsiblePanel>

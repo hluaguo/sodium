@@ -597,7 +597,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     await stage(page).getByRole("button", { name: "Idle", exact: true }).click()
   }
   if (item.name === "message" || item.name === "terminal") {
-    const icons = stage(page).locator("[data-sd-copy-icon]")
+    const icons = stage(page).locator('[data-slot="copy-button"][data-state="idle"] [data-sd-copy-icon="idle"]')
     assert.ok(await icons.count(), "Copy icon must be present")
     for (const icon of await icons.all()) {
       assert.equal(await icon.evaluate((el) => getComputedStyle(el).opacity), "1", "Copy glyph must be visible")

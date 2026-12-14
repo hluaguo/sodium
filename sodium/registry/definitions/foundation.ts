@@ -68,7 +68,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "plot-series",
     "Plot Series",
-    "Map numeric samples to SVG lines and areas with plotSeries(values). Keep gaps, preserve spikes in long histories and share a scale with seriesExtent.",
+    "Map samples to lines and areas with plotSeries or zero-based columns with plotBars. Keep gaps and share a scale with seriesExtent.",
   ),
   primitive(
     "distribution",
