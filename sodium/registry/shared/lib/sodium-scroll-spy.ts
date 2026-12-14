@@ -68,7 +68,7 @@ export function scrollSpy(
         options.onProgress(next)
       }
     }
-    if (busy.has(target)) return
+    if (!options.onProgress && busy.has(target)) return
     const next = activeSection(ids, { ...options, root, document: doc })
     if (next === current) return
     current = next

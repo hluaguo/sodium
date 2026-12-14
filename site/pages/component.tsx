@@ -202,7 +202,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
               {(variant) => (
                 <VariantView
                   layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
-                  reflow={!!props.item.showcase && props.item.category !== "Motion"}
+                  reflow={!!props.item.showcase}
                   item={props.item}
                   variant={variant}
                   load={docs()?.variants[variant.name]}
@@ -416,7 +416,7 @@ function PlaygroundView(props: {
   let demo: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   const hasControls = () => Boolean(props.item.controls?.length)
-  const reflow = () => !!props.item.showcase && props.item.category !== "Motion"
+  const reflow = () => !!props.item.showcase
 
   onSettled(() => {
     const stage = fit
@@ -424,7 +424,7 @@ function PlaygroundView(props: {
     const matchCorners = reflow() ? previewCorners(stage) : undefined
     const resize = matchCorners && new ResizeObserver(() => matchCorners())
     resize?.observe(stage)
-    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: props.item.showcase ? 64 * 16 : 34 * 16 })
+    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: 34 * 16 })
     let root = stage.firstElementChild
     let ready = !!stage.querySelector("[data-slot]")
     const observer = new MutationObserver(() => {
