@@ -233,6 +233,7 @@ const blockOrder: Record<string, string[]> = {
     "interactive-accordion-gallery",
   ],
   "Scroll & interactive motion": [
+    "motion-comparison",
     "dynamic-island",
     "morph-bar",
     "cursor-spotlight",
@@ -272,8 +273,10 @@ export const familyOf = (item: RegistryItem) => familyByName.get(item.name) ?? i
 export const TEMPLATES = freeBlocks.filter((item) => item.layer === "template")
 const blocksOnly = freeBlocks.filter((item) => item.layer !== "template")
 export const BLOCK_GROUPS = Object.keys(blockOrder)
-export const MOTION_GROUPS = BLOCK_GROUPS.slice(-4)
 export const blockItems = validateGroups(blockOrder, blocksOnly)
+export const MOTION_GROUPS = BLOCK_GROUPS.filter((group) =>
+  blockItems(group).some((item) => item.category === "Motion"),
+)
 export const orderedBlocks = BLOCK_GROUPS.flatMap(blockItems)
 for (const group of BLOCK_GROUPS) {
   if (blockItems(group).some((item) => item.block?.group !== group))

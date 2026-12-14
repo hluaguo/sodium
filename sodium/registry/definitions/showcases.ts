@@ -10,6 +10,70 @@ const templateHeading = {
 
 export const showcases: RegistryItem[] = [
   freeBlock({
+    name: "motion-comparison",
+    title: "Motion Comparison",
+    description:
+      "Scrub synchronized easing curves and compare equal time steps, a switch and a fan of cards at three playback speeds.",
+    category: "Motion",
+    registryDependencies: ["ambient-motion", "cubic-bezier", "button", "segmented-control", "slider"],
+    helpers: ["motion-comparison"],
+    parts: ["MotionComparison"],
+    usage: '<MotionComparison tracks={tracks} duration={420} defaultSpeed="0.5" />',
+    props: [
+      {
+        name: "tracks",
+        type: "readonly MotionTrack[]",
+        description:
+          "Give each lane a unique id, label and cubic Bézier curve. The trace shows thirteen samples at even time intervals.",
+      },
+      {
+        name: "label",
+        type: "string",
+        default: '"Motion comparison"',
+        description: "Accessible name for the comparison.",
+      },
+      { name: "duration", type: "number", default: "420", description: "Duration in milliseconds at full speed." },
+      { name: "defaultTime", type: "number", default: "0.36", description: "Initial time fraction from 0 to 1." },
+      {
+        name: "defaultScene",
+        type: '"trace" | "switch" | "fan"',
+        default: '"trace"',
+        description: "Initial sample interaction.",
+      },
+      {
+        name: "defaultSpeed",
+        type: '"1" | "0.5" | "0.25"',
+        default: '"0.5"',
+        description: "Playback speed. Time labels stay in the original timeline.",
+      },
+      {
+        name: "onTimeChange",
+        type: "(fraction: number) => void",
+        description: "Follow the playhead during playback and manual scrubbing.",
+      },
+      { name: "onSceneChange / onSpeedChange", type: "callback", description: "Receive the selected scene or speed." },
+    ],
+    attributes: [{ part: "motion-comparison", attrs: ["data-playing"] }],
+    keyboard: [
+      ["Arrow keys", "Move within the selected scene, speed or timeline."],
+      ["Space / Enter", "Play, pause or replay with the focused button."],
+    ],
+    agent: {
+      actions: ["setValue", "press"],
+      reads: ["value", "label", "min", "max", "step"],
+      note: "Set Preview time from 0 to 100 to inspect a frame. Use Replay preview to compare the whole duration.",
+    },
+    block: {
+      group: "Scroll & interactive motion",
+      features: ["Equal-time traces", "Synchronized scene playback", "Manual frame inspection"],
+      steps: [
+        { ref: "Preview scene", action: "setValue", args: ["fan"] },
+        { ref: "Preview time", action: "setValue", args: [65] },
+        { ref: "Playback speed", action: "setValue", args: ["0.25"] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "dynamic-island",
     title: "Dynamic Island",
     description: "An anchored status pill that morphs from standby to activity, timer and expanded session controls.",
