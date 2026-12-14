@@ -5,7 +5,6 @@ import { VARIANTS } from "@registry/variants"
 import { getItem, installPrompt, itemHref, previewHref } from "../lib/catalog"
 import { CodeBlock, LoadFallback } from "../lib/code"
 import { useCollectionState } from "../lib/collection-state"
-import { usePageCommands } from "../lib/commands"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { matchesCollection } from "../lib/discovery"
 import { useApi, useSource } from "../lib/docs-cache"
@@ -14,7 +13,6 @@ import { framework, FrameworkSwitch } from "../lib/framework"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, ResetIcon } from "../lib/icons"
 import { flipVisibleCollection } from "../lib/motion"
 import { mountNearby } from "../lib/mount-nearby"
-import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
 import { PreviewLinks } from "../lib/preview-links"
 import { theme } from "../lib/theme"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
@@ -44,7 +42,6 @@ function RecipeDemo(props: { recipe: Recipe; deferred?: boolean }) {
         </Show>
       </div>
       <div class="recipe-demo-actions" data-agent-hidden>
-        <SaveExample id={props.recipe.example} />
         <button
           type="button"
           title="Reset"
@@ -182,7 +179,6 @@ function RecipeSource(props: { recipe: Recipe }) {
 
 export function RecipePage(props: { recipe: Recipe }) {
   const next = () => recipes[(recipes.indexOf(props.recipe) + 1) % recipes.length]
-  usePageCommands(() => [bookmarkCommand(props.recipe.example)])
   return (
     <article class="showcase recipe-page">
       <header class="recipe-header" data-agent-hidden>

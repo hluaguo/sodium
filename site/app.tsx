@@ -31,7 +31,6 @@ import { path } from "./router"
 
 import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
 
-import { SavedExamples } from "./lib/saved-examples"
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
@@ -322,7 +321,6 @@ function SiteChrome() {
     >
       <Logo />
       <div class="site-tools">
-        <SavedExamples />
         <GitHubLink />
         <ThemeToggle />
       </div>

@@ -1,4 +1,3 @@
-import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
@@ -42,7 +41,6 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
           {props.item.title}
         </h2>
         <div class="exhibit-actions">
-          <SaveExample id={props.item.name} />
           <button
             type="button"
             class="exhibit-action exhibit-reset"

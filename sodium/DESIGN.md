@@ -4,7 +4,7 @@
 
 Let the interface show what it does. Keep the words people need to act, understand the result and recover from mistakes.
 
-- **Start with the affordance.** Use familiar icons, placement and grouping. A bookmark beside an example saves it. Give every icon button an accessible name and a clear focus ring.
+- **Start with the affordance.** Use familiar icons, placement and grouping. A play button on a motion preview starts it. Give every icon button an accessible name and a clear focus ring.
 - **Show feedback in place.** A copied value gets a checkmark after the copy succeeds. A selection indicator glides to its new position. Keep the hit target still, announce the result to assistive technology and preserve the state change with reduced motion.
 - **Reveal detail on demand.** Surface secondary actions on hover and keyboard focus. On touch, keep them visible or put them in a menu. Let people open descriptions, setup steps and technical details when needed.
 - **Keep useful words.** Prefer a short noun or verb. Keep labels that distinguish similar actions, destructive consequences and actionable errors. Cut repeated counts, redundant badges, taglines and captions that describe the obvious.

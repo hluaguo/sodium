@@ -59,8 +59,8 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .template:not(:hover, :focus-within) .template-actions :is([data-slot="button"], .save-example[aria-pressed="false"]),
-  .recipe-demo:not(:hover, :focus-within) .recipe-demo-actions :is(button, a):not([aria-pressed="true"]),
+  .template:not(:hover, :focus-within) .template-actions [data-slot="button"],
+  .recipe-demo:not(:hover, :focus-within) .recipe-demo-actions :is(button, a),
   .exhibit:not(:hover, :focus-within) .exhibit-reset {
     opacity: 0;
   }
@@ -342,11 +342,6 @@
     align-content: center;
   }
 }
-.catalog-links {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
-}
 .cat-card-meta {
   display: flex;
   align-items: center;
@@ -368,11 +363,9 @@
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.cat-card-end {
+.cat-card-open {
   margin-left: auto;
   flex: none;
-}
-.cat-card-open {
   display: flex;
   color: var(--sd-muted-fg);
 }

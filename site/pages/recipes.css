@@ -84,6 +84,7 @@
 }
 .recipe-demo-actions {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.25rem;
   padding: 0.5rem 0.75rem;
@@ -91,10 +92,7 @@
 .recipe-demo-actions :is(a, button) {
   transition: opacity var(--sd-duration-fast) var(--sd-ease);
 }
-.recipe-demo-actions .save-example {
-  margin-right: auto;
-}
-.recipe-demo-actions button:not(.save-example),
+.recipe-demo-actions button,
 .recipe-demo-actions a,
 .recipe-parts a,
 .recipe-next a,
@@ -111,13 +109,13 @@
   min-height: 2.25rem;
   cursor: pointer;
 }
-.recipe-demo-actions button:not(.save-example),
+.recipe-demo-actions button,
 .recipe-demo-actions a,
 .recipe-parts a {
   border-radius: 999px;
   padding-inline: 0.75rem;
 }
-.recipe-demo-actions button:not(.save-example):hover,
+.recipe-demo-actions button:hover,
 .recipe-demo-actions a:hover,
 .recipe-parts a:hover {
   color: var(--sd-fg);

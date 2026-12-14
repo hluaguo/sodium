@@ -1,7 +1,6 @@
 import { useSegmentedIndicator, useGlide } from "../lib/motion"
 import { openSearch } from "../lib/search"
 import { itemHref, type RegistryItem } from "../lib/catalog"
-import { SaveExample } from "../lib/saved-examples"
 import { prefetchComponent } from "../lib/prefetch"
 import { Show, For } from "solid-js"
 import { ClearIcon, FilterIcon, ArrowIcon } from "../lib/icons"
@@ -199,7 +198,6 @@ export function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean })
         <For each={props.items}>
           {(item) => (
             <li
-              class="catalog-links"
               data-index-component={props.blocks ? undefined : item.name}
               data-block-key={props.blocks ? item.name : undefined}
               data-collection-key={item.name}
@@ -214,7 +212,6 @@ export function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean })
                 <span>{item.description}</span>
                 <ArrowIcon />
               </a>
-              <SaveExample id={item.name} />
             </li>
           )}
         </For>

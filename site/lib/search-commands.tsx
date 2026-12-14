@@ -35,7 +35,6 @@ import { tokenSystem } from "./token-system"
 import { pageCommands } from "./commands"
 import { modLabel } from "./keys"
 import { notifyCopy, notifyUndoable } from "./notify"
-import { openSaved } from "./saved-examples"
 import { recent } from "./recent"
 
 type Entry = { href: string; title: string; detail: string; kind: string; keywords: string[] }
@@ -221,12 +220,6 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
         keywords: ["copy", "prompt", "agent", "install", "llms", "setup"],
       },
       {
-        value: "action:saved",
-        label: "Saved examples",
-        detail: "Revisit your bookmarks",
-        keywords: ["favorites", "saved", "bookmarks", "collection"],
-      },
-      {
         value: "action:llms",
         label: "Open llms.txt",
         detail: "The index agents read, in a new tab",
@@ -328,10 +321,6 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
     }
     if (value === "action:prompt") {
       notifyCopy(setupPrompt(), `Copied ${FRAMEWORK_INFO[framework()].label} setup prompt`)
-      return
-    }
-    if (value === "action:saved") {
-      openSaved()
       return
     }
     if (value === "action:llms") {

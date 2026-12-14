@@ -30,8 +30,7 @@ function GetStarted() {
         </div>
         <p>
           Copy the theme and component source into your app. Choose your framework above, then follow the setup steps
-          below. For working examples, browse the <a href="/recipes">recipes</a> or bookmark a demo to revisit it in{" "}
-          <strong>Saved examples</strong>.
+          below. For working examples, browse the <a href="/recipes">recipes</a>.
         </p>
       </header>
 

@@ -1,4 +1,3 @@
-import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
@@ -94,22 +93,18 @@ function LiveCard(props: {
           </div>
         </div>
       </div>
-      <div class="catalog-links" data-agent-hidden>
-        <a
-          class="cat-card-meta"
-          href={href()}
-          onPointerEnter={() => prefetchComponent(props.item.name)}
-          onFocus={() => prefetchComponent(props.item.name)}
-        >
-          <span class="cat-card-title">{props.item.title}</span>
-          <span class="cat-card-end">
-            <span class="cat-card-open" aria-hidden="true">
-              <ArrowIcon />
-            </span>
-          </span>
-        </a>
-        <SaveExample id={props.item.name} />
-      </div>
+      <a
+        data-agent-hidden
+        class="cat-card-meta"
+        href={href()}
+        onPointerEnter={() => prefetchComponent(props.item.name)}
+        onFocus={() => prefetchComponent(props.item.name)}
+      >
+        <span class="cat-card-title">{props.item.title}</span>
+        <span class="cat-card-open" aria-hidden="true">
+          <ArrowIcon />
+        </span>
+      </a>
     </div>
   )
 }
