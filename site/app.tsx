@@ -38,7 +38,7 @@ import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/prefetch"
-import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
+import { openSearch, SearchPalette, SearchTrigger } from "./lib/search"
 import { DockGlyph } from "./lib/site-dock"
 import { theme, toggleSiteTheme } from "./lib/theme"
 import { dismissStarInvite, SiteToaster } from "./lib/notify"
@@ -535,8 +535,8 @@ function Footer() {
 }
 
 function App() {
-  trackRecentPages(isKnownPage)
   const meta = createMemo(() => pageMeta(path()))
+  trackRecentPages((href) => href !== "/" && meta()?.path === href)
   createEffect(meta, applyHead)
   const section = () => {
     switch (meta()?.kind) {

@@ -401,7 +401,7 @@ h3:not([data-sodium-block] *) {
     flex: none;
     color: var(--sd-muted-fg);
   }
-  & [data-slot="command-input"] {
+  & :is([data-slot="command-input"], .search-pending) {
     flex: 1;
     height: 3rem;
     padding: 0;
