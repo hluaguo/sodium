@@ -146,6 +146,7 @@ const bindings: Record<string, Record<string, string[]>> = {
     button: ["press"],
   },
   "prompt-library": { button: ["press"], input: ["setValue", "clear"], select: ["setOpen", "setQuery"] },
+  "parallel-run": { "status-indicator": [], collapsible: ["setOpen", "press"], button: ["press"] },
   "execution-inspector": {
     waterfall: ["setValue", "setExpanded", "expand", "collapse", "expandAll", "collapseAll"],
     button: ["press"],
@@ -171,6 +172,12 @@ const bindings: Record<string, Record<string, string[]>> = {
   "relief-field": { switch: ["setChecked"] },
   "moire-print": { switch: ["setChecked"] },
   "border-glow": { "border-glow": ["trace", "clear"], button: ["press"] },
+  "ascii-sharks": {
+    "ascii-sharks": ["pause", "play"],
+    popover: ["setOpen", "press"],
+    textarea: ["setValue", "clear"],
+    button: [],
+  },
   aurora: { aurora: ["pause", "play"], button: ["press"], "segmented-control": ["setValue"] },
   marquee: { button: ["press"] },
   "image-compare": { slider: ["setValue"] },
@@ -222,6 +229,7 @@ const demoControls = new Set([
   "shine-text",
   "border-glow",
   "aurora",
+  "ascii-sharks",
   "textured-progress",
   "field",
   "mosaic-reveal",

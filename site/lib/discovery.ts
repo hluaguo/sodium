@@ -147,6 +147,7 @@ const blockOrder: Record<string, string[]> = {
     "voice-session",
     "agent-composer",
     "prompt-library",
+    "parallel-run",
     "execution-inspector",
     "approval-inbox",
     "agent-workspace",
@@ -200,6 +201,7 @@ const blockOrder: Record<string, string[]> = {
     "marquee",
   ],
   "Fields & backgrounds": [
+    "ascii-sharks",
     "flicker-grid",
     "orbit",
     "relief-field",

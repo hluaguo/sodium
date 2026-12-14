@@ -2644,6 +2644,57 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "parallel-run",
+    title: "Parallel Run",
+    description:
+      "Follow parallel research tasks, inspect retries and read the answer while the run controls stay in place.",
+    registryDependencies: ["button", "collapsible", "status-glyph", "status-indicator"],
+    helpers: ["parallel-run"],
+    styles: ["block-layout"],
+    parts: ["ParallelRun"],
+    usage: "<ParallelRun run={run} onStop={stop} onResume={resume} onReplay={replay} />",
+    props: [
+      {
+        name: "run",
+        type: "ParallelRunData",
+        description:
+          "A stable run id, question, phase, tasks, elapsed seconds, source and token counts, and optional answer. Phases are planning, running, writing, stopped and complete. Use a fresh id to clear disclosure choices on replay.",
+      },
+      {
+        name: "run.tasks",
+        type: "readonly RunTask[]",
+        description:
+          "Stable id, label, elapsed seconds, status (pending, running, complete or error), steps and optional summary. Steps have a label and a search, read, compare or retry glyph. Completed branches fold unless the reader has chosen a state.",
+      },
+      {
+        name: "onStop / onResume / onReplay",
+        type: "() => void",
+        description: "Update the caller-owned run when a control is pressed. Omit a callback to hide its control.",
+      },
+      {
+        name: "--sd-run-height",
+        type: "CSS length",
+        default: "32rem",
+        description: "Height reserved for the run. The task list scrolls independently of the controls.",
+      },
+    ],
+    agent: {
+      actions: ["setOpen", "press"],
+      reads: ["label", "value", "open", "disabled"],
+      note: "Press a task name to toggle its steps. Stop, Resume and Replay depend on the run phase and callbacks.",
+    },
+    block: {
+      group: "AI & developer tools",
+      features: [
+        "Parallel research tasks",
+        "Expandable steps and retry details",
+        "Anchored controls",
+        "Answer and usage totals",
+      ],
+      steps: [{ ref: "Compare room acoustics", action: "press" }],
+    },
+  }),
+  freeBlock({
     name: "execution-inspector",
     title: "Execution Inspector",
     description:
@@ -3761,6 +3812,73 @@ export const showcases: RegistryItem[] = [
       group: "Fields & backgrounds",
       features: ["Seamless one-cell translation", "Perspective depth", "Pause and reduced motion"],
       steps: [{ ref: "Perspective stage", action: "pause" }],
+    },
+  }),
+  freeBlock({
+    name: "ascii-sharks",
+    layer: "component",
+    title: "ASCII Sharks",
+    description: "A school of hammerheads and reef sharks swims through a field of characters behind a quiet center.",
+    category: "Motion",
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["ascii-sharks"],
+    parts: ["AsciiSharks"],
+    usage: '<AsciiSharks count={3} species="mixed" speed={0.8}>Welcome aboard</AsciiSharks>',
+    props: [
+      { name: "count", type: "number", default: "4", description: "Number of sharks, from one to six." },
+      {
+        name: "species",
+        type: '"mixed" | "hammerhead" | "reef"',
+        default: '"mixed"',
+        description: "Select a silhouette or alternate the two.",
+      },
+      { name: "speed", type: "number", default: "1", description: "Swimming speed multiplier from 0.1 to 3." },
+      {
+        name: "cellSize",
+        type: "number",
+        description: "Character pitch in CSS pixels, from 3 to 14. Defaults to the shorter side divided by 95.",
+      },
+      {
+        name: "children",
+        type: "JSX.Element | ReactNode",
+        description: "Stationary content over the soft center of the scene.",
+      },
+      { name: "label", type: "string", default: '"Shark lagoon"', description: "Accessible name for the scene." },
+      {
+        name: "paused / defaultPaused",
+        type: "boolean",
+        description:
+          "Controlled or initial pause state. Reduced motion draws a still. Playback stops when the scene or tab is hidden.",
+      },
+      { name: "onPausedChange", type: "(paused: boolean) => void", description: "Report playback requests." },
+      { name: "style", type: "CSSProperties", description: "Root styles and custom properties." },
+      { name: "--sd-sharks-height", type: "CSS length", default: "32rem", description: "Minimum height of the scene." },
+      {
+        name: "--sd-sharks-ink",
+        type: "CSS color",
+        default: "var(--sd-fg)",
+        description: "Ink used for the character grid.",
+      },
+      {
+        name: "--sd-sharks-strength",
+        type: "number",
+        default: "1",
+        description: "Opacity of the artwork from 0 to 1.",
+      },
+    ],
+    agent: {
+      actions: ["pause", "play", "setOpen", "press", "setValue", "clear"],
+      reads: ["paused", "open", "label", "value", "disabled"],
+      note: "Pause and play address the scene. The example adds a local prompt for 1–6 sharks, mixed, reef or hammerhead, and slow, steady or fast playback. Send message enables when the prompt has text. History restores recent scenes.",
+    },
+    block: {
+      group: "Fields & backgrounds",
+      features: ["Articulated swimming", "Two shark silhouettes", "Character grid", "Viewport-aware playback"],
+      steps: [
+        { ref: "Describe the sharks", action: "setValue", args: ["two slow hammerheads"] },
+        { ref: "Send message", action: "press" },
+        { ref: "Shark lagoon", action: "pause" },
+      ],
     },
   }),
   freeBlock({
