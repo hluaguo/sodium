@@ -220,6 +220,10 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Background runs", action: "setOpen", args: [true] },
     { ref: "Migrate session store", action: "press" },
   ],
+  "outcome-summary": [
+    { ref: "Outcome", action: "close", args: ["verified"] },
+    { ref: "Outcome", action: "open", args: ["verified"] },
+  ],
   "action-log": [{ ref: "Undo: Pushed 3 commits", action: "press" }],
   suggestions: [{ ref: "Open a pull request", action: "press" }],
 }

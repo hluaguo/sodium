@@ -121,7 +121,6 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "citation",
       "reasoning",
       "tool-call",
-      "outcome-summary",
       "run-status",
       "context-usage-meter",
     ],
@@ -199,6 +198,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "parallel-run",
       "approval-request",
       "approval-inbox",
+      "outcome-summary",
     ],
     "AI & developer tools": [
       "research-workbench",

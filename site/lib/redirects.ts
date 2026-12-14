@@ -11,6 +11,7 @@ const formerComponents = [
   "question-card",
   "terminal",
   "action-log",
+  "outcome-summary",
 ]
 const formerBlocks = [
   "cursor-spotlight",

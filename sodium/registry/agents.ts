@@ -43,6 +43,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   citation: { popover: ["setOpen", "press"] },
   "question-card": { radio: ["setValue"] },
   "run-status": { popover: ["setOpen", "press"] },
+  "outcome-summary": { accordion: ["open", "close", "toggle", "setValue", "openAll", "closeAll"] },
   "action-log": { timeline: [], button: ["press"] },
   suggestions: { button: ["press"] },
   "floating-dock": { toggle: ["setPressed"] },
