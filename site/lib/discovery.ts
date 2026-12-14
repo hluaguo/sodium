@@ -161,6 +161,7 @@ const blockOrder: Record<string, string[]> = {
   "Data & operations": [
     "activity-heatmap",
     "metric-explorer",
+    "ranked-breakdown",
     "csv-import",
     "column-profile",
     "distribution-explorer",

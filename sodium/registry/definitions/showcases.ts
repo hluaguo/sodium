@@ -1056,6 +1056,84 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "ranked-breakdown",
+    title: "Ranked Breakdown",
+    description: "Rank categories by total or change, compare trends and select a row to filter a linked view.",
+    registryDependencies: [
+      "table-view",
+      "plot-series",
+      "flip",
+      "input",
+      "button",
+      "segmented-control",
+      "sparkline",
+      "toggle",
+    ],
+    helpers: ["ranked-breakdown"],
+    parts: ["RankedBreakdown"],
+    usage: '<RankedBreakdown title="Sources" items={channels} pageSize={5} />',
+    props: [
+      {
+        name: "title",
+        type: "string",
+        description: "Heading and accessible name. Use distinct titles when placing several lists on a page.",
+      },
+      {
+        name: "items",
+        type: "readonly BreakdownItem[]",
+        description:
+          "Give each category a unique id, label and nonnegative value. Optional previous totals enable change ranking. Supply history for a sparkline.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "string | null",
+        description: "Controlled or initial selected id. Pass null for no selection.",
+      },
+      {
+        name: "onValueChange",
+        type: "(id: string | null) => void",
+        description: "Reports the selected category or null when the active row is cleared.",
+      },
+      {
+        name: "sort / defaultSort",
+        type: '"total" | "change"',
+        default: '"total"',
+        description:
+          "Rank by total and show share, or rank by difference from the previous total and show the signed change.",
+      },
+      { name: "onSortChange", type: "(order: BreakdownSort) => void", description: "Receives the chosen ranking." },
+      {
+        name: "pageSize",
+        type: "number",
+        default: "6",
+        description: "Rows per page. Longer lists enable local search. Share always refers to the complete list.",
+      },
+      {
+        name: "formatValue",
+        type: "(n: number) => string",
+        description: "Format totals and absolute differences. Signs are added automatically.",
+      },
+      { name: "emptyLabel", type: "string", default: '"No data"', description: "Message for an empty list." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Switch ranking in the focused sort control."],
+      ["Space / Enter", "Select the focused row or clear its selection."],
+    ],
+    agent: {
+      actions: ["setValue", "clear", "setPressed", "press"],
+      reads: ["label", "value", "items", "pressed", "disabled"],
+    },
+    block: {
+      group: "Data & operations",
+      features: ["Total and change rankings", "Search with stable percentages", "Row selection and trend lines"],
+      steps: [
+        { ref: "Rank Sources", action: "setValue", args: ["change"] },
+        { ref: "Sources Newsletter", action: "setPressed", args: [true] },
+        { ref: "Search Sources", action: "setValue", args: ["news"] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "metric-explorer",
     title: "Metric Explorer",
     description: "Compare data series, inspect individual points, switch chart modes and review the underlying values.",

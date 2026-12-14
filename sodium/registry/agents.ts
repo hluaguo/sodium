@@ -125,6 +125,12 @@ const bindings: Record<string, Record<string, string[]>> = {
     select: ["setOpen", "setValue", "clear", "setQuery"],
   },
   "distribution-explorer": { "segmented-control": ["setValue"], slider: ["setValue"], "animated-number": [] },
+  "ranked-breakdown": {
+    "segmented-control": ["setValue"],
+    input: ["setValue", "clear"],
+    toggle: ["setPressed"],
+    button: ["press"],
+  },
   "comparison-table": { toggle: ["setPressed"] },
   "focus-grid": { toggle: ["setPressed"] },
   "connection-beam": { button: ["press"] },
