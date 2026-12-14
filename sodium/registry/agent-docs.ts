@@ -142,7 +142,7 @@ export function componentMarkdown(
       item.layer === "template"
         ? "## Page template"
         : item.layer === "component"
-          ? "## Motion effect"
+          ? "## Component"
           : "## Application block",
       "",
       `MIT-licensed · ${groupOf(item)}`,

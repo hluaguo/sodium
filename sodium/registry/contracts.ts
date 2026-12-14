@@ -44,21 +44,7 @@ export const TOKEN_SYSTEM_INFO = {
   tailwind: { label: "Tailwind", themeItem: "theme-tailwind", stylesheet: `${TARGETS.styles}/sodium-tailwind.css` },
 } as const satisfies Record<TokenSystem, { label: string; themeItem: string; stylesheet: string }>
 
-export type Category =
-  | "Foundation"
-  | "Action"
-  | "Input"
-  | "Choice"
-  | "Navigation"
-  | "Disclosure"
-  | "Overlay"
-  | "Display"
-  | "Interaction"
-  | "Agent"
-  | "Motion"
-  | "Blocks"
-
-export const CATEGORIES: Category[] = [
+export const CATEGORIES = [
   "Action",
   "Input",
   "Choice",
@@ -70,7 +56,9 @@ export const CATEGORIES: Category[] = [
   "Agent",
   "Motion",
   "Blocks",
-]
+  "Templates",
+] as const
+export type Category = "Foundation" | (typeof CATEGORIES)[number]
 
 export type Prop = {
   name: string

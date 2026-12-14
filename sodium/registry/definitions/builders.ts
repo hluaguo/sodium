@@ -54,7 +54,7 @@ type ShowcaseDefinition = Omit<
   registryDependencies: string[]
   helpers?: string[]
   styles?: string[]
-  category?: "Blocks" | "Motion"
+  category?: "Motion"
 }
 export const showcase = (definition: ShowcaseDefinition): RegistryItem => {
   const { registryDependencies, helpers, styles, category, layer, ...item } = definition
@@ -64,7 +64,7 @@ export const showcase = (definition: ShowcaseDefinition): RegistryItem => {
     layer,
     showcase: true,
     type: "registry:ui",
-    category: category ?? "Blocks",
+    category: category ?? (layer === "component" ? "Display" : layer === "template" ? "Templates" : "Blocks"),
     dependencies: deps,
     registryDependencies: ["theme", ...registryDependencies],
     controls: [],

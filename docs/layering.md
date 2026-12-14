@@ -34,6 +34,7 @@ Sodium MCP follows the same links. Ask `sodium_components` for `{"parts_of":"mot
 
 - Describe the unit a consumer installs. A standalone animated treatment belongs with components. A section for comparing and scrubbing motion belongs with blocks. Motion is a capability shared by layers.
 - Check the imports of the installed implementation. Controls used only by an example stay in the example. A recipe demonstrates a combination and keeps each item's existing layer.
+- Build a block with at least two distinct components and a template with at least two distinct blocks. The registry compiler checks the UI imports in both frameworks. Type-only imports, re-exports and demo fixtures do not count toward composition.
 - Declare direct Sodium dependencies in `registryDependencies`. Each item may use its own layer and layers below it. Theme files supply tokens across layers and carry `layer: null`.
 - Set the layer in the [registry definitions](../sodium/registry/definitions/). Keep names, source targets and links to existing examples working when moving an item.
 - Check the catalog, navigation, search, generated `meta.layer` and the `layer` returned by Sodium MCP. Run `pnpm --dir sodium test:registry` to check the dependency graph and published metadata.

@@ -20,7 +20,7 @@ export function compileDistribution(framework: Framework) {
       targets.set(file.target, sha256)
       return { path: "registry/" + file.path, type: item.type, target: file.target, content }
     })
-    checkInstallImports(item.name, item.registryDependencies, files)
+    checkInstallImports(item, files)
     const demos = item.layer ? demosFor(framework, item.name) : undefined
     const resources = resourcesFor(item, framework)
     const contract = agentContract(item)

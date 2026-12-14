@@ -623,7 +623,8 @@ test("every variant ships for both frameworks, imports registered components and
 test("showcases have public source, a complete example and verified agent steps", () => {
   assert.ok(showcaseItems.length > 0)
   for (const item of showcaseItems) {
-    assert.ok(item.category === "Blocks" || item.category === "Motion")
+    if (item.category === "Blocks") assert.equal(item.layer, "block")
+    if (item.category === "Templates") assert.equal(item.layer, "template")
     assert.equal(item.type, "registry:ui")
     assert.ok(item.features!.length > 0)
     assert.ok(item.steps!.length > 0)

@@ -1,13 +1,23 @@
 import { readFileSync } from "node:fs"
 import { posix } from "node:path"
 import { parseSync } from "oxc-parser"
-import { examplePath, filesFor, getItem, registry, resolveDependencies, type Framework } from "../registry/registry.ts"
+import {
+  examplePath,
+  filesFor,
+  getItem,
+  registry,
+  resolveDependencies,
+  TARGETS,
+  type RegistryItem,
+  type Framework,
+} from "../registry/registry.ts"
 import { variantPath, variantsFor } from "../registry/variants.ts"
 
 export type DemoSource = { name: string; title: string; code: string; dependencies: string[] }
 export type Demos = { example: DemoSource; variants: DemoSource[] }
 
 const owners = new Map<string, string>()
+const uiRoot = TARGETS.ui.replace(/^src\//, "@/") + "/"
 for (const item of registry) {
   for (const { target } of filesFor(item, "solid")) {
     if (target.endsWith(".css")) continue
@@ -20,24 +30,30 @@ for (const item of registry) {
 function imports(path: string, code: string) {
   const parsed = parseSync(path, code)
   if (parsed.errors.length) throw new Error(`${path}: ${parsed.errors[0].message}`)
+  const local = (specifier: string) => /^(?:@\/|\.|@registry\/)/.test(specifier)
   return [
-    ...parsed.module.staticImports.map((entry) => entry.moduleRequest.value),
-    ...parsed.module.staticExports.flatMap((entry) => entry.entries.map(({ moduleRequest }) => moduleRequest?.value)),
-  ].filter(
-    (value): value is string =>
-      !!value && (value.startsWith("@/") || value.startsWith(".") || value.startsWith("@registry/")),
-  )
+    ...parsed.module.staticImports.map(({ moduleRequest, entries }) => ({
+      specifier: moduleRequest.value,
+      runtime: entries.some((entry) => !entry.isType),
+    })),
+    ...parsed.module.staticExports.flatMap(({ entries }) =>
+      entries.flatMap(({ moduleRequest }) =>
+        moduleRequest ? [{ specifier: moduleRequest.value, runtime: false }] : [],
+      ),
+    ),
+  ].filter(({ specifier }) => local(specifier))
 }
 
 export function checkInstallImports(
-  name: string,
-  dependencies: readonly string[],
+  { name, layer, registryDependencies: dependencies }: RegistryItem,
   files: readonly { path: string; target: string; content: string }[],
 ) {
   const used = new Set<string>()
+  const required = layer === "template" ? "block" : layer === "block" ? "component" : undefined
+  const parts = new Set<string>()
   for (const file of files) {
     if (!/\.tsx?$/.test(file.target)) continue
-    for (const specifier of imports(file.path, file.content)) {
+    for (const { specifier, runtime } of imports(file.path, file.content)) {
       if (specifier.endsWith(".css")) continue
       const target = specifier.startsWith(".")
         ? posix.join(posix.dirname(file.target), specifier).replace(/^src\//, "@/")
@@ -48,6 +64,7 @@ export function checkInstallImports(
       if (!dependencies.includes(owner))
         throw new Error(`${file.path}: add "${owner}" to ${name}.registryDependencies for direct import ${specifier}.`)
       used.add(owner)
+      if (required && runtime && target.startsWith(uiRoot) && getItem(owner)?.layer === required) parts.add(owner)
     }
   }
   for (const dep of dependencies) {
@@ -56,12 +73,16 @@ export function checkInstallImports(
         `${name}: remove "${dep}" from registryDependencies. Installed sources do not import it. Examples and variants resolve their own imports.`,
       )
   }
+  if (required && parts.size < 2)
+    throw new Error(
+      `${name}: a ${layer} needs multiple ${required}s. Compose them in the installed UI or review the layer in docs/layering.md. Examples, re-exports and type imports do not count.`,
+    )
 }
 
 export function demoDependencies(component: string, path: string, code: string) {
   const installed = new Set(resolveDependencies(component).map((item) => item.name))
   const extra = new Set<string>()
-  for (const value of imports(path, code)) {
+  for (const { specifier: value } of imports(path, code)) {
     const owner = owners.get(value.replace(/\.tsx?$/, ""))
     if (!owner) throw new Error(`${path}: import ${value} must resolve to a public registry item`)
     if (!installed.has(owner)) extra.add(owner)

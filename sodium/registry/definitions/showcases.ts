@@ -4472,7 +4472,6 @@ export const showcases: RegistryItem[] = [
     layer: "component",
     title: "Interactive Accordion Gallery",
     description: "Promote a geometric editorial plate in an expanding gallery with keyboard navigation.",
-    category: "Blocks",
     registryDependencies: ["button", "flip"],
     helpers: ["interactive-accordion-gallery"],
     parts: ["InteractiveAccordionGallery"],
