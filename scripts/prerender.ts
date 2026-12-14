@@ -34,7 +34,7 @@ import {
   TEMPLATES,
 } from "../site/lib/discovery.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
-import { starterPresets } from "../site/lib/starter.ts"
+import { presetLink, starterPresets } from "../site/lib/starter.ts"
 import { previewHref, starterHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import {
@@ -152,6 +152,9 @@ function modified(meta: PageMeta): string | undefined {
       date = lastCommit([
         "site/pages/starter.tsx",
         "site/lib/starter.ts",
+        "site/lib/starter-layout.ts",
+        "site/lib/starter-composition.tsx",
+        "site/pages/starter-page.tsx",
         "site/lib/starter-project.ts",
         "site/lib/starter-archive.ts",
         "site/lib/theme-settings.ts",
@@ -407,7 +410,9 @@ function body(meta: PageMeta) {
       return [
         "<h1>Project starter</h1>",
         `<p>${esc(meta.description)}</p>`,
-        list(starterPresets.map((preset) => link(starterHref(preset.items), preset.name))),
+        list(starterPresets.map((preset) => link(presetLink(preset), preset.name))),
+        "<h2>Page layout</h2>",
+        "<p>Choose Page to combine examples in a responsive grid. Set the width of each section, adjust spacing and preview the stacked phone layout. Download the page in React or Solid or open the standalone preview.</p>",
         '<h2 id="theme">Theme</h2>',
         "<p>Set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>",
         "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",

@@ -16,7 +16,17 @@ import { ArrowIcon, ClearIcon, CodeIcon, ResetIcon, SearchIcon } from "../lib/ic
 import { useSegmentedIndicator } from "../lib/motion"
 import { notifyCopy, notifyUndoable } from "../lib/notify"
 import { SaveExample } from "../lib/saved-examples"
-import { readStarter, starterExample, starterLink, starterPresets, starterPrompt, type Starter } from "../lib/starter"
+import {
+  readStarter,
+  starterExample,
+  starterLink,
+  starterPresets,
+  starterPrompt,
+  type Starter,
+  type StarterPreset,
+} from "../lib/starter"
+import { defaultPage, type PageLayout } from "../lib/starter-layout"
+import { PageSettings, PageStage } from "./starter-page"
 import { StarterDownload } from "../lib/starter-download"
 import { theme } from "../lib/theme"
 import { Mode, previewPalette, ThemeKnobs } from "../lib/theme-controls"
@@ -239,6 +249,7 @@ export function StarterPage() {
   const [filesOpen, setFilesOpen] = createSignal(false)
   const [editing, setEditing] = createSignal(location.hash === "#theme")
   const [mode, setMode] = createSignal<boolean>()
+  let previousPage: PageLayout | undefined
   const dark = () => mode() ?? theme() === "dark"
   const selected = createMemo(() => starter().show)
   const position = createMemo(() => starter().items.indexOf(selected()))
@@ -276,13 +287,21 @@ export function StarterPage() {
     if (persist && location.pathname.replace(/\/$/, "") === "/starter")
       history.replaceState(history.state, "", starterLink(next))
   }
-  const choose = (items: string[]) => {
+  const setPage = (enabled: boolean) => {
+    if (!!starter().page === enabled) return
+    if (!enabled) previousPage = starter().page
+    update({ page: enabled ? (previousPage ?? defaultPage) : undefined })
+  }
+  const choose = ({ items, page }: StarterPreset) => {
     const previous = starter()
-    if (items.join(",") === previous.items.join(",")) return
-    if (!presetName() && previous.items.length) {
-      notifyUndoable("Replaced your selection", () => update({ items: previous.items, show: previous.show }))
+    if (items.join(",") === previous.items.join(",") && (!page || previous.page)) return
+    if ((!presetName() || previous.page) && previous.items.length) {
+      notifyUndoable("Replaced your selection", () =>
+        update({ items: previous.items, show: previous.show, page: previous.page }),
+      )
     }
-    update({ items, show: items[0] })
+    previousPage = undefined
+    update({ items, show: items[0], page: page ?? (previous.page && defaultPage) })
     setEditing(false)
   }
   const add = (id: string) => {
@@ -319,6 +338,7 @@ export function StarterPage() {
     const sync = () => {
       if (location.pathname.replace(/\/$/, "") !== "/starter") return
       setStarter(read)
+      previousPage = undefined
       setEditing(location.hash === "#theme")
     }
     const showTheme = () => {
@@ -354,6 +374,13 @@ export function StarterPage() {
       run: () => setPicker(true),
     },
     {
+      id: "project-layout",
+      label: starter().page ? "Switch to example gallery" : "Compose a single page",
+      detail: starter().page ? "Open one example at a time" : "Lay out examples together in a responsive grid",
+      keywords: ["build", "page", "compose", "layout", "gallery", "columns", "sections"],
+      run: () => setPage(!starter().page),
+    },
+    {
       id: "edit-theme",
       label: editing() ? "Show selected examples" : "Edit project theme",
       detail: "Adjust spacing, corners and light and dark primary colors",
@@ -371,26 +398,44 @@ export function StarterPage() {
   return (
     <div class="showcase starter">
       <ShowcaseHead title="Project starter" count={starter().items.length}>
-        Choose examples, tune the theme and download a Vite project or the source for your app.
+        Arrange examples on one page or browse them as a gallery. Download a Vite project or the source for your app.
       </ShowcaseHead>
       <Show when={starter().unavailable}>
         <p role="status" class="starter-next" data-agent-hidden>
           Some examples in this link are unavailable. Only the examples listed below will be included.
         </p>
       </Show>
-      <div class="starter-presets" role="group" aria-label="Starter presets" data-agent-hidden>
-        <span>Presets</span>
-        <For each={starterPresets}>
-          {(preset) => (
-            <button
-              type="button"
-              aria-pressed={presetName() === preset.name ? "true" : "false"}
-              onClick={() => choose(preset.items)}
-            >
-              {preset.name}
-            </button>
-          )}
-        </For>
+      <div class="starter-toolbar" data-agent-hidden>
+        <div class="starter-presets" role="group" aria-label="Starter presets">
+          <span>Presets</span>
+          <For each={starterPresets}>
+            {(preset) => (
+              <button
+                type="button"
+                aria-pressed={presetName() === preset.name ? "true" : "false"}
+                onClick={() => choose(preset)}
+              >
+                {preset.name}
+              </button>
+            )}
+          </For>
+        </div>
+        <div class="starter-layout-switch" role="group" aria-label="Project layout">
+          <button type="button" aria-pressed={!starter().page ? "true" : "false"} onClick={() => setPage(false)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+              <path d="M5.5 3v10" />
+            </svg>
+            Gallery
+          </button>
+          <button type="button" aria-pressed={starter().page ? "true" : "false"} onClick={() => setPage(true)}>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="13" height="13" rx="2" />
+              <path d="M2 6.5h12M8 7v7" />
+            </svg>
+            Page
+          </button>
+        </div>
       </div>
       <div class="starter-workspace">
         <section
@@ -471,7 +516,10 @@ export function StarterPage() {
                         onClick={() => update({ show: id })}
                       >
                         <span>{title}</span>
-                        <span>{details.get(id)}</span>
+                        <span>
+                          {details.get(id)}
+                          {starter().page ? " · " + (starter().page?.widths[id] ?? 12) + "/12" : ""}
+                        </span>
                       </button>
                       <SaveExample id={id} />
                       <button
@@ -523,21 +571,43 @@ export function StarterPage() {
                 </For>
               </div>
             </Show>
+            <Show when={starter().page && activeName()}>
+              <PageSettings
+                page={starter().page!}
+                id={selected()}
+                name={activeName()!}
+                change={(page) => update({ page })}
+              />
+            </Show>
           </Show>
         </section>
-        <For
-          each={selected() ? [selected()] : []}
+        <Show
+          when={starter().items.length && starter().page}
           fallback={
-            <div class="starter-empty" data-agent-hidden>
-              <p>Choose a preset or add your first example.</p>
-              <Button variant="outline" onClick={() => setPicker(true)}>
-                Choose an example
-              </Button>
-            </div>
+            <For
+              each={selected() ? [selected()] : []}
+              fallback={
+                <div class="starter-empty" data-agent-hidden>
+                  <p>Choose a preset or add your first example.</p>
+                  <Button variant="outline" onClick={() => setPicker(true)}>
+                    Choose an example
+                  </Button>
+                </div>
+              }
+            >
+              {(id) => stage(id, appearance, dark)}
+            </For>
           }
         >
-          {(id) => stage(id, appearance, dark)}
-        </For>
+          <PageStage
+            items={starter().items}
+            page={starter().page!}
+            selected={selected()}
+            onSelect={(show) => update({ show })}
+            dark={dark()}
+            appearance={appearance()}
+          />
+        </Show>
       </div>
       <section class="starter-export" aria-label="Download project" data-agent-hidden>
         <div class="starter-settings">
@@ -573,10 +643,19 @@ export function StarterPage() {
         when={starter().sourceOnly}
         fallback={
           <p class="starter-next" data-agent-hidden>
-            Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit the
-            demos in <code>src/examples/</code> and{" "}
-            <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>. Run{" "}
-            <code>npm run build:html</code> for a single offline file. Use <code>npm run dev:agent</code> for local{" "}
+            Unzip the project, then run <code>npm install</code> and <code>npm run dev</code> with Node.js 26. Edit{" "}
+            <Show
+              when={starter().page}
+              fallback={
+                <>
+                  the demos in <code>src/examples/</code>
+                </>
+              }
+            >
+              the layout in <code>src/sodium-page.tsx</code>
+            </Show>{" "}
+            and <a href={withAppearance("/docs/theming", appearance())}>theme settings</a> in <code>src/app.css</code>.
+            Run <code>npm run build:html</code> for a single offline file. Use <code>npm run dev:agent</code> for local{" "}
             <a href="/docs/mcp">Sodium MCP</a> access.
           </p>
         }

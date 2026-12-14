@@ -149,7 +149,12 @@ export default function StarterFiles(props: { starter: Starter }) {
         </div>
       }
     >
-      {(contents) => <FileBrowser files={contents()} initial={"src/examples/" + props.starter.show + ".tsx"} />}
+      {(contents) => (
+        <FileBrowser
+          files={contents()}
+          initial={props.starter.page ? "src/sodium-page.tsx" : "src/examples/" + props.starter.show + ".tsx"}
+        />
+      )}
     </Show>
   )
 }

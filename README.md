@@ -15,6 +15,8 @@
 
 [Choose examples and download a Vite starter](https://sodium-ui.dev/starter). Mix components, variants, blocks, motion effects and page templates. The ZIP includes editable TypeScript, local Geist fonts, shared dependencies and your choice of React or Solid with CSS or Tailwind v4.
 
+Open the [dashboard preset](https://sodium-ui.dev/starter?items=interactive-metric-card,histogram,activity-heatmap&layout=page&spans=6,6,12&heading=Operations) to compose one responsive page. Select a section to set its width, use **Alt + ↑/↓** to reorder it, and switch to **Phone** to check how the sections stack. **Copy preview** shares the standalone page. **Copy link** shares the editable project. Both ZIP formats include `src/sodium-page.tsx` and its layout CSS.
+
 Bookmark examples as you browse or press **S** on a component, block or template page. Open **Saved examples** to revisit them, copy a project link or load the set into the starter. Bookmarks persist in this browser. The link includes the example IDs, framework and token system.
 
 Reorder the examples with the arrows below the list or press **Alt + ↑** or **Alt + ↓** on a focused example. The selected example opens first when someone follows the project link or runs the downloaded app.

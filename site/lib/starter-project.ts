@@ -4,6 +4,7 @@ import { viteConfig } from "./vite-config.ts"
 import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, itemHref, type Framework, type TokenSystem } from "./catalog.ts"
 import { primitiveNote } from "../../sodium/registry/primitive-notes.ts"
 import { starterExample, starterLink, type Starter } from "./starter.ts"
+import { pageStyles, type PageLayout } from "./starter-layout.ts"
 import type { compileDistribution } from "../../sodium/scripts/distribution.ts"
 import sitePackage from "../../package.json" with { type: "json" }
 import sodiumPackage from "../../sodium/package.json" with { type: "json" }
@@ -83,17 +84,45 @@ Object.assign(window, { sodiumAgent: createAgent(), sodiumElementOf: elementOf }
 
 type Demo = { title: string; id: string; href: string; template: boolean }
 
+function pageSource(layout: PageLayout, demos: Demo[], framework: Framework) {
+  const cls = framework === "react" ? "className" : "class"
+  const sections = demos.map(({ title, id }) => {
+    const name = id.replace(/(^|[-/])(\w)/g, (_, _prefix, letter: string) => letter.toUpperCase()) + "Example"
+    return {
+      imported: `import { Example as ${name} } from "./examples/${id}"`,
+      element: `        <section aria-label={${JSON.stringify(title)}} data-span="${layout.widths[id] ?? 12}">
+          <${name} />
+        </section>`,
+    }
+  })
+  return `${sections.map(({ imported }) => imported).join("\n")}
+import "./styles/sodium-page.css"
+
+export function SodiumPage() {
+  return (
+    <div ${cls}="sodium-page" data-gap="${layout.gap}">${layout.heading.trim() ? `\n      <h1>{${JSON.stringify(layout.heading.trim())}}</h1>` : ""}
+      <div ${cls}="sodium-grid">
+${sections.map(({ element }) => element).join("\n")}
+      </div>
+    </div>
+  )
+}
+`
+}
+
 function entry(starter: Starter, demos: Demo[]) {
   const react = starter.framework === "react"
   const style = TOKEN_SYSTEM_INFO[starter.tokens].stylesheet.replace(/^src\//, "./")
-  const many = demos.length > 1
-  const compact = demos.length > linkLimit
+  const many = !starter.page && demos.length > 1
+  const compact = many && demos.length > linkLimit
   const pages = demos.map(
     ({ id, title, template }) =>
       `  { id: ${JSON.stringify(id)}, title: ${JSON.stringify(title)}, template: ${template}, load: () => import("./examples/${id}") },`,
   )
-  const gallery = many
-    ? `
+  const gallery = starter.page
+    ? `import { SodiumPage } from "./sodium-page"\n`
+    : many
+      ? `
 const pages = [
 ${pages.join("\n")}
 ]
@@ -110,7 +139,7 @@ const relative = (offset: number) => "?example=" + encodeURIComponent(pages[(pos
 `
     : ""
 }`
-    : `import { Example } from "./examples/${demos[0].id}"\n`
+      : `import { Example } from "./examples/${demos[0].id}"\n`
   const menu = compact
     ? `
       <nav aria-label="Examples">
@@ -137,11 +166,13 @@ const relative = (offset: number) => "?example=" + encodeURIComponent(pages[(pos
         ))}
       </nav>`
       : ""
-  const layout = many
-    ? ' data-template={current.template ? "" : undefined}'
-    : demos[0].template
-      ? ' data-template=""'
-      : ""
+  const layout = starter.page
+    ? ""
+    : many
+      ? ' data-template={current.template ? "" : undefined}'
+      : demos[0].template
+        ? ' data-template=""'
+        : ""
   return `${react ? 'import { createRoot } from "react-dom/client"' : 'import { render } from "@solidjs/web"'}
 import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
@@ -156,7 +187,7 @@ function App() {
   return (
     <>${menu}
       <main${layout}>
-        <Example />
+        <${starter.page ? "SodiumPage" : "Example"} />
       </main>
     </>
   )
@@ -181,13 +212,15 @@ const html = `<!doctype html>
 </html>
 `
 
-const styles = `body {
+const bodyStyles = `body {
   margin: 0;
   color: var(--sd-fg);
   background: var(--sd-bg);
   font-family: var(--sd-font);
 }
+`
 
+const styles = `
 #app {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -357,6 +390,12 @@ function integrationGuide(starter: Starter, demos: Demo[], dependencies: Set<str
       ? `3. Merge \`${theme.stylesheet}\` with your Tailwind v4 entry. It imports Tailwind, so keep only one Tailwind import. Preserve the layer order.`
       : `3. Import \`${theme.stylesheet}\` once from your app entry.`,
     ...(appearance ? ["4. Load `src/styles/sodium-overrides.css` after the theme for your custom settings."] : []),
+    ...(starter.page
+      ? [
+          "",
+          "Import `SodiumPage` from `src/sodium-page.tsx` and render `<SodiumPage />` inside your route. The component imports its own layout CSS.",
+        ]
+      : []),
     "",
     "## Examples",
     "",
@@ -390,6 +429,10 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
     }
   })
   const { framework, tokens } = starter
+  if (starter.page) {
+    files.set("src/sodium-page.tsx", pageSource(starter.page, demos, framework))
+    files.set("src/styles/sodium-page.css", pageStyles)
+  }
   if (starter.sourceOnly) {
     if (starter.appearance) files.set("src/styles/sodium-overrides.css", themeCss(starter.appearance) + "\n")
     files.set("SODIUM-LICENSE.txt", license)
@@ -407,7 +450,11 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
   const overrides = starter.appearance ? themeCss(starter.appearance) + "\n\n" : ""
   files.set(
     "src/app.css",
-    overrides + styles + (demos.length > 1 ? navigation : "") + (demos.length > linkLimit ? compactNavigation : ""),
+    overrides +
+      bodyStyles +
+      (starter.page
+        ? ""
+        : styles + (demos.length > 1 ? navigation : "") + (demos.length > linkLimit ? compactNavigation : "")),
   )
   files.set(".gitignore", "node_modules/\ndist/\n*.local\n")
   files.set("LICENSE", license)
@@ -425,6 +472,12 @@ export function starterFiles(starter: Starter, snapshot: StarterSnapshot, licens
       "",
       "Run `npm run build` to type-check and create the production build in `dist/`.",
       "",
+      ...(starter.page
+        ? [
+            "Edit `src/sodium-page.tsx` to change the page heading, section order and column spans. The layout stacks below 640px of available space. Adjust spacing and the breakpoint in `src/styles/sodium-page.css`.",
+            "",
+          ]
+        : []),
       "Run `npm run build:html` to make a single `dist/sodium.html` file with the examples, scripts, styles, fonts and license notices. Open it directly in a browser. External links and any services you add still need a connection.",
       "",
       ...(starter.appearance

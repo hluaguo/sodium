@@ -83,7 +83,7 @@ const RESOURCES: Entry[] = [
   {
     href: "/starter",
     title: "Project starter",
-    detail: "Combine examples, edit a theme and download a Vite project",
+    detail: "Compose a page or gallery, edit the theme and download a project",
     kind: "Tool",
     keywords: [
       "vite",
@@ -95,6 +95,11 @@ const RESOURCES: Entry[] = [
       "solid",
       "tailwind",
       "boilerplate",
+      "page builder",
+      "layout",
+      "compose",
+      "columns",
+      "responsive",
       "share",
       "theme",
       "radius",

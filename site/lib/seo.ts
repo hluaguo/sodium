@@ -155,7 +155,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       path,
       title: "React and Solid Vite project starter · Sodium",
       description:
-        "Combine live examples, customize light and dark themes and download a Vite project with TypeScript, React or Solid, and CSS variables or Tailwind CSS.",
+        "Arrange live examples into a responsive page or gallery, preview phone layouts and download a React or Solid Vite project with CSS variables or Tailwind CSS.",
       crumbs: [HOME, { name: "Project starter", path }],
       markdown: [LLMS],
     }
