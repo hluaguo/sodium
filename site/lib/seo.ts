@@ -10,7 +10,7 @@ export const SITE_ORIGIN = "https://sodium-ui.dev"
 export const SITE_NAME = "Sodium"
 export const SITE_TITLE = "Sodium · React and Solid UI components for humans & agents"
 export const SITE_DESCRIPTION =
-  "MIT-licensed, copy-in React 19 and Solid 2 components, application blocks and motion effects on UI SDK. Style them with CSS tokens or Tailwind v4; AI agents can read and operate every control."
+  "Explore unstyled primitives, styled components, UI blocks and page templates for React 19 and Solid 2. Copy the MIT-licensed source or use Sodium MCP."
 export const NOT_FOUND_TITLE = "Page not found · Sodium"
 export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 

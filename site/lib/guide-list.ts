@@ -52,13 +52,13 @@ export const GUIDE_META: GuideMeta[] = [
     group: "Start here",
     href: "/docs/introduction",
     title: "Introduction",
-    pageTitle: "How Sodium UI components and blocks work",
+    pageTitle: "How Sodium’s four UI layers work",
     answers: [
       {
         id: "choose-a-layer",
-        question: "When should I use a block instead of a component?",
+        question: "Which layer should I use?",
         answer:
-          "Choose a component for a single control such as a dialog. Choose a block when you need a complete task such as editing an account profile, then connect its callbacks to your app.",
+          "Choose a primitive for unstyled behavior, a component for a styled element, a block for a complete task and a template for a full page. Open Parts to see the direct dependencies of an item.",
       },
       {
         id: "shared-styles",
@@ -74,7 +74,7 @@ export const GUIDE_META: GuideMeta[] = [
     ],
     detail: "How primitives, components, blocks and templates fit together",
     description:
-      "Sodium is an MIT-licensed, copy-in library of React 19 and Solid 2 components and blocks on UI SDK, styled with one shared stylesheet, CSS tokens and data attributes.",
+      "Follow a Sodium primitive into a styled component, a complete UI block and a page template. Explore the React 19 and Solid 2 source and shared CSS.",
     keywords: [
       "architecture",
       "design",

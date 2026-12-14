@@ -5,7 +5,7 @@ export const FAQ: FaqEntry[] = [
     id: "what",
     question: "What is Sodium?",
     answer:
-      "Sodium is a library of components, headless primitives, application blocks, templates and motion effects for React and Solid. You can copy the source into your app and use typed actions with AI agents.",
+      "Sodium provides unstyled primitives, styled components, UI blocks and page templates for React and Solid. You can copy the source into your app and use typed actions with AI agents.",
   },
   {
     id: "free",

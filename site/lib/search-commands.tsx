@@ -7,6 +7,7 @@ import { FRAMEWORK_INFO } from "./catalog.ts"
 import {
   COMPONENT_FAMILIES,
   familyItems,
+  familyOf,
   itemHref,
   BLOCK_GROUPS,
   blockItems,
@@ -156,7 +157,15 @@ const TEMPLATE_ENTRIES: Entry[] = TEMPLATES.map((c) => ({
   title: c.title,
   detail: c.description,
   kind: "Template",
-  keywords: [c.name, "template", "page", ...(c.features ?? []), ...aliasesFor(c.name)],
+  keywords: [
+    c.name,
+    "template",
+    "page",
+    familyOf(c),
+    familyOf(c).replace("&", "and"),
+    ...(c.features ?? []),
+    ...aliasesFor(c.name),
+  ],
 }))
 
 const VARIANT_ENTRIES = uiItems.flatMap((item) =>
@@ -380,7 +389,7 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
         </svg>
         <CommandInput
           ref={input}
-          aria-label="Search pages, primitives, components, blocks and actions"
+          aria-label="Search pages, primitives, components, blocks, templates and actions"
           placeholder="Search or run a command…"
         />
         <kbd class="site-search-esc">esc</kbd>

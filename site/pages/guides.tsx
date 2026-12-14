@@ -150,7 +150,7 @@ function Introduction() {
       <header class="doc-head">
         <h1>Introduction</h1>
         <p>
-          Sodium is an MIT-licensed, copy-in library of components and blocks for{" "}
+          Sodium is an MIT-licensed, copy-in UI library for{" "}
           <a class="lib-link" href="https://react.dev">
             <ReactIcon />
             React 19
