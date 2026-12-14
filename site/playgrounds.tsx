@@ -63,6 +63,7 @@ const EasingEditorDemo = lazy(() =>
 )
 const LineChartDemo = lazy(() => import("@registry/solid/examples/line-chart").then((m) => ({ default: m.Example })))
 const GlyphLoopDemo = lazy(() => import("@registry/solid/examples/glyph-loop").then((m) => ({ default: m.Example })))
+const GlobeDemo = lazy(() => import("@registry/solid/examples/globe").then((m) => ({ default: m.Example })))
 const SparklineDemo = lazy(() => import("@registry/solid/examples/sparkline").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
@@ -549,6 +550,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <GlyphLoopDemo shape={props.v.shape} fps={Number(props.v.fps)} paused={props.v.paused} />,
     snippet: (v) =>
       `<GlyphLoop frames={wave} label="Wave" shape="${v.shape}" fps={${v.fps}}${v.paused ? " paused" : ""} />`,
+  },
+  globe: {
+    Demo: (props) => <GlobeDemo grid={props.v.grid} marker={props.v.marker} />,
+    snippet: (v) =>
+      `<Globe latitude={38.72} longitude={-9.14} label="Lisbon"${v.grid ? "" : " grid={false}"}${v.marker ? "" : " marker={false}"} />`,
   },
   sparkline: {
     Demo: (props) => <SparklineDemo variant={props.v.variant} area={props.v.area} showEnd={props.v.showEnd} />,

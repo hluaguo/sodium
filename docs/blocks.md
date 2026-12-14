@@ -30,4 +30,6 @@ The eight blocks that use the shared layout install `block-layout.css` and their
 
 Use `section()` for a block with playground props, or `showcase()` with `layer: "block"` for a full-width example. Add the block to a single task group in [groups.ts](../sodium/registry/groups.ts). List installable Sodium dependencies in `registryDependencies` and implementation helpers in `helpers`. The block’s example is the live preview for its catalog page. [Contribution guide](../sodium/AGENTS.md) · [Registry manifest](../sodium/registry/registry.ts)
 
+[World Clock](https://sodium-ui.dev/blocks/world-clock#parts) connects Globe, Local Time, Time Zone Picker and Button. Scroll the city column, press a neighboring city or swipe across the globe. Type a city, alias or UTC offset in the selected name to jump farther. A weekday appears beside a neighboring time only when the calendar dates differ. Each city needs a unique IANA time zone in `value`, a `label`, `latitude` and `longitude`. The array sets the browsing order. [Example cities](../sodium/registry/solid/examples/world-clock.tsx)
+
 [All composition layers](layering.md)

@@ -1976,6 +1976,59 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "globe",
+    title: "Globe",
+    type: "registry:ui",
+    category: "Display",
+    description: "A dotted Earth that turns to a location and shows the boundary between daylight and night.",
+    ...ui("globe", ["globe", "globe-land"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "ambient-motion", "clock"],
+    parts: ["Globe"],
+    usage: '<Globe latitude={38.72} longitude={-9.14} label="Lisbon" />',
+    props: [
+      {
+        name: "latitude / longitude",
+        type: "number",
+        description: "Center in degrees. North and east are positive. Changing the center smoothly turns the globe.",
+      },
+      { name: "label", type: "string", default: '"Earth"', description: "Accessible description of the location." },
+      {
+        name: "at",
+        type: "number",
+        description: "Unix time in milliseconds for the sunlight calculation. Omit to track the current minute.",
+      },
+      { name: "marker", type: "boolean", default: "true", description: "Mark the center once rotation settles." },
+      {
+        name: "grid",
+        type: "boolean",
+        default: "true",
+        description: "Show meridians, parallels and ticks around the rim.",
+      },
+      {
+        name: "duration",
+        type: "number",
+        default: "820",
+        description: "Maximum turn time in milliseconds. Short hops take less time. Reduced motion skips the turn.",
+      },
+      {
+        name: "--sd-globe-size",
+        type: "CSS length",
+        default: "24rem",
+        description: "Maximum diameter including the outer ticks.",
+      },
+    ],
+    agent: {
+      actions: [],
+      reads: [],
+      note: "Read the image label. The example switches locations with a segmented control.",
+    },
+    controls: [
+      { name: "grid", kind: "boolean", default: true },
+      { name: "marker", kind: "boolean", default: true },
+    ],
+  },
+  {
     name: "sparkline",
     title: "Sparkline",
     type: "registry:ui",
@@ -3202,6 +3255,12 @@ export const controls: RegistryItem[] = [
       { name: "label", type: "string", default: '"Time zone"', description: "Accessible name for the search field." },
       { name: "name", type: "string", description: "Submit the selected ID with a form." },
       { name: "placeholder", type: "string", description: "Prompt shown when the field is empty." },
+      {
+        name: "selectOnFocus",
+        type: "boolean",
+        default: "false",
+        description: "Select the current city on focus so typing starts a new search.",
+      },
       { name: "disabled", type: "boolean", description: "Disable selection and omit the value from form submission." },
     ],
     attributes: [
@@ -5211,6 +5270,12 @@ export const controls: RegistryItem[] = [
         description: "When the difference from the viewer's time shows. Touch screens show it beside the place.",
       },
       { name: "hour12", type: "boolean", description: "12- or 24-hour text. Defaults to the locale." },
+      {
+        name: "twoDigitHour",
+        type: "boolean",
+        default: "false",
+        description: "Pad single-digit hours for a fixed-width clock.",
+      },
       { name: "seconds", type: "boolean", default: "false", description: "Include seconds and tick every second." },
       { name: "locale", type: "string", description: "BCP 47 locale for the time text." },
       {

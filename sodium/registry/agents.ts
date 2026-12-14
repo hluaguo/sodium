@@ -26,6 +26,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "inline-search": { button: ["press"] },
   "inline-editable-text": { input: ["setValue", "clear"] },
   "time-zone-picker": { combobox: ["setOpen", "setValue", "clear", "setQuery"] },
+  "world-clock": { button: ["press"], combobox: ["setOpen", "setValue", "clear", "setQuery"], "local-time": [] },
   "model-selector": { select: ["setOpen", "setValue", "clear", "setQuery"] },
   "effort-selector": { "segmented-control": ["setValue"] },
   "multi-select-tags": { select: ["setOpen", "setValue", "clear", "setQuery"] },
@@ -264,6 +265,7 @@ const bindings: Record<string, Record<string, string[]>> = {
 }
 
 const exampleControls: Record<string, Record<string, string[]>> = {
+  globe: { "segmented-control": ["setValue"] },
   "animated-number": { button: ["press"] },
   "bento-grid": { button: ["press"] },
   field: { input: [] },

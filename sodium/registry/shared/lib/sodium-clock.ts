@@ -2,6 +2,7 @@ export type ClockOptions = {
   timeZone?: string
   locale?: string
   hour12?: boolean
+  twoDigitHour?: boolean
   seconds?: boolean
 }
 
@@ -56,13 +57,13 @@ export function zoneOffset(date: Date, timeZone?: string) {
 }
 
 export function readClock(options: ClockOptions = {}, date = new Date()): ClockReading {
-  const { timeZone, locale, hour12, seconds } = options
+  const { timeZone, locale, hour12, twoDigitHour, seconds } = options
   const time = formatter(
-    `time:${timeZone ?? ""}:${locale ?? ""}:${hour12 ?? ""}:${seconds ? 1 : 0}`,
+    `time:${timeZone ?? ""}:${locale ?? ""}:${hour12 ?? ""}:${seconds ? 1 : 0}:${twoDigitHour ? 2 : 1}`,
     () =>
       new Intl.DateTimeFormat(locale, {
         timeZone,
-        hour: "numeric",
+        hour: twoDigitHour ? "2-digit" : "numeric",
         minute: "2-digit",
         second: seconds ? "2-digit" : undefined,
         hour12,

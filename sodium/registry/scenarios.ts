@@ -1,5 +1,6 @@
 import type { RegistryItem, DemoStep } from "./contracts.ts"
 export const scenarios: Record<string, DemoStep[]> = {
+  globe: [{ ref: "Globe location", action: "setValue", args: ["Tokyo"] }],
   "floating-dock": [{ ref: "Files", action: "setPressed", args: [true] }],
   "disclosure-pill": [
     { ref: "Projects All projects", action: "setOpen", args: [true] },

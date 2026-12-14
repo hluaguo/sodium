@@ -25,7 +25,13 @@ export function TimeZonePicker(props: TimeZonePickerProps) {
           <ellipse cx="8" cy="8" rx="2.75" ry="6.5" />
           <path d="M1.5 8h13" />
         </svg>
-        <ComboboxInput aria-label={props.label ?? "Time zone"} placeholder={props.placeholder ?? "Find a time zone"} />
+        <ComboboxInput
+          aria-label={props.label ?? "Time zone"}
+          placeholder={props.placeholder ?? "Find a time zone"}
+          onFocus={(event) => {
+            if (props.selectOnFocus) event.currentTarget.select()
+          }}
+        />
         <ComboboxContent data-sd-zone-options="" empty="No matching time zones.">
           {items.map((zone) => (
             <ComboboxItem key={zone.value} value={zone.value} label={zone.label} keywords={zone.keywords}>

@@ -16,4 +16,8 @@ When updating a copy that imports `CollaboratorAvatarGroup`, `CollaboratorAvatar
 
 In the registry, `ui()` supplies the `component` layer. Reusable visual effects also belong here. Text Highlight marks a phrase across line breaks and exposes its tone and stroke style. Its motion showcase uses `showcase()` with an explicit `layer: "component"` and appears in [Text & typography](https://sodium-ui.dev/components?group=Text+%26+typography). [Text Highlight source](../sodium/registry/solid/ui/text-highlight.tsx) · [Registry manifest](../sodium/registry/registry.ts)
 
+[Globe](https://sodium-ui.dev/components/globe#parts) centers on a latitude and longitude. Change the coordinates to turn it, or pass `at` in epoch milliseconds to inspect a specific moment. Both the map and `isDaylight(point, at)` use the same [NOAA solar position approximation](https://gml.noaa.gov/grad/solcalc/solareqns.PDF). The day boundary shows the geometric horizon and is approximate around sunrise and sunset.
+
+The globe ships with [Natural Earth land at 1:110m](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) sampled at one-degree intervals. The land file stores pairs of start and end columns along each parallel from south to north. No map service is needed. To rebuild the data, download [the v5.1.2 GeoJSON](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_110m_land.geojson), run `node sodium/scripts/globe-land.ts /path/to/ne_110m_land.geojson` from the repository root and format the result.
+
 [All composition layers](layering.md)

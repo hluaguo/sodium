@@ -11,8 +11,8 @@ function reading(options: ClockOptions, now: Date) {
 }
 
 function localTimeState(options: LocalTimeOptions) {
-  const { city, timeZone, locale, hour12, seconds } = options
-  return { city, timeZone, locale, hour12, seconds: !!seconds, ...reading(options, new Date()) }
+  const { city, timeZone, locale, hour12, twoDigitHour, seconds } = options
+  return { city, timeZone, locale, hour12, twoDigitHour, seconds: !!seconds, ...reading(options, new Date()) }
 }
 
 export const localTimePrimitive = definePrimitive({
@@ -21,6 +21,7 @@ export const localTimePrimitive = definePrimitive({
     timeZone: "string",
     locale: "string",
     hour12: "boolean",
+    twoDigitHour: "boolean",
     seconds: "boolean",
     city: "string",
   },

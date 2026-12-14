@@ -120,7 +120,15 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "diff-lines",
       "animated-number",
     ],
-    "Charts & visualization": ["line-chart", "chart-brush", "sparkline", "histogram", "waterfall", "voice-visualizer"],
+    "Charts & visualization": [
+      "line-chart",
+      "chart-brush",
+      "sparkline",
+      "histogram",
+      "waterfall",
+      "globe",
+      "voice-visualizer",
+    ],
     "Agent interaction": [
       "conversation",
       "message",
@@ -185,6 +193,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "document-processing-desk",
     ],
     "Scheduling & travel": [
+      "world-clock",
       "meeting-planner",
       "session-agenda",
       "schedule-navigator",

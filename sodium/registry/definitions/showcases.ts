@@ -5417,6 +5417,57 @@ export const showcases: RegistryItem[] = [
     ],
   }),
   showcase({
+    name: "world-clock",
+    layer: "block",
+    title: "World Clock",
+    description: "Find a city, compare local times and follow daylight across a rotating globe.",
+    registryDependencies: ["globe", "time-zone-picker", "local-time", "clock", "button", "flip"],
+    helpers: ["world-clock"],
+    parts: ["WorldClock"],
+    usage: '<WorldClock cities={cities} defaultValue="Asia/Hong_Kong" />',
+    props: [
+      {
+        name: "cities",
+        type: "readonly WorldClockCity[]",
+        description:
+          "In browsing order, supply a unique IANA zone in value, a label, latitude and longitude in degrees and optional search keywords.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "string",
+        description: "Selected or initial time zone. Defaults to the first city.",
+      },
+      {
+        name: "onValueChange",
+        type: "(zone: string) => void",
+        description: "Receives the time zone when the reader chooses another city.",
+      },
+      { name: "locale", type: "string", default: '"en-GB"', description: "Locale for dates and 24-hour times." },
+      { name: "label", type: "string", default: '"World clock"', description: "Accessible name of the section." },
+      {
+        name: "--sd-world-clock-width",
+        type: "CSS length",
+        default: "54rem",
+        description: "Maximum width of the two-column layout.",
+      },
+    ],
+    features: ["City search", "Local time comparison", "Live daylight boundary"],
+    keyboard: [
+      ["Arrow Up / Down", "Move between cities from a nearby city button or browse matches in the search field."],
+      ["Enter", "Choose a city."],
+      ["Escape", "Close the city list."],
+    ],
+    agent: {
+      actions: ["press", "setOpen", "setValue", "clear", "setQuery"],
+      reads: ["label", "value", "query", "items", "open"],
+      note: "Use Find city to select a time zone by ID. The local-time value includes the date and UTC offset.",
+    },
+    steps: [
+      { ref: "Show Seoul", action: "press" },
+      { ref: "Find city", action: "setValue", args: ["America/New_York"] },
+    ],
+  }),
+  showcase({
     name: "schedule-navigator",
     layer: "block",
     title: "Schedule Navigator",
