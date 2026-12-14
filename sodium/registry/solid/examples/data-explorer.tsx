@@ -31,6 +31,6 @@ const trips: CsvDataset = {
   ],
 }
 
-export function Example() {
-  return <DataExplorer initialData={trips} defaultColumn="Minutes" />
+export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
+  return <DataExplorer headingLevel={props.headingLevel} initialData={trips} defaultColumn="Minutes" />
 }

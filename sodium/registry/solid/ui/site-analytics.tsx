@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { downloadText } from "@/lib/sodium-download-text"
 import {
@@ -79,7 +80,9 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
     <div data-slot="site-analytics">
       <div data-sd-analytics-page="">
         <header data-slot="site-analytics-header">
-          <h1 data-slot="site-analytics-title">{opened()?.name ?? props.title ?? "Site analytics"}</h1>
+          <Dynamic component={`h${props.headingLevel ?? 1}` as const} data-slot="site-analytics-title">
+            {opened()?.name ?? props.title ?? "Site analytics"}
+          </Dynamic>
           <div data-sd-analytics-actions="">
             <Show when={opened()}>
               <Button variant="ghost" size="sm" onClick={() => replace()}>

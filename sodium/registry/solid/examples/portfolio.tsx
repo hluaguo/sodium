@@ -99,10 +99,11 @@ const profile: PortfolioProfile = {
   ],
 }
 
-export function Example() {
+export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
   return (
     <div style={{ width: "100%", "border-radius": "var(--sd-radius-xl)" }}>
       <Portfolio
+        headingLevel={props.headingLevel}
         profile={profile}
         projects={projects}
         experience={experience}

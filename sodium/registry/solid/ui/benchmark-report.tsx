@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
   benchmarkCsv,
@@ -47,7 +48,9 @@ export function BenchmarkReport(props: BenchmarkReportProps) {
     <div data-slot="benchmark-report">
       <div data-sd-benchmark-page="">
         <header data-slot="benchmark-report-header">
-          <h1 data-slot="benchmark-report-title">{props.title ?? "Benchmarks"}</h1>
+          <Dynamic component={`h${props.headingLevel ?? 1}` as const} data-slot="benchmark-report-title">
+            {props.title ?? "Benchmarks"}
+          </Dynamic>
           <Show when={release() && props.metrics.length}>
             <div data-sd-benchmark-actions="">
               <Show when={items().length > 1 && (props.release === undefined || props.onReleaseChange)}>
@@ -112,7 +115,12 @@ export function BenchmarkReport(props: BenchmarkReportProps) {
               />
               <Show when={release().findings?.length}>
                 <section data-slot="benchmark-report-findings">
-                  <h2 data-slot="benchmark-report-heading">Findings</h2>
+                  <Dynamic
+                    component={props.headingLevel === 3 ? "h4" : props.headingLevel === 2 ? "h3" : "h2"}
+                    data-slot="benchmark-report-heading"
+                  >
+                    Findings
+                  </Dynamic>
                   <ul>
                     <For each={release().findings}>{(finding) => <li>{finding}</li>}</For>
                   </ul>

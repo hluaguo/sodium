@@ -34,6 +34,7 @@ export type {
 type Opened = { name: string; rows: TrafficRow[] }
 
 export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
+  const Heading = `h${props.headingLevel ?? 1}` as const
   const [opened, setOpened] = useState<Opened>()
   const [error, setError] = useState("")
   const [dialog, setDialog] = useState(false)
@@ -79,7 +80,7 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
     <div data-slot="site-analytics">
       <div data-sd-analytics-page="">
         <header data-slot="site-analytics-header">
-          <h1 data-slot="site-analytics-title">{opened?.name ?? props.title ?? "Site analytics"}</h1>
+          <Heading data-slot="site-analytics-title">{opened?.name ?? props.title ?? "Site analytics"}</Heading>
           <div data-sd-analytics-actions="">
             {opened && (
               <Button variant="ghost" size="sm" onClick={() => replace()}>

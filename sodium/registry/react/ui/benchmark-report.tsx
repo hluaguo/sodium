@@ -17,6 +17,8 @@ import "./benchmark-report.css"
 export type { BenchmarkMetric, BenchmarkRelease, BenchmarkReportProps } from "@/lib/sodium-benchmark-report"
 
 export function BenchmarkReport(props: BenchmarkReportProps) {
+  const Heading = `h${props.headingLevel ?? 1}` as const
+  const SectionHeading = props.headingLevel === 3 ? "h4" : props.headingLevel === 2 ? "h3" : "h2"
   const [localRelease, setRelease] = useState(props.defaultRelease)
   const [localPercentile, setPercentile] = useState<Percentile>(props.defaultPercentile ?? 50)
   const [localSelection, setSelection] = useState<ComparisonSelection | null | undefined>(props.defaultSelection)
@@ -49,7 +51,7 @@ export function BenchmarkReport(props: BenchmarkReportProps) {
     <div data-slot="benchmark-report">
       <div data-sd-benchmark-page="">
         <header data-slot="benchmark-report-header">
-          <h1 data-slot="benchmark-report-title">{props.title ?? "Benchmarks"}</h1>
+          <Heading data-slot="benchmark-report-title">{props.title ?? "Benchmarks"}</Heading>
           {release && props.metrics.length > 0 && (
             <div data-sd-benchmark-actions="">
               {items.length > 1 && (props.release === undefined || props.onReleaseChange) && (
@@ -117,7 +119,7 @@ export function BenchmarkReport(props: BenchmarkReportProps) {
             />
             {!!release.findings?.length && (
               <section data-slot="benchmark-report-findings">
-                <h2 data-slot="benchmark-report-heading">Findings</h2>
+                <SectionHeading data-slot="benchmark-report-heading">Findings</SectionHeading>
                 <ul>
                   {release.findings.map((finding, i) => (
                     <li key={i}>{finding}</li>

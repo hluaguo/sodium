@@ -227,7 +227,7 @@ function stage(id: string, appearance: () => ThemeSettings | undefined, dark: ()
                       </span>
                     }
                   >
-                    <Example />
+                    <Example headingLevel={2} />
                   </Loading>
                 </Errored>
               )}

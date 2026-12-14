@@ -9,6 +9,7 @@ export type { WorkGridMedia, WorkGridProject } from "@/lib/sodium-work-grid"
 export type WorkGridProps = {
   projects: WorkGridProject[]
   title?: string
+  headingLevel?: 2 | 3 | 4
   value?: string
   defaultValue?: string
   onValueChange?: (tag: string) => void
@@ -16,6 +17,7 @@ export type WorkGridProps = {
 }
 
 export function WorkGrid(props: WorkGridProps) {
+  const Heading = `h${props.headingLevel ?? 2}` as const
   const [local, setLocal] = useState(props.defaultValue ?? ALL_WORK)
   const tags = workTags(props.projects)
   const requested = props.value ?? local
@@ -35,7 +37,7 @@ export function WorkGrid(props: WorkGridProps) {
   return (
     <section ref={root} data-slot="work-grid" aria-label={props.title ?? "Selected work"}>
       <header data-slot="work-grid-header">
-        <h2>{props.title ?? "Selected work"}</h2>
+        <Heading data-slot="work-grid-title">{props.title ?? "Selected work"}</Heading>
         {props.filter !== false && tags.length > 1 && (
           <SegmentedControl
             aria-label="Filter work"

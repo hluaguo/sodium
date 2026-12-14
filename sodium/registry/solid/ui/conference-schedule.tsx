@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import {
   conferenceCalendar,
@@ -46,7 +47,9 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
       <div data-sd-conference-page="">
         <header data-slot="conference-schedule-header">
           <div data-sd-conference-name="">
-            <h1 data-slot="conference-schedule-title">{props.title}</h1>
+            <Dynamic component={`h${props.headingLevel ?? 1}` as const} data-slot="conference-schedule-title">
+              {props.title}
+            </Dynamic>
             <Show when={props.venue || program().range}>
               <p>{[program().range, props.venue].filter(Boolean).join(" · ")}</p>
             </Show>
@@ -79,7 +82,12 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
         </header>
         <aside data-sd-program-filters="" aria-label="Program settings">
           <div>
-            <h2 data-slot="conference-schedule-zone">Time zone</h2>
+            <Dynamic
+              component={props.headingLevel === 3 ? "h4" : props.headingLevel === 2 ? "h3" : "h2"}
+              data-slot="conference-schedule-zone"
+            >
+              Time zone
+            </Dynamic>
             <Show
               when={props.zones.length > 1 && (props.timeZone === undefined || props.onTimeZoneChange)}
               fallback={<span>{zone()}</span>}

@@ -826,7 +826,8 @@ export const playgrounds: Record<string, Playground> = {
 }
 
 for (const item of freeBlocks) {
+  const Example = previewDemos[item.name]
   playgrounds[item.name] = {
-    Demo: previewDemos[item.name],
+    Demo: () => <Example headingLevel={2} />,
   }
 }

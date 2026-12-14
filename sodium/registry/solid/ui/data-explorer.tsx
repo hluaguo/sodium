@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { createMemo, createSignal, For, Show } from "solid-js"
 import { filterLabel } from "@/lib/sodium-column-profile"
 import { toCsv } from "@/lib/sodium-csv"
@@ -72,7 +73,9 @@ export function DataExplorer(props: DataExplorerProps = {}) {
           <div data-sd-explorer-page="">
             <header data-slot="data-explorer-header">
               <div>
-                <h1 data-slot="data-explorer-title">{current().name}</h1>
+                <Dynamic component={`h${props.headingLevel ?? 1}` as const} data-slot="data-explorer-title">
+                  {current().name}
+                </Dynamic>
                 <span data-sd-explorer-size="">{datasetSize(current())}</span>
               </div>
               <div data-sd-explorer-actions="">

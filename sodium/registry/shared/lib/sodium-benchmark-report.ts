@@ -19,6 +19,7 @@ export type BenchmarkRelease = {
 }
 
 export type BenchmarkReportProps = {
+  headingLevel?: 1 | 2 | 3
   title?: string
   metrics: readonly BenchmarkMetric[]
   baseline: BenchmarkRelease

@@ -5,6 +5,7 @@ import { sortRows, type TableColumn, type TableSort } from "@/lib/sodium-table-v
 
 export type DatasetExport = { name: string; csv: string; count: number }
 export type DataExplorerProps = {
+  headingLevel?: 1 | 2 | 3
   initialData?: CsvDataset
   defaultColumn?: string
   pageSize?: number

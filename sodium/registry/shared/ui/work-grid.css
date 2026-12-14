@@ -20,7 +20,7 @@
     gap: 0.75rem 1rem;
     min-width: 0;
 
-    & h2 {
+    & [data-slot="work-grid-title"] {
       margin: 0;
       font-size: 1.125rem;
       font-weight: 600;

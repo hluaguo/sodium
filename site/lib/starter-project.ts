@@ -86,12 +86,12 @@ type Demo = { title: string; id: string; href: string; template: boolean }
 
 function pageSource(layout: PageLayout, demos: Demo[], framework: Framework) {
   const cls = framework === "react" ? "className" : "class"
-  const sections = demos.map(({ title, id }) => {
+  const sections = demos.map(({ title, id, template }, index) => {
     const name = id.replace(/(^|[-/])(\w)/g, (_, _prefix, letter: string) => letter.toUpperCase()) + "Example"
     return {
       imported: `import { Example as ${name} } from "./examples/${id}"`,
       element: `        <section aria-label={${JSON.stringify(title)}} data-span="${layout.widths[id] ?? 12}">
-          <${name} />
+          <${name}${template && (index > 0 || layout.heading.trim()) ? " headingLevel={2}" : ""} />
         </section>`,
     }
   })

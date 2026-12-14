@@ -24,6 +24,7 @@ import "./portfolio.css"
 
 export type { PortfolioProfile, PortfolioRole, PortfolioSectionLabels } from "@/lib/sodium-portfolio"
 export type PortfolioProps = {
+  headingLevel?: 1 | 2 | 3
   profile: PortfolioProfile
   projects: WorkGridProject[]
   experience: PortfolioRole[]
@@ -35,6 +36,9 @@ export type PortfolioProps = {
 }
 
 export function Portfolio(props: PortfolioProps) {
+  const Heading = `h${props.headingLevel ?? 1}` as const
+  const sectionLevel = props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2
+  const SectionHeading = `h${sectionLevel}` as const
   const sections = portfolioSections(props.idPrefix, props.labels)
   const section = (key: string) => sections.find((item) => item.key === key)!
   const [active, setActive] = useState(sections[0].id)
@@ -68,17 +72,21 @@ export function Portfolio(props: PortfolioProps) {
       />
       <div data-slot="portfolio-main">
         <section id={intro} data-slot="portfolio-intro" aria-labelledby={`${intro}-title`}>
-          <h1 id={`${intro}-title`}>{props.profile.name}</h1>
+          <Heading data-slot="portfolio-title" id={`${intro}-title`}>
+            {props.profile.name}
+          </Heading>
           <p data-sd-portfolio-role="">{props.profile.role}</p>
           {props.profile.bio.map((paragraph) => (
             <p key={paragraph}>{paragraph}</p>
           ))}
         </section>
         <section id={section("work").id}>
-          <WorkGrid projects={props.projects} title={section("work").label} />
+          <WorkGrid headingLevel={sectionLevel} projects={props.projects} title={section("work").label} />
         </section>
         <section id={experience.id} aria-labelledby={`${experience.id}-title`}>
-          <h2 id={`${experience.id}-title`}>{experience.label}</h2>
+          <SectionHeading data-slot="portfolio-heading" id={`${experience.id}-title`}>
+            {experience.label}
+          </SectionHeading>
           <Timeline aria-label={experience.label}>
             {props.experience.map((role, index) => (
               <TimelineItem key={role.id} value={role.id} status={role.current ? "current" : "complete"}>
@@ -94,7 +102,9 @@ export function Portfolio(props: PortfolioProps) {
           </Timeline>
         </section>
         <section id={contact.id} data-slot="portfolio-contact" aria-labelledby={`${contact.id}-title`}>
-          <h2 id={`${contact.id}-title`}>{contact.label}</h2>
+          <SectionHeading data-slot="portfolio-heading" id={`${contact.id}-title`}>
+            {contact.label}
+          </SectionHeading>
           {props.profile.email && (
             <p data-sd-portfolio-email="">
               <a href={`mailto:${props.profile.email}`}>{props.profile.email}</a>

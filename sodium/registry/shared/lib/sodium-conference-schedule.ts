@@ -4,6 +4,7 @@ import type { AgendaSession, SessionAgendaProps } from "@/lib/sodium-session-age
 import type { TimeZoneOption } from "@/lib/sodium-time-zone-picker"
 
 export type ConferenceScheduleProps = Omit<SessionAgendaProps, "date" | "timeZone"> & {
+  headingLevel?: 1 | 2 | 3
   id: string
   title: string
   venue?: string

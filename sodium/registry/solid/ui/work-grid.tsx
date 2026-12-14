@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { createSignal, For, onSettled, Show } from "solid-js"
 import { flipKeyed } from "@/lib/sodium-flip"
 import { ALL_WORK, playWhenVisible, visibleWork, workTags, type WorkGridProject } from "@/lib/sodium-work-grid"
@@ -8,6 +9,7 @@ export type { WorkGridMedia, WorkGridProject } from "@/lib/sodium-work-grid"
 export type WorkGridProps = {
   projects: WorkGridProject[]
   title?: string
+  headingLevel?: 2 | 3 | 4
   value?: string
   defaultValue?: string
   onValueChange?: (tag: string) => void
@@ -33,7 +35,9 @@ export function WorkGrid(props: WorkGridProps) {
   return (
     <section ref={root} data-slot="work-grid" aria-label={props.title ?? "Selected work"}>
       <header data-slot="work-grid-header">
-        <h2>{props.title ?? "Selected work"}</h2>
+        <Dynamic component={`h${props.headingLevel ?? 2}` as const} data-slot="work-grid-title">
+          {props.title ?? "Selected work"}
+        </Dynamic>
         <Show when={props.filter !== false && tags().length > 1}>
           <SegmentedControl
             aria-label="Filter work"

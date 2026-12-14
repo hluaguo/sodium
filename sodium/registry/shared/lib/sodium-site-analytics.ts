@@ -24,6 +24,7 @@ export type TrafficView = {
   source?: string
 }
 export type SiteAnalyticsProps = {
+  headingLevel?: 1 | 2 | 3
   title?: string
   rows?: readonly TrafficRow[]
   defaultMetric?: TrafficMetric

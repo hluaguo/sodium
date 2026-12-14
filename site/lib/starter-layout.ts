@@ -58,7 +58,7 @@ export const pageStyles = `.sodium-page {
   --page-gap: 2.5rem;
 }
 
-.sodium-page > h1 {
+.sodium-page > :is(h1, h2) {
   margin: 0 0 var(--page-gap);
   font: 600 clamp(1.5rem, 4cqi, 2.5rem)/1.15 var(--sd-font);
   letter-spacing: -0.04em;

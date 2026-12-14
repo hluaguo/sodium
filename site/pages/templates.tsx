@@ -201,7 +201,7 @@ function Template(props: { item: RegistryItem }) {
               )}
             >
               <Loading fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}>
-                <Dynamic component={previewDemos[props.item.name]} />
+                <Dynamic component={previewDemos[props.item.name]} headingLevel={3} />
               </Loading>
             </Errored>
           </Show>

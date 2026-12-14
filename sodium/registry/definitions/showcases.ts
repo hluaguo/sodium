@@ -1,6 +1,13 @@
 import { deps } from "../contracts.ts"
 import type { RegistryItem } from "../contracts.ts"
 import { freeBlock, ui } from "./builders.ts"
+const templateHeading = {
+  name: "headingLevel",
+  type: "1 | 2 | 3",
+  default: "1",
+  description: "Heading level of the page title. Use 2 or 3 to embed this template under another heading.",
+}
+
 export const showcases: RegistryItem[] = [
   freeBlock({
     name: "dynamic-island",
@@ -4972,6 +4979,7 @@ export const showcases: RegistryItem[] = [
     parts: ["WorkGrid"],
     usage: "<WorkGrid projects={projects} />",
     props: [
+      { name: "headingLevel", type: "2 | 3 | 4", default: "2", description: "Match the surrounding section depth." },
       {
         name: "projects",
         type: "WorkGridProject[]",
@@ -5114,6 +5122,7 @@ export const showcases: RegistryItem[] = [
     parts: ["Portfolio"],
     usage: "<Portfolio profile={profile} projects={projects} experience={roles} />",
     props: [
+      templateHeading,
       {
         name: "profile",
         type: "PortfolioProfile",
@@ -5171,6 +5180,7 @@ export const showcases: RegistryItem[] = [
     parts: ["SiteAnalytics"],
     usage: '<SiteAnalytics title="Site analytics" rows={rows} defaultMetric="visits" />',
     props: [
+      templateHeading,
       {
         name: "title",
         type: "string",
@@ -5277,6 +5287,7 @@ export const showcases: RegistryItem[] = [
     parts: ["DataExplorer"],
     usage: '<DataExplorer initialData={trips} defaultColumn="Minutes" />',
     props: [
+      templateHeading,
       {
         name: "initialData",
         type: "CsvDataset",
@@ -5370,6 +5381,7 @@ export const showcases: RegistryItem[] = [
     parts: ["BenchmarkReport"],
     usage: '<BenchmarkReport title="Build benchmarks" metrics={metrics} baseline={baseline} releases={releases} />',
     props: [
+      templateHeading,
       { name: "title", type: "string", default: '"Benchmarks"', description: "Page heading." },
       {
         name: "metrics",
@@ -5456,6 +5468,7 @@ export const showcases: RegistryItem[] = [
     parts: ["ConferenceSchedule"],
     usage: '<ConferenceSchedule id="assembly-2027.example" title="Assembly" sessions={sessions} zones={zones} />',
     props: [
+      templateHeading,
       {
         name: "id",
         type: "string",

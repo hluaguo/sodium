@@ -145,6 +145,7 @@ export function PageStage(props: {
         <For each={[reset()]}>
           {() => (
             <StarterComposition
+              embedded
               items={props.items}
               page={props.page}
               selected={props.selected}

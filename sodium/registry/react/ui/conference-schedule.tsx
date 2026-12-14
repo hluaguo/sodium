@@ -19,6 +19,8 @@ export type { AgendaSession } from "./session-agenda"
 export type { TimeZoneOption } from "./time-zone-picker"
 
 export function ConferenceSchedule(props: ConferenceScheduleProps) {
+  const Heading = `h${props.headingLevel ?? 1}` as const
+  const SectionHeading = props.headingLevel === 3 ? "h4" : props.headingLevel === 2 ? "h3" : "h2"
   const { sessions, locale, hour12 } = props
   const [localZone, setZone] = useState(props.defaultTimeZone)
   const [selected, setSelected] = useState<{ date: string; zone: string }>()
@@ -49,7 +51,7 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
       <div data-sd-conference-page="">
         <header data-slot="conference-schedule-header">
           <div data-sd-conference-name="">
-            <h1 data-slot="conference-schedule-title">{props.title}</h1>
+            <Heading data-slot="conference-schedule-title">{props.title}</Heading>
             {(props.venue || program.range) && <p>{[program.range, props.venue].filter(Boolean).join(" · ")}</p>}
           </div>
           <div data-sd-conference-actions="">
@@ -80,7 +82,7 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
         </header>
         <aside data-sd-program-filters="" aria-label="Program settings">
           <div>
-            <h2 data-slot="conference-schedule-zone">Time zone</h2>
+            <SectionHeading data-slot="conference-schedule-zone">Time zone</SectionHeading>
             {props.zones.length > 1 && (props.timeZone === undefined || props.onTimeZoneChange) ? (
               <TimeZonePicker
                 zones={props.zones}

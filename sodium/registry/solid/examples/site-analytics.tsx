@@ -22,6 +22,6 @@ for (let day = 0; day < 84; day++) {
   }
 }
 
-export function Example() {
-  return <SiteAnalytics title="Site analytics" rows={rows} />
+export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
+  return <SiteAnalytics headingLevel={props.headingLevel} title="Site analytics" rows={rows} />
 }
