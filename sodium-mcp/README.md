@@ -63,7 +63,7 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
-Use `sodium_components` without opening a browser. Choose a search, a `name` lookup, a `starter` selection or a live `check`. Set `framework` to `solid` (default) or `react`.
+Use `sodium_components` without opening a browser for a search, a `name` lookup, a `recipe` or a `starter` selection. A live `check` uses the open page. Set `framework` to `solid` (default) or `react`.
 
 ### Search by task or dependency
 
@@ -78,6 +78,22 @@ Combine any of these filters. Omit all three to browse the registry in order.
 ```
 
 The result gives `total`, `items` and `nextOffset`. Pass `nextOffset` as `offset` for the next page. `limit` accepts 1–40 and defaults to 40. The last page returns `nextOffset: null`.
+
+### Find a working recipe
+
+Pass `recipe: true` to list walkthroughs. Narrow the list with `query` or set `uses` to a specific part, including a primitive used directly by the example. A recipe can combine several layers, so leave out `layer`. Use the same `limit` and `offset` controls to page through `recipes`.
+
+```json
+{ "recipe": true, "query": "spreadsheet", "uses": "csv" }
+```
+
+Pass a returned slug to get the walkthrough, a task to try, links to the guide, Markdown and live preview, and a starter with its install order. You can choose `tokens` and `format` as for any starter. Send the returned `readSource` object to `sodium_components` to read the exact example in your framework.
+
+```json
+{ "recipe": "export-table-csv", "framework": "react", "format": "source" }
+```
+
+A `name` lookup includes related recipes. The first page of a plain `query` can also suggest up to three recipes, separate from the item count. Older registries without recipes still support ordinary lookups.
 
 ### Inspect one item
 

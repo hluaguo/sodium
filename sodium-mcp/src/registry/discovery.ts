@@ -1,5 +1,5 @@
 import { ToolError } from "../util/errors.ts"
-import type { Framework, IndexItem, RegistryClient } from "./client.ts"
+import { recipeRef, type Framework, type IndexItem, type RegistryClient, type Recipe } from "./client.ts"
 
 const normalize = (value: string) =>
   value
@@ -91,6 +91,76 @@ function match(item: IndexItem, query: string, words: string[]) {
 }
 
 type Search = { query?: string; layer?: string; uses?: string; limit: number; offset: number }
+
+export function searchRecipes(recipes: Recipe[], search: Search) {
+  const query = normalize(search.query ?? "")
+    .replace(/\brecipes?\b/g, "")
+    .trim()
+  const words = query.split(" ").filter(Boolean)
+  const found = recipes
+    .flatMap((recipe) => {
+      if (search.uses && !recipe.parts.includes(search.uses)) return []
+      const title = normalize(recipe.title)
+      const slug = normalize(recipe.slug)
+      const identity = title + " " + slug
+      const tags = normalize([recipe.group, recipe.example, ...recipe.keywords, ...recipe.parts].join(" "))
+      const content = identity + " " + tags + " " + normalize(recipe.summary)
+      if (!words.every((word) => content.includes(word))) return []
+      const score =
+        query === slug || query === title
+          ? 100
+          : words.reduce((n, word) => n + (identity.includes(word) ? 3 : tags.includes(word) ? 2 : 1), 0)
+      return [{ recipe, score }]
+    })
+    .sort((a, b) => b.score - a.score)
+  const page = found.slice(search.offset, search.offset + search.limit)
+  const next = search.offset + page.length
+  return {
+    total: found.length,
+    recipes: page.map(({ recipe }) => ({ ...recipeRef(recipe), group: recipe.group, parts: recipe.parts })),
+    nextOffset: next < found.length ? next : null,
+  }
+}
+
+export async function planRecipe(
+  registry: RegistryClient,
+  framework: Framework,
+  slug: string,
+  tokens: "css" | "tailwind",
+  format?: "vite" | "source",
+) {
+  const { items, recipes } = await registry.catalog(framework)
+  const recipe = recipes.find((entry) => entry.slug === slug)
+  if (!recipe) {
+    if (!recipes.length) throw new ToolError("This registry does not publish recipes. Search examples with query.")
+    const didYouMean = suggestions(
+      slug,
+      recipes.map((entry) => entry.slug),
+    )
+    throw new ToolError(
+      `No recipe named '${slug}'. Use recipe=true to find a slug.`,
+      didYouMean.length ? { didYouMean } : {},
+    )
+  }
+  const [name, variant] = recipe.example.split("/")
+  const starter = await planStarter(registry, framework, [recipe.example], tokens, undefined, format)
+  const path = items.find((item) => item.name === name)?.meta?.resources?.preview
+  const preview = path ? new URL(registry.baseUrl + path) : undefined
+  preview?.searchParams.set("example", recipe.example)
+  return {
+    ...recipeRef(recipe),
+    group: recipe.group,
+    summary: recipe.summary,
+    parts: recipe.parts,
+    page: registry.baseUrl + recipe.page,
+    docs: registry.baseUrl + recipe.docs,
+    tryIt: recipe.tryIt,
+    steps: recipe.steps,
+    ...starter,
+    preview: preview?.href,
+    readSource: { name, framework, source: variant ? "variant/" + variant : "example" },
+  }
+}
 
 export function searchRegistry(items: IndexItem[], search: Search) {
   const users = search.uses ? consumers(items, search.uses) : undefined

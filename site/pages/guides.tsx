@@ -403,7 +403,9 @@ function McpGuide() {
           component. If the tool offers <code>page</code>, send a <code>starter</code> list with{" "}
           <code>{'{"spans":[6,6]}'}</code> as its page layout to preview two examples side by side. Open a{" "}
           <a href="/starter">project starter</a> and run <code>npm run dev:agent</code> in the extracted project to
-          inspect it locally.
+          inspect it locally. To find a <a href="/recipes">recipe</a>, try{" "}
+          <code>{'{"recipe":true,"query":"csv"}'}</code> when available. Use the recipe slug to get its steps and the
+          exact arguments for reading the example source.
         </dd>
         <dt>
           <code>sodium_open</code>
