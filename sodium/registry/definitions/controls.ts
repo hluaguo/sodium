@@ -1333,12 +1333,11 @@ export const controls: RegistryItem[] = [
     title: "Avatar",
     type: "registry:ui",
     category: "Display",
-    description:
-      "A user or team image with initials fallback, plus named collaborator presence and following controls.",
+    description: "A person or team image with an initials fallback, sizes, shapes and an overlapping group.",
     ...ui("avatar"),
     dependencies: deps,
     registryDependencies: ["theme"],
-    parts: ["Avatar", "AvatarImage", "AvatarFallback", "AvatarGroup", "CollaboratorAvatarGroup"],
+    parts: ["Avatar", "AvatarImage", "AvatarFallback", "AvatarGroup"],
     usage: `<Avatar>\n  <AvatarImage src={user.photo} alt={user.name} />\n  <AvatarFallback>AL</AvatarFallback>\n</Avatar>`,
     props: [
       { name: "size", type: `"sm" | "md" | "lg"`, default: `"md"`, description: "Diameter.", part: "Avatar" },
@@ -1361,6 +1360,38 @@ export const controls: RegistryItem[] = [
         description: "Names an overlapping group, like `Reviewers`.",
         part: "AvatarGroup",
       },
+    ],
+    attributes: [{ part: "avatar", attrs: ["data-loading-status", "data-size", "data-shape"] }],
+    agent: {
+      actions: [],
+      reads: ["label"],
+      note: "Images are read-only.",
+    },
+    controls: [
+      { name: "size", kind: "select", options: ["sm", "md", "lg"], default: "lg" },
+      { name: "shape", kind: "select", options: ["circle", "square"], default: "circle" },
+      { name: "broken", kind: "boolean", default: false },
+    ],
+  },
+  {
+    name: "collaborator-avatar-group",
+    title: "Collaborators",
+    type: "registry:ui",
+    category: "Interaction",
+    description:
+      "See who is present in a shared document, follow a collaborator and find more people in an overflow list.",
+    ...section("collaborator-avatar-group", ["collaborator-avatar-group"]),
+    features: ["Live presence", "Follow a collaborator", "Overflow list"],
+    dependencies: deps,
+    registryDependencies: ["theme", "avatar", "toggle", "popover"],
+    parts: ["CollaboratorAvatarGroup"],
+    usage: `<CollaboratorAvatarGroup collaborators={people} value={following} onValueChange={setFollowing} />`,
+    props: [
+      {
+        name: "renderAvatar",
+        type: "(person: CollaboratorAvatar, initials: string) => JSX.Element",
+        description: "Customize the portrait inside each presence indicator. Keep the returned element decorative.",
+      },
       {
         name: "collaborators",
         type: "readonly CollaboratorAvatar[]",
@@ -1378,23 +1409,25 @@ export const controls: RegistryItem[] = [
         name: "value / onValueChange",
         type: "string | null / (id: string | null) => void",
         description:
-          "Controlled followed collaborator; omit the callback for read-only presence. Offline people cannot be newly followed.",
+          "The ID of the person being followed. Omit the callback for read-only presence. Offline people cannot be newly followed.",
         part: "CollaboratorAvatarGroup",
       },
     ],
     attributes: [
-      { part: "avatar", attrs: ["data-loading-status", "data-size", "data-shape"] },
       { part: "collaborator-avatar-group", attrs: ["data-sd-collaborator-presence", "data-sd-collaborator-following"] },
     ],
     agent: {
-      actions: [],
-      reads: ["label"],
-      note: "Images are read-only. CollaboratorAvatarGroup exposes separately named Toggle and Popover controls for following people and opening the overflow list.",
+      actions: ["setPressed", "setOpen", "press"],
+      reads: ["label", "pressed", "open", "disabled"],
+      note: "Follow one person with a toggle. Open the overflow list to find the rest.",
     },
+    keyboard: [
+      ["Space / Enter", "Follow or stop following the focused person, or open the overflow list."],
+      ["Escape", "Close the list and return to its trigger."],
+    ],
     controls: [
-      { name: "size", kind: "select", options: ["sm", "md", "lg"], default: "lg" },
-      { name: "shape", kind: "select", options: ["circle", "square"], default: "circle" },
-      { name: "broken", kind: "boolean", default: false },
+      { name: "maxVisible", kind: "select", options: ["2", "3", "4", "5"], default: "3" },
+      { name: "readOnly", kind: "boolean", default: false },
     ],
   },
   {

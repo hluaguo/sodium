@@ -178,6 +178,9 @@ const QuestionCardDemo = lazy(() =>
 )
 const TerminalDemo = lazy(() => import("@registry/solid/examples/terminal").then((m) => ({ default: m.Example })))
 const RunStatusDemo = lazy(() => import("@registry/solid/examples/run-status").then((m) => ({ default: m.Example })))
+const CollaboratorsDemo = lazy(() =>
+  import("@registry/solid/examples/collaborator-avatar-group").then((m) => ({ default: m.Example })),
+)
 const OutcomeSummaryDemo = lazy(() =>
   import("@registry/solid/examples/outcome-summary").then((m) => ({ default: m.Example })),
 )
@@ -473,6 +476,11 @@ export const playgrounds: Record<string, Playground> = {
       `toast(${JSON.stringify(v.title)}, {\n  description: "Live at apollo.sodium.dev",${v.type === "default" ? "" : `\n  type: "${v.type}",`}${v.withAction ? `\n  action: { label: "Undo", onAction: undo },` : ""}\n})`,
   },
 
+  "collaborator-avatar-group": {
+    Demo: (props) => <CollaboratorsDemo maxVisible={Number(props.v.maxVisible)} readOnly={props.v.readOnly} />,
+    snippet: (v) =>
+      `<CollaboratorAvatarGroup collaborators={people} maxVisible={${Number(v.maxVisible)}}${v.readOnly ? "" : " value={following} onValueChange={setFollowing}"} />`,
+  },
   avatar: {
     Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.AvatarDemo }))),
     snippet: (v) =>

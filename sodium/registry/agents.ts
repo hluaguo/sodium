@@ -37,6 +37,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "reorder-list": { button: ["press"], checkbox: ["setChecked"] },
   "progress-ring": { progress: [] },
   "collapsible-stack": { button: ["press"], "animated-number": [] },
+  "collaborator-avatar-group": { toggle: ["setPressed"], popover: ["setOpen", "press"] },
   "reaction-bar": { toggle: ["setPressed"], popover: ["setOpen", "press"] },
   "inline-confirm": { button: ["press"] },
   reasoning: { collapsible: ["setOpen", "press"] },

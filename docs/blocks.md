@@ -2,6 +2,8 @@
 
 A block is a complete UI section built from multiple components. Its controls work together on one task. Give it application data and callbacks for the decisions the user makes. Keep sample records in the example so another application can supply its own.
 
+[Collaborators](https://sodium-ui.dev/blocks/collaborator-avatar-group) combines Avatar, Toggle and Popover. Pass a list of people for read-only presence or supply `value` and `onValueChange` to follow one person. Offline collaborators stay visible and cannot be newly followed.
+
 [Prompt Composer](https://sodium-ui.dev/blocks/prompt-composer#parts) combines Attachment List, Textarea, Button and Status Glyph. The block decides when a draft can be sent, queued or stopped. The caller supplies the files and handles the messages.
 
 [Motion Editor](https://sodium-ui.dev/blocks/motion-editor#parts) accepts a curve and duration. Drag a handle, type a CSS easing function and press Enter, or use Escape to discard a draft. Motion Studio passes the comparison playhead back to the editor to keep its marker in sync.

@@ -220,6 +220,11 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Background runs", action: "setOpen", args: [true] },
     { ref: "Migrate session store", action: "press" },
   ],
+  "collaborator-avatar-group": [
+    { ref: "Follow Morgan Shah, Away", action: "setPressed", args: [true] },
+    { ref: "Show 2 more collaborators", action: "setOpen", args: [true] },
+    { ref: "Follow Rina Ito, Online", action: "setPressed", args: [true] },
+  ],
   "outcome-summary": [
     { ref: "Outcome", action: "close", args: ["verified"] },
     { ref: "Outcome", action: "open", args: ["verified"] },

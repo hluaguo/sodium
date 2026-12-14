@@ -1,5 +1,6 @@
 import { createSignal } from "solid-js"
-import { CollaboratorAvatarGroup, type CollaboratorAvatar } from "@/components/ui/avatar"
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
+import { CollaboratorAvatarGroup, type CollaboratorAvatar } from "@/components/ui/collaborator-avatar-group"
 
 const portrait = (background: string, drawing: string) =>
   "data:image/svg+xml," +
@@ -108,6 +109,12 @@ export function Example() {
   return (
     <CollaboratorAvatarGroup
       collaborators={collaborators}
+      renderAvatar={(person, initials) => (
+        <Avatar>
+          <AvatarImage src={person.src} alt="" />
+          <AvatarFallback delay={120}>{initials}</AvatarFallback>
+        </Avatar>
+      )}
       maxVisible={3}
       value={following()}
       onValueChange={setFollowing}

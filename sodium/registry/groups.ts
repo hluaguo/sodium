@@ -176,6 +176,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "customer-directory",
       "feedback-roadmap",
       "project-board",
+      "collaborator-avatar-group",
       "reorder-list",
       "inbox-triage",
       "study-session",

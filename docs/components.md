@@ -4,6 +4,10 @@ A component is a ready-to-use, styled UI element. It combines primitives and sma
 
 Sodium’s Toggle wraps the UI SDK Toggle primitive. The caller supplies a label and can control the pressed state. Sodium adds `size` and `variant`, with one stylesheet shared by React and Solid. A toolbar can use it for bold text, and a comparison table can use it to pin a value. Each caller gives the pressed state its meaning. [React Toggle](../sodium/registry/react/ui/toggle.tsx) · [Solid Toggle](../sodium/registry/solid/ui/toggle.tsx) · [Shared styles](../sodium/registry/shared/ui/toggle.css)
 
+[Avatar](https://sodium-ui.dev/components/avatar) displays an image and a fallback. `AvatarGroup` arranges several portraits. To add presence and following, use the [Collaborators block](https://sodium-ui.dev/blocks/collaborator-avatar-group#parts).
+
+When updating a copy that imports `CollaboratorAvatarGroup`, `CollaboratorAvatar` or `CollaboratorAvatarGroupProps` from `@/components/ui/avatar`, install the block and move those imports to `@/components/ui/collaborator-avatar-group`. The original props still work. The [custom portrait example](https://sodium-ui.dev/components/avatar#variant-collaborators) shows how to use `renderAvatar`.
+
 [Attachment List](https://sodium-ui.dev/components/attachment-list#parts) renders files and lets the caller remove them by ID. [Prompt Composer](https://sodium-ui.dev/blocks/prompt-composer) adds the message field, queue, and send or stop action. [Diff Lines](https://sodium-ui.dev/components/diff-lines#parts) renders numbered changes. [Diff Review](https://sodium-ui.dev/blocks/diff-review) adds review decisions.
 
 [Data Table](https://sodium-ui.dev/components/data-table) accepts typed columns. Give each row a stable ID so selected records follow the reader across pages and sort changes. A column’s `value` determines ordering, while `renderCell` can format the value or add controls. Use [Table View](https://sodium-ui.dev/primitives#table-view) to filter before paging or export in the same order.
