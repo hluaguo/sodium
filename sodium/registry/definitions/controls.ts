@@ -1801,6 +1801,58 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "glyph-loop",
+    title: "Glyph Loop",
+    type: "registry:ui",
+    category: "Display",
+    description:
+      "Play dot or pixel frames as a scalable icon. Pause offscreen, scrub to a frame or export an animated SVG.",
+    ...ui("glyph-loop", ["glyph-loop"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "ambient-motion", "glyph-matrix"],
+    parts: ["GlyphLoop"],
+    usage: '<GlyphLoop label="Pulse" frames={[["...",".#.","..."],[".#.","###",".#."]]} fps={3} />',
+    props: [
+      {
+        name: "frames",
+        type: "readonly Glyph[]",
+        description: "One to 32 square grids of the same size. Each row uses # for ink and . for empty cells.",
+      },
+      { name: "label", type: "string", description: "Accessible name. Omit for a decorative icon." },
+      { name: "shape", type: '"dot" | "square"', default: "dot", description: "Shape of each mark." },
+      { name: "fps", type: "number", default: "8", description: "Playback speed from 1 to 24 frames per second." },
+      {
+        name: "paused",
+        type: "boolean",
+        default: "false",
+        description: "Freeze on the current frame and resume in place.",
+      },
+      { name: "frame", type: "number", description: "Show a single zero-based frame. Omit to play the loop." },
+      {
+        name: "--sd-glyph-loop-size",
+        type: "CSS length",
+        default: "2rem",
+        description: "Width and height. The icon inherits the current text color.",
+      },
+      {
+        name: "glyphLoopSvg",
+        type: "(sequence: GlyphSequence) => string",
+        description: "Generate a standalone SVG from frames, shape and fps. Reduced motion shows the first frame.",
+      },
+    ],
+    attributes: [{ part: "glyph-loop", attrs: ["data-animated", "data-paused", "data-offscreen"] }],
+    agent: {
+      actions: [],
+      reads: [],
+      note: "The glyph is a read-only image. Playback follows the supplied frames and reduced motion setting.",
+    },
+    controls: [
+      { name: "shape", kind: "select", options: ["dot", "square"], default: "dot" },
+      { name: "fps", kind: "select", options: ["2", "4", "8", "12", "16", "24"], default: "8" },
+      { name: "paused", kind: "boolean", default: false },
+    ],
+  },
+  {
     name: "sparkline",
     title: "Sparkline",
     type: "registry:ui",

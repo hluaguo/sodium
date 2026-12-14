@@ -54,6 +54,7 @@ const EasingEditorDemo = lazy(() =>
   import("@registry/solid/examples/easing-editor").then((m) => ({ default: m.Example })),
 )
 const LineChartDemo = lazy(() => import("@registry/solid/examples/line-chart").then((m) => ({ default: m.Example })))
+const GlyphLoopDemo = lazy(() => import("@registry/solid/examples/glyph-loop").then((m) => ({ default: m.Example })))
 const SparklineDemo = lazy(() => import("@registry/solid/examples/sparkline").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
@@ -513,6 +514,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <LineChartDemo area={props.v.area} compare={props.v.compare} zeroBased={props.v.zeroBased} />,
     snippet: (v) =>
       `<LineChart label="Visitors" points={${v.compare ? "points" : "single"}}${v.area ? " area" : ""}${v.zeroBased ? " zeroBased" : ""} defaultValue={20} />`,
+  },
+  "glyph-loop": {
+    Demo: (props) => <GlyphLoopDemo shape={props.v.shape} fps={Number(props.v.fps)} paused={props.v.paused} />,
+    snippet: (v) =>
+      `<GlyphLoop frames={wave} label="Wave" shape="${v.shape}" fps={${v.fps}}${v.paused ? " paused" : ""} />`,
   },
   sparkline: {
     Demo: (props) => <SparklineDemo area={props.v.area} showEnd={props.v.showEnd} />,

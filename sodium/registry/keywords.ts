@@ -32,6 +32,7 @@ const aliases: Record<string, string[]> = {
   "dot-matrix": ["pixel display"],
   drawer: ["sheet", "side panel", "off canvas"],
   "cubic-bezier": ["bezier", "CSS easing", "timing function", "progress", "interpolation"],
+  "glyph-loop": ["sprite", "pixel art", "frame animation", "animated svg", "dot matrix", "animated icon"],
   "glyph-editor": ["pixel art", "bitmap", "draw icon", "dot matrix", "sprite", "paint"],
   "easing-editor": ["cubic bezier", "curve editor", "motion", "timing function", "transition", "animation"],
   "motion-studio": [

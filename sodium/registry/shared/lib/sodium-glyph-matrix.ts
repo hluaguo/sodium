@@ -90,7 +90,7 @@ export function glyphLine(
 export function glyphPath(rows: Glyph, shape: GlyphShape = "dot"): string {
   let path = ""
   for (let y = 0; y < rows.length; y++) {
-    for (let x = 0; x < rows.length; x++) {
+    for (let x = 0; x < rows[y].length; x++) {
       if (rows[y][x] !== "#") continue
       path +=
         shape === "square"
