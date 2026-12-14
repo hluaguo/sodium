@@ -2,6 +2,11 @@ import type { RegistryItem } from "../contracts.ts"
 import { deps, TOKEN_SYSTEM_INFO } from "../contracts.ts"
 import { primitive } from "./builders.ts"
 export const foundation: RegistryItem[] = [
+  primitive(
+    "cubic-bezier",
+    "Cubic Bézier",
+    "Read CSS easing functions with parseBezier(css), write them with bezierCss(curve) and sample progress at a time fraction with bezierProgress(curve, time).",
+  ),
   primitive("bento", "Bento Packing", "Pack tiles into rows for a given track count with packBento(items, tracks)."),
   primitive("bento-layout", "Bento Layout", "Observe intrinsic tile sizes and animate a responsive bento layout.", {
     registryDependencies: ["bento", "flip"],

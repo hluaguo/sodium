@@ -31,6 +31,8 @@ const aliases: Record<string, string[]> = {
   "distribution-explorer": ["percentile", "statistics", "histogram"],
   "dot-matrix": ["pixel display"],
   drawer: ["sheet", "side panel", "off canvas"],
+  "cubic-bezier": ["bezier", "CSS easing", "timing function", "progress", "interpolation"],
+  "easing-editor": ["cubic bezier", "curve editor", "motion", "timing function", "transition", "animation"],
   "effort-selector": ["reasoning effort"],
   "file-input": ["upload", "dropzone"],
   "floating-dock": ["launcher", "bottom navigation"],

@@ -9,6 +9,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   histogram: { slider: ["setValue"] },
   "line-chart": { slider: ["setValue"] },
   "chart-brush": { slider: ["setValue"] },
+  "easing-editor": { "number-input": ["setValue", "increment", "decrement"] },
   "elastic-slider": { slider: ["setValue"] },
   field: { input: [] },
   "json-viewer": { tree: ["setExpanded", "expand", "collapse", "expandAll", "collapseAll", "setValue", "setChecked"] },

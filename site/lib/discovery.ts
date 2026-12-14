@@ -52,6 +52,7 @@ const families: Record<string, string[]> = {
     "multi-select-tags",
     "slider",
     "rotation-dial",
+    "easing-editor",
     "elastic-slider",
   ],
   "Navigation & layout": [
@@ -345,7 +346,7 @@ export const PRIMITIVES = registry.filter((item) => item.layer === "primitive")
 export const primitiveConsumers = (name: string) => registry.filter((item) => item.registryDependencies.includes(name))
 
 const primitiveGroups: [title: string, names: string[]][] = [
-  ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion"]],
+  ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion", "cubic-bezier"]],
   ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],
   ["State", ["pending-action", "color-scheme", "clock", "readout"]],
   [

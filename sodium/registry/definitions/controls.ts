@@ -2482,6 +2482,63 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "easing-editor",
+    title: "Easing Editor",
+    type: "registry:ui",
+    category: "Input",
+    description: "Shape a cubic Bézier easing function with two draggable handles and four editable coordinates.",
+    ...ui("easing-editor", ["easing-editor"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "number-input", "cubic-bezier"],
+    parts: ["EasingEditor"],
+    usage: '<EasingEditor label="Easing" defaultValue={[0.24, 0.08, 0.16, 1.28]} />',
+    props: [
+      { name: "label", type: "string", description: "Name for the group and prefix for each coordinate." },
+      {
+        name: "value / defaultValue",
+        type: "BezierCurve",
+        default: "[0.32, 0.72, 0, 1]",
+        description:
+          "Controlled or initial X1, Y1, X2 and Y2. X ranges from 0 to 1. Y allows overshoot from −0.5 to 1.5. Values snap to hundredths.",
+      },
+      {
+        name: "onValueChange",
+        type: "(value: BezierCurve) => void",
+        description: "Receives all four coordinates during pointer, keyboard and agent edits.",
+      },
+      {
+        name: "onValueCommit",
+        type: "(value: BezierCurve) => void",
+        description: "Save the curve when an interaction ends.",
+      },
+      { name: "time", type: "number", description: "Mark the eased position at a time fraction from 0 to 1." },
+      { name: "showValue", type: "boolean", default: "true", description: "Show the selectable CSS easing function." },
+      { name: "disabled", type: "boolean", default: "false", description: "Disable all editing." },
+      {
+        name: "--sd-easing-height",
+        type: "CSS length",
+        default: "clamp(10rem, 60cqi, 16rem)",
+        description: "Drawing height between the outer handle limits.",
+      },
+    ],
+    attributes: [{ part: "easing-editor", attrs: ["data-disabled"] }],
+    agent: {
+      actions: ["setValue", "increment", "decrement"],
+      reads: ["label", "value", "min", "max", "step"],
+      note: "Edit the number input named with the group label and coordinate, such as Easing X1.",
+    },
+    controls: [
+      { name: "showValue", kind: "boolean", default: true },
+      { name: "disabled", kind: "boolean", default: false },
+    ],
+    keyboard: [
+      ["Tab", "Visit X1, Y1, X2 and Y2 in order."],
+      ["↑ ↓", "Adjust a coordinate by 0.01."],
+      ["Page Up / Page Down", "Adjust by 0.1."],
+      ["Enter", "Commit the typed coordinate."],
+    ],
+  },
+  {
     name: "number-input",
     title: "Number Input",
     type: "registry:ui",
