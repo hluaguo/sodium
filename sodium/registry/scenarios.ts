@@ -127,6 +127,7 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Theme", action: "setValue", args: ["dark"] },
     { ref: "Theme", action: "setValue", args: ["light"] },
   ],
+  "color-swatch": [{ ref: "Copy Graphite", action: "copy" }],
   "copy-button": [{ ref: "Copy command", action: "copy" }],
   "fuse-undo-button": [
     { ref: "Archive workspace", action: "arm" },

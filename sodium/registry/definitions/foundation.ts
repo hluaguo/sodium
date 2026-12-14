@@ -3,6 +3,12 @@ import { deps, TOKEN_SYSTEM_INFO } from "../contracts.ts"
 import { primitive } from "./builders.ts"
 export const foundation: RegistryItem[] = [
   primitive(
+    "copy-control",
+    "Copy Control",
+    "Copy text from a button, report success or failure and clear feedback when its value changes.",
+    { source: "copy-button", dependencies: deps, registryDependencies: ["clipboard"] },
+  ),
+  primitive(
     "hold-control",
     "Hold Control",
     "Recognize a sustained press, cancel on release or Escape, and accept two virtual activations.",

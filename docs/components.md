@@ -10,6 +10,8 @@ When updating a copy that imports `CollaboratorAvatarGroup`, `CollaboratorAvatar
 
 [Attachment List](https://sodium-ui.dev/components/attachment-list#parts) renders files and lets the caller remove them by ID. [Prompt Composer](https://sodium-ui.dev/blocks/prompt-composer) adds the message field, queue, and send or stop action. [Diff Lines](https://sodium-ui.dev/components/diff-lines#parts) renders numbered changes. [Diff Review](https://sodium-ui.dev/blocks/diff-review) adds review decisions.
 
+[Color Swatch](https://sodium-ui.dev/components/color-swatch) and [Copy Button](https://sodium-ui.dev/components/copy-button) give the same unstyled Copy Control different presentations. A swatch displays a color, its value and an optional contrast ratio. A copy button pairs an icon with a label. Both report the result of the clipboard write.
+
 [Data Table](https://sodium-ui.dev/components/data-table) accepts typed columns. Give each row a stable ID so selected records follow the reader across pages and sort changes. A column’s `value` determines ordering, while `renderCell` can format the value or add controls. Use [Table View](https://sodium-ui.dev/primitives#table-view) to filter before paging or export in the same order.
 
 In the registry, `ui()` supplies the `component` layer. Reusable visual effects also belong here. Text Highlight marks a phrase across line breaks and exposes its tone and stroke style. Its motion showcase uses `showcase()` with an explicit `layer: "component"` and appears in [Text & typography](https://sodium-ui.dev/components?group=Text+%26+typography). [Text Highlight source](../sodium/registry/solid/ui/text-highlight.tsx) · [Registry manifest](../sodium/registry/registry.ts)

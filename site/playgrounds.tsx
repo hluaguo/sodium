@@ -11,6 +11,9 @@ import { createToaster, Toaster } from "@/components/ui/toast"
 import { regions, wait, type Values } from "./lib/playground-data"
 
 const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
+const ColorSwatchDemo = lazy(() =>
+  import("@registry/solid/examples/color-swatch").then((m) => ({ default: m.Example })),
+)
 const CopyButtonDemo = lazy(() => import("@registry/solid/examples/copy-button").then((m) => ({ default: m.Example })))
 const MagneticActionDemo = lazy(() =>
   import("@registry/solid/examples/magnetic-action").then((m) => ({ default: m.Example })),
@@ -692,6 +695,11 @@ export const playgrounds: Record<string, Playground> = {
   "status-indicator": {
     Demo: (props) => <StatusIndicatorDemo status={props.v.status} dotOnly={props.v.dotOnly} />,
     snippet: (v) => `<StatusIndicator status="${v.status}"${v.dotOnly ? " dotOnly" : ""} />`,
+  },
+  "color-swatch": {
+    Demo: (props) => <ColorSwatchDemo token={props.v.token} contrast={props.v.contrast} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<ColorSwatch label="Graphite" hex="#525252" description="Secondary text"${v.contrast ? ' compareTo="#FFFFFF"' : ""}${v.token ? ' value="var(--graphite)"' : ""}${v.disabled ? " disabled" : ""} />`,
   },
   "copy-button": {
     Demo: () => <CopyButtonDemo />,

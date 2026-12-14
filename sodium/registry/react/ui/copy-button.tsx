@@ -1,9 +1,15 @@
 "use client"
 import { createParts } from "@ui-sdk/react/primitive"
 import "./copy-button.css"
-import { copyButtonPrimitive, type CopyButtonProps } from "@/lib/sodium-copy-button"
+import { copyButtonPrimitive, type CopyControlOptions } from "@/lib/sodium-copy-button"
 
-export type { CopyButtonProps }
+export type CopyButtonProps = CopyControlOptions & {
+  label?: string
+  "aria-label"?: string
+  copiedLabel?: string
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger" | "accent"
+  size?: "sm" | "md" | "lg" | "icon"
+}
 const { Root } = createParts(copyButtonPrimitive, { root: "button" })
 export function CopyButton(props: CopyButtonProps) {
   return (
@@ -12,8 +18,8 @@ export function CopyButton(props: CopyButtonProps) {
       resetAfter={props.resetAfter}
       disabled={props.disabled}
       onCopy={props.onCopy}
-      aria-label={props.label ?? "Copy"}
-      title={props.size === "icon" ? (props.label ?? "Copy") : undefined}
+      aria-label={props["aria-label"] ?? props.label ?? "Copy"}
+      title={props.size === "icon" ? (props["aria-label"] ?? props.label ?? "Copy") : undefined}
       data-variant={props.variant ?? "outline"}
       data-size={props.size ?? "md"}
     >

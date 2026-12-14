@@ -1,4 +1,6 @@
 const notes: Record<string, string> = {
+  "copy-control":
+    "Bind the root to a native button. The control ignores duplicate presses while writing, reports success or error, and resets after two seconds. Set resetAfter in milliseconds to change the delay. Release the binding when the button unmounts.",
   "hold-control":
     "Hold the supplied button for 900 ms. A trusted activation from assistive technology arms it for a second press. Keep the button text accessible. Return the cleanup when the view closes.",
   "slide-control":

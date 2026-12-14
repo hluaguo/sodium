@@ -10,6 +10,8 @@ UI SDK supplies unstyled controls and their interaction semantics. For example, 
 
 [Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
 
+[Copy Control](https://sodium-ui.dev/primitives#copy-control) binds a clipboard write to a native button. It manages concurrent presses, failure and feedback reset. Use [Clipboard](https://sodium-ui.dev/primitives#clipboard) for a single write without a control.
+
 [Hold Control](https://sodium-ui.dev/primitives#hold-control), [Slide Control](https://sodium-ui.dev/primitives#slide-control), [Angle Control](https://sodium-ui.dev/primitives#angle-control) and [Drawing Grid](https://sodium-ui.dev/primitives#drawing-grid) own the gestures and keyboard behavior behind four styled controls. Use their root parts with your own markup. The examples show how to bind a DOM element, reflect state and release listeners. The component wrappers add the labels, icons, sizing and visual feedback.
 
 For a new primitive, add a matching TypeScript file to [shared examples](../sodium/registry/shared/examples/) and a usage note in [primitive notes](../sodium/registry/primitive-notes.ts). The same example appears in the code panel, both framework Markdown guides and the `usage` field of a Sodium MCP lookup.

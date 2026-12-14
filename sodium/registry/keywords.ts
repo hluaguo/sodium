@@ -15,6 +15,7 @@ const aliases: Record<string, string[]> = {
   "breadcrumb-trail": ["breadcrumbs"],
   calendar: ["date range", "month", "booking", "schedule", "date picker"],
   "changelog-feed": ["release notes", "product updates"],
+  "color-swatch": ["palette", "contrast", "copy color", "design token", "hex"],
   "color-picker": ["eyedropper", "swatch"],
   combobox: ["autocomplete", "typeahead", "searchable select"],
   command: ["command palette", "quick search"],
