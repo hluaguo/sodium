@@ -21,7 +21,7 @@ The public registry: React 19 and Solid 2 components, blocks and motion effects 
 
 ## Look and motion
 
-Follow [DESIGN.md](./DESIGN.md). In short:
+Read [DESIGN.md](./DESIGN.md) before UI work, including changes to the docs site. Review the result against “Less label, more” with pointer, keyboard and touch.
 
 - Monochrome; color only for meaning (danger, success, warning). Neutral glow, sheen and aurora only in `category: "Motion"` showcases.
 - 4px grid, Geist / Geist Mono, concentric 8–24px radii, 1.5px SVG strokes.

@@ -1,14 +1,21 @@
 # Sodium Design & Motion Spec
 
-Sodium adopts **Spatially Continuous Kinetic Minimalism ("Less is More")**: cutting clutter, nested containers, redundant controls, and visual noise without hiding essential details, feedback, or accessibility.
+## Less label, more
+
+Let the interface show what it does. Keep the words people need to act, understand the result and recover from mistakes.
+
+- **Start with the affordance.** Use familiar icons, placement and grouping. A bookmark beside an example saves it. Give every icon button an accessible name and a clear focus ring.
+- **Show feedback in place.** A copied value gets a checkmark after the copy succeeds. A selection indicator glides to its new position. Keep the hit target still, announce the result to assistive technology and preserve the state change with reduced motion.
+- **Reveal detail on demand.** Surface secondary actions on hover and keyboard focus. On touch, keep them visible or put them in a menu. Let people open descriptions, setup steps and technical details when needed.
+- **Keep useful words.** Prefer a short noun or verb. Keep labels that distinguish similar actions, destructive consequences and actionable errors. Cut repeated counts, redundant badges, taglines and captions that describe the obvious.
+
+Review the resting screen first. Then use it with a keyboard and on a touch screen. Can someone find the next action, see what changed and undo a mistake without reading a caption?
 
 ## 1. Structural & Visual Restraint (The Static Canvas)
 
 - **Anti-containment & flat hierarchy.** Strictly avoid nested card containers, superfluous hairline dividers, resting elevation shadows, and decorative gradients or hatches. Establish hierarchy through typographic weight and luminance contrast (`#181818` / `oklch(0.209 0 0)` primary vs. `#6A6A6A` / `oklch(0.524 0 0)` secondary), optical alignment, and generous (`1.5×`) negative space.
-- **No taglines, subtitles, secondary labels, or explanatory clutter.** Keep copy concise and functional; do not add badges, slogans, or helper chrome that explains the interface.
 - **90:10 monochrome baseline.** Neutral black, white, and gray across 90%+ of the viewport surface area. Semantic color appears strictly where it communicates meaning (`--sd-danger`, `--sd-success`, `--sd-warning`). No brand hue, neon glows, or specular sweeps.
 - **Neutral ambient effects (Motion showcases only).** Effects registered with `category: "Motion"` may use _neutral_ glows, sheens, luminance gradients and aurora fields to show off motion. They stay achromatic (foreground/background luminance only, never hue) and calm, but clearly visible: someone should notice the effect within a second or two, while text over it keeps AA contrast. Neutral does not mean faint. They must also be cheap to run (transform/opacity of pre-rendered layers; a static `filter: blur()` is fine, animating it is not), paused off-screen and in hidden tabs, and removed under reduced motion. Application components and blocks never use them.
-- **Progressive disclosure by intent.** Keep resting interfaces sparse by hiding secondary action controls (inline edit icons, remove/reset actions, reorder arrows) until hover, focus, or active work in that region, while preserving full keyboard and agent-bridge accessibility (and visible on touch devices).
 - **Strict 4px spatial grid & concentric radii (8px–40px).** Every spacing value (`padding`, `margin`, `gap`, offsets, control dimensions) is an integer multiple of `4px` (`0.25rem`). No off-grid fractions.
   - `--sd-radius-sm`: `0.5rem` (8px) — compact buttons, tags, menu items
   - `--sd-radius`: `0.75rem` (12px) — standard inputs, buttons, popups
