@@ -641,15 +641,29 @@ function Chevron() {
   )
 }
 
-function Connections(props: { label: string; items: RegistryItem[] }) {
+function Connections(props: { label: string; items: RegistryItem[]; uiSdk?: FrameworkDocs["uiSdk"] }) {
   return (
-    <Show when={props.items.length}>
+    <Show when={props.items.length || props.uiSdk?.length}>
       <nav aria-label={props.label} class="item-connections">
         <strong>{props.label}</strong>
         <dl class="item-relations">
           <For each={LAYER_LABELS}>
             {([layer, label]) => <ItemLinks label={label} items={props.items.filter((item) => item.layer === layer)} />}
           </For>
+          <Show when={props.uiSdk?.length}>
+            <div class="item-relation">
+              <dt>UI SDK</dt>
+              <dd>
+                <For each={props.uiSdk}>
+                  {(control) => (
+                    <a class="sdk-control" href={control.docs} target="_blank" rel="noopener">
+                      {control.module} <ArrowIcon />
+                    </a>
+                  )}
+                </For>
+              </dd>
+            </div>
+          </Show>
         </dl>
       </nav>
     </Show>
@@ -694,7 +708,7 @@ function CodeInstallPanel(props: {
   const extra = () => example.data()?.dependencies ?? []
   const parts = createMemo(() => partsOf(props.item.name))
   const consumers = createMemo(() => usedBy(props.item.name))
-  const connected = () => parts().length > 0 || consumers().length > 0
+  const connected = createMemo(() => parts().length > 0 || consumers().length > 0 || !!docs()?.uiSdk.length)
   const required = createMemo(() =>
     installItems(props.item.name, tokenSystem()).filter((item) => item.name !== props.item.name),
   )
@@ -796,7 +810,7 @@ function CodeInstallPanel(props: {
 
   onSettled(() => {
     const syncHash = () => {
-      if (location.hash === "#parts" && connected()) {
+      if (location.hash === "#parts") {
         setMode("parts")
         setExpanded(true)
       } else if (location.hash === "#installation") {
@@ -812,11 +826,16 @@ function CodeInstallPanel(props: {
     addEventListener("hashchange", syncHash)
     return () => removeEventListener("hashchange", syncHash)
   })
+  createEffect(connected, (hasParts) => {
+    if (!hasParts || location.hash !== "#parts") return
+    const frame = requestAnimationFrame(() => root?.scrollIntoView({ block: "nearest", behavior: "instant" }))
+    return () => cancelAnimationFrame(frame)
+  })
 
   return (
     <Collapsible
       ref={root}
-      open={expanded()}
+      open={expanded() && (mode() !== "parts" || connected())}
       onOpenChange={setExpanded}
       class="playground-code"
       aria-label="Source and composition"
@@ -881,7 +900,7 @@ function CodeInstallPanel(props: {
       <CollapsiblePanel keepMounted id={panelId()} class="playground-snippet-panel">
         <Show when={mode() === "parts"}>
           <div class="component-parts">
-            <Connections label="Built from" items={parts()} />
+            <Connections label="Built from" items={parts()} uiSdk={docs()?.uiSdk} />
             <Connections label="Used by" items={consumers()} />
           </div>
         </Show>

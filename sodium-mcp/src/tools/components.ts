@@ -110,6 +110,7 @@ export const components = defineTool({
           ...registry.resources(args.framework, item),
           ...(item.recipes ? { recipes: item.recipes } : {}),
           ...(meta.usage ? { usage: meta.usage } : {}),
+          ...(meta.uiSdk?.length ? { uiSdk: meta.uiSdk } : {}),
           ...(meta.snapshot
             ? {
                 snapshot: {

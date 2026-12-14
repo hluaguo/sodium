@@ -101,6 +101,8 @@ export type Showcase = {
   steps?: DemoStep[]
 }
 
+export type SdkControl = { module: string; docs: string }
+
 export type Documentation = {
   parts?: string[]
   usage?: string

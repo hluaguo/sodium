@@ -23,6 +23,7 @@ import {
   usageFor,
   type Framework,
   type RegistryItem,
+  type SdkControl,
 } from "./registry.ts"
 
 const fence = (lang: string, code: string) => "```" + lang + "\n" + code + "\n```"
@@ -67,9 +68,10 @@ function layerTitle(layer: string) {
   return layer[0].toUpperCase() + layer.slice(1) + "s"
 }
 
-function compositionDocs(item: RegistryItem, siteUrl: string, framework: Framework) {
-  const entries = (label: string, links: RegistryItem[], limit = links.length) => {
-    if (!links.length) return []
+function compositionDocs(item: RegistryItem, siteUrl: string, framework: Framework, uiSdk: SdkControl[]) {
+  const entries = (label: string, links: RegistryItem[], options: { limit?: number; controls?: SdkControl[] } = {}) => {
+    const { limit = links.length, controls = [] } = options
+    if (!links.length && !controls.length) return []
     const page = itemHref(item) + (item.layer === "primitive" ? "" : "#parts")
     const lines = REGISTRY_LAYERS.toReversed().flatMap((layer) => {
       const matches = links.filter((link) => link.layer === layer)
@@ -80,9 +82,14 @@ function compositionDocs(item: RegistryItem, siteUrl: string, framework: Framewo
       if (matches.length > limit) examples.push(`[${matches.length - limit} more](${siteUrl}${page})`)
       return [`- ${layerTitle(layer)} · ${examples.join(", ")}`]
     })
+    if (controls.length)
+      lines.push("- UI SDK · " + controls.map((control) => `[\`${control.module}\`](${control.docs})`).join(", "))
     return [`## ${label}`, "", ...lines, ""]
   }
-  return [...entries("Built from", partsOf(item.name)), ...entries("Used by", usedBy(item.name), 6)]
+  return [
+    ...entries("Built from", partsOf(item.name), { controls: uiSdk }),
+    ...entries("Used by", usedBy(item.name), { limit: 6 }),
+  ]
 }
 
 export function componentMarkdown(
@@ -91,6 +98,7 @@ export function componentMarkdown(
   framework: Framework,
   variants: VariantSource[] = [],
   example?: VariantSource,
+  uiSdk: SdkControl[] = [],
 ): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
@@ -129,7 +137,7 @@ export function componentMarkdown(
       fence("ts", example.code.trimEnd()),
       "",
       ...(note ? [note, ""] : []),
-      ...compositionDocs(item, siteUrl, framework),
+      ...compositionDocs(item, siteUrl, framework, uiSdk),
     ].join("\n")
   }
   const info = FRAMEWORK_INFO[framework]
@@ -276,7 +284,7 @@ export function componentMarkdown(
   }
 
   out.push(
-    ...compositionDocs(item, siteUrl, framework),
+    ...compositionDocs(item, siteUrl, framework, uiSdk),
     "## Source",
     "",
     ...filesFor(item, framework).map((f) => `- \`${f.target}\``),

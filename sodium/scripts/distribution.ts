@@ -5,7 +5,7 @@ import { groupOf } from "../registry/groups.ts"
 import { demoSteps } from "../registry/scenarios.ts"
 import { agentContract } from "../registry/agents.ts"
 import { dependenciesFor, filesFor, registry, resourcesFor, type Framework } from "../registry/registry.ts"
-import { checkInstallImports, demosFor } from "./demos.ts"
+import { checkInstallImports, demosFor, sdkControls } from "./demos.ts"
 
 export const digest = (content: string | Uint8Array) => createHash("sha256").update(content).digest("hex")
 
@@ -24,6 +24,7 @@ export function compileDistribution(framework: Framework) {
     const demos = item.layer ? demosFor(framework, item.name) : undefined
     const resources = resourcesFor(item, framework)
     const contract = agentContract(item)
+    const uiSdk = sdkControls(item, framework)
     return {
       name: item.name,
       type: item.type,
@@ -35,6 +36,7 @@ export function compileDistribution(framework: Framework) {
       meta: {
         layer: item.layer,
         category: item.category,
+        uiSdk: uiSdk.length ? uiSdk : undefined,
         framework: framework === "react" ? "react@19" : "solid@2",
         agent: item.agent,
         group: item.layer ? groupOf(item) : undefined,

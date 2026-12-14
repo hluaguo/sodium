@@ -26,7 +26,7 @@ Choose the smallest unit someone can reuse as a whole. Start with the public API
 3. [Motion Editor](https://sodium-ui.dev/blocks/motion-editor#parts) combines Easing Editor with a duration slider, a CSS input and copy and apply controls. The block edits a complete timing function and duration.
 4. [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) connects Motion Editor and Motion Comparison. Edit a curve, compare it against a reference, then share the session or export CSS.
 
-Open **Parts** on an item to follow its direct imports and consumers. **Install** also lists the dependencies of those imports. The complete example may add controls of its own.
+Open **Parts** on an item to follow its direct imports and consumers. For a styled wrapper such as [Dialog](https://sodium-ui.dev/components/dialog#parts), the **UI SDK** row links to the unstyled control for the selected framework. **Install** also lists the dependencies of the Sodium imports. The complete example may add controls of its own.
 
 Sodium MCP follows the same links. Ask `sodium_components` for `{"parts_of":"motion-studio","layer":"block"}` to find its two sections. Use `{"uses":"easing-editor","direct":true}` to find direct consumers. Leave out `direct` to follow the full chain.
 

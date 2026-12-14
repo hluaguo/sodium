@@ -27,16 +27,40 @@ for (const item of registry) {
   }
 }
 
-function imports(path: string, code: string) {
+function sourceModule(path: string, code: string) {
   const parsed = parseSync(path, code)
   if (parsed.errors.length) throw new Error(`${path}: ${parsed.errors[0].message}`)
+  return parsed.module
+}
+
+export function sdkControls(item: RegistryItem, framework: Framework) {
+  const modules = new Set<string>()
+  const prefix = `@ui-sdk/${framework}/`
+  for (const { path } of item.implementations?.[framework] ?? []) {
+    const code = readFileSync(new URL("../registry/" + path, import.meta.url), "utf8")
+    const { staticImports, staticExports } = sourceModule(path, code)
+    for (const { moduleRequest, entries } of staticImports)
+      if (entries.some((entry) => !entry.isType)) modules.add(moduleRequest.value)
+    for (const { entries } of staticExports)
+      for (const { moduleRequest, isType } of entries) if (moduleRequest && !isType) modules.add(moduleRequest.value)
+  }
+  return [...modules].flatMap((specifier) => {
+    if (!specifier.startsWith(prefix)) return []
+    const name = specifier.slice(prefix.length)
+    if (name === "primitive") return []
+    return [{ module: specifier, docs: `https://ui-sdk.dev/docs/${framework}/components/${name}` }]
+  })
+}
+
+function imports(path: string, code: string) {
+  const parsed = sourceModule(path, code)
   const local = (specifier: string) => /^(?:@\/|\.|@registry\/)/.test(specifier)
   return [
-    ...parsed.module.staticImports.map(({ moduleRequest, entries }) => ({
+    ...parsed.staticImports.map(({ moduleRequest, entries }) => ({
       specifier: moduleRequest.value,
       runtime: entries.some((entry) => !entry.isType),
     })),
-    ...parsed.module.staticExports.flatMap(({ entries }) =>
+    ...parsed.staticExports.flatMap(({ entries }) =>
       entries.flatMap(({ moduleRequest }) =>
         moduleRequest ? [{ specifier: moduleRequest.value, runtime: false }] : [],
       ),

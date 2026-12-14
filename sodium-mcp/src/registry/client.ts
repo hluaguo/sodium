@@ -55,6 +55,7 @@ export type RegistryItem = IndexItem & {
   meta?: {
     snapshot?: Snapshot
     hashes?: Record<string, string>
+    uiSdk?: { module: string; docs: string }[]
     usage?: string
     demos?: { example: string[]; variants: Record<string, string[]> }
     contract?: BridgeContract

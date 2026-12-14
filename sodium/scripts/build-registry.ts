@@ -51,7 +51,7 @@ for (const framework of FRAMEWORKS) {
     }
     await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
     if (demos) {
-      const markdown = componentMarkdown(item.name, SITE_URL, framework, demos.variants, demos.example)
+      const markdown = componentMarkdown(item.name, SITE_URL, framework, demos.variants, demos.example, item.meta.uiSdk)
       docs.push(markdown)
       allDocs.push(markdown)
       await write(`${item.name}.md`, markdown)

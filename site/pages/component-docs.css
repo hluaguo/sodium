@@ -220,6 +220,18 @@
 .component-doc .item-connections .item-relation {
   column-gap: 1rem;
 }
+.component-doc .sdk-control {
+  font: var(--sd-text-xs) / var(--relation-height) var(--sd-font-mono);
+  overflow-wrap: anywhere;
+}
+
+.component-doc .sdk-control svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  vertical-align: -0.125rem;
+  color: var(--sd-muted-fg);
+}
+
 .component-doc .component-recipe {
   display: grid;
   grid-template-columns: 1fr auto;

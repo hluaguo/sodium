@@ -6,6 +6,7 @@ import { redirects } from "../site/lib/redirects.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
 import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
+import { sdkControls } from "../sodium/scripts/demos.ts"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
 import {
   examplePath,
@@ -243,9 +244,12 @@ function itemBody(item: RegistryItem) {
     if (item.agent.note) out.push(`<p>${inline(item.agent.note)}</p>`)
   }
 
-  const parts = partsOf(item.name)
+  const controls = FRAMEWORKS.flatMap((fw) =>
+    sdkControls(item, fw).map((control) => link(control.docs, control.module)),
+  )
+  const parts = [...partsOf(item.name).map(itemLink), ...controls]
   const consumers = usedBy(item.name)
-  if (parts.length) out.push('<h2 id="parts">Built from</h2>', list(parts.map(itemLink)))
+  if (parts.length) out.push('<h2 id="parts">Built from</h2>', list(parts))
   if (consumers.length)
     out.push(
       `<h2${parts.length ? "" : ' id="parts"'}>Used by</h2>`,
