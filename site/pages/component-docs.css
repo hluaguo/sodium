@@ -347,6 +347,69 @@
 .component-doc .api-part > p {
   margin-block: 0.75rem;
 }
+.component-doc .component-api {
+  container: component-api / inline-size;
+}
+@container component-api (width < 38rem) {
+  .component-doc .api-part .table-wrap table {
+    display: block;
+    font-size: var(--sd-text-sm);
+    line-height: 1.5;
+  }
+  .component-doc .api-part thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .component-doc .api-part tbody {
+    display: block;
+  }
+  .component-doc .api-part tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    padding: 1rem;
+  }
+  .component-doc .api-part tbody tr + tr {
+    border-top: 1px solid var(--hairline);
+  }
+  .component-doc .api-part tbody td {
+    padding: 0;
+    border: 0;
+    width: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .component-doc .api-part tbody td:last-child {
+    flex: 1 0 100%;
+    color: var(--sd-muted-fg);
+  }
+  .component-doc .api-part tbody td:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+  }
+  .component-doc .api-part tbody td code:not([data-slot]) {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: var(--sd-text-xs);
+  }
+  .component-doc .api-part .prop-type {
+    color: var(--sd-muted-fg);
+  }
+  .component-doc .api-part .prop-default:has(.muted) {
+    display: none;
+  }
+  .component-doc .api-part .prop-default code::before {
+    content: "= ";
+    color: var(--sd-muted-fg);
+  }
+}
 .component-doc .agent-api {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

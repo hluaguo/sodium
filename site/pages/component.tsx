@@ -262,7 +262,9 @@ function ComponentDocs(props: { item: RegistryItem }) {
                           <td>
                             <code class="prop-type">{p.type}</code>
                           </td>
-                          <td>{p.default ? <code>{p.default}</code> : <span class="muted">–</span>}</td>
+                          <td class="prop-default">
+                            {p.default ? <code>{p.default}</code> : <span class="muted">–</span>}
+                          </td>
                           <td>{p.description}</td>
                         </tr>
                       )}
