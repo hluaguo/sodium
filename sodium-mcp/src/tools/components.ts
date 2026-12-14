@@ -12,7 +12,7 @@ export const components = defineTool({
   name: "sodium_components",
   title: "Sodium components",
   description:
-    "Find Sodium UI by query, layer, or uses (a dependency). Request name for docs, primitive usage, actions, files and install details. " +
+    "Find Sodium UI by query or layer. Use parts_of to explore an item’s building blocks or uses to find its consumers. Request name for docs, primitive usage, actions, files and install details. " +
     "With name, pass source to read one file, example or variant. " +
     "Use recipe=true to search walkthroughs, or pass a recipe slug for steps, source arguments and required dependencies. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
@@ -31,6 +31,12 @@ export const components = defineTool({
       .min(1)
       .optional()
       .describe("Find items that depend on this name, directly or through another item."),
+    direct: z.boolean().optional().describe("With uses, return direct consumers only. Defaults to false."),
+    parts_of: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("List the named item's direct parts. Excludes themes and example-only imports."),
     limit: z.number().int().min(1).max(LIST_LIMIT).default(LIST_LIMIT),
     tokens: z.enum(["css", "tailwind"]).optional().describe("Recipe token system. Defaults to CSS."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
@@ -67,11 +73,16 @@ export const components = defineTool({
   async run(args, { session, registry }) {
     const recipe = typeof args.recipe === "string" ? args.recipe : undefined
     const searching =
-      args.recipe === true || args.query !== undefined || args.layer !== undefined || args.uses !== undefined
+      args.recipe === true ||
+      args.query !== undefined ||
+      args.layer !== undefined ||
+      args.uses !== undefined ||
+      args.parts_of !== undefined
     if ([args.name !== undefined, searching, args.check, !!recipe].filter(Boolean).length > 1)
       throw new ToolError("Specify one of search, name, recipe slug or check.")
-    if (args.recipe === true && args.layer)
-      throw new ToolError("Search recipes with query or uses. Layer applies to registry items.")
+    if (args.recipe === true && (args.layer || args.parts_of || args.direct))
+      throw new ToolError("Search recipes with query or uses. Layer, parts_of and direct apply to registry items.")
+    if (args.direct && !args.uses) throw new ToolError("Set uses to the item whose direct consumers you want.")
     if (args.source && !args.name) throw new ToolError("Use source with one item name.")
     if ((args.start_line || args.lines) && !args.source) throw new ToolError("Use start_line and lines with source.")
     if (args.tokens && !recipe) throw new ToolError("Use tokens with a recipe slug.")
@@ -125,7 +136,7 @@ export const components = defineTool({
       return { value: { framework: args.framework, ...searchRecipes(recipes, args) } }
     }
     const related =
-      args.query?.trim() && !args.layer && !args.uses && !args.offset
+      args.query?.trim() && !args.layer && !args.uses && !args.parts_of && !args.offset
         ? searchRecipes(recipes, { ...args, limit: Math.min(3, args.limit) }).recipes
         : []
     return {

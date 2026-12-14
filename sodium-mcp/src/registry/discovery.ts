@@ -44,7 +44,14 @@ export function unknownItem(name: string, items: IndexItem[]) {
   return new ToolError(`No registry item named '${name}'.`, didYouMean.length ? { didYouMean } : {})
 }
 
-function consumers(items: IndexItem[], target: string) {
+function partsOf(items: IndexItem[], target: string) {
+  const item = items.find((entry) => entry.name === target)
+  if (!item) throw unknownItem(target, items)
+  if (!item.meta?.requires) throw new ToolError("This registry index does not list dependencies. Try a name lookup.")
+  return new Set(item.meta.requires)
+}
+
+function consumers(items: IndexItem[], target: string, direct = false) {
   if (!items.some((item) => item.name === target)) throw unknownItem(target, items)
   const reverse = new Map<string, string[]>()
   for (const item of items) {
@@ -55,6 +62,7 @@ function consumers(items: IndexItem[], target: string) {
       reverse.set(dependency, list)
     }
   }
+  if (direct) return new Set(reverse.get(target))
   const found = new Set([target])
   for (const name of found) for (const consumer of reverse.get(name) ?? []) found.add(consumer)
   found.delete(target)
@@ -90,7 +98,15 @@ function match(item: IndexItem, query: string, words: string[]) {
   return { score: score + (words.length - other.length), item, variants: variants?.length ? variants : undefined }
 }
 
-type Search = { query?: string; layer?: string; uses?: string; limit: number; offset: number }
+type Search = {
+  query?: string
+  layer?: string
+  uses?: string
+  direct?: boolean
+  parts_of?: string
+  limit: number
+  offset: number
+}
 
 export function searchRecipes(recipes: Recipe[], search: Search) {
   const query = normalize(search.query ?? "")
@@ -163,13 +179,15 @@ export async function planRecipe(
 }
 
 export function searchRegistry(items: IndexItem[], search: Search) {
-  const users = search.uses ? consumers(items, search.uses) : undefined
+  const users = search.uses ? consumers(items, search.uses, search.direct) : undefined
+  const parts = search.parts_of ? partsOf(items, search.parts_of) : undefined
   const query = normalize(search.query ?? "").replace(/\b(primitive|component|block|template)s\b/g, "$1")
   const words = [...new Set(query.split(" ").filter(Boolean))]
   const matches = items
     .flatMap((item) => {
       if (search.layer && item.meta?.layer !== search.layer) return []
       if (users && !users.has(item.name)) return []
+      if (parts && (!parts.has(item.name) || item.type === "registry:style")) return []
       const result = match(item, query, words)
       return result ? [result] : []
     })

@@ -67,11 +67,24 @@ Use `sodium_components` without opening a browser for a search, a `name` lookup 
 
 ### Search by task or dependency
 
-Combine any of these filters. Omit all three to browse the registry in order.
+Combine filters or leave them out to browse the registry in order.
 
 - `query` matches words in names, titles, descriptions, layers, categories, groups, features, aliases and variants. Exact names rank first. Matching variant IDs appear in `variants`. Try `login` for Sign In or `button with icon` for a specific example.
 - `layer` selects `primitive`, `component`, `block` or `template`. Primitives supply unstyled interaction, layout and data mechanics. Components provide styled UI elements. Blocks coordinate several components in a section. Templates connect sections across a complete workflow. Themes have a null layer.
-- `uses` finds items that require another registry item directly or through their dependencies. It ignores dependencies exclusive to examples.
+- `uses` finds items that require another registry item directly or through their dependencies. Add `direct: true` to see only direct consumers.
+- `parts_of` lists direct parts of an installed item. Both directions ignore imports used only by examples. Parts also exclude theme files.
+
+For example, find the blocks inside Motion Studio, then see which blocks directly use Easing Editor.
+
+```json
+{ "parts_of": "motion-studio", "layer": "block" }
+```
+
+```json
+{ "uses": "easing-editor", "direct": true, "layer": "block" }
+```
+
+To include indirect dependencies, leave out `direct`.
 
 ```json
 { "layer": "template", "uses": "histogram", "limit": 5 }
