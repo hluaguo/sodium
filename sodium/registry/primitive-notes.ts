@@ -1,4 +1,16 @@
 const notes: Record<string, string> = {
+  "hold-control":
+    "Hold the supplied button for 900 ms. A trusted activation from assistive technology arms it for a second press. Keep the button text accessible. Return the cleanup when the view closes.",
+  "slide-control":
+    "Give the rail an accessible name and a child marked data-sd-slide-thumb. Set its touch-action to none and position the thumb using the reported percentage. Use an optional data-sd-slide-travel element to set the available distance.",
+  "angle-control":
+    "Give the element an accessible name. The control announces whole degrees. Use arrow keys for single steps and Page Up or Page Down for 15 degrees.",
+  "drawing-grid":
+    "The example draws both diagonals by mirroring a corner and the center. Use the root part for pointer and keyboard input. Give each cell a zero-based data-sd-pixel index in row order. setCell takes a one-based row, column and fill state.",
+  "glyph-matrix":
+    "Each row is a string of # and . characters. glyphLine interpolates across skipped cells using zero-based indices. glyphSvg produces an SVG that inherits the text color.",
+  "cubic-bezier":
+    "CSS requires both X coordinates to be between 0 and 1. Y can exceed those bounds to create overshoot. Sample bezierProgress at a fraction of the duration.",
   "ambient-motion":
     "Pass a Web Animation and its element. Call the returned function when the element unmounts, and cancel the animation when you no longer need it.",
   bento:

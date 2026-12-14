@@ -1,18 +1,14 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
-import { blankGlyph, glyphLine, isGlyph, type Glyph, type GlyphShape, type GlyphSymmetry } from "./sodium-glyph-matrix"
+import { blankGlyph, glyphLine, isGlyph, type Glyph, type GlyphSymmetry } from "./sodium-glyph-matrix"
 
-export type GlyphEditorProps = {
-  label?: string
+export type DrawingGridOptions = {
   value?: Glyph
   defaultValue?: Glyph
   onValueChange?: (rows: Glyph) => void
   symmetry?: GlyphSymmetry
-  shape?: GlyphShape
-  underlay?: Glyph
   disabled?: boolean
 }
 
-type Options = Omit<GlyphEditorProps, "label" | "shape" | "underlay">
 type State = { symmetry?: GlyphSymmetry; value: Glyph; draft: Glyph | null; cursor: number; disabled: boolean }
 
 function checked(rows: Glyph) {
@@ -42,7 +38,7 @@ export const glyphEditorPrimitive = definePrimitive({
   name: "glyph-editor",
   options: { value: "value", defaultValue: "value", onValueChange: "callback", symmetry: "value", disabled: "boolean" },
   controlled: ["value"],
-  state: (options: Options): State => ({
+  state: (options: DrawingGridOptions): State => ({
     value: checked(options.value ?? options.defaultValue ?? blankGlyph()),
     draft: null,
     cursor: 0,

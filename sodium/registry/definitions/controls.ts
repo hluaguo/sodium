@@ -2539,9 +2539,9 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Input",
     description: "Paint a dot or pixel icon with continuous strokes, mirrored drawing and keyboard navigation.",
-    ...ui("glyph-editor", ["glyph-editor"]),
+    ...ui("glyph-editor"),
     dependencies: deps,
-    registryDependencies: ["theme", "glyph-matrix"],
+    registryDependencies: ["theme", "drawing-grid", "glyph-matrix"],
     parts: ["GlyphEditor"],
     usage: '<GlyphEditor label="Draw a glyph" defaultValue={["...", ".#.", "..."]} />',
     props: [
@@ -3302,9 +3302,9 @@ export const controls: RegistryItem[] = [
     category: "Interaction",
     description:
       "A deliberate 900 ms hold with visible progress, cancel-on-release feedback, and a two-activation alternative for assistive technology.",
-    ...ui("hold-to-confirm", ["hold-to-confirm"]),
+    ...ui("hold-to-confirm"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "hold-control"],
     parts: ["HoldToConfirm"],
     usage: `<HoldToConfirm label="Hold to archive" confirmedLabel="Archived" onConfirm={() => archive()} />`,
     props: [
@@ -3486,9 +3486,9 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "Set a rotation in whole degrees by dragging around a dial or using the keyboard.",
-    ...ui("rotation-dial", ["rotation-dial"]),
+    ...ui("rotation-dial"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "angle-control"],
     parts: ["RotationDial"],
     usage: `<RotationDial label="Artwork rotation" defaultValue={180} />`,
     props: [
@@ -3516,9 +3516,9 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description: "A horizontal confirmation rail with a draggable thumb, proportional fill and a keyboard alternative.",
-    ...ui("slide-to-confirm", ["slide-to-confirm"]),
+    ...ui("slide-to-confirm"),
     dependencies: deps,
-    registryDependencies: ["theme"],
+    registryDependencies: ["theme", "slide-control"],
     parts: ["SlideToConfirm"],
     usage: `<SlideToConfirm label="Slide to publish release" onConfirm={() => publish()} />`,
     props: [

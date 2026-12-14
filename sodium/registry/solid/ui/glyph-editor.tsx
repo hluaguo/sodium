@@ -1,9 +1,10 @@
 import { For } from "solid-js"
 import { createParts } from "@ui-sdk/solid/primitive"
-import { glyphEditorPrimitive, type GlyphEditorProps } from "@/lib/sodium-glyph-editor"
+import { glyphEditorPrimitive, type DrawingGridOptions } from "@/lib/sodium-glyph-editor"
+import type { Glyph, GlyphShape } from "@/lib/sodium-glyph-matrix"
 import "./glyph-editor.css"
 
-export type { GlyphEditorProps }
+export type GlyphEditorProps = DrawingGridOptions & { label?: string; shape?: GlyphShape; underlay?: Glyph }
 export type { Glyph, GlyphShape, GlyphSymmetry } from "@/lib/sodium-glyph-matrix"
 
 const { Root } = createParts(glyphEditorPrimitive, { root: "div" })

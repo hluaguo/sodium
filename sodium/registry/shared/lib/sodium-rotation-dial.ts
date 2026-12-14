@@ -1,7 +1,6 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
 
-export type RotationDialProps = {
-  label?: string
+export type AngleControlOptions = {
   value?: number
   defaultValue?: number
   disabled?: boolean
@@ -25,7 +24,7 @@ export const rotationDialPrimitive = definePrimitive({
   name: "rotation-dial",
   options: { value: "number", defaultValue: "number", disabled: "boolean", onValueChange: "callback" },
   controlled: ["value"],
-  state: (options: Omit<RotationDialProps, "label">) => ({
+  state: (options: AngleControlOptions) => ({
     value: degrees(options.value ?? options.defaultValue ?? 0),
     disabled: !!options.disabled,
   }),

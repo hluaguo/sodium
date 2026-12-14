@@ -351,24 +351,15 @@ export const PRIMITIVES = registry.filter((item) => item.layer === "primitive")
 export const primitiveConsumers = (name: string) => registry.filter((item) => item.registryDependencies.includes(name))
 
 const primitiveGroups: [title: string, names: string[]][] = [
-  ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion", "cubic-bezier", "glyph-matrix"]],
-  ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],
-  ["State", ["pending-action", "color-scheme", "clock", "readout"]],
+  ["Controls", ["hold-control", "slide-control", "angle-control", "drawing-grid"]],
+  ["Layout & interaction", ["bento", "bento-layout", "hover-collection", "scroll-spy", "stick-to-bottom"]],
+  ["Motion & time", ["ambient-motion", "cubic-bezier", "flip", "clock"]],
+  ["State", ["pending-action", "color-scheme", "readout"]],
   [
-    "Data & export",
-    [
-      "table-view",
-      "column-summary",
-      "distribution",
-      "plot-series",
-      "time-buckets",
-      "schedule",
-      "clipboard",
-      "csv",
-      "icalendar",
-      "download-text",
-    ],
+    "Data & geometry",
+    ["table-view", "column-summary", "distribution", "plot-series", "time-buckets", "schedule", "glyph-matrix"],
   ],
+  ["Import & export", ["csv", "icalendar", "clipboard", "download-text"]],
 ]
 const groupedPrimitives = new Set(primitiveGroups.flatMap(([, names]) => names))
 export const PRIMITIVE_GROUPS = [

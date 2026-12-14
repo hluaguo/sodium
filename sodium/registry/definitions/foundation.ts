@@ -3,6 +3,30 @@ import { deps, TOKEN_SYSTEM_INFO } from "../contracts.ts"
 import { primitive } from "./builders.ts"
 export const foundation: RegistryItem[] = [
   primitive(
+    "hold-control",
+    "Hold Control",
+    "Recognize a sustained press, cancel on release or Escape, and accept two virtual activations.",
+    { source: "hold-to-confirm", dependencies: deps },
+  ),
+  primitive(
+    "slide-control",
+    "Slide Control",
+    "Track a confirmation gesture along a rail. Commit at a threshold or with a keyboard command.",
+    { source: "slide-to-confirm", dependencies: deps },
+  ),
+  primitive(
+    "angle-control",
+    "Angle Control",
+    "Map pointer position and keyboard steps to an angle. Values wrap at 360 degrees.",
+    { source: "rotation-dial", dependencies: deps },
+  ),
+  primitive(
+    "drawing-grid",
+    "Drawing Grid",
+    "Handle pointer strokes, mirrored drawing and keyboard focus on a square grid. Commit once per stroke.",
+    { source: "glyph-editor", dependencies: deps, registryDependencies: ["glyph-matrix"] },
+  ),
+  primitive(
     "glyph-matrix",
     "Glyph Matrix",
     "Draw on square grids with glyphLine(rows, from, to, filled), rotate or mirror a glyph and export a currentColor SVG with glyphSvg(rows).",

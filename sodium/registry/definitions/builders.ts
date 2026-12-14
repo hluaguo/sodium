@@ -8,7 +8,10 @@ export function primitive(
   name: string,
   title: string,
   description: string,
-  requirements: Partial<Pick<RegistryItem, "dependencies" | "registryDependencies">> = {},
+  {
+    source = name,
+    ...requirements
+  }: Partial<Pick<RegistryItem, "dependencies" | "registryDependencies">> & { source?: string } = {},
 ): RegistryItem {
   return {
     name,
@@ -17,7 +20,7 @@ export function primitive(
     type: "registry:lib",
     layer: "primitive",
     category: "Foundation",
-    sharedFiles: [sharedLib(name)],
+    sharedFiles: [sharedLib(source)],
     dependencies: [],
     registryDependencies: [],
     ...requirements,
