@@ -1,7 +1,7 @@
 @layer sodium {
   [data-slot="work-grid"] {
-    --_ratio: var(--sd-work-grid-ratio, 4 / 3);
-    --_zoom: var(--sd-work-grid-zoom, 1.04);
+    --sd-media-ratio: var(--sd-work-grid-ratio, 4 / 3);
+    --sd-media-zoom: var(--sd-work-grid-zoom, 1.04);
 
     container-type: inline-size;
     display: grid;
@@ -67,72 +67,5 @@
 
   [data-sd-work-card] {
     min-width: 0;
-  }
-
-  [data-slot="work-grid-link"] {
-    display: grid;
-    gap: 0.75rem;
-    color: inherit;
-    text-decoration: none;
-    border-radius: var(--sd-radius-lg);
-
-    &:focus-visible {
-      outline: 2px solid var(--sd-ring);
-      outline-offset: 4px;
-    }
-  }
-
-  [data-sd-work-media] {
-    display: block;
-    overflow: hidden;
-    aspect-ratio: var(--_ratio);
-    border-radius: var(--sd-radius-lg);
-    background: var(--sd-muted);
-
-    & :is(img, video) {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: scale var(--sd-duration-scene) var(--sd-ease);
-    }
-  }
-
-  @media (hover: hover) {
-    [data-slot="work-grid-link"]:hover [data-sd-work-media] :is(img, video) {
-      scale: var(--_zoom);
-    }
-  }
-  [data-slot="work-grid-link"]:focus-visible [data-sd-work-media] :is(img, video) {
-    scale: var(--_zoom);
-  }
-
-  [data-sd-work-caption] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.5rem;
-    min-width: 0;
-    font-size: var(--sd-text-sm);
-  }
-
-  [data-sd-work-title] {
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-
-  [data-sd-work-meta] {
-    color: var(--sd-muted-fg);
-
-    & > [aria-hidden] {
-      margin-inline-end: 0.25rem;
-      color: var(--sd-border-control);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-sd-work-media] :is(img, video) {
-      scale: none !important;
-    }
   }
 }

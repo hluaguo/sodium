@@ -1,15 +1,9 @@
-import { observeMotion } from "./sodium-ambient-motion"
+import type { MediaLinkSource, MediaLinkProps } from "./sodium-media-link"
 
-export type WorkGridMedia =
-  | { kind: "image"; src: string; alt: string }
-  | { kind: "video"; src: string; poster?: string; alt: string }
-export type WorkGridProject = {
+export type WorkGridMedia = MediaLinkSource
+export type WorkGridProject = MediaLinkProps & {
   id: string
-  title: string
-  meta?: string
-  href: string
   tags?: string[]
-  media: WorkGridMedia
 }
 
 export const ALL_WORK = "all"
@@ -20,27 +14,3 @@ export const workTags = (projects: readonly WorkGridProject[]) => [
 
 export const visibleWork = (projects: readonly WorkGridProject[], tag: string) =>
   tag === ALL_WORK ? [...projects] : projects.filter((project) => project.tags?.includes(tag))
-
-export function playWhenVisible(root: HTMLElement) {
-  const win = root.ownerDocument.defaultView ?? window
-  const reduced = win.matchMedia("(prefers-reduced-motion: reduce)")
-  let visible = false
-  const sync = () => {
-    for (const video of root.querySelectorAll<HTMLVideoElement>("video[data-sd-work-video]")) {
-      if (visible && !reduced.matches) void video.play().catch(() => {})
-      else video.pause()
-    }
-  }
-  const stop = observeMotion(root, (next) => {
-    visible = next
-    sync()
-  })
-  const mutations = new MutationObserver(sync)
-  mutations.observe(root, { childList: true, subtree: true })
-  reduced.addEventListener("change", sync)
-  return () => {
-    stop()
-    mutations.disconnect()
-    reduced.removeEventListener("change", sync)
-  }
-}

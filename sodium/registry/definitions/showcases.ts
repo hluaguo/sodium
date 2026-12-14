@@ -2342,7 +2342,7 @@ export const showcases: RegistryItem[] = [
     title: "Trip Itinerary",
     description:
       "Build a multi-day schedule with activity details, editable travel plans, and in-context day navigation.",
-    registryDependencies: ["button", "input", "select", "tabs", "toggle", "flip"],
+    registryDependencies: ["button", "input", "select", "tabs", "toggle", "flip", "reorder"],
     helpers: ["trip-itinerary"],
     parts: ["TripItinerary"],
     usage: '<TripItinerary title="Weekend on the coast" defaultDays={days} onDaysChange={saveItinerary} />',
@@ -2444,7 +2444,7 @@ export const showcases: RegistryItem[] = [
     layer: "block",
     title: "Media Queue",
     description: "Explore a playback queue with waveform seeking, transport controls, and editable track order.",
-    registryDependencies: ["button", "slider", "flip"],
+    registryDependencies: ["button", "slider", "flip", "reorder"],
     helpers: ["media-queue"],
     parts: ["MediaQueue"],
     usage:
@@ -4822,7 +4822,7 @@ export const showcases: RegistryItem[] = [
     title: "Work Grid",
     description:
       "Projects as captioned artwork in a responsive grid, filtered by tag, with videos that play only on screen.",
-    registryDependencies: ["segmented-control", "flip", "ambient-motion"],
+    registryDependencies: ["segmented-control", "media-link", "flip"],
     helpers: ["work-grid"],
     parts: ["WorkGrid"],
     usage: "<WorkGrid projects={projects} />",

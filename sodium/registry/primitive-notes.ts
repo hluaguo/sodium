@@ -29,6 +29,8 @@ const notes: Record<string, string> = {
   distribution:
     "The median is 46 and the 95th percentile is 74.2. Non-finite readings are skipped. Empty samples produce no bins and return undefined for percentiles.",
   "download-text": "Call this from a user action. The browser handles the location and may ask for confirmation.",
+  reorder:
+    "Indices start at zero. The destination clamps to the nearest end. An invalid source, a noninteger index or an unchanged position returns the original array, so callers can skip unnecessary work.",
   flip: "Give each row a unique, stable data-id. The callback returns true only when the order changes. Include the theme stylesheet to use Sodium’s motion tokens.",
   "hover-collection":
     "Attach the handlers to a list. The last label stays visible between items and clears when the pointer leaves the list. Call the returned function on unmount.",

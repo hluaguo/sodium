@@ -36,6 +36,11 @@ export const foundation: RegistryItem[] = [
     "Cubic Bézier",
     "Read CSS easing functions with parseBezier(css), write them with bezierCss(curve) and sample progress at a time fraction with bezierProgress(curve, time).",
   ),
+  primitive(
+    "reorder",
+    "Reorder",
+    "Move an entry to a new index without mutating the original array. Use moveAt(items, from, to) for keyboard, pointer and programmatic reordering.",
+  ),
   primitive("bento", "Bento Packing", "Pack tiles into rows for a given track count with packBento(items, tracks)."),
   primitive("bento-layout", "Bento Layout", "Observe intrinsic tile sizes and animate a responsive bento layout.", {
     registryDependencies: ["bento", "flip"],

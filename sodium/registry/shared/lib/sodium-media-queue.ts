@@ -1,5 +1,6 @@
 import { createChange, createController, definePrimitive, elements, type ChangeDetails } from "@ui-sdk/core"
 import { flip } from "./sodium-flip"
+import { moveAt } from "./sodium-reorder"
 
 export type MediaTrackBase = {
   id: string
@@ -301,12 +302,10 @@ export const mediaQueuePrimitive = definePrimitive({
     const moveTrack = (ref: string | number, position: number, event?: Event) => {
       ensureEditable()
       const id = resolveTrack(ref)
-      const currentOrder = order()
-      const without = currentOrder.filter((item) => item !== id)
-      const index = Math.min(Math.max(Math.round(position) - 1, 0), without.length)
-      without.splice(index, 0, id)
-      if (without.join("\u0000") === currentOrder.join("\u0000")) return false
-      return flip(rows(), () => change("order", without, { reason: "reorder", event }))
+      const current = order()
+      const next = moveAt(current, current.indexOf(id), Math.round(position) - 1)
+      if (next === current) return false
+      return flip(rows(), () => change("order", next, { reason: "reorder", event }))
     }
 
     const api: MediaQueueController = {

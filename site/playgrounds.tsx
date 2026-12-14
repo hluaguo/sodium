@@ -47,6 +47,7 @@ const AttachmentListDemo = lazy(() =>
   import("@registry/solid/examples/attachment-list").then((m) => ({ default: m.Example })),
 )
 const DiffLinesDemo = lazy(() => import("@registry/solid/examples/diff-lines").then((m) => ({ default: m.Example })))
+const MediaLinkDemo = lazy(() => import("@registry/solid/examples/media-link").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
 const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
@@ -512,6 +513,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <DiffLinesDemo lineNumbers={props.v.lineNumbers} wrap={props.v.wrap} />,
     snippet: (v) =>
       `<DiffLines label="Format count" lines={changes}${v.lineNumbers ? " lineNumbers={[18, 21]}" : ""}${v.wrap ? " wrap" : ""} />`,
+  },
+  "media-link": {
+    Demo: (props) => <MediaLinkDemo title={props.v.title} meta={props.v.meta} />,
+    snippet: (v) =>
+      `<MediaLink title=${jsxAttribute(v.title)} href="/work" media={cover}${v.meta ? ' meta="Portfolio"' : ""} />`,
   },
   "file-input": {
     Demo: (props) => <FileInputDemo multiple={props.v.multiple} disabled={props.v.disabled} />,

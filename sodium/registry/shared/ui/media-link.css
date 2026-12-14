@@ -1,0 +1,71 @@
+@layer sodium {
+  [data-slot="media-link"] {
+    display: grid;
+    gap: 0.75rem;
+    color: var(--sd-fg);
+    min-width: 0;
+    text-decoration: none;
+    border-radius: var(--sd-radius-lg);
+
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 4px;
+    }
+  }
+
+  [data-slot="media-link-artwork"] {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    aspect-ratio: var(--sd-media-ratio, 4 / 3);
+    border-radius: var(--sd-radius-lg);
+    background: var(--sd-muted);
+
+    & :is(img, video) {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: scale var(--sd-duration-scene) var(--sd-ease);
+    }
+  }
+
+  @media (hover: hover) {
+    [data-slot="media-link"]:hover [data-slot="media-link-artwork"] :is(img, video) {
+      scale: var(--sd-media-zoom, 1.04);
+    }
+  }
+  [data-slot="media-link"]:focus-visible [data-slot="media-link-artwork"] :is(img, video) {
+    scale: var(--sd-media-zoom, 1.04);
+  }
+
+  [data-slot="media-link-caption"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+    font-size: var(--sd-text-sm);
+  }
+
+  [data-sd-media-title] {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  [data-sd-media-meta] {
+    color: var(--sd-muted-fg);
+    overflow-wrap: anywhere;
+
+    & > [aria-hidden] {
+      margin-inline-end: 0.25rem;
+      color: var(--sd-border-control);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="media-link-artwork"] :is(img, video) {
+      scale: none !important;
+    }
+  }
+}

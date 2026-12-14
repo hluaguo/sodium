@@ -1,4 +1,8 @@
 const aliases: Record<string, string[]> = {
+  reorder: ["move", "sort", "sequence", "shift", "list"],
+  "attachment-list": ["files", "chips", "upload", "remove"],
+  "diff-lines": ["patch", "difference", "code changes", "source"],
+  "media-link": ["thumbnail", "cover", "portfolio", "preview"],
   accordion: ["faq", "expandable"],
   "account-settings": ["profile", "preferences"],
   "activity-heatmap": ["calendar chart", "contributions"],

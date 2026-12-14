@@ -138,11 +138,10 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
     })
     await page.waitForFunction(() => !(window as unknown as Announcing).pendingAnnouncements.size)
     await page.waitForFunction(() => {
-      const grid = document.querySelector('[data-slot="work-grid"]')
-      if (grid) {
-        const rect = grid.getBoundingClientRect()
+      for (const video of document.querySelectorAll('[data-slot="media-link-video"]')) {
+        const rect = video.getBoundingClientRect()
         const visible = rect.bottom >= 0 && rect.top <= innerHeight && rect.right >= 0 && rect.left <= innerWidth
-        if (visible === grid.hasAttribute("data-offscreen")) return false
+        if (visible === video.hasAttribute("data-offscreen")) return false
       }
       const panels = document.querySelectorAll<HTMLElement>(
         '[data-slot="accordion-panel"], [data-slot="collapsible-panel"]',

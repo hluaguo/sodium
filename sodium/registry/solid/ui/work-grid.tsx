@@ -1,7 +1,8 @@
 import { Dynamic } from "@solidjs/web"
-import { createSignal, For, onSettled, Show } from "solid-js"
+import { createSignal, For, Show } from "solid-js"
 import { flipKeyed } from "@/lib/sodium-flip"
-import { ALL_WORK, playWhenVisible, visibleWork, workTags, type WorkGridProject } from "@/lib/sodium-work-grid"
+import { ALL_WORK, visibleWork, workTags, type WorkGridProject } from "@/lib/sodium-work-grid"
+import { MediaLink } from "./media-link"
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import "./work-grid.css"
 
@@ -21,9 +22,7 @@ export function WorkGrid(props: WorkGridProps) {
   const tag = () => props.value ?? local()
   const tags = () => workTags(props.projects)
   const shown = () => visibleWork(props.projects, tags().includes(tag()) ? tag() : ALL_WORK)
-  let root!: HTMLElement
   let list: HTMLUListElement | undefined
-  onSettled(() => playWhenVisible(root))
   const choose = (next: string) => {
     if (next === tag()) return
     flipKeyed(list, "[data-sd-work-card]", "data-id", () => {
@@ -33,7 +32,7 @@ export function WorkGrid(props: WorkGridProps) {
     })
   }
   return (
-    <section ref={root} data-slot="work-grid" aria-label={props.title ?? "Selected work"}>
+    <section data-slot="work-grid" aria-label={props.title ?? "Selected work"}>
       <header data-slot="work-grid-header">
         <Dynamic component={`h${props.headingLevel ?? 2}` as const} data-slot="work-grid-title">
           {props.title ?? "Selected work"}
@@ -55,35 +54,7 @@ export function WorkGrid(props: WorkGridProps) {
           <For each={shown()}>
             {(project) => (
               <li data-sd-work-card="" data-id={project.id}>
-                <a data-slot="work-grid-link" href={project.href}>
-                  <span data-sd-work-media="">
-                    <Show
-                      when={project.media.kind === "video" && project.media}
-                      fallback={<img src={project.media.src} alt={project.media.alt} loading="lazy" />}
-                    >
-                      {(video) => (
-                        <video
-                          data-sd-work-video=""
-                          src={video().src}
-                          poster={video().poster}
-                          aria-label={video().alt}
-                          muted
-                          loop
-                          playsinline
-                          preload="metadata"
-                        />
-                      )}
-                    </Show>
-                  </span>
-                  <span data-sd-work-caption="">
-                    <span data-sd-work-title="">{project.title}</span>
-                    <Show when={project.meta}>
-                      <span data-sd-work-meta="">
-                        <span aria-hidden="true">/</span> {project.meta}
-                      </span>
-                    </Show>
-                  </span>
-                </a>
+                <MediaLink href={project.href} title={project.title} meta={project.meta} media={project.media} />
               </li>
             )}
           </For>
