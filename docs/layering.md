@@ -19,12 +19,16 @@ Choose the smallest unit someone can reuse as a whole. Start with the public API
 
 **Templates** connect sections across an end-to-end experience. They own page layout, navigation and the state that crosses section boundaries. Data Explorer takes a reader from opening a file through filtering and inspecting records to exporting the result. Each section remains usable on another page.
 
-## Follow one interaction
+## Follow the installed source
 
-1. [Hover Collection](https://sodium-ui.dev/primitives#hover-collection) tracks the active item across gaps. UI SDK supplies the unstyled pressed-state behavior.
-2. [Toggle](https://sodium-ui.dev/components/toggle) adds a visible pressed state, sizes and focus treatment.
-3. [Comparison Table](https://sodium-ui.dev/blocks/comparison-table) combines those controls with a metric grid and a pinned-value readout.
-4. [Benchmark Report](https://sodium-ui.dev/templates/benchmark-report) coordinates the table, release selection and a distribution explorer. Pinning a result changes the samples shown in the report.
+1. [Cubic Bézier](https://sodium-ui.dev/primitives#cubic-bezier) parses, samples and serializes a curve without rendering anything.
+2. [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts) draws the curve. Drag a handle or change one of its four numeric coordinates. The component exposes one curve value.
+3. [Motion Editor](https://sodium-ui.dev/blocks/motion-editor#parts) combines Easing Editor with a duration slider, a CSS input and copy and apply controls. The block edits a complete timing function and duration.
+4. [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) connects Motion Editor and Motion Comparison. Edit a curve, compare it against a reference, then share the session or export CSS.
+
+Open **Parts** on an item to follow its direct imports and consumers. **Install** also lists the dependencies of those imports. The complete example may add controls of its own.
+
+Sodium MCP follows the same links. Ask `sodium_components` for `{"parts_of":"motion-studio","layer":"block"}` to find its two sections. Use `{"uses":"easing-editor","direct":true}` to find direct consumers. Leave out `direct` to follow the full chain.
 
 ## Before registering an item
 

@@ -13,6 +13,9 @@ import {
   itemHref,
   installItems,
   registry,
+  REGISTRY_LAYERS,
+  partsOf,
+  usedBy,
   resolveDependencies,
   previewHref,
   TOKEN_SYSTEM_INFO,
@@ -29,7 +32,7 @@ const NAME_RULE =
 const TOKEN_RULE =
   "Use one theme per project. Plain CSS uses `theme` and --sd-* custom properties. Tailwind v4 uses `theme-tailwind`, which maps the same properties with CSS-first `@theme inline` and declares `@layer ui-sdk, theme, base, sodium, components, utilities;`."
 const DESIGN_RULE =
-  "Follow Sodium's Spatially Continuous Kinetic Minimalism rules: pure monochrome surfaces with semantic status colors only, flat hierarchy (no nested boxes, resting shadows, or decorative gradients), strict 4px spacing grid, progressive disclosure by intent, compositor-only motion with viewport-scaled tokens, and 150ms fade-only reduced motion."
+  "Use Sodium’s design principles. Prefer familiar controls, concise labels, accessible names and feedback in place. Reveal secondary details on demand. Keep surfaces flat and monochrome, reserve color for status, and use a 4px spacing grid. Animate transforms and opacity with viewport-scaled tokens. Limit reduced motion to a 150ms fade."
 
 export const RULES: Record<Framework, string[]> = {
   react: [
@@ -60,6 +63,28 @@ function importLine(item: RegistryItem) {
 
 type VariantSource = { name?: string; title: string; code: string; dependencies: string[] }
 
+function layerTitle(layer: string) {
+  return layer[0].toUpperCase() + layer.slice(1) + "s"
+}
+
+function compositionDocs(item: RegistryItem, siteUrl: string, framework: Framework) {
+  const entries = (label: string, links: RegistryItem[], limit = links.length) => {
+    if (!links.length) return []
+    const page = itemHref(item) + (item.layer === "primitive" ? "" : "#parts")
+    const lines = REGISTRY_LAYERS.toReversed().flatMap((layer) => {
+      const matches = links.filter((link) => link.layer === layer)
+      if (!matches.length) return []
+      const examples = matches
+        .slice(0, limit)
+        .map((link) => `[${link.title}](${registryUrl(siteUrl, framework, link.name, "md")})`)
+      if (matches.length > limit) examples.push(`[${matches.length - limit} more](${siteUrl}${page})`)
+      return [`- ${layerTitle(layer)} · ${examples.join(", ")}`]
+    })
+    return [`## ${label}`, "", ...lines, ""]
+  }
+  return [...entries("Built from", partsOf(item.name)), ...entries("Used by", usedBy(item.name), 6)]
+}
+
 export function componentMarkdown(
   name: string,
   siteUrl: string,
@@ -77,7 +102,6 @@ export function componentMarkdown(
     if (!example) throw new Error(`Missing TypeScript example for ${name}`)
     const items = installItems(name, "css", example.dependencies)
     const packages = [...new Set(items.flatMap((dep) => dependenciesFor(dep, framework)))]
-    const consumers = registry.filter((consumer) => consumer.registryDependencies.includes(name))
     const note = primitiveNote(name)
     return [
       `# ${item.title}`,
@@ -105,14 +129,7 @@ export function componentMarkdown(
       fence("ts", example.code.trimEnd()),
       "",
       ...(note ? [note, ""] : []),
-      ...(consumers.length
-        ? [
-            "## Used by",
-            "",
-            ...consumers.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name, "md")})`),
-            "",
-          ]
-        : []),
+      ...compositionDocs(item, siteUrl, framework),
     ].join("\n")
   }
   const info = FRAMEWORK_INFO[framework]
@@ -259,6 +276,7 @@ export function componentMarkdown(
   }
 
   out.push(
+    ...compositionDocs(item, siteUrl, framework),
     "## Source",
     "",
     ...filesFor(item, framework).map((f) => `- \`${f.target}\``),
@@ -336,14 +354,14 @@ export function llmsTxt(siteUrl: string): string {
     `- [CSS motion and reduced motion](${siteUrl}/docs/motion.md)`,
     "",
     ...registry
-      .filter((i) => i.category === "Foundation")
-      .map((i) => {
-        const ext = i.layer === "primitive" ? "md" : "json"
-        return `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, ext)}) · [Solid](${registryUrl(siteUrl, "solid", i.name, ext)})`
-      }),
+      .filter((i) => i.type === "registry:style")
+      .map(
+        (i) =>
+          `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name)}) · [Solid](${registryUrl(siteUrl, "solid", i.name)})`,
+      ),
     "",
-    ...(["component", "block", "template"] as const).flatMap((layer) => [
-      `## ${layer[0].toUpperCase() + layer.slice(1)}s`,
+    ...REGISTRY_LAYERS.flatMap((layer) => [
+      `## ${layerTitle(layer)}`,
       "",
       ...Object.entries(groups[layer]).flatMap(([group, names]) => [
         `### ${group}`,

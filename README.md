@@ -7,13 +7,13 @@
   </a>
 </h1>
 
-**Sodium gives you UI components, application blocks, and motion effects for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
+**Sodium provides unstyled primitives, styled components, complete UI blocks and page templates for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
 
 [Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore UI blocks](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
 ## Use an example
 
-Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Open an item's **Install** panel to copy its source and dependencies. The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
+Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Open an item's **Install** panel to copy its source and dependencies. Open **Parts** to see what an item uses and where it appears. Try following [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) down to [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts). The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
 
