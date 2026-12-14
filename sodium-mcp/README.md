@@ -132,13 +132,16 @@ To arrange the selection on one page, send `page` with `starter`. The result add
 ```json
 {
   "starter": ["interactive-metric-card", "histogram", "activity-heatmap"],
+  "projectName": "Service metrics",
   "page": { "heading": "Operations", "spans": [6, 6, 12], "gap": 24 }
 }
 ```
 
 `page: {}` stacks the examples. Use an optional `heading` of up to 80 characters and a `gap` of 12, 24 (default) or 40 pixels. Supply one `spans` entry per unique example in order. Each section occupies 4, 6, 8 or 12 columns out of 12 and wraps when it no longer fits. Sections stack below 640 pixels of content width. The heading travels in both URLs, so keep it public.
 
-The tool only reads the index. Open the link to try the selection and download the Vite project. After extracting it, run `npm install` and `npm run dev`. For local agent inspection, `npm run dev:agent` exposes the UI SDK bridge to scripts on the development page. Use this mode with trusted local code and sample data. Production builds omit the bridge.
+Pass an optional `projectName` of 1–80 characters with `starter` to include a `projectFile` object. Save that object as `sodium.project.json` and import it in [Projects](https://sodium-ui.dev/starter#projects) to reopen the selection and layout. The name stays out of shared URLs. This tool reads the index and leaves files and browser storage untouched.
+
+Open the link to try the selection and download the Vite project. After extracting it, run `npm install` and `npm run dev`. For local agent inspection, `npm run dev:agent` exposes the UI SDK bridge to scripts on the development page. Use this mode with trusted local code and sample data. Production builds omit the bridge.
 
 ### Check a live page
 

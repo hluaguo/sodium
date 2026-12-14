@@ -196,6 +196,7 @@ export async function planStarter(
   tokens: "css" | "tailwind",
   page?: { heading?: string; spans?: number[]; gap?: number },
   format: "vite" | "source" = "vite",
+  projectName?: string,
 ) {
   const items = await registry.index(framework)
   const index = new Map(items.map((item) => [item.name, item]))
@@ -240,7 +241,6 @@ export async function planStarter(
   link.searchParams.set("items", examples.join(","))
   link.searchParams.set("framework", framework)
   link.searchParams.set("tokens", tokens)
-  if (format === "source") link.searchParams.set("format", "source")
   let preview: URL | undefined
   if (page) {
     const path = index.get(examples[0].split("/")[0])?.meta?.resources?.preview
@@ -256,11 +256,13 @@ export async function planStarter(
       if (page.gap && page.gap !== 24) url.searchParams.set("gap", String(page.gap))
     }
   }
+  if (format === "source") link.searchParams.set("format", "source")
   return {
     framework,
     tokens,
     examples,
     starter: link.href,
+    ...(projectName ? { projectFile: { version: 1, name: projectName, href: "/starter" + link.search } } : {}),
     ...(preview ? { preview: preview.href } : {}),
     installOrder: [...order],
     index: `${registry.baseUrl}/r/${framework}/index.json`,

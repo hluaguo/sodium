@@ -39,6 +39,13 @@ export const components = defineTool({
       .max(20)
       .optional()
       .describe('UI examples to combine, e.g. ["dialog", "button/with-icon"].'),
+    projectName: z
+      .string()
+      .trim()
+      .min(1)
+      .max(80)
+      .optional()
+      .describe("With starter, return projectFile for import in the Projects dialog as sodium.project.json."),
     tokens: z.enum(["css", "tailwind"]).optional().describe("Starter or recipe token system. Defaults to CSS."),
     format: z
       .enum(["vite", "source"])
@@ -101,6 +108,7 @@ export const components = defineTool({
     if ((args.tokens || args.format) && !args.starter && !recipe)
       throw new ToolError("Use tokens and format with starter or a recipe slug.")
     if (args.page && !args.starter) throw new ToolError("Use page with starter.")
+    if (args.projectName && !args.starter) throw new ToolError("Use projectName with starter.")
     if ((args.composition || args.scope) && !(args.check && args.composition && args.scope))
       throw new ToolError("Specify check=true, composition and scope together.")
     if (args.check)
@@ -108,7 +116,15 @@ export const components = defineTool({
     if (recipe) return { value: await planRecipe(registry, args.framework, recipe, args.tokens ?? "css", args.format) }
     if (args.starter)
       return {
-        value: await planStarter(registry, args.framework, args.starter, args.tokens ?? "css", args.page, args.format),
+        value: await planStarter(
+          registry,
+          args.framework,
+          args.starter,
+          args.tokens ?? "css",
+          args.page,
+          args.format,
+          args.projectName,
+        ),
       }
     if (args.name !== undefined) {
       const item = await registry.item(args.framework, args.name)
