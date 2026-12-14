@@ -254,6 +254,12 @@ export const GUIDE_META: GuideMeta[] = [
         answer:
           "Capture the same interaction twice at the same viewport. Set reduced_motion to true on the second sodium_open call. Compare the recordings at matching timestamps to check for unwanted movement.",
       },
+      {
+        id: "inspect-document",
+        question: "Can I compare the page before and after JavaScript runs?",
+        answer:
+          "Open the URL directly. If your server offers the document option on sodium_inspect, enable it to compare the original HTML with the live title, description, canonical link, robots directives and structured data. Enable performance to see the largest assets.",
+      },
     ],
     related: [
       ["/docs/skills", "Agent skills"],

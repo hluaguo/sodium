@@ -162,20 +162,36 @@ Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It retur
 { "region": { "by": "css", "value": ".stage-demo" }, "padding": 8, "save_as": "demo-dark" }
 ```
 
-| Finding               | Observed condition                                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.                                         |
-| `clipped-overflow`    | A container clips a control horizontally. The audit skips controls that can fit completely after scrolling an auto or scroll region, including nested and right-to-left rails. |
-| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                                                         |
-| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                                                        |
-| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells.                                 |
-| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                                                    |
+| Finding               | Observed condition                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.                                                                                                                                               |
+| `clipped-overflow`    | A container clips a control horizontally. The audit skips controls that can fit completely after scrolling an auto or scroll region, including nested and right-to-left rails.                                                                                                       |
+| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                                                                                                                                                               |
+| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                                                                                                                                                              |
+| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report separates gaps before the last occupied cell (`interiorCells`) from gaps at the end (`trailingCells`) in grid auto-flow order. Up to three examples give one-based row and column numbers from the grid’s start edges. |
+| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                                                                                                                                                          |
 
 Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. So is a control drawn wholly inside a text field's padding, such as a clear or reveal button, which forms one composite control with the field. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when overlapping controls or a partial last row are intentional. Document overflow is checked on whole-viewport inspections.
 
 To open a collapsed preview, pass `{"scroll_to":"#variant-expand","expand":true}` to `sodium_inspect`. A scoped role target can open its disclosure before looking up a control inside it. Expansion opens enclosing native details and activates a collapsed ARIA button when the target or scope is that button or contains it as its only direct disclosure button.
 
 Pass `style_property` with a `region` or `scroll_to` target to inspect a CSS property, for example `{"region":"#variant-expand [data-slot=navbar-brand]","style_property":"color"}`. When both targets are supplied, the style check uses `region`. The response echoes the inspected target in `style.target` and its argument name in `style.targetFrom`. Nested selectors include their parent rules, using `:is()` to preserve selector lists. For an expansion longer than 4,096 characters the report supplies the authored selector and its nesting chain. The `style` report includes the computed value and the winning directly matched declaration’s selector, value, importance, origin, layer and available source location. A null layer denotes unlayered CSS. Inherited or initial values can have no direct declaration. During motion, the computed value can differ from the underlying declaration.
+
+### Compare served HTML and page weight
+
+Open a URL directly, then call `sodium_inspect`. Each option is independent. Both take a single page-wide reading before scrolling, expanding or changing the viewport. Neither triggers a reload.
+
+```json
+{ "document": true, "performance": true, "audit": false }
+```
+
+`document` reports the main response URL, status and X-Robots-Tag header, the document language and two metadata summaries. Compare `served` HTML with the `rendered` DOM. The `changed` keys identify differences in the title, description, canonical link, robots directives, Open Graph fields, Twitter card, Markdown alternates, JSON-LD types and parse errors, H1s and link count. Check `missing` and `duplicate` for title, description, canonical and H1. The report samples up to three H1 labels and five Markdown links. Values are shortened for inspection.
+
+When the address changes after navigation, `clientRoute` flags a different URL and the comparison omits `changed`. Open that URL directly to see what it serves. For documents over 2 MiB, non-HTML responses or an unavailable original body, `unavailable` explains why only the rendered summary is present. This is a local inspection. It cannot tell you whether a search engine indexed the page.
+
+`performance` reads the browser’s navigation, paint and resource timing entries. It reports milliseconds since navigation, the DOM element count, HTTP(S) totals and a breakdown by resource type. `transferBytes` includes transfer overhead reported by Chromium, `encodedBytes` measures the encoded body and `decodedBytes` measures the body after decompression. `largest` lists up to five entries by decoded size and omits URL queries and fragments. Resource categories use the URL extension and initiator.
+
+Use a fresh `sodium_open` at the same viewport for each comparison. A sample includes completed requests still in the timing buffer, including earlier routes in the same document. Cached transfers can report zero bytes. Cross-origin timing restrictions or empty responses can leave all three sizes at zero, counted in `unknownSize`. These are local observations and can vary between runs.
 
 ### Compare responsive layouts
 

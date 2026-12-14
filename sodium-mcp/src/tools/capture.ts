@@ -5,6 +5,8 @@ import { Action } from "../capture/actions.ts"
 import { compareCaptures } from "../capture/compare.ts"
 import { recordCapture } from "../capture/record.ts"
 import { Target } from "../page/targets.ts"
+import { inspectDocument } from "../page/document.ts"
+import { inspectPerformance } from "../page/performance.ts"
 import { ToolError } from "../util/errors.ts"
 import { defineTool } from "./define.ts"
 
@@ -57,6 +59,7 @@ export const inspect = defineTool({
     "Pass viewports for a responsive comparison on the live page, then use sodium_frame by frameIndex. " +
     "Findings identify overflow, clipped controls, word breaks, overlaps, grid holes and scaled-down demos.\n" +
     "expand opens a disclosure before inspection. style_property explains a declaration on the region or scroll_to target. " +
+    "document compares served and rendered metadata. performance measures navigation timing and page weight. " +
     "save_as keeps the image for sodium_compare or sodium_frame.",
   input: z
     .object({
@@ -86,6 +89,18 @@ export const inspect = defineTool({
         .describe("Explain a CSS property on region when supplied, otherwise on scroll_to."),
 
       audit: z.boolean().default(true),
+      performance: z
+        .boolean()
+        .default(false)
+        .describe(
+          "Summarize browser timings and reported byte counts by resource type, including the five largest decoded assets.",
+        ),
+      document: z
+        .boolean()
+        .default(false)
+        .describe(
+          "Compare served and live titles, robots directives, canonical URLs, social tags, JSON-LD, headings and links without another request.",
+        ),
       save_as: SaveAs.optional(),
       snapshot: z.enum(["none", "summary", "full"]).default("none"),
     })
@@ -98,8 +113,11 @@ export const inspect = defineTool({
     if (args.full_region && !args.region) throw new ToolError("full_region requires a region.")
     if (args.style_property && !args.region && !args.scroll_to)
       throw new ToolError("style_property requires a region or scroll_to target.")
-    const { report, image } = await inspectLayout(session.current(), session.captures, args)
-    return { value: report, image }
+    const page = session.current()
+    const performance = args.performance ? await inspectPerformance(page) : undefined
+    const document = args.document ? await inspectDocument(page) : undefined
+    const { report, image } = await inspectLayout(page, session.captures, args)
+    return { value: { ...report, ...(document ? { document } : {}), ...(performance ? { performance } : {}) }, image }
   },
 })
 
