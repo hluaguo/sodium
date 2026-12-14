@@ -44,11 +44,13 @@ function FrameworkSwitch(props: { class?: string; value?: Framework; onChange?: 
         {(fw) => (
           <button
             type="button"
+            aria-label={FRAMEWORK_INFO[fw].label}
+            title={FRAMEWORK_INFO[fw].label}
             aria-pressed={value() === fw ? "true" : "false"}
             onClick={() => (props.onChange ?? setFramework)(fw)}
           >
             <FrameworkIcon framework={fw} />
-            {FRAMEWORK_INFO[fw].label}
+            <span>{FRAMEWORK_INFO[fw].label}</span>
           </button>
         )}
       </For>

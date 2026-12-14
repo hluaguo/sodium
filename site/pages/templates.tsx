@@ -1,8 +1,8 @@
-import { createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
+import { createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "../lib/catalog.ts"
-import { registry, type RegistryItem } from "../lib/catalog.ts"
-import { itemHref, TEMPLATES } from "../lib/discovery"
+import { partsOf, type RegistryItem } from "../lib/catalog.ts"
+import { itemHref, LAYER_LABELS, TEMPLATES } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
 import { mountNearby } from "../lib/mount-nearby"
@@ -14,12 +14,6 @@ import { prefersReducedMotion, useGlide } from "../lib/motion"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./templates.css"
-
-const LAYERS = [
-  ["block", "Blocks"],
-  ["component", "Components"],
-  ["primitive", "Primitives"],
-] as const
 
 const LOCATE_DELAY = 160
 
@@ -36,8 +30,7 @@ function scrollerOf(el: HTMLElement, stage: HTMLElement) {
 }
 
 function Template(props: { item: RegistryItem }) {
-  const parts = () =>
-    props.item.registryDependencies.flatMap((name) => registry.filter((item) => item.name === name && item.layer))
+  const parts = createMemo(() => partsOf(props.item.name))
   const [marks, setMarks] = createSignal<Mark[]>([])
   let stage: HTMLDivElement | undefined
   const { mounted, mount } = mountNearby(() => stage)
@@ -125,7 +118,7 @@ function Template(props: { item: RegistryItem }) {
   function AnatomyLinks() {
     return (
       <>
-        <For each={LAYERS}>
+        <For each={LAYER_LABELS}>
           {([layer, label]) => (
             <Show when={parts().some((part) => part.layer === layer)}>
               <div class="template-layer">

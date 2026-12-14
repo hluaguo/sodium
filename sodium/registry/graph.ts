@@ -14,6 +14,12 @@ export function createCatalog<T extends CatalogItem>(items: T[]) {
   const byName = new Map(items.map((item) => [item.name, item]))
   if (byName.size !== items.length) throw new Error("Duplicate registry names")
   const getItem = (name: string) => byName.get(name)
+  const partsOf = (name: string) =>
+    (getItem(name)?.registryDependencies ?? []).flatMap((key) => {
+      const part = getItem(key)
+      return part?.layer ? [part] : []
+    })
+  const usedBy = (name: string) => items.filter((item) => item.layer && item.registryDependencies.includes(name))
   const uiItems = items.filter((item) => item.type === "registry:ui")
   const showcaseItems = uiItems.filter((item) => item.showcase)
   const components = uiItems.filter((item) => item.layer === "component")
@@ -70,6 +76,8 @@ export function createCatalog<T extends CatalogItem>(items: T[]) {
 
   return {
     getItem,
+    partsOf,
+    usedBy,
     uiItems,
     showcaseItems,
     components,

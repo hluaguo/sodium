@@ -16,5 +16,15 @@ export {
   type Framework,
   type TokenSystem,
 } from "../../sodium/registry/contracts.ts"
-export const { getItem, uiItems, showcaseItems, components, blocks, templates, installItems, installPrompt } =
-  createCatalog(catalogData)
+export const {
+  getItem,
+  partsOf,
+  usedBy,
+  uiItems,
+  showcaseItems,
+  components,
+  blocks,
+  templates,
+  installItems,
+  installPrompt,
+} = createCatalog(catalogData)

@@ -85,4 +85,9 @@ export const PRIMITIVE_GROUPS = Object.entries(groups.primitive).map(([title, na
   id: `group-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
 }))
 export const PRIMITIVES = PRIMITIVE_GROUPS.flatMap((group) => group.items)
-export const primitiveConsumers = (name: string) => registry.filter((item) => item.registryDependencies.includes(name))
+export const LAYER_LABELS = [
+  ["template", "Templates"],
+  ["block", "Blocks"],
+  ["component", "Components"],
+  ["primitive", "Primitives"],
+] as const

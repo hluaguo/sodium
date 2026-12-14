@@ -27,7 +27,7 @@ import {
 import { DialogTrigger } from "@ui-sdk/solid/dialog"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
-import { path } from "./router"
+import { path, RouteAnchor } from "./router"
 
 import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
 
@@ -269,13 +269,16 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
 
 function SiteChrome() {
   const [menu, setMenu] = createSignal(false)
-  const [tucked, setTucked] = createSignal(false)
+  const [tucked, setTucked] = createSignal(() => {
+    path()
+    menu()
+    return false
+  })
   let chrome!: HTMLElement
   const reveal = () => setTucked(false)
   createEffect(
     () => [path(), menu()] as const,
     ([pathname, open]) => {
-      reveal()
       if (pathname === "/" || open) return
       let edge = Math.max(0, scrollY)
       const dock = chrome.querySelector<HTMLElement>(".site-dock")
@@ -665,6 +668,7 @@ function App() {
               <Toc />
             </div>
           </Show>
+          <RouteAnchor />
         </Loading>
       </Errored>
       <Footer />

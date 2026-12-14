@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js"
+import { createEffect, createSignal } from "solid-js"
 import { prefersReducedMotion } from "./lib/motion"
 
 import { currentLocation } from "./lib/redirects"
@@ -22,14 +22,23 @@ function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
   document.getElementById(id)?.scrollIntoView({ behavior })
 }
 
-function applyPath(next: string, resetScroll: boolean, hash = "") {
+function applyPath(next: string, resetScroll: boolean) {
+  const samePage = path() === next
   setPath(next)
   if (resetScroll) window.scrollTo({ top: 0, left: 0, behavior: "instant" })
-  if (hash) {
-    requestAnimationFrame(() => {
+  if (samePage) scrollToHash(location.hash)
+}
+
+export function RouteAnchor() {
+  createEffect(path, (next) => {
+    const { hash } = location
+    if (!hash) return
+    const frame = requestAnimationFrame(() => {
       if (location.pathname === next && location.hash === hash) scrollToHash(hash)
     })
-  }
+    return () => cancelAnimationFrame(frame)
+  })
+  return null
 }
 
 function navigate(to: string) {
@@ -49,10 +58,10 @@ function navigate(to: string) {
     return
   }
   history.pushState(null, "", url)
-  applyPath(url.pathname, true, url.hash)
+  applyPath(url.pathname, true)
 }
 
-window.addEventListener("popstate", () => applyPath(readPath(), false, location.hash))
+window.addEventListener("popstate", () => applyPath(readPath(), false))
 
 document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)

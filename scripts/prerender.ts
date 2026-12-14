@@ -13,6 +13,8 @@ import {
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
+  partsOf,
+  usedBy,
   resolveDependencies,
   TOKEN_SYSTEM_INFO,
   usageFor,
@@ -31,7 +33,6 @@ import {
   orderedBlocks,
   CATALOG_COMPONENTS,
   PRIMITIVES,
-  primitiveConsumers,
   itemHref,
   TEMPLATES,
 } from "../site/lib/discovery.ts"
@@ -242,11 +243,14 @@ function itemBody(item: RegistryItem) {
     if (item.agent.note) out.push(`<p>${inline(item.agent.note)}</p>`)
   }
 
-  const related = item.registryDependencies
-    .map((name) => getItem(name))
-    .filter((dep): dep is RegistryItem => dep?.type === "registry:ui")
-  if (related.length)
-    out.push(`<h2>${item.layer === "component" ? "Uses" : "Built with"}</h2>`, list(related.map(itemLink)))
+  const parts = partsOf(item.name)
+  const consumers = usedBy(item.name)
+  if (parts.length) out.push('<h2 id="parts">Built from</h2>', list(parts.map(itemLink)))
+  if (consumers.length)
+    out.push(
+      `<h2${parts.length ? "" : ' id="parts"'}>Used by</h2>`,
+      list(consumers.map((consumer) => link(itemPath(consumer), consumer.title))),
+    )
   const guides = recipesFor(item.name)
   if (guides.length) out.push("<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title))))
 
@@ -368,12 +372,14 @@ function primitiveIndex() {
     const path = examplePath(item, "react")
     const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
     const note = primitiveNote(item.name)
-    const usedBy = primitiveConsumers(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
+    const parts = partsOf(item.name).map((part) => link(itemPath(part), part.title))
+    const consumers = usedBy(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
     const guides = recipesFor(item.name).map((recipe) => link(recipeHref(recipe), recipe.title))
     return [
       `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
       `<p>${esc(item.description)}</p>`,
-      usedBy.length ? `<p>Used by: ${usedBy.join(", ")}</p>` : "",
+      parts.length ? `<p>Built from · ${parts.join(", ")}</p>` : "",
+      consumers.length ? `<p>Used by · ${consumers.join(", ")}</p>` : "",
       guides.length ? `<p>Recipes · ${guides.join(", ")}</p>` : "",
       code(usage, "ts"),
       note ? `<p>${esc(note)}</p>` : "",

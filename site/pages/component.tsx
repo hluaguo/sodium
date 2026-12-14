@@ -2,7 +2,15 @@ import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettle
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { installPrompt, previewHref, usageFor } from "../lib/catalog.ts"
-import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
+import {
+  FRAMEWORK_INFO,
+  getItem,
+  installItems,
+  partsOf,
+  usedBy,
+  type Control,
+  type RegistryItem,
+} from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { recipeHref, recipesFor } from "@registry/recipes"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
@@ -26,7 +34,16 @@ import { PreviewLinks } from "../lib/preview-links"
 import { theme } from "../lib/theme"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
-import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEMPLATES } from "../lib/discovery"
+import { ItemLinks } from "./item-links"
+import {
+  COMPONENT_FAMILIES,
+  LAYER_LABELS,
+  familyItems,
+  familyOf,
+  itemHref,
+  orderedBlocks,
+  TEMPLATES,
+} from "../lib/discovery"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
@@ -622,6 +639,41 @@ function Chevron() {
   )
 }
 
+function Connections(props: { label: string; items: RegistryItem[] }) {
+  return (
+    <Show when={props.items.length}>
+      <nav aria-label={props.label} class="item-connections">
+        <strong>{props.label}</strong>
+        <dl class="item-relations">
+          <For each={LAYER_LABELS}>
+            {([layer, label]) => <ItemLinks label={label} items={props.items.filter((item) => item.layer === layer)} />}
+          </For>
+        </dl>
+      </nav>
+    </Show>
+  )
+}
+
+function InstallLinks(props: { label: string; items: RegistryItem[] }) {
+  return (
+    <Show when={props.items.length}>
+      <p>
+        <strong>{props.label}</strong>{" "}
+        <For each={props.items}>
+          {(item, i) => (
+            <>
+              {i() ? ", " : ""}
+              <a href={item.layer ? itemHref(item) : `/r/${framework()}/${item.name}.json`}>{item.title}</a>
+            </>
+          )}
+        </For>
+      </p>
+    </Show>
+  )
+}
+
+type PanelMode = "code" | "install" | "parts"
+
 function CodeInstallPanel(props: {
   item: RegistryItem
   api?: ApiDocs
@@ -631,15 +683,25 @@ function CodeInstallPanel(props: {
   snippet?: (usage: string) => string
 }) {
   const [expanded, setExpanded] = createSignal(false)
-  const [mode, setMode] = createSignal<"code" | "install">("code")
+  const [mode, setMode] = createSignal<PanelMode>("code")
   const [source, setSource] = createSignal<"snippet" | "complete">("snippet")
   const panelId = () => `playground-details-${props.item.name}`
   const docs = () => props.api?.sources[framework()]
   const example = useSource(() => (source() === "complete" ? docs()?.example : undefined))
   const loadingExample = () => source() === "complete" && !example.data()
   const extra = () => example.data()?.dependencies ?? []
+  const parts = createMemo(() => partsOf(props.item.name))
+  const consumers = createMemo(() => usedBy(props.item.name))
+  const connected = () => parts().length > 0 || consumers().length > 0
   const required = createMemo(() =>
-    installItems(props.item.name, tokenSystem(), extra()).filter((item) => item.name !== props.item.name),
+    installItems(props.item.name, tokenSystem()).filter((item) => item.name !== props.item.name),
+  )
+  const exampleOnly = createMemo(() =>
+    extra().length
+      ? installItems(props.item.name, tokenSystem(), extra()).filter(
+          (item) => item.name !== props.item.name && !required().includes(item),
+        )
+      : [],
   )
   let selector: HTMLDivElement | undefined
   let indicator: HTMLSpanElement | undefined
@@ -648,14 +710,14 @@ function CodeInstallPanel(props: {
     () => indicator,
     source,
   )
-  const toggle = (next: "code" | "install") => {
+  const toggle = (next: PanelMode) => {
     if (expanded() && mode() === next) setExpanded(false)
     else {
       setMode(next)
       setExpanded(true)
     }
   }
-  const shown = (value: "code" | "install") => expanded() && mode() === value
+  const shown = (value: PanelMode) => expanded() && mode() === value
   const usageCode = () => {
     if (!props.api) return ""
     const usage = usageFor(props.api, framework()) ?? ""
@@ -712,13 +774,30 @@ function CodeInstallPanel(props: {
         revealPanel()
       },
     },
+    ...(connected()
+      ? [
+          {
+            id: "show-parts",
+            label: shown("parts") ? "Hide parts" : "Show parts",
+            detail: "What it uses and where it appears",
+            keywords: ["parts", "dependencies", "composition", "used by", "built from"],
+            run: () => {
+              toggle("parts")
+              revealPanel()
+            },
+          },
+        ]
+      : []),
   ])
   let root: HTMLDivElement | undefined
   const revealPanel = () => requestAnimationFrame(() => root?.scrollIntoView({ block: "nearest", behavior: "smooth" }))
 
   onSettled(() => {
     const syncHash = () => {
-      if (location.hash === "#installation") {
+      if (location.hash === "#parts" && connected()) {
+        setMode("parts")
+        setExpanded(true)
+      } else if (location.hash === "#installation") {
         setMode("install")
         setExpanded(true)
       } else if (location.hash === "#example" || location.hash === "#usage") {
@@ -738,7 +817,7 @@ function CodeInstallPanel(props: {
       open={expanded()}
       onOpenChange={setExpanded}
       class="playground-code"
-      aria-label="Code and installation"
+      aria-label="Source and composition"
       data-agent-hidden
     >
       <header class="playground-code-toolbar">
@@ -766,6 +845,19 @@ function CodeInstallPanel(props: {
             <Chevron />
             Install
           </button>
+          <Show when={connected()}>
+            <button
+              type="button"
+              class="doc-disclosure-toggle"
+              id="parts"
+              aria-controls={panelId()}
+              aria-expanded={shown("parts") ? "true" : "false"}
+              onClick={() => toggle("parts")}
+            >
+              <Chevron />
+              Parts
+            </button>
+          </Show>
         </div>
         <div class="playground-code-actions">
           <CopyButton
@@ -785,44 +877,34 @@ function CodeInstallPanel(props: {
         </div>
       </header>
       <CollapsiblePanel keepMounted id={panelId()} class="playground-snippet-panel">
-        <Show
-          when={mode() === "code"}
-          fallback={
-            <div class="component-install">
-              <div class="component-install-intro">
-                <p>
-                  <a href="/docs">Set up Sodium</a> once, then copy the component's source files into your project.
-                </p>
-                <TokenSystemSwitch />
-              </div>
-              <PreviewLinks id={props.item.name} settings={props.settings} />
-              <Show when={framework() === "react" && tokenSystem() === "css"}>
-                <TextBlock
-                  text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
-                />
-              </Show>
-              <Show when={required().length}>
-                <p>
-                  Required:{" "}
-                  <For each={required()}>
-                    {(d, i) => (
-                      <>
-                        {i() ? ", " : ""}
-                        <a href={d.type !== "registry:ui" ? `/r/${framework()}/${d.name}.json` : itemHref(d)}>
-                          {d.title}
-                        </a>
-                      </>
-                    )}
-                  </For>
-                  .
-                </p>
-              </Show>
-              <Show when={docs()} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
-                {(d) => <SourceFilesTabs files={d().files} />}
-              </Show>
+        <Show when={mode() === "parts"}>
+          <div class="component-parts">
+            <Connections label="Built from" items={parts()} />
+            <Connections label="Used by" items={consumers()} />
+          </div>
+        </Show>
+        <Show when={mode() === "install"}>
+          <div class="component-install">
+            <div class="component-install-intro">
+              <p>
+                <a href="/docs">Set up Sodium</a> once, then copy the source files into your project.
+              </p>
+              <TokenSystemSwitch />
             </div>
-          }
-        >
+            <PreviewLinks id={props.item.name} settings={props.settings} />
+            <Show when={framework() === "react" && tokenSystem() === "css"}>
+              <TextBlock
+                text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
+              />
+            </Show>
+            <InstallLinks label="Required" items={required()} />
+            <InstallLinks label="Complete example only" items={exampleOnly()} />
+            <Show when={docs()} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
+              {(d) => <SourceFilesTabs files={d().files} />}
+            </Show>
+          </div>
+        </Show>
+        <Show when={mode() === "code"}>
           <div class="component-code-content">
             <div ref={selector} class="segmented component-source-selector" role="group" aria-label="Code example">
               <span class="nav-indicator segmented-indicator" ref={indicator} aria-hidden="true" />

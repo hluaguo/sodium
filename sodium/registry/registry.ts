@@ -11,6 +11,8 @@ validateGroups(registry)
 export { groupOf } from "./groups.ts"
 export const {
   getItem,
+  partsOf,
+  usedBy,
   uiItems,
   showcaseItems,
   components,
