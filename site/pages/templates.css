@@ -82,6 +82,10 @@
 .template-stage > [data-slot] {
   border-radius: inherit;
 }
+.template-stage .template-pending {
+  min-height: clamp(36rem, 90svh, 60rem);
+  border-radius: inherit;
+}
 .template-stage [data-slot="portfolio"] > [data-slot="navbar"] {
   border-start-start-radius: inherit;
   border-start-end-radius: inherit;

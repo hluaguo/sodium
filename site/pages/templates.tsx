@@ -1,11 +1,12 @@
 import { SaveExample } from "../lib/saved-examples"
-import { createSignal, For, Loading, onSettled, Show } from "solid-js"
+import { createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "../lib/catalog.ts"
 import { registry, type RegistryItem } from "../lib/catalog.ts"
 import { itemHref, TEMPLATES } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
+import { mountNearby } from "../lib/mount-nearby"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
@@ -40,6 +41,7 @@ function Template(props: { item: RegistryItem }) {
     props.item.registryDependencies.flatMap((name) => registry.filter((item) => item.name === name && item.layer))
   const [marks, setMarks] = createSignal<Mark[]>([])
   let stage: HTMLDivElement | undefined
+  const { mounted, mount } = mountNearby(() => stage)
   let anatomy: HTMLElement | undefined
   let glide: HTMLSpanElement | undefined
   let located: RegistryItem | null = null
@@ -116,6 +118,7 @@ function Template(props: { item: RegistryItem }) {
   })
 
   const enter = (item: RegistryItem) => {
+    mount()
     if (item.layer !== "primitive") prefetchComponent(item.name)
     locate(item)
   }
@@ -189,9 +192,19 @@ function Template(props: { item: RegistryItem }) {
           </nav>
         </details>
         <div class="template-stage" data-sodium-block ref={stage}>
-          <Loading fallback={null}>
-            <Dynamic component={previewDemos[props.item.name]} />
-          </Loading>
+          <Show when={mounted()} fallback={<div class="template-pending" data-agent-hidden />}>
+            <Errored
+              fallback={(_, retry) => (
+                <button class="load-error-retry" type="button" data-agent-hidden onClick={() => retry()}>
+                  Retry preview
+                </button>
+              )}
+            >
+              <Loading fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}>
+                <Dynamic component={previewDemos[props.item.name]} />
+              </Loading>
+            </Errored>
+          </Show>
           <div class="template-marks" aria-hidden="true" data-agent-hidden>
             <For each={marks()}>
               {(mark) => (

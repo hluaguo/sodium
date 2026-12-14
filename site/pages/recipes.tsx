@@ -13,6 +13,7 @@ import { previewDemos } from "../lib/examples"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, ResetIcon } from "../lib/icons"
 import { flipVisibleCollection } from "../lib/motion"
+import { mountNearby } from "../lib/mount-nearby"
 import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
 import { ExampleStarter } from "../lib/starter-download"
 import { theme } from "../lib/theme"
@@ -23,20 +24,24 @@ import "./recipes.css"
 
 const groups = ["All", ...new Set(recipes.map((entry) => entry.group))]
 
-function RecipeDemo(props: { recipe: Recipe }) {
+function RecipeDemo(props: { recipe: Recipe; deferred?: boolean }) {
   const [revision, setRevision] = createSignal(0)
+  let stage: HTMLDivElement | undefined
+  const { mounted, mount } = mountNearby(() => stage)
   return (
-    <div class="recipe-demo">
-      <div class="recipe-stage" data-sodium-block>
-        <For each={[revision()]}>
-          {() => (
-            <Errored fallback={(_, retry) => <LoadFallback failed retry={retry} />}>
-              <Loading fallback={<div class="skeleton" data-preview-loading />}>
-                <Dynamic component={previewDemos[props.recipe.example]} />
-              </Loading>
-            </Errored>
-          )}
-        </For>
+    <div class="recipe-demo" onFocusIn={mount}>
+      <div class="recipe-stage" data-sodium-block ref={stage}>
+        <Show when={!props.deferred || mounted()}>
+          <For each={[revision()]}>
+            {() => (
+              <Errored fallback={(_, retry) => <LoadFallback failed retry={retry} />}>
+                <Loading fallback={<div class="skeleton" data-preview-loading />}>
+                  <Dynamic component={previewDemos[props.recipe.example]} />
+                </Loading>
+              </Errored>
+            )}
+          </For>
+        </Show>
       </div>
       <div class="recipe-demo-actions" data-agent-hidden>
         <SaveExample id={props.recipe.example} />
@@ -123,7 +128,7 @@ export function Recipes() {
                 <ArrowRightIcon />
               </a>
               <Show when={view() === "live"}>
-                <RecipeDemo recipe={recipe} />
+                <RecipeDemo recipe={recipe} deferred />
               </Show>
             </section>
           )}
