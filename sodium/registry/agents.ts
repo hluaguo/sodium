@@ -7,6 +7,7 @@ const bindings: Record<string, Record<string, string[]>> = {
     pagination: ["setPage", "next", "previous", "first", "last"],
   },
   histogram: { slider: ["setValue"] },
+  "line-chart": { slider: ["setValue"] },
   "elastic-slider": { slider: ["setValue"] },
   field: { input: [] },
   "json-viewer": { tree: ["setExpanded", "expand", "collapse", "expandAll", "collapseAll", "setValue", "setChecked"] },

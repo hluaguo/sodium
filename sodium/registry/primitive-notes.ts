@@ -24,6 +24,8 @@ const notes: Record<string, string> = {
     "Save this string as a .ics file with the text/calendar media type. Keep the UID stable when updating an event. Event times are serialized in UTC.",
   "pending-action":
     "Bind the returned function to the save button. Give the error message a live region. Repeated clicks share the same pending guard until save settles.",
+  "plot-series":
+    "Use a 0 0 100 100 viewBox with preserveAspectRatio set to none. Stroke line and dots with rounded caps and non-scaling strokes. Fill area separately. Missing values break the path. Pass a 0–1 pointer fraction to indexAt, then read the original point even when resolution limits the number of plotted buckets. Here the fourth sample is 21.",
   readout:
     "Pass the definition to createParts from your UI SDK adapter. Render its root with a string value so the agent bridge can read the status.",
   schedule:

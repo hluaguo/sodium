@@ -67,6 +67,7 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Page traffic pages", action: "setPage", args: [2] },
   ],
   histogram: [{ ref: "Response time", action: "setValue", args: [17] }],
+  "line-chart": [{ ref: "Visitors", action: "setValue", args: [26] }],
   waterfall: [
     { ref: "Agent run", action: "collapse", args: ["retrieve"] },
     { ref: "Agent run", action: "expand", args: ["retrieve"] },

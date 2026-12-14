@@ -46,6 +46,8 @@ const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input")
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
 const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
+const LineChartDemo = lazy(() => import("@registry/solid/examples/line-chart").then((m) => ({ default: m.Example })))
+const SparklineDemo = lazy(() => import("@registry/solid/examples/sparkline").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
 const ResizableDemo = lazy(() => import("@registry/solid/examples/resizable").then((m) => ({ default: m.Example })))
@@ -504,6 +506,16 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <DataTableDemo selectable={props.v.selectable} density={props.v.density} />,
     snippet: (v) =>
       `<DataTable label="Page traffic" rows={pages} columns={columns} rowId={(row) => row.route} pageSize={4}${v.selectable ? " selectable" : ""} density="${v.density}" />`,
+  },
+  "line-chart": {
+    Demo: (props) => <LineChartDemo area={props.v.area} compare={props.v.compare} zeroBased={props.v.zeroBased} />,
+    snippet: (v) =>
+      `<LineChart label="Visitors" points={${v.compare ? "points" : "single"}}${v.area ? " area" : ""}${v.zeroBased ? " zeroBased" : ""} defaultValue={20} />`,
+  },
+  sparkline: {
+    Demo: (props) => <SparklineDemo area={props.v.area} showEnd={props.v.showEnd} />,
+    snippet: (v) =>
+      `<Sparkline values={requests} label="Hourly requests, up from 2,160 to 4,284"${v.area ? " area" : ""}${v.showEnd ? " showEnd" : ""} />`,
   },
   histogram: {
     Demo: (props) => <HistogramDemo bins={Number(props.v.bins)} />,

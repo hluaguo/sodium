@@ -27,6 +27,11 @@ export const foundation: RegistryItem[] = [
     "Save text with downloadText(filename, content, mimeType) or a binary file with downloadBlob(filename, blob).",
   ),
   primitive(
+    "plot-series",
+    "Plot Series",
+    "Map numeric samples to SVG lines and areas with plotSeries(values). Keep gaps, preserve spikes in long histories and share a scale with seriesExtent.",
+  ),
+  primitive(
     "distribution",
     "Distribution",
     "Summarize finite samples with distribution(values). Use percentile(95) for a linearly interpolated percentile or bins(24) for equal-width counts.",

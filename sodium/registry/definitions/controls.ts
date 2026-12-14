@@ -1801,6 +1801,133 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "sparkline",
+    title: "Sparkline",
+    type: "registry:ui",
+    category: "Display",
+    description: "Show a small inline trend with gaps for missing readings, an optional area and an endpoint marker.",
+    ...ui("sparkline"),
+    dependencies: deps,
+    registryDependencies: ["theme", "plot-series"],
+    parts: ["Sparkline"],
+    usage: '<Sparkline values={[12, 15, 14, 22, 19, 28]} label="Weekly requests, up from 12 to 28" showEnd />',
+    props: [
+      {
+        name: "values",
+        type: "readonly (number | null | undefined)[]",
+        description: "Equally spaced readings. Missing or nonfinite entries break the line.",
+      },
+      {
+        name: "label",
+        type: "string",
+        description: "Accessible trend summary. Omit it when the same information is already in the surrounding text.",
+      },
+      {
+        name: "domain",
+        type: "readonly [number, number]",
+        description:
+          "Optional minimum and maximum for comparing several sparklines. Values outside the domain are clamped.",
+      },
+      { name: "area", type: "boolean", default: "false", description: "Fill the area under each continuous segment." },
+      { name: "showEnd", type: "boolean", default: "false", description: "Mark the last available reading." },
+      {
+        name: "--sd-sparkline-width / --sd-sparkline-height",
+        type: "CSS length",
+        default: "8rem / 2.5rem",
+        description: "Inline plot dimensions.",
+      },
+      {
+        name: "--sd-sparkline-stroke",
+        type: "CSS length",
+        default: "1.5px",
+        description: "Line thickness. The chart inherits the text color.",
+      },
+    ],
+    attributes: [{ part: "sparkline", attrs: ["data-empty"] }],
+    agent: {
+      actions: [],
+      reads: [],
+      note: "Static chart. Supply a trend summary with label when the line carries information.",
+    },
+    controls: [
+      { name: "area", kind: "boolean", default: true },
+      { name: "showEnd", kind: "boolean", default: true },
+    ],
+  },
+  {
+    name: "line-chart",
+    title: "Line Chart",
+    type: "registry:ui",
+    category: "Display",
+    preview: "wide",
+    description:
+      "Scrub through readings, compare a second series and inspect the original values with the keyboard or a pointer.",
+    ...ui("line-chart", ["line-chart"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "plot-series"],
+    parts: ["LineChart"],
+    usage: '<LineChart label="Visitors" points={days} area defaultValue={20} />',
+    props: [
+      { name: "label", type: "string", description: "Name of the main series and the slider." },
+      {
+        name: "points",
+        type: "readonly LinePoint[]",
+        description:
+          "Equally spaced entries with a label, value and optional comparison. Use null for a missing observation. The path breaks at the gap and the slider still visits that date.",
+      },
+      {
+        name: "comparisonLabel",
+        type: "string",
+        default: '"Previous"',
+        description: "Series name for the dashed line, shown when comparison readings exist.",
+      },
+      {
+        name: "area / zeroBased",
+        type: "boolean",
+        default: "false",
+        description: "Fill under the line or include zero in the shared scale.",
+      },
+      {
+        name: "formatValue",
+        type: "(value: number) => string",
+        description: "Format the readout, scale labels and spoken values.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "number",
+        description: "Controlled or initial zero-based index. Defaults to the last entry.",
+      },
+      {
+        name: "onValueChange",
+        type: "(index: number, point: LinePoint) => void",
+        description: "Receives selection changes from keyboard, pointer and agent actions. Hover only previews.",
+      },
+      {
+        name: "--sd-line-chart-height",
+        type: "CSS length",
+        default: "12rem",
+        description: "Height of the plot without the labels.",
+      },
+      { name: "--sd-line-chart-stroke", type: "CSS length", default: "2px", description: "Main line thickness." },
+    ],
+    attributes: [{ part: "line-chart-cursor", attrs: ["data-slot"] }],
+    agent: {
+      actions: ["setValue"],
+      reads: ["label", "value", "min", "max", "step"],
+      note: "Set the zero-based sample index.",
+    },
+    controls: [
+      { name: "area", kind: "boolean", default: true },
+      { name: "compare", kind: "boolean", default: true },
+      { name: "zeroBased", kind: "boolean", default: false },
+    ],
+    keyboard: [
+      ["Arrow keys", "Move by one reading."],
+      ["Page Up / Page Down", "Move by five readings."],
+      ["Home / End", "Select the first or last reading."],
+    ],
+  },
+  {
     name: "histogram",
     title: "Histogram",
     type: "registry:ui",

@@ -93,6 +93,8 @@ const families: Record<string, string[]> = {
   "Data & display": [
     "avatar",
     "data-table",
+    "line-chart",
+    "sparkline",
     "histogram",
     "waterfall",
     "timeline",
@@ -346,7 +348,17 @@ const primitiveGroups: [title: string, names: string[]][] = [
   ["State", ["pending-action", "color-scheme", "clock", "readout"]],
   [
     "Data & export",
-    ["table-view", "column-summary", "distribution", "schedule", "clipboard", "csv", "icalendar", "download-text"],
+    [
+      "table-view",
+      "column-summary",
+      "distribution",
+      "plot-series",
+      "schedule",
+      "clipboard",
+      "csv",
+      "icalendar",
+      "download-text",
+    ],
   ],
 ]
 const groupedPrimitives = new Set(primitiveGroups.flatMap(([, names]) => names))
