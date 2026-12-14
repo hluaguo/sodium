@@ -42,6 +42,5 @@
   "sodium/registry/solid/ui/message.tsx": 1,
   "sodium/registry/solid/ui/terminal.tsx": 1,
   "sodium/registry/solid/variants/dot-matrix/in-a-button.tsx": 1,
-  "sodium/registry/solid/variants/dot-matrix/resolve.tsx": 1,
-  "sodium/tests/parity/run.ts": 1
+  "sodium/registry/solid/variants/dot-matrix/resolve.tsx": 1
 }

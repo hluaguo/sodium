@@ -8,6 +8,7 @@
   "license": "MIT",
   "repository": "https://github.com/hluaguo/sodium",
   "homepage": "https://sodium-ui.dev/sodium-mcp.md",
+  "skills": ["./dist/skills/"],
   "mcpServers": {
     "sodium-mcp": {
       "command": "node",

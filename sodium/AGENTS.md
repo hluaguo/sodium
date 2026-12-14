@@ -1,6 +1,6 @@
 # Working on Sodium
 
-The public registry: React 19 and Solid 2 components, blocks and motion effects on ui-sdk. Run this folder's checks from inside it: `pnpm lint && pnpm test:registry && pnpm parity <name>`.
+The public registry: React 19 and Solid 2 components, blocks and motion effects on ui-sdk. Run this folder's checks from inside it: `pnpm lint && pnpm test:registry && pnpm parity -g <name>`.
 
 ## Solid 2, not React, not Solid 1
 

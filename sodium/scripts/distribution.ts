@@ -18,7 +18,7 @@ export function compileDistribution(framework: Framework) {
       targets.set(file.target, sha256)
       return { path: "registry/" + file.path, type: item.type, target: file.target, content }
     })
-    const demos = item.type === "registry:ui" ? demosFor(framework, item.name) : undefined
+    const demos = item.layer ? demosFor(framework, item.name) : undefined
     const resources = resourcesFor(item, framework)
     const contract = agentContract(item)
     return {
@@ -31,10 +31,12 @@ export function compileDistribution(framework: Framework) {
       files,
       meta: {
         layer: item.layer,
+        category: item.category,
         framework: framework === "react" ? "react@19" : "solid@2",
         agent: item.agent,
         block: item.block,
         resources,
+        usage: item.layer === "primitive" ? demos?.example.code.trimEnd() : undefined,
         contract,
         hashes: Object.fromEntries(files.map((f) => [f.target, targets.get(f.target)!])),
         demos: demos && {

@@ -108,6 +108,12 @@ export function useGlide(
     const pill = indicator()
     if (!el || !pill) return
     let hovered: HTMLElement | null = null
+    const layout = new ResizeObserver(() => {
+      if (!hovered) return
+      if (!el.contains(hovered)) go(null)
+      else slideIndicator(el, pill, "[data-glide]")(true)
+    })
+    layout.observe(el)
     const go = (next: HTMLElement | null) => {
       if (next === hovered) return
       hovered?.removeAttribute("data-glide")
@@ -159,6 +165,7 @@ export function useGlide(
     el.addEventListener("focusout", focusOut)
     return () => {
       cancelExit()
+      layout.disconnect()
       el.removeEventListener("pointerover", over)
       el.removeEventListener("pointerleave", leave)
       el.removeEventListener("focusin", focusIn)

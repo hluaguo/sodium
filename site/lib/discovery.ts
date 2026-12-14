@@ -1,3 +1,5 @@
+import { aliasesFor } from "../../sodium/registry/keywords.ts"
+import { variantsFor } from "../../sodium/registry/variants.ts"
 import { components, freeBlocks, registry, type RegistryItem } from "./catalog.ts"
 
 const families: Record<string, string[]> = {
@@ -23,6 +25,7 @@ const families: Record<string, string[]> = {
     "textarea",
     "file-input",
     "color-picker",
+    "calendar",
     "date-picker",
     "date-input",
     "time-input",
@@ -45,6 +48,7 @@ const families: Record<string, string[]> = {
     "rating",
     "select",
     "combobox",
+    "time-zone-picker",
     "multi-select-tags",
     "slider",
     "rotation-dial",
@@ -88,6 +92,8 @@ const families: Record<string, string[]> = {
   ],
   "Data & display": [
     "avatar",
+    "data-table",
+    "histogram",
     "waterfall",
     "timeline",
     "local-time",
@@ -126,6 +132,7 @@ const blockOrder: Record<string, string[]> = {
     "deal-pipeline",
     "customer-directory",
     "meeting-planner",
+    "session-agenda",
     "feedback-roadmap",
     "project-board",
     "inbox-triage",
@@ -140,6 +147,7 @@ const blockOrder: Record<string, string[]> = {
     "voice-session",
     "agent-composer",
     "prompt-library",
+    "parallel-run",
     "execution-inspector",
     "approval-inbox",
     "agent-workspace",
@@ -150,6 +158,9 @@ const blockOrder: Record<string, string[]> = {
   "Data & operations": [
     "activity-heatmap",
     "metric-explorer",
+    "csv-import",
+    "column-profile",
+    "distribution-explorer",
     "evaluation-dashboard",
     "usage-dashboard",
     "reconciliation-desk",
@@ -190,6 +201,7 @@ const blockOrder: Record<string, string[]> = {
     "marquee",
   ],
   "Fields & backgrounds": [
+    "ascii-cranes",
     "flicker-grid",
     "orbit",
     "relief-field",
@@ -205,6 +217,7 @@ const blockOrder: Record<string, string[]> = {
     "tilt-card",
     "morph-card",
     "flip-card",
+    "stories",
     "tactile-carousel",
     "card-stack",
     "lens",
@@ -297,6 +310,23 @@ export function resolveCollectionGroup(value: string | null, noun: string, group
   return group && groups.includes(group) ? group : "All"
 }
 
+const termsByName = new Map(
+  registry.map((item) => [
+    item.name,
+    [
+      item.name,
+      item.category,
+      item.layer ?? "",
+      ...aliasesFor(item.name),
+      ...(item.block?.features ?? []),
+      ...variantsFor(item.name).flatMap((variant) => [variant.name, variant.title]),
+    ],
+  ]),
+)
+export function searchTerms(item: RegistryItem) {
+  return termsByName.get(item.name) ?? []
+}
+
 export const matchesCollection = (content: string, term: string) => {
   const normalize = (text: string) => text.toLowerCase().replace(/&/g, " and ").trim()
   const hay = normalize(content)
@@ -314,7 +344,10 @@ const primitiveGroups: [title: string, names: string[]][] = [
   ["Layout & motion", ["flip", "bento", "bento-layout", "ambient-motion"]],
   ["Interaction", ["hover-collection", "scroll-spy", "stick-to-bottom"]],
   ["State", ["pending-action", "color-scheme", "clock", "readout"]],
-  ["Data & export", ["clipboard", "csv", "download-text"]],
+  [
+    "Data & export",
+    ["table-view", "column-summary", "distribution", "schedule", "clipboard", "csv", "icalendar", "download-text"],
+  ],
 ]
 const groupedPrimitives = new Set(primitiveGroups.flatMap(([, names]) => names))
 export const PRIMITIVE_GROUPS = [

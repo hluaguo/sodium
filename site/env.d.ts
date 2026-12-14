@@ -1,4 +1,14 @@
 declare module "virtual:sodium-docs" {
-  const index: Record<string, () => Promise<{ default: unknown }>>
+  const index: Record<string, () => Promise<{ default: import("./lib/docs-cache").ApiDocs }>>
   export default index
+}
+
+declare module "virtual:sodium-docs/examples" {
+  type Example = {
+    title: string
+    template?: boolean
+    load: () => Promise<{ Example: () => import("@solidjs/web").JSX.Element }>
+  }
+  const examples: Record<string, Example>
+  export default examples
 }

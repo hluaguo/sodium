@@ -38,22 +38,22 @@ export function ThemeSwitch(props: ThemeSwitchProps) {
     let ready = false
     const instance = createColorScheme({
       storageKey: latest.current.storageKey,
-      defaultScheme: latest.current.value ?? latest.current.defaultValue,
+      value: latest.current.value,
+      defaultScheme: latest.current.defaultValue,
       onChange: (next, resolved) => {
         setScheme(next)
-        if (ready) latest.current.onValueChange?.(next, resolved)
+        if (ready && latest.current.value === undefined) latest.current.onValueChange?.(next, resolved)
       },
     })
     controller.current = instance
     const { value, system } = latest.current
-    if (value && value !== instance.get()) instance.set(value)
-    if (system === false && instance.get() === "system") instance.set(instance.resolved())
+    if (!value && system === false && instance.get() === "system") instance.set(instance.resolved())
     ready = true
     return () => {
       instance.destroy()
       controller.current = null
     }
-  }, [props.storageKey])
+  }, [props.storageKey, props.value !== undefined])
   useEffect(() => {
     const instance = controller.current
     if (props.value && instance && props.value !== instance.get()) instance.set(props.value)
@@ -63,10 +63,12 @@ export function ThemeSwitch(props: ThemeSwitchProps) {
     <SegmentedControl<ColorScheme>
       aria-label={props.label ?? "Theme"}
       size={props.size ?? "sm"}
-      value={scheme}
+      value={props.value ?? scheme}
       onValueChange={(next) => {
         if (!next) return
-        if (controller.current) controller.current.set(next)
+        if (props.value !== undefined && controller.current)
+          props.onValueChange?.(next, controller.current.resolved(next))
+        else if (controller.current) controller.current.set(next)
         else setScheme(next)
       }}
       data-sd-theme-switch=""

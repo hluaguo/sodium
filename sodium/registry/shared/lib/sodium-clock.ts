@@ -46,10 +46,13 @@ function fields(date: Date, timeZone?: string) {
   }
 }
 
-export function zoneOffset(date: Date, timeZone?: string) {
-  const f = fields(date, timeZone)
+function offsetFromFields(date: Date, f: ReturnType<typeof fields>) {
   const asUtc = Date.UTC(f.year, f.month - 1, f.day, f.hour, f.minute, f.second)
   return Math.round((asUtc - Math.floor(date.getTime() / 1000) * 1000) / 60_000)
+}
+
+export function zoneOffset(date: Date, timeZone?: string) {
+  return offsetFromFields(date, fields(date, timeZone))
 }
 
 export function readClock(options: ClockOptions = {}, date = new Date()): ClockReading {
@@ -66,10 +69,10 @@ export function readClock(options: ClockOptions = {}, date = new Date()): ClockR
       }),
   ).format(date)
   const f = fields(date, timeZone)
-  const offsetMinutes = zoneOffset(date, timeZone)
+  const offsetMinutes = offsetFromFields(date, f)
   const sign = offsetMinutes < 0 ? "-" : "+"
   const datetime = `${f.year}-${pad(f.month)}-${pad(f.day)}T${pad(f.hour)}:${pad(f.minute)}${seconds ? `:${pad(f.second)}` : ""}${sign}${pad(Math.trunc(offsetMinutes / 60))}:${pad(offsetMinutes % 60)}`
-  return { time, datetime, offsetMinutes, relativeMinutes: offsetMinutes - zoneOffset(date) }
+  return { time, datetime, offsetMinutes, relativeMinutes: offsetMinutes + date.getTimezoneOffset() }
 }
 
 export function describeOffset(minutes: number) {

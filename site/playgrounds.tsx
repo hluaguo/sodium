@@ -1,74 +1,28 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { freeBlocks, getItem, usageFor, type Framework } from "./lib/catalog.ts"
-import { Example as CommandDemo } from "@registry/solid/examples/command"
-import { Example as CopyButtonDemo } from "@registry/solid/examples/copy-button"
-import { Example as MagneticActionDemo } from "@registry/solid/examples/magnetic-action"
-import { Example as RadialMenuDemo } from "@registry/solid/examples/radial-menu"
-import { Example as ReactionBarDemo } from "@registry/solid/examples/reaction-bar"
-import { Example as StatefulButtonDemo } from "@registry/solid/examples/stateful-button"
-import { Example as ToolbarDemo } from "@registry/solid/examples/toolbar"
+import { jsxAttribute, jsxText } from "./lib/playground-settings"
+import { previewDemos } from "./lib/examples"
 import { Button } from "@/components/ui/button"
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
-import {
-  AlertDialog,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { Combobox, ComboboxContent, ComboboxInput, ComboboxItem, ComboboxLabel } from "@/components/ui/combobox"
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuShortcut, MenuTrigger } from "@/components/ui/menu"
-import { Progress } from "@/components/ui/progress"
-import { Radio, RadioGroup } from "@/components/ui/radio"
-import { Separator } from "@/components/ui/separator"
-import { Slider } from "@/components/ui/slider"
-import { Textarea } from "@/components/ui/textarea"
-import { createToaster, Toaster } from "@/components/ui/toast"
-import { Toggle, ToggleGroup } from "@/components/ui/toggle"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Checkbox } from "@/components/ui/checkbox"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Input, InputClear, InputGroup } from "@/components/ui/input"
-import {
-  Popover,
-  PopoverClose,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover"
-import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
+import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
+import { createToaster, Toaster } from "@/components/ui/toast"
+import { regions, wait, type Values } from "./lib/playground-data"
 
-import { frameworks, regions, wait, type Values } from "./lib/playground-data"
-
+const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
+const CopyButtonDemo = lazy(() => import("@registry/solid/examples/copy-button").then((m) => ({ default: m.Example })))
+const MagneticActionDemo = lazy(() =>
+  import("@registry/solid/examples/magnetic-action").then((m) => ({ default: m.Example })),
+)
+const RadialMenuDemo = lazy(() => import("@registry/solid/examples/radial-menu").then((m) => ({ default: m.Example })))
+const ReactionBarDemo = lazy(() =>
+  import("@registry/solid/examples/reaction-bar").then((m) => ({ default: m.Example })),
+)
+const StatefulButtonDemo = lazy(() =>
+  import("@registry/solid/examples/stateful-button").then((m) => ({ default: m.Example })),
+)
+const ToolbarDemo = lazy(() => import("@registry/solid/examples/toolbar").then((m) => ({ default: m.Example })))
 const SegmentedControlDemo = lazy(() =>
   import("@registry/solid/examples/segmented-control").then((m) => ({ default: m.Example })),
 )
@@ -77,6 +31,9 @@ const ElasticSliderDemo = lazy(() =>
   import("@registry/solid/examples/elastic-slider").then((m) => ({ default: m.Example })),
 )
 const TagInputDemo = lazy(() => import("@registry/solid/examples/tag-input").then((m) => ({ default: m.Example })))
+const TimeZonePickerDemo = lazy(() =>
+  import("@registry/solid/examples/time-zone-picker").then((m) => ({ default: m.Example })),
+)
 const TimeInputDemo = lazy(() => import("@registry/solid/examples/time-input").then((m) => ({ default: m.Example })))
 const DateInputDemo = lazy(() => import("@registry/solid/examples/date-input").then((m) => ({ default: m.Example })))
 const PasswordStrengthDemo = lazy(() =>
@@ -87,6 +44,8 @@ const InlineSearchDemo = lazy(() =>
 )
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
+const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
+const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
 const ResizableDemo = lazy(() => import("@registry/solid/examples/resizable").then((m) => ({ default: m.Example })))
@@ -100,6 +59,7 @@ const MeterDemo = lazy(() => import("@registry/solid/examples/meter").then((m) =
 const NumberInputDemo = lazy(() =>
   import("@registry/solid/examples/number-input").then((m) => ({ default: m.Example })),
 )
+const CalendarDemo = lazy(() => import("@registry/solid/examples/calendar").then((m) => ({ default: m.Example })))
 const DatePickerDemo = lazy(() => import("@registry/solid/examples/date-picker").then((m) => ({ default: m.Example })))
 const PasswordInputDemo = lazy(() =>
   import("@registry/solid/examples/password-input").then((m) => ({ default: m.Example })),
@@ -346,7 +306,7 @@ export const playgrounds: Record<string, Playground> = {
       </Button>
     ),
     snippet: (v) =>
-      `<Button${attrs(v, { variant: "primary", size: "md", disabled: false }, ["variant", "size", "disabled"])} onClick={save}>\n  ${v.label}\n</Button>`,
+      `<Button${attrs(v, { variant: "primary", size: "md", disabled: false }, ["variant", "size", "disabled"])} onClick={save}>\n  ${jsxText(v.label)}\n</Button>`,
   },
 
   input: {
@@ -364,20 +324,15 @@ export const playgrounds: Record<string, Playground> = {
       </div>
     ),
     snippet: (v) => {
-      const input = `<Input aria-label="Project name"${attrs(v, { size: "md", disabled: false }, ["size", "disabled"])} placeholder="${v.placeholder}" />`
+      const input = `<Input aria-label="Project name"${attrs(v, { size: "md", disabled: false }, ["size", "disabled"])} placeholder=${jsxAttribute(v.placeholder)} />`
       return v.clearable ? `<InputGroup>\n  ${input}\n  <InputClear />\n</InputGroup>` : input
     },
   },
 
   checkbox: {
-    Demo: (props) => (
-      <label>
-        <Checkbox checked={props.v.indeterminate ? "indeterminate" : undefined} disabled={props.v.disabled} />
-        {props.v.label}
-      </label>
-    ),
+    Demo: lazy(() => import("./playgrounds/options").then((m) => ({ default: m.CheckboxDemo }))),
     snippet: (v) =>
-      `<label>\n  <Checkbox${v.indeterminate ? ` checked="indeterminate"` : ""}${v.disabled ? " disabled" : ""} />\n  ${v.label}\n</label>`,
+      `<label>\n  <Checkbox${v.indeterminate ? ` checked="indeterminate"` : ""}${v.disabled ? " disabled" : ""} />\n  ${jsxText(v.label)}\n</label>`,
   },
 
   switch: {
@@ -388,62 +343,23 @@ export const playgrounds: Record<string, Playground> = {
       </label>
     ),
     snippet: (v) =>
-      `<label>\n  <Switch${attrs(v, { size: "md", disabled: false }, ["size", "disabled"])} />\n  ${v.label}\n</label>`,
+      `<label>\n  <Switch${attrs(v, { size: "md", disabled: false }, ["size", "disabled"])} />\n  ${jsxText(v.label)}\n</label>`,
   },
 
   tabs: {
-    Demo: (props) => (
-      <Tabs defaultValue="overview" style={{ width: "min(100%, 24rem)" }}>
-        <TabsList variant={props.v.variant} aria-label="Project">
-          <TabsTab value="overview">Overview</TabsTab>
-          <TabsTab value="deployments">Deployments</TabsTab>
-          <TabsTab value="settings">Settings</TabsTab>
-        </TabsList>
-        <TabsPanel value="overview">Traffic is up 12% this week.</TabsPanel>
-        <TabsPanel value="deployments">3 deployments today, all healthy.</TabsPanel>
-        <TabsPanel value="settings">Domains, environment variables and members.</TabsPanel>
-      </Tabs>
-    ),
+    Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.TabsDemo }))),
     snippet: (v) =>
       `<Tabs defaultValue="overview">\n  <TabsList${v.variant === "segmented" ? "" : ` variant="${v.variant}"`} aria-label="Project">\n    <TabsTab value="overview">Overview</TabsTab>\n    <TabsTab value="deployments">Deployments</TabsTab>\n    <TabsTab value="settings">Settings</TabsTab>\n  </TabsList>\n  <TabsPanel value="overview">…</TabsPanel>\n</Tabs>`,
   },
 
   dialog: {
-    Demo: (props) => (
-      <Dialog dismissible={props.v.dismissible}>
-        <DialogTrigger>{props.v.title}</DialogTrigger>
-        <DialogContent showClose={props.v.showClose}>
-          <DialogHeader>
-            <DialogTitle>{props.v.title}</DialogTitle>
-            <DialogDescription>Links to the old name keep working.</DialogDescription>
-          </DialogHeader>
-          <Input aria-label="New name" defaultValue="Apollo" />
-          <DialogFooter>
-            <DialogClose>Cancel</DialogClose>
-            <DialogClose variant="primary" value="save">
-              Save
-            </DialogClose>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    ),
+    Demo: lazy(() => import("./playgrounds/overlays").then((m) => ({ default: m.DialogDemo }))),
     snippet: (v) =>
-      `<Dialog${v.dismissible ? "" : " dismissible={false}"}>\n  <DialogTrigger>${v.title}</DialogTrigger>\n  <DialogContent${v.showClose ? "" : " showClose={false}"}>\n    <DialogHeader>\n      <DialogTitle>${v.title}</DialogTitle>\n      <DialogDescription>Links to the old name keep working.</DialogDescription>\n    </DialogHeader>\n    <DialogFooter>\n      <DialogClose>Cancel</DialogClose>\n      <DialogClose variant="primary" value="save">Save</DialogClose>\n    </DialogFooter>\n  </DialogContent>\n</Dialog>`,
+      `<Dialog${v.dismissible ? "" : " dismissible={false}"}>\n  <DialogTrigger>${jsxText(v.title)}</DialogTrigger>\n  <DialogContent${v.showClose ? "" : " showClose={false}"}>\n    <DialogHeader>\n      <DialogTitle>${jsxText(v.title)}</DialogTitle>\n      <DialogDescription>Links to the old name keep working.</DialogDescription>\n    </DialogHeader>\n    <DialogFooter>\n      <DialogClose>Cancel</DialogClose>\n      <DialogClose variant="primary" value="save">Save</DialogClose>\n    </DialogFooter>\n  </DialogContent>\n</Dialog>`,
   },
 
   popover: {
-    Demo: (props) => (
-      <Popover openOnHover={props.v.openOnHover}>
-        <PopoverTrigger>Share</PopoverTrigger>
-        <PopoverContent side={props.v.side} align={props.v.align}>
-          <PopoverTitle>Share this project</PopoverTitle>
-          <PopoverDescription>Anyone with the link can view it.</PopoverDescription>
-          <div>
-            <PopoverClose>Done</PopoverClose>
-          </div>
-        </PopoverContent>
-      </Popover>
-    ),
+    Demo: lazy(() => import("./playgrounds/overlays").then((m) => ({ default: m.PopoverDemo }))),
     snippet: (v) =>
       `<Popover${v.openOnHover ? " openOnHover" : ""}>\n  <PopoverTrigger>Share</PopoverTrigger>\n  <PopoverContent${attrs(v, { side: "bottom", align: "center" }, ["side", "align"])}>\n    <PopoverTitle>Share this project</PopoverTitle>\n    <PopoverDescription>Anyone with the link can view it.</PopoverDescription>\n  </PopoverContent>\n</Popover>`,
   },
@@ -465,246 +381,78 @@ export const playgrounds: Record<string, Playground> = {
         framework === "react"
           ? `    {regions.map((r) => (\n      <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>\n    ))}`
           : `    <For each={regions}>\n      {(r) => <SelectItem value={r.value}>{r.label}</SelectItem>}\n    </For>`
-      return `<Select items={regions} placeholder="${v.placeholder}"${v.disabled ? " disabled" : ""}>\n  <SelectLabel>Region</SelectLabel>\n  <SelectTrigger />\n  <SelectContent>\n${items}\n  </SelectContent>\n</Select>`
+      return `<Select items={regions} placeholder=${jsxAttribute(v.placeholder)}${v.disabled ? " disabled" : ""}>\n  <SelectLabel>Region</SelectLabel>\n  <SelectTrigger />\n  <SelectContent>\n${items}\n  </SelectContent>\n</Select>`
     },
   },
   field: {
-    Demo: (props) => (
-      <form style={{ width: "min(100%, 18rem)" }} onSubmit={(e) => e.preventDefault()}>
-        <Field invalid={props.v.invalid}>
-          <FieldLabel>{props.v.label}</FieldLabel>
-          <Input placeholder="ada" />
-          <FieldDescription>{props.v.description}</FieldDescription>
-          <FieldError>{props.v.invalid ? "That handle is taken." : undefined}</FieldError>
-        </Field>
-      </form>
-    ),
+    Demo: lazy(() => import("./playgrounds/fields").then((m) => ({ default: m.FieldDemo }))),
     snippet: (v) =>
-      `<Field${v.invalid ? " invalid" : ""}>\n  <FieldLabel>${v.label}</FieldLabel>\n  <Input />\n  <FieldDescription>${v.description}</FieldDescription>\n  <FieldError />\n</Field>`,
+      `<Field${v.invalid ? " invalid" : ""}>\n  <FieldLabel>${jsxText(v.label)}</FieldLabel>\n  <Input />\n  <FieldDescription>${jsxText(v.description)}</FieldDescription>\n  <FieldError />\n</Field>`,
   },
 
   textarea: {
-    Demo: (props) => (
-      <div style={{ width: "min(100%, 22rem)" }}>
-        <Textarea
-          aria-label="Release notes"
-          placeholder={props.v.placeholder}
-          autosize={props.v.autosize}
-          disabled={props.v.disabled}
-        />
-      </div>
-    ),
+    Demo: lazy(() => import("./playgrounds/fields").then((m) => ({ default: m.TextareaDemo }))),
     snippet: (v) =>
-      `<Textarea aria-label="Release notes" placeholder="${v.placeholder}"${v.autosize ? "" : " autosize={false}"}${v.disabled ? " disabled" : ""} />`,
+      `<Textarea aria-label="Release notes" placeholder=${jsxAttribute(v.placeholder)}${v.autosize ? "" : " autosize={false}"}${v.disabled ? " disabled" : ""} />`,
   },
 
   radio: {
-    Demo: (props) => (
-      <RadioGroup aria-label="Plan" defaultValue="pro" orientation={props.v.orientation} disabled={props.v.disabled}>
-        <label>
-          <Radio value="hobby" />
-          Hobby
-        </label>
-        <label>
-          <Radio value="pro" />
-          Pro
-        </label>
-        <label>
-          <Radio value="enterprise" />
-          Enterprise
-        </label>
-      </RadioGroup>
-    ),
+    Demo: lazy(() => import("./playgrounds/options").then((m) => ({ default: m.RadioDemo }))),
     snippet: (v) =>
       `<RadioGroup aria-label="Plan" defaultValue="pro"${v.orientation === "vertical" ? "" : ` orientation="${v.orientation}"`}${v.disabled ? " disabled" : ""}>\n  <label><Radio value="hobby" /> Hobby</label>\n  <label><Radio value="pro" /> Pro</label>\n  <label><Radio value="enterprise" /> Enterprise</label>\n</RadioGroup>`,
   },
 
   toggle: {
-    Demo: (props) => (
-      <ToggleGroup aria-label="Text style" variant={props.v.variant} size={props.v.size} multiple={props.v.multiple}>
-        <Toggle value="bold" aria-label="Bold">
-          <strong>B</strong>
-        </Toggle>
-        <Toggle value="italic" aria-label="Italic">
-          <em style={{ "font-family": "Georgia, serif" }}>I</em>
-        </Toggle>
-        <Toggle value="underline" aria-label="Underline">
-          <u>U</u>
-        </Toggle>
-      </ToggleGroup>
-    ),
+    Demo: lazy(() => import("./playgrounds/options").then((m) => ({ default: m.ToggleDemo }))),
     snippet: (v) =>
       `<ToggleGroup aria-label="Text style"${attrs(v, { variant: "outline", size: "md", multiple: false }, ["variant", "size", "multiple"])}>\n  <Toggle value="bold" aria-label="Bold">B</Toggle>\n  <Toggle value="italic" aria-label="Italic">I</Toggle>\n  <Toggle value="underline" aria-label="Underline">U</Toggle>\n</ToggleGroup>`,
   },
 
   slider: {
-    Demo: (props) => (
-      <div style={{ width: "min(100%, 20rem)" }}>
-        {props.v.range ? (
-          <Slider
-            label={props.v.label}
-            thumbLabels={["Minimum", "Maximum"]}
-            defaultValue={[25, 75]}
-            showValue={props.v.showValue}
-            disabled={props.v.disabled}
-          />
-        ) : (
-          <Slider label={props.v.label} defaultValue={60} showValue={props.v.showValue} disabled={props.v.disabled} />
-        )}
-      </div>
-    ),
+    Demo: lazy(() => import("./playgrounds/options").then((m) => ({ default: m.SliderDemo }))),
     snippet: (v) =>
       v.range
-        ? `<Slider label="${v.label}" thumbLabels={["Minimum", "Maximum"]} defaultValue={[25, 75]}${v.showValue ? " showValue" : ""}${v.disabled ? " disabled" : ""} />`
-        : `<Slider label="${v.label}" defaultValue={60}${v.showValue ? " showValue" : ""}${v.disabled ? " disabled" : ""} />`,
+        ? `<Slider label=${jsxAttribute(v.label)} thumbLabels={["Minimum", "Maximum"]} defaultValue={[25, 75]}${v.showValue ? " showValue" : ""}${v.disabled ? " disabled" : ""} />`
+        : `<Slider label=${jsxAttribute(v.label)} defaultValue={60}${v.showValue ? " showValue" : ""}${v.disabled ? " disabled" : ""} />`,
   },
 
   accordion: {
-    Demo: (props) => (
-      <Accordion aria-label="Project settings" multiple={props.v.multiple} style={{ width: "min(100%, 24rem)" }}>
-        <AccordionItem value="billing">
-          <AccordionTrigger>Billing</AccordionTrigger>
-          <AccordionPanel>Invoices go out on the 1st. Change the card any time.</AccordionPanel>
-        </AccordionItem>
-        <AccordionItem value="members">
-          <AccordionTrigger>Members</AccordionTrigger>
-          <AccordionPanel>Invite teammates by email. Roles: viewer, editor, admin.</AccordionPanel>
-        </AccordionItem>
-        <AccordionItem value="danger">
-          <AccordionTrigger>Danger zone</AccordionTrigger>
-          <AccordionPanel>Transfer or delete the project.</AccordionPanel>
-        </AccordionItem>
-      </Accordion>
-    ),
+    Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.AccordionDemo }))),
     snippet: (v) =>
       `<Accordion aria-label="Project settings"${v.multiple ? " multiple" : ""}>\n  <AccordionItem value="billing">\n    <AccordionTrigger>Billing</AccordionTrigger>\n    <AccordionPanel>…</AccordionPanel>\n  </AccordionItem>\n  …\n</Accordion>`,
   },
 
   collapsible: {
-    Demo: (props) => (
-      <Collapsible style={{ width: "min(100%, 20rem)" }}>
-        <CollapsibleTrigger>{props.v.label}</CollapsibleTrigger>
-        <CollapsiblePanel>
-          <label style={{ display: "flex", gap: "0.5rem", "align-items": "center" }}>
-            <Switch />
-            Skip build cache
-          </label>
-        </CollapsiblePanel>
-      </Collapsible>
-    ),
+    Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.CollapsibleDemo }))),
     snippet: (v) =>
-      `<Collapsible>\n  <CollapsibleTrigger>${v.label}</CollapsibleTrigger>\n  <CollapsiblePanel>…</CollapsiblePanel>\n</Collapsible>`,
+      `<Collapsible>\n  <CollapsibleTrigger>${jsxText(v.label)}</CollapsibleTrigger>\n  <CollapsiblePanel>…</CollapsiblePanel>\n</Collapsible>`,
   },
 
   separator: {
-    Demo: (props) => (
-      <div
-        style={{
-          display: "flex",
-          "flex-direction": props.v.orientation === "vertical" ? "row" : "column",
-          gap: "0.75rem",
-          "align-items": props.v.orientation === "vertical" ? "center" : "stretch",
-          width: "min(100%, 16rem)",
-          "font-size": "0.875rem",
-        }}
-      >
-        <span>Overview</span>
-        <Separator orientation={props.v.orientation} />
-        <span>Settings</span>
-      </div>
-    ),
+    Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.SeparatorDemo }))),
     snippet: (v) => (v.orientation === "vertical" ? `<Separator orientation="vertical" />` : `<Separator />`),
   },
 
   tooltip: {
-    Demo: (props) => (
-      <Tooltip>
-        <TooltipTrigger size="icon" aria-label="Copy link">
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-            <path d="M10.5 5.5v-2A1.5 1.5 0 0 0 9 2H4a1.5 1.5 0 0 0-1.5 1.5V9A1.5 1.5 0 0 0 4 10.5h1.5" />
-          </svg>
-        </TooltipTrigger>
-        <TooltipContent side={props.v.side} arrow={props.v.arrow}>
-          {props.v.text}
-        </TooltipContent>
-      </Tooltip>
-    ),
+    Demo: lazy(() => import("./playgrounds/overlays").then((m) => ({ default: m.TooltipDemo }))),
     snippet: (v) =>
-      `<Tooltip>\n  <TooltipTrigger size="icon" aria-label="Copy link"><CopyIcon /></TooltipTrigger>\n  <TooltipContent${v.side === "top" ? "" : ` side="${v.side}"`}${v.arrow ? " arrow" : ""}>${v.text}</TooltipContent>\n</Tooltip>`,
+      `<Tooltip>\n  <TooltipTrigger size="icon" aria-label="Copy link"><CopyIcon /></TooltipTrigger>\n  <TooltipContent${v.side === "top" ? "" : ` side="${v.side}"`}${v.arrow ? " arrow" : ""}>${jsxText(v.text)}</TooltipContent>\n</Tooltip>`,
   },
 
   menu: {
-    Demo: (props) => (
-      <Menu>
-        <MenuTrigger>Project actions</MenuTrigger>
-        <MenuContent side={props.v.side} align={props.v.align}>
-          <MenuItem value="rename">
-            Rename<MenuShortcut>R</MenuShortcut>
-          </MenuItem>
-          <MenuItem value="duplicate">
-            Duplicate<MenuShortcut>⌘D</MenuShortcut>
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem value="delete" data-destructive>
-            Delete
-          </MenuItem>
-        </MenuContent>
-      </Menu>
-    ),
+    Demo: lazy(() => import("./playgrounds/menu").then((m) => ({ default: m.MenuDemo }))),
     snippet: (v) =>
       `<Menu onAction={run}>\n  <MenuTrigger>Project actions</MenuTrigger>\n  <MenuContent${attrs(v, { side: "bottom", align: "start" }, ["side", "align"])}>\n    <MenuItem value="rename">Rename<MenuShortcut>R</MenuShortcut></MenuItem>\n    <MenuItem value="duplicate">Duplicate</MenuItem>\n    <MenuSeparator />\n    <MenuItem value="delete" data-destructive>Delete</MenuItem>\n  </MenuContent>\n</Menu>`,
   },
 
   "alert-dialog": {
-    Demo: (props) => (
-      <AlertDialog>
-        <AlertDialogTrigger variant="danger">Delete project</AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{props.v.title}</AlertDialogTitle>
-            <AlertDialogDescription>Its deployments and domains are removed for everyone.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogClose>Cancel</AlertDialogClose>
-            <AlertDialogClose variant="danger" value="confirm">
-              {props.v.confirmLabel}
-            </AlertDialogClose>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    ),
+    Demo: lazy(() => import("./playgrounds/overlays").then((m) => ({ default: m.AlertDialogDemo }))),
     snippet: (v) =>
-      `<AlertDialog>\n  <AlertDialogTrigger variant="danger">Delete project</AlertDialogTrigger>\n  <AlertDialogContent>\n    <AlertDialogHeader>\n      <AlertDialogTitle>${v.title}</AlertDialogTitle>\n      <AlertDialogDescription>…</AlertDialogDescription>\n    </AlertDialogHeader>\n    <AlertDialogFooter>\n      <AlertDialogClose>Cancel</AlertDialogClose>\n      <AlertDialogClose variant="danger" value="confirm">${v.confirmLabel}</AlertDialogClose>\n    </AlertDialogFooter>\n  </AlertDialogContent>\n</AlertDialog>`,
+      `<AlertDialog>\n  <AlertDialogTrigger variant="danger">Delete project</AlertDialogTrigger>\n  <AlertDialogContent>\n    <AlertDialogHeader>\n      <AlertDialogTitle>${jsxText(v.title)}</AlertDialogTitle>\n      <AlertDialogDescription>…</AlertDialogDescription>\n    </AlertDialogHeader>\n    <AlertDialogFooter>\n      <AlertDialogClose>Cancel</AlertDialogClose>\n      <AlertDialogClose variant="danger" value="confirm">${jsxText(v.confirmLabel)}</AlertDialogClose>\n    </AlertDialogFooter>\n  </AlertDialogContent>\n</AlertDialog>`,
   },
 
   drawer: {
-    Demo: (props) => (
-      <Drawer side={props.v.side}>
-        <DrawerTrigger>Filters</DrawerTrigger>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Filter deployments</DrawerTitle>
-            <DrawerDescription>Drag or press Escape to close.</DrawerDescription>
-          </DrawerHeader>
-          <label>
-            <Checkbox defaultChecked />
-            Production only
-          </label>
-          <DrawerFooter>
-            <DrawerClose>Cancel</DrawerClose>
-            <DrawerClose variant="primary">Apply</DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-    ),
+    Demo: lazy(() => import("./playgrounds/overlays").then((m) => ({ default: m.DrawerDemo }))),
     snippet: (v) =>
       `<Drawer${v.side === "bottom" ? "" : ` side="${v.side}"`}>\n  <DrawerTrigger>Filters</DrawerTrigger>\n  <DrawerContent>\n    <DrawerHeader>\n      <DrawerTitle>Filter deployments</DrawerTitle>\n    </DrawerHeader>\n    …\n    <DrawerFooter>\n      <DrawerClose variant="primary">Apply</DrawerClose>\n    </DrawerFooter>\n  </DrawerContent>\n</Drawer>`,
   },
@@ -712,77 +460,54 @@ export const playgrounds: Record<string, Playground> = {
   toast: {
     Demo: ToastDemo,
     snippet: (v) =>
-      `toast("${v.title}", {\n  description: "Live at apollo.sodium.dev",${v.type === "default" ? "" : `\n  type: "${v.type}",`}${v.withAction ? `\n  action: { label: "Undo", onAction: undo },` : ""}\n})`,
+      `toast(${JSON.stringify(v.title)}, {\n  description: "Live at apollo.sodium.dev",${v.type === "default" ? "" : `\n  type: "${v.type}",`}${v.withAction ? `\n  action: { label: "Undo", onAction: undo },` : ""}\n})`,
   },
 
   avatar: {
-    Demo: (props) => (
-      <Avatar size={props.v.size} shape={props.v.shape}>
-        <AvatarImage
-          src={props.v.broken ? "/missing.png" : "https://avatars.githubusercontent.com/u/79226042?v=4"}
-          alt="Solid"
-        />
-        <AvatarFallback>SO</AvatarFallback>
-      </Avatar>
-    ),
+    Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.AvatarDemo }))),
     snippet: (v) =>
       `<Avatar${attrs(v, { size: "md", shape: "circle" }, ["size", "shape"])}>\n  <AvatarImage src={user.photo} alt={user.name} />\n  <AvatarFallback>SO</AvatarFallback>\n</Avatar>`,
   },
 
   progress: {
-    Demo: (props) => (
-      <div style={{ width: "min(100%, 20rem)" }}>
-        <Progress
-          label="Uploading assets"
-          value={props.v.value === "indeterminate" ? null : Number(props.v.value)}
-          showValue={props.v.showValue}
-        />
-      </div>
-    ),
+    Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.ProgressDemo }))),
     snippet: (v) =>
       `<Progress label="Uploading assets" value={${v.value === "indeterminate" ? "null" : v.value}}${v.showValue ? " showValue" : ""} />`,
   },
 
   combobox: {
-    Demo: (props) => (
-      <div style={{ width: "16rem" }}>
-        <Combobox items={frameworks} disabled={props.v.disabled}>
-          <ComboboxLabel>Framework</ComboboxLabel>
-          <ComboboxInput placeholder={props.v.placeholder} />
-          <ComboboxContent>
-            <For each={frameworks}>
-              {(f) => (
-                <ComboboxItem value={f.value} label={f.label}>
-                  {f.label}
-                </ComboboxItem>
-              )}
-            </For>
-          </ComboboxContent>
-        </Combobox>
-      </div>
-    ),
+    Demo: lazy(() => import("./playgrounds/combobox").then((m) => ({ default: m.ComboboxDemo }))),
     snippet: (v, framework) => {
       const items =
         framework === "react"
           ? `    {frameworks.map((f) => (\n      <ComboboxItem key={f.value} value={f.value} label={f.label}>{f.label}</ComboboxItem>\n    ))}`
           : `    <For each={frameworks}>\n      {(f) => <ComboboxItem value={f.value} label={f.label}>{f.label}</ComboboxItem>}\n    </For>`
-      return `<Combobox items={frameworks}${v.disabled ? " disabled" : ""}>\n  <ComboboxLabel>Framework</ComboboxLabel>\n  <ComboboxInput placeholder="${v.placeholder}" />\n  <ComboboxContent>\n${items}\n  </ComboboxContent>\n</Combobox>`
+      return `<Combobox items={frameworks}${v.disabled ? " disabled" : ""}>\n  <ComboboxLabel>Framework</ComboboxLabel>\n  <ComboboxInput placeholder=${jsxAttribute(v.placeholder)} />\n  <ComboboxContent>\n${items}\n  </ComboboxContent>\n</Combobox>`
     },
   },
   command: {
     Demo: (props) => <CommandDemo placeholder={props.v.placeholder} filter={props.v.filter} />,
     snippet: (v) =>
-      `<Command filter="${v.filter}">\n  <CommandInput aria-label="Project commands" placeholder=${JSON.stringify(v.placeholder)} />\n  <CommandEmpty>No matching commands.</CommandEmpty>\n  <CommandList>\n    <CommandItem value="new-project">New project</CommandItem>\n    <CommandItem value="settings">Settings</CommandItem>\n  </CommandList>\n</Command>`,
+      `<Command filter="${v.filter}">\n  <CommandInput aria-label="Project commands" placeholder=${jsxAttribute(v.placeholder)} />\n  <CommandEmpty>No matching commands.</CommandEmpty>\n  <CommandList>\n    <CommandItem value="new-project">New project</CommandItem>\n    <CommandItem value="settings">Settings</CommandItem>\n  </CommandList>\n</Command>`,
   },
   "token-input": {
     Demo: (props) => <TokenInputDemo placeholder={props.v.placeholder} readOnly={props.v.readOnly} />,
     snippet: (v) =>
-      `<TokenInput${v.readOnly ? " readOnly" : ""} defaultValue={["Summarize ", { type: "file", value: "brief.md", label: "brief.md" }]}>\n  <TokenInputEditor aria-label="Prompt" placeholder=${JSON.stringify(v.placeholder)} />\n  <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]} />\n</TokenInput>`,
+      `<TokenInput${v.readOnly ? " readOnly" : ""} defaultValue={["Summarize ", { type: "file", value: "brief.md", label: "brief.md" }]}>\n  <TokenInputEditor aria-label="Prompt" placeholder=${jsxAttribute(v.placeholder)} />\n  <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]} />\n</TokenInput>`,
   },
   "file-input": {
     Demo: (props) => <FileInputDemo multiple={props.v.multiple} disabled={props.v.disabled} />,
     snippet: (v) =>
       `<FileInput aria-label="Attachments"${v.multiple ? " multiple" : ""}${v.disabled ? " disabled" : ""} maxFiles={3} maxSize={5000000}>\n  <FileInputDropzone>\n    <FileInputTrigger>Browse files</FileInputTrigger>\n  </FileInputDropzone>\n  <FileInputList aria-label="Attached files">\n    <FileInputItem>{({ file }) => (<>\n      <span>{file.name}</span><span>{formatFileSize(file.size)}</span>\n      <FileInputItemRemove>Remove</FileInputItemRemove>\n    </>)}</FileInputItem>\n  </FileInputList>\n</FileInput>`,
+  },
+  "data-table": {
+    Demo: (props) => <DataTableDemo selectable={props.v.selectable} density={props.v.density} />,
+    snippet: (v) =>
+      `<DataTable label="Page traffic" rows={pages} columns={columns} rowId={(row) => row.route} pageSize={4}${v.selectable ? " selectable" : ""} density="${v.density}" />`,
+  },
+  histogram: {
+    Demo: (props) => <HistogramDemo bins={Number(props.v.bins)} />,
+    snippet: (v) => `<Histogram label="Response time" samples={samples} unit="ms" bins={${v.bins}} />`,
   },
   waterfall: {
     Demo: (props) => <WaterfallDemo zoom={props.v.zoom} />,
@@ -823,7 +548,7 @@ export const playgrounds: Record<string, Playground> = {
   meter: {
     Demo: (props) => <MeterDemo value={Number(props.v.value)} label={props.v.label} />,
     snippet: (v) =>
-      `<Meter value={${Number(v.value)}} max={100}>\n  <MeterLabel>${v.label}</MeterLabel>\n  <MeterValue />\n  <MeterTrack><MeterIndicator /></MeterTrack>\n</Meter>`,
+      `<Meter value={${Number(v.value)}} max={100}>\n  <MeterLabel>${jsxText(v.label)}</MeterLabel>\n  <MeterValue />\n  <MeterTrack><MeterIndicator /></MeterTrack>\n</Meter>`,
   },
   "number-input": {
     Demo: (props) => (
@@ -831,6 +556,17 @@ export const playgrounds: Record<string, Playground> = {
     ),
     snippet: (v) =>
       `<NumberInput defaultValue={24} min={0} max={100} step={${v.step}}${v.currency ? ' format={{ style: "currency", currency: "USD" }}' : ""}${v.disabled ? " disabled" : ""}>\n  <NumberInputScrubArea>Budget</NumberInputScrubArea>\n  <NumberInputGroup>\n    <NumberInputDecrement aria-label="Decrease">−</NumberInputDecrement>\n    <NumberInputControl aria-label="Budget" />\n    <NumberInputIncrement aria-label="Increase">+</NumberInputIncrement>\n  </NumberInputGroup>\n</NumberInput>`,
+  },
+  calendar: {
+    Demo: (props) => (
+      <CalendarDemo
+        fixedWeeks={props.v.fixedWeeks}
+        showOutsideDays={props.v.showOutsideDays}
+        disabled={props.v.disabled}
+      />
+    ),
+    snippet: (v) =>
+      `<Calendar aria-label="Visit dates" mode="range" defaultValue={["2027-03-09", "2027-03-14"]}${v.fixedWeeks ? " fixedWeeks" : ""} showOutsideDays={${v.showOutsideDays}}${v.disabled ? " disabled" : ""} />`,
   },
   "date-picker": {
     Demo: (props) => <DatePickerDemo fixedWeeks={props.v.fixedWeeks} disabled={props.v.disabled} />,
@@ -840,11 +576,16 @@ export const playgrounds: Record<string, Playground> = {
   "password-input": {
     Demo: (props) => <PasswordInputDemo placeholder={props.v.placeholder} disabled={props.v.disabled} />,
     snippet: (v) =>
-      `<PasswordInput name="password" data-agent-secret=""${v.disabled ? " disabled" : ""}>\n  <PasswordInputControl aria-label="Password" placeholder=${JSON.stringify(v.placeholder)} />\n  <PasswordInputToggle aria-label="Show password">\n    <span data-sd-password-show="">Show</span><span data-sd-password-hide="">Hide</span>\n  </PasswordInputToggle>\n</PasswordInput>`,
+      `<PasswordInput name="password" data-agent-secret=""${v.disabled ? " disabled" : ""}>\n  <PasswordInputControl aria-label="Password" placeholder=${jsxAttribute(v.placeholder)} />\n  <PasswordInputToggle aria-label="Show password">\n    <span data-sd-password-show="">Show</span><span data-sd-password-hide="">Hide</span>\n  </PasswordInputToggle>\n</PasswordInput>`,
   },
   "tag-input": {
     Demo: () => <TagInputDemo />,
     snippet: () => `<TagInput label="Release labels" defaultValue={["motion", "tokens"]} maxTags={6} />`,
+  },
+  "time-zone-picker": {
+    Demo: (props) => <TimeZonePickerDemo disabled={props.v.disabled} hour12={props.v.hour12} />,
+    snippet: (v) =>
+      `<TimeZonePicker zones={zones} defaultValue="America/New_York" at={start} hour12={${v.hour12}}${v.disabled ? " disabled" : ""} />`,
   },
   "time-input": {
     Demo: (props) => <TimeInputDemo size={props.v.size} hourCycle={Number(props.v.hourCycle) as 12 | 24} />,
@@ -922,7 +663,7 @@ export const playgrounds: Record<string, Playground> = {
   "inline-editable-text": {
     Demo: (props) => <InlineEditableTextDemo placeholder={props.v.placeholder} disabled={props.v.disabled} />,
     snippet: (v) =>
-      `<InlineEditableText label="Project title" defaultValue="Untitled project" placeholder=${JSON.stringify(v.placeholder)}${v.disabled ? " disabled" : ""} />`,
+      `<InlineEditableText label="Project title" defaultValue="Untitled project" placeholder=${jsxAttribute(v.placeholder)}${v.disabled ? " disabled" : ""} />`,
   },
   "model-selector": {
     Demo: (props) => <ModelSelectorDemo disabled={props.v.disabled} />,
@@ -936,7 +677,7 @@ export const playgrounds: Record<string, Playground> = {
   "multi-select-tags": {
     Demo: (props) => <MultiSelectTagsDemo placeholder={props.v.placeholder} disabled={props.v.disabled} />,
     snippet: (v) =>
-      `<MultiSelectTags items={[{ value: "design", label: "Design" }, { value: "review", label: "Review" }]} defaultValue={["design"]} placeholder=${JSON.stringify(v.placeholder)}${v.disabled ? " disabled" : ""} />`,
+      `<MultiSelectTags items={[{ value: "design", label: "Design" }, { value: "review", label: "Review" }]} defaultValue={["design"]} placeholder=${jsxAttribute(v.placeholder)}${v.disabled ? " disabled" : ""} />`,
   },
   "context-usage-meter": {
     Demo: (props) => <ContextUsageMeterDemo capacity={Number(props.v.capacity)} />,
@@ -991,8 +732,9 @@ export const playgrounds: Record<string, Playground> = {
     snippet: (v) => `<StatusGlyph status="${v.status}" />`,
   },
   "thinking-indicator": {
-    Demo: (props) => <ThinkingIndicatorDemo label={props.v.label} done={props.v.done} />,
-    snippet: (v) => `<ThinkingIndicator label=${JSON.stringify(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
+    Demo: (props) => <ThinkingIndicatorDemo label={props.v.label} done={props.v.done} variant={props.v.variant} />,
+    snippet: (v) =>
+      `<ThinkingIndicator${v.variant === "text" ? ' variant="text"' : ""} label=${jsxAttribute(v.label)} elapsed={12}${v.done ? " done" : ""} />`,
   },
   "dot-matrix": {
     Demo: (props) => <DotMatrixDemo pattern={props.v.pattern} status={props.v.status} size={props.v.size} />,
@@ -1024,7 +766,7 @@ export const playgrounds: Record<string, Playground> = {
   "prompt-composer": {
     Demo: (props) => <PromptComposerDemo placeholder={props.v.placeholder} />,
     snippet: (v) =>
-      `<PromptComposer placeholder=${JSON.stringify(v.placeholder)} running={running} onSubmit={send} onStop={stop}\n  attachments={files} onRemoveAttachment={remove} queue={queue}>\n  <Button variant="ghost" size="icon" aria-label="Attach file">…</Button>\n</PromptComposer>`,
+      `<PromptComposer placeholder=${jsxAttribute(v.placeholder)} running={running} onSubmit={send} onStop={stop}\n  attachments={files} onRemoveAttachment={remove} queue={queue}>\n  <Button variant="ghost" size="icon" aria-label="Attach file">…</Button>\n</PromptComposer>`,
   },
   "diff-review": {
     Demo: () => <DiffReviewDemo />,
@@ -1078,12 +820,9 @@ export const playgrounds: Record<string, Playground> = {
   },
 }
 
-const blockExamples = import.meta.glob<{ Example: () => JSX.Element }>("../sodium/registry/solid/examples/*.tsx")
 for (const item of freeBlocks) {
-  const load = blockExamples[`../sodium/registry/solid/examples/${item.name}.tsx`]!
-  const Demo = lazy(() => load().then((m) => ({ default: m.Example })))
   playgrounds[item.name] = {
-    Demo: () => <Demo />,
+    Demo: previewDemos[item.name],
     snippet: (_v, framework = "solid") => usageFor(item, framework) ?? "",
   }
 }

@@ -9,7 +9,7 @@ export function frameworkAppConfig(framework: Framework, root: string, outDir: s
   return defineConfig({
     root,
     base: "./",
-    plugins: [registryResolver(), framework === "react" ? react() : solid()],
+    plugins: [registryResolver(), framework === "react" ? react({ jsxImportSource: "react" }) : solid()],
     resolve: {
       alias: {
         "@/components/ui": `${registryDirs[framework]}ui`,

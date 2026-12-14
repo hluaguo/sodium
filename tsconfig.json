@@ -10,6 +10,6 @@
       "@/lib/sodium-*": ["./sodium/registry/shared/lib/sodium-*"]
     }
   },
-  "include": ["site", "scripts", "vite.config.ts", "tests"],
+  "include": ["site", "scripts", "vite.config.ts", "playwright.config.ts", "tests"],
   "extends": "./tsconfig.base.json"
 }

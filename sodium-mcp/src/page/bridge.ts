@@ -38,7 +38,8 @@ export async function pageSnapshot(
           'Find a target with {"role":"button","name":"NAME"}. Reuse its target, or supply {"by":"role","role":"button","name":"NAME"}.',
         sodium_capture:
           'Record physical input, motion and focus with {"action":{"kind":"hover","target":TARGET}}. For multiple inputs use {"action":{"kind":"sequence","steps":[{"action":INPUT},{"delay_ms":200,"action":INPUT}]}}.',
-        sodium_inspect: 'Inspect layout and the winning declaration with {"region":TARGET,"style_property":"color"}.',
+        sodium_inspect:
+          'Inspect a style with {"region":TARGET,"style_property":"color"} or compare live layouts with {"viewports":[360,768,1280]}.',
       },
       uiSdk: bridge,
     }

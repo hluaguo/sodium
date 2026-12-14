@@ -144,17 +144,14 @@
   align-items: center;
   gap: 2rem;
 }
-.theme-sample,
-.theme-knobs {
+.theme-sample {
   display: grid;
   gap: 1.5rem;
   font-size: var(--sd-text-sm);
-}
-.theme-sample {
   min-width: 0;
   background: var(--sd-bg);
   color: var(--sd-fg);
-  padding: 2rem;
+  padding: var(--sd-block-padding);
   border-radius: var(--sd-radius-xl);
   font-family: var(--sd-font);
 }
@@ -166,24 +163,9 @@
 .theme-sample > div {
   justify-content: end;
 }
-.theme-sample label,
-.theme-knobs label {
+.theme-sample label {
   display: grid;
   gap: 0.5rem;
-}
-.theme-knobs label {
-  grid-template-columns: 1fr auto;
-}
-.theme-knobs input {
-  accent-color: var(--sd-fg);
-  margin: 0;
-  width: 100%;
-  grid-column: 1 / -1;
-  cursor: pointer;
-}
-.theme-knobs output {
-  color: var(--sd-muted-fg);
-  font: var(--sd-text-sm)/1.6 var(--sd-font-mono);
 }
 .foundations .code + .code {
   margin-top: 1.5rem;
@@ -282,7 +264,9 @@
   .theme-editor {
     grid-template-columns: 1fr;
   }
-  .theme-sample,
+  .theme-sample {
+    padding: var(--sd-block-padding-compact);
+  }
   .motion-tracks {
     padding: 1.25rem;
   }

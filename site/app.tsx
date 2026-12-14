@@ -1,5 +1,4 @@
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
-import { Dynamic } from "@solidjs/web"
 import {
   lazy,
   Loading,
@@ -29,14 +28,15 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path } from "./router"
 
-import { DOC_GUIDES, GUIDE_GROUPS, GuideAnswers, GuidePagination } from "./pages/guides"
+import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
 
+import { SavedExamples } from "./lib/saved-examples"
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
-import { prefetchComponent } from "./lib/docs-cache"
+import { prefetchComponent } from "./lib/prefetch"
 import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
 import { DockGlyph } from "./lib/site-dock"
 import { theme, toggleSiteTheme } from "./lib/theme"
@@ -47,11 +47,13 @@ import { Toc } from "./lib/toc"
 import { applyHead, pageMeta } from "./lib/seo"
 import "./pages/navigation.css"
 
+const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
 const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
 const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.Catalog })))
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
 const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
+const StarterPage = lazy(() => import("./pages/starter").then((m) => ({ default: m.StarterPage })))
 const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 
@@ -161,7 +163,7 @@ function GuideLinkGroups() {
       {(group) => (
         <div class="guide-link-group" role="group" aria-label={group}>
           <div class="nav-title">{group}</div>
-          <For each={DOC_GUIDES.filter((guide) => guide.group === group)}>
+          <For each={GUIDE_META.filter((guide) => guide.group === group)}>
             {(guide) => (
               <a href={guide.href} aria-current={path().replace(/\/$/, "") === guide.href ? "page" : undefined}>
                 {guide.title}
@@ -255,6 +257,9 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
           </div>
         </Show>
         <div class="mobile-menu-meta">
+          <a href="/starter" class="chip-link">
+            Project starter
+          </a>
           <a href="/brand" class="chip-link">
             Brand kit
           </a>
@@ -282,8 +287,11 @@ function SiteChrome() {
   return (
     <header class="site-chrome" data-agent-hidden>
       <Logo />
-      <GitHubLink />
-      <ThemeToggle />
+      <div class="site-tools">
+        <SavedExamples />
+        <GitHubLink />
+        <ThemeToggle />
+      </div>
       <Dialog open={menu()} onOpenChange={setMenu}>
         <FloatingDock
           mode="navigation"
@@ -508,6 +516,7 @@ function Footer() {
           <a href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
             GitHub
           </a>
+          <a href="/starter">Project starter</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -519,7 +528,6 @@ function Footer() {
 }
 
 function App() {
-  const activeGuide = createMemo(() => DOC_GUIDES.find((guide) => guide.href === path().replace(/\/$/, "")))
   trackRecentPages(isKnownPage)
   const meta = createMemo(() => pageMeta(path()))
   createEffect(meta, applyHead)
@@ -542,7 +550,13 @@ function App() {
   const isPrimitives = () => path() === "/primitives" || path() === "/primitives/"
   const isTemplatesIndex = () => path() === "/templates" || path() === "/templates/"
   const isFullWidth = () =>
-    isHome() || isBlocksIndex() || isBrand() || isCatalog() || isPrimitives() || isTemplatesIndex()
+    isHome() ||
+    isBlocksIndex() ||
+    isBrand() ||
+    isCatalog() ||
+    isPrimitives() ||
+    isTemplatesIndex() ||
+    meta()?.kind === "starter"
 
   return (
     <div class="shell" data-sd-shell="">
@@ -571,6 +585,9 @@ function App() {
                   <Match when={isBlocksIndex()}>
                     <Blocks />
                   </Match>
+                  <Match when={meta()?.kind === "starter"}>
+                    <StarterPage />
+                  </Match>
                   <Match when={isBrand()}>
                     <BrandPage />
                   </Match>
@@ -588,15 +605,7 @@ function App() {
               <Sidebar mode={section()} />
               <main class="main">
                 <Switch fallback={<NotFound />}>
-                  <Match when={activeGuide()}>
-                    {(guide) => (
-                      <>
-                        <Dynamic component={guide().page} />
-                        <GuideAnswers guide={guide()} />
-                        <GuidePagination guide={guide()} />
-                      </>
-                    )}
-                  </Match>
+                  <Match when={meta()?.guide}>{(guide) => <GuidePage guide={guide()} />}</Match>
                   <Match when={meta()?.item} keyed>
                     {(item) => <ComponentPage item={item} />}
                   </Match>

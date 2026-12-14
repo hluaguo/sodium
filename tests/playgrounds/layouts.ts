@@ -1,3 +1,4 @@
+export const frameworkExamples = new Set(["button", "dialog", "dynamic-island", "project-board", "portfolio"])
 export const kineticTypography = new Set(["rolling-text", "text-scramble", "text-morph"])
 
 const layouts = [

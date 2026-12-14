@@ -84,32 +84,34 @@ export function ComparisonTable(props: ComparisonTableProps) {
             <thead>
               <tr>
                 <th scope="col">Metric</th>
-                <For each={props.columns}>{(column) => <th scope="col">{column.label}</th>}</For>
+                <For each={props.columns} keyed={(column) => column.id}>
+                  {(column) => <th scope="col">{column().label}</th>}
+                </For>
               </tr>
             </thead>
             <tbody>
-              <For each={props.rows}>
+              <For each={props.rows} keyed={(row) => row.id}>
                 {(row, rowIndex) => (
                   <tr>
                     <th scope="row">
-                      {row.label}
-                      <Show when={row.unit}>
-                        <span data-sd-comparison-unit="">{row.unit}</span>
+                      {row().label}
+                      <Show when={row().unit}>
+                        <span data-sd-comparison-unit="">{row().unit}</span>
                       </Show>
                     </th>
-                    <For each={props.columns}>
+                    <For each={props.columns} keyed={(column) => column.id}>
                       {(column, columnIndex) => {
-                        const address = () => ({ row: row.id, column: column.id })
-                        const metric = () => row.values[column.id] ?? "—"
+                        const address = () => ({ row: row().id, column: column().id })
+                        const metric = () => row().values[column().id] ?? "—"
                         return (
-                          <td data-sd-hover-item="" data-row={row.id} data-column={column.id}>
+                          <td data-sd-hover-item="" data-row={row().id} data-column={column().id}>
                             <Toggle
                               size="sm"
                               data-sd-comparison-cell=""
                               data-row-index={rowIndex()}
                               data-column-index={columnIndex()}
                               data-sd-comparison-active={comparisonSame(active(), address()) ? "" : undefined}
-                              aria-label={`${row.label}, ${column.label}: ${metric()}${row.unit ? " " + row.unit : ""}`}
+                              aria-label={`${row().label}, ${column().label}: ${metric()}${row().unit ? " " + row().unit : ""}`}
                               pressed={comparisonSame(selected(), address())}
                               tabindex={comparisonSame(tabStop(), address()) ? 0 : -1}
                               onFocus={() => {

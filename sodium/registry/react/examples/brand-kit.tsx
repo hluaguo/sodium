@@ -143,7 +143,7 @@ const typography: BrandTypeface[] = [
     id: "sans",
     name: "Geist",
     role: "UI & editorial",
-    stack: '"Geist", ui-sans-serif, system-ui, sans-serif',
+    stack: '"Geist", "Geist Variable", ui-sans-serif, system-ui, sans-serif',
     weights: [400, 500, 600, 700],
     sample: "Precision grids and neutral contrast built for quiet interfaces.",
     scale: [
@@ -184,7 +184,7 @@ const typography: BrandTypeface[] = [
     id: "mono",
     name: "Geist Mono",
     role: "Code & tabular specs",
-    stack: '"Geist Mono", ui-monospace, SFMono-Regular, monospace',
+    stack: '"Geist Mono", "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace',
     weights: [400, 500, 600],
     sample: "01 02 03 — oklch(0.209 0 0) · 17.8:1",
     scale: [

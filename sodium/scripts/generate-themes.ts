@@ -5,9 +5,13 @@ export async function generateThemes(rootUrl = new URL("../", import.meta.url)):
   const license = await readFile(new URL("LICENSE", rootUrl), "utf8")
   const styles = new URL("registry/shared/styles/", rootUrl)
   await mkdir(styles, { recursive: true })
+  async function update(name: string, css: string) {
+    const path = new URL(name, styles)
+    if ((await readFile(path, "utf8").catch(() => undefined)) !== css) await writeFile(path, css)
+  }
   await Promise.all([
-    writeFile(new URL("theme.css", styles), renderCssTheme(license)),
-    writeFile(new URL("theme-tailwind.css", styles), renderTailwindTheme(license)),
+    update("theme.css", renderCssTheme(license)),
+    update("theme-tailwind.css", renderTailwindTheme(license)),
   ])
 }
 

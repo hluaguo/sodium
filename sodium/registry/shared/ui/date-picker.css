@@ -46,12 +46,7 @@
     }
   }
 
-  :is(
-    [data-slot="date-picker-trigger"],
-    [data-slot="date-picker-clear"],
-    [data-slot="calendar-previous"],
-    [data-slot="calendar-next"]
-  ) {
+  :is([data-slot="date-picker-trigger"], [data-slot="date-picker-clear"]) {
     display: inline-grid;
     flex: 0 0 auto;
     place-items: center;
@@ -74,12 +69,7 @@
     }
   }
 
-  :is(
-    [data-slot="date-picker-input"],
-    [data-slot="date-picker-trigger"],
-    [data-slot="calendar-previous"],
-    [data-slot="calendar-next"]
-  )[data-disabled] {
+  :is([data-slot="date-picker-input"], [data-slot="date-picker-trigger"])[data-disabled] {
     opacity: 0.5;
     cursor: not-allowed;
   }
@@ -91,6 +81,9 @@
   }
 
   [data-slot="date-picker-content"] {
+    --sd-calendar-width: 16rem;
+    --sd-calendar-day-height: 2rem;
+    box-sizing: border-box;
     z-index: 40;
     max-width: var(--available-width, 100vw);
     max-height: var(--available-height, 80vh);
@@ -101,7 +94,7 @@
     background: var(--sd-surface);
     box-shadow: var(--sd-shadow-lg);
     color: var(--sd-fg);
-    font-size: var(--sd-text-sm);
+    font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
     transform-origin: var(--transform-origin, top center);
     transition:
       opacity var(--sd-duration) var(--sd-ease),
@@ -129,82 +122,16 @@
       transition-timing-function: var(--sd-ease-in);
     }
     & > div:first-child {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
       margin-bottom: 0.5rem;
-    }
-    & [data-slot="calendar-heading"] {
-      margin: 0;
-      font-weight: 600;
-      text-align: center;
     }
     & :is([data-slot="calendar-previous"], [data-slot="calendar-next"]) {
       width: var(--sd-control-sm);
       height: var(--sd-control-sm);
-      border-color: transparent;
       border-radius: var(--sd-radius-sm);
-    }
-    & [data-slot="calendar-grid"] {
-      border-collapse: separate;
-      border-spacing: 0.25rem;
-    }
-    & th {
-      color: var(--sd-muted-fg);
-      font-size: var(--sd-text-xs);
-      font-weight: 500;
-    }
-    & [data-slot="calendar-day"] {
-      display: table-cell;
-      box-sizing: border-box;
-      width: 2rem;
-      height: 2rem;
-      padding: 0;
-      border: 0;
-      border-radius: var(--sd-radius-sm);
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-variant-numeric: tabular-nums;
-      text-align: center;
-      vertical-align: middle;
-      cursor: pointer;
-      transition:
-        background-color var(--sd-duration-fast) var(--sd-ease),
-        color var(--sd-duration-fast) var(--sd-ease);
-
-      &:hover {
-        background: var(--sd-muted);
-      }
-      &[data-today] {
-        border: 1px solid var(--sd-border-control);
-      }
-      &[data-selected] {
-        background: var(--sd-primary);
-        color: var(--sd-primary-fg);
-      }
-      &:is([data-range-middle], [data-preview]) {
-        background: var(--sd-accent);
-        color: var(--sd-accent-fg);
-      }
-      &:is([data-outside], [data-disabled], [data-unavailable]) {
-        opacity: 0.45;
-      }
-      &[data-unavailable] {
-        text-decoration: line-through;
-        cursor: not-allowed;
-      }
     }
   }
 
-  :is(
-    [data-slot="date-picker-trigger"],
-    [data-slot="date-picker-clear"],
-    [data-slot="calendar-previous"],
-    [data-slot="calendar-next"],
-    [data-slot="calendar-day"]
-  ):focus-visible {
+  :is([data-slot="date-picker-trigger"], [data-slot="date-picker-clear"]):focus-visible {
     outline: 2px solid var(--sd-ring);
     outline-offset: 1px;
   }
@@ -214,12 +141,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :is(
-        [data-slot="date-picker-trigger"],
-        [data-slot="date-picker-clear"],
-        [data-slot="calendar-previous"],
-        [data-slot="calendar-next"]
-      ):active:not([data-disabled]) {
+    :is([data-slot="date-picker-trigger"], [data-slot="date-picker-clear"]):active:not([data-disabled]) {
       scale: none;
     }
     [data-slot="date-picker-content"]:is([data-starting-style], [data-ending-style]) {

@@ -170,8 +170,6 @@ export function commentRanges(file: string, text: string): [number, number][] {
   if (/\.jsonc?$/.test(file)) return delimitedComments(text, true)
   if (file.endsWith(".html"))
     return [...text.matchAll(/<!--[\s\S]*?-->/g)].map((match) => [match.index, match.index + match[0].length])
-  if (file.startsWith(".githooks/"))
-    return [...text.matchAll(/^[ \t]*#(?!!)[^\n]*/gm)].map((match) => [match.index, match.index + match[0].length])
   return []
 }
 
@@ -345,7 +343,7 @@ export const markdownAllowed = [
   /^(?:sodium\/|sodium-mcp\/)?(?:AGENTS|README)\.md$/,
   /^sodium\/DESIGN\.md$/,
   /^docs\/[a-z-]+\.md$/,
-  /^sodium-mcp\/skills\/[a-z-]+\/SKILL\.md$/,
+  /^skills\/(?:extract-taste|improve-ui|sodium-mcp)\/SKILL\.md$/,
 ]
 
 export function checkMarkdown(files: string[]): Violation[] {
@@ -429,7 +427,6 @@ const scopes = {
       "scripts",
       "tests",
       "sodium-mcp",
-      ".githooks",
       "vite.config.ts",
       "index.html",
       ".oxlintrc.json",
@@ -470,11 +467,7 @@ export function run(scope: keyof typeof scopes, update = false) {
   return [
     ...sources.flatMap(checkBoundaries),
     ...listFiles(config.comments, [])
-      .filter(
-        (file) =>
-          (/\.(?:[cm]?[jt]sx?|css|jsonc?|html)$/.test(file) || file.startsWith(".githooks/")) &&
-          !/(?:^|\/)tests\/results\//.test(file),
-      )
+      .filter((file) => /\.(?:[cm]?[jt]sx?|css|jsonc?|html)$/.test(file) && !/(?:^|\/)tests\/results\//.test(file))
       .flatMap((file) => checkComments({ file, text: readFileSync(resolve(repoRoot, file), "utf8") })),
     ...sources.flatMap(checkDemo),
     ...sources.flatMap((source) => checkBlockMotion(source)),

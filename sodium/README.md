@@ -18,6 +18,8 @@ Browse the catalog at [sodium-ui.dev](https://sodium-ui.dev). Each item's page h
 
 For example, a Deal Pipeline install includes its button, input, shared helpers, and theme. Its Markdown lists the files to fetch in dependency order. [React install guide](https://sodium-ui.dev/r/react/deal-pipeline.md) · [Solid install guide](https://sodium-ui.dev/r/solid/deal-pipeline.md).
 
+For headless [primitives](https://sodium-ui.dev/primitives), open **Code** to download the helper, [TypeScript example](registry/shared/examples/) and its dependencies. Each primitive has the same source in both framework registries. Its Markdown guide lists the setup it needs.
+
 ## Pin and upgrade a registry
 
 Save the framework index at `/r/react/index.json` or `/r/solid/index.json` and the archive at its `snapshot.path` when installing. Keep the original archive filename. The site publishes the current snapshot. A later deployment can retire that URL.
@@ -26,7 +28,7 @@ Verify the compressed bytes against `snapshot.sha256`. Decompress the gzip file 
 
 From the repository root, compare two saved archives with `node scripts/snapshots.ts <old-archive> <new-archive> dialog button`. Include every item you use or omit names to compare the entire registry. The report covers transitive files and npm dependencies. Compare your local files with the old item's `meta.hashes` before replacing anything. Merge local changes and check other consumers of shared files before removing an obsolete file.
 
-A site release saves both archives and indexes under `artifacts/registry/<commit>/` on the release machine. To reproduce an archive, build the same commit with its locked dependencies and Node version. The revision excludes the deployment origin.
+To reproduce an archive, build the same commit with its locked dependencies and Node version. The revision excludes the deployment origin.
 
 ## Contribute
 
@@ -42,14 +44,14 @@ From a clone, use Node.js 26 and pnpm 12.9.0. With mise, run `mise install` to p
 Keep the React and Solid APIs and examples aligned. A block’s example supplies its live playground. Each framework wrapper imports a relative stylesheet that the registry installs next to it. See the [contribution instructions](AGENTS.md) and [design and motion spec](DESIGN.md).
 
 ```sh
-pnpm lint  # oxlint: type-aware lint + TypeScript type check (`pnpm typecheck` for types only)
+pnpm lint  # oxlint: type-aware lint + TypeScript type check
 pnpm test:registry
 pnpm test:install
 pnpm build
-pnpm parity deal-pipeline  # replace with the item you changed, or omit for the full suite
+pnpm parity -g deal-pipeline  # replace with the item you changed, or omit -g for the full suite
 ```
 
-The parity suite compares rendered markup, agent snapshots, and screenshots in Chromium. Set `CHROME_PATH` to the browser executable if it is outside `/usr/bin/chromium`. To inspect live actions and motion frame by frame, use [Sodium MCP](https://sodium-ui.dev/sodium-mcp.md) against a running page.
+The parity suite builds the React and Solid examples, then compares rendered markup and agent snapshots with Playwright Test in Chrome and checks interactions in both frameworks. Set `CHROME_PATH` if Chrome or Chromium is not found automatically. To inspect live actions and motion frame by frame, use [Sodium MCP](https://sodium-ui.dev/sodium-mcp.md) against a running page.
 
 `pnpm registry` writes the registry and agent docs to `dist/` with URLs pointing to `http://localhost:5173`; `pnpm build` points them to `https://sodium-ui.dev`. Set `SITE_URL` to build for another origin, or pass `--out <dir>` to `scripts/build-registry.ts` to write elsewhere.
 

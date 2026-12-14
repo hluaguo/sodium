@@ -26,6 +26,7 @@ export type PageMeta = {
     | "block"
     | "template"
     | "brand"
+    | "starter"
   path: string
   title: string
   description: string
@@ -143,8 +144,19 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       kind: "primitives",
       path,
       title: "Headless primitives for React and Solid · Sodium",
-      description: `${PRIMITIVES.length} framework-free TypeScript behaviors behind Sodium components and blocks: FLIP layout animation, scroll spy, stick-to-bottom, clipboard, color scheme and more. Install each one on its own.`,
+      description: `${PRIMITIVES.length} headless TypeScript helpers for layout, motion, scheduling, data export and more. Copy a usage example or download the source with its dependencies.`,
       crumbs: [HOME, PRIMITIVES_CRUMB],
+      markdown: [LLMS],
+    }
+  }
+  if (path === "/starter") {
+    return {
+      kind: "starter",
+      path,
+      title: "React and Solid Vite project starter · Sodium",
+      description:
+        "Combine live examples, customize light and dark themes and download a Vite project with TypeScript, React or Solid, and CSS variables or Tailwind CSS.",
+      crumbs: [HOME, { name: "Project starter", path }],
       markdown: [LLMS],
     }
   }
@@ -178,6 +190,7 @@ export function sitePaths(): string[] {
     TEMPLATES_CRUMB.path,
     ...TEMPLATES.map(itemHref),
     PRIMITIVES_CRUMB.path,
+    "/starter",
     "/brand",
   ]
 }
@@ -194,6 +207,19 @@ export const itemKind = (item: RegistryItem) =>
       : item.block
         ? "application block"
         : "component"
+
+export function socialTitle(meta: PageMeta) {
+  return meta.item?.title ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME
+}
+
+export function socialImage(meta?: PageMeta) {
+  const home = !meta || meta.kind === "home"
+  const path = home ? "/og.png" : `/og${meta.path}.png`
+  const alt = home
+    ? "Sodium UI components for humans and agents"
+    : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
+  return { path, url: absoluteUrl(path), alt }
+}
 
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
@@ -227,6 +253,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
     url,
     name: meta.title,
     description: meta.description,
+    image: socialImage(meta).url,
     inLanguage: "en",
     isPartOf: { "@id": WEBSITE_ID },
     ...(dateModified ? { dateModified } : {}),
@@ -285,6 +312,17 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
       break
     case "templates":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
+      break
+    case "starter":
+      graph.push(
+        webPage(["WebPage", "WebApplication"], {
+          name: "Sodium project starter",
+          applicationCategory: "DeveloperApplication",
+          operatingSystem: "Any",
+          isAccessibleForFree: true,
+          about: { "@id": SOFTWARE_ID },
+        }),
+      )
       break
     case "guide":
       graph.push(
@@ -345,6 +383,7 @@ export function applyHead(meta: PageMeta | undefined) {
   const title = meta?.title ?? NOT_FOUND_TITLE
   const description = meta?.description ?? SITE_DESCRIPTION
   const url = meta ? absoluteUrl(meta.path) : SITE_ORIGIN + location.pathname
+  const image = socialImage(meta)
   const schema = document.head.querySelector<HTMLScriptElement>('script[type="application/ld+json"][data-page]')
   if (!meta) schema?.remove()
   else if (schema?.dataset.page !== meta.path) {
@@ -360,6 +399,10 @@ export function applyHead(meta: PageMeta | undefined) {
   setAttr('meta[property="og:title"]', "content", title)
   setAttr('meta[property="og:description"]', "content", description)
   setAttr('meta[property="og:url"]', "content", url)
+  setAttr('meta[property="og:image"]', "content", image.url)
+  setAttr('meta[property="og:image:alt"]', "content", image.alt)
+  setAttr('meta[name="twitter:image"]', "content", image.url)
+  setAttr('meta[name="twitter:image:alt"]', "content", image.alt)
   setAttr('meta[name="robots"]', "content", meta ? ROBOTS : "noindex")
   for (const link of document.head.querySelectorAll('link[rel="alternate"][type="text/markdown"]')) link.remove()
   for (const alternate of meta?.markdown ?? []) {

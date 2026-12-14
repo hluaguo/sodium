@@ -1,5 +1,9 @@
 export function downloadText(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }))
+  downloadBlob(name, new Blob([text], { type }))
+}
+
+export function downloadBlob(name: string, content: Blob) {
+  const url = URL.createObjectURL(content)
   try {
     const link = document.createElement("a")
     link.href = url

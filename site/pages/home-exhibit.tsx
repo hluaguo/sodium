@@ -214,8 +214,8 @@ function HomeExhibit() {
     document.addEventListener("visibilitychange", sync)
     reduced.addEventListener("change", sync)
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting
+      (entries) => {
+        inView = entries.at(-1)!.isIntersecting
         sync()
       },
       { threshold: 0.15 },

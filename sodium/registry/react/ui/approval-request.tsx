@@ -58,10 +58,12 @@ export function ApprovalRequest(props: ApprovalRequestProps) {
   const [own, setOwn] = useState<ApprovalDecision | undefined>(undefined)
   const [always, setAlways] = useState(false)
   const tier = props.tier ?? "write"
+  const canAlways = !!props.allowAlways && tier !== "destructive"
+  if (!canAlways && always) setAlways(false)
   const decision = props.decision ?? own
   const decide = (next: ApprovalDecision) => {
     setOwn(next)
-    props.onDecision?.(next, { always: next === "approved" && always })
+    props.onDecision?.(next, { always: next === "approved" && canAlways && always })
   }
   return (
     <section
@@ -85,11 +87,11 @@ export function ApprovalRequest(props: ApprovalRequestProps) {
           <div data-sd-approval-receipt="" role="status">
             <StatusGlyph status={decision === "approved" ? "complete" : "skipped"} />
             <span>{decision === "approved" ? "Approved" : "Denied"}</span>
-            {decision === "approved" && always ? <small>Always allowed</small> : null}
+            {decision === "approved" && canAlways && always ? <small>Always allowed</small> : null}
           </div>
         ) : (
           <>
-            {props.allowAlways && tier !== "destructive" ? (
+            {canAlways ? (
               <label data-sd-approval-always="">
                 <Checkbox checked={always} onCheckedChange={(checked) => setAlways(checked === true)} />
                 Always allow
@@ -132,7 +134,10 @@ export type ApprovalBatchProps = {
 }
 
 export function ApprovalBatch(props: ApprovalBatchProps) {
-  const [selected, setSelected] = useState<string[]>(() => props.items.map((item) => item.id))
+  const ids = new Set(props.items.map((item) => item.id))
+  const [selection, setSelected] = useState(() => [...ids])
+  const selected = selection.filter((id) => ids.has(id))
+  if (selected.length < selection.length) setSelected(selected)
   const [result, setResult] = useState<{ decision: ApprovalDecision; count: number } | undefined>(undefined)
   const count = selected.length
   const toggle = (id: string, on: boolean) =>

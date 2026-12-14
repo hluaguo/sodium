@@ -2,6 +2,7 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { componentMarkdown, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
+import { aliasesFor } from "../registry/keywords.ts"
 import { FRAMEWORKS, registry } from "../registry/registry.ts"
 import { generateThemes } from "./generate-themes.ts"
 import { compileDistribution } from "./distribution.ts"
@@ -62,9 +63,25 @@ for (const framework of FRAMEWORKS) {
       meta: { layer: item.meta.layer },
     }
     catalogItems.push({ ...summary, files: item.files.map(({ path, type, target }) => ({ path, type, target })) })
+    const keywords = [...aliasesFor(item.name), ...(item.meta.block?.features ?? [])]
     index.push({
       ...summary,
-      meta: { ...summary.meta, resources: item.meta.resources },
+      meta: {
+        ...summary.meta,
+        category: item.meta.category,
+        group: item.meta.block?.group,
+        keywords: keywords.length ? keywords : undefined,
+        requires: item.registryDependencies,
+        exampleDependencies: demos?.example.dependencies.length ? demos.example.dependencies : undefined,
+        variants: demos?.variants.length
+          ? demos.variants.map(({ name, title, dependencies }) => ({
+              name,
+              title,
+              dependencies: dependencies.length ? dependencies : undefined,
+            }))
+          : undefined,
+        resources: item.meta.resources,
+      },
       url: registryUrl(SITE_URL, framework, item.name),
     })
   }

@@ -43,13 +43,13 @@ export const TOKEN_GROUPS = [
     tokens: [
       mapped(
         "--sd-font",
-        '"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        '"Geist", "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
         "--font-sd",
         "font-sd",
       ),
       mapped(
         "--sd-font-mono",
-        '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
+        '"Geist Mono", "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace',
         "--font-sd-mono",
         "font-sd-mono",
       ),

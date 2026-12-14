@@ -1,0 +1,176 @@
+import { ToolError } from "../util/errors.ts"
+import type { Framework, IndexItem, RegistryClient } from "./client.ts"
+
+const normalize = (value: string) =>
+  value
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+
+function distance(a: string, b: string) {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 0; i < a.length; i++) {
+    const row = [i + 1]
+    for (let j = 0; j < b.length; j++) {
+      row.push(Math.min(row[j] + 1, previous[j + 1] + 1, previous[j] + Number(a[i] !== b[j])))
+    }
+    previous = row
+  }
+  return previous[b.length]
+}
+
+function suggestions(name: string, names: string[]) {
+  const term = normalize(name).slice(0, 80)
+  if (!term) return []
+  return names
+    .map((candidate) => {
+      const key = normalize(candidate)
+      const diff = distance(term, key)
+      const partial = key.includes(term) || term.includes(key)
+      return { candidate, diff, partial }
+    })
+    .filter(({ diff, partial }) => partial || diff <= Math.max(2, Math.floor(term.length / 4)))
+    .sort((a, b) => a.diff - b.diff)
+    .slice(0, 6)
+    .map(({ candidate }) => candidate)
+}
+
+export function unknownItem(name: string, items: IndexItem[]) {
+  const didYouMean = suggestions(
+    name,
+    items.map((item) => item.name),
+  )
+  return new ToolError(`No registry item named '${name}'.`, didYouMean.length ? { didYouMean } : {})
+}
+
+function consumers(items: IndexItem[], target: string) {
+  if (!items.some((item) => item.name === target)) throw unknownItem(target, items)
+  const reverse = new Map<string, string[]>()
+  for (const item of items) {
+    if (!item.meta?.requires) throw new ToolError("This registry index does not list dependencies. Try a name lookup.")
+    for (const dependency of item.meta.requires) {
+      const list = reverse.get(dependency) ?? []
+      list.push(item.name)
+      reverse.set(dependency, list)
+    }
+  }
+  const found = new Set([target])
+  for (const name of found) for (const consumer of reverse.get(name) ?? []) found.add(consumer)
+  found.delete(target)
+  return found
+}
+
+function match(item: IndexItem, query: string, words: string[]) {
+  if (!words.length) return { score: 0, item }
+  const meta = item.meta
+  const name = normalize(item.name)
+  const title = normalize(item.title ?? "")
+  const identity = name + " " + title
+  const tags = normalize([meta?.layer, meta?.category, meta?.group, ...(meta?.keywords ?? [])].join(" "))
+  const description = normalize(item.description ?? "")
+  const other = words.filter((word) => !identity.includes(word))
+  const variants = other.length
+    ? meta?.variants
+        ?.filter((variant) => {
+          const text = normalize(variant.name + " " + variant.title)
+          return other.every((word) => text.includes(word))
+        })
+        .map((variant) => item.name + "/" + variant.name)
+    : undefined
+  let score = 0
+  if (name === query || title === query) score = 100
+  else if (name.startsWith(query) || title.startsWith(query)) score = 80
+  else if (!other.length) score = 60
+  else if (variants?.length) score = 50
+  else if (meta?.keywords?.some((keyword) => normalize(keyword) === query)) score = 45
+  else if (other.every((word) => tags.includes(word))) score = 30
+  else if (other.every((word) => tags.includes(word) || description.includes(word))) score = 10
+  else return
+  return { score: score + (words.length - other.length), item, variants: variants?.length ? variants : undefined }
+}
+
+type Search = { query?: string; layer?: string; uses?: string; limit: number; offset: number }
+
+export function searchRegistry(items: IndexItem[], search: Search) {
+  const users = search.uses ? consumers(items, search.uses) : undefined
+  const query = normalize(search.query ?? "").replace(/\b(primitive|component|block|template)s\b/g, "$1")
+  const words = [...new Set(query.split(" ").filter(Boolean))]
+  const matches = items
+    .flatMap((item) => {
+      if (search.layer && item.meta?.layer !== search.layer) return []
+      if (users && !users.has(item.name)) return []
+      const result = match(item, query, words)
+      return result ? [result] : []
+    })
+    .sort((a, b) => b.score - a.score)
+  const page = matches.slice(search.offset, search.offset + search.limit)
+  const next = search.offset + page.length
+  return {
+    total: matches.length,
+    items: page.map(({ item, variants }) => ({
+      name: item.name,
+      title: item.title,
+      description: item.description,
+      layer: item.meta?.layer,
+      ...(variants ? { variants } : {}),
+    })),
+    nextOffset: next < matches.length ? next : null,
+  }
+}
+
+export async function planStarter(
+  registry: RegistryClient,
+  framework: Framework,
+  ids: string[],
+  tokens: "css" | "tailwind",
+) {
+  const items = await registry.index(framework)
+  const index = new Map(items.map((item) => [item.name, item]))
+  const examples = [...new Set(ids)]
+  const order = new Set<string>()
+  const pending = new Set<string>()
+  const visit = (name: string) => {
+    if (name === "theme" && tokens === "tailwind") name = "theme-tailwind"
+    if (order.has(name)) return
+    if (pending.has(name)) throw new ToolError(`Circular registry dependency at '${name}'.`)
+    const item = index.get(name)
+    if (!item?.meta?.requires) throw new ToolError(`The index lacks dependency information for '${name}'.`)
+    pending.add(name)
+    for (const dependency of item.meta.requires) visit(dependency)
+    pending.delete(name)
+    order.add(name)
+  }
+  let link: URL | undefined
+  for (const id of examples) {
+    const [name, variant, extra] = id.split("/")
+    const item = index.get(name)
+    if (!item) throw unknownItem(name, items)
+    if (item.type !== "registry:ui") throw new ToolError(`'${name}' has no example. Choose a UI item for the starter.`)
+    const path = item.meta?.resources?.starter
+    if (!path)
+      throw new ToolError("This registry does not publish starters. Try a name lookup for installation details.")
+    link ??= new URL(registry.baseUrl + path)
+    const selected = item.meta?.variants?.find((entry) => entry.name === variant)
+    if (variant !== undefined && (!selected || extra !== undefined)) {
+      throw new ToolError(`No example named '${id}'.`, {
+        available: [name, ...(item.meta?.variants?.map((entry) => name + "/" + entry.name) ?? [])],
+      })
+    }
+    visit(name)
+    const deps = selected ? selected.dependencies : item.meta?.exampleDependencies
+    for (const dependency of deps ?? []) visit(dependency)
+  }
+  if (!link) throw new ToolError("Choose at least one example.")
+  link.searchParams.set("items", examples.join(","))
+  link.searchParams.set("framework", framework)
+  link.searchParams.set("tokens", tokens)
+  return {
+    framework,
+    tokens,
+    examples,
+    starter: link.href,
+    installOrder: [...order],
+    index: `${registry.baseUrl}/r/${framework}/index.json`,
+  }
+}

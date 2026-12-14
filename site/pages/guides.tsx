@@ -1,10 +1,14 @@
+import { Dynamic } from "@solidjs/web"
+import { viteConfig } from "../lib/vite-config"
 import { type Component, For, Show } from "solid-js"
+import { publicSkills } from "../../skills/registry.ts"
+import { CopyButton } from "../lib/copy"
 import { DesignTokens, Theming, Motion } from "./foundations"
-import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO } from "../lib/catalog.ts"
-import { TextBlock } from "../lib/code"
+import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, previewHref } from "../lib/catalog.ts"
+import { TextBlock } from "../lib/text-block"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
-import { GUIDE_GROUPS, GUIDE_META, mcpConfig, type GuideMeta } from "../lib/guide-list"
+import { GUIDE_META, mcpConfig, type GuideMeta } from "../lib/guide-list"
 import { ArrowLeftIcon, ArrowRightIcon, FrameworkIcon, ReactIcon, SolidIcon, UiSdkIcon, ViteIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
@@ -14,18 +18,6 @@ const origin = () => location.origin
 function GetStarted() {
   const theme = () => TOKEN_SYSTEM_INFO[tokenSystem()]
   const tailwind = () => tokenSystem() === "tailwind"
-  const viteConfig = () => {
-    const adapter = isReact() ? "react" : "solid"
-    const plugin = isReact() ? "@vitejs/plugin-react" : "@solidjs/vite-plugin"
-    return `import ${adapter} from "${plugin}"
-${tailwind() ? 'import tailwindcss from "@tailwindcss/vite"\n' : ""}import { defineConfig } from "vite"
-
-export default defineConfig({
-  plugins: [${adapter}()${tailwind() ? ", tailwindcss()" : ""}],
-  optimizeDeps: { exclude: ["@ui-sdk/core"] },
-  resolve: { alias: { "@": "/src" } },
-})`
-  }
   return (
     <article class="doc guide" data-agent-hidden>
       <header class="doc-head">
@@ -36,7 +28,13 @@ export default defineConfig({
             <TokenSystemSwitch />
           </div>
         </div>
-        <p>Sodium is a copy-in library. The source belongs to your project.</p>
+        <p>
+          Sodium is a copy-in library. The source belongs to your project. Starting fresh?{" "}
+          <a href="/starter">Download a Vite starter</a> with your choice of examples. Bookmark demos as you browse,
+          then choose <strong>Open starter</strong> from <strong>Saved examples</strong>. Choose{" "}
+          <strong>View files</strong> to search, copy or download individual files. For an existing app choose{" "}
+          <strong>Source only</strong> and follow <code>SODIUM.md</code> in the ZIP.
+        </p>
       </header>
 
       <section class="guide-prompt">
@@ -91,7 +89,7 @@ export default defineConfig({
             UI SDK
           </span>{" "}
           runtime from pre-bundling and resolve <code>@/</code> to <code>src/</code>.
-          <TextBlock title="vite.config.ts" text={viteConfig()} />
+          <TextBlock title="vite.config.ts" text={viteConfig(framework(), tailwind()).trimEnd()} />
         </li>
         <li>
           Choose a <a href="/components">component</a> or <a href="/blocks">block</a> and copy the files from its
@@ -192,7 +190,8 @@ function Introduction() {
         </li>
         <li>
           <strong>Templates</strong> compose blocks into a complete page. <a href="/templates/portfolio">Portfolio</a>{" "}
-          shares the section being read between its header and its content.
+          shares the section being read between its header and its content. In{" "}
+          <a href="/templates/benchmark-report">Benchmark Report</a>, a pinned table value selects the samples to plot.
         </li>
       </ul>
 
@@ -317,6 +316,42 @@ function AgentBridgeGuide() {
   )
 }
 
+function SkillsGuide() {
+  return (
+    <article class="doc guide skills-guide" data-agent-hidden>
+      <header class="doc-head">
+        <h1>Agent Skills</h1>
+        <p>{GUIDE_META.find((guide) => guide.href === "/docs/skills")!.description}</p>
+      </header>
+      <For each={publicSkills}>
+        {(skill) => (
+          <section aria-labelledby={skill.name}>
+            <h2 id={skill.name}>{skill.title}</h2>
+            <p>
+              {skill.summary}{" "}
+              <a href={skill.path} aria-label={`Read SKILL.md for ${skill.name}`}>
+                SKILL.md
+              </a>
+            </p>
+            <figure class="code code-text">
+              <pre>{skill.install}</pre>
+              <CopyButton
+                class="code-copy"
+                text={() => skill.install}
+                ariaLabel={`Copy install command for ${skill.name}`}
+              />
+            </figure>
+            <div class="skill-prompt">
+              <p>“{skill.prompt}”</p>
+              <CopyButton text={() => skill.prompt} ariaLabel={`Copy prompt for ${skill.name}`} />
+            </div>
+          </section>
+        )}
+      </For>
+    </article>
+  )
+}
+
 function McpGuide() {
   return (
     <article class="doc guide mcp-guide" data-agent-hidden>
@@ -352,19 +387,37 @@ function McpGuide() {
       <h2 id="tool-reference">Tool reference</h2>
       <dl class="mcp-reference">
         <dt>
+          <code>sodium_components</code>
+        </dt>
+        <dd>
+          Find an example by <code>query</code> or look up a <code>name</code> for source files, dependencies and agent
+          actions. If your client lists <code>source</code>, request a filename, <code>example</code> or a variant such
+          as <code>variant/with-icon</code> for Button. Open the returned preview to see the same example. When your
+          client lists <code>layer</code> and <code>uses</code>, combine them to find pages that use a particular
+          component. Open a <a href="/starter">project starter</a> and run <code>npm run dev:agent</code> in the
+          extracted project to inspect it locally.
+        </dd>
+        <dt>
           <code>sodium_open</code>
         </dt>
         <dd>
           Open a <code>url</code> in a fresh browser context. Set <code>theme</code>, viewport dimensions,{" "}
           <code>reduced_motion</code> and <code>scroll_y</code> to reproduce a viewing condition. Dense pages return
-          counts by component kind and eight example refs.
+          counts by component kind and eight example refs. For the demo alone, use the registry’s <code>preview</code>{" "}
+          URL, such as{" "}
+          <a href={previewHref("benchmark-report")} target="_blank" rel="noopener">
+            Benchmark report
+          </a>
+          . Set <code>example</code> to an item name or an <code>item/variant</code> pair.
         </dd>
         <dt>
           <code>sodium_inspect</code>
         </dt>
         <dd>
           Get a full-resolution screenshot and layout findings in one call. Set <code>region</code> to crop to a control
-          or container, or <code>scroll_to</code> to inspect a section farther down the page.
+          or container, or <code>scroll_to</code> to inspect a section farther down the page. If your client lists{" "}
+          <code>viewports</code>, try <code>[360, 768, 1280]</code> to compare widths without reloading. Use{" "}
+          <code>full_region</code> for a tall example.
         </dd>
         <dt>
           <code>sodium_snapshot</code>
@@ -478,8 +531,6 @@ function McpGuide() {
   )
 }
 
-type Guide = GuideMeta & { page: Component }
-
 const PAGES: Record<string, Component> = {
   "/docs": GetStarted,
   "/docs/introduction": Introduction,
@@ -488,11 +539,10 @@ const PAGES: Record<string, Component> = {
   "/docs/motion": Motion,
   "/docs/agents": AgentBridgeGuide,
   "/docs/mcp": McpGuide,
+  "/docs/skills": SkillsGuide,
 }
 
-const DOC_GUIDES: Guide[] = GUIDE_META.map((guide) => ({ ...guide, page: PAGES[guide.href] }))
-
-function GuideAnswers(props: { guide: Guide }) {
+function GuideAnswers(props: { guide: GuideMeta }) {
   return (
     <section class="doc guide guide-answers" data-agent-hidden>
       <h2 id="questions">Common questions</h2>
@@ -510,7 +560,7 @@ function GuideAnswers(props: { guide: Guide }) {
       <h2 id="related">Related guides and examples</h2>
       <div class="guide-related">
         <For each={props.guide.related}>{([href, label]) => <a href={href}>{label}</a>}</For>
-        <Show when={props.guide.group === "Foundations"}>
+        <Show when={props.guide.markdown.startsWith("/docs/")}>
           <a href={props.guide.markdown}>View Markdown</a>
         </Show>
       </div>
@@ -518,11 +568,11 @@ function GuideAnswers(props: { guide: Guide }) {
   )
 }
 
-function GuidePagination(props: { guide: Guide }) {
-  const index = () => DOC_GUIDES.indexOf(props.guide)
+function GuidePagination(props: { guide: GuideMeta }) {
+  const index = () => GUIDE_META.indexOf(props.guide)
   return (
     <nav class="pager guide-pagination" aria-label="Guide pagination" data-agent-hidden>
-      <Show when={DOC_GUIDES[index() - 1]}>
+      <Show when={GUIDE_META[index() - 1]}>
         {(guide) => (
           <a href={guide().href} rel="prev">
             <span class="pager-dir">
@@ -533,7 +583,7 @@ function GuidePagination(props: { guide: Guide }) {
           </a>
         )}
       </Show>
-      <Show when={DOC_GUIDES[index() + 1]}>
+      <Show when={GUIDE_META[index() + 1]}>
         {(guide) => (
           <a href={guide().href} class="next" rel="next">
             <span class="pager-dir">
@@ -548,4 +598,12 @@ function GuidePagination(props: { guide: Guide }) {
   )
 }
 
-export { DOC_GUIDES, GUIDE_GROUPS, GuideAnswers, GuidePagination }
+export function GuidePage(props: { guide: GuideMeta }) {
+  return (
+    <>
+      <Dynamic component={PAGES[props.guide.href]} />
+      <GuideAnswers guide={props.guide} />
+      <GuidePagination guide={props.guide} />
+    </>
+  )
+}

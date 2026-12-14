@@ -1,253 +1,234 @@
-import { execFileSync, spawn, type ChildProcess } from "node:child_process"
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { performance } from "node:perf_hooks"
-
+import { execFileSync, spawnSync } from "node:child_process"
+import { createHash } from "node:crypto"
+import { readFileSync, statSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import { findChrome } from "../sodium-mcp/src/browser/launch.ts"
+import { hasBrowserTests, parseShard, type BrowserSelection } from "./browser-tests.ts"
 import { components as catalog } from "../sodium/registry/registry.ts"
-import { blockLayouts, screenshotPath } from "../tests/playgrounds/layouts.ts"
-import { browserInputs, browserPasses, buildDigest, type BrowserSuite } from "./browser-cache.ts"
-import { affectedComponents } from "./component-checks.ts"
+import { changeSet, formatWorkspaces, isFormatPath } from "./changes.ts"
+import { affectedComponents, registryChanges, sitePreviewFiles } from "./component-checks.ts"
+import { entryName, isKeyed } from "../sodium/scripts/definition-inputs.ts"
 
-const elapsed = (start: number) => `${((performance.now() - start) / 1000).toFixed(1)}s`
+const fullSuite = [
+  "format",
+  "runner",
+  "site",
+  "registry",
+  "mcp",
+  "mcpBuild",
+  "install",
+  "build",
+  "parity",
+  "smoke",
+  "motion",
+  "playgrounds",
+] as const
+type CheckId = (typeof fullSuite)[number]
 
-type Check = { name: string; command: string; cwd?: string; args?: string[]; passed?: () => void }
+export type CheckPlan = { checks: CheckId[]; components?: string[]; mcpSiteOnly?: boolean }
+export const fullPlan: CheckPlan = { checks: [...fullSuite] }
 
-export async function checks(...tasks: Check[]) {
-  const dir = mkdtempSync(join(tmpdir(), "sodium-check-"))
-  const running = new Set<ChildProcess>()
-  let cancelled = false
-  const terminate = () => {
-    cancelled = true
-    for (const child of running) {
-      if (!child.pid) continue
-      try {
-        process.kill(-child.pid, "SIGTERM")
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error
-      }
-    }
-  }
-  const abort = () => terminate()
-  process.once("SIGINT", abort)
-  process.once("SIGTERM", abort)
-  const jobs = tasks.map(({ name, command, cwd, args = [], passed }) =>
-    new Promise<void>((resolve, reject) => {
-      const start = performance.now()
-      const log = join(dir, name.toLowerCase().replaceAll(" ", "-") + ".log")
-      const fd = openSync(log, "w")
-      console.log(`→ ${name}`)
-      const child = spawn("sh", ["-c", command, "sodium-check", ...args], {
-        cwd,
-        detached: true,
-        stdio: ["ignore", fd, fd],
-      })
-      closeSync(fd)
-      running.add(child)
-      child.on("error", reject)
-      child.on("close", (code, signal) => {
-        running.delete(child)
-        if (code === 0 && !cancelled) {
-          console.log(`✓ ${name} (${elapsed(start)})`)
-          resolve()
-        } else {
-          if (cancelled) {
-            console.log(`– ${name} cancelled (${elapsed(start)})`)
-          } else {
-            console.error(`✗ ${name} (${elapsed(start)}; ${signal ?? code})`)
-            console.error(readFileSync(log, "utf8").split("\n").slice(-40).join("\n"))
-          }
-          reject(new Error(`${name} failed`))
-        }
-      })
-    }).then(passed),
-  )
-  try {
-    await Promise.all(jobs)
-    if (cancelled) throw new Error("Checks interrupted")
-    rmSync(dir, { recursive: true, force: true })
-  } catch (error) {
-    terminate()
-    await Promise.allSettled(jobs)
-    console.error(`Full check logs: ${dir}`)
-    throw error
-  } finally {
-    process.removeListener("SIGINT", abort)
-    process.removeListener("SIGTERM", abort)
-  }
-}
+const checkScripts = /^scripts\/(checks|component-checks)\.ts$/
+const previewScripts = new Set(["scripts/prerender.ts", "scripts/highlight-cache.ts"])
 
-const tasks = {
-  format: {
-    name: "Format",
-    command: "pnpm format:check && pnpm --dir sodium format:check && pnpm --dir sodium-mcp format:check",
-  },
-  runner: { name: "CI tests", command: "node --test tests/*.test.ts" },
-  site: { name: "Site lint", command: "pnpm lint" },
-  registry: { name: "Registry lint and tests", command: "pnpm lint && pnpm test:registry", cwd: "sodium" },
-  mcp: { name: "MCP checks and build", command: "pnpm lint && pnpm test && pnpm build", cwd: "sodium-mcp" },
-  build: { name: "Site build", command: "pnpm build" },
-  install: { name: "Consumer installations", command: 'node tests/install.ts "$@"', cwd: "sodium" },
-  parity: { name: "React and Solid parity", command: 'node tests/parity/run.ts "$@"', cwd: "sodium" },
-  smoke: { name: "MCP integration", command: "node tests/mcp/smoke.ts" },
-  motion: { name: "Motion browser tests", command: 'unset SODIUM_TEST_URL; node tests/motion/run.ts "$@"' },
-  playgrounds: { name: "Playground browser tests", command: 'node tests/playgrounds/run.ts "$@"' },
-} satisfies Record<string, Check>
-
-type CheckId = keyof typeof tasks
-const staticChecks: CheckId[] = ["format", "runner", "site", "registry", "mcp"]
-const browserSuites = ["motion", "playgrounds"] as const
-const fullSuite: CheckId[] = [...staticChecks, "install", "build", "parity", "smoke", ...browserSuites]
-
-type CheckPlan = { checks: CheckId[]; deploySite: boolean; components?: string[] }
-export const fullPlan: CheckPlan = { checks: fullSuite, deploySite: true }
-
-export function affectedPlan(files: string[]): CheckPlan {
+export function affectedPlan(files: string[], changes?: (path: string) => string[]): CheckPlan {
   const registryPaths: string[] = []
+  const pageNames: string[] = []
   let allPreviews = false
   const selected = new Set<CheckId>()
-  let deploySite = false
+  const select = (...ids: CheckId[]) => ids.forEach((id) => selected.add(id))
+  const sitePages = (previews: boolean) => {
+    select("site", "build", "smoke", "motion", "playgrounds")
+    if (previews) allPreviews = true
+  }
+  let mcpChanged = false
   for (const file of files) {
-    selected.add("format")
-    if (
-      [
-        "README.md",
-        "AGENTS.md",
-        "sodium/AGENTS.md",
-        "sodium-mcp/AGENTS.md",
-        "sodium/README.md",
-        "sodium/DESIGN.md",
-      ].includes(file) ||
-      /^docs\/.*\.(md|gif|png|webp)$/.test(file) ||
-      /^sodium-mcp\/skills\/.*\.md$/.test(file)
-    )
-      continue
-    if (file === "sodium-mcp/README.md") {
-      selected.add("build")
-      deploySite = true
-    } else if (/^sodium-mcp\/(src|tests)\//.test(file)) {
-      selected.add("mcp")
-      selected.add("site")
-      selected.add("build")
-      selected.add("smoke")
+    select("format")
+    if (isFormatPath(file)) continue
+    if (file.startsWith("skills/") || file === "scripts/skills.ts") {
+      select("site", "mcp", "mcpBuild", "runner", "build")
+    } else if (file === "sodium-mcp/README.md") {
+      select("build")
+    } else if (/^tests\/[^/]+\.test\.ts$/.test(file) || checkScripts.test(file)) {
+      select("runner", "site")
+    } else if (file === "scripts/timer-budget.json") {
+      select("site")
+    } else if (file === "scripts/snapshots.ts") {
+      select("runner", "site", "smoke")
+    } else if (file === "scripts/site-docs.ts") {
+      sitePages(false)
+    } else if (file === "tests/site.ts" || previewScripts.has(file)) {
+      sitePages(true)
+    } else if (file.startsWith("sodium-mcp/tests/unit/") || file === "sodium-mcp/tests/refinements.ts") {
+      select("mcp", "site")
+    } else if (file === "playwright.config.ts") {
+      mcpChanged = true
+      sitePages(true)
+      select("parity")
+    } else if (file === "tests/mcp/smoke.spec.ts" || /^sodium-mcp\/(src|tests)\//.test(file)) {
+      mcpChanged = true
+      if (file.startsWith("sodium-mcp/")) select("mcp")
+      select("site", "smoke")
     } else if (file.startsWith("tests/motion/") || file.startsWith("tests/playgrounds/")) {
-      selected.add("site")
-      selected.add("build")
+      select("site", "build", file.startsWith("tests/motion/") ? "motion" : "playgrounds")
       allPreviews = true
-      selected.add(file.startsWith("tests/motion/") ? "motion" : "playgrounds")
     } else if (/^sodium\/(tests|bench)\//.test(file)) {
-      selected.add("registry")
-      if (file.startsWith("sodium/tests/parity/")) selected.add("parity")
-      if (file === "sodium/tests/install.ts") selected.add("install")
-    } else if (
-      file.startsWith("site/") ||
-      file.startsWith("public/") ||
-      file === "index.html" ||
-      file.startsWith("sodium/registry/")
-    ) {
-      if (file.startsWith("sodium/registry/")) {
-        selected.add("registry")
-        selected.add("install")
-        selected.add("parity")
-        registryPaths.push(file.slice("sodium/registry/".length))
-      } else allPreviews = true
-      for (const id of ["site", "mcp", "build", "smoke", "motion", "playgrounds"] as const) selected.add(id)
-      deploySite = true
+      if (file.endsWith(".spec.ts") && !file.startsWith("sodium/tests/parity/")) return fullPlan
+      select("registry")
+      if (file.startsWith("sodium/tests/parity/")) {
+        select("parity")
+        allPreviews = true
+      }
+      if (file === "sodium/tests/install.ts") select("install")
+    } else if (file.startsWith("sodium/registry/")) {
+      select("registry", "install", "parity", "site", "smoke", "motion", "playgrounds")
+      const path = file.slice("sodium/registry/".length)
+      registryPaths.push(...(changes && isKeyed(path) ? changes(file) : [path]))
+    } else if (changes && isKeyed(file)) {
+      const names = changes(file).map(entryName)
+      if (names.every((name) => name && catalog.some((item) => item.name === name))) {
+        sitePages(false)
+        pageNames.push(...(names as string[]))
+      } else sitePages(true)
+    } else if (file.startsWith("site/") || file === "index.html" || file === "preview.html") {
+      sitePages(sitePreviewFiles().has(file))
+    } else if (file.startsWith("public/")) {
+      sitePages(false)
     } else {
       return fullPlan
     }
   }
-  const components = registryPaths.length && !allPreviews ? affectedComponents(registryPaths) : undefined
-  return { checks: fullSuite.filter((id) => selected.has(id)), deploySite, ...(components && { components }) }
+  if (selected.has("smoke")) select("build", "mcpBuild")
+  const previews = selected.has("motion") || selected.has("playgrounds") || selected.has("parity")
+  const fromRegistry = registryPaths.length ? affectedComponents(registryPaths) : []
+  const components =
+    !previews || allPreviews || !fromRegistry ? undefined : [...new Set([...fromRegistry, ...pageNames])]
+  return {
+    checks: fullSuite.filter((id) => selected.has(id)),
+    ...(components && { components }),
+    ...(selected.has("smoke") && !mcpChanged && { mcpSiteOnly: true }),
+  }
 }
 
-export function changedFiles(base: string, cwd: string, commit?: string) {
-  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 32 * 1024 * 1024 })
-  const ref = git("rev-parse", "--verify", "--end-of-options", `${base}^{commit}`).trim()
-  const ancestor = git("merge-base", ref, commit ?? "HEAD").trim()
-  const tracked = git("diff", "--name-only", "--no-renames", "-z", ancestor, ...(commit ? [commit] : []), "--")
-  const untracked = commit ? "" : git("ls-files", "--others", "--exclude-standard", "-z")
-  return (tracked + untracked).split("\0").filter(Boolean)
-}
-
-export function planSince(base: string, commit?: string) {
-  const files = changedFiles(base, process.cwd(), commit)
-  const plan = affectedPlan(files)
+export function planSince(base: string) {
+  const { files, ancestor, git } = changeSet(base)
+  const plan = affectedPlan(files, (file) => {
+    const path = file.replace(/^sodium\/registry\//, "")
+    try {
+      return registryChanges(path, git("show", ancestor + ":" + file), readFileSync(file, "utf8"))
+    } catch {
+      return [path]
+    }
+  })
   console.log(`${files.length} changed path(s) since ${base}. Checks: ${plan.checks.join(", ") || "none"}`)
-  if (plan.components) console.log(`Affected previews (${plan.components.length}): ${plan.components.join(", ")}`)
+  if (plan.components)
+    console.log(
+      plan.components.length
+        ? `Affected previews (${plan.components.length}): ${plan.components.join(", ")}`
+        : "Affected previews: shared page checks only",
+    )
   return plan
 }
 
-function cacheInputs() {
-  try {
-    return browserInputs((file) => affectedPlan([file]).checks)
-  } catch (error) {
-    console.warn("Browser cache unavailable. Running fresh tests.", error)
-    return undefined
-  }
+export type Stage = "static" | "browser"
+
+const browserBuilds = [
+  { check: "build", task: "//#build:site", output: "dist" },
+  { check: "mcpBuild", task: "sodium-mcp#build", output: "sodium-mcp/dist" },
+  { check: "parity", task: "sodium#parity:build", output: "sodium/tests/parity/dist" },
+] as const
+
+export function browserOutputs(plan: CheckPlan) {
+  return browserBuilds.filter(({ check }) => plan.checks.includes(check))
 }
 
-function browserJob(
-  suite: BrowserSuite,
-  inputs: ReturnType<typeof browserInputs>,
-  build: string,
-  selected: string[] | undefined,
-  fresh: boolean,
-): Check | undefined {
-  const cache = browserPasses(suite, inputs[suite], build, fresh)
-  const passed = new Set(cache.names)
-  const items = catalog.filter((item) => !selected || selected.includes(item.name))
-  for (const { name, block } of items) {
-    if (
-      suite === "playgrounds" &&
-      block &&
-      passed.has(name) &&
-      !blockLayouts(name).every(([width, theme]) => existsSync(screenshotPath(name, width, theme)))
-    )
-      passed.delete(name)
-  }
-  const missing = items.map((item) => item.name).filter((name) => !passed.has(name))
-  console.log(
-    `  ${tasks[suite].name}: ${items.length - missing.length}/${items.length} component selections cached; shared checks ${cache.shared ? "cached" : "due"}`,
-  )
-  if (!missing.length && cache.shared) return undefined
-  const save = (names: string[], shared: boolean) => {
-    try {
-      cache.save(names, shared)
-    } catch (error) {
-      console.warn("Could not save browser passes.", error)
+export function taskNames(plan: CheckPlan, stages: Stage[]) {
+  const selected = (id: CheckId) => plan.checks.includes(id)
+  const tasks = new Set<string>()
+  if (stages.includes("static")) {
+    if (selected("format")) {
+      for (const dir of formatWorkspaces) tasks.add(`${dir === "." ? "//" : dir}#format:check`)
     }
+    if (selected("runner")) tasks.add("//#test:runner")
+    if (selected("site")) tasks.add("//#lint")
+    if (selected("mcp")) tasks.add("sodium-mcp#lint").add("sodium-mcp#test")
+    if (selected("registry")) tasks.add("//#build:registry").add("sodium#lint").add("sodium#test:registry:built")
+    if (selected("install") && plan.components?.length !== 0)
+      tasks.add("//#build:registry").add("sodium#test:install:built")
   }
-  save([...passed], cache.shared)
-  const args = !missing.length ? ["--shared-only"] : [...(cache.shared ? ["--components-only"] : []), ...missing]
-  return {
-    ...tasks[suite],
-    args,
-    passed: () => {
-      const current = cacheInputs()
-      if (current && JSON.stringify(current[suite]) === JSON.stringify(inputs[suite]) && buildDigest() === build)
-        save([...passed, ...missing], true)
-    },
+  if (stages.includes("browser")) {
+    if (selected("build")) tasks.add("//#build:registry")
+    for (const build of browserOutputs(plan)) tasks.add(build.task)
+    if (hasBrowserTests(plan)) tasks.add("//#test:browser")
   }
+  return [...tasks]
 }
 
-export async function runChecks({ checks: selected, components }: CheckPlan, fresh = false) {
-  const initial = staticChecks.filter((id) => selected.includes(id))
-  if (initial.length) await checks(...initial.map((id) => tasks[id]))
-  if (selected.includes("install")) await checks({ ...tasks.install, args: components })
-  const suites = browserSuites.filter((id) => selected.includes(id))
-  const beforeBuild = suites.length && selected.includes("build") ? cacheInputs() : undefined
-  if (selected.includes("build")) await checks(tasks.build)
-  if (selected.includes("parity")) await checks({ ...tasks.parity, args: components })
-  if (selected.includes("smoke")) await checks(tasks.smoke)
-  if (!suites.length) return
-
-  const inputs = beforeBuild && cacheInputs()
-  const build = inputs && JSON.stringify(inputs) === JSON.stringify(beforeBuild) ? buildDigest() : undefined
-  const jobs: Check[] = []
-  for (const id of suites) {
-    const job = inputs && build ? browserJob(id, inputs, build, components, fresh) : { ...tasks[id], args: components }
-    if (job) jobs.push(job)
+export function runTasks(tasks: string[], selection: BrowserSelection, force = false) {
+  if (!tasks.length) return
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    SODIUM_RUNTIME: `${process.platform}-${process.arch}-${process.version}`,
+    SODIUM_REGISTRY_DIR: "../public",
+    SODIUM_COMPONENTS: JSON.stringify(selection.plan.components),
+    SODIUM_BROWSER_PLAN: JSON.stringify(selection),
+    TURBO_TELEMETRY_DISABLED: "1",
   }
-  if (jobs.length) await checks(...jobs)
+  if (tasks.includes("//#build:site")) {
+    const history = execFileSync(
+      "git",
+      ["log", "--no-merges", "--format=%H", "--", "site", "skills", "registry", "sodium/registry"],
+      { maxBuffer: 64 * 1024 * 1024 },
+    )
+    env.SODIUM_SITE_HISTORY = createHash("sha256").update(history).digest("hex")
+  }
+  if (tasks.includes("//#test:browser")) {
+    const chrome = findChrome()
+    env.SODIUM_CHROME =
+      process.platform === "linux"
+        ? execFileSync(chrome, ["--version"], { encoding: "utf8" }).trim()
+        : String(statSync(chrome).mtimeMs)
+  }
+  const args = ["run", ...tasks, "--only", "--continue=dependencies-successful", "--output-logs=errors-only"]
+  if (force || process.env.SODIUM_SCREENSHOTS === "1") args.push("--force")
+  const result = spawnSync("turbo", args, { env, stdio: "inherit" })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw new Error("Checks failed")
+}
+
+const usage = "Usage: pnpm check [--full | --changed [base]] [--static | --browser] [--shard i/n] [--force]"
+
+if (import.meta.main) {
+  try {
+    const args = process.argv.slice(2)
+    const at = args.indexOf("--shard")
+    const shard = at < 0 ? undefined : parseShard(args.splice(at, 2)[1] ?? "")
+    const stages = (["static", "browser"] as const).filter((stage) => args.includes("--" + stage))
+    const force = args.includes("--force")
+    const [mode, base, ...extra] = args.filter((arg) => !["--static", "--browser", "--force"].includes(arg))
+    if (
+      (mode && mode !== "--full" && mode !== "--changed") ||
+      (mode !== "--changed" && base !== undefined) ||
+      extra.length
+    )
+      throw new Error(usage)
+    process.chdir(fileURLToPath(new URL("..", import.meta.url)))
+    let plan = fullPlan
+    if (mode === "--changed") plan = planSince(base ?? "HEAD")
+    if (mode === undefined) {
+      try {
+        plan = planSince("refs/remotes/origin/main")
+      } catch (error) {
+        console.warn(
+          `Could not compare with origin/main. Running all checks. ${error instanceof Error ? error.message : String(error)}`,
+        )
+      }
+    }
+    const start = performance.now()
+    runTasks(taskNames(plan, stages.length ? stages : ["static", "browser"]), { plan, shard }, force)
+    console.log(`Checks passed (${((performance.now() - start) / 1000).toFixed(1)}s)`)
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  }
 }

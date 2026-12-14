@@ -11,7 +11,7 @@ Sodium MCP is a stdio MCP server, written in TypeScript, for building motion UI:
 - `src/capture/`: recording an interaction (`record.ts`), its inputs, recorders, compaction, findings and comparison, and the capture store.
 - `src/images/`: JPEG crops, filmstrips, comparison sheets and pixel diffs with `@napi-rs/canvas`.
 - `src/registry/`: the registry client and the live bridge check.
-- `skills/` and `.claude-plugin/`: the agent skill and Claude Code plugin manifest.
+- The build copies the public skills listed in [../skills/registry.ts](../skills/registry.ts) to `dist/skills/` for the Claude Code plugin. Edit the root skill files.
 - `tests/unit/`: pure-function tests. `tests/smoke.ts` and `tests/refinements.ts`: end-to-end checks over stdio against a running Sodium docs site, through `tests/harness.ts`.
 
 ## Rules

@@ -1,6 +1,6 @@
 import type { BentoShape } from "./shared/lib/sodium-bento"
 
-export const UI_SDK_VERSION = "0.1.0-beta.24"
+export const UI_SDK_VERSION = "0.1.0-beta.25"
 export const SOLID_VERSION = "^2.0.4"
 export const REACT_VERSION = "^19.0.0"
 
@@ -175,9 +175,33 @@ export function itemHref(item: CatalogItem) {
   return `/${item.block ? "blocks" : "components"}/${item.name}`
 }
 
+export function examplePath(item: Pick<RegistryItem, "name" | "layer">, framework: Framework) {
+  return item.layer === "primitive" ? `shared/examples/${item.name}.ts` : `${framework}/examples/${item.name}.tsx`
+}
+
+export function previewHref(example: string, theme?: "dark" | "light") {
+  const params = new URLSearchParams({ example })
+  if (theme) params.set("theme", theme)
+  return "/preview?" + params
+}
+
+export function starterHref(items: readonly string[], framework?: Framework, tokens?: TokenSystem, show?: string) {
+  const params = new URLSearchParams({ items: items.join(",") })
+  if (framework) params.set("framework", framework)
+  if (tokens) params.set("tokens", tokens)
+  if (show && show !== items[0]) params.set("show", show)
+  return "/starter?" + params
+}
+
 export function resourcesFor(item: CatalogItem, framework: Framework) {
   const ui = item.type === "registry:ui"
-  return { page: ui ? itemHref(item) : null, docs: ui ? `/r/${framework}/${item.name}.md` : null }
+  const documented = ui || item.layer === "primitive"
+  return {
+    page: documented ? itemHref(item) : null,
+    docs: documented ? `/r/${framework}/${item.name}.md` : null,
+    preview: ui ? previewHref(item.name) : null,
+    starter: ui ? starterHref([item.name], framework) : null,
+  }
 }
 
 export function usageFor(item: CatalogItem, framework: Framework) {

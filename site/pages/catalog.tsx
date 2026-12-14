@@ -1,3 +1,4 @@
+import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
@@ -9,21 +10,22 @@ import {
   CATALOG_COMPONENTS,
   itemHref,
   matchesCollection,
+  searchTerms,
 } from "../lib/discovery"
-import { prefetchComponent } from "../lib/docs-cache"
-import { ArrowIcon, ClearIcon, FilterIcon } from "../lib/icons"
+import { prefetchComponent } from "../lib/prefetch"
+import { ArrowIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview } from "../lib/fit-preview"
 import { openSearch } from "../lib/search"
 import { flipVisibleCollection, useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
-import { ShowcaseHead } from "./showcase-head"
+import { ShowcaseHead, CollectionFilter } from "./showcase-head"
 import "./showcase.css"
 
 const FILTERS = ["All", ...COMPONENT_FAMILIES]
 
 const matches = (item: RegistryItem, term: string) =>
-  matchesCollection([item.title, item.name, item.description, item.category, familyOf(item)].join(" "), term)
+  matchesCollection([item.title, item.description, familyOf(item), ...searchTerms(item)].join(" "), term)
 
 const previewShapes: Record<string, BentoShape> = {
   "radial-menu": "standard",
@@ -93,20 +95,22 @@ function LiveCard(props: {
           </div>
         </div>
       </div>
-      <a
-        class="cat-card-meta"
-        href={href()}
-        onPointerEnter={() => prefetchComponent(props.item.name)}
-        onFocus={() => prefetchComponent(props.item.name)}
-        data-agent-hidden
-      >
-        <span class="cat-card-title">{props.item.title}</span>
-        <span class="cat-card-end">
-          <span class="cat-card-open" aria-hidden="true">
-            <ArrowIcon />
+      <div class="catalog-links" data-agent-hidden>
+        <a
+          class="cat-card-meta"
+          href={href()}
+          onPointerEnter={() => prefetchComponent(props.item.name)}
+          onFocus={() => prefetchComponent(props.item.name)}
+        >
+          <span class="cat-card-title">{props.item.title}</span>
+          <span class="cat-card-end">
+            <span class="cat-card-open" aria-hidden="true">
+              <ArrowIcon />
+            </span>
           </span>
-        </span>
-      </a>
+        </a>
+        <SaveExample id={props.item.name} />
+      </div>
     </div>
   )
 }
@@ -159,6 +163,7 @@ function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean }) {
         <For each={props.items}>
           {(item) => (
             <li
+              class="catalog-links"
               data-index-component={props.blocks ? undefined : item.name}
               data-block-key={props.blocks ? item.name : undefined}
               data-collection-key={item.name}
@@ -173,6 +178,7 @@ function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean }) {
                 <span>{item.description}</span>
                 <ArrowIcon />
               </a>
+              <SaveExample id={item.name} />
             </li>
           )}
         </For>
@@ -190,8 +196,7 @@ function Catalog() {
     setQuery,
     view,
     setView,
-    onFilterKeyDown,
-    filterRef,
+    search,
   } = useCollectionState({
     groups: FILTERS,
     noun: "components",
@@ -297,27 +302,7 @@ function Catalog() {
           </For>
         </div>
         <div class="showcase-subbar">
-          <div class="showcase-filter-input">
-            <FilterIcon />
-            <input
-              ref={filterRef}
-              type="search"
-              aria-label="Filter components"
-              aria-keyshortcuts="/"
-              placeholder="Filter"
-              value={query()}
-              onInput={(event) => setQuery(event.currentTarget.value)}
-              onKeyDown={onFilterKeyDown}
-            />
-            <kbd class="showcase-filter-key" aria-hidden="true">
-              /
-            </kbd>
-            <Show when={query()}>
-              <button type="button" class="showcase-clear-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
-                <ClearIcon />
-              </button>
-            </Show>
-          </div>
+          <CollectionFilter {...search} />
           <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
             <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
             <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>

@@ -16,3 +16,15 @@ public/sodium-mcp.md
 /artifacts/registry/
 
 public/docs/*.md
+public/.well-known/agent-skills/
+
+# Internal skills stay local. Only publish the three standalone entry points.
+/skills/*
+!/skills/registry.ts
+!/skills/extract-taste/
+!/skills/improve-ui/
+!/skills/sodium-mcp/
+/skills/*/*
+!/skills/*/SKILL.md
+
+.turbo/

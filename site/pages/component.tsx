@@ -1,8 +1,9 @@
+import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
 import { demoSteps } from "@registry/scenarios"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
-import { installPrompt } from "../lib/catalog.ts"
+import { installPrompt, previewHref, starterHref, usageFor } from "../lib/catalog.ts"
 import { FRAMEWORK_INFO, getItem, installItems, type Control, type RegistryItem } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
@@ -14,20 +15,16 @@ import { navigate } from "../router"
 import { usePageCommands } from "../lib/commands"
 import { sourceHref } from "../lib/repository"
 import { inviteStar, notifyCopy } from "../lib/notify"
-import { CodeBlock, TextBlock } from "../lib/code"
+import { TextBlock } from "../lib/text-block"
+import { CodeBlock, LoadFallback, SourceFile } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
-import {
-  loadApi,
-  getCachedVariants,
-  loadDocs,
-  loadVariants,
-  type ApiDocs,
-  type FrameworkDocs,
-  type ExampleComponent,
-  type VariantComponents,
-} from "../lib/docs-cache"
+import { useApi, useSource, type FrameworkDocs, type SourceLoader } from "../lib/docs-cache"
+import { controlHash, isCustomization, readControls } from "../lib/playground-settings"
+import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
 import { previewCorners } from "../lib/preview-radius"
+import { ExampleStarter } from "../lib/starter-download"
+import { theme } from "../lib/theme"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { COMPONENT_FAMILIES, familyItems, familyOf, itemHref, orderedBlocks, TEMPLATES } from "../lib/discovery"
@@ -40,7 +37,7 @@ import "./component-docs.css"
 const siteUrl = () => location.origin
 const orderedComponents = COMPONENT_FAMILIES.flatMap(familyItems)
 
-function SourceFilesTabs(props: { files: { target: string; code: string; html: string }[] }) {
+function SourceFilesTabs(props: { files: FrameworkDocs["files"] }) {
   const [activeIndex, setActiveIndex] = createSignal(0)
   let groupEl: HTMLDivElement | undefined
   let indicatorEl: HTMLSpanElement | undefined
@@ -78,26 +75,14 @@ function SourceFilesTabs(props: { files: { target: string; code: string; html: s
           </For>
         </div>
       </Show>
-      <Show when={current()}>
-        {(file) => <CodeBlock title={file().target} html={file().html} code={file().code} class="source" />}
-      </Show>
+      <Show when={current()}>{(file) => <SourceFile file={file()} />}</Show>
     </div>
   )
 }
 
 function ComponentDocs(props: { item: RegistryItem }) {
-  const [api, setApi] = createSignal<ApiDocs>()
-  const [requested, request] = createSignal(false)
-  const requestSource = () => request(true)
-  const [loaded, setLoaded] = createSignal<{ framework: string; data: FrameworkDocs }>()
-  const docs = () => (loaded()?.framework === framework() ? loaded()!.data : null)
-  const [variantComponents, setVariantComponents] = createSignal<VariantComponents | null>(null)
-  const [failed, setFailed] = createSignal(false)
-  const [attempt, setAttempt] = createSignal(0)
-  const retry = () => {
-    setFailed(false)
-    setAttempt((n) => n + 1)
-  }
+  const { data: api, failed, retry } = useApi(() => props.item.name)
+  const docs = () => api()?.sources[framework()]
   const variants = createMemo(() => variantsFor(props.item.name))
 
   const isTemplate = () => props.item.layer === "template"
@@ -140,58 +125,28 @@ function ComponentDocs(props: { item: RegistryItem }) {
         ]
       : []),
     {
+      id: "preview",
+      label: `Open ${props.item.title} preview`,
+      detail: "The complete example in a new tab",
+      keywords: ["preview", "standalone", "embed", "full screen", "share"],
+      run: () => window.open(previewHref(props.item.name, theme()), "_blank", "noopener"),
+    },
+    {
+      id: "starter",
+      label: `Open ${props.item.title} in project starter`,
+      detail: "Choose more examples and download a Vite project",
+      keywords: ["starter", "vite", "example", "zip", "download"],
+      run: () => navigate(starterHref([props.item.name], framework(), tokenSystem())),
+    },
+    {
       id: "markdown",
       label: `Open ${props.item.title} as Markdown`,
       detail: `The ${FRAMEWORK_INFO[framework()].label} docs agents read, in a new tab`,
       keywords: ["markdown", "md", "agent", "docs", "llms"],
       run: () => window.open(`/r/${framework()}/${props.item.name}.md`, "_blank", "noopener"),
     },
+    bookmarkCommand(props.item.name),
   ])
-
-  createEffect(
-    () => [props.item.name, attempt()] as const,
-    ([name]) => {
-      let stale = false
-
-      const cachedVariants = getCachedVariants(name)
-
-      setVariantComponents(cachedVariants ?? null)
-      const fail = () => {
-        if (!stale) setFailed(true)
-      }
-      if (!cachedVariants && variantsFor(name).length) {
-        loadVariants(name).then((loaded) => {
-          if (!stale) setVariantComponents(loaded)
-        }, fail)
-      }
-      loadApi(name).then((data) => {
-        if (!stale) setApi(data)
-      }, fail)
-      return () => {
-        stale = true
-      }
-    },
-  )
-
-  createEffect(
-    () => (requested() ? ([props.item.name, framework(), attempt()] as const) : null),
-    (selection) => {
-      if (!selection) return
-      const [name, fw] = selection
-      let stale = false
-      loadDocs(name, fw).then(
-        (data) => {
-          if (!stale) setLoaded({ framework: fw, data })
-        },
-        () => {
-          if (!stale) setFailed(true)
-        },
-      )
-      return () => {
-        stale = true
-      }
-    },
-  )
 
   return (
     <article class={["doc", "component-doc", { "doc-block": !!props.item.block }]}>
@@ -204,14 +159,17 @@ function ComponentDocs(props: { item: RegistryItem }) {
               <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
             </Show>
           </p>
-          <a
-            class="component-source-link"
-            href={sourceHref(props.item.name, framework())}
-            target="_blank"
-            rel="noopener"
-          >
-            View source on GitHub <ArrowIcon />
-          </a>
+          <div class="component-actions">
+            <a
+              class="component-source-link"
+              href={sourceHref(props.item.name, framework())}
+              target="_blank"
+              rel="noopener"
+            >
+              View source on GitHub <ArrowIcon />
+            </a>
+            <SaveExample id={props.item.name} />
+          </div>
         </div>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -223,25 +181,15 @@ function ComponentDocs(props: { item: RegistryItem }) {
           <div class="playground">
             <CodeInstallPanel
               item={props.item}
-              requestSource={requestSource}
               docs={docs()}
               failed={failed()}
               retry={retry}
-              snippet={() => docs()?.usage?.code ?? docs()?.files[0]?.code ?? ""}
+              snippet={() => usageFor(props.item, framework()) ?? ""}
             />
           </div>
         }
       >
-        {(pg) => (
-          <PlaygroundView
-            item={props.item}
-            pg={pg()}
-            requestSource={requestSource}
-            docs={docs()}
-            failed={failed()}
-            retry={retry}
-          />
-        )}
+        {(pg) => <PlaygroundView item={props.item} pg={pg()} docs={docs()} failed={failed()} retry={retry} />}
       </Show>
 
       <Show when={variants().length}>
@@ -253,11 +201,9 @@ function ComponentDocs(props: { item: RegistryItem }) {
                 <VariantView
                   layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
                   reflow={!!props.item.block && props.item.category !== "Motion"}
-                  requestSource={requestSource}
                   item={props.item}
                   variant={variant}
-                  Example={variantComponents()?.[variant.name]}
-                  source={docs()?.variants?.find((v) => v.name === variant.name)}
+                  load={docs()?.variants[variant.name]}
                   failed={failed()}
                   retry={retry}
                 />
@@ -413,18 +359,35 @@ function ComponentDocs(props: { item: RegistryItem }) {
   )
 }
 
+function PreviewLink(props: { id: string; settings?: string }) {
+  return (
+    <a
+      href={previewHref(props.id, theme()) + (props.settings ?? "")}
+      class="stage-pill-btn stage-pill-ghost demo-preview-link"
+      target="_blank"
+      rel="noopener"
+      title={props.settings ? "Open the customized playground in a new tab" : "Open the complete example in a new tab"}
+    >
+      <span>Open</span> Preview <ArrowIcon />
+    </a>
+  )
+}
+
 function PlaygroundView(props: {
   item: RegistryItem
   pg: (typeof playgrounds)[string]
-  requestSource: () => void
-  docs: FrameworkDocs | null
+  docs?: FrameworkDocs
   failed: boolean
   retry: () => void
 }) {
   const [values, setValues] = createStore<Record<string, any>>((draft: Record<string, any>) => {
-    for (const control of props.item.controls ?? []) draft[control.name] = control.default
+    Object.assign(draft, readControls(props.item.controls, location.hash))
   }, {})
+  const [customize, setCustomize] = createSignal(isCustomization(location.hash))
   const [changed, setChanged] = createSignal(false)
+  const settings = createMemo(() => controlHash(props.item.controls, values))
+  const canReset = () => changed() || Boolean(settings())
+  const share = () => location.origin + itemHref(props.item) + (settings() || "#customize")
   const set = (name: string, value: unknown) => {
     setValues((draft) => {
       draft[name] = value
@@ -478,15 +441,39 @@ function PlaygroundView(props: {
     }
   })
 
-  const resetDemo = () => {
+  const restore = (hash: string) => {
     setValues((draft) => {
-      for (const control of props.item.controls ?? []) draft[control.name] = control.default
+      Object.assign(draft, readControls(props.item.controls, hash))
     })
     setRevision((n) => n + 1)
     setChanged(false)
   }
-  usePageCommands(() =>
-    changed()
+  onSettled(() => {
+    const sync = () => {
+      if (!isCustomization(location.hash)) return
+      restore(location.hash)
+      setCustomize(true)
+    }
+    addEventListener("hashchange", sync)
+    return () => removeEventListener("hashchange", sync)
+  })
+  const resetDemo = () => {
+    if (isCustomization(location.hash)) history.replaceState(history.state, "", location.pathname + location.search)
+    restore("")
+  }
+  usePageCommands(() => [
+    ...(hasControls()
+      ? [
+          {
+            id: "share-playground",
+            label: "Copy playground link",
+            detail: "Reopen this demo with the same controls",
+            keywords: ["customize", "settings", "share"],
+            run: () => notifyCopy(share(), "Copied playground link"),
+          },
+        ]
+      : []),
+    ...(canReset()
       ? [
           {
             id: "reset",
@@ -497,14 +484,14 @@ function PlaygroundView(props: {
             run: resetDemo,
           },
         ]
-      : [],
-  )
+      : []),
+  ])
 
   const ResetButton = () => (
     <button
       type="button"
-      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !changed() }]}
-      disabled={!changed()}
+      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !canReset() }]}
+      disabled={!canReset()}
       aria-label="Reset demo"
       onClick={resetDemo}
     >
@@ -570,16 +557,18 @@ function PlaygroundView(props: {
           fallback={
             <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
               <ResetButton />
+              <PreviewLink id={props.item.name} settings={settings()} />
             </div>
           }
         >
-          <Collapsible data-agent-hidden>
+          <Collapsible open={customize()} onOpenChange={setCustomize} data-agent-hidden>
             <div class="demo-toolbar" data-agent-hidden>
               <CollapsibleTrigger class="demo-customize-toggle doc-disclosure-toggle">
                 <Chevron />
                 Customize
               </CollapsibleTrigger>
               <ResetButton />
+              <PreviewLink id={props.item.name} settings={settings()} />
             </div>
             <CollapsiblePanel keepMounted class="customize-panel">
               <aside class="inspector" aria-label="Controls">
@@ -594,6 +583,10 @@ function PlaygroundView(props: {
                     )}
                   </For>
                 </div>
+                <div class="inspector-share">
+                  <span>Only these control settings are shared.</span>
+                  <CopyButton label="Copy playground link" text={share} />
+                </div>
               </aside>
             </CollapsiblePanel>
           </Collapsible>
@@ -601,10 +594,10 @@ function PlaygroundView(props: {
       </div>
       <CodeInstallPanel
         item={props.item}
-        requestSource={props.requestSource}
         docs={props.docs}
         failed={props.failed}
         retry={props.retry}
+        settings={settings()}
         snippet={() => props.pg.snippet(values, framework())}
       />
       <input type="hidden" id="agent-steps" value={JSON.stringify(demoSteps(props.item))} data-agent-hidden />
@@ -630,21 +623,19 @@ function Chevron() {
 
 function CodeInstallPanel(props: {
   item: RegistryItem
-  requestSource: () => void
-  docs: FrameworkDocs | null
+  docs?: FrameworkDocs
   failed: boolean
   retry: () => void
+  settings?: string
   snippet: () => string
 }) {
   const [expanded, setExpanded] = createSignal(false)
   const [mode, setMode] = createSignal<"code" | "install">("code")
   const [source, setSource] = createSignal<"snippet" | "complete">("snippet")
   const panelId = () => `playground-details-${props.item.name}`
-  createEffect(expanded, (show) => {
-    if (show) props.requestSource()
-  })
-  const loadingExample = () => source() === "complete" && !props.docs?.example
-  const extra = () => (source() === "complete" ? (props.docs?.example?.dependencies ?? []) : [])
+  const example = useSource(() => (source() === "complete" ? props.docs?.example : undefined))
+  const loadingExample = () => source() === "complete" && !example.data()
+  const extra = () => example.data()?.dependencies ?? []
   const required = createMemo(() =>
     installItems(props.item.name, tokenSystem(), extra()).filter((item) => item.name !== props.item.name),
   )
@@ -665,11 +656,10 @@ function CodeInstallPanel(props: {
   const shown = (value: "code" | "install") => expanded() && mode() === value
   const usageCode = () => {
     const snippet = props.snippet()
-    if (!snippet || !playgrounds[props.item.name]) return props.docs?.usage?.code ?? snippet
     const names = props.item.parts ?? [props.item.title]
     return `import { ${names.join(", ")} } from "@/components/ui/${props.item.name}"\n\n${snippet}`
   }
-  const copyCode = () => (source() === "complete" ? (props.docs?.example?.code ?? usageCode()) : usageCode())
+  const copyCode = () => example.data()?.code ?? usageCode()
   const prompt = () =>
     installPrompt(
       props.item.name,
@@ -800,6 +790,7 @@ function CodeInstallPanel(props: {
                 </p>
                 <TokenSystemSwitch />
               </div>
+              <ExampleStarter id={props.item.name} settings={props.settings} />
               <Show when={framework() === "react" && tokenSystem() === "css"}>
                 <TextBlock
                   text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
@@ -838,22 +829,28 @@ function CodeInstallPanel(props: {
               >
                 Usage
               </button>
-              <Show when={props.docs?.example}>
-                <button
-                  type="button"
-                  id="example"
-                  aria-pressed={source() === "complete" ? "true" : "false"}
-                  onClick={() => setSource("complete")}
-                >
-                  Complete
-                </button>
-              </Show>
+              <button
+                type="button"
+                id="example"
+                aria-pressed={source() === "complete" ? "true" : "false"}
+                onClick={() => setSource("complete")}
+              >
+                Complete
+              </button>
             </div>
             <Show
               when={source() === "snippet"}
               fallback={
-                <Show when={props.docs?.example} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
-                  {(code) => <CodeBlock html={code().html} code={code().code} class="viewer-source" />}
+                <Show
+                  when={example.data()}
+                  fallback={
+                    <LoadFallback
+                      failed={props.failed || example.failed()}
+                      retry={() => (props.failed ? props.retry() : example.retry())}
+                    />
+                  }
+                >
+                  {(code) => <CodeBlock source={code()} class="viewer-source" />}
                 </Show>
               }
             >
@@ -871,9 +868,12 @@ function CodeInstallPanel(props: {
 function VariantFit(props: { layoutWidth: number; reflow: boolean; children: JSX.Element }) {
   let frame: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
-  onSettled(() => {
-    if (!props.reflow && frame && fit) return fitPreview(frame, fit, { layoutWidth: props.layoutWidth })
-  })
+  createEffect(
+    () => [props.reflow, props.layoutWidth] as const,
+    ([reflow, layoutWidth]) => {
+      if (!reflow && frame && fit) return fitPreview(frame, fit, { layoutWidth })
+    },
+  )
   return (
     <div
       class={props.reflow ? undefined : "fit-preview-frame"}
@@ -895,21 +895,22 @@ function VariantView(props: {
   layoutWidth: number
   reflow: boolean
   item: RegistryItem
-  requestSource: () => void
   variant: Variant
-  Example?: ExampleComponent
-  source?: { code: string; html: string; dependencies: string[] }
+  load?: SourceLoader
   failed: boolean
   retry: () => void
 }) {
   const [open, setOpen] = createSignal(false)
   const [code, setCode] = createSignal(false)
-  createEffect(code, (show) => {
-    if (show) props.requestSource()
-  })
+  const variant = useSource(() => (code() && open() ? props.load : undefined))
   onSettled(() => {
     const syncHash = () => {
-      if (location.hash === `#variant-${props.variant.name}`) setOpen(true)
+      const id = "variant-" + props.variant.name
+      if (location.hash !== "#" + id) return
+      setOpen(true)
+      requestAnimationFrame(() => {
+        if (location.hash === "#" + id) document.getElementById(id)?.scrollIntoView({ block: "start" })
+      })
     }
     syncHash()
     addEventListener("hashchange", syncHash)
@@ -934,25 +935,32 @@ function VariantView(props: {
         <div class="variant-details">
           <div class="preview preview-variant" data-agent-hidden>
             <VariantFit layoutWidth={props.layoutWidth} reflow={props.reflow}>
-              <Show
-                when={props.Example}
-                fallback={<LoadFallback class="variant-skeleton" failed={props.failed} retry={props.retry} />}
-              >
-                {(Ex) => (
-                  <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
-                    <Dynamic component={Ex()} />
-                  </Errored>
-                )}
-              </Show>
+              <Errored fallback={(error, reset) => <DemoError error={error()} retry={reset} />}>
+                <Loading fallback={<div class="skeleton variant-skeleton" data-preview-loading />}>
+                  <Dynamic component={previewDemos[props.item.name + "/" + props.variant.name]} />
+                </Loading>
+              </Errored>
             </VariantFit>
           </div>
           <Collapsible open={code()} onOpenChange={setCode}>
-            <CollapsibleTrigger class="variant-code-toggle" aria-label={`${props.variant.title} code`}>
-              <CodeIcon />
-              <span>Code</span>
-            </CollapsibleTrigger>
+            <div class="variant-actions">
+              <CollapsibleTrigger class="variant-code-toggle" aria-label={`${props.variant.title} code`}>
+                <CodeIcon />
+                <span>Code</span>
+              </CollapsibleTrigger>
+              <SaveExample id={props.item.name + "/" + props.variant.name} />
+              <PreviewLink id={props.item.name + "/" + props.variant.name} />
+            </div>
             <CollapsiblePanel class="variant-code-panel">
-              <Show when={props.source} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
+              <Show
+                when={variant.data()}
+                fallback={
+                  <LoadFallback
+                    failed={props.failed || variant.failed()}
+                    retry={() => (props.failed ? props.retry() : variant.retry())}
+                  />
+                }
+              >
                 {(source) => (
                   <>
                     <Show when={source().dependencies.length}>
@@ -981,7 +989,8 @@ function VariantView(props: {
                         )
                       }
                     />
-                    <CodeBlock html={source().html} code={source().code} class="variant-code" />
+                    <ExampleStarter id={props.item.name + "/" + props.variant.name} />
+                    <CodeBlock source={source()} class="variant-code" />
                   </>
                 )}
               </Show>
@@ -1066,20 +1075,6 @@ function StageSkeleton(props: { item: RegistryItem }) {
         </div>
       </Show>
     </div>
-  )
-}
-
-function LoadFallback(props: { failed: boolean; retry: () => void; class?: string }) {
-  return (
-    <Show when={props.failed} fallback={<div class={["skeleton", props.class]} />}>
-      <div class={["load-error", props.class]} role="alert">
-        <p>Couldn't load this part of the page. Check your connection.</p>
-        <button type="button" class="load-error-retry" onClick={() => props.retry()}>
-          <ResetIcon />
-          Try again
-        </button>
-      </div>
-    </Show>
   )
 }
 

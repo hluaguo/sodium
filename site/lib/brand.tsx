@@ -1,10 +1,6 @@
 import type { JSX } from "@solidjs/web"
 import { Show } from "solid-js"
-
-export const DOUBLET_UPPER_PATH =
-  "M25.6 4A1.9 1.9 0 0 1 25.6 7.8H9.5A1.7 1.7 0 0 0 9.5 11.2H19.8A1.9 1.9 0 0 1 19.8 15H9.5A5.5 5.5 0 0 1 9.5 4H25.6Z"
-export const DOUBLET_LOWER_PATH =
-  "M6.4 28A1.9 1.9 0 0 1 6.4 24.2H22.5A1.7 1.7 0 0 0 22.5 20.8H12.2A1.9 1.9 0 0 1 12.2 17H22.5A5.5 5.5 0 0 1 22.5 28H6.4Z"
+import { DOUBLET_LOWER_PATH, DOUBLET_UPPER_PATH } from "./brand-mark"
 
 export type SodiumMarkProps = {
   size?: number
@@ -221,7 +217,7 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     name: "Archivo",
     role: "Wordmark & display headlines",
     token: "--site-font-display",
-    stack: '"Archivo", ui-sans-serif, system-ui, sans-serif',
+    stack: '"Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif',
     weights: [500, 600, 700],
     sample: "Built for people. Operable by agents.",
     specimen: "Aa Bb Cc 11",
@@ -248,7 +244,7 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
     name: "Inter",
     role: "UI chrome & documentation prose",
     token: "--site-font-sans",
-    stack: '"Inter", ui-sans-serif, system-ui, sans-serif',
+    stack: '"Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif',
     weights: [400, 500, 600],
     sample: "Copy-in components and blocks for React 19 and Solid 2 on UI SDK.",
     specimen: "Aa Bb Cc 09",
@@ -300,8 +296,8 @@ export const SODIUM_BRAND_TYPOGRAPHY: BrandTypeSpec[] = [
 
 export const SODIUM_BRAND_CSS = `/* Sodium — Spectral Doublet website brand tokens */
 :root {
-  --site-font-display: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --site-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --site-font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --site-font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --site-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Warm mineral monochrome (light) */

@@ -31,6 +31,10 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
 
 To try it on your own app, use your local development URL. To find an installable component, ask your agent to search the [Sodium registry](https://sodium-ui.dev/components).
 
+### Agent skills
+
+Install the browser workflow in your project with `npx skills add hluaguo/sodium --skill sodium-mcp`. Connect the server separately using the configuration above. The [skills guide](https://sodium-ui.dev/docs/skills) also covers extracting a design language from a reference and improving an existing interface.
+
 ### Run from source
 
 To work on the server, clone [Sodium](https://github.com/hluaguo/sodium) and use Node.js 26 and pnpm 12.9.0:
@@ -42,7 +46,7 @@ pnpm install
 pnpm build
 ```
 
-Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and adds the inspection and capture skill.
+Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and loads the three bundled skills.
 
 | Environment variable  | Effect                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -57,21 +61,63 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 ## Find Sodium components
 
-Headless utilities appear as `kind: "utility"` with their installable registry URL and null page and docs links.
+Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
-`sodium_components` reads Sodium's registry. Pass `query` to search names, titles, descriptions and composition layers (40 per page, with `nextOffset`), or `name` for one item:
+Use `sodium_components` without opening a browser. Choose a search, a `name` lookup, a `starter` selection or a live `check`. Set `framework` to `solid` (default) or `react`.
+
+### Search by task or dependency
+
+Combine any of these filters. Omit all three to browse the registry in order.
+
+- `query` matches words in names, titles, descriptions, layers, categories, groups, features, aliases and variants. Exact names rank first. Matching variant IDs appear in `variants`. Try `login` for Sign In or `button with icon` for a specific example.
+- `layer` selects `primitive`, `component`, `block` or `template`. Themes have a null layer.
+- `uses` finds items that require another registry item directly or through their dependencies. It ignores dependencies exclusive to examples.
+
+```json
+{ "layer": "template", "uses": "histogram", "limit": 5 }
+```
+
+The result gives `total`, `items` and `nextOffset`. Pass `nextOffset` as `offset` for the next page. `limit` accepts 1–40 and defaults to 40. The last page returns `nextOffset: null`.
+
+### Inspect one item
 
 ```json
 { "name": "dialog", "framework": "react" }
 ```
 
-Registries with composition metadata also return a `layer` in search and detail results. Its values are `primitive`, `component`, `block` and `template`. Themes have a null layer.
+An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a `starter` link and a standalone `preview` URL. Pass the latter to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
-An item reports its kind (component, block, template, theme or utility), registry `url`, Markdown `docs`, live `page`, the agent bridge's `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. React projects with plain CSS can use the shadcn CLI, e.g. `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`. `framework` is `solid` (default) or `react`. An unknown name returns `didYouMean`.
+### Read a file or example
+
+Use `name` and `source` together. Pass an installed path from `files`, a unique filename like `dialog.css`, `example`, or `variant/` followed by a key from `demos.variants`.
+
+```json
+{ "framework": "react", "name": "button", "source": "variant/with-icon" }
+```
+
+```json
+{ "name": "data-explorer", "source": "data-explorer.tsx", "start_line": 81, "lines": 40 }
+```
+
+The result contains unmodified `code`, the canonical `source`, full source `sha256`, one-based `startLine` and `endLine`, and `totalLines`. Pass `nextLine` as `start_line` until it is null. Each call reads up to `lines` complete lines (1–240, default 80) and 12,000 characters. Concatenate the excerpts directly, keeping the same framework, item, source and hash. An invalid source returns the available choices.
+
+Source lookup only reads registry data. It checks file hashes when present. Complete examples, primitive usage and variants come from the framework snapshot, verified against the archive hash and revision. Example results include additional `exampleDependencies` and a standalone `preview` when available. For an older registry without a snapshot, use its installed files or Markdown.
+
+### Share a working example
+
+```json
+{ "starter": ["dialog", "button/with-icon"], "framework": "react", "tokens": "tailwind" }
+```
+
+Pass 1–20 UI names or `item/variant` IDs. Choose `css` (default) or `tailwind` for `tokens`. The result includes a shareable `starter` URL, the unique `examples` in selection order, the framework registry `index` and a dependency-first `installOrder` including theme and example-specific requirements. The first example opens by default. An unknown variant returns the available IDs. Both `uses` and `starter` require a registry index with dependency metadata.
+
+The tool only reads the index. Open the link to try the selection and download the Vite project. After extracting it, run `npm install` and `npm run dev`. For local agent inspection, `npm run dev:agent` exposes the UI SDK bridge to scripts on the development page. Use this mode with trusted local code and sample data. Production builds omit the bridge.
+
+### Check a live page
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 
-Current registries publish canonical resource links. Themes and headless utilities have null Markdown and page links. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
+Current registries publish canonical resource links. Themes have null Markdown and page links. Primitives link to their Markdown and entry in the primitives catalog. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
 
 The `contract` field separates actions on an instance, actions on child controls in a composition, state-dependent actions, and demo controls and steps. The default check verifies individual entries and accounts for group roles. To check a composition, select one root on a page that exposes both `sodiumAgent` and `sodiumElementOf`.
 
@@ -89,20 +135,42 @@ Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It retur
 { "region": { "by": "css", "value": ".stage-demo" }, "padding": 8, "save_as": "demo-dark" }
 ```
 
-| Finding               | Observed condition                                                                                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.         |
-| `clipped-overflow`    | An overflow or masked container cuts off a control or places it outside its horizontal bounds.                                                 |
-| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                         |
-| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                        |
-| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells. |
-| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                    |
+| Finding               | Observed condition                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.                                         |
+| `clipped-overflow`    | A container clips a control horizontally. The audit skips controls that can fit completely after scrolling an auto or scroll region, including nested and right-to-left rails. |
+| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                                                         |
+| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                                                        |
+| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells.                                 |
+| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                                                    |
 
-Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. So is a control drawn wholly inside a text field's padding, such as a clear or reveal button, which forms one composite control with the field. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when a scrollable rail, overlapping controls or a partial last row is intentional. Document overflow is checked on whole-viewport inspections.
+Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. So is a control drawn wholly inside a text field's padding, such as a clear or reveal button, which forms one composite control with the field. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when overlapping controls or a partial last row are intentional. Document overflow is checked on whole-viewport inspections.
 
 To open a collapsed preview, pass `{"scroll_to":"#variant-expand","expand":true}` to `sodium_inspect`. A scoped role target can open its disclosure before looking up a control inside it. Expansion opens enclosing native details and activates a collapsed ARIA button when the target or scope is that button or contains it as its only direct disclosure button.
 
 Pass `style_property` with a `region` or `scroll_to` target to inspect a CSS property, for example `{"region":"#variant-expand [data-slot=navbar-brand]","style_property":"color"}`. When both targets are supplied, the style check uses `region`. The response echoes the inspected target in `style.target` and its argument name in `style.targetFrom`. Nested selectors include their parent rules, using `:is()` to preserve selector lists. For an expansion longer than 4,096 characters the report supplies the authored selector and its nesting chain. The `style` report includes the computed value and the winning directly matched declaration’s selector, value, importance, origin, layer and available source location. A null layer denotes unlayered CSS. Inherited or initial values can have no direct declaration. During motion, the computed value can differ from the underlying declaration.
+
+### Compare responsive layouts
+
+Use `viewports` on `sodium_inspect` to check several sizes in place. For example, select a metric once, then compare how the active chart and table reflow.
+
+```json
+{
+  "region": "[data-slot=benchmark-report]",
+  "viewports": [320, 768, { "width": 1440, "height": 900 }],
+  "full_region": true,
+  "padding": 8,
+  "save_as": "report"
+}
+```
+
+Pass one to six sizes. Widths in pixels keep the original height. Explicit sizes accept the same bounds as `sodium_open` (320–1920 wide and 240–1200 high). Each resize waits for two animation frames and up to 500 ms for finite motion. `motionPending` flags a timeout. The tool resolves the target again at each size, so prefer a role or selector if the app remounts controls. It restores the original viewport and scroll positions, including existing nested scroll containers around scoped inspections. The page stays live. App responses to resizing, requested disclosure expansion and other state changes can persist.
+
+The JPEG labels the sizes and frame indices. The `viewports` array gives the per-size reports, including any requested snapshots and CSS explanations. With audits enabled, `totalFindings` sums the findings across sizes. An unavailable target gets an `error` at that size and increments `unavailable`. Other images remain usable. If no size succeeds, the tool returns an error and keeps the previous capture.
+
+Retrieve one full-resolution result with `sodium_frame` using its `frameIndex` as `index`, for example `{"capture_id":"report","index":0}`. Use `source: "recording"` for the comparison sheet. The entire sheet counts as one still for `sodium_compare`.
+
+With or without `viewports`, set `full_region` to include parts of the target beyond the viewport. This requires `region` and allows up to 4 megapixels and 8192 pixels on either side per image. The capture respects ancestor clipping within the same browser layer. Open popovers, modal dialogs and fullscreen elements escape outer clipping. Controls in different layers can cover each other without triggering a `control-overlap` finding. Fixed overlays can cover content. The audit uses the live viewport, and `captureRegion` coordinates remain relative to it.
 
 ### Control snapshot detail
 

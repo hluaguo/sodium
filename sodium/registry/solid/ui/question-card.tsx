@@ -17,12 +17,12 @@ export type QuestionCardProps = {
 }
 
 export function QuestionCard(props: QuestionCardProps) {
-  const [choice, setChoice] = createSignal<string | null>(props.defaultValue ?? null)
+  const [choice, setChoice] = createSignal<string | null>(() => props.defaultValue ?? null)
   const [other, setOther] = createSignal("")
   const [answered, setAnswered] = createSignal(false)
   const ready = () => (choice() === OTHER ? !!other().trim() : !!choice())
   const submit = () => {
-    if (!ready()) return
+    if (answered() || !ready()) return
     setAnswered(true)
     props.onAnswer?.(choice() === OTHER ? other().trim() : choice()!)
   }
@@ -81,7 +81,10 @@ export function QuestionCard(props: QuestionCardProps) {
             readonly={answered()}
             onValueChange={(value) => setOther(value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.isComposing) submit()
+              if (event.key === "Enter" && !event.isComposing) {
+                event.preventDefault()
+                submit()
+              }
             }}
           />
         </div>

@@ -1,0 +1,63 @@
+{
+  "$schema": "./node_modules/turbo/schema.json",
+  "ui": "stream",
+  "noUpdateNotifier": true,
+  "cacheMaxSize": "96MB",
+  "globalDependencies": ["pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.base.json", "turbo.json"],
+  "globalEnv": ["SODIUM_RUNTIME", "CI"],
+  "tasks": {
+    "//#format:check": {},
+    "format:check": {},
+    "//#lint": {},
+    "sodium#lint": {},
+    "sodium-mcp#lint": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/skills/**"]
+    },
+    "sodium-mcp#test": {},
+    "//#test:runner": {},
+    "//#build:registry": {
+      "inputs": ["sodium/registry/**", "sodium/scripts/**", "sodium/LICENSE", "sodium/package.json"],
+      "env": ["SITE_URL"],
+      "outputs": ["public/r/**", "public/llms*.txt"]
+    },
+    "sodium#test:registry:built": {
+      "dependsOn": ["//#build:registry"],
+      "env": ["SODIUM_REGISTRY_DIR"]
+    },
+    "sodium#test:install:built": {
+      "dependsOn": ["//#build:registry"],
+      "env": ["SODIUM_REGISTRY_DIR", "SODIUM_COMPONENTS"]
+    },
+    "sodium#parity:build": {
+      "inputs": ["registry/**", "scripts/**", "tests/parity/**", "!tests/parity/dist/**", "tsconfig*.json"],
+      "outputs": ["tests/parity/dist/**"],
+      "dependsOn": ["//#build:registry"]
+    },
+    "sodium-mcp#build": {
+      "inputs": ["$TURBO_DEFAULT$", "!AGENTS.md", "!tests/**", "$TURBO_ROOT$/skills/**"],
+      "outputs": ["dist/**"]
+    },
+    "//#build:site": {
+      "dependsOn": ["//#build:registry"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!docs/**",
+        "!README.md",
+        "!**/AGENTS.md",
+        "!sodium/README.md",
+        "!sodium/DESIGN.md",
+        "!tests/**",
+        "!sodium/tests/**",
+        "!sodium-mcp/src/**",
+        "!sodium-mcp/tests/**"
+      ],
+      "env": ["SODIUM_SITE_HISTORY"],
+      "outputs": ["dist/**", "public/docs/*.md", "public/sodium-mcp.md", "public/.well-known/agent-skills/**"]
+    },
+    "//#test:browser": {
+      "dependsOn": ["//#build:site", "sodium#parity:build", "sodium-mcp#build"],
+      "env": ["CHROME_PATH", "SODIUM_CHROME", "SODIUM_BROWSER_PLAN", "SODIUM_SCREENSHOTS", "PLAYWRIGHT_BROWSERS_PATH"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!README.md", "!**/AGENTS.md", "!sodium/README.md", "!sodium/DESIGN.md"]
+    }
+  }
+}

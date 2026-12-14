@@ -1,12 +1,13 @@
 import "./showcase.css"
 import { itemHref } from "../lib/catalog.ts"
 import "./home-showcase.css"
-import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
+import { createSignal, createEffect, createMemo, Errored, For, Loading, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
 import { getItem, usageFor, type RegistryItem } from "../lib/catalog.ts"
 import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from "../lib/discovery"
-import { prefetchComponent } from "../lib/docs-cache"
+import { prefetchComponent } from "../lib/prefetch"
+import { previewDemos as examples } from "../lib/examples"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { CheckIcon, CopyIcon } from "../lib/copy"
 import { inviteStar } from "../lib/notify"
@@ -16,14 +17,6 @@ import { modLabel } from "../lib/keys"
 import { prefersReducedMotion } from "../lib/motion"
 import { selectHomeText } from "../lib/home-feel"
 import { usePageCommands } from "../lib/commands"
-
-const exampleModules = import.meta.glob<{ Example: () => JSX.Element }>("../../sodium/registry/solid/examples/*.tsx")
-const examples = Object.fromEntries(
-  Object.entries(exampleModules).map(([path, load]) => [
-    path.split("/").at(-1)!.replace(".tsx", ""),
-    lazy(() => load().then((mod) => ({ default: mod.Example }))),
-  ]),
-)
 
 export async function preloadExample(item: RegistryItem): Promise<void> {
   await examples[item.name]?.preload()
@@ -177,15 +170,15 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
       setVisible(inView && !document.hidden)
     }
     const preload = new IntersectionObserver(
-      ([entry]) => {
-        approaching = entry.isIntersecting
+      (entries) => {
+        approaching = entries.at(-1)!.isIntersecting
         sync()
       },
       { rootMargin: "400px" },
     )
     const observe = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting
+      (entries) => {
+        inView = entries.at(-1)!.isIntersecting
         sync()
       },
       { threshold: 0.15 },

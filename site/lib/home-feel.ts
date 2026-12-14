@@ -107,8 +107,8 @@ export function useVisibleMotion(container: () => HTMLElement | undefined, apply
         apply(next)
       }
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
+    const observer = new IntersectionObserver((entries) => {
+      visible = entries.at(-1)!.isIntersecting
       sync()
     })
     observer.observe(root)

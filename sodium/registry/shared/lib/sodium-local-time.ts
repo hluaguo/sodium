@@ -5,6 +5,16 @@ export type LocalTimeOptions = ClockOptions & {
   city?: string
 }
 
+function reading(options: ClockOptions, now: Date) {
+  const { time, datetime, relativeMinutes } = readClock(options, now)
+  return { time, value: datetime, offset: describeOffset(relativeMinutes) }
+}
+
+function localTimeState(options: LocalTimeOptions) {
+  const { city, timeZone, locale, hour12, seconds } = options
+  return { city, timeZone, locale, hour12, seconds: !!seconds, ...reading(options, new Date()) }
+}
+
 export const localTimePrimitive = definePrimitive({
   name: "local-time",
   options: {
@@ -14,25 +24,30 @@ export const localTimePrimitive = definePrimitive({
     seconds: "boolean",
     city: "string",
   },
-  state: (_options: LocalTimeOptions) => ({ now: Date.now() }),
-  api: (context) => ({
-    watch: (document: Document) =>
-      watchClock((now) => context.store.set({ now: now.getTime() }), {
-        seconds: !!context.options().seconds,
-        document,
-      }),
-  }),
+  state: localTimeState,
+  sync: localTimeState,
+  api: () => ({}),
   agent: { actions: [] },
   slots: (slot) => ({
-    root: slot<{}, { now: number }>({
-      state: (state) => ({ now: state.now }),
-      bind: (el, part) => part.api.watch(el.ownerDocument),
+    root: slot<{}, { time: string; datetime: string; offset: string }>({
+      attrs: (state) => ({ role: "group", "aria-label": state.city || state.timeZone || "Local time" }),
+      state: (state) => ({ time: state.time, datetime: state.value, offset: state.offset }),
+      bind: (el, { store }) => {
+        let seconds = store.get().seconds
+        const start = () =>
+          watchClock((now) => store.set(reading(store.get(), now)), { seconds, document: el.ownerDocument })
+        let stop = start()
+        const unsubscribe = store.subscribe(() => {
+          if (seconds === store.get().seconds) return
+          seconds = store.get().seconds
+          stop()
+          stop = start()
+        })
+        return () => {
+          unsubscribe()
+          stop()
+        }
+      },
     }),
   }),
 })
-
-export function localTimeView(options: LocalTimeOptions, now: number) {
-  const reading = readClock(options, new Date(now))
-  const offset = describeOffset(reading.relativeMinutes)
-  return { ...reading, offset, label: [reading.time, options.city, offset].filter(Boolean).join(", ") }
-}

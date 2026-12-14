@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { Route } from "playwright-core"
+import { ViewportHeight, ViewportWidth } from "../browser/viewport.ts"
 import { pageSnapshot } from "../page/bridge.ts"
 import { applyTheme, currentUrl, scrollPage, waitForRender } from "../page/scripts.ts"
 import { conciseError, ToolError } from "../util/errors.ts"
@@ -13,8 +14,8 @@ export const open = defineTool({
     "fresh=false keeps the current context's storage, cookies and sodium_network rules, and reloads when the URL is unchanged.",
   input: z.object({
     url: z.string(),
-    width: z.number().int().min(320).max(1920).default(1280),
-    height: z.number().int().min(240).max(1200).default(800),
+    width: ViewportWidth.default(1280),
+    height: ViewportHeight.default(800),
     reduced_motion: z.boolean().default(false),
     theme: z.enum(["light", "dark"]).optional(),
     scroll_y: z.number().int().min(0).default(0),

@@ -116,7 +116,9 @@ export function blockedReason(el: Element): string | null {
 export function visibleRegion(el: Element) {
   const rect = el.getBoundingClientRect()
   let { left, right, top, bottom } = rect
-  for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+  const layer = el.closest(":popover-open, :modal, :fullscreen")
+  for (let node = el; node.parentElement && node !== layer; node = node.parentElement) {
+    const parent = node.parentElement
     const style = getComputedStyle(parent)
     const bounds = parent.getBoundingClientRect()
     if (style.overflowX !== "visible") {

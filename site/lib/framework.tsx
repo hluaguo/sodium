@@ -22,13 +22,14 @@ function setFramework(next: Framework) {
   } catch {}
 }
 
-function FrameworkSwitch(props: { class?: string }) {
+function FrameworkSwitch(props: { class?: string; value?: Framework; onChange?: (value: Framework) => void }) {
+  const value = () => props.value ?? framework()
   let groupEl: HTMLDivElement | undefined
   let indicatorEl: HTMLSpanElement | undefined
   useSegmentedIndicator(
     () => groupEl,
     () => indicatorEl,
-    () => framework(),
+    value,
   )
   return (
     <div
@@ -41,7 +42,11 @@ function FrameworkSwitch(props: { class?: string }) {
       <span class="nav-indicator segmented-indicator" ref={indicatorEl} aria-hidden="true" />
       <For each={FRAMEWORKS}>
         {(fw) => (
-          <button type="button" aria-pressed={framework() === fw ? "true" : "false"} onClick={() => setFramework(fw)}>
+          <button
+            type="button"
+            aria-pressed={value() === fw ? "true" : "false"}
+            onClick={() => (props.onChange ?? setFramework)(fw)}
+          >
             <FrameworkIcon framework={fw} />
             {FRAMEWORK_INFO[fw].label}
           </button>

@@ -16,8 +16,8 @@
   --dock-blur: 16px;
   --dock-bottom: max(var(--corner-inset), env(safe-area-inset-bottom, 0px));
   --dock-clearance: calc(var(--dock-item-height) + 2rem + var(--dock-bottom));
-  --site-font-display: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --site-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-font-display: "Archivo Variable", "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --site-font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --site-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --site-canvas: light-dark(oklch(0.965 0 0), oklch(0.145 0 0));
@@ -35,8 +35,6 @@
     inset 0 -2px 0 rgb(0 0 0 / 0.18);
   --site-title-tracking: -0.045em;
 
-  --sd-font: var(--site-font-sans);
-  --sd-font-mono: var(--site-font-mono);
   --site-signal: oklch(0.675 0.165 67);
   --site-signal-inv: oklch(0.755 0.16 70);
   --hairline: color-mix(in oklch, var(--sd-fg) 9%, transparent);
@@ -107,6 +105,11 @@
   .component-api,
   .not-found,
   .showcase-head,
+  .starter-presets,
+  .starter-list,
+  .starter-export,
+  .starter-next,
+  .starter-preview-head,
   .showcase-toolbar,
   .showcase-family-title,
   .showcase-empty,
@@ -131,6 +134,8 @@
   .feature-json,
   .feature-mcp-usage
 ) {
+  --sd-font: var(--site-font-sans);
+  --sd-font-mono: var(--site-font-mono);
   --sd-bg: var(--site-canvas);
   --sd-fg: var(--site-ink);
   --sd-surface: var(--site-panel);
@@ -183,11 +188,15 @@ body {
   margin: 0;
   background: var(--site-canvas);
   color: var(--sd-fg);
-  font-family: var(--sd-font);
+  font-family: var(--site-font-sans);
   font-size: 1rem;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+:where(.stage-demo, .preview, .exhibit-demo, .cat-card-stage, [data-sodium-block]) {
+  font-family: var(--sd-font);
 }
 
 ::selection {
@@ -2051,6 +2060,34 @@ table.keys td:first-child {
 .mcp-guide .doc-head > p {
   font-size: 1.125rem;
   line-height: 1.5;
+}
+.skills-guide {
+  & .code pre {
+    padding-right: 3.5rem;
+    text-wrap: balance;
+  }
+  & .code-copy {
+    opacity: 1;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+  & a {
+    overflow-wrap: anywhere;
+  }
+}
+.skill-prompt {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-right: 0.75rem;
+  color: var(--sd-muted-fg);
+
+  & p {
+    margin: 0;
+    text-wrap: pretty;
+  }
 }
 .mcp-filmstrip {
   display: block;

@@ -61,6 +61,12 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Prompt", action: "setValue", args: [["Review ", { type: "file", value: "notes.md", label: "notes.md" }]] },
   ],
   "file-input": [{ ref: "Attachments", action: "removeFile", args: ["brief.txt"] }],
+  "data-table": [
+    { ref: "Select /docs", action: "setChecked", args: [true] },
+    { ref: "Sort by Views", action: "press" },
+    { ref: "Page traffic pages", action: "setPage", args: [2] },
+  ],
+  histogram: [{ ref: "Response time", action: "setValue", args: [17] }],
   waterfall: [
     { ref: "Agent run", action: "collapse", args: ["retrieve"] },
     { ref: "Agent run", action: "expand", args: ["retrieve"] },
@@ -78,6 +84,10 @@ export const scenarios: Record<string, DemoStep[]> = {
   "color-picker": [{ ref: "Label color", action: "setValue", args: ["#16a34a"] }],
   "code-block": [{ ref: "Copy vite.config.ts", action: "copy" }],
   "number-input": [{ ref: "Budget", action: "setValue", args: [42] }],
+  calendar: [
+    { ref: "Visit dates", action: "next" },
+    { ref: "Visit dates", action: "setValue", args: [["2027-04-05", "2027-04-10"]] },
+  ],
   "date-picker": [
     { ref: "Release date", action: "setValue", args: ["2026-12-12"] },
     { ref: "Release date", action: "setOpen", args: [true] },
@@ -86,6 +96,12 @@ export const scenarios: Record<string, DemoStep[]> = {
   "tag-input": [
     { ref: "Release labels", action: "setValue", args: ["docs"] },
     { ref: "Add tag", action: "press" },
+  ],
+  "time-zone-picker": [
+    { ref: "Time zone", action: "setOpen", args: [true] },
+    { ref: "Time zone", action: "setQuery", args: ["05:45"] },
+    { ref: "Time zone", action: "setValue", args: ["Asia/Kathmandu"] },
+    { ref: "Time zone", action: "setOpen", args: [false] },
   ],
   "time-input": [{ ref: "Daily digest time", action: "setValue", args: ["14:30"] }],
   "date-input": [{ ref: "Target launch date", action: "setValue", args: ["2026-06-16"] }],

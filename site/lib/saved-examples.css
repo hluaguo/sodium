@@ -1,0 +1,130 @@
+.saved-trigger,
+.save-example,
+.saved-examples li button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--sd-fg);
+  font: 500 var(--sd-text-sm)/1 var(--site-font-sans);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.saved-trigger {
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding-inline: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.save-example,
+.saved-examples li button {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--sd-muted-fg);
+  transition: opacity var(--sd-duration-fast) var(--sd-ease);
+}
+.save-example svg,
+.saved-trigger svg,
+.saved-examples li button svg {
+  width: 1rem;
+  height: 1rem;
+}
+.save-example:is(:hover, :focus-visible),
+.saved-examples li button:is(:hover, :focus-visible) {
+  color: var(--sd-fg);
+  background: var(--sd-muted);
+}
+.save-example[aria-pressed="true"],
+.saved-trigger:is(:hover, :focus-visible) {
+  color: var(--sd-fg);
+  & svg {
+    fill: currentColor;
+  }
+}
+.save-example:focus-visible,
+.saved-trigger:focus-visible,
+.saved-examples :is(a, button):focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.cat-card, .catalog-index li, .exhibit, .starter-row):not(:hover, :focus-within)
+    .save-example[aria-pressed="false"] {
+    opacity: 0;
+  }
+}
+.saved-examples[data-slot="dialog-content"] {
+  gap: 1rem;
+  width: min(30rem, calc(100% - 2rem));
+  padding: 1.25rem;
+  & [data-slot="dialog-title"] {
+    outline: none;
+    padding-inline-end: 2rem;
+  }
+  & p {
+    margin: 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+    & a {
+      color: var(--sd-fg);
+    }
+  }
+  & ul {
+    padding: 0;
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    max-height: min(60dvh, 28rem);
+    list-style: none;
+    border-block: 1px solid var(--sd-border);
+    scrollbar-width: thin;
+  }
+  & li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-block: 0.25rem;
+  }
+  & li a {
+    flex: 1;
+    display: grid;
+    gap: 0.25rem;
+    padding: 0.5rem;
+    color: var(--sd-fg);
+    text-decoration: none;
+    border-radius: var(--sd-radius-sm);
+    font: 550 var(--sd-text-sm)/1.4 var(--site-font-sans);
+    overflow-wrap: anywhere;
+    &:hover {
+      background: var(--sd-muted);
+    }
+    & span + span {
+      color: var(--sd-muted-fg);
+      font-size: var(--sd-text-xs);
+      font-weight: 450;
+    }
+  }
+  & footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    &:empty {
+      display: none;
+    }
+    & > button:first-child {
+      margin-inline-end: auto;
+    }
+  }
+}
+@media (max-width: 400px) {
+  .saved-examples[data-slot="dialog-content"] footer > a {
+    width: 100%;
+  }
+}

@@ -5,30 +5,37 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm registry && vite",
-    "build": "node sodium/scripts/build-registry.ts --production --out public && node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
+    "build": "pnpm build:registry && pnpm build:site",
+    "build:registry": "node sodium/scripts/build-registry.ts --production --out public",
+    "build:site": "node scripts/site-docs.ts && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "registry": "node sodium/scripts/build-registry.ts --out public && node scripts/site-docs.ts",
-    "test:playgrounds": "pnpm build && node tests/playgrounds/run.ts",
-    "test:motion": "pnpm build && node tests/motion/run.ts",
-    "test:mcp": "pnpm build && node tests/mcp/catalog.ts",
-    "typecheck": "oxlint --type-aware --type-check -A all site scripts tests vite.config.ts",
-    "lint": "oxlint --type-aware --type-check --deny-warnings site scripts tests vite.config.ts && node sodium/scripts/house-rules.ts --scope=site",
+    "lint": "oxlint --type-aware --type-check --deny-warnings site scripts tests vite.config.ts playwright.config.ts && node sodium/scripts/house-rules.ts --scope=site",
     "rules": "node sodium/scripts/house-rules.ts --scope=site",
-    "lint:fix": "oxlint --type-aware --fix site scripts tests vite.config.ts",
+    "lint:fix": "oxlint --type-aware --fix site scripts tests vite.config.ts playwright.config.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "inspect": "node scripts/inspect-motion.ts",
-    "check": "node scripts/check.ts",
-    "release": "node scripts/release.ts",
-    "setup:hooks": "git config core.hooksPath .githooks"
+    "check": "node scripts/checks.ts",
+    "setup:deps": "pnpm install --frozen-lockfile --prefer-offline",
+    "check:ci": "node scripts/ci.ts",
+    "test:runner": "node --test tests/*.test.ts",
+    "test:browser": "node scripts/browser-tests.ts"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource/ibm-plex-mono": "5.3.2",
     "@solidjs/web": "^2.0.4",
-    "@ui-sdk/core": "0.1.0-beta.24",
-    "@ui-sdk/solid": "0.1.0-beta.24",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
+    "fflate": "^0.8.4",
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@playwright/test": "1.65.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.11",
     "oxfmt": "^0.82.0",
@@ -36,9 +43,11 @@
     "oxlint-tsgolint": "^7.0.2009",
     "playwright-core": "1.65.2",
     "shiki": "^4.6.0",
+    "turbo": "2.11.14",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.171.1",
+    "yaml": "^2.9.1"
   },
   "packageManager": "pnpm@12.9.0"
 }

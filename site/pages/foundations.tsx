@@ -2,22 +2,22 @@ import { createMemo, createSignal, For, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { SodiumToken } from "../../sodium/registry/tokens.ts"
-import { TextBlock } from "../lib/code"
+import { TextBlock } from "../lib/text-block"
 import { CopyIcon } from "../lib/copy"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import {
   groupId,
-  initialTheme,
   motionCss,
   panelClasses,
-  themeCss,
-  themeVars,
   themeModeExample,
   tokenExample,
   tokenGroups,
   tokensFor,
   tokenValue,
 } from "../lib/foundations"
+import { Mode, previewPalette, ThemeKnobs } from "../lib/theme-controls"
+import { defaultTheme, readAppearance, themeCss, themeVars, withAppearance } from "../lib/theme-settings"
+import { starterHref } from "../lib/catalog"
 import { GUIDE_META } from "../lib/guide-list"
 import { ResetIcon } from "../lib/icons"
 import { notifyCopy } from "../lib/notify"
@@ -38,23 +38,6 @@ function Header(props: { path: string; tokens?: boolean }) {
       <p>{guide().description}</p>
     </header>
   )
-}
-
-function Mode(props: { dark: boolean; change: (dark: boolean) => void }) {
-  return (
-    <div class="segmented" role="group" aria-label="Preview theme">
-      <button type="button" aria-pressed={!props.dark ? "true" : "false"} onClick={() => props.change(false)}>
-        Light
-      </button>
-      <button type="button" aria-pressed={props.dark ? "true" : "false"} onClick={() => props.change(true)}>
-        Dark
-      </button>
-    </div>
-  )
-}
-
-function previewPalette(dark: boolean) {
-  return Object.fromEntries(tokensFor("Color").map((token) => [token.cssVar, tokenValue(token, dark)]))
 }
 
 function curvePath(easing: string) {
@@ -176,21 +159,17 @@ export function DesignTokens() {
 export function Theming() {
   const [mode, setMode] = createSignal<boolean>()
   const dark = () => mode() ?? theme() === "dark"
-  const [settings, setSettings] = createSignal(initialTheme)
+  const [settings, setSettings] = createSignal(
+    () => readAppearance(new URLSearchParams(location.search)) ?? defaultTheme,
+  )
   const [project, setProject] = createSignal("Studio")
   const [draft, setDraft] = createSignal("Studio")
-  const controls = [
-    { key: "radius", label: "Corner radius", min: 0, max: 24, unit: "px" },
-    { key: "height", label: "Control height", min: 28, max: 52, unit: "px" },
-    { key: "light", label: "Light mode primary", min: 20, max: 40, unit: "%" },
-    { key: "dark", label: "Dark mode primary", min: 72, max: 96, unit: "%" },
-  ] as const
   return (
     <article class="doc guide foundations" data-agent-hidden>
       <Header path="/docs/theming" />
       <div class="foundation-bar">
         <Mode dark={dark()} change={setMode} />
-        <Button variant="ghost" size="sm" onClick={() => setSettings(initialTheme)}>
+        <Button variant="ghost" size="sm" onClick={() => setSettings(defaultTheme)}>
           <ResetIcon />
           Reset theme
         </Button>
@@ -218,31 +197,7 @@ export function Theming() {
             </Button>
           </div>
         </form>
-        <div class="theme-knobs">
-          <For each={controls}>
-            {(control) => (
-              <label>
-                <span>{control.label}</span>
-                <output>
-                  {settings()[control.key]}
-                  {control.unit}
-                </output>
-                <input
-                  type="range"
-                  aria-label={control.label}
-                  min={control.min}
-                  max={control.max}
-                  step="4"
-                  value={settings()[control.key]}
-                  onInput={(event) => {
-                    if (control.key === "light" || control.key === "dark") setMode(control.key === "dark")
-                    setSettings({ ...settings(), [control.key]: event.currentTarget.valueAsNumber })
-                  }}
-                />
-              </label>
-            )}
-          </For>
-        </div>
+        <ThemeKnobs settings={settings()} onChange={setSettings} onPreview={setMode} />
       </div>
       <h2 id="theme-css">Use your theme</h2>
       <p>
@@ -250,6 +205,18 @@ export function Theming() {
         mode and the second in dark mode. Sodium sets the color scheme on the document root.
       </p>
       <TextBlock text={themeCss(settings())} title="app.css" />
+      <p>
+        <a
+          href={
+            withAppearance(
+              starterHref(["sign-in", "button", "account-settings"], framework(), tokenSystem()),
+              settings(),
+            ) + "#theme"
+          }
+        >
+          Use this theme in a starter
+        </a>
+      </p>
       <h2 id="theme-mode">Switch color schemes</h2>
       <p>Pass the user’s choice to this function from a theme switcher in React or Solid.</p>
       <TextBlock title="theme.ts" text={themeModeExample} />

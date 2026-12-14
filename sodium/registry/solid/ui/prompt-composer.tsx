@@ -36,11 +36,10 @@ const X = () => (
 )
 
 export function PromptComposer(props: PromptComposerProps) {
-  const [draft, setDraft] = createSignal(props.defaultValue ?? "")
+  const [draft, setDraft] = createSignal(() => props.defaultValue ?? "")
   const empty = () => !draft().trim()
   const mode = () => (props.running && empty() ? "stop" : "send")
   const send = () => {
-    if (mode() === "stop") return props.onStop?.()
     const text = draft().trim()
     if (!text) return
     props.onSubmit?.(text)
@@ -113,7 +112,7 @@ export function PromptComposer(props: PromptComposerProps) {
           submitShortcut="enter"
           value={draft()}
           onValueChange={(value) => setDraft(value)}
-          onSubmit={() => send()}
+          onSubmit={send}
         />
         <div data-sd-composer-footer="">
           <div data-sd-composer-tools="">{props.children}</div>
@@ -123,7 +122,7 @@ export function PromptComposer(props: PromptComposerProps) {
             data-mode={mode()}
             aria-label={mode() === "stop" ? "Stop" : "Send message"}
             disabled={mode() === "send" && empty()}
-            onClick={() => send()}
+            onClick={() => (mode() === "stop" ? props.onStop?.() : send())}
           >
             <svg
               data-sd-send-arrow=""

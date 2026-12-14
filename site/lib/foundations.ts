@@ -1,3 +1,4 @@
+import { defaultTheme, themeCss } from "./theme-settings.ts"
 import { TOKEN_GROUPS, type SodiumToken } from "../../sodium/registry/tokens.ts"
 
 const summaries: Record<string, string> = {
@@ -30,26 +31,11 @@ export const tokenExample = `.panel {
 }`
 export const panelClasses = "bg-sd-surface text-sd-fg p-sd-block rounded-sd-lg"
 
-export const initialTheme = { radius: 12, height: 36, light: 28, dark: 88 }
-
-export function themeVars(settings: typeof initialTheme) {
-  return {
-    "--sd-radius": `${settings.radius / 16}rem`,
-    "--sd-control-md": `${settings.height / 16}rem`,
-    "--sd-primary": `light-dark(oklch(${settings.light}% 0 0), oklch(${settings.dark}% 0 0))`,
-  }
-}
-
 export const themeModeExample = `function setTheme(mode: "light" | "dark" | "system") {
   const root = document.documentElement
   if (mode === "system") root.removeAttribute("data-theme")
   else root.dataset.theme = mode
 }`
-
-export function themeCss(settings = initialTheme) {
-  const vars = Object.entries(themeVars(settings)).map(([name, value]) => `  ${name}: ${value};`)
-  return [":root {", ...vars, "}"].join("\n")
-}
 
 export function motionCss(curve = "--sd-ease", duration = "--sd-duration") {
   return `.indicator {
@@ -73,7 +59,7 @@ export function foundationExample(path: string) {
     case "/docs/design-tokens":
       return tokenExample
     case "/docs/theming":
-      return themeCss()
+      return themeCss(defaultTheme)
     case "/docs/motion":
       return motionCss()
   }

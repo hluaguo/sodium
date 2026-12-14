@@ -23,7 +23,7 @@ export function QuestionCard(props: QuestionCardProps) {
   const [answered, setAnswered] = useState(false)
   const ready = choice === OTHER ? !!other.trim() : !!choice
   const submit = () => {
-    if (!ready) return
+    if (answered || !ready) return
     setAnswered(true)
     props.onAnswer?.(choice === OTHER ? other.trim() : choice!)
   }
@@ -78,7 +78,10 @@ export function QuestionCard(props: QuestionCardProps) {
             readOnly={answered}
             onValueChange={(value) => setOther(value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.nativeEvent.isComposing) submit()
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.preventDefault()
+                submit()
+              }
             }}
           />
         </div>

@@ -24,12 +24,39 @@ export const foundation: RegistryItem[] = [
   primitive(
     "download-text",
     "Download Text",
-    "Download a string as a file with downloadText(filename, content, mimeType).",
+    "Save text with downloadText(filename, content, mimeType) or a binary file with downloadBlob(filename, blob).",
+  ),
+  primitive(
+    "distribution",
+    "Distribution",
+    "Summarize finite samples with distribution(values). Use percentile(95) for a linearly interpolated percentile or bins(24) for equal-width counts.",
+  ),
+  primitive(
+    "schedule",
+    "Schedule",
+    "Group timed entries by local start date with scheduleDays(items, options). Use scheduleSummary(items, savedIds) for overlaps and booked time without double counting.",
+    { registryDependencies: ["clock"] },
+  ),
+  primitive(
+    "icalendar",
+    "iCalendar",
+    "Turn timed events into a calendar file with toICalendar(events). Supply unique UIDs and start and end instants as Date objects or Unix milliseconds.",
+  ),
+  primitive(
+    "column-summary",
+    "Column Summary",
+    "Summarize missing values, frequent categories or a numeric distribution with summarizeColumn(values). Filter rows by category, range or empty cell with matchesColumn.",
+    { registryDependencies: ["distribution"] },
+  ),
+  primitive(
+    "table-view",
+    "Table View",
+    "Search rows with filterRows, order values with sortRows and slice one-based pages with pageRows. Empty values sort last in both directions.",
   ),
   primitive(
     "csv",
     "CSV",
-    "Serialize rows of strings and numbers with toCsv(rows). Delimiters and line breaks inside cells are escaped.",
+    "Read comma, semicolon or tab-separated rows with parseCsv(text). Write quoted fields and multiline cells with toCsv(rows).",
   ),
   primitive(
     "flip",

@@ -498,6 +498,69 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "session-agenda",
+    title: "Session Agenda",
+    description: "Search a program, expand session details and bookmark a personal agenda with conflict warnings.",
+    registryDependencies: ["schedule", "collapsible", "input", "toggle", "flip"],
+    helpers: ["session-agenda"],
+    parts: ["SessionAgenda"],
+    usage: '<SessionAgenda sessions={sessions} timeZone="Europe/London" defaultSaved={["sound"]} />',
+    props: [
+      {
+        name: "sessions",
+        type: "readonly AgendaSession[]",
+        description:
+          "Each session has a unique id, title and start and end in Unix milliseconds. Include a speaker, room, track and description as needed.",
+      },
+      { name: "title", type: "string", default: '"Sessions"', description: "Heading and accessible name." },
+      {
+        name: "timeZone",
+        type: "string",
+        description: "Time zone ID for grouping and displaying sessions by local start date.",
+      },
+      {
+        name: "date",
+        type: "string",
+        description: "Show one local date in YYYY-MM-DD format. Conflicts still include saved sessions on other dates.",
+      },
+      { name: "locale / hour12", type: "string / boolean", description: "Date and time formatting." },
+      {
+        name: "saved / defaultSaved",
+        type: "readonly string[]",
+        description:
+          "Controlled or initial bookmarked IDs. Controlled bookmarks without a change callback are read-only.",
+      },
+      {
+        name: "onSavedChange",
+        type: "(ids: string[]) => void",
+        description: "Receives the updated selection across all dates and filters.",
+      },
+      {
+        name: "--sd-agenda-padding",
+        type: "CSS length",
+        description: "Space around the agenda. Set to 0 to place it on a page.",
+      },
+    ],
+    keyboard: [
+      ["Enter / Space", "Expand a session or toggle a bookmark."],
+      ["Tab", "Move between search, details and bookmarks."],
+    ],
+    agent: {
+      actions: ["setPressed", "setValue", "clear", "setOpen", "press"],
+      reads: ["label", "pressed", "value", "open"],
+      note: "Save a session by title and local start time. Search and Saved sessions only filter the list without changing the bookmarks.",
+    },
+    block: {
+      group: "Work & planning",
+      features: ["Local dates", "Session search", "Bookmarks", "Schedule conflicts"],
+      steps: [
+        { ref: "Save Working with physical models, Fri, May 21, 11:30", action: "setPressed", args: [true] },
+        { ref: "Saved sessions only", action: "setPressed", args: [true] },
+        { ref: "Details for Working with physical models, Fri, May 21, 11:30", action: "setOpen", args: [true] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "meeting-planner",
     title: "Meeting Planner",
     description: "Pick an available meeting date and time, review the details, and confirm a booking.",
@@ -1189,7 +1252,7 @@ export const showcases: RegistryItem[] = [
       ],
       steps: [
         { ref: "Tessel Shelf", action: "choose", args: ["finish", "walnut"] },
-        { ref: "Tessel Shelf", action: "setAddOn", args: ["doors", true] },
+        { ref: "Tessel Shelf", action: "setAddOn", args: ["back", true] },
         { ref: "Bay 2 door open", action: "setPressed", args: [true] },
         { ref: "Tessel Shelf", action: "setQuantity", args: [2] },
       ],
@@ -1481,6 +1544,79 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "stories",
+    layer: "component",
+    title: "Stories",
+    description:
+      "Swipe through portrait images with short captions, timed progress bars and a soft wipe between scenes.",
+    category: "Motion",
+    registryDependencies: [],
+    parts: ["Stories"],
+    usage: `<Stories label="A day in the Alps" items={stories} interval={6000} />`,
+    props: [
+      {
+        name: "items",
+        type: "readonly Story[]",
+        description: "Each story has an id, image src, alt text, a short title and an optional label above it.",
+      },
+      { name: "label", type: "string", default: '"Stories"', description: "Accessible name for the sequence." },
+      {
+        name: "page / defaultPage / onPageChange",
+        type: "number / callback",
+        default: "1",
+        description: "Control the current story or receive its number, starting at one.",
+      },
+      {
+        name: "playing / defaultPlaying / onPlayingChange",
+        type: "boolean / callback",
+        default: "true",
+        description:
+          "Hover or hold to pause. Manual navigation and keyboard focus stop playback. Reduced motion starts paused.",
+      },
+      {
+        name: "interval",
+        type: "number",
+        default: "5000",
+        description: "Milliseconds before advancing to the next story.",
+      },
+      {
+        name: "--sd-stories-width",
+        type: "CSS length",
+        default: "19rem",
+        description: "Maximum width within the available space.",
+      },
+      {
+        name: "--sd-stories-ratio",
+        type: "CSS ratio",
+        default: "5 / 8",
+        description: "Width to height of the image frame.",
+      },
+    ],
+    attributes: [
+      { part: "carousel", attrs: ["data-playing", "data-paused"] },
+      { part: "carousel-item", attrs: ["data-active", "data-in-view"] },
+      { part: "carousel-indicator", attrs: ["data-selected"] },
+    ],
+    agent: {
+      actions: ["setPage", "next", "previous", "setPlaying", "play", "pause"],
+      reads: ["label", "page", "playing"],
+    },
+    block: {
+      group: "Cards & image effects",
+      features: ["Tap either side or swipe", "Timed segments with direct selection", "Pause and play"],
+      steps: [
+        { ref: "A day in the Alps", action: "pause" },
+        { ref: "A day in the Alps", action: "setPage", args: [2] },
+        { ref: "A day in the Alps", action: "next" },
+      ],
+    },
+    keyboard: [
+      ["ArrowLeft / ArrowRight", "Move between stories in the viewer or the progress bar."],
+      ["Home / End", "Visit the first or last story."],
+      ["Enter / Space", "Activate the focused playback or navigation control."],
+    ],
+  }),
+  freeBlock({
     name: "tactile-carousel",
     layer: "component",
     title: "Tactile Carousel",
@@ -1756,6 +1892,176 @@ export const showcases: RegistryItem[] = [
         { ref: "Workspace access", action: "press" },
         { ref: "Editor", action: "press" },
         { ref: "Apply editor role", action: "press" },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "column-profile",
+    title: "Column Profile",
+    description:
+      "Inspect one column, compare common values and narrow a dataset to a category, numeric range or empty cells.",
+    registryDependencies: ["column-summary", "distribution", "histogram", "toggle"],
+    helpers: ["column-profile"],
+    parts: ["ColumnProfile"],
+    usage: '<ColumnProfile title="Minutes per trip" values={minutes} filter={filter()} onFilterChange={setFilter} />',
+    usageReact:
+      '<ColumnProfile title="Minutes per trip" values={minutes} filter={filter} onFilterChange={setFilter} />',
+    props: [
+      { name: "title", type: "string", description: "Heading and accessible name for the column." },
+      {
+        name: "values",
+        type: "readonly ColumnValue[]",
+        description:
+          "Strings, numbers and missing values. Numeric columns show a histogram with a median marker. Mixed values or leading-zero codes show categories.",
+      },
+      {
+        name: "categorical",
+        type: "boolean",
+        default: "false",
+        description: "Keep numeric labels, such as postal codes, as distinct categories.",
+      },
+      { name: "limit", type: "number", default: "5", description: "Maximum number of frequent categories to display." },
+      {
+        name: "filter",
+        type: "ColumnFilter | null",
+        description: "The active category, empty-cell or numeric range filter.",
+      },
+      {
+        name: "onFilterChange",
+        type: "(filter: ColumnFilter | null) => void",
+        description:
+          "Pass with filter to enable filter controls. Use matchesColumn from column-summary to apply the result to your rows.",
+      },
+      { name: "--sd-profile-height", type: "CSS length", default: "6rem", description: "Numeric plot height." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Move through the ranges in a numeric column."],
+      ["Space", "Toggle a range, category or empty-cell filter."],
+    ],
+    agent: {
+      actions: ["setValue", "setPressed"],
+      reads: ["label", "value", "min", "max", "step", "pressed"],
+      note: "Move the range slider, then toggle Filter range. Text columns expose a toggle for each frequent value.",
+    },
+    block: {
+      group: "Data & operations",
+      features: ["Missing and distinct counts", "Median and distribution", "Categorical and range filtering"],
+      steps: [
+        { ref: "Minutes per trip range", action: "setValue", args: [4] },
+        { ref: "Filter range", action: "setPressed", args: [true] },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "csv-import",
+    title: "CSV Import",
+    description:
+      "Drop a local file or paste spreadsheet rows. Edit the text, check column names and preview the first three rows before importing.",
+    registryDependencies: ["csv", "file-input", "textarea", "button", "select", "checkbox"],
+    helpers: ["csv-import"],
+    parts: ["CsvImport"],
+    usage: '<CsvImport defaultValue={text} defaultName="stops.csv" onImport={saveDataset} />',
+    props: [
+      {
+        name: "onImport",
+        type: "(data: CsvDataset) => void | Promise<void>",
+        description:
+          "Required. Receives the dataset name, unique column names and original string cells after confirmation. Reject to keep the draft for retry.",
+      },
+      { name: "title", type: "string", default: '"Import data"', description: "Heading and accessible name." },
+      {
+        name: "defaultValue / defaultName",
+        type: "string",
+        description: "Initial delimited text and optional filename. File contents are read locally.",
+      },
+      {
+        name: "defaultDelimiter",
+        type: "CsvDelimiter",
+        description: "Comma, semicolon or tab. Omit to infer from the first delimited row.",
+      },
+      {
+        name: "defaultHeader",
+        type: "boolean",
+        default: "true",
+        description: "Treat the first record as column names. Empty or repeated names receive unique labels.",
+      },
+    ],
+    keyboard: [
+      ["Enter / Space", "Browse files, switch the header option or confirm the import."],
+      ["Arrow keys", "Choose a separator in the open list."],
+    ],
+    agent: {
+      actions: ["press", "setValue", "clear", "setChecked", "addFiles", "removeFile", "open", "setOpen", "setQuery"],
+      reads: ["label", "checked", "items", "value", "open", "query"],
+      note: "Set Delimited text to paste rows, inspect the table and press Import rows to pass the data to onImport.",
+    },
+    block: {
+      group: "Data & operations",
+      features: [
+        "CSV, TSV or pasted text",
+        "Editable preview",
+        "Up to 2 MB, 20,000 rows, 64 columns and 200,000 cells",
+      ],
+      steps: [
+        { ref: "Delimited text", action: "setValue", args: ["Name;Seats\nHarbor;18\nCentral;7"] },
+        { ref: "Separator", action: "setValue", args: ["semicolon"] },
+        { ref: "Import rows", action: "press" },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "distribution-explorer",
+    title: "Distribution Explorer",
+    description:
+      "Check the median and tail percentiles of a sample, compare with a baseline and inspect individual histogram ranges.",
+    registryDependencies: ["distribution", "histogram", "animated-number", "segmented-control"],
+    helpers: ["distribution-explorer"],
+    parts: ["DistributionExplorer"],
+    usage: '<DistributionExplorer title="Query latency" samples={samples} unit="ms" defaultPercentile={95} />',
+    props: [
+      { name: "title", type: "string", description: "Metric name and accessible section label." },
+      {
+        name: "samples",
+        type: "readonly number[] | Distribution",
+        description: "Observations to plot. Pass a precomputed distribution to reuse sorted values.",
+      },
+      { name: "unit", type: "string", description: "Unit for the headline and chart." },
+      { name: "fractionDigits", type: "number", default: "0", description: "Decimal places in the headline." },
+      { name: "bins", type: "number", default: "24", description: "Number of ranges on the horizontal axis." },
+      {
+        name: "baseline",
+        type: "{ label: string, samples: readonly number[] | Distribution }",
+        description: "Optional comparison at the same percentile. A zero baseline omits the percentage change.",
+      },
+      {
+        name: "better",
+        type: '"lower" | "higher"',
+        description: "Which direction indicates an improvement. Omit for a neutral change.",
+      },
+      {
+        name: "percentile / defaultPercentile",
+        type: "50 | 95 | 99",
+        default: "50",
+        description: "Controlled or initial percentile for the readout and dotted marker.",
+      },
+      {
+        name: "onPercentileChange",
+        type: "(percentile: Percentile) => void",
+        description: "Receives the chosen percentile.",
+      },
+      { name: "--sd-distribution-height", type: "CSS length", default: "10rem", description: "Plot height." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Choose a percentile or step through the focused histogram."],
+      ["Home / End", "Jump to the first or last option or range."],
+    ],
+    agent: { actions: ["setValue"], reads: ["label", "value", "items", "min", "max", "step"] },
+    block: {
+      group: "Data & operations",
+      features: ["Median and tail percentiles", "Optional baseline comparison", "Keyboard range inspection"],
+      steps: [
+        { ref: "Percentile", action: "setValue", args: ["95"] },
+        { ref: "Query latency range", action: "setValue", args: [17] },
       ],
     },
   }),
@@ -2408,6 +2714,57 @@ export const showcases: RegistryItem[] = [
         { ref: "Search saved prompts", action: "setValue", args: ["review"] },
         { ref: "Insert prompt", action: "press" },
       ],
+    },
+  }),
+  freeBlock({
+    name: "parallel-run",
+    title: "Parallel Run",
+    description:
+      "Follow parallel research tasks, inspect retries and read the answer while the run controls stay in place.",
+    registryDependencies: ["button", "collapsible", "status-glyph", "status-indicator"],
+    helpers: ["parallel-run"],
+    styles: ["block-layout"],
+    parts: ["ParallelRun"],
+    usage: "<ParallelRun run={run} onStop={stop} onResume={resume} onReplay={replay} />",
+    props: [
+      {
+        name: "run",
+        type: "ParallelRunData",
+        description:
+          "A stable run id, question, phase, tasks, elapsed seconds, source and token counts, and optional answer. Phases are planning, running, writing, stopped and complete. Use a fresh id to clear disclosure choices on replay.",
+      },
+      {
+        name: "run.tasks",
+        type: "readonly RunTask[]",
+        description:
+          "Stable id, label, elapsed seconds, status (pending, running, complete or error), steps and optional summary. Steps have a label and a search, read, compare or retry glyph. Completed branches fold unless the reader has chosen a state.",
+      },
+      {
+        name: "onStop / onResume / onReplay",
+        type: "() => void",
+        description: "Update the caller-owned run when a control is pressed. Omit a callback to hide its control.",
+      },
+      {
+        name: "--sd-run-height",
+        type: "CSS length",
+        default: "32rem",
+        description: "Height reserved for the run. The task list scrolls independently of the controls.",
+      },
+    ],
+    agent: {
+      actions: ["setOpen", "press"],
+      reads: ["label", "value", "open", "disabled"],
+      note: "Press a task name to toggle its steps. Stop, Resume and Replay depend on the run phase and callbacks.",
+    },
+    block: {
+      group: "AI & developer tools",
+      features: [
+        "Parallel research tasks",
+        "Expandable steps and retry details",
+        "Anchored controls",
+        "Answer and usage totals",
+      ],
+      steps: [{ ref: "Compare room acoustics", action: "press" }],
     },
   }),
   freeBlock({
@@ -3531,6 +3888,73 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "ascii-cranes",
+    layer: "component",
+    title: "ASCII Cranes",
+    description: "Paper cranes with wings made of ASCII characters glide behind a stationary foreground.",
+    category: "Motion",
+    registryDependencies: ["button", "ambient-motion"],
+    helpers: ["ascii-cranes"],
+    parts: ["AsciiCranes"],
+    usage: '<AsciiCranes count={3} direction="mixed" speed={0.8}>Make a wish</AsciiCranes>',
+    props: [
+      { name: "count", type: "number", default: "4", description: "Number of cranes, from one to six." },
+      {
+        name: "direction",
+        type: '"mixed" | "left" | "right"',
+        default: '"mixed"',
+        description: "Send the whole flock left or right, or alternate directions.",
+      },
+      { name: "speed", type: "number", default: "1", description: "Flight speed multiplier from 0.1 to 3." },
+      {
+        name: "cellSize",
+        type: "number",
+        description: "Character pitch in CSS pixels, from 3 to 14. Defaults to the shorter side divided by 95.",
+      },
+      {
+        name: "children",
+        type: "JSX.Element | ReactNode",
+        description: "Stationary content over the soft center of the scene.",
+      },
+      { name: "label", type: "string", default: '"Paper cranes"', description: "Accessible name for the scene." },
+      {
+        name: "paused / defaultPaused",
+        type: "boolean",
+        description:
+          "Controlled or initial pause state. Reduced motion draws a still. Playback stops when the scene or tab is hidden.",
+      },
+      { name: "onPausedChange", type: "(paused: boolean) => void", description: "Report playback requests." },
+      { name: "style", type: "CSSProperties", description: "Root styles and custom properties." },
+      { name: "--sd-cranes-height", type: "CSS length", default: "32rem", description: "Minimum height of the scene." },
+      {
+        name: "--sd-cranes-ink",
+        type: "CSS color",
+        default: "var(--sd-fg)",
+        description: "Ink used for the character grid.",
+      },
+      {
+        name: "--sd-cranes-strength",
+        type: "number",
+        default: "1",
+        description: "Opacity of the artwork from 0 to 1.",
+      },
+    ],
+    agent: {
+      actions: ["pause", "play", "setOpen", "press", "setValue", "clear"],
+      reads: ["paused", "open", "label", "value", "disabled"],
+      note: "Pause and play address the scene. The example accepts one to six cranes, slow, steady or fast flight and left, right or mixed directions. Enter a prompt to enable Send message. History restores recent scenes.",
+    },
+    block: {
+      group: "Fields & backgrounds",
+      features: ["Folded wings", "ASCII shading", "Flight direction and speed", "Viewport-aware playback"],
+      steps: [
+        { ref: "Describe the flock", action: "setValue", args: ["two slow cranes flying left"] },
+        { ref: "Send message", action: "press" },
+        { ref: "Paper cranes", action: "pause" },
+      ],
+    },
+  }),
+  freeBlock({
     name: "signal-field",
     layer: "component",
     title: "Signal Field",
@@ -4643,6 +5067,287 @@ export const showcases: RegistryItem[] = [
       group: "Portfolio",
       features: ["Header follows the section being read", "Work, experience and contact", "First page template"],
       steps: [{ ref: "Filter work", action: "setValue", args: ["Experiments"] }],
+    },
+  }),
+  freeBlock({
+    name: "data-explorer",
+    layer: "template",
+    title: "Data Explorer",
+    description:
+      "Open a local spreadsheet export, inspect a column and save matching rows as CSV. Search, sort and select across pages.",
+    registryDependencies: [
+      "csv-import",
+      "column-profile",
+      "data-table",
+      "button",
+      "copy-button",
+      "input",
+      "dialog",
+      "select",
+      "column-summary",
+      "table-view",
+      "csv",
+      "download-text",
+    ],
+    helpers: ["data-explorer"],
+    parts: ["DataExplorer"],
+    usage: '<DataExplorer initialData={trips} defaultColumn="Minutes" />',
+    props: [
+      {
+        name: "initialData",
+        type: "CsvDataset",
+        description:
+          "Optional starting sheet with name, unique columns and rows of strings. Without it, the page opens with CSV Import.",
+      },
+      {
+        name: "defaultColumn",
+        type: "string",
+        description: "Column name to inspect. Falls back to the first numeric column, then the first column.",
+      },
+      { name: "pageSize", type: "number", default: "8", description: "Rows shown at once." },
+      {
+        name: "onImport",
+        type: "(dataset: CsvDataset) => void | Promise<void>",
+        description:
+          "Receives a confirmed import. Reject to keep the draft open for retry. Close file restores the starting sheet.",
+      },
+      {
+        name: "onExport",
+        type: "(file: DatasetExport) => void | Promise<void>",
+        description:
+          "Override the browser download. Receives name, CSV text and row count. Untrusted formula-like text gets an apostrophe prefix. Signed decimal numbers are preserved.",
+      },
+      {
+        name: "--sd-explorer-gutter",
+        type: "CSS length",
+        default: "2rem / 1rem",
+        description: "Horizontal page padding.",
+      },
+    ],
+    keyboard: [
+      ["Enter / Space", "Sort a column, select a record, apply a filter or confirm an import."],
+      ["Arrow keys", "Choose a column or move through the numeric histogram."],
+      ["Escape", "Dismiss the column list, row details or import dialog."],
+    ],
+    agent: {
+      actions: [
+        "setOpen",
+        "press",
+        "setValue",
+        "clear",
+        "setChecked",
+        "setPage",
+        "next",
+        "previous",
+        "first",
+        "last",
+        "setQuery",
+        "setPressed",
+        "copy",
+        "addFiles",
+        "removeFile",
+        "open",
+      ],
+      reads: ["label", "open", "checked", "row", "items", "query", "value", "page", "pressed"],
+      note: "Inspect a row to copy it as tab-separated text. Open CSV to paste or choose a file. Changing search or filters clears selection. Export saves the selection or all matching rows across pages.",
+    },
+    block: {
+      group: "Data & operations",
+      features: [
+        "Local file or clipboard import",
+        "Column profiles and missing values",
+        "Row details with tab-separated copy",
+        "Search, filter and export selected rows in sort order",
+      ],
+      steps: [
+        { ref: "Inspect column", action: "setValue", args: ["1"] },
+        { ref: "Filter by West", action: "setPressed", args: [true] },
+        { ref: "Sort by Minutes", action: "press" },
+        { ref: "Select row 1", action: "setChecked", args: [true] },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "benchmark-report",
+    layer: "template",
+    title: "Benchmark Report",
+    description:
+      "Compare releases against a baseline, inspect a pinned metric at P50, P95 or P99 and export the results.",
+    registryDependencies: [
+      "distribution-explorer",
+      "comparison-table",
+      "select",
+      "button",
+      "distribution",
+      "csv",
+      "download-text",
+    ],
+    helpers: ["benchmark-report"],
+    parts: ["BenchmarkReport"],
+    usage: '<BenchmarkReport title="Build benchmarks" metrics={metrics} baseline={baseline} releases={releases} />',
+    props: [
+      { name: "title", type: "string", default: '"Benchmarks"', description: "Page heading." },
+      {
+        name: "metrics",
+        type: "readonly BenchmarkMetric[]",
+        description: "Ordered metrics with a stable id, label and optional unit, fractionDigits and better direction.",
+      },
+      {
+        name: "baseline",
+        type: "BenchmarkRelease",
+        description: "Reference release with id, label and samples keyed by metric id.",
+      },
+      {
+        name: "releases",
+        type: "readonly BenchmarkRelease[]",
+        description:
+          "Releases to compare. Each can include findings and raw samples or precomputed distributions for each metric.",
+      },
+      {
+        name: "release / defaultRelease",
+        type: "string",
+        description: "Controlled or initial release id. Defaults to the first release.",
+      },
+      { name: "onReleaseChange", type: "(id: string) => void", description: "Receives the selected release id." },
+      {
+        name: "percentile / defaultPercentile",
+        type: "50 | 95 | 99",
+        default: "50",
+        description: "Percentile shared by the chart, table and export.",
+      },
+      {
+        name: "onPercentileChange",
+        type: "(percentile: Percentile) => void",
+        description: "Receives the new percentile.",
+      },
+      {
+        name: "selection / defaultSelection",
+        type: "ComparisonSelection | null",
+        description:
+          'Pinned metric row id and column "baseline" or "release". Clearing the pin shows the first release metric.',
+      },
+      {
+        name: "onSelectionChange",
+        type: "(selection: ComparisonSelection | null) => void",
+        description: "Reports a pinned or released table value.",
+      },
+      {
+        name: "onExport",
+        type: "(csv: string) => void",
+        description: "Receive unrounded values for the current comparison instead of downloading a CSV file.",
+      },
+      {
+        name: "--sd-report-gutter / --sd-report-gutter-compact",
+        type: "CSS length",
+        default: "2rem / 1rem",
+        description: "Page side padding.",
+      },
+      { name: "--sd-report-height", type: "CSS length", default: "9rem", description: "Histogram height." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Move through percentiles, histogram ranges or comparison cells."],
+      ["Space / Enter", "Pin the focused metric or clear the pin."],
+    ],
+    agent: {
+      actions: ["setOpen", "setValue", "clear", "setQuery", "press", "setPressed"],
+      reads: ["label", "value", "open", "query", "items", "pressed", "min", "max", "step"],
+    },
+    block: {
+      group: "Data & operations",
+      features: ["Release comparison", "Linked histogram and table", "CSV export"],
+      steps: [
+        { ref: "Peak memory, v1.2: 254 MB", action: "setPressed", args: [true] },
+        { ref: "Percentile", action: "setValue", args: ["95"] },
+        { ref: "Release", action: "setValue", args: ["1.1"] },
+      ],
+    },
+  }),
+  freeBlock({
+    name: "conference-schedule",
+    layer: "template",
+    title: "Conference Schedule",
+    description: "Browse a program in local time, bookmark sessions, catch overlaps and export a personal calendar.",
+    registryDependencies: ["schedule", "session-agenda", "time-zone-picker", "button", "icalendar", "download-text"],
+    helpers: ["conference-schedule"],
+    parts: ["ConferenceSchedule"],
+    usage: '<ConferenceSchedule id="assembly-2027.example" title="Assembly" sessions={sessions} zones={zones} />',
+    props: [
+      {
+        name: "id",
+        type: "string",
+        description: "Stable event identifier used to namespace calendar entries across exports.",
+      },
+      {
+        name: "title / venue",
+        type: "string",
+        description: "Page heading and optional location. The location also appears in each calendar entry.",
+      },
+      {
+        name: "sessions",
+        type: "readonly AgendaSession[]",
+        description:
+          "Sessions with unique id, title, start and end in epoch milliseconds, plus optional speaker, room, track and description.",
+      },
+      {
+        name: "zones",
+        type: "readonly TimeZoneOption[]",
+        description:
+          "IANA time zones or named options. The first zone is the default. Supply a single zone for a fixed venue.",
+      },
+      {
+        name: "timeZone / defaultTimeZone",
+        type: "string",
+        description: "Controlled or initial zone. Sessions are grouped by their local start date.",
+      },
+      {
+        name: "onTimeZoneChange",
+        type: "(zone: string) => void",
+        description: "Reports a new time zone. Changing zones clears the day filter.",
+      },
+      {
+        name: "locale / hour12",
+        type: "string / boolean",
+        description: "Language and clock format for dates and times.",
+      },
+      {
+        name: "saved / defaultSaved",
+        type: "readonly string[]",
+        description: "Controlled or initial session IDs. Overlapping sessions count once toward total time.",
+      },
+      {
+        name: "onSavedChange",
+        type: "(ids: string[]) => void",
+        description: "Receives the full selection, including sessions outside the active filters.",
+      },
+      {
+        name: "onExport",
+        type: "(calendar: string, sessions: readonly AgendaSession[]) => void",
+        description: "Handle the iCalendar text and saved sessions in place of the default .ics download.",
+      },
+      {
+        name: "--sd-conference-gutter / --sd-conference-gutter-compact",
+        type: "CSS length",
+        default: "2rem / 1rem",
+        description: "Page side padding.",
+      },
+    ],
+    keyboard: [
+      ["Arrow keys / Enter", "Pick a time zone from the filtered list."],
+      ["Space / Enter", "Select a day, expand details or toggle a bookmark."],
+    ],
+    agent: {
+      actions: ["press", "setOpen", "setValue", "clear", "setQuery", "setPressed"],
+      reads: ["label", "value", "open", "query", "items", "pressed"],
+    },
+    block: {
+      group: "Work & planning",
+      features: ["Local dates and times", "Personal agenda with overlap warnings", "Calendar download"],
+      steps: [
+        { ref: "Save Where should focus go?, Fri, May 21, 11:30", action: "setPressed", args: [true] },
+        { ref: "Time zone", action: "setValue", args: ["Asia/Tokyo"] },
+        { ref: "Show Fri, May 21", action: "press" },
+        { ref: "Saved sessions only", action: "setPressed", args: [true] },
+      ],
     },
   }),
 ]

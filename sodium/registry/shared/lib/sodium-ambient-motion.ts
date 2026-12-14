@@ -6,8 +6,8 @@ export function observeMotion(el: HTMLElement, change?: (visible: boolean) => vo
     el.toggleAttribute("data-offscreen", !visible)
     change?.(visible)
   }
-  const observer = new IntersectionObserver(([entry]) => {
-    intersecting = entry.isIntersecting
+  const observer = new IntersectionObserver((entries) => {
+    intersecting = entries.at(-1)!.isIntersecting
     update()
   })
   observer.observe(el)

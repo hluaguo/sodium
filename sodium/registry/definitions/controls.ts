@@ -1702,6 +1702,179 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "data-table",
+    title: "Data Table",
+    type: "registry:ui",
+    preview: "wide",
+    category: "Display",
+    description:
+      "Sort, page and select typed rows in a native table. Supply your own cell content while sorting by the underlying values.",
+    ...ui("data-table", ["data-table"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "button", "checkbox", "pagination", "table-view"],
+    parts: ["DataTable"],
+    usage:
+      '<DataTable label="Page traffic" rows={pages} columns={columns} rowId={(row) => row.route} pageSize={4} selectable />',
+    props: [
+      { name: "label", type: "string", description: "Accessible name for the table and its pagination." },
+      { name: "rows", type: "readonly T[]", description: "Your records, in their original order." },
+      {
+        name: "columns",
+        type: "readonly TableColumn<T>[]",
+        description:
+          "Each column provides a unique id, label and value(row). Return numbers for numeric sorting. Set align to end or sortable to false per column.",
+      },
+      {
+        name: "rowId / rowLabel",
+        type: "(row: T) => string",
+        description:
+          "Stable unique id for selection and rendering, plus an optional accessible row name. Labels default to IDs.",
+      },
+      {
+        name: "renderCell",
+        type: "(row: T, column: TableColumn<T>) => JSX",
+        description: "Custom display content. Defaults to the column value.",
+      },
+      {
+        name: "sort / defaultSort",
+        type: "TableSort | null",
+        description: "Controlled or initial column and direction, asc or desc. Use null for source order.",
+      },
+      {
+        name: "onSortChange",
+        type: "(sort: TableSort | null) => void",
+        description: "A new sort returns to page one.",
+      },
+      { name: "pageSize", type: "number", default: "10", description: "Rows per page." },
+      {
+        name: "page / defaultPage",
+        type: "number",
+        default: "1",
+        description: "Controlled or initial one-based page.",
+      },
+      {
+        name: "onPageChange",
+        type: "(page: number) => void",
+        description: "Reports a page change or reset after sorting.",
+      },
+      {
+        name: "selectable",
+        type: "boolean",
+        default: "false",
+        description: "Show row checkboxes and a mixed-state checkbox for the current page.",
+      },
+      {
+        name: "selected / defaultSelected",
+        type: "readonly string[]",
+        description: "Controlled or initial selected IDs across pages.",
+      },
+      {
+        name: "onSelectionChange",
+        type: "(ids: string[]) => void",
+        description: "Reports all selected IDs, including those on other pages.",
+      },
+      { name: "density", type: '"regular" | "compact"', default: '"regular"', description: "Vertical cell spacing." },
+      { name: "emptyMessage", type: "string", default: '"No rows"', description: "Message when the input is empty." },
+      {
+        name: "--sd-table-column-max",
+        type: "CSS length",
+        default: "20rem",
+        description: "Maximum column width before wrapping.",
+      },
+    ],
+    attributes: [
+      { part: "data-table", attrs: ["data-density"] },
+      { part: "data-table-row", attrs: ["data-selected"] },
+    ],
+    keyboard: [
+      ["Enter / Space", "Press a column header to cycle through ascending, descending and source order."],
+      ["Space", "Select a focused row or all rows on this page."],
+    ],
+    agent: {
+      actions: ["setChecked", "press", "setPage", "next", "previous", "first", "last"],
+      reads: ["label", "row", "checked", "page"],
+      note: "Press a sort header, check a row or select the current page. The pagination control moves between pages.",
+    },
+    controls: [
+      { name: "selectable", kind: "boolean", default: true },
+      { name: "density", kind: "select", options: ["regular", "compact"], default: "regular" },
+    ],
+  },
+  {
+    name: "histogram",
+    title: "Histogram",
+    type: "registry:ui",
+    category: "Display",
+    description:
+      "Inspect a frequency distribution by hovering, dragging or stepping through the ranges with arrow keys.",
+    ...ui("histogram", ["histogram"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "distribution"],
+    parts: ["Histogram"],
+    usage: '<Histogram label="Response time" samples={samples} unit="ms" />',
+    props: [
+      { name: "label", type: "string", description: "Accessible name for the chart and its slider." },
+      {
+        name: "samples",
+        type: "readonly number[] | Distribution",
+        description: "Raw observations or the result of distribution(samples). Nonfinite observations are ignored.",
+      },
+      {
+        name: "bins",
+        type: "number",
+        default: "24",
+        description:
+          "Number of equal-width ranges, from 2 to 64. The last range includes the maximum. Identical samples share one bar.",
+      },
+      { name: "unit", type: "string", description: "Unit after each range and axis label." },
+      {
+        name: "value / defaultValue",
+        type: "number",
+        description: "Controlled or initial zero-based range index. Defaults to the most frequent range.",
+      },
+      {
+        name: "onValueChange",
+        type: "(index: number, bin: DistributionBin) => void",
+        description: "Reports the selected range and count. Hover previews are temporary.",
+      },
+      {
+        name: "marker",
+        type: "number",
+        description: "A reference value on the sample axis. Values outside the axis are hidden.",
+      },
+      {
+        name: "formatValue",
+        type: "(value: number) => string",
+        description: "Format numeric range bounds and axis labels.",
+      },
+      { name: "--sd-histogram-height", type: "CSS length", default: "8rem", description: "Plot height." },
+      {
+        name: "--sd-histogram-bar",
+        type: "CSS color",
+        default: "var(--sd-border-control)",
+        description: "Fill of unselected bars.",
+      },
+      {
+        name: "--sd-histogram-duration",
+        type: "CSS time",
+        default: "var(--sd-duration-slow)",
+        description: "Transition time for the bars and reference marker.",
+      },
+    ],
+    attributes: [{ part: "histogram-bin", attrs: ["data-active"] }],
+    agent: {
+      actions: ["setValue"],
+      reads: ["label", "value", "min", "max", "step"],
+      note: "Set the zero-based range index.",
+    },
+    controls: [{ name: "bins", kind: "select", options: ["12", "24", "48"], default: "24" }],
+    keyboard: [
+      ["Arrow keys", "Move by one range."],
+      ["Page Up / Page Down", "Move by five ranges."],
+      ["Home / End", "Inspect the first or last range."],
+    ],
+  },
+  {
     name: "waterfall",
     preview: "tall",
     title: "Waterfall",
@@ -2171,12 +2344,131 @@ export const controls: RegistryItem[] = [
     ],
   },
   {
+    name: "calendar",
+    title: "Calendar",
+    type: "registry:ui",
+    category: "Input",
+    description: "An inline month grid for picking one date, several days or a range with a live preview.",
+    ...ui("calendar"),
+    dependencies: deps,
+    registryDependencies: ["theme"],
+    parts: [
+      "Calendar",
+      "CalendarGrid",
+      "CalendarDay",
+      "CalendarHeading",
+      "CalendarPrevious",
+      "CalendarNext",
+      "CalendarMonthSelect",
+      "CalendarYearSelect",
+    ],
+    usage: `<Calendar aria-label="Visit dates" mode="range" defaultValue={["2027-03-09", "2027-03-14"]} fixedWeeks />`,
+    props: [
+      {
+        name: "mode",
+        type: '"single" | "multiple" | "range"',
+        default: '"single"',
+        description: "Choose a day, a set of days, or two endpoints.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "CalendarValue",
+        description: "ISO date string, array, [start, end] pair, or null. Dates have no time component.",
+      },
+      {
+        name: "onValueChange",
+        type: "(value, details) => void",
+        description: "Receives a completed selection. Call details.cancel() to reject it.",
+      },
+      { name: "month / defaultMonth", type: "string", description: "First visible month in YYYY-MM format." },
+      { name: "onMonthChange", type: "(month, details) => void", description: "Receives a new visible month." },
+      {
+        name: "months",
+        type: "number",
+        default: "1",
+        description: "Number of month grids. They wrap when space is limited.",
+      },
+      {
+        name: "weekStartsOn",
+        type: "number",
+        description: "First day of the week, from Sunday (0) to Saturday (6). Defaults to the locale.",
+      },
+      { name: "locale / timeZone", type: "string", description: "Language for labels and time zone for today." },
+      { name: "min / max", type: "string", description: "Inclusive ISO date bounds for selection and navigation." },
+      {
+        name: "minDays / maxDays",
+        type: "number",
+        description: "Minimum and maximum length of a range, including both endpoints.",
+      },
+      {
+        name: "unavailable",
+        type: "DateMatchers",
+        description: "Dates, date ranges, weekday rules or a predicate. These days stay focusable.",
+      },
+      { name: "allowUnavailable", type: "boolean", description: "Allow unavailable days inside a range." },
+      { name: "fixedWeeks", type: "boolean", description: "Keep six week rows visible." },
+      { name: "showOutsideDays", type: "boolean", description: "Show dates from the adjacent months." },
+      {
+        name: "readOnly / disabled",
+        type: "boolean",
+        description: "Prevent edits while retaining focus, or disable interaction altogether.",
+      },
+      {
+        name: "--sd-calendar-width",
+        type: "CSS length",
+        default: "17.5rem",
+        description: "Width per month before shrinking to fit.",
+      },
+      {
+        name: "--sd-calendar-day-height",
+        type: "CSS length",
+        default: "2.25rem",
+        description: "Height of a day cell.",
+      },
+    ],
+    attributes: [
+      { part: "calendar", attrs: ["data-mode", "data-disabled", "data-readonly"] },
+      {
+        part: "calendar-day",
+        attrs: [
+          "data-value",
+          "data-today",
+          "data-selected",
+          "data-outside",
+          "data-disabled",
+          "data-unavailable",
+          "data-range-start",
+          "data-range-middle",
+          "data-range-end",
+          "data-preview",
+        ],
+      },
+    ],
+    agent: {
+      actions: ["setValue", "setMonth", "previous", "next"],
+      reads: ["label", "value", "month"],
+      note: "Supply ISO dates to setValue. For range mode, pass both endpoints in one array. Use YYYY-MM for setMonth.",
+    },
+    controls: [
+      { name: "fixedWeeks", kind: "boolean", default: true },
+      { name: "showOutsideDays", kind: "boolean", default: true },
+      { name: "disabled", kind: "boolean", default: false },
+    ],
+    keyboard: [
+      ["Arrow keys", "Move one day or one week."],
+      ["Home / End", "Move to the start or end of the week."],
+      ["Page Up / Page Down", "Move a month. Hold Shift to move a year."],
+      ["Enter / Space", "Pick the focused date."],
+      ["Esc", "Cancel an unfinished range."],
+    ],
+  },
+  {
     name: "date-picker",
     title: "Date Picker",
     type: "registry:ui",
     category: "Input",
     description: "Type or choose calendar dates with locale-aware parsing, validation and range support.",
-    ...ui("date-picker"),
+    ...ui("date-picker", [], ["calendar"]),
     dependencies: deps,
     registryDependencies: ["theme"],
     parts: [
@@ -2322,6 +2614,69 @@ export const controls: RegistryItem[] = [
     keyboard: [
       ["Enter / comma", "Add the current tag."],
       ["Backspace", "Remove the last tag when the draft is empty."],
+    ],
+  },
+  {
+    name: "time-zone-picker",
+    title: "Time Zone Picker",
+    type: "registry:ui",
+    category: "Choice",
+    description: "Search cities, office aliases and UTC offsets. Show what time an event starts in each time zone.",
+    ...ui("time-zone-picker", ["time-zone-picker"]),
+    dependencies: deps,
+    registryDependencies: ["theme", "clock", "combobox"],
+    parts: ["TimeZonePicker"],
+    usage: `<TimeZonePicker
+  zones={["Europe/London", "Asia/Tokyo", "America/New_York"]}
+  defaultValue="Europe/London"
+  at={Date.parse("2027-05-21T15:00:00Z")}
+/>`,
+    props: [
+      {
+        name: "zones",
+        type: "readonly TimeZoneOption[]",
+        description:
+          "Time zone IDs or { value, label, keywords? } entries in display order. Use IDs supported by Intl.DateTimeFormat.",
+      },
+      {
+        name: "at",
+        type: "number",
+        description: "Event time in milliseconds since the Unix epoch. If omitted, show only offsets as of mount.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "string | null",
+        description: "Selected time zone ID. Use null for no selection.",
+      },
+      {
+        name: "onValueChange",
+        type: "(zone, details) => void",
+        description: "Receives the selected ID or null when cleared. Call details.cancel() to keep the previous value.",
+      },
+      { name: "locale", type: "string", description: "Format local event times in this locale." },
+      { name: "hour12", type: "boolean", description: "Use a 12-hour clock. Defaults to the locale’s clock." },
+      { name: "label", type: "string", default: '"Time zone"', description: "Accessible name for the search field." },
+      { name: "name", type: "string", description: "Submit the selected ID with a form." },
+      { name: "placeholder", type: "string", description: "Prompt shown when the field is empty." },
+      { name: "disabled", type: "boolean", description: "Disable selection and omit the value from form submission." },
+    ],
+    attributes: [
+      { part: "combobox-input", attrs: ["data-open", "data-disabled"] },
+      { part: "combobox-item", attrs: ["data-selected", "data-highlighted"] },
+    ],
+    agent: {
+      actions: ["setOpen", "setValue", "clear", "setQuery"],
+      reads: ["label", "value", "items", "query", "open"],
+      note: "Target the combobox by label. Pass a time zone ID such as Asia/Kathmandu to setValue.",
+    },
+    controls: [
+      { name: "hour12", kind: "boolean", default: false },
+      { name: "disabled", kind: "boolean", default: false },
+    ],
+    keyboard: [
+      ["↓ / ↑", "Open the list and move through time zones."],
+      ["Enter", "Choose the highlighted time zone."],
+      ["Esc", "Close the list and restore the selection."],
     ],
   },
   {
@@ -3396,20 +3751,44 @@ export const controls: RegistryItem[] = [
     title: "Thinking Indicator",
     type: "registry:ui",
     category: "Agent",
-    description: "An animated working label with elapsed time.",
-    ...ui("thinking-indicator", ["elapsed"]),
+    description: "A particle orb that changes shape as the agent works, with a status label and optional elapsed time.",
+    ...ui("thinking-indicator", ["elapsed", "thinking-mutation"]),
     dependencies: deps,
-    registryDependencies: ["theme", "animated-number"],
+    registryDependencies: ["theme", "animated-number", "ambient-motion"],
     parts: ["ThinkingIndicator"],
     usage: `<ThinkingIndicator label="Searching the codebase" elapsed={12} />`,
     props: [
-      { name: "label", type: "string", description: "What the agent is doing.", default: '"Thinking"' },
+      {
+        name: "variant",
+        type: '"mutation" | "text"',
+        description: 'The orb responds to a nearby pointer or touch. Use "text" to hide the orb.',
+        default: '"mutation"',
+      },
+      {
+        name: "phase",
+        type: '"thinking" | "composing" | "listening" | "searching" | "planning" | "connecting" | "working" | "solving"',
+        default: '"thinking"',
+        description:
+          "Selects the activity label and particle shape. Change this on the same indicator to morph between phases.",
+      },
+      { name: "label", type: "string", description: "Custom text in place of the phase name." },
+      {
+        name: "paused",
+        type: "boolean",
+        default: "false",
+        description: "Freeze the orb and text wave. Phase and completion updates still apply.",
+      },
       {
         name: "elapsed",
         type: "number",
         description: "Seconds so far. Rolls while active and folds into the done label.",
       },
-      { name: "done", type: "boolean", description: "Settle the wave and show the done label.", default: "false" },
+      {
+        name: "done",
+        type: "boolean",
+        description: "Stop the wave, resolve the orb into a checkmark and show the done label.",
+        default: "false",
+      },
       { name: "doneLabel", type: "string", description: "Label once done.", default: '"Thought for 12s"' },
       {
         name: "--sd-thinking-indicator-min-opacity",
@@ -3417,14 +3796,27 @@ export const controls: RegistryItem[] = [
         default: "0.65",
         description: "Minimum glyph opacity in the active wave and reduced-motion label.",
       },
+      {
+        name: "--sd-thinking-orb-size",
+        type: "CSS length",
+        default: "1.75em",
+        description: "Diameter of the mutation canvas.",
+      },
+      {
+        name: "--sd-thinking-direction",
+        type: '"row" | "column"',
+        default: "row",
+        description: "Place the orb beside or above the label.",
+      },
     ],
-    attributes: [{ part: "thinking-indicator", attrs: ["data-state"] }],
+    attributes: [{ part: "thinking-indicator", attrs: ["data-state", "data-variant", "data-phase", "data-paused"] }],
     agent: {
       actions: [],
       reads: [],
       note: "A polite status region for people. Agents read the work itself, not its progress label.",
     },
     controls: [
+      { name: "variant", kind: "select", options: ["mutation", "text"], default: "mutation" },
       { name: "label", kind: "text", default: "Searching the codebase" },
       { name: "done", kind: "boolean", default: false },
     ],
@@ -3715,7 +4107,7 @@ export const controls: RegistryItem[] = [
       {
         name: "items",
         type: "ApprovalBatchItem[]",
-        description: "Same-risk actions, all checked to start.",
+        description: "Same-risk actions, all checked initially. Actions added later start unchecked.",
         part: "ApprovalBatch",
       },
       {
@@ -3749,7 +4141,7 @@ export const controls: RegistryItem[] = [
       {
         name: "running",
         type: "boolean",
-        description: "The agent is working: an empty send becomes Stop and new messages queue.",
+        description: "While the agent works, new messages queue. An empty draft shows the Stop button.",
         default: "false",
       },
       {
@@ -3786,7 +4178,7 @@ export const controls: RegistryItem[] = [
     },
     controls: [{ name: "placeholder", kind: "text", default: "Ask anything" }],
     keyboard: [
-      ["Enter", "Send."],
+      ["Enter", "Send a nonempty draft."],
       ["Shift + Enter", "New line."],
     ],
   },
@@ -4199,8 +4591,8 @@ export const controls: RegistryItem[] = [
     attributes: [{ part: "local-time", attrs: ["data-offset"] }],
     agent: {
       actions: [],
-      reads: [],
-      note: "Read-only. The time text is in a <time> element with a datetime attribute that carries the zone offset.",
+      reads: ["label", "value"],
+      note: "Read-only. The label identifies the place. The value matches the time element’s datetime, including the UTC offset.",
     },
     controls: [
       { name: "offset", kind: "select", options: ["hover", "always", "none"], default: "hover" },

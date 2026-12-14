@@ -1,8 +1,14 @@
+import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
+import { socialCard } from "./social-card.ts"
+import { publicSkills } from "../skills/registry.ts"
+import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
 import {
+  examplePath,
+  resourcesFor,
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
@@ -28,6 +34,8 @@ import {
   TEMPLATES,
 } from "../site/lib/discovery.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
+import { starterPresets } from "../site/lib/starter.ts"
+import { previewHref, starterHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import {
   foundationExample,
@@ -42,6 +50,7 @@ import {
   absoluteUrl,
   itemKind,
   structuredData,
+  socialImage,
   NOT_FOUND_TITLE,
   pageMeta,
   ROBOTS,
@@ -98,7 +107,7 @@ function itemModified({ name }: CatalogItem) {
   return lastCommit([
     ...sources.map((file) => `sodium/registry/${file.path}`),
     ...FRAMEWORKS.flatMap((fw) => [
-      `sodium/registry/${fw}/examples/${item.name}.tsx`,
+      `sodium/registry/${examplePath(item, fw)}`,
       `sodium/registry/${fw}/variants/${item.name}/`,
     ]),
   ])
@@ -124,15 +133,29 @@ function modified(meta: PageMeta): string | undefined {
       date = newest(orderedBlocks.map(itemModified))
       break
     case "primitives":
-      date = newest([lastCommit(["site/pages/primitives.tsx"]), ...PRIMITIVES.map(itemModified)])
+      date = newest([
+        lastCommit(["site/pages/primitives.tsx", "sodium/registry/primitive-notes.ts"]),
+        ...PRIMITIVES.map(itemModified),
+      ])
       break
     case "guide":
       date = lastCommit([
         "site/pages/guides.tsx",
         "site/lib/guide-list.ts",
+        ...(meta.path === "/docs/skills" ? ["skills/"] : []),
         ...(meta.guide?.group === "Foundations"
           ? ["site/pages/foundations.tsx", "site/lib/foundations.ts", "sodium/registry/tokens.ts"]
           : []),
+      ])
+      break
+    case "starter":
+      date = lastCommit([
+        "site/pages/starter.tsx",
+        "site/lib/starter.ts",
+        "site/lib/starter-project.ts",
+        "site/lib/starter-archive.ts",
+        "site/lib/theme-settings.ts",
+        "site/lib/theme-controls.tsx",
       ])
       break
     case "brand":
@@ -225,6 +248,7 @@ function itemBody(item: RegistryItem) {
   if (related.length) out.push(`<h2>${item.block ? "Built with" : "Uses"}</h2>`, list(related.map(itemLink)))
 
   out.push(
+    `<p>${link(previewHref(item.name), "Open standalone preview")} · ${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
     "<h2>Docs for agents</h2>",
     list(FRAMEWORKS.map((fw) => link(`/r/${fw}/${item.name}.md`, `${item.title} for ${label(fw)} (Markdown)`))),
   )
@@ -310,6 +334,15 @@ function guideBody(meta: PageMeta) {
         "ts",
       ),
     )
+  } else if (guide.href === "/docs/skills") {
+    for (const skill of publicSkills) {
+      out.push(
+        `<h2 id="${skill.name}">${esc(skill.title)}</h2>`,
+        `<p>${esc(skill.summary)} ${link(skill.path, skill.name + "/SKILL.md")}</p>`,
+        code(skill.install, "bash"),
+        `<blockquote>${esc(skill.prompt)}</blockquote>`,
+      )
+    }
   } else if (guide.href === "/docs/mcp") {
     out.push(
       '<h2 id="connect">Connect your agent</h2>',
@@ -329,12 +362,17 @@ function guideBody(meta: PageMeta) {
 
 function primitiveIndex() {
   return PRIMITIVES.map((item) => {
+    const path = examplePath(item, "react")
+    const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
+    const note = primitiveNote(item.name)
     const usedBy = primitiveConsumers(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
     return [
       `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
       `<p>${esc(item.description)}</p>`,
       usedBy.length ? `<p>Used by: ${usedBy.join(", ")}</p>` : "",
-      `<p>Registry: ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
+      code(usage, "ts"),
+      note ? `<p>${esc(note)}</p>` : "",
+      `<p>${FRAMEWORKS.map((framework) => link(resourcesFor(item, framework).docs!, label(framework) + " Markdown")).join(" · ")} · ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
     ]
       .filter(Boolean)
       .join("\n")
@@ -365,6 +403,15 @@ function body(meta: PageMeta) {
       return [`<h1>Templates</h1>`, `<p>${esc(meta.description)}</p>`, list(TEMPLATES.map(itemLink))].join("\n")
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
+    case "starter":
+      return [
+        "<h1>Project starter</h1>",
+        `<p>${esc(meta.description)}</p>`,
+        list(starterPresets.map((preset) => link(starterHref(preset.items), preset.name))),
+        '<h2 id="theme">Theme</h2>',
+        "<p>Set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>",
+        "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",
+      ].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -397,7 +444,7 @@ ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
-<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
+<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/starter", "Project starter")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
 }
 
@@ -406,7 +453,7 @@ const MANAGED = [
   /\s*<meta\s+name="description"[^>]*>/,
   /\s*<meta\s+name="robots"[^>]*>/,
   /\s*<link\s+rel="canonical"[^>]*>/,
-  /\s*<meta\s+property="og:(?:title|description|url)"[^>]*>/g,
+  /\s*<meta\s+property="og:(?:title|description|url|image(?::\w+)?)"[^>]*>/g,
 ]
 
 function head(template: string, tags: string[]) {
@@ -417,6 +464,7 @@ function head(template: string, tags: string[]) {
 
 function render(template: string, meta: PageMeta) {
   const url = absoluteUrl(meta.path)
+  const image = socialImage(meta)
   const tags = [
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
@@ -425,6 +473,13 @@ function render(template: string, meta: PageMeta) {
     `<meta property="og:title" content="${esc(meta.title)}" />`,
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${image.url}" />`,
+    '<meta property="og:image:type" content="image/png" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    `<meta property="og:image:alt" content="${esc(image.alt)}" />`,
+    `<meta name="twitter:image" content="${image.url}" />`,
+    `<meta name="twitter:image:alt" content="${esc(image.alt)}" />`,
     ...meta.markdown
       .filter((m) => m.href.endsWith(".md"))
       .map((m) => `<link rel="alternate" type="text/markdown" href="${esc(m.href)}" title="${esc(m.title)}" />`),
@@ -445,7 +500,7 @@ function renderNotFound(template: string) {
   )
 }
 
-async function write(path: string, content: string) {
+async function write(path: string, content: string | Uint8Array) {
   const file = new URL(path, dist)
   await mkdir(dirname(file.pathname), { recursive: true })
   await writeFile(file, content)
@@ -455,12 +510,28 @@ const template = await readFile(new URL("index.html", dist), "utf8")
 if (!template.includes('<div id="app"></div>'))
   throw new Error("dist/index.html is not a fresh Vite build; run pnpm build")
 
+const fontPackages = [
+  "@fontsource-variable/archivo",
+  "@fontsource-variable/inter",
+  "@fontsource/ibm-plex-mono",
+  "@fontsource-variable/geist",
+  "@fontsource-variable/geist-mono",
+]
+const licenses = await Promise.all(
+  fontPackages.map(
+    async (name) => name + "\n\n" + (await readFile(new URL(import.meta.resolve(name + "/LICENSE")), "utf8")),
+  ),
+)
+await write("font-licenses.txt", licenses.join("\n\n"))
+
 const paths = sitePaths()
-for (const path of paths) {
+async function writePage(path: string) {
   const meta = pageMeta(path)
   if (!meta || meta.path !== path) throw new Error(`${path} is not a canonical page`)
   await write(path === "/" ? "index.html" : `${path.slice(1)}.html`, render(template, meta))
+  if (meta.kind !== "home") await write(socialImage(meta).path.slice(1), await socialCard(meta))
 }
+for (let index = 0; index < paths.length; index += 4) await Promise.all(paths.slice(index, index + 4).map(writePage))
 await write("404.html", renderNotFound(template))
 await write(
   "sitemap.xml",

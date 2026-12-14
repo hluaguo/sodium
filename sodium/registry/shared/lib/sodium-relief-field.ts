@@ -78,8 +78,8 @@ function bakeAtlas() {
 }
 
 export function mountRelief(root: HTMLElement) {
-  const observer = new IntersectionObserver(([entry]) => {
-    if (!entry?.isIntersecting) return
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.at(-1)?.isIntersecting) return
     observer.disconnect()
     if (atlas === undefined) atlas = bakeAtlas()
     if (!atlas) return

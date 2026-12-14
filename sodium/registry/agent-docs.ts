@@ -1,4 +1,5 @@
 import { demoSteps } from "./scenarios.ts"
+import { primitiveNote } from "./primitive-notes.ts"
 import { agentContract } from "./agents.ts"
 import {
   CATEGORIES,
@@ -8,9 +9,12 @@ import {
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
+  itemHref,
   installItems,
   registry,
   resolveDependencies,
+  previewHref,
+  starterHref,
   TOKEN_SYSTEM_INFO,
   TOKEN_SYSTEMS,
   usageFor,
@@ -54,7 +58,7 @@ function importLine(item: RegistryItem) {
   return `import { ${(item.parts ?? [item.title]).join(", ")} } from "@/components/ui/${item.name}"`
 }
 
-type VariantSource = { title: string; code: string; dependencies: string[] }
+type VariantSource = { name?: string; title: string; code: string; dependencies: string[] }
 
 export function componentMarkdown(
   name: string,
@@ -65,6 +69,47 @@ export function componentMarkdown(
 ): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
+  if (item.layer === "primitive") {
+    if (!example) throw new Error(`Missing TypeScript example for ${name}`)
+    const items = installItems(name, "css", example.dependencies)
+    const packages = [...new Set(items.flatMap((dep) => dependenciesFor(dep, framework)))]
+    const consumers = registry.filter((consumer) => consumer.registryDependencies.includes(name))
+    const note = primitiveNote(name)
+    return [
+      `# ${item.title}`,
+      "",
+      item.description,
+      "",
+      `[TypeScript primitive](${siteUrl}${itemHref(item)}) · MIT · Same source for React and Solid.`,
+      "",
+      "## Install",
+      "",
+      "Write each registry file to its target path in the following order. Resolve `@/` to `src/` or adjust the example import.",
+      "",
+      ...items.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name)})`),
+      "",
+      ...(packages.length ? [fence("sh", "npm install " + packages.join(" ")), ""] : []),
+      ...(items.some((dep) => dep.name === "theme")
+        ? [
+            `Import \`${TOKEN_SYSTEM_INFO.css.stylesheet}\` once. For Tailwind v4 use [theme-tailwind](${registryUrl(siteUrl, framework, "theme-tailwind")}) instead.`,
+            "",
+          ]
+        : []),
+      "## Usage",
+      "",
+      fence("ts", example.code.trimEnd()),
+      "",
+      ...(note ? [note, ""] : []),
+      ...(consumers.length
+        ? [
+            "## Used by",
+            "",
+            ...consumers.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name, "md")})`),
+            "",
+          ]
+        : []),
+    ].join("\n")
+  }
   const info = FRAMEWORK_INFO[framework]
   const other = FRAMEWORKS.find((f) => f !== framework)!
   const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
@@ -88,6 +133,8 @@ export function componentMarkdown(
   out.push(
     "## Install",
     "",
+    `For a new project, [download a Vite starter with the complete example](${siteUrl}${starterHref([name], framework)}).`,
+    "",
     `Follow the [shared ${info.label} setup](${siteUrl}/llms.txt) once per project. Fetch these registry items in order and write each file to its target path:`,
     "",
     ...resolveDependencies(name).map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name)})`),
@@ -100,8 +147,11 @@ export function componentMarkdown(
   if (usage) out.push("## Usage", "", fence("tsx", `${importLine(item)}\n\n${usage}`), "")
 
   function demoSource(demo: VariantSource) {
+    const id = demo.name && demo.name !== "example" ? name + "/" + demo.name : name
     const extra = installItems(name, "css", demo.dependencies).filter((dep) => !resolveDependencies(name).includes(dep))
     return [
+      `[Open standalone preview](${siteUrl}${previewHref(id)})`,
+      "",
       ...(extra.length
         ? [
             "Also install these items for this example, in order.",
@@ -215,6 +265,10 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
     "",
+    `For a live example without the docs, open its \`meta.resources.preview\` URL. Choose a variant with \`example=item/variant\` and optionally set \`theme=light\` or \`theme=dark\`. [Example](${siteUrl}${previewHref("button/with-icon")}).`,
+    "",
+    `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
+    "",
     "## Setup (once per project)",
     "",
     "1. Choose the matching framework and install its packages:",
@@ -266,13 +320,13 @@ export function llmsTxt(siteUrl: string): string {
     "",
     ...registry
       .filter((i) => i.category === "Foundation")
-      .map(
-        (i) =>
-          `- ${i.title}: ${i.description} React: ${registryUrl(siteUrl, "react", i.name)} · Solid: ${registryUrl(siteUrl, "solid", i.name)}`,
-      ),
+      .map((i) => {
+        const ext = i.layer === "primitive" ? "md" : "json"
+        return `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, ext)}) · [Solid](${registryUrl(siteUrl, "solid", i.name, ext)})`
+      }),
     "",
-    ...CATEGORIES.flatMap((cat) => {
-      const items = components.filter((i) => i.category === cat)
+    ...[...CATEGORIES, "Templates"].flatMap((cat) => {
+      const items = components.filter((i) => (i.layer === "template" ? "Templates" : i.category) === cat)
       return items.length
         ? [
             `## ${cat}`,
@@ -291,6 +345,7 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "## Optional",
     "",
+    `- [Agent skills for design and browser inspection](${siteUrl}/docs/skills.md)`,
     `- [Inspect interactions and motion with Sodium MCP](${siteUrl}/sodium-mcp.md)`,
     `- [All React docs in one file](${siteUrl}/r/react/llms-full.txt)`,
     `- [All Solid docs in one file](${siteUrl}/r/solid/llms-full.txt)`,
