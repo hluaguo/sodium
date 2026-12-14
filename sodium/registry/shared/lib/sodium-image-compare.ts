@@ -75,8 +75,8 @@ export function observeComparison(stage: HTMLElement) {
     }
   }
   const intersection = new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.intersectionRatio >= 0.6
+    (entries) => {
+      visible = entries.at(-1)!.intersectionRatio >= 0.6
       visibility()
     },
     { threshold: 0.6 },

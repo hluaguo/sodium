@@ -170,15 +170,15 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
       setVisible(inView && !document.hidden)
     }
     const preload = new IntersectionObserver(
-      ([entry]) => {
-        approaching = entry.isIntersecting
+      (entries) => {
+        approaching = entries.at(-1)!.isIntersecting
         sync()
       },
       { rootMargin: "400px" },
     )
     const observe = new IntersectionObserver(
-      ([entry]) => {
-        inView = entry.isIntersecting
+      (entries) => {
+        inView = entries.at(-1)!.isIntersecting
         sync()
       },
       { threshold: 0.15 },

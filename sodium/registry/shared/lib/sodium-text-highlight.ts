@@ -80,8 +80,8 @@ export const textHighlightPrimitive = definePrimitive({
         const content = root.querySelector("[data-sd-highlight-text]")
         if (content) mutation.observe(content, { childList: true, subtree: true, characterData: true })
         const intersection = new IntersectionObserver(
-          ([entry]) => {
-            if (!observed && entry && entry.intersectionRatio >= 0.6 && context.options().trigger !== "manual") {
+          (entries) => {
+            if (!observed && entries.at(-1)!.intersectionRatio >= 0.6 && context.options().trigger !== "manual") {
               observed = true
               show()
               intersection.disconnect()

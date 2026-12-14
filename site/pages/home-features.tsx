@@ -160,8 +160,8 @@ function McpUsage() {
   }
   onSettled(() => {
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return
+      (entries) => {
+        if (!entries.at(-1)!.isIntersecting) return
         observer.disconnect()
         run()
       },
