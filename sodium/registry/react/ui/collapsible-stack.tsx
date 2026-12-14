@@ -1,5 +1,6 @@
 "use client"
-import { useState, useRef } from "react"
+import { useId, useState, useRef } from "react"
+import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { flipKeyed } from "@/lib/sodium-flip"
 import "./collapsible-stack.css"
@@ -8,6 +9,7 @@ export type StackItem = { id: string; title: string; detail?: string }
 export type CollapsibleStackProps = { items: StackItem[]; label?: string }
 
 export function CollapsibleStack(props: CollapsibleStackProps) {
+  const listId = useId()
   const [expanded, setExpanded] = useState(false)
   const [dismissed, setDismissed] = useState<string[]>([])
   const items = props.items.filter((item) => !dismissed.includes(item.id))
@@ -31,13 +33,17 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
     >
       <div data-sd-stack-toolbar="">
         <strong>
-          {props.label ?? "Notifications"} <span data-sd-stack-count="">{items.length}</span>
+          {props.label ?? "Notifications"}{" "}
+          <span data-sd-stack-count="">
+            <AnimatedNumber label="Remaining notifications" value={items.length} />
+          </span>
         </strong>
         <div data-sd-stack-actions="">
           <Button
             variant="ghost"
             size="sm"
             disabled={items.length <= 1}
+            aria-controls={listId}
             aria-expanded={expanded ? "true" : "false"}
             onClick={() => change(() => setExpanded((value) => !value))}
           >
@@ -59,7 +65,7 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
           )}
         </div>
       </div>
-      <ul ref={list} data-sd-stack-list="" data-depth={String(Math.min(3, items.length))}>
+      <ul id={listId} ref={list} data-sd-stack-list="" data-depth={String(Math.min(3, items.length))}>
         {items.map((item, index) => (
           <li
             key={item.id}

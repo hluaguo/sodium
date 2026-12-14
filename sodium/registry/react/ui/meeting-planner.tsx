@@ -1,5 +1,6 @@
 "use client"
 import { useState } from "react"
+import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
 import { Button } from "@/components/ui/button"
 import {
   availableSlots,
@@ -174,9 +175,10 @@ export function MeetingPlanner(props: MeetingPlannerProps) {
         </div>
         <aside data-mp-summary="" aria-label="Meeting summary">
           <div data-mp-host="">
-            <span data-mp-avatar="" aria-hidden="true">
-              {meetingInitials(props.host)}
-            </span>
+            <Avatar aria-hidden="true">
+              {props.hostImage ? <AvatarImage src={props.hostImage} alt="" /> : null}
+              <AvatarFallback>{meetingInitials(props.host)}</AvatarFallback>
+            </Avatar>
             <div>
               <strong>{props.host}</strong>
               <span>Host</span>

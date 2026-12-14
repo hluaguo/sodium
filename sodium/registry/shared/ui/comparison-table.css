@@ -26,8 +26,24 @@
     table-layout: fixed;
     border-spacing: 0;
   }
+  [data-sd-comparison-stage] > [data-slot="copy-button"] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    width: var(--sd-control-sm);
+    height: var(--sd-control-sm);
+    color: var(--sd-muted-fg);
+    border-radius: var(--sd-radius-sm);
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    @starting-style {
+      opacity: 0;
+    }
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
   [data-slot="comparison-table"] caption {
-    padding-bottom: 1.5rem;
+    padding: 0 2.25rem 1.5rem;
     text-align: center;
     font-size: 1.5rem;
     font-weight: 600;

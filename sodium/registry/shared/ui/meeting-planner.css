@@ -29,7 +29,7 @@
     min-width: 0;
   }
   [data-mp-timezone],
-  [data-mp-summary] span:not([data-mp-avatar]),
+  [data-mp-summary] span:not([data-slot]),
   [data-mp-slots-head] span {
     color: var(--sd-muted-fg);
     font-size: var(--sd-text-xs);
@@ -173,16 +173,6 @@
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
-  }
-  [data-mp-avatar] {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    flex: none;
-    background: var(--sd-muted);
-    border-radius: 50%;
-    font-weight: 600;
   }
   [data-mp-host] > div {
     display: grid;

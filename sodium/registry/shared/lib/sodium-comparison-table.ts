@@ -15,6 +15,13 @@ export type ComparisonTableProps = {
   onValueChange?: (selection: ComparisonSelection | null) => void
 }
 
+export function comparisonReading(row?: ComparisonRow, column?: ComparisonColumn) {
+  if (!row || !column) return
+  const value = row.values[column.id]
+  if (value == null || value === "") return
+  return row.unit ? value + " " + row.unit : value
+}
+
 export const comparisonSame = (a: ComparisonSelection | null | undefined, b: ComparisonSelection) =>
   a?.row === b.row && a.column === b.column
 

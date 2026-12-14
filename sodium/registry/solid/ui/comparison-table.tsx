@@ -1,6 +1,7 @@
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import {
   comparisonFirst,
+  comparisonReading,
   comparisonMove,
   comparisonSame,
   comparisonValid,
@@ -9,6 +10,7 @@ import {
   type ComparisonTableProps,
 } from "@/lib/sodium-comparison-table"
 import { hoverCollection } from "@/lib/sodium-hover-collection"
+import { CopyButton } from "./copy-button"
 import { Toggle } from "./toggle"
 import "./comparison-table.css"
 
@@ -42,6 +44,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
   const tabStop = createMemo(() => comparisonValid(props, roving()) ?? selected() ?? comparisonFirst(props))
   const detailRow = createMemo(() => props.rows.find((row) => row.id === selected()?.row))
   const detailColumn = createMemo(() => props.columns.find((column) => column.id === selected()?.column))
+  const reading = createMemo(() => comparisonReading(detailRow(), detailColumn()))
 
   createEffect(
     () => [stage(), active(), props.rows, props.columns] as const,
@@ -134,6 +137,9 @@ export function ComparisonTable(props: ComparisonTableProps) {
               </For>
             </tbody>
           </table>
+          <Show when={reading()} keyed>
+            {(value) => <CopyButton text={value} label="Copy pinned value" variant="ghost" size="icon" />}
+          </Show>
         </div>
       </div>
       <div
@@ -153,9 +159,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
           <strong>
             {detailRow()!.label} · {detailColumn()!.label}
           </strong>
-          <span>
-            {detailRow()!.values[detailColumn()!.id] ?? "—"} {detailRow()!.unit}
-          </span>
+          <span>{reading() ?? "—"}</span>
         </Show>
       </div>
     </section>

@@ -622,7 +622,7 @@ export const showcases: RegistryItem[] = [
     layer: "block",
     title: "Meeting Planner",
     description: "Pick an available meeting date and time, review the details, and confirm a booking.",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "avatar"],
     helpers: ["meeting-planner"],
     parts: ["MeetingPlanner"],
     usage: `<MeetingPlanner title="Product sync" host="Mina Park" duration={30} location="Video call" timezone="UTC+08:00" weeks={weeks} onSchedule={book} />`,
@@ -631,6 +631,11 @@ export const showcases: RegistryItem[] = [
         name: "title / host / location / timezone",
         type: "string",
         description: "Meeting identity, host and local time context.",
+      },
+      {
+        name: "hostImage",
+        type: "string",
+        description: "Optional portrait URL. Avatar falls back to the host’s initials.",
       },
       { name: "duration", type: "number", description: "Duration in minutes." },
       {
@@ -1373,7 +1378,7 @@ export const showcases: RegistryItem[] = [
     title: "Study Session",
     description:
       "Practice recall with tactile flashcard reveals, confidence ratings, relearning and a useful review summary.",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "progress"],
     helpers: ["study-session"],
     parts: ["StudySession"],
     usage: '<StudySession label="Learning session" cards={cards} onReview={saveReview} onComplete={showSummary} />',
@@ -1404,8 +1409,8 @@ export const showcases: RegistryItem[] = [
     ],
     agent: {
       actions: ["press"],
-      reads: ["label", "disabled"],
-      note: "Reveal the answer, then press the named rating. Undo or end the round when needed.",
+      reads: ["label", "disabled", "value"],
+      note: "Read Cards reviewed for progress. Reveal the answer, then press the named rating. Undo or end the round when needed.",
     },
     features: ["Dimensional card reveal", "Recall ratings and review queue", "Session progress and revisit"],
     steps: [
@@ -2134,7 +2139,7 @@ export const showcases: RegistryItem[] = [
     category: "Motion",
     description:
       "Compare metrics across columns with a centered cell highlight, sliding header guides and a pinnable value.",
-    registryDependencies: ["hover-collection", "toggle"],
+    registryDependencies: ["hover-collection", "toggle", "copy-button"],
     helpers: ["comparison-table"],
     parts: ["ComparisonTable"],
     usage: '<ComparisonTable title="Build benchmarks" columns={columns} rows={rows} />',
@@ -2174,17 +2179,18 @@ export const showcases: RegistryItem[] = [
         description: "Travel time for the row and column guides.",
       },
     ],
-    agent: { actions: ["setPressed"], reads: ["label", "pressed"] },
+    agent: { actions: ["setPressed", "copy"], reads: ["label", "pressed", "value"] },
     keyboard: [
-      ["Tab", "Enter the table at the last focused cell."],
+      ["Tab", "Enter at the last focused cell. Tab again to copy the pinned reading."],
       ["Arrow keys", "Move focus across rows and columns."],
       ["Home / End", "Move to the first or last value in the current row."],
       ["Enter / Space", "Pin or release the focused cell."],
     ],
-    features: ["Gliding row and column guides", "Native table semantics", "Pinned comparison values"],
+    features: ["Gliding row and column guides", "Native table semantics", "Pin and copy a reading"],
     steps: [
       { ref: "Build time, Current: 42.8 s", action: "setPressed", args: [true] },
       { ref: "Peak memory, Target: 160 MB", action: "setPressed", args: [true] },
+      { ref: "Copy pinned value", action: "copy" },
     ],
   }),
   showcase({
@@ -5353,7 +5359,7 @@ export const showcases: RegistryItem[] = [
       ["Space / Enter", "Pin the focused metric or clear the pin."],
     ],
     agent: {
-      actions: ["setOpen", "setValue", "clear", "setQuery", "press", "setPressed"],
+      actions: ["setOpen", "setValue", "clear", "setQuery", "press", "setPressed", "copy"],
       reads: ["label", "value", "open", "query", "items", "pressed", "min", "max", "step"],
     },
     features: ["Release comparison", "Linked histogram and table", "CSV export"],

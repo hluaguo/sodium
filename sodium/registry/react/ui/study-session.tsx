@@ -1,5 +1,6 @@
 "use client"
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react"
+import { Progress } from "./progress"
 import { Button } from "./button"
 import {
   studyInterval,
@@ -178,13 +179,10 @@ export function StudySession(props: StudySessionProps) {
         </div>
       </header>
 
-      <div
-        data-slot="study-session-progress"
-        role="progressbar"
+      <Progress
         aria-label="Cards reviewed"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={reviewed}
+        max={Math.max(1, total)}
+        value={reviewed}
         aria-valuetext={`${reviewed} of ${total} cards reviewed`}
         data-dense={total > 24 ? "" : undefined}
       >
@@ -199,7 +197,7 @@ export function StudySession(props: StudySessionProps) {
             <span data-sd-study-fill="" />
           </span>
         ))}
-      </div>
+      </Progress>
 
       {!finished ? (
         <>

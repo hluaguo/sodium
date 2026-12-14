@@ -95,12 +95,15 @@
     }
   }
 
-  [data-slot="study-session-progress"] {
+  [data-slot="study-session"] [data-slot="progress-track"] {
     display: flex;
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
     gap: 0.25rem;
     height: 0.25rem;
 
-    &[data-dense] {
+    [data-slot="progress"][data-dense] > & {
       gap: 0;
       overflow: hidden;
       border-radius: 999px;

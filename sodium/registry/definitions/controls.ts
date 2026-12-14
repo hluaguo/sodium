@@ -764,6 +764,12 @@ export const controls: RegistryItem[] = [
     usage: `<Slider label="Volume" defaultValue={60} showValue />`,
     props: [
       { name: "label", type: "string", description: "Visible label; names a single thumb." },
+      {
+        name: "children",
+        type: "JSX.Element",
+        description:
+          "Custom track content in place of the default indicator. Slider still controls the thumbs and keyboard interaction.",
+      },
       { name: "thumbLabels", type: "string[]", description: "Names for a range's thumbs." },
       { name: "showValue", type: "boolean", default: "false", description: "Show the value beside the label." },
       { name: "value / defaultValue", type: "number | number[]", description: "One number, or an array for a range." },
@@ -1370,6 +1376,12 @@ export const controls: RegistryItem[] = [
       { name: "min / max", type: "number", default: "0 / 100", description: "Range." },
       { name: "label", type: "string", description: "Visible label; names the bar." },
       { name: "showValue", type: "boolean", default: "false", description: "Show the formatted value." },
+      {
+        name: "children",
+        type: "JSX.Element",
+        description:
+          "Custom track content in place of the default indicator. Progress supplies the accessible range and value.",
+      },
     ],
     attributes: [
       {
@@ -4095,7 +4107,7 @@ export const controls: RegistryItem[] = [
     ...section("collapsible-stack"),
     features: ["Notification stack", "Individual dismissal", "Clear all"],
     dependencies: deps,
-    registryDependencies: ["theme", "button", "flip"],
+    registryDependencies: ["theme", "button", "animated-number", "flip"],
     parts: ["CollapsibleStack"],
     usage: `<CollapsibleStack items={alerts} label="Workspace alerts" />`,
     props: [
@@ -4105,8 +4117,8 @@ export const controls: RegistryItem[] = [
     attributes: [{ part: "collapsible-stack", attrs: ["data-expanded"] }],
     agent: {
       actions: ["press"],
-      reads: ["label", "disabled", "row"],
-      note: "Press Expand to reveal every dismiss action, then Clear all or Restore.",
+      reads: ["label", "disabled", "row", "value"],
+      note: "Read Remaining notifications, press Expand to reveal every dismiss action, then Clear all or Restore.",
     },
   },
   {
@@ -4925,20 +4937,29 @@ export const controls: RegistryItem[] = [
     ...section("action-log"),
     features: ["Action history", "Undo actions", "Permanent action indicators"],
     dependencies: deps,
-    registryDependencies: ["theme", "button"],
+    registryDependencies: ["theme", "button", "timeline"],
     parts: ["ActionLog"],
     usage: `<ActionLog items={actions} onUndo={(id) => undo(id)} />`,
     props: [
       {
         name: "items",
-        type: "LoggedAction[]",
-        description: "id, title, time, optional detail; reversible defaults to true; undone strikes it through.",
+        type: "readonly LoggedAction[]",
+        description:
+          "Give each action a stable id, title and time. Supply details, set reversible to false to lock it, or set undone to mark a reversal.",
       },
       { name: "onUndo", type: "(id: string) => void", description: "Shows Undo on reversible actions." },
       { name: "label", type: "string", description: "Accessible name.", default: '"Actions"' },
     ],
-    attributes: [{ part: "action-log", attrs: ["data-undone", "data-permanent"] }],
-    agent: { actions: ["press"], reads: ["label"], note: 'Each Undo button is named "Undo: title".' },
+    attributes: [{ part: "timeline-item", attrs: ["data-undone", "data-permanent"] }],
+    keyboard: [
+      ["Up / Down", "Move between events."],
+      ["Tab", "Focus the next available undo action."],
+    ],
+    agent: {
+      actions: ["press"],
+      reads: ["label", "text"],
+      note: "Read the timeline and press the Undo button for a reversible event.",
+    },
     controls: [],
   },
   {
