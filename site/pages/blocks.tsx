@@ -1,16 +1,22 @@
-import { SaveExample } from "../lib/saved-examples"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
-import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection, searchTerms } from "../lib/discovery"
+import {
+  BLOCK_GROUPS,
+  familyOf,
+  itemHref,
+  orderedBlocks,
+  blockItems,
+  matchesCollection,
+  searchTerms,
+} from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
 import { ArrowIcon, ResetIcon } from "../lib/icons"
-import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
+import { flipVisibleCollection } from "../lib/motion"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview, previewReady } from "../lib/fit-preview"
-import { CatalogIndex, EmptyResult } from "./catalog"
-import { ShowcaseHead, CollectionFilter } from "./showcase-head"
+import { ShowcaseHead, CollectionToolbar, EmptyResult, CatalogIndex } from "./showcase-head"
 import "./showcase.css"
 import "./blocks.css"
 
@@ -39,29 +45,29 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
       ref={(el) => props.register(props.item.name, el)}
     >
       <header class="exhibit-head" data-agent-hidden>
-        <h2 class="exhibit-title" data-toc-skip>
+        <h2 class="exhibit-title" aria-description={props.item.description} data-toc-skip>
           {props.item.title}
         </h2>
-        <p class="exhibit-desc">{props.item.description}</p>
         <div class="exhibit-actions">
-          <SaveExample id={props.item.name} />
           <button
             type="button"
             class="exhibit-action exhibit-reset"
+            title="Reset"
             disabled={!props.mounted}
             aria-label={`Reset ${props.item.title}`}
             onClick={() => setReset((n) => n + 1)}
           >
-            <ResetIcon /> Reset
+            <ResetIcon />
           </button>
           <a
             class="exhibit-action"
+            title="Open page"
             href={href()}
             aria-label={`Open page for ${props.item.title}`}
             onPointerEnter={() => prefetchComponent(props.item.name)}
             onFocus={() => prefetchComponent(props.item.name)}
           >
-            Open page <ArrowIcon />
+            <ArrowIcon />
           </a>
         </div>
       </header>
@@ -100,14 +106,14 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
     <div class="block-index">
       <For each={BLOCK_GROUPS}>
         {(category) => (
-          <Show when={props.items.some((block) => block.block!.group === category)}>
+          <Show when={props.items.some((block) => familyOf(block) === category)}>
             <section>
               <Show when={props.grouped}>
                 <h2 class="showcase-family-title" data-agent-hidden>
                   {category}
                 </h2>
               </Show>
-              <CatalogIndex items={props.items.filter((block) => block.block!.group === category)} blocks />
+              <CatalogIndex items={props.items.filter((block) => familyOf(block) === category)} blocks />
             </section>
           </Show>
         )}
@@ -118,17 +124,18 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
 
 function Blocks() {
   let stage: HTMLDivElement | undefined
-  const { group, setGroup, query, setQuery, view, setView, search } = useCollectionState({
+  const collection = useCollectionState({
     groups: GROUPS,
     noun: "blocks",
     onFilterChange: (mutate) => flipVisibleCollection(stage, mutate),
   })
+  const { group, setGroup, query, setQuery, view } = collection
   const matching = createMemo(() =>
     orderedBlocks.filter((block) =>
-      matchesCollection([block.title, block.description, block.block!.group, ...searchTerms(block)].join(" "), query()),
+      matchesCollection([block.title, block.description, familyOf(block), ...searchTerms(block)].join(" "), query()),
     ),
   )
-  const filtered = createMemo(() => matching().filter((block) => group() === "All" || block.block!.group === group()))
+  const filtered = createMemo(() => matching().filter((block) => group() === "All" || familyOf(block) === group()))
   const leading = (category: string) =>
     (category === "All" ? orderedBlocks : blockItems(category)).filter((item) => matching().includes(item)).slice(0, 2)
   const warm = (category: string) => Promise.all(leading(category).map((item) => preloadPreview(item.name)))
@@ -165,21 +172,6 @@ function Blocks() {
     if (view() === "index" || leading(category).every((item) => previewReady(item.name))) commit()
     else void warm(category).then(commit)
   }
-  let filters: HTMLDivElement | undefined
-  let indicator: HTMLSpanElement | undefined
-  let viewGroup: HTMLDivElement | undefined
-  let viewIndicator: HTMLSpanElement | undefined
-  useSegmentedIndicator(
-    () => filters,
-    () => indicator,
-    () => group(),
-  )
-  useSegmentedIndicator(
-    () => viewGroup,
-    () => viewIndicator,
-    () => view(),
-  )
-
   const names = new WeakMap<Element, string>()
   const known = new Set<HTMLElement>()
   let mountIO: IntersectionObserver | undefined
@@ -210,55 +202,17 @@ function Blocks() {
 
   return (
     <article class="showcase blocks-showcase">
-      <ShowcaseHead title="Blocks" count={filtered().length}>
-        {orderedBlocks.length} free, copy-paste UI blocks and motion effects for React and SolidJS, from dashboards with
-        charts and data tables to AI agent interfaces, ecommerce, sign-in and account settings.
-      </ShowcaseHead>
+      <ShowcaseHead title="Blocks" count={filtered().length} />
 
-      <div class="showcase-toolbar" data-agent-hidden>
-        <div
-          class="showcase-filters blocks-category-filters"
-          ref={filters}
-          role="group"
-          aria-label="Filter blocks by group"
-        >
-          <span
-            class="nav-indicator showcase-filter-indicator blocks-filter-indicator"
-            ref={indicator}
-            aria-hidden="true"
-          />
-          <For each={GROUPS}>
-            {(item) => (
-              <button
-                type="button"
-                class="showcase-filter"
-                aria-pressed={group() === item ? "true" : "false"}
-                onPointerEnter={() => void warm(item)}
-                onFocus={() => void warm(item)}
-                onPointerDown={() => void warm(item)}
-                onClick={() => selectGroup(item)}
-              >
-                {item}
-              </button>
-            )}
-          </For>
-        </div>
-        <div class="showcase-subbar">
-          <CollectionFilter {...search} />
-          <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
-            <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
-              Demos
-            </button>
-            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
-              List
-            </button>
-          </div>
-          <span class="showcase-result-count" role="status" aria-live="polite">
-            {filtered().length} of {orderedBlocks.length} blocks
-          </span>
-        </div>
-      </div>
+      <CollectionToolbar
+        state={collection}
+        groups={GROUPS}
+        count={filtered().length}
+        total={orderedBlocks.length}
+        warm={warm}
+        select={selectGroup}
+        label="Filter blocks by group"
+      />
 
       <div ref={stage}>
         <Show
@@ -278,7 +232,7 @@ function Blocks() {
             <div class="exhibit-families">
               <For each={BLOCK_GROUPS}>
                 {(category) => (
-                  <Show when={filtered().some((block) => block.block!.group === category)}>
+                  <Show when={filtered().some((block) => familyOf(block) === category)}>
                     <section class="exhibit-family">
                       <Show when={group() === "All"}>
                         <h2 class="showcase-family-title" data-agent-hidden>
@@ -286,7 +240,7 @@ function Blocks() {
                         </h2>
                       </Show>
                       <div class="exhibits">
-                        <For each={filtered().filter((block) => block.block!.group === category)}>
+                        <For each={filtered().filter((block) => familyOf(block) === category)}>
                           {(block) => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}
                         </For>
                       </div>

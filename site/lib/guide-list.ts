@@ -52,13 +52,13 @@ export const GUIDE_META: GuideMeta[] = [
     group: "Start here",
     href: "/docs/introduction",
     title: "Introduction",
-    pageTitle: "How Sodium UI components and blocks work",
+    pageTitle: "How Sodium’s four UI layers work",
     answers: [
       {
         id: "choose-a-layer",
-        question: "When should I use a block instead of a component?",
+        question: "Which layer should I use?",
         answer:
-          "Choose a component for a single control such as a dialog. Choose a block when you need a complete task such as editing an account profile, then connect its callbacks to your app.",
+          "Choose a primitive for unstyled behavior, a component for a styled element, a block for a complete task and a template for a full page. Open Parts to see the direct dependencies of an item.",
       },
       {
         id: "shared-styles",
@@ -74,7 +74,7 @@ export const GUIDE_META: GuideMeta[] = [
     ],
     detail: "How primitives, components, blocks and templates fit together",
     description:
-      "Sodium is an MIT-licensed, copy-in library of React 19 and Solid 2 components and blocks on UI SDK, styled with one shared stylesheet, CSS tokens and data attributes.",
+      "Follow a Sodium primitive into a styled component, a complete UI block and a page template. Explore the React 19 and Solid 2 source and shared CSS.",
     keywords: [
       "architecture",
       "design",
@@ -136,7 +136,7 @@ export const GUIDE_META: GuideMeta[] = [
     pageTitle: "Custom CSS themes and dark mode in React and Solid",
     detail: "Preview component styles and copy a light and dark theme",
     description:
-      "Customize Sodium in React or Solid by overriding --sd-* CSS variables after the theme import. Preview both modes, copy the CSS or apply your theme to a Vite starter.",
+      "Customize Sodium in React or Solid by overriding --sd-* CSS variables after the theme import. Preview light and dark modes and copy the CSS for your app.",
     keywords: ["theme", "dark mode", "light", "customize", "radius", "css", "tailwind", "color scheme"],
     markdown: "/docs/theming.md",
     answers: [
@@ -161,7 +161,6 @@ export const GUIDE_META: GuideMeta[] = [
     ],
     related: [
       ["/docs/design-tokens", "All design tokens"],
-      ["/starter#theme", "Edit a project theme"],
       ["/components/input", "Input"],
       ["/components/button", "Button"],
     ],
@@ -199,9 +198,11 @@ export const GUIDE_META: GuideMeta[] = [
       },
     ],
     related: [
+      ["/templates/motion-studio", "Motion Studio"],
+      ["/components/easing-editor", "Easing Editor"],
       ["/components/switch", "Switch"],
       ["/components/tabs", "Tabs"],
-      ["/blocks/slat-reveal", "Slat Reveal"],
+      ["/components/slat-reveal", "Slat Reveal"],
       ["/docs/mcp", "Record a transition"],
     ],
     prompt:
@@ -254,12 +255,18 @@ export const GUIDE_META: GuideMeta[] = [
         answer:
           "Capture the same interaction twice at the same viewport. Set reduced_motion to true on the second sodium_open call. Compare the recordings at matching timestamps to check for unwanted movement.",
       },
+      {
+        id: "inspect-document",
+        question: "Can I compare the page before and after JavaScript runs?",
+        answer:
+          "Open the URL directly. If your server offers the document option on sodium_inspect, enable it to compare the original HTML with the live title, description, canonical link, robots directives and structured data. Enable performance to see the largest assets.",
+      },
     ],
     related: [
       ["/docs/skills", "Agent skills"],
       ["/docs/motion", "Motion and reduced motion"],
       ["/docs/agents", "Agent Bridge"],
-      ["/blocks/slat-reveal", "Slat Reveal"],
+      ["/components/slat-reveal", "Slat Reveal"],
     ],
     detail: "Inspect layout defects and compare Chromium interaction filmstrips",
     description:

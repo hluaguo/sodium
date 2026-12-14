@@ -1,6 +1,6 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { freeBlocks, getItem, usageFor, type Framework } from "./lib/catalog.ts"
+import { showcaseItems, type Framework } from "./lib/catalog.ts"
 import { jsxAttribute, jsxText } from "./lib/playground-settings"
 import { previewDemos } from "./lib/examples"
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,9 @@ import { createToaster, Toaster } from "@/components/ui/toast"
 import { regions, wait, type Values } from "./lib/playground-data"
 
 const CommandDemo = lazy(() => import("@registry/solid/examples/command").then((m) => ({ default: m.Example })))
+const ColorSwatchDemo = lazy(() =>
+  import("@registry/solid/examples/color-swatch").then((m) => ({ default: m.Example })),
+)
 const CopyButtonDemo = lazy(() => import("@registry/solid/examples/copy-button").then((m) => ({ default: m.Example })))
 const MagneticActionDemo = lazy(() =>
   import("@registry/solid/examples/magnetic-action").then((m) => ({ default: m.Example })),
@@ -43,9 +46,25 @@ const InlineSearchDemo = lazy(() =>
   import("@registry/solid/examples/inline-search").then((m) => ({ default: m.Example })),
 )
 const TokenInputDemo = lazy(() => import("@registry/solid/examples/token-input").then((m) => ({ default: m.Example })))
+const AttachmentListDemo = lazy(() =>
+  import("@registry/solid/examples/attachment-list").then((m) => ({ default: m.Example })),
+)
+const DiffLinesDemo = lazy(() => import("@registry/solid/examples/diff-lines").then((m) => ({ default: m.Example })))
+const MediaLinkDemo = lazy(() => import("@registry/solid/examples/media-link").then((m) => ({ default: m.Example })))
 const FileInputDemo = lazy(() => import("@registry/solid/examples/file-input").then((m) => ({ default: m.Example })))
 const DataTableDemo = lazy(() => import("@registry/solid/examples/data-table").then((m) => ({ default: m.Example })))
 const HistogramDemo = lazy(() => import("@registry/solid/examples/histogram").then((m) => ({ default: m.Example })))
+const ChartBrushDemo = lazy(() => import("@registry/solid/examples/chart-brush").then((m) => ({ default: m.Example })))
+const GlyphEditorDemo = lazy(() =>
+  import("@registry/solid/examples/glyph-editor").then((m) => ({ default: m.Example })),
+)
+const EasingEditorDemo = lazy(() =>
+  import("@registry/solid/examples/easing-editor").then((m) => ({ default: m.Example })),
+)
+const LineChartDemo = lazy(() => import("@registry/solid/examples/line-chart").then((m) => ({ default: m.Example })))
+const GlyphLoopDemo = lazy(() => import("@registry/solid/examples/glyph-loop").then((m) => ({ default: m.Example })))
+const GlobeDemo = lazy(() => import("@registry/solid/examples/globe").then((m) => ({ default: m.Example })))
+const SparklineDemo = lazy(() => import("@registry/solid/examples/sparkline").then((m) => ({ default: m.Example })))
 const WaterfallDemo = lazy(() => import("@registry/solid/examples/waterfall").then((m) => ({ default: m.Example })))
 const TimelineDemo = lazy(() => import("@registry/solid/examples/timeline").then((m) => ({ default: m.Example })))
 const ResizableDemo = lazy(() => import("@registry/solid/examples/resizable").then((m) => ({ default: m.Example })))
@@ -163,6 +182,9 @@ const QuestionCardDemo = lazy(() =>
 )
 const TerminalDemo = lazy(() => import("@registry/solid/examples/terminal").then((m) => ({ default: m.Example })))
 const RunStatusDemo = lazy(() => import("@registry/solid/examples/run-status").then((m) => ({ default: m.Example })))
+const CollaboratorsDemo = lazy(() =>
+  import("@registry/solid/examples/collaborator-avatar-group").then((m) => ({ default: m.Example })),
+)
 const OutcomeSummaryDemo = lazy(() =>
   import("@registry/solid/examples/outcome-summary").then((m) => ({ default: m.Example })),
 )
@@ -181,7 +203,7 @@ const BreadcrumbTrailDemo = lazy(() =>
 
 type Playground = {
   Demo: (props: { v: Values }) => JSX.Element
-  snippet: (v: Values, framework?: Framework) => string
+  snippet?: (v: Values, framework: Framework, usage: string) => string
 }
 
 function attrs(v: Values, defaults: Values, keys: string[]) {
@@ -246,15 +268,12 @@ export const playgrounds: Record<string, Playground> = {
   },
   toolbar: {
     Demo: () => <ToolbarDemo />,
-    snippet: () => usageFor(getItem("toolbar")!, "solid") ?? "",
   },
   stepper: {
     Demo: () => <StepperDemo />,
-    snippet: () => getItem("stepper")!.usage!,
   },
   "radial-menu": {
     Demo: () => <RadialMenuDemo />,
-    snippet: () => getItem("radial-menu")!.usage!,
   },
   pagination: {
     Demo: (props) => <PaginationDemo compact={props.v.compact} />,
@@ -263,7 +282,6 @@ export const playgrounds: Record<string, Playground> = {
   },
   "hover-card": {
     Demo: () => <HoverCardDemo />,
-    snippet: () => usageFor(getItem("hover-card")!, "solid") ?? "",
   },
   "navigation-rail": {
     Demo: (props) => <NavigationRailDemo orientation={props.v.orientation} />,
@@ -272,7 +290,6 @@ export const playgrounds: Record<string, Playground> = {
   },
   "breadcrumb-trail": {
     Demo: () => <BreadcrumbTrailDemo />,
-    snippet: () => usageFor(getItem("breadcrumb-trail")!, "solid") ?? "",
   },
 
   button: {
@@ -463,6 +480,11 @@ export const playgrounds: Record<string, Playground> = {
       `toast(${JSON.stringify(v.title)}, {\n  description: "Live at apollo.sodium.dev",${v.type === "default" ? "" : `\n  type: "${v.type}",`}${v.withAction ? `\n  action: { label: "Undo", onAction: undo },` : ""}\n})`,
   },
 
+  "collaborator-avatar-group": {
+    Demo: (props) => <CollaboratorsDemo maxVisible={Number(props.v.maxVisible)} readOnly={props.v.readOnly} />,
+    snippet: (v) =>
+      `<CollaboratorAvatarGroup collaborators={people} maxVisible={${Number(v.maxVisible)}}${v.readOnly ? "" : " value={following} onValueChange={setFollowing}"} />`,
+  },
   avatar: {
     Demo: lazy(() => import("./playgrounds/collections").then((m) => ({ default: m.AvatarDemo }))),
     snippet: (v) =>
@@ -495,6 +517,20 @@ export const playgrounds: Record<string, Playground> = {
     snippet: (v) =>
       `<TokenInput${v.readOnly ? " readOnly" : ""} defaultValue={["Summarize ", { type: "file", value: "brief.md", label: "brief.md" }]}>\n  <TokenInputEditor aria-label="Prompt" placeholder=${jsxAttribute(v.placeholder)} />\n  <TriggerMenu triggers={[{ char: "@", type: "mention", items: people }]} />\n</TokenInput>`,
   },
+  "attachment-list": {
+    Demo: (props) => <AttachmentListDemo removable={props.v.removable} />,
+    snippet: (v) => `<AttachmentList items={files}${v.removable ? " onRemove={removeFile}" : ""} />`,
+  },
+  "diff-lines": {
+    Demo: (props) => <DiffLinesDemo lineNumbers={props.v.lineNumbers} wrap={props.v.wrap} />,
+    snippet: (v) =>
+      `<DiffLines label="Format count" lines={changes}${v.lineNumbers ? " lineNumbers={[18, 21]}" : ""}${v.wrap ? " wrap" : ""} />`,
+  },
+  "media-link": {
+    Demo: (props) => <MediaLinkDemo title={props.v.title} meta={props.v.meta} />,
+    snippet: (v) =>
+      `<MediaLink title=${jsxAttribute(v.title)} href="/work" media={cover}${v.meta ? ' meta="Portfolio"' : ""} />`,
+  },
   "file-input": {
     Demo: (props) => <FileInputDemo multiple={props.v.multiple} disabled={props.v.disabled} />,
     snippet: (v) =>
@@ -504,6 +540,41 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <DataTableDemo selectable={props.v.selectable} density={props.v.density} />,
     snippet: (v) =>
       `<DataTable label="Page traffic" rows={pages} columns={columns} rowId={(row) => row.route} pageSize={4}${v.selectable ? " selectable" : ""} density="${v.density}" />`,
+  },
+  "line-chart": {
+    Demo: (props) => <LineChartDemo area={props.v.area} compare={props.v.compare} zeroBased={props.v.zeroBased} />,
+    snippet: (v) =>
+      `<LineChart label="Visitors" points={${v.compare ? "points" : "single"}}${v.area ? " area" : ""}${v.zeroBased ? " zeroBased" : ""} defaultValue={20} />`,
+  },
+  "glyph-loop": {
+    Demo: (props) => <GlyphLoopDemo shape={props.v.shape} fps={Number(props.v.fps)} paused={props.v.paused} />,
+    snippet: (v) =>
+      `<GlyphLoop frames={wave} label="Wave" shape="${v.shape}" fps={${v.fps}}${v.paused ? " paused" : ""} />`,
+  },
+  globe: {
+    Demo: (props) => <GlobeDemo grid={props.v.grid} marker={props.v.marker} />,
+    snippet: (v) =>
+      `<Globe latitude={38.72} longitude={-9.14} label="Lisbon"${v.grid ? "" : " grid={false}"}${v.marker ? "" : " marker={false}"} />`,
+  },
+  sparkline: {
+    Demo: (props) => <SparklineDemo variant={props.v.variant} area={props.v.area} showEnd={props.v.showEnd} />,
+    snippet: (v) =>
+      `<Sparkline values={requests} label="Hourly requests, up from 2,160 to 4,284"${v.variant === "bar" ? ' variant="bar"' : v.area ? " area" : ""}${v.showEnd ? " showEnd" : ""} />`,
+  },
+  "chart-brush": {
+    Demo: (props) => <ChartBrushDemo showLabels={props.v.showLabels} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<ChartBrush label="Date range" points={points} defaultValue={[14, 37]} minPoints={4}${v.showLabels ? "" : " showLabels={false}"}${v.disabled ? " disabled" : ""} />`,
+  },
+  "glyph-editor": {
+    Demo: (props) => <GlyphEditorDemo shape={props.v.shape} mirrored={props.v.mirrored} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<GlyphEditor label="Draw a glyph" defaultValue={["...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."]} shape="${v.shape}"${v.mirrored ? ' symmetry="both"' : ""}${v.disabled ? " disabled" : ""} />`,
+  },
+  "easing-editor": {
+    Demo: (props) => <EasingEditorDemo disabled={props.v.disabled} showValue={props.v.showValue} />,
+    snippet: (v) =>
+      `<EasingEditor label="Easing" defaultValue={[0.24, 0.08, 0.16, 1.28]}${v.showValue ? "" : " showValue={false}"}${v.disabled ? " disabled" : ""} />`,
   },
   histogram: {
     Demo: (props) => <HistogramDemo bins={Number(props.v.bins)} />,
@@ -631,6 +702,11 @@ export const playgrounds: Record<string, Playground> = {
     Demo: (props) => <StatusIndicatorDemo status={props.v.status} dotOnly={props.v.dotOnly} />,
     snippet: (v) => `<StatusIndicator status="${v.status}"${v.dotOnly ? " dotOnly" : ""} />`,
   },
+  "color-swatch": {
+    Demo: (props) => <ColorSwatchDemo token={props.v.token} contrast={props.v.contrast} disabled={props.v.disabled} />,
+    snippet: (v) =>
+      `<ColorSwatch label="Graphite" hex="#525252" description="Secondary text"${v.contrast ? ' compareTo="#FFFFFF"' : ""}${v.token ? ' value="var(--graphite)"' : ""}${v.disabled ? " disabled" : ""} />`,
+  },
   "copy-button": {
     Demo: () => <CopyButtonDemo />,
     snippet: () => `<CopyButton text="pnpm install" label="Copy command" />`,
@@ -701,31 +777,23 @@ export const playgrounds: Record<string, Playground> = {
   },
   "bento-grid": {
     Demo: (props) => <BentoGridDemo columns={Number(props.v.columns) as 1 | 2 | 3} gap={props.v.gap} />,
-    snippet: (v, framework) =>
-      usageFor(getItem("bento-grid")!, framework ?? "solid")!.replace(
-        "<BentoGrid ",
-        `<BentoGrid columns={${v.columns}} gap="${v.gap}" `,
-      ),
+    snippet: (v, _framework, usage) =>
+      usage.replace("<BentoGrid ", `<BentoGrid columns={${v.columns}} gap="${v.gap}" `),
   },
   "reorder-list": {
     Demo: () => <ReorderListDemo />,
-    snippet: (_v, framework) => usageFor(getItem("reorder-list")!, framework ?? "solid") ?? "",
   },
   "progress-ring": {
     Demo: () => <ProgressRingDemo />,
-    snippet: (_v, framework) => usageFor(getItem("progress-ring")!, framework ?? "solid") ?? "",
   },
   "collapsible-stack": {
     Demo: () => <CollapsibleStackDemo />,
-    snippet: (_v, framework) => usageFor(getItem("collapsible-stack")!, framework ?? "solid") ?? "",
   },
   "reaction-bar": {
     Demo: () => <ReactionBarDemo />,
-    snippet: (_v, framework) => usageFor(getItem("reaction-bar")!, framework ?? "solid") ?? "",
   },
   "inline-confirm": {
     Demo: () => <InlineConfirmDemo />,
-    snippet: (_v, framework) => usageFor(getItem("inline-confirm")!, framework ?? "solid") ?? "",
   },
   "status-glyph": {
     Demo: (props) => <StatusGlyphDemo status={props.v.status} />,
@@ -820,9 +888,9 @@ export const playgrounds: Record<string, Playground> = {
   },
 }
 
-for (const item of freeBlocks) {
+for (const item of showcaseItems) {
+  const Example = previewDemos[item.name]
   playgrounds[item.name] = {
-    Demo: previewDemos[item.name],
-    snippet: (_v, framework = "solid") => usageFor(item, framework) ?? "",
+    Demo: () => <Example headingLevel={2} />,
   }
 }

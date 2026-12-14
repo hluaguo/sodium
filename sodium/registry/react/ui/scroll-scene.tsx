@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { Button } from "./button"
 import {
   formatSceneCounter,
@@ -159,10 +159,10 @@ export function ScrollScene(props: ScrollSceneProps) {
             <SegmentedControl
               aria-label="Chapters"
               data-sd-scene-chapters=""
+              size="xs"
               value={activeStep?.id ?? null}
               onValueChange={handleChapter}
             >
-              <SegmentedControlIndicator />
               {props.steps.map((step, index) => (
                 <SegmentedControlItem key={step.id} value={step.id} aria-label={step.title}>
                   {formatSceneNumber(index, count)}

@@ -645,18 +645,45 @@
       const rows = tracks(css.gridTemplateRows, px(css.rowGap), box.top + el.clientTop + px(css.paddingTop),
         el.clientHeight - px(css.paddingTop) - px(css.paddingBottom), css.alignContent, false)
       if (columns.length < 2 || !rows.length) return
+      function intersecting(tracks, start, end) {
+        let low = 0, high = tracks.length
+        while (low < high) {
+          const middle = (low + high) >>> 1
+          if (tracks[middle][1] <= start + .01) low = middle + 1
+          else high = middle
+        }
+        const indices = []
+        while (low < tracks.length && tracks[low][0] < end - .01) indices.push(low++)
+        return indices
+      }
+      const columnFlow = css.gridAutoFlow.includes("column")
+      const rtl = css.direction === "rtl"
       const occupied = new Set()
+      let last = -1
       for (const child of children) {
         const r = rect(child)
-        rows.forEach(([top, bottom], y) => {
-          if (Math.min(r.bottom, bottom) <= Math.max(r.top, top)) return
-          columns.forEach(([left, right], x) => {
-            if (Math.min(r.right, right) > Math.max(r.left, left)) occupied.add(y * columns.length + x)
-          })
-        })
+        const xs = intersecting(columns, r.left, r.right)
+        for (const y of intersecting(rows, r.top, r.bottom)) {
+          for (const x of xs) {
+            const column = rtl ? columns.length - 1 - x : x
+            const index = columnFlow ? column * rows.length + y : y * columns.length + column
+            occupied.add(index)
+            last = Math.max(last, index)
+          }
+        }
       }
       const emptyCells = columns.length * rows.length - occupied.size
-      if (emptyCells) flag("grid-empty-holes", el, {columns: columns.length, rows: rows.length, emptyCells})
+      if (!emptyCells) return
+      const trailingCells = columns.length * rows.length - last - 1
+      const examples = []
+      for (let i = 0; examples.length < Math.min(3, emptyCells); i++) {
+        if (occupied.has(i)) continue
+        const row = columnFlow ? i % rows.length : Math.floor(i / columns.length)
+        const column = columnFlow ? Math.floor(i / rows.length) : i % columns.length
+        examples.push({row: row + 1, column: column + 1})
+      }
+      flag("grid-empty-holes", el, {columns: columns.length, rows: rows.length, emptyCells,
+        interiorCells: emptyCells - trailingCells, trailingCells, flow: css.gridAutoFlow, examples})
     }
   }
 }

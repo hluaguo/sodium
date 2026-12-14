@@ -28,7 +28,6 @@ const patterns = {
   lock: ["..###..", ".#...#.", ".#...#.", "#######", "###.###", "###.###", ".#####."],
   sparkle: ["...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..."],
   play: [".#.....", ".###...", ".#####.", ".######", ".#####.", ".###...", ".#....."],
-  download: ["...#...", "...#...", ".#.#.#.", "..###..", "...#...", ".......", "#######"],
 } as const
 
 const families: Record<string, keyof typeof patterns> = {
@@ -40,7 +39,16 @@ const families: Record<string, keyof typeof patterns> = {
   "Feedback & progress": "pulse",
   "Data & display": "chart",
   "Agent interaction": "message",
-  "Agent execution & review": "terminal",
+  "Date & time": "date",
+  "Charts & visualization": "chart",
+  "Motion controls": "sliders",
+  "Scheduling & travel": "date",
+  "Files & feedback": "fields",
+  "Media & design": "play",
+  "Design tools": "sliders",
+  "Data & reporting": "rows",
+  Scheduling: "clock",
+  "Agent workflows": "terminal",
   "Work & planning": "rows",
   "AI & developer tools": "terminal",
   "Data & operations": "chart",
@@ -56,7 +64,13 @@ const families: Record<string, keyof typeof patterns> = {
 function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
-    if (meta.kind === "starter") return patterns.download
+    if (meta.kind === "recipes") return patterns.layers
+    if (meta.recipe) {
+      if (meta.recipe.group === "Actions") return patterns.check
+      if (meta.recipe.group === "Data")
+        return meta.recipe.example.startsWith("line-chart") ? patterns.pulse : patterns.rows
+      return meta.recipe.example.startsWith("calendar") ? patterns.date : patterns.fields
+    }
     if (meta.path === "/docs/mcp") return patterns.terminal
     if (meta.path === "/docs/motion") return patterns.play
     if (meta.kind === "blocks" || meta.kind === "components" || meta.kind === "primitives" || meta.kind === "templates")
@@ -73,7 +87,7 @@ function glyph(meta: PageMeta) {
   if (/switch|slider/.test(item.name)) return patterns.sliders
   if (/confirm|approval|check/.test(item.name)) return patterns.check
   if (/voice|wave/.test(item.name)) return patterns.pulse
-  return patterns[families[item.block?.group ?? familyOf(item)] ?? "components"]
+  return patterns[families[familyOf(item)] ?? "components"]
 }
 
 function dotField(ctx: SKRSContext2D, glyph: readonly string[], color: string) {
@@ -117,7 +131,7 @@ for (const [name, alias] of [
 export function socialCard(meta: PageMeta) {
   const canvas = createCanvas(1200, 630)
   const ctx = canvas.getContext("2d")
-  const palette = meta.item?.category === "Motion" || meta.kind === "starter" || meta.path === "/docs/mcp" ? night : ink
+  const palette = meta.item?.category === "Motion" || meta.path === "/docs/mcp" ? night : ink
   ctx.lang = "en"
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, 1200, 630)
@@ -143,7 +157,7 @@ export function socialCard(meta: PageMeta) {
   ctx.fillStyle = palette.muted
   ctx.font = '450 23px "Sodium Mono"'
   ctx.letterSpacing = "0px"
-  const kind = meta.item ? itemKind(meta.item) : (meta.guide?.group ?? (meta.kind === "starter" ? "Vite" : "Library"))
+  const kind = meta.item ? itemKind(meta.item) : (meta.guide?.group ?? "Library")
   ctx.fillText(kind.toUpperCase(), 76, top - 20)
   ctx.font = '400 24px "Sodium Mono"'
   ctx.letterSpacing = "-0.8px"

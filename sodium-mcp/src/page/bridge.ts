@@ -39,7 +39,7 @@ export async function pageSnapshot(
         sodium_capture:
           'Record physical input, motion and focus with {"action":{"kind":"hover","target":TARGET}}. For multiple inputs use {"action":{"kind":"sequence","steps":[{"action":INPUT},{"delay_ms":200,"action":INPUT}]}}.',
         sodium_inspect:
-          'Inspect a style with {"region":TARGET,"style_property":"color"} or compare live layouts with {"viewports":[360,768,1280]}.',
+          'Inspect a style with {"region":TARGET,"style_property":"color"}, compare layouts with {"viewports":[360,768,1280]} or check metadata and load costs with {"document":true,"performance":true}.',
       },
       uiSdk: bridge,
     }

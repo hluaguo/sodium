@@ -9,7 +9,7 @@ const panels: Record<string, string> = {
   settings: "Notifications enabled",
 }
 
-export function Example(props: { size?: "sm" | "md" | "lg" } = {}) {
+export function Example(props: { size?: "xs" | "sm" | "md" | "lg" } = {}) {
   const [view, setView] = useState("overview")
   return (
     <div style={{ display: "grid", gap: "1rem", justifyItems: "center", maxWidth: "100%" }}>

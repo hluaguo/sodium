@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { checkBridge } from "../registry/check.ts"
-import { planStarter, searchRegistry, unknownItem } from "../registry/discovery.ts"
+import { planRecipe, searchRecipes, searchRegistry, unknownItem } from "../registry/discovery.ts"
 import { readSource } from "../registry/source.ts"
 import { FRAMEWORKS } from "../registry/client.ts"
 import { ToolError } from "../util/errors.ts"
@@ -12,27 +12,33 @@ export const components = defineTool({
   name: "sodium_components",
   title: "Sodium components",
   description:
-    "Find Sodium UI by query, layer, or uses (a dependency). Request name for docs, primitive usage, actions, files and install details. " +
+    "Find Sodium UI by query or layer. Use parts_of to explore an item’s building blocks or uses to find its consumers. Request name for docs, primitive usage, actions, files and install details. " +
     "With name, pass source to read one file, example or variant. " +
-    "Pass starter with item or item/variant names for a shareable Vite project and dependency order. " +
+    "Use recipe=true to search walkthroughs, or pass a recipe slug for steps, source arguments and required dependencies. " +
     "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
     "Use composition and scope with check to verify delegated actions. Match framework to the project.",
   input: z.object({
     query: z.string().optional().describe("Search names, descriptions, groups, features, aliases and variants."),
+    recipe: z
+      .union([z.boolean(), z.string().trim().min(1).max(120)])
+      .optional()
+      .describe(
+        'Search recipes with true and optional query or uses. Pass a slug such as "export-table-csv" for a walkthrough.',
+      ),
     layer: z.enum(["primitive", "component", "block", "template"]).optional(),
     uses: z
       .string()
       .min(1)
       .optional()
       .describe("Find items that depend on this name, directly or through another item."),
-    limit: z.number().int().min(1).max(LIST_LIMIT).default(LIST_LIMIT),
-    starter: z
-      .array(z.string().min(1).max(120))
+    direct: z.boolean().optional().describe("With uses, return direct consumers only. Defaults to false."),
+    parts_of: z
+      .string()
       .min(1)
-      .max(20)
       .optional()
-      .describe('UI examples to combine, e.g. ["dialog", "button/with-icon"].'),
-    tokens: z.enum(["css", "tailwind"]).optional().describe("Starter token system. Defaults to CSS."),
+      .describe("List the named item's direct parts. Excludes themes and example-only imports."),
+    limit: z.number().int().min(1).max(LIST_LIMIT).default(LIST_LIMIT),
+    tokens: z.enum(["css", "tailwind"]).optional().describe("Recipe token system. Defaults to CSS."),
     name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
     source: z
       .string()
@@ -65,17 +71,26 @@ export const components = defineTool({
   }),
   annotations: { readOnlyHint: true, openWorldHint: true },
   async run(args, { session, registry }) {
-    const searching = args.query !== undefined || args.layer !== undefined || args.uses !== undefined
-    if ([args.name !== undefined, searching, args.check, !!args.starter].filter(Boolean).length > 1)
-      throw new ToolError("Specify one of search (query, layer, uses), name, starter or check.")
+    const recipe = typeof args.recipe === "string" ? args.recipe : undefined
+    const searching =
+      args.recipe === true ||
+      args.query !== undefined ||
+      args.layer !== undefined ||
+      args.uses !== undefined ||
+      args.parts_of !== undefined
+    if ([args.name !== undefined, searching, args.check, !!recipe].filter(Boolean).length > 1)
+      throw new ToolError("Specify one of search, name, recipe slug or check.")
+    if (args.recipe === true && (args.layer || args.parts_of || args.direct))
+      throw new ToolError("Search recipes with query or uses. Layer, parts_of and direct apply to registry items.")
+    if (args.direct && !args.uses) throw new ToolError("Set uses to the item whose direct consumers you want.")
     if (args.source && !args.name) throw new ToolError("Use source with one item name.")
     if ((args.start_line || args.lines) && !args.source) throw new ToolError("Use start_line and lines with source.")
-    if (args.tokens && !args.starter) throw new ToolError("Use tokens with starter.")
+    if (args.tokens && !recipe) throw new ToolError("Use tokens with a recipe slug.")
     if ((args.composition || args.scope) && !(args.check && args.composition && args.scope))
       throw new ToolError("Specify check=true, composition and scope together.")
     if (args.check)
       return { value: await checkBridge(session.current(), registry, args.framework, args.composition, args.scope) }
-    if (args.starter) return { value: await planStarter(registry, args.framework, args.starter, args.tokens ?? "css") }
+    if (recipe) return { value: await planRecipe(registry, args.framework, recipe, args.tokens ?? "css") }
     if (args.name !== undefined) {
       const item = await registry.item(args.framework, args.name)
       if (!item) throw unknownItem(args.name, await registry.index(args.framework))
@@ -88,11 +103,14 @@ export const components = defineTool({
           title: item.title,
           description: item.description,
           layer: meta.layer,
-          kind: meta.layer === "template" ? "template" : kindOf(item.type, !!meta.block),
+          kind: kindOf(item.type, meta.layer, !!meta.block),
+          ...(meta.group ? { group: meta.group } : {}),
           framework: args.framework,
           url: registry.itemUrl(args.framework, item.name),
           ...registry.resources(args.framework, item),
+          ...(item.recipes ? { recipes: item.recipes } : {}),
           ...(meta.usage ? { usage: meta.usage } : {}),
+          ...(meta.uiSdk?.length ? { uiSdk: meta.uiSdk } : {}),
           ...(meta.snapshot
             ? {
                 snapshot: {
@@ -113,14 +131,29 @@ export const components = defineTool({
         },
       }
     }
-    const items = await registry.index(args.framework)
-    return { value: { framework: args.framework, ...searchRegistry(items, args) } }
+    const { items, recipes } = await registry.catalog(args.framework)
+    if (args.recipe === true) {
+      if (args.uses && !items.some((item) => item.name === args.uses)) throw unknownItem(args.uses, items)
+      return { value: { framework: args.framework, ...searchRecipes(recipes, args) } }
+    }
+    const related =
+      args.query?.trim() && !args.layer && !args.uses && !args.parts_of && !args.offset
+        ? searchRecipes(recipes, { ...args, limit: Math.min(3, args.limit) }).recipes
+        : []
+    return {
+      value: {
+        framework: args.framework,
+        ...searchRegistry(items, args),
+        ...(related.length ? { recipes: related } : {}),
+      },
+    }
   },
 })
 
-function kindOf(type: string, block: boolean) {
+function kindOf(type: string, layer: string | null | undefined, block: boolean) {
   if (type === "registry:lib") return "utility"
   if (type === "registry:style") return "theme"
+  if (layer === "component" || layer === "block" || layer === "template") return layer
   return block ? "block" : "component"
 }
 

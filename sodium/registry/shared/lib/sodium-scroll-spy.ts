@@ -29,7 +29,7 @@ function sectionsFor(ids: readonly string[], doc: Document) {
 }
 
 export function activeSection(ids: readonly string[], options: ScrollSpyOptions & { document?: Document } = {}) {
-  const doc = options.document ?? document
+  const doc = options.document ?? options.root?.ownerDocument ?? document
   const sections = sectionsFor(ids, doc)
   if (!sections.length) return ids[0] ?? ""
   const root = options.root === undefined ? scrollParent(sections[0]) : options.root
@@ -48,17 +48,27 @@ export function activeSection(ids: readonly string[], options: ScrollSpyOptions 
 export function scrollSpy(
   ids: readonly string[],
   onChange: (id: string) => void,
-  options: ScrollSpyOptions & { document?: Document } = {},
+  options: ScrollSpyOptions & { document?: Document; onProgress?: (percent: number) => void } = {},
 ) {
-  const doc = options.document ?? document
+  const doc = options.document ?? options.root?.ownerDocument ?? document
   const win = doc.defaultView ?? window
   const root = options.root === undefined ? scrollParent(sectionsFor(ids, doc)[0]) : options.root
   const target: HTMLElement | Window = root ?? win
   let current: string | undefined
+  let percent: number | undefined
   let frame = 0
   const read = () => {
     frame = 0
-    if (busy.has(target)) return
+    if (options.onProgress) {
+      const scroller = root ?? doc.scrollingElement ?? doc.documentElement
+      const range = scroller.scrollHeight - scroller.clientHeight
+      const next = range > 0 ? Math.round(Math.min(1, Math.max(0, scroller.scrollTop / range)) * 100) : 0
+      if (percent !== next) {
+        percent = next
+        options.onProgress(next)
+      }
+    }
+    if (!options.onProgress && busy.has(target)) return
     const next = activeSection(ids, { ...options, root, document: doc })
     if (next === current) return
     current = next
@@ -69,6 +79,7 @@ export function scrollSpy(
   }
   const resize = new ResizeObserver(queue)
   resize.observe(root ?? doc.documentElement)
+  if (options.onProgress) for (const section of sectionsFor(ids, doc)) resize.observe(section)
   target.addEventListener("scroll", queue, { passive: true })
   target.addEventListener("scrollend", queue)
   read()
@@ -81,7 +92,7 @@ export function scrollSpy(
 }
 
 export function scrollToSection(id: string, options: ScrollSpyOptions & { document?: Document; focus?: boolean } = {}) {
-  const doc = options.document ?? document
+  const doc = options.document ?? options.root?.ownerDocument ?? document
   const win = doc.defaultView ?? window
   const section = doc.getElementById(id)
   if (!section) return

@@ -1,7 +1,7 @@
 import { For, Repeat } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { createParts } from "@ui-sdk/solid/primitive"
-import { Slider, SliderControl, SliderTrack, SliderThumb } from "@ui-sdk/solid/slider"
+import { Slider } from "./slider"
 import { buttonAttrs } from "./button"
 import {
   clampTime,
@@ -210,6 +210,7 @@ export function MediaQueue(props: MediaQueueProps) {
               <div data-sd-mq-scrubber="">
                 <Slider
                   data-agent-hidden=""
+                  thumbLabels={["Playback position"]}
                   value={elapsed()}
                   min={0}
                   max={Math.max(1, duration())}
@@ -220,27 +221,22 @@ export function MediaQueue(props: MediaQueueProps) {
                     controller().seek(Array.isArray(value) ? value[0] : value, details.event)
                   }}
                 >
-                  <SliderControl>
-                    <SliderTrack>
-                      <div data-sd-mq-waveform="" aria-hidden="true">
-                        <Repeat count={peaks().length}>
-                          {(index) => (
-                            <span
-                              data-sd-mq-bar=""
-                              data-played={index < currentBar() ? "" : undefined}
-                              data-current={index === currentBar() ? "" : undefined}
-                            >
-                              <span data-sd-mq-bar-fill="" style={{ "--_amp": peaks()[index] } as JSX.CSSProperties} />
-                            </span>
-                          )}
-                        </Repeat>
-                      </div>
-                      <span data-sd-mq-rail="" aria-hidden="true">
-                        <span style={{ "--_progress": ratio() } as JSX.CSSProperties} />
-                      </span>
-                      <SliderThumb aria-label="Playback position" />
-                    </SliderTrack>
-                  </SliderControl>
+                  <div data-sd-mq-waveform="" aria-hidden="true">
+                    <Repeat count={peaks().length}>
+                      {(index) => (
+                        <span
+                          data-sd-mq-bar=""
+                          data-played={index < currentBar() ? "" : undefined}
+                          data-current={index === currentBar() ? "" : undefined}
+                        >
+                          <span data-sd-mq-bar-fill="" style={{ "--_amp": peaks()[index] } as JSX.CSSProperties} />
+                        </span>
+                      )}
+                    </Repeat>
+                  </div>
+                  <span data-sd-mq-rail="" aria-hidden="true">
+                    <span style={{ "--_progress": ratio() } as JSX.CSSProperties} />
+                  </span>
                 </Slider>
                 <div data-sd-mq-times="" aria-hidden="true">
                   <span data-sd-mq-elapsed="">{formatDuration(elapsed())}</span>

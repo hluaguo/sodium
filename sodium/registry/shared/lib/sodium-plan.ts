@@ -1,5 +1,6 @@
 import { createChange, definePrimitive, elements, type ChangeDetails } from "@ui-sdk/core"
 import { flip } from "./sodium-flip"
+import { moveAt } from "./sodium-reorder"
 
 export type PlanStepStatus = "pending" | "running" | "complete" | "error" | "skipped"
 export type PlanStep = { id: string; title: string; detail?: string; status?: PlanStepStatus }
@@ -59,11 +60,10 @@ export const planPrimitive = definePrimitive({
     const moveTo = (ref: string, position: number, event?: Event) => {
       editable()
       const id = resolve(ref)
-      const value = order().filter((step) => step !== id)
-      const index = Math.min(Math.max(Math.round(position) - 1, 0), value.length)
-      value.splice(index, 0, id)
-      if (value.join("\u0000") === order().join("\u0000")) return false
-      return flip(rows(), () => change("value", value, { reason: "reorder", event }))
+      const current = order()
+      const next = moveAt(current, current.indexOf(id), Math.round(position) - 1)
+      if (next === current) return false
+      return flip(rows(), () => change("value", next, { reason: "reorder", event }))
     }
     return {
       items: () => order().map((id, index) => ({ value: id, label: title(id), position: index + 1 })),

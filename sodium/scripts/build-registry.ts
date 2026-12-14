@@ -3,6 +3,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { componentMarkdown, llmsTxt, registryUrl } from "../registry/agent-docs.ts"
 import { aliasesFor } from "../registry/keywords.ts"
+import { recipes, recipeDocs, recipeHref } from "../registry/recipes.ts"
 import { FRAMEWORKS, registry } from "../registry/registry.ts"
 import { generateThemes } from "./generate-themes.ts"
 import { compileDistribution } from "./distribution.ts"
@@ -50,7 +51,7 @@ for (const framework of FRAMEWORKS) {
     }
     await write(`${item.name}.json`, JSON.stringify(json, null, 2) + "\n")
     if (demos) {
-      const markdown = componentMarkdown(item.name, SITE_URL, framework, demos.variants, demos.example)
+      const markdown = componentMarkdown(item.name, SITE_URL, framework, demos.variants, demos.example, item.meta.uiSdk)
       docs.push(markdown)
       allDocs.push(markdown)
       await write(`${item.name}.md`, markdown)
@@ -63,13 +64,13 @@ for (const framework of FRAMEWORKS) {
       meta: { layer: item.meta.layer },
     }
     catalogItems.push({ ...summary, files: item.files.map(({ path, type, target }) => ({ path, type, target })) })
-    const keywords = [...aliasesFor(item.name), ...(item.meta.block?.features ?? [])]
+    const keywords = [...aliasesFor(item.name), ...(item.meta.features ?? [])]
     index.push({
       ...summary,
       meta: {
         ...summary.meta,
         category: item.meta.category,
-        group: item.meta.block?.group,
+        group: item.meta.group,
         keywords: keywords.length ? keywords : undefined,
         requires: item.registryDependencies,
         exampleDependencies: demos?.example.dependencies.length ? demos.example.dependencies : undefined,
@@ -91,7 +92,20 @@ for (const framework of FRAMEWORKS) {
     homepage: SITE_URL,
   }
   await write("registry.json", JSON.stringify({ ...catalog, items: catalogItems }, null, 2) + "\n")
-  await write("index.json", JSON.stringify({ ...catalog, snapshot, items: index }, null, 2) + "\n")
+  const guides = recipes.map((recipe) => ({
+    slug: recipe.slug,
+    title: recipe.title,
+    group: recipe.group,
+    summary: recipe.summary,
+    keywords: recipe.keywords,
+    example: recipe.example,
+    parts: recipe.parts,
+    tryIt: recipe.tryIt,
+    steps: recipe.steps.map(([title, body]) => ({ title, body })),
+    page: recipeHref(recipe),
+    docs: recipeDocs(recipe),
+  }))
+  await write("index.json", JSON.stringify({ ...catalog, snapshot, items: index, recipes: guides }, null, 2) + "\n")
   await write("llms-full.txt", docs.join("\n\n---\n\n"))
   await removeStaleEntries(dir, written)
 }

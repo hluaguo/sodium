@@ -1,3 +1,4 @@
+import { Dynamic } from "@solidjs/web"
 import { createSignal, For, onSettled, Show } from "solid-js"
 import { scrollSpy, scrollToSection } from "@/lib/sodium-scroll-spy"
 import {
@@ -23,6 +24,7 @@ import "./portfolio.css"
 
 export type { PortfolioProfile, PortfolioRole, PortfolioSectionLabels } from "@/lib/sodium-portfolio"
 export type PortfolioProps = {
+  headingLevel?: 1 | 2 | 3
   profile: PortfolioProfile
   projects: WorkGridProject[]
   experience: PortfolioRole[]
@@ -34,6 +36,7 @@ export type PortfolioProps = {
 }
 
 export function Portfolio(props: PortfolioProps) {
+  const sectionLevel = () => (props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2)
   const sections = () => portfolioSections(props.idPrefix, props.labels)
   const section = (key: string) => sections().find((item) => item.key === key)!
   const [active, setActive] = createSignal(() => sections()[0].id)
@@ -66,15 +69,27 @@ export function Portfolio(props: PortfolioProps) {
       />
       <div data-slot="portfolio-main">
         <section id={section("intro").id} data-slot="portfolio-intro" aria-labelledby={`${section("intro").id}-title`}>
-          <h1 id={`${section("intro").id}-title`}>{props.profile.name}</h1>
+          <Dynamic
+            component={`h${props.headingLevel ?? 1}` as const}
+            data-slot="portfolio-title"
+            id={`${section("intro").id}-title`}
+          >
+            {props.profile.name}
+          </Dynamic>
           <p data-sd-portfolio-role="">{props.profile.role}</p>
           <For each={props.profile.bio}>{(paragraph) => <p>{paragraph}</p>}</For>
         </section>
         <section id={section("work").id}>
-          <WorkGrid projects={props.projects} title={section("work").label} />
+          <WorkGrid headingLevel={sectionLevel()} projects={props.projects} title={section("work").label} />
         </section>
         <section id={section("experience").id} aria-labelledby={`${section("experience").id}-title`}>
-          <h2 id={`${section("experience").id}-title`}>{section("experience").label}</h2>
+          <Dynamic
+            component={`h${sectionLevel()}` as const}
+            data-slot="portfolio-heading"
+            id={`${section("experience").id}-title`}
+          >
+            {section("experience").label}
+          </Dynamic>
           <Timeline aria-label={section("experience").label}>
             <For each={props.experience}>
               {(role, index) => (
@@ -100,7 +115,13 @@ export function Portfolio(props: PortfolioProps) {
           data-slot="portfolio-contact"
           aria-labelledby={`${section("contact").id}-title`}
         >
-          <h2 id={`${section("contact").id}-title`}>{section("contact").label}</h2>
+          <Dynamic
+            component={`h${sectionLevel()}` as const}
+            data-slot="portfolio-heading"
+            id={`${section("contact").id}-title`}
+          >
+            {section("contact").label}
+          </Dynamic>
           <Show when={props.profile.email}>
             {(email) => (
               <p data-sd-portfolio-email="">

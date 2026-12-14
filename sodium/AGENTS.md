@@ -1,6 +1,6 @@
 # Working on Sodium
 
-The public registry: React 19 and Solid 2 components, blocks and motion effects on ui-sdk. Run this folder's checks from inside it: `pnpm lint && pnpm test:registry && pnpm parity -g <name>`.
+The public registry provides unstyled TypeScript primitives and React 19 and Solid 2 components, blocks and templates built on UI SDK. Run `pnpm lint && pnpm test:registry && pnpm parity -g <name>` from this folder.
 
 ## Solid 2, not React, not Solid 1
 
@@ -21,7 +21,7 @@ The public registry: React 19 and Solid 2 components, blocks and motion effects 
 
 ## Look and motion
 
-Follow [DESIGN.md](./DESIGN.md). In short:
+Read [DESIGN.md](./DESIGN.md) before UI work, including changes to the docs site. Review the result against “Less label, more” with pointer, keyboard and touch.
 
 - Monochrome; color only for meaning (danger, success, warning). Neutral glow, sheen and aurora only in `category: "Motion"` showcases.
 - 4px grid, Geist / Geist Mono, concentric 8–24px radii, 1.5px SVG strokes.
@@ -31,10 +31,12 @@ Follow [DESIGN.md](./DESIGN.md). In short:
 
 ## Adding items
 
+- **Primitive:** keep the mechanism in `registry/shared/lib/`. Register it with `primitive()` in `registry/definitions/foundation.ts`, add `registry/shared/examples/<name>.ts` and describe the API in `registry/primitive-notes.ts`. Keep the visual treatment in the component.
 - **Component:** `registry/{solid,react}/ui/<name>.tsx` plus `registry/shared/ui/<name>.css` wrapping ui-sdk parts (`variant`/`size` as `data-*`); an entry in `registry/definitions/` with `agent.actions` from a real `sodiumAgent.snapshot()`; matching `registry/{solid,react}/examples/<name>.tsx` (`usageReact` for framework-specific snippets).
-- **Block or motion effect:** same files, registered with `freeBlock` (`registryDependencies`, `helpers`, `block` group, features and agent steps verified through the agent bridge). Application data and callbacks go in the public API, demo fixtures in the examples. `category: "Motion"` for presentation effects, `layer: "component"` for reusable effects.
+- **Composed sections:** use `section()` for blocks with playground controls. Use `showcase()` for a wide demo with an explicit `layer`, direct dependencies, features and agent steps verified through the bridge. Application data and callbacks go in the public API, fixtures in examples. Reusable effects use `category: "Motion"` and `layer: "component"`.
+- **Grouping:** list every public item once under its layer in [groups.ts](./registry/groups.ts). Use `itemHref` in links. Add old page paths in [redirects.ts](../site/lib/redirects.ts) when moving a page.
 - **Variant:** `registry/{solid,react}/variants/<component>/<variant>.tsx` with identical behavior, listed in display order in `registry/variants.ts`. Every control needs a label unique on the page.
-- Classify by what the consumer reuses: primitive (one headless behavior), component, block (a task), template (a page). Reclassifying keeps names, install targets and demo routes. See [docs/layering.md](../docs/layering.md).
+- Read [docs/layering.md](../docs/layering.md) before adding or moving items. Primitives own a small unstyled mechanism. Components style reusable elements and expose props and variants. Build each block from multiple components for one complete section. Templates coordinate sections across a full page or multi-page workflow. Keep names, install targets and existing demo links working.
 
 ## Registry compiler
 

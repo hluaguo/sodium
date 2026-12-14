@@ -2,25 +2,22 @@
 import { useRef } from "react"
 import { Button } from "./button"
 import { Checkbox } from "./checkbox"
-import { flip } from "@/lib/sodium-flip"
-import { moveItem, type ReorderItem } from "@/lib/sodium-reorder-list"
+import { flipKeyed } from "@/lib/sodium-flip"
+import { moveAt } from "@/lib/sodium-reorder"
 import "./reorder-list.css"
 
-export type { ReorderItem }
+export type ReorderItem = { id: string; label: string; checked?: boolean }
 export type ReorderListProps = { items: ReorderItem[]; onItemsChange: (items: ReorderItem[]) => void; label?: string }
 
 export function ReorderList(props: ReorderListProps) {
   const list = useRef<HTMLOListElement>(null)
-  const move = (id: string, direction: -1 | 1) => {
-    const next = moveItem(props.items, id, direction)
-    if (next === props.items || !list.current) return
-    flip(
-      Array.from(list.current.children, (el) => ({ el: el as HTMLElement, key: (el as HTMLElement).dataset.id! })),
-      () => {
-        props.onItemsChange(next)
-        return true
-      },
-    )
+  const move = (index: number, direction: -1 | 1) => {
+    const next = moveAt(props.items, index, index + direction)
+    if (next === props.items) return
+    flipKeyed(list.current, '[data-slot="reorder-list-item"]', "data-id", () => {
+      props.onItemsChange(next)
+      return true
+    })
   }
   return (
     <ol ref={list} data-slot="reorder-list" aria-label={props.label ?? "Reorder list"}>
@@ -33,7 +30,7 @@ export function ReorderList(props: ReorderListProps) {
           onKeyDown={(event) => {
             if (event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
               event.preventDefault()
-              move(item.id, event.key === "ArrowUp" ? -1 : 1)
+              move(index, event.key === "ArrowUp" ? -1 : 1)
             }
           }}
         >
@@ -55,7 +52,7 @@ export function ReorderList(props: ReorderListProps) {
               focusableWhenDisabled
               disabled={index === 0}
               aria-label={`Move up: ${item.label}`}
-              onClick={() => move(item.id, -1)}
+              onClick={() => move(index, -1)}
             >
               <svg
                 viewBox="0 0 16 16"
@@ -75,7 +72,7 @@ export function ReorderList(props: ReorderListProps) {
               focusableWhenDisabled
               disabled={index === props.items.length - 1}
               aria-label={`Move down: ${item.label}`}
-              onClick={() => move(item.id, 1)}
+              onClick={() => move(index, 1)}
             >
               <svg
                 viewBox="0 0 16 16"

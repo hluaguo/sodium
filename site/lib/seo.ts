@@ -1,14 +1,16 @@
 import { itemHref, resourcesFor, getItem, type RegistryItem } from "./catalog.ts"
+import { currentPath } from "./redirects.ts"
 import { REPOSITORY } from "./repository.ts"
 import { FAQ } from "./faq.ts"
 import { familyOf, orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
+import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/registry/recipes.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
 export const SITE_NAME = "Sodium"
 export const SITE_TITLE = "Sodium · React and Solid UI components for humans & agents"
 export const SITE_DESCRIPTION =
-  "MIT-licensed, copy-in React 19 and Solid 2 components, application blocks and motion effects on UI SDK. Style them with CSS tokens or Tailwind v4; AI agents can read and operate every control."
+  "Explore unstyled primitives, styled components, UI blocks and page templates for React 19 and Solid 2. Copy the MIT-licensed source or use Sodium MCP."
 export const NOT_FOUND_TITLE = "Page not found · Sodium"
 export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 
@@ -21,12 +23,13 @@ export type PageMeta = {
     | "components"
     | "blocks"
     | "templates"
+    | "recipes"
+    | "recipe"
     | "primitives"
     | "component"
     | "block"
     | "template"
     | "brand"
-    | "starter"
   path: string
   title: string
   description: string
@@ -34,6 +37,7 @@ export type PageMeta = {
   markdown: Alternate[]
   item?: RegistryItem
   guide?: GuideMeta
+  recipe?: Recipe
 }
 
 const HOME: Crumb = { name: SITE_NAME, path: "/" }
@@ -41,17 +45,16 @@ const COMPONENTS: Crumb = { name: "Components", path: "/components" }
 const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
 const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
 const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
+const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
 const DOCS: Crumb = { name: "Docs", path: "/docs" }
 const LLMS: Alternate = { href: "/llms.txt", title: "Sodium for agents (llms.txt)" }
-
-const isMotion = (item: RegistryItem) => item.category === "Motion"
 
 function itemMeta(item: RegistryItem): PageMeta {
   const markdown = (["react", "solid"] as const).map((framework) => ({
     href: resourcesFor(item, framework).docs!,
     title: `${item.title} for ${framework === "react" ? "React" : "Solid"} (Markdown)`,
   }))
-  if (!item.block) {
+  if (item.layer === "component") {
     return {
       kind: "component",
       path: itemHref(item),
@@ -73,12 +76,11 @@ function itemMeta(item: RegistryItem): PageMeta {
       item,
     }
   }
-  const noun = isMotion(item) ? "motion effect" : "block"
   return {
     kind: "block",
     path: itemHref(item),
-    title: `${item.title} · React and Solid ${noun} · Sodium`,
-    description: `${item.description} A free, MIT-licensed ${noun} for React and Solid.`,
+    title: `${item.title} · React and Solid block · Sodium`,
+    description: `${item.description} A free, MIT-licensed block for React and Solid.`,
     crumbs: [HOME, BLOCKS, { name: item.title, path: itemHref(item) }],
     markdown,
     item,
@@ -98,7 +100,7 @@ function guideMeta(guide: GuideMeta): PageMeta {
 }
 
 export function pageMeta(pathname: string): PageMeta | undefined {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname
+  const path = currentPath(pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname)
   if (path === "/") {
     return {
       kind: "home",
@@ -114,7 +116,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       kind: "components",
       path,
       title: `${CATALOG_COMPONENTS.length} React and Solid components · Sodium`,
-      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers and AI agent interfaces. Copy the source and style it with CSS tokens or Tailwind v4.`,
+      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers, charts and motion effects. Copy the source and style it with CSS tokens or Tailwind v4.`,
       crumbs: [HOME, COMPONENTS],
       markdown: [LLMS],
     }
@@ -123,8 +125,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "blocks",
       path,
-      title: "Blocks and motion effects for React and Solid · Sodium",
-      description: `${orderedBlocks.length} free application blocks and motion effects for React and Solid: complete, MIT-licensed interfaces built from Sodium components that AI agents can operate.`,
+      title: "Application blocks for React and Solid · Sodium",
+      description: `${orderedBlocks.length} free UI sections built from multiple React and Solid components. Explore sign-in forms, file transfers, dashboards and agent workflows.`,
       crumbs: [HOME, BLOCKS],
       markdown: [LLMS],
     }
@@ -144,20 +146,33 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       kind: "primitives",
       path,
       title: "Headless primitives for React and Solid · Sodium",
-      description: `${PRIMITIVES.length} headless TypeScript helpers for layout, motion, scheduling, data export and more. Copy a usage example or download the source with its dependencies.`,
+      description: `${PRIMITIVES.length} unstyled TypeScript primitives for controls, interaction, layout, motion and data. Copy a usage example or download the source with its dependencies.`,
       crumbs: [HOME, PRIMITIVES_CRUMB],
       markdown: [LLMS],
     }
   }
-  if (path === "/starter") {
+  if (path === RECIPES.path) {
     return {
-      kind: "starter",
+      kind: "recipes",
       path,
-      title: "React and Solid Vite project starter · Sodium",
+      title: "Practical UI recipes for React and Solid · Sodium",
       description:
-        "Combine live examples, customize light and dark themes and download a Vite project with TypeScript, React or Solid, and CSS variables or Tailwind CSS.",
-      crumbs: [HOME, { name: "Project starter", path }],
-      markdown: [LLMS],
+        "Try working React and Solid examples for charts, CSV exports, file previews, booking calendars, undo and agent approvals. See how each one works and copy the source.",
+      crumbs: [HOME, RECIPES],
+      markdown: [{ href: "/docs/recipes.md", title: "UI recipes (Markdown)" }],
+    }
+  }
+  if (path.startsWith("/recipes/")) {
+    const recipe = recipes.find((entry) => recipeHref(entry) === path)
+    if (!recipe) return
+    return {
+      kind: "recipe",
+      recipe,
+      path,
+      title: recipe.title + " in React and Solid · Sodium",
+      description: recipe.summary,
+      crumbs: [HOME, RECIPES, { name: recipe.title, path }],
+      markdown: [{ href: recipeDocs(recipe), title: recipe.title + " (Markdown)" }],
     }
   }
   if (path === "/brand") {
@@ -189,8 +204,9 @@ export function sitePaths(): string[] {
     ...orderedBlocks.map(itemHref),
     TEMPLATES_CRUMB.path,
     ...TEMPLATES.map(itemHref),
+    RECIPES.path,
+    ...recipes.map(recipeHref),
     PRIMITIVES_CRUMB.path,
-    "/starter",
     "/brand",
   ]
 }
@@ -202,10 +218,10 @@ const LICENSE = "https://opensource.org/licenses/MIT"
 export const itemKind = (item: RegistryItem) =>
   item.layer === "template"
     ? "page template"
-    : item.category === "Motion"
-      ? "motion effect"
-      : item.block
-        ? "application block"
+    : item.layer === "block"
+      ? "application block"
+      : item.category === "Motion"
+        ? "motion component"
         : "component"
 
 export function socialTitle(meta: PageMeta) {
@@ -313,14 +329,34 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
     case "templates":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
       break
-    case "starter":
+    case "recipes":
       graph.push(
-        webPage(["WebPage", "WebApplication"], {
-          name: "Sodium project starter",
-          applicationCategory: "DeveloperApplication",
-          operatingSystem: "Any",
+        webPage("CollectionPage", {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: recipes.length,
+            itemListElement: recipes.map((entry, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: entry.title,
+              url: absoluteUrl(recipeHref(entry)),
+            })),
+          },
+        }),
+      )
+      break
+    case "recipe":
+      graph.push(
+        webPage("TechArticle", {
+          headline: meta.recipe!.title,
+          articleSection: meta.recipe!.group,
+          hasPart: meta.recipe!.steps.map(([name, text], i) => ({
+            "@type": "WebPageElement",
+            "@id": url + "#step-" + (i + 1),
+            name,
+            text,
+          })),
           isAccessibleForFree: true,
-          about: { "@id": SOFTWARE_ID },
         }),
       )
       break
@@ -351,13 +387,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
         description: meta.item!.description,
         url,
         isPartOf: { "@id": SOFTWARE_ID },
-        keywords: [
-          meta.item!.title,
-          itemKind(meta.item!),
-          meta.item!.block?.group ?? familyOf(meta.item!),
-          "React",
-          "Solid",
-        ],
+        keywords: [meta.item!.title, itemKind(meta.item!), familyOf(meta.item!), "React", "Solid"],
         ...(dateModified ? { dateModified } : {}),
         ...sourceCode,
       })

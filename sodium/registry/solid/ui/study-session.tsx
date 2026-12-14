@@ -1,4 +1,5 @@
 import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js"
+import { Progress } from "./progress"
 import { Button } from "./button"
 import {
   studyInterval,
@@ -175,29 +176,26 @@ export function StudySession(props: StudySessionProps) {
         </div>
       </header>
 
-      <div
-        data-slot="study-session-progress"
-        role="progressbar"
+      <Progress
         aria-label="Cards reviewed"
-        aria-valuemin="0"
-        aria-valuemax={total()}
-        aria-valuenow={reviewed()}
+        max={Math.max(1, total())}
+        value={reviewed()}
         aria-valuetext={`${reviewed()} of ${total()} cards reviewed`}
         data-dense={total() > 24 ? "" : undefined}
       >
-        <For each={segments()}>
+        <For each={segments()} keyed={(entry) => entry.id}>
           {(segment) => (
             <span
               data-sd-study-segment=""
-              data-rating={segment.rating}
-              data-current={segment.current ? "" : undefined}
-              data-returning={segment.returning ? "" : undefined}
+              data-rating={segment().rating}
+              data-current={segment().current ? "" : undefined}
+              data-returning={segment().returning ? "" : undefined}
             >
               <span data-sd-study-fill="" />
             </span>
           )}
         </For>
-      </div>
+      </Progress>
 
       <Show when={!finished()} fallback={<Summary />}>
         <div data-slot="study-session-stage">

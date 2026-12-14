@@ -92,16 +92,22 @@ try {
   await page.emulateMedia({ reducedMotion: "no-preference" })
 
   await open("scroll-progress")
-  const rail = stage.locator("[data-sd-scroll-progress-rail] > span")
-  const scroll = await sample(stage, "[data-sd-scroll-progress-rail] > span", '[aria-label="Jump to Resolution"]', 90)
+  const rail = stage.locator("[data-sd-scroll-progress-rail] [data-slot=progress-indicator]")
+  const scroll = await sample(
+    stage,
+    "[data-sd-scroll-progress-rail] [data-slot=progress-indicator]",
+    '[aria-label="Jump to Resolution"]',
+    90,
+  )
   assert.ok(distinct(scroll) > 5, "Progress must animate over a section jump")
-  assert.equal(await rail.evaluate((el) => getComputedStyle(el).transform), "matrix(1, 0, 0, 1, 0, 0)")
+  assert.equal(await rail.evaluate((el) => Number.parseFloat(getComputedStyle(el).scale)), 1)
   await stage.locator("[data-sd-scroll-progress-reader]").hover()
   await page.mouse.wheel(0, -100)
   await page.waitForFunction(
     () =>
-      getComputedStyle(document.querySelector(".stage-demo [data-sd-scroll-progress-rail] > span")!)
-        .transitionProperty === "none",
+      getComputedStyle(
+        document.querySelector(".stage-demo [data-sd-scroll-progress-rail] [data-slot=progress-indicator]")!,
+      ).transitionProperty === "none",
   )
 
   for (const width of [1280, 390]) {

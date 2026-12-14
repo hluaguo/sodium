@@ -13,6 +13,10 @@
     --sd-segment-height: var(--sd-control-md);
     font-family: var(--sd-font);
 
+    &[data-size="xs"] {
+      --sd-segment-height: 1.5rem;
+      grid-auto-columns: auto;
+    }
     &[data-size="sm"] {
       --sd-segment-height: var(--sd-control-sm);
     }
@@ -87,6 +91,13 @@
       stroke-width: 1.5;
       flex: none;
     }
+  }
+
+  [data-sd-segmented][data-size="xs"] > [data-slot="segmented-control-item"] {
+    padding-inline: 0.5rem;
+    font-size: var(--sd-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {

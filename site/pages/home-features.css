@@ -6,6 +6,11 @@
 }
 .home-features .home-heading {
   margin-bottom: var(--home-heading-gap);
+  flex-wrap: wrap;
+}
+.home-feature-links {
+  display: flex;
+  gap: 0.5rem;
 }
 .home-feature-grid {
   --tool-panel: light-dark(var(--site-ink), var(--site-panel));

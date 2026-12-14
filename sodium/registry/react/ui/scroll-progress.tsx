@@ -1,71 +1,55 @@
 "use client"
-import { useState, useRef, useEffect } from "react"
+import { useState, useId, useRef, useEffect } from "react"
 import { Button } from "./button"
+import { Progress } from "./progress"
+import { scrollSpy, scrollToSection } from "@/lib/sodium-scroll-spy"
+import type { ScrollProgressSection, ScrollProgressProps } from "@/lib/sodium-scroll-progress"
 import "./scroll-progress.css"
 
-import { readPosition, jump, type ScrollProgressSection, type ScrollProgressProps } from "@/lib/sodium-scroll-progress"
 export type { ScrollProgressSection, ScrollProgressProps }
 
 export function ScrollProgress(props: ScrollProgressProps) {
-  const [position, setPosition] = useState({ percent: 0, active: 0 })
+  const prefix = useId()
+  const sectionId = (index: number) => `${prefix}-section-${index}`
+  const [active, setActive] = useState(sectionId(0))
+  const [percent, setPercent] = useState(0)
   const viewport = useRef<HTMLDivElement>(null)
-  const update = () => setPosition(readPosition(viewport.current!))
-  useEffect(() => {
-    const observer = new ResizeObserver(update)
-    observer.observe(viewport.current!)
-    return () => observer.disconnect()
-  }, [])
+  useEffect(
+    () =>
+      scrollSpy(
+        props.sections.map((_, index) => sectionId(index)),
+        setActive,
+        { root: viewport.current!, onProgress: setPercent },
+      ),
+    [prefix, props.sections],
+  )
   return (
     <div data-slot="scroll-progress" data-sodium-block="">
       <div data-sd-scroll-progress-bar="">
         <span data-sd-scroll-progress-title="">{props.label ?? "Reading progress"}</span>
-        <div data-sd-scroll-progress-readout="">
-          <span>
-            {String(position.active + 1).padStart(2, "0")} / {String(props.sections.length).padStart(2, "0")}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span data-sd-scroll-progress-current="">{props.sections[position.active]?.title}</span>
-          <span aria-hidden="true">·</span>
-          <output data-sd-scroll-progress-value="">{position.percent}%</output>
-        </div>
+        <span data-sd-scroll-progress-value="" aria-hidden="true">
+          {percent}%
+        </span>
       </div>
-      <div
-        data-sd-scroll-progress-rail=""
-        role="progressbar"
-        aria-label="Reading progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={position.percent}
-      >
-        <span style={{ transform: "scaleX(" + position.percent / 100 + ")" }} />
-      </div>
+      <Progress data-sd-scroll-progress-rail="" value={percent} aria-label="Reading progress" />
       <nav data-sd-scroll-progress-controls="" aria-label="Article sections">
         {props.sections.map((section, index) => (
           <Button
             key={index}
             size="sm"
-            variant={position.active === index ? "primary" : "ghost"}
+            variant={active === sectionId(index) ? "primary" : "ghost"}
             aria-label={"Jump to " + section.title}
-            aria-current={position.active === index ? "location" : undefined}
-            onClick={() => {
-              jump(viewport.current!, index)
-            }}
+            aria-current={active === sectionId(index) ? "location" : undefined}
+            aria-controls={sectionId(index)}
+            onClick={() => scrollToSection(sectionId(index), { root: viewport.current!, focus: false })}
           >
-            {String(index + 1).padStart(2, "0")}
+            <span data-sd-scroll-progress-current={active === sectionId(index) ? "" : undefined}>{section.title}</span>
           </Button>
         ))}
       </nav>
-      <div
-        data-sd-scroll-progress-reader=""
-        ref={viewport}
-        onScroll={update}
-        tabIndex={0}
-        role="region"
-        aria-label="Article"
-      >
+      <div data-sd-scroll-progress-reader="" ref={viewport} tabIndex={0} role="region" aria-label="Article">
         {props.sections.map((section, index) => (
-          <section key={index} data-sd-scroll-progress-section="">
-            <span data-sd-scroll-progress-index="">{String(index + 1).padStart(2, "0")}</span>
+          <section key={index} id={sectionId(index)} data-sd-scroll-progress-section="">
             <h2 data-slot="scroll-progress-heading">{section.title}</h2>
             {section.paragraphs.map((paragraph, i) => (
               <p key={i}>{paragraph}</p>

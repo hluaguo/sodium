@@ -1,5 +1,5 @@
 <h1>
-  <a href="https://sodium-ui.dev/blocks/flicker-grid">
+  <a href="https://sodium-ui.dev/components/flicker-grid">
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sodium-flicker-grid.png">
       <img src="docs/images/sodium-flicker-grid.gif" alt="Sodium" width="1024">
@@ -7,29 +7,17 @@
   </a>
 </h1>
 
-**Sodium gives you UI components, application blocks, and motion effects for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
+**Sodium provides unstyled primitives, styled components, complete UI blocks and page templates for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
 
-[Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore blocks and motion](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
+[Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore UI blocks](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
-## Start a project
+## Use an example
 
-[Choose examples and download a Vite starter](https://sodium-ui.dev/starter). Mix components, variants, blocks, motion effects and page templates. The ZIP includes editable TypeScript, local Geist fonts, shared dependencies and your choice of React or Solid with CSS or Tailwind v4.
-
-Bookmark examples as you browse or press **S** on a component, block or template page. Open **Saved examples** to revisit them, copy a project link or load the set into the starter. Bookmarks persist in this browser. The link includes the example IDs, framework and token system.
-
-Reorder the examples with the arrows below the list or press **Alt + ↑** or **Alt + ↓** on a focused example. The selected example opens first when someone follows the project link or runs the downloaded app.
-
-Open **Theme** to adjust spacing, corner radii and primary colors in both modes. Copy the CSS for an existing app or share a project link with your examples and theme. Choose **View files** to search the generated project and copy or download individual files, including the theme overrides in `src/app.css`.
-
-For a **Vite app**, extract the ZIP and run `npm install` and `npm run dev`. Use `npm run dev:agent` to enable local inspection with [Sodium MCP](#sodium-mcp). The UI SDK bridge stays off in normal development and production builds.
-
-Run `npm run build:html` in a downloaded Vite app to bundle the examples, styles, fonts and license notices in one `dist/sodium.html` file. Open it directly in a browser, even offline.
-
-For an existing app, choose **Source only**. The ZIP includes the selected source, shared dependencies, examples, theme and an integration guide in `SODIUM.md`. **Copy install prompt** gives your coding agent the matching registry docs, variant names and theme overrides.
+Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Open an item's **Install** panel to copy its source and dependencies. Open **Parts** to see what an item uses and where it appears. Try following [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) down to [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts). The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
 
-On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local. The starter ZIP always includes the original complete example.
+On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local.
 
 For a single behavior, open **Code** on the [primitives page](https://sodium-ui.dev/primitives#distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
 
@@ -89,7 +77,7 @@ Sodium MCP lets your coding agent click through a page in local Chromium and sho
 
 Use `sodium_components` to find related examples and read their source without opening a browser. For example, `{"layer":"template","uses":"histogram"}` finds pages with a histogram. If the tool lists `source`, try `{"name":"data-explorer","source":"example","framework":"react"}` for the complete React example and its preview link.
 
-**One click, nine frames.** Click **Swap image** in [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal) and watch the wave appear from top to bottom. Read the capture from left to right. At 322 ms, the top slats already show the wave while the orbital drawing is still visible below.
+**One click, nine frames.** Click **Swap image** in [Slat Reveal](https://sodium-ui.dev/components/slat-reveal) and watch the wave appear from top to bottom. Read the capture from left to right. At 322 ms, the top slats already show the wave while the orbital drawing is still visible below.
 
 ![Nine frames of Slat Reveal, from before the click to 1039 ms afterward. Horizontal strips turn in sequence until the wave fills the image.](docs/images/slat-reveal-frames.webp)
 
@@ -98,7 +86,7 @@ Use `sodium_components` to find related examples and read their source without o
 
 With reduced motion enabled, the same click reveals the wave in a single 150 ms fade.
 
-<a href="https://sodium-ui.dev/blocks/slat-reveal">
+<a href="https://sodium-ui.dev/components/slat-reveal">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/slat-reveal-comparison.png">
     <img src="docs/images/slat-reveal-comparison.gif" alt="Two recordings of the same click. On the left, strips of a wave appear over an orbital drawing. On the right, the whole wave fades in together." width="1000">
@@ -111,7 +99,7 @@ With Node.js 22.18 or later and Chrome or Chromium installed, configure your MCP
 
 **Try it with your agent**
 
-> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
+> Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
 
 ## Develop locally
 

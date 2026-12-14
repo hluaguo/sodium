@@ -2,6 +2,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import {
   comparisonFirst,
+  comparisonReading,
   comparisonMove,
   comparisonSame,
   comparisonValid,
@@ -10,6 +11,7 @@ import {
   type ComparisonTableProps,
 } from "@/lib/sodium-comparison-table"
 import { hoverCollection } from "@/lib/sodium-hover-collection"
+import { CopyButton } from "./copy-button"
 import { Toggle } from "./toggle"
 import "./comparison-table.css"
 
@@ -35,6 +37,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
   const tabStop = comparisonValid(props, roving) ?? selected ?? comparisonFirst(props)
   const detailRow = props.rows.find((row) => row.id === selected?.row)
   const detailColumn = props.columns.find((column) => column.id === selected?.column)
+  const reading = comparisonReading(detailRow, detailColumn)
   const activeRow = active?.row
   const activeColumn = active?.column
 
@@ -126,6 +129,9 @@ export function ComparisonTable(props: ComparisonTableProps) {
               ))}
             </tbody>
           </table>
+          {reading ? (
+            <CopyButton key={reading} text={reading} label="Copy pinned value" variant="ghost" size="icon" />
+          ) : null}
         </div>
       </div>
       <div
@@ -139,9 +145,7 @@ export function ComparisonTable(props: ComparisonTableProps) {
             <strong>
               {detailRow.label} · {detailColumn.label}
             </strong>
-            <span>
-              {detailRow.values[detailColumn.id] ?? "—"} {detailRow.unit}
-            </span>
+            <span>{reading ?? "—"}</span>
           </>
         ) : (
           <span>

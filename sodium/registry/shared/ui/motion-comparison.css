@@ -1,0 +1,250 @@
+@layer sodium {
+  [data-slot="motion-comparison"] {
+    display: grid;
+    container: sd-compare / inline-size;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--sd-block-gap);
+    width: 100%;
+    min-width: 0;
+    align-content: start;
+    padding: var(--sd-block-padding);
+    border-radius: var(--sd-block-radius);
+    color: var(--sd-fg);
+    background: var(--sd-surface);
+    font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+    overflow-wrap: anywhere;
+  }
+  [data-slot="motion-comparison-controls"] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    & [data-sd-segmented] {
+      grid-auto-columns: auto;
+    }
+  }
+  [data-sd-compare-tracks] {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-slot="motion-comparison-track"] {
+    display: grid;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+  [data-sd-compare-info] {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    justify-content: space-between;
+    & strong {
+      font-weight: 560;
+    }
+    & span {
+      font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
+      color: var(--sd-muted-fg);
+    }
+  }
+  [data-sd-compare-stage] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+    height: 7rem;
+    border-radius: var(--sd-radius);
+    overflow: hidden;
+    background: var(--sd-muted);
+  }
+  [data-sd-compare-move] {
+    animation-duration: var(--sd-duration-compare, var(--sd-duration-scene));
+    animation-timing-function: var(--curve);
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
+  [data-sd-compare-trace] {
+    position: relative;
+    margin-inline: max(2rem, 16%);
+    display: grid;
+    align-items: center;
+    height: 2.25rem;
+    &::before {
+      content: "";
+      height: 1px;
+      background: var(--sd-border-control);
+    }
+  }
+  :is([data-sd-trace-sample], [data-sd-trace-head]) {
+    position: absolute;
+    inset: 0;
+  }
+  [data-sd-trace-sample]::before,
+  [data-sd-trace-head] > span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    margin-left: -1.125rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+  }
+  [data-sd-trace-sample]::before {
+    content: "";
+    border: 1px solid color-mix(in oklch, var(--sd-fg) 30%, transparent);
+  }
+  [data-sd-trace-head] {
+    animation-name: sd-compare-travel;
+    & > span {
+      background: var(--sd-primary);
+      color: var(--sd-primary-fg);
+    }
+  }
+  [data-sd-compare-switch] {
+    position: relative;
+    justify-self: center;
+    width: 6.5rem;
+    height: 3.5rem;
+    border-radius: 2rem;
+    background: color-mix(in oklch, var(--sd-fg) 28%, transparent);
+  }
+  [data-sd-switch-fill] {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--sd-primary);
+    animation-name: sd-compare-fill;
+  }
+  [data-sd-switch-dot] {
+    position: absolute;
+    top: 0.25rem;
+    left: 0.25rem;
+    width: 3rem;
+    height: 3rem;
+    background: var(--sd-primary-fg);
+    border-radius: 50%;
+    animation-name: sd-compare-travel;
+  }
+  [data-sd-compare-fan] {
+    position: relative;
+    width: 2.75rem;
+    height: 4.75rem;
+    justify-self: center;
+    margin-top: 0.5rem;
+  }
+  [data-sd-compare-leaf] {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% calc(100% - 0.75rem);
+    border-radius: var(--sd-radius-sm);
+    border: 1.5px solid var(--sd-fg);
+    background: var(--sd-surface);
+    animation-name: sd-compare-open;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0.5rem 0.5rem auto;
+      height: 0.25rem;
+      border-block: 1px solid currentColor;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto calc(50% - 0.25rem) 0.5rem;
+      height: 0.5rem;
+      background: currentColor;
+      border-radius: 50%;
+    }
+    &:last-child {
+      background: var(--sd-primary);
+      color: var(--sd-primary-fg);
+    }
+  }
+  [data-sd-compare-foot] {
+    display: grid;
+    align-items: center;
+    gap: 0.25rem;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    & [data-slot="slider"] {
+      width: auto;
+      margin: 0 0.75rem;
+    }
+    & [data-slot="slider-control"] {
+      height: 2.75rem;
+    }
+    & [data-sd-compare-time] {
+      font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
+      color: var(--sd-muted-fg);
+      min-width: 4rem;
+      text-align: end;
+      white-space: nowrap;
+    }
+  }
+  [data-sd-compare-reduced] {
+    display: none;
+    margin: 0;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-xs);
+  }
+  @keyframes sd-compare-travel {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes sd-compare-fill {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sd-compare-open {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(var(--angle));
+    }
+  }
+  @keyframes sd-compare-fade {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @container sd-compare (width < 22rem) {
+    [data-slot="motion-comparison-controls"] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      & [data-sd-segmented] {
+        grid-auto-columns: minmax(0, 1fr);
+      }
+      & [data-slot="segmented-control-item"] {
+        padding-inline: 0.25rem;
+      }
+    }
+    [data-sd-compare-stage] {
+      height: 6.5rem;
+    }
+    [data-sd-compare-foot] [data-sd-compare-time] {
+      min-width: 3.25rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="motion-comparison"][data-playing] [data-sd-compare-move] {
+      animation-name: sd-compare-fade;
+      animation-timing-function: ease;
+    }
+    [data-sd-compare-reduced] {
+      display: block;
+    }
+  }
+}

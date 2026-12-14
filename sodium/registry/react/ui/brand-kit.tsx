@@ -1,20 +1,16 @@
 "use client"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import type { ChangeDetails } from "@ui-sdk/core"
 import type { SegmentedControlValueChangeReason } from "@ui-sdk/core/segmented-control"
-import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
-import { Button } from "./button"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
+import { CopyButton } from "./copy-button"
+import { ColorSwatch } from "./color-swatch"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "./tabs"
 import { Toggle } from "./toggle"
 import {
   BRAND_SURFACE_HEX,
-  contrastInk,
-  contrastRatio,
-  copyBrandText,
   formatBrandColor,
   formatBrandTokensCss,
-  formatContrast,
   formatTypeScaleCss,
   weightLabel,
   type BrandColor,
@@ -61,39 +57,6 @@ export type BrandKitProps = {
   onCopy?: (payload: BrandCopyPayload) => void
 }
 
-function CopyIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-      <path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />
-    </svg>
-  )
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="m3.5 8.5 3 3 6-6.5" />
-    </svg>
-  )
-}
-
 function ConstructionGrid() {
   return (
     <svg
@@ -121,16 +84,6 @@ export function BrandKit(props: BrandKitProps) {
   const [showGrid, setShowGrid] = useState(false)
   const [selectedFamilyId, setSelectedFamilyId] = useState<string | undefined>(undefined)
   const [selectedWeight, setSelectedWeight] = useState<number | undefined>(undefined)
-  const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const [announcement, setAnnouncement] = useState("")
-
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    }
-  }, [])
-
   const section: BrandKitSection = props.section ?? internalSection ?? props.defaultSection ?? "marks"
   const surface: BrandSurface = props.surface ?? internalSurface ?? props.defaultSurface ?? "light"
   const colorFormat: BrandColorFormat = props.colorFormat ?? internalFormat ?? props.defaultColorFormat ?? "hex"
@@ -140,21 +93,6 @@ export function BrandKit(props: BrandKitProps) {
     const preferred = selectedWeight ?? 400
     return activeTypeface.weights.includes(preferred) ? preferred : activeTypeface.weights[0]
   })()
-
-  const triggerCopy = async (key: string, payload: BrandCopyPayload) => {
-    if (!(await copyBrandText(payload.value))) {
-      setCopiedKey(null)
-      setAnnouncement(`Could not copy ${payload.label}`)
-      return
-    }
-    setCopiedKey(key)
-    setAnnouncement(`Copied ${payload.label}`)
-    props.onCopy?.(payload)
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
-    copyTimerRef.current = setTimeout(() => {
-      setCopiedKey((current) => (current === key ? null : current))
-    }, 1800)
-  }
 
   const handleSectionChange = (next: string | null) => {
     if (next !== "marks" && next !== "palette" && next !== "typography") return
@@ -188,35 +126,18 @@ export function BrandKit(props: BrandKitProps) {
         </div>
 
         <div data-sd-brand-controls="">
-          <SegmentedControl
-            aria-label="Preview surface"
-            data-sd-brand-segmented=""
-            value={surface}
-            onValueChange={handleSurfaceChange}
-          >
-            <SegmentedControlIndicator />
+          <SegmentedControl aria-label="Preview surface" size="xs" value={surface} onValueChange={handleSurfaceChange}>
             <SegmentedControlItem value="light">Light</SegmentedControlItem>
             <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
           </SegmentedControl>
 
-          <Button
-            variant="outline"
+          <CopyButton
             size="sm"
-            data-sd-brand-copy-global=""
-            data-copied={copiedKey === "tokens" ? "" : undefined}
+            label="Copy CSS"
             aria-label="Copy CSS tokens"
-            onClick={() => {
-              void triggerCopy("tokens", {
-                kind: "tokens",
-                id: "tokens",
-                label: "CSS tokens",
-                value: formatBrandTokensCss(props.name, props.palette, props.typography),
-              })
-            }}
-          >
-            {copiedKey === "tokens" ? <CheckIcon /> : <CopyIcon />}
-            {copiedKey === "tokens" ? "Copied" : "Copy CSS"}
-          </Button>
+            text={formatBrandTokensCss(props.name, props.palette, props.typography)}
+            onCopy={(value) => props.onCopy?.({ kind: "tokens", id: "tokens", label: "CSS tokens", value })}
+          />
         </div>
       </header>
 
@@ -256,44 +177,30 @@ export function BrandKit(props: BrandKitProps) {
           </div>
 
           <div data-sd-brand-marks="">
-            {props.marks.map((mark) => {
-              const key = `mark:${mark.id}`
-              const isCopied = copiedKey === key
-              return (
-                <div key={mark.id} data-sd-brand-mark="" data-grid={showGrid ? "" : undefined}>
-                  <div data-sd-brand-mark-stage="">
-                    <ConstructionGrid />
-                    <div data-sd-brand-mark-art="">{mark.preview()}</div>
-                  </div>
-                  <div data-sd-brand-mark-foot="">
-                    <div data-sd-brand-mark-meta="">
-                      <strong>{mark.name}</strong>
-                      <small>
-                        {mark.usage} · {mark.spec}
-                      </small>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-sd-brand-copy=""
-                      data-copied={isCopied ? "" : undefined}
-                      aria-label={`Copy ${mark.name} SVG`}
-                      onClick={() => {
-                        void triggerCopy(key, {
-                          kind: "svg",
-                          id: mark.id,
-                          label: `${mark.name} SVG`,
-                          value: mark.svg,
-                        })
-                      }}
-                    >
-                      {isCopied ? <CheckIcon /> : <CopyIcon />}
-                      {isCopied ? "Copied" : "SVG"}
-                    </Button>
-                  </div>
+            {props.marks.map((mark) => (
+              <div key={mark.id} data-sd-brand-mark="" data-grid={showGrid ? "" : undefined}>
+                <div data-sd-brand-mark-stage="">
+                  <ConstructionGrid />
+                  <div data-sd-brand-mark-art="">{mark.preview()}</div>
                 </div>
-              )
-            })}
+                <div data-sd-brand-mark-foot="">
+                  <div data-sd-brand-mark-meta="">
+                    <strong>{mark.name}</strong>
+                    <small>
+                      {mark.usage} · {mark.spec}
+                    </small>
+                  </div>
+                  <CopyButton
+                    variant="ghost"
+                    size="sm"
+                    label="SVG"
+                    aria-label={`Copy ${mark.name} SVG`}
+                    text={mark.svg}
+                    onCopy={(value) => props.onCopy?.({ kind: "svg", id: mark.id, label: `${mark.name} SVG`, value })}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </TabsPanel>
 
@@ -302,11 +209,10 @@ export function BrandKit(props: BrandKitProps) {
             <span data-sd-brand-hint="">Contrast vs {BRAND_SURFACE_HEX[surface]}</span>
             <SegmentedControl
               aria-label="Color format"
-              data-sd-brand-segmented=""
+              size="xs"
               value={colorFormat}
               onValueChange={handleFormatChange}
             >
-              <SegmentedControlIndicator />
               <SegmentedControlItem value="hex">HEX</SegmentedControlItem>
               <SegmentedControlItem value="oklch">OKLCH</SegmentedControlItem>
               <SegmentedControlItem value="token">Token</SegmentedControlItem>
@@ -314,46 +220,19 @@ export function BrandKit(props: BrandKitProps) {
           </div>
 
           <div data-sd-brand-palette="">
-            {props.palette.map((color) => {
-              const key = `color:${color.id}`
-              const isCopied = copiedKey === key
-              const formatted = formatBrandColor(color, colorFormat)
-              const ratio = formatContrast(contrastRatio(color.hex, BRAND_SURFACE_HEX[surface]))
-              return (
-                <ButtonPrimitive
-                  key={color.id}
-                  data-sd-brand-swatch=""
-                  data-copied={isCopied ? "" : undefined}
-                  aria-label={`Copy ${color.name}`}
-                  onClick={() => {
-                    void triggerCopy(key, {
-                      kind: "color",
-                      id: color.id,
-                      label: `${color.name} (${formatted})`,
-                      value: formatted,
-                    })
-                  }}
-                >
-                  <span
-                    data-sd-brand-chip=""
-                    style={{
-                      backgroundColor: color.hex,
-                      color: contrastInk(color.hex),
-                    }}
-                  >
-                    <span data-sd-brand-contrast="">{ratio}</span>
-                  </span>
-                  <span data-sd-brand-swatch-info="">
-                    <span data-sd-brand-swatch-top="">
-                      <strong>{color.name}</strong>
-                      <span data-sd-brand-swatch-status="">{isCopied ? "Copied" : "Copy"}</span>
-                    </span>
-                    <code>{formatted}</code>
-                    <small>{color.role}</small>
-                  </span>
-                </ButtonPrimitive>
-              )
-            })}
+            {props.palette.map((color) => (
+              <ColorSwatch
+                key={color.id}
+                label={color.name}
+                hex={color.hex}
+                value={formatBrandColor(color, colorFormat)}
+                description={color.role}
+                compareTo={BRAND_SURFACE_HEX[surface]}
+                onCopy={(value) =>
+                  props.onCopy?.({ kind: "color", id: color.id, label: `${color.name} (${value})`, value })
+                }
+              />
+            ))}
           </div>
         </TabsPanel>
 
@@ -364,13 +243,12 @@ export function BrandKit(props: BrandKitProps) {
                 {props.typography.length > 1 ? (
                   <SegmentedControl
                     aria-label="Typeface"
-                    data-sd-brand-segmented=""
+                    size="xs"
                     value={activeTypeface.id}
                     onValueChange={(next) => {
                       if (next) setSelectedFamilyId(next)
                     }}
                   >
-                    <SegmentedControlIndicator />
                     {props.typography.map((family) => (
                       <SegmentedControlItem key={family.id} value={family.id}>
                         {family.name}
@@ -385,13 +263,12 @@ export function BrandKit(props: BrandKitProps) {
 
                 <SegmentedControl
                   aria-label="Font weight"
-                  data-sd-brand-segmented=""
+                  size="xs"
                   value={String(activeWeight)}
                   onValueChange={(next) => {
                     if (next) setSelectedWeight(Number(next))
                   }}
                 >
-                  <SegmentedControlIndicator />
                   {activeTypeface.weights.map((w) => (
                     <SegmentedControlItem key={w} value={String(w)} aria-label={`${weightLabel(w)} ${w}`}>
                       {w}
@@ -420,60 +297,49 @@ export function BrandKit(props: BrandKitProps) {
               </div>
 
               <div data-sd-brand-scale="">
-                {activeTypeface.scale.map((step) => {
-                  const key = `type:${activeTypeface.id}:${step.id}`
-                  const isCopied = copiedKey === key
-                  return (
-                    <div key={step.id} data-sd-brand-scale-row="">
-                      <div data-sd-brand-scale-label="">
-                        <strong>{step.role}</strong>
-                        <span>
-                          {step.size} / {step.lineHeight}
-                          {step.tracking ? ` · ${step.tracking}` : ""}
-                        </span>
-                      </div>
-                      <span
-                        data-sd-brand-scale-sample=""
-                        style={{
-                          fontFamily: activeTypeface.stack,
-                          fontSize: step.size,
-                          fontWeight: activeWeight,
-                          lineHeight: step.lineHeight,
-                          ...(step.tracking ? { letterSpacing: step.tracking } : {}),
-                        }}
-                      >
-                        {step.sample}
+                {activeTypeface.scale.map((step) => (
+                  <div key={step.id} data-sd-brand-scale-row="">
+                    <div data-sd-brand-scale-label="">
+                      <strong>{step.role}</strong>
+                      <span>
+                        {step.size} / {step.lineHeight}
+                        {step.tracking ? ` · ${step.tracking}` : ""}
                       </span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        data-sd-brand-copy=""
-                        data-copied={isCopied ? "" : undefined}
-                        aria-label={`Copy ${step.role} CSS`}
-                        onClick={() => {
-                          void triggerCopy(key, {
-                            kind: "type",
-                            id: `${activeTypeface.id}:${step.id}`,
-                            label: `${step.role} CSS`,
-                            value: formatTypeScaleCss(activeTypeface, step, activeWeight),
-                          })
-                        }}
-                      >
-                        {isCopied ? <CheckIcon /> : <CopyIcon />}
-                        {isCopied ? "Copied" : "CSS"}
-                      </Button>
                     </div>
-                  )
-                })}
+                    <span
+                      data-sd-brand-scale-sample=""
+                      style={{
+                        fontFamily: activeTypeface.stack,
+                        fontSize: step.size,
+                        fontWeight: activeWeight,
+                        lineHeight: step.lineHeight,
+                        ...(step.tracking ? { letterSpacing: step.tracking } : {}),
+                      }}
+                    >
+                      {step.sample}
+                    </span>
+                    <CopyButton
+                      variant="ghost"
+                      size="sm"
+                      label="CSS"
+                      aria-label={`Copy ${step.role} CSS`}
+                      text={formatTypeScaleCss(activeTypeface, step, activeWeight)}
+                      onCopy={(value) =>
+                        props.onCopy?.({
+                          kind: "type",
+                          id: `${activeTypeface.id}:${step.id}`,
+                          label: `${step.role} CSS`,
+                          value,
+                        })
+                      }
+                    />
+                  </div>
+                ))}
               </div>
             </>
           ) : null}
         </TabsPanel>
       </Tabs>
-
-      <span data-sd-brand-sr="" role="status" aria-live="polite">
-        {announcement}
-      </span>
     </section>
   )
 }

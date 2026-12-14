@@ -11,11 +11,8 @@
     background: var(--sd-surface);
     color: var(--sd-fg);
 
-    &[data-status="complete"] [data-sd-upload-icon] {
-      color: var(--sd-success);
-    }
-    &[data-status="error"] [data-sd-upload-icon] {
-      color: var(--sd-danger);
+    &[data-status="complete"] [data-slot="status-glyph"] {
+      --sd-glyph-color: var(--sd-success);
     }
     &[data-status="error"] [data-slot="progress-indicator"] {
       background: var(--sd-danger);
@@ -32,18 +29,6 @@
     display: flex;
     align-items: center;
     gap: 0.75rem;
-  }
-
-  [data-sd-upload-icon] {
-    display: grid;
-    place-items: center;
-    flex: 0 0 1.5rem;
-    width: 1.5rem;
-    height: 1.5rem;
-    background: transparent;
-    font-size: var(--sd-text-lg);
-    font-weight: 600;
-    transition: color var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-upload-name] {

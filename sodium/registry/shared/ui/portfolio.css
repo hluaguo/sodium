@@ -28,7 +28,7 @@
     & > section:focus {
       outline: none;
     }
-    & h2 {
+    & [data-slot="portfolio-heading"] {
       margin: 0 0 1.5rem;
       font-size: 1.125rem;
       font-weight: 600;
@@ -43,7 +43,7 @@
     font-size: 1rem;
     line-height: 1.65;
 
-    & h1 {
+    & [data-slot="portfolio-title"] {
       margin: 0;
       color: var(--sd-fg);
       font-size: clamp(1.5rem, 5cqi, 2.25rem);
@@ -73,7 +73,7 @@
     border-top: 1px solid var(--sd-border);
     font-size: var(--sd-text-sm);
 
-    & h2 {
+    & [data-slot="portfolio-heading"] {
       margin-bottom: 0;
     }
     & a {

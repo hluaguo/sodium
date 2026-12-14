@@ -1,0 +1,59 @@
+@layer sodium {
+  [data-slot="globe"] {
+    display: grid;
+    place-items: center;
+    position: relative;
+    width: min(100%, var(--sd-globe-size, 24rem));
+    aspect-ratio: 1;
+    color: var(--sd-fg);
+    isolation: isolate;
+    & > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      color: inherit;
+    }
+    & [data-sd-globe-marker] {
+      position: absolute;
+      box-sizing: border-box;
+      width: 1rem;
+      height: 1rem;
+      border-radius: 50%;
+      border: 2px solid var(--sd-bg);
+      background: currentColor;
+      outline: 1px solid currentColor;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & [data-sd-globe-marker]::after {
+      content: "";
+      position: absolute;
+      inset: -0.25rem;
+      border-radius: inherit;
+      border: 1px solid currentColor;
+      animation: sd-globe-locate calc(var(--sd-duration-scene) * 1.75) var(--sd-ease-out) both;
+    }
+    & canvas[data-turning] + [data-sd-globe-marker] {
+      opacity: 0;
+      transition-duration: var(--sd-delay-enter);
+      &::after {
+        animation: none;
+      }
+    }
+  }
+  @keyframes sd-globe-locate {
+    from {
+      transform: scale(1);
+      opacity: 0.8;
+    }
+    to {
+      transform: scale(3.5);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="globe"] [data-sd-globe-marker]::after {
+      display: none;
+    }
+  }
+}

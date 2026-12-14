@@ -13,6 +13,7 @@ import {
   Switch,
 } from "solid-js"
 import { itemHref, type RegistryItem } from "./lib/catalog.ts"
+import { recipes } from "@registry/recipes"
 import {
   BLOCK_GROUPS,
   COMPONENT_FAMILIES,
@@ -26,18 +27,17 @@ import {
 import { DialogTrigger } from "@ui-sdk/solid/dialog"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
-import { path } from "./router"
+import { path, RouteAnchor } from "./router"
 
 import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
 
-import { SavedExamples } from "./lib/saved-examples"
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
 import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
 import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
 import { prefetchComponent } from "./lib/prefetch"
-import { isKnownPage, openSearch, SearchPalette, SearchTrigger } from "./lib/search"
+import { openSearch, SearchPalette, SearchTrigger } from "./lib/search"
 import { DockGlyph } from "./lib/site-dock"
 import { theme, toggleSiteTheme } from "./lib/theme"
 import { dismissStarInvite, SiteToaster } from "./lib/notify"
@@ -53,8 +53,9 @@ const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.C
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
 const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
-const StarterPage = lazy(() => import("./pages/starter").then((m) => ({ default: m.StarterPage })))
 const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
+const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
+const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 
 function ThemeToggle() {
@@ -153,7 +154,7 @@ const SECTIONS = [
     label: "Docs",
     shortLabel: "Docs",
     icon: "docs",
-    match: (p: string) => p === "/docs" || p.startsWith("/docs/"),
+    match: (p: string) => p === "/docs" || p.startsWith("/docs/") || p === "/recipes" || p.startsWith("/recipes/"),
   },
 ] as const
 
@@ -257,9 +258,6 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
           </div>
         </Show>
         <div class="mobile-menu-meta">
-          <a href="/starter" class="chip-link">
-            Project starter
-          </a>
           <a href="/brand" class="chip-link">
             Brand kit
           </a>
@@ -271,6 +269,38 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
 
 function SiteChrome() {
   const [menu, setMenu] = createSignal(false)
+  const [tucked, setTucked] = createSignal(() => {
+    path()
+    menu()
+    return false
+  })
+  let chrome!: HTMLElement
+  const reveal = () => setTucked(false)
+  createEffect(
+    () => [path(), menu()] as const,
+    ([pathname, open]) => {
+      if (pathname === "/" || open) return
+      let edge = Math.max(0, scrollY)
+      const dock = chrome.querySelector<HTMLElement>(".site-dock")
+      const scroll = () => {
+        const top = Math.max(0, scrollY)
+        if (top > 80 && Math.abs(top - edge) < 24) return
+        setTucked(top > 80 && top > edge && !dock?.matches(":has(:focus-visible)"))
+        edge = top
+      }
+      const approach = (event: PointerEvent) => {
+        if (event.pointerType === "mouse" && !event.buttons && event.clientY >= innerHeight - 8) reveal()
+      }
+      dock?.addEventListener("focusin", reveal)
+      window.addEventListener("scroll", scroll, { passive: true })
+      window.addEventListener("pointermove", approach, { passive: true })
+      return () => {
+        dock?.removeEventListener("focusin", reveal)
+        window.removeEventListener("scroll", scroll)
+        window.removeEventListener("pointermove", approach)
+      }
+    },
+  )
   const destinations = SECTIONS.map((section) => ({
     ...section,
     id: section.href,
@@ -285,14 +315,31 @@ function SiteChrome() {
     return () => narrow.removeEventListener("change", closeWideMenu)
   })
   return (
-    <header class="site-chrome" data-agent-hidden>
+    <header
+      ref={chrome}
+      class="site-chrome"
+      data-agent-hidden
+      data-compact={path() !== "/" ? "" : undefined}
+      data-tucked={tucked() ? "" : undefined}
+    >
       <Logo />
       <div class="site-tools">
-        <SavedExamples />
         <GitHubLink />
         <ThemeToggle />
       </div>
       <Dialog open={menu()} onOpenChange={setMenu}>
+        <Show when={tucked()}>
+          <button
+            type="button"
+            class="dock-handle"
+            aria-label="Show navigation"
+            title="Show navigation"
+            onClick={(event) => {
+              reveal()
+              if (event.detail === 0) chrome.querySelector<HTMLElement>(".site-dock a")?.focus({ preventScroll: true })
+            }}
+          />
+        </Show>
         <FloatingDock
           mode="navigation"
           class="site-dock chrome-glass"
@@ -379,6 +426,9 @@ function GuideSidebarLinks() {
         </a>
         <a href="/templates">
           Templates <span class="nav-count">{TEMPLATES.length}</span>
+        </a>
+        <a href="/recipes">
+          Recipes <span class="nav-count">{recipes.length}</span>
         </a>
       </div>
     </>
@@ -516,7 +566,7 @@ function Footer() {
           <a href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
             GitHub
           </a>
-          <a href="/starter">Project starter</a>
+          <a href="/recipes">Recipes</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -528,8 +578,8 @@ function Footer() {
 }
 
 function App() {
-  trackRecentPages(isKnownPage)
   const meta = createMemo(() => pageMeta(path()))
+  trackRecentPages((href) => href !== "/" && meta()?.path === href)
   createEffect(meta, applyHead)
   const section = () => {
     switch (meta()?.kind) {
@@ -556,7 +606,8 @@ function App() {
     isCatalog() ||
     isPrimitives() ||
     isTemplatesIndex() ||
-    meta()?.kind === "starter"
+    meta()?.kind === "recipes" ||
+    meta()?.kind === "recipe"
 
   return (
     <div class="shell" data-sd-shell="">
@@ -585,9 +636,6 @@ function App() {
                   <Match when={isBlocksIndex()}>
                     <Blocks />
                   </Match>
-                  <Match when={meta()?.kind === "starter"}>
-                    <StarterPage />
-                  </Match>
                   <Match when={isBrand()}>
                     <BrandPage />
                   </Match>
@@ -597,11 +645,17 @@ function App() {
                   <Match when={isTemplatesIndex()}>
                     <Templates />
                   </Match>
+                  <Match when={meta()?.kind === "recipes"}>
+                    <Recipes />
+                  </Match>
+                  <Match when={meta()?.recipe} keyed>
+                    {(recipe) => <RecipePage recipe={recipe} />}
+                  </Match>
                 </Switch>
               </main>
             }
           >
-            <div class={["layout", { "layout-block": Boolean(meta()?.item?.block) }]}>
+            <div class={["layout", { "layout-block": Boolean(meta()?.item?.showcase) }]}>
               <Sidebar mode={section()} />
               <main class="main">
                 <Switch fallback={<NotFound />}>
@@ -614,6 +668,7 @@ function App() {
               <Toc />
             </div>
           </Show>
+          <RouteAnchor />
         </Loading>
       </Errored>
       <Footer />

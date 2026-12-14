@@ -1,16 +1,11 @@
-import { createSignal, createEffect, createMemo, For, Show } from "solid-js"
+import { createSignal, createEffect, createMemo, For, Show, lazy, Loading, Errored } from "solid-js"
 import { Button } from "@/components/ui/button"
+import { groups as registryGroups } from "@registry/groups"
 import { primitiveNote } from "@registry/primitive-notes"
-import { installPrompt, resourcesFor, type RegistryItem } from "../lib/catalog.ts"
+import { recipeHref, recipesFor } from "@registry/recipes"
+import { installPrompt, partsOf, usedBy, resourcesFor, type RegistryItem } from "../lib/catalog.ts"
 import { scrollSpy, scrollToSection } from "@/lib/sodium-scroll-spy"
-import {
-  itemHref,
-  matchesCollection,
-  searchTerms,
-  PRIMITIVE_GROUPS,
-  PRIMITIVES,
-  primitiveConsumers,
-} from "../lib/discovery"
+import { itemHref, matchesCollection, searchTerms, PRIMITIVE_GROUPS, PRIMITIVES } from "../lib/discovery"
 import { LoadFallback, SourceFile } from "../lib/code"
 import { useApi } from "../lib/docs-cache"
 import { useCollectionState } from "../lib/collection-state"
@@ -19,13 +14,13 @@ import { notify } from "../lib/notify"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
-import { prefetchComponent } from "../lib/prefetch"
+import { ItemLinks } from "./item-links"
 import { useGlide, useSegmentedIndicator } from "../lib/motion"
 import { CollectionFilter, ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./primitives.css"
 
-const SHOWN = 6
+const PrimitiveDemo = lazy(() => import("./primitive-demo"))
 const content = new Map(
   PRIMITIVE_GROUPS.flatMap((group) =>
     group.items.map(
@@ -37,7 +32,8 @@ const content = new Map(
             item.description,
             group.title,
             ...searchTerms(item),
-            ...primitiveConsumers(item.name).map((consumer) => consumer.title),
+            ...usedBy(item.name).map((consumer) => consumer.title),
+            ...recipesFor(item.name).map((recipe) => recipe.title),
           ].join(" "),
         ] as const,
     ),
@@ -46,53 +42,6 @@ const content = new Map(
 
 const CODE = /([A-Za-z]\w*\([^)]*\)|data-[a-z-]+)/
 const segments = (text: string) => text.split(CODE).map((value, index) => ({ value, code: index % 2 === 1 }))
-
-const prefetch = (item: RegistryItem) => {
-  if (item.layer !== "primitive") prefetchComponent(item.name)
-}
-
-function ItemLinks(props: { label: string; items: RegistryItem[] }) {
-  const [open, setOpen] = createSignal(false)
-  const shown = () => props.items.slice(0, SHOWN)
-  const hidden = () => props.items.length - SHOWN
-  return (
-    <Show when={props.items.length}>
-      <div class="primitive-relation">
-        <dt>{props.label}</dt>
-        <dd>
-          <For each={shown()}>
-            {(item) => (
-              <a href={itemHref(item)} onPointerEnter={() => prefetch(item)} onFocus={() => prefetch(item)}>
-                {item.title}
-              </a>
-            )}
-          </For>
-          <Show when={hidden() > 0}>
-            <button
-              type="button"
-              class="primitive-more"
-              aria-expanded={open() ? "true" : "false"}
-              onClick={() => setOpen((value) => !value)}
-            >
-              {open() ? "Show less" : `+${hidden()} more`}
-            </button>
-          </Show>
-          <Show when={open()}>
-            <span class="primitive-extra-links">
-              <For each={props.items.slice(SHOWN)}>
-                {(item) => (
-                  <a href={itemHref(item)} onPointerEnter={() => prefetch(item)} onFocus={() => prefetch(item)}>
-                    {item.title}
-                  </a>
-                )}
-              </For>
-            </span>
-          </Show>
-        </dd>
-      </div>
-    </Show>
-  )
-}
 
 function PrimitiveCode(props: { item: RegistryItem }) {
   const [source, setSource] = createSignal(false)
@@ -107,7 +56,7 @@ function PrimitiveCode(props: { item: RegistryItem }) {
     const library = framework()
     const tokens = tokenSystem()
     try {
-      const { downloadPrimitive } = await import("../lib/starter-archive")
+      const { downloadPrimitive } = await import("../lib/primitive-download")
       await downloadPrimitive(name, library, tokens)
     } catch (error) {
       notify("Couldn’t download the primitive", {
@@ -144,6 +93,13 @@ function PrimitiveCode(props: { item: RegistryItem }) {
           </Button>
         </div>
       </div>
+      <Show when={!source() && registryGroups.primitive.Controls.includes(props.item.name)}>
+        <Errored fallback={(_, retry) => <LoadFallback failed retry={retry} />}>
+          <Loading fallback={<div class="primitive-demo" aria-busy="true" />}>
+            <PrimitiveDemo name={props.item.name} title={props.item.title} />
+          </Loading>
+        </Errored>
+      </Show>
       <Show when={file()} fallback={<LoadFallback failed={api.failed()} retry={api.retry} />}>
         {(entry) => <SourceFile file={entry()} />}
       </Show>
@@ -154,8 +110,9 @@ function PrimitiveCode(props: { item: RegistryItem }) {
 
 function Primitive(props: { item: RegistryItem }) {
   const [expanded, setExpanded] = createSignal(false)
-  const buildsOn = () => PRIMITIVES.filter((primitive) => props.item.registryDependencies.includes(primitive.name))
-  const usedBy = () => primitiveConsumers(props.item.name)
+  const buildsOn = createMemo(() => partsOf(props.item.name))
+  const consumers = createMemo(() => usedBy(props.item.name))
+  const recipes = createMemo(() => recipesFor(props.item.name))
 
   return (
     <li class="primitive" id={props.item.name}>
@@ -171,10 +128,18 @@ function Primitive(props: { item: RegistryItem }) {
             {(part) => (part.code ? <code>{part.value}</code> : part.value)}
           </For>
         </p>
-        <Show when={buildsOn().length || usedBy().length}>
-          <dl class="primitive-relations">
-            <ItemLinks label="Builds on" items={buildsOn()} />
-            <ItemLinks label="Used by" items={usedBy()} />
+        <Show when={buildsOn().length || consumers().length || recipes().length}>
+          <dl class="item-relations">
+            <ItemLinks label="Built from" items={buildsOn()} />
+            <ItemLinks label="Used by" items={consumers()} />
+            <Show when={recipes().length}>
+              <div class="item-relation">
+                <dt>Recipes</dt>
+                <dd>
+                  <For each={recipes()}>{(recipe) => <a href={recipeHref(recipe)}>{recipe.title}</a>}</For>
+                </dd>
+              </div>
+            </Show>
           </dl>
         </Show>
       </div>
@@ -244,13 +209,13 @@ function Primitives() {
 
   return (
     <article class="showcase primitives-showcase" data-agent-hidden>
-      <ShowcaseHead title="Primitives" count={PRIMITIVES.length}>
-        Headless TypeScript helpers for your own markup. Open Code to copy an example, read the source or download a
-        helper with its dependencies. <a href="/docs/introduction">How the layers fit together</a>
-      </ShowcaseHead>
+      <ShowcaseHead title="Primitives" count={matching().size} />
       <div class="primitive-search">
         <CollectionFilter {...search} placeholder="Filter primitives" />
-        <span role="status">
+        <a class="primitive-guide" href="/docs/introduction">
+          Layer guide
+        </a>
+        <span role="status" class="sr-only">
           {matching().size} of {PRIMITIVES.length} primitives
         </span>
       </div>

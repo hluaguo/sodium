@@ -1,4 +1,22 @@
 const notes: Record<string, string> = {
+  "copy-control":
+    "Bind the root to a native button. The control ignores duplicate presses while writing, reports success or error, and resets after two seconds. Set resetAfter in milliseconds to change the delay. Release the binding when the button unmounts.",
+  "action-control":
+    "Bind the root to a button. While its action runs, further presses are ignored. Let the promise reject to show the retry state. Pass state to manage the result yourself.",
+  "undo-control":
+    "Keep both buttons inside the root. After the first press, press the trigger again or use Escape to undo. End or the confirm button commits immediately. Destroying the control clears the pending timer.",
+  "hold-control":
+    "Hold the supplied button for 900 ms. A trusted activation from assistive technology arms it for a second press. Keep the button text accessible. Return the cleanup when the view closes.",
+  "slide-control":
+    "Give the rail an accessible name and a child marked data-sd-slide-thumb. Set its touch-action to none and position the thumb using the reported percentage. Use an optional data-sd-slide-travel element to set the available distance.",
+  "angle-control":
+    "Give the element an accessible name. The control announces whole degrees. Use arrow keys for single steps and Page Up or Page Down for 15 degrees.",
+  "drawing-grid":
+    "Start with three rows of three gridcells. Give each cell a zero-based data-sd-pixel index in row order. Draw with the pointer or use arrow keys and Space. setCell takes a one-based row, column and fill state.",
+  "glyph-matrix":
+    "Each row is a string of # and . characters. glyphLine interpolates across skipped cells using zero-based indices. glyphSvg produces an SVG that inherits the text color.",
+  "cubic-bezier":
+    "CSS requires both X coordinates to be between 0 and 1. Y can exceed those bounds to create overshoot. Sample bezierProgress at a fraction of the duration.",
   "ambient-motion":
     "Pass a Web Animation and its element. Call the returned function when the element unmounts, and cancel the animation when you no longer need it.",
   bento:
@@ -17,6 +35,8 @@ const notes: Record<string, string> = {
   distribution:
     "The median is 46 and the 95th percentile is 74.2. Non-finite readings are skipped. Empty samples produce no bins and return undefined for percentiles.",
   "download-text": "Call this from a user action. The browser handles the location and may ask for confirmation.",
+  reorder:
+    "Indices start at zero. The destination clamps to the nearest end. An invalid source, a noninteger index or an unchanged position returns the original array, so callers can skip unnecessary work.",
   flip: "Give each row a unique, stable data-id. The callback returns true only when the order changes. Include the theme stylesheet to use Sodium’s motion tokens.",
   "hover-collection":
     "Attach the handlers to a list. The last label stays visible between items and clears when the pointer leaves the list. Call the returned function on unmount.",
@@ -24,14 +44,18 @@ const notes: Record<string, string> = {
     "Save this string as a .ics file with the text/calendar media type. Keep the UID stable when updating an event. Event times are serialized in UTC.",
   "pending-action":
     "Bind the returned function to the save button. Give the error message a live region. Repeated clicks share the same pending guard until save settles.",
+  "plot-series":
+    "Use a 0 0 100 100 viewBox with preserveAspectRatio set to none. Stroke line and dots with rounded caps and non-scaling strokes. Fill area separately. Missing values break the path. Pass a 0–1 pointer fraction to indexAt, then read the original point even when resolution limits the number of plotted buckets. Here the fourth sample is 21.",
   readout:
     "Pass the definition to createParts from your UI SDK adapter. Render its root with a string value so the agent bridge can read the status.",
   schedule:
     "Both IDs appear in overlaps. The ten shared minutes count once, so the total duration is 3,600,000 milliseconds.",
   "scroll-spy":
-    "Use fragment links to sections with matching IDs. The active link gets aria-current. Call the returned function to remove the listeners.",
+    "Use fragment links to sections with matching IDs. Pass root to track a scrollable element and onProgress to receive whole percentages during a scroll or jump. The active link gets aria-current. Call the returned function to remove the listeners.",
   "table-view":
     "Filter before sorting and paging. The first page contains both design pages in descending order. Return numbers from the value function for numeric comparison.",
+  "time-buckets":
+    "The points are 4, null and 11. Each bucket exposes a sortable key, an English chart label and the original rows. Return YYYY-MM-DD from dayOf. The third argument accepts day, month, year or auto. Auto switches to months at 730 elapsed days and years at 36,525 days. Invalid dates and explicit ranges above 20,000 buckets raise a RangeError.",
   "stick-to-bottom":
     "Use a scrollable viewport, a growing log inside it and a Jump to latest button. Call the returned function on unmount.",
 }

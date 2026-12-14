@@ -7,7 +7,9 @@ declare module "virtual:sodium-docs/examples" {
   type Example = {
     title: string
     template?: boolean
-    load: () => Promise<{ Example: () => import("@solidjs/web").JSX.Element }>
+    load: () => Promise<{
+      Example: (props: { headingLevel?: 1 | 2 | 3; shareBase?: string }) => import("@solidjs/web").JSX.Element
+    }>
   }
   const examples: Record<string, Example>
   export default examples

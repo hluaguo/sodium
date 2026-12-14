@@ -1,5 +1,6 @@
-import type { CatalogItem, DemoStep } from "./contracts.ts"
+import type { RegistryItem, DemoStep } from "./contracts.ts"
 export const scenarios: Record<string, DemoStep[]> = {
+  globe: [{ ref: "Globe location", action: "setValue", args: ["Tokyo"] }],
   "floating-dock": [{ ref: "Files", action: "setPressed", args: [true] }],
   "disclosure-pill": [
     { ref: "Projects All projects", action: "setOpen", args: [true] },
@@ -67,6 +68,13 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Page traffic pages", action: "setPage", args: [2] },
   ],
   histogram: [{ ref: "Response time", action: "setValue", args: [17] }],
+  "line-chart": [{ ref: "Visitors", action: "setValue", args: [26] }],
+  "chart-brush": [{ ref: "Date range", action: "setValue", args: [[5, 28]] }],
+  "glyph-editor": [{ ref: "Draw a glyph", action: "setCell", args: [1, 1, true] }],
+  "easing-editor": [
+    { ref: "Easing X1", action: "setValue", args: [0.32] },
+    { ref: "Easing Y2", action: "decrement" },
+  ],
   waterfall: [
     { ref: "Agent run", action: "collapse", args: ["retrieve"] },
     { ref: "Agent run", action: "expand", args: ["retrieve"] },
@@ -105,6 +113,10 @@ export const scenarios: Record<string, DemoStep[]> = {
   ],
   "time-input": [{ ref: "Daily digest time", action: "setValue", args: ["14:30"] }],
   "date-input": [{ ref: "Target launch date", action: "setValue", args: ["2026-06-16"] }],
+  "attachment-list": [
+    { ref: "Remove attachment: brief.md", action: "press" },
+    { ref: "Restore files", action: "press" },
+  ],
   "password-strength": [{ ref: "New passphrase", action: "setValue", args: ["Sample-only1!"] }],
   "inline-search": [
     { ref: "Open release items", action: "press" },
@@ -116,6 +128,7 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Theme", action: "setValue", args: ["dark"] },
     { ref: "Theme", action: "setValue", args: ["light"] },
   ],
+  "color-swatch": [{ ref: "Copy Graphite", action: "copy" }],
   "copy-button": [{ ref: "Copy command", action: "copy" }],
   "fuse-undo-button": [
     { ref: "Archive workspace", action: "arm" },
@@ -193,6 +206,11 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Proposed changes", action: "discardHunk", args: ["src/auth/session.test.ts #1"] },
     { ref: "Proposed changes", action: "keepAll" },
   ],
+  terminal: [
+    { ref: "Show 4 earlier lines", action: "press" },
+    { ref: "Show fewer lines", action: "press" },
+    { ref: "Copy command", action: "copy" },
+  ],
   message: [{ ref: "Previous version", action: "press" }],
   conversation: [{ ref: "Stream a reply", action: "press" }],
   citation: [{ ref: "Source: datatracker.ietf.org", action: "setOpen", args: [true] }],
@@ -204,7 +222,16 @@ export const scenarios: Record<string, DemoStep[]> = {
     { ref: "Background runs", action: "setOpen", args: [true] },
     { ref: "Migrate session store", action: "press" },
   ],
+  "collaborator-avatar-group": [
+    { ref: "Follow Morgan Shah, Away", action: "setPressed", args: [true] },
+    { ref: "Show 2 more collaborators", action: "setOpen", args: [true] },
+    { ref: "Follow Rina Ito, Online", action: "setPressed", args: [true] },
+  ],
+  "outcome-summary": [
+    { ref: "Outcome", action: "close", args: ["verified"] },
+    { ref: "Outcome", action: "open", args: ["verified"] },
+  ],
   "action-log": [{ ref: "Undo: Pushed 3 commits", action: "press" }],
   suggestions: [{ ref: "Open a pull request", action: "press" }],
 }
-export const demoSteps = (item: CatalogItem) => item.block?.steps ?? scenarios[item.name] ?? []
+export const demoSteps = (item: RegistryItem) => item.steps ?? scenarios[item.name] ?? []

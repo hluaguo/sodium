@@ -1,9 +1,10 @@
+import { groups } from "./groups.ts"
 import { demoSteps } from "./scenarios.ts"
+import { recipes, recipeDocs, recipesFor } from "./recipes.ts"
 import { primitiveNote } from "./primitive-notes.ts"
 import { agentContract } from "./agents.ts"
 import {
-  CATEGORIES,
-  components,
+  groupOf,
   dependenciesFor,
   filesFor,
   FRAMEWORK_INFO,
@@ -12,14 +13,17 @@ import {
   itemHref,
   installItems,
   registry,
+  REGISTRY_LAYERS,
+  partsOf,
+  usedBy,
   resolveDependencies,
   previewHref,
-  starterHref,
   TOKEN_SYSTEM_INFO,
   TOKEN_SYSTEMS,
   usageFor,
   type Framework,
   type RegistryItem,
+  type SdkControl,
 } from "./registry.ts"
 
 const fence = (lang: string, code: string) => "```" + lang + "\n" + code + "\n```"
@@ -29,7 +33,7 @@ const NAME_RULE =
 const TOKEN_RULE =
   "Use one theme per project. Plain CSS uses `theme` and --sd-* custom properties. Tailwind v4 uses `theme-tailwind`, which maps the same properties with CSS-first `@theme inline` and declares `@layer ui-sdk, theme, base, sodium, components, utilities;`."
 const DESIGN_RULE =
-  "Follow Sodium's Spatially Continuous Kinetic Minimalism rules: pure monochrome surfaces with semantic status colors only, flat hierarchy (no nested boxes, resting shadows, or decorative gradients), strict 4px spacing grid, progressive disclosure by intent, compositor-only motion with viewport-scaled tokens, and 150ms fade-only reduced motion."
+  "Use Sodium’s design principles. Prefer familiar controls, concise labels, accessible names and feedback in place. Reveal secondary details on demand. Keep surfaces flat and monochrome, reserve color for status, and use a 4px spacing grid. Animate transforms and opacity with viewport-scaled tokens. Limit reduced motion to a 150ms fade."
 
 export const RULES: Record<Framework, string[]> = {
   react: [
@@ -60,20 +64,52 @@ function importLine(item: RegistryItem) {
 
 type VariantSource = { name?: string; title: string; code: string; dependencies: string[] }
 
+function layerTitle(layer: string) {
+  return layer[0].toUpperCase() + layer.slice(1) + "s"
+}
+
+function compositionDocs(item: RegistryItem, siteUrl: string, framework: Framework, uiSdk: SdkControl[]) {
+  const entries = (label: string, links: RegistryItem[], options: { limit?: number; controls?: SdkControl[] } = {}) => {
+    const { limit = links.length, controls = [] } = options
+    if (!links.length && !controls.length) return []
+    const page = itemHref(item) + (item.layer === "primitive" ? "" : "#parts")
+    const lines = REGISTRY_LAYERS.toReversed().flatMap((layer) => {
+      const matches = links.filter((link) => link.layer === layer)
+      if (!matches.length) return []
+      const examples = matches
+        .slice(0, limit)
+        .map((link) => `[${link.title}](${registryUrl(siteUrl, framework, link.name, "md")})`)
+      if (matches.length > limit) examples.push(`[${matches.length - limit} more](${siteUrl}${page})`)
+      return [`- ${layerTitle(layer)} · ${examples.join(", ")}`]
+    })
+    if (controls.length)
+      lines.push("- UI SDK · " + controls.map((control) => `[\`${control.module}\`](${control.docs})`).join(", "))
+    return [`## ${label}`, "", ...lines, ""]
+  }
+  return [
+    ...entries("Built from", partsOf(item.name), { controls: uiSdk }),
+    ...entries("Used by", usedBy(item.name), { limit: 6 }),
+  ]
+}
+
 export function componentMarkdown(
   name: string,
   siteUrl: string,
   framework: Framework,
   variants: VariantSource[] = [],
   example?: VariantSource,
+  uiSdk: SdkControl[] = [],
 ): string {
   const item = getItem(name)
   if (!item) throw new Error(`Unknown registry item: ${name}`)
+  const related = recipesFor(name)
+  const guides = related.length
+    ? ["## Recipes", "", ...related.map((recipe) => `- [${recipe.title}](${siteUrl}${recipeDocs(recipe)})`), ""]
+    : []
   if (item.layer === "primitive") {
     if (!example) throw new Error(`Missing TypeScript example for ${name}`)
     const items = installItems(name, "css", example.dependencies)
     const packages = [...new Set(items.flatMap((dep) => dependenciesFor(dep, framework)))]
-    const consumers = registry.filter((consumer) => consumer.registryDependencies.includes(name))
     const note = primitiveNote(name)
     return [
       `# ${item.title}`,
@@ -82,6 +118,7 @@ export function componentMarkdown(
       "",
       `[TypeScript primitive](${siteUrl}${itemHref(item)}) · MIT · Same source for React and Solid.`,
       "",
+      ...guides,
       "## Install",
       "",
       "Write each registry file to its target path in the following order. Resolve `@/` to `src/` or adjust the example import.",
@@ -100,14 +137,7 @@ export function componentMarkdown(
       fence("ts", example.code.trimEnd()),
       "",
       ...(note ? [note, ""] : []),
-      ...(consumers.length
-        ? [
-            "## Used by",
-            "",
-            ...consumers.map((dep) => `- [${dep.title}](${registryUrl(siteUrl, framework, dep.name, "md")})`),
-            "",
-          ]
-        : []),
+      ...compositionDocs(item, siteUrl, framework, uiSdk),
     ].join("\n")
   }
   const info = FRAMEWORK_INFO[framework]
@@ -115,25 +145,23 @@ export function componentMarkdown(
   const out = [`# ${item.title} (${info.label})`, "", item.description, ""]
   if (item.layer) out.push(`Composition layer: ${item.layer}`, "")
   out.push(`Also for ${FRAMEWORK_INFO[other].label}: ${registryUrl(siteUrl, other, item.name, "md")}`, "")
-  if (item.block) {
+  if (item.features?.length) {
     out.push(
       item.layer === "template"
         ? "## Page template"
         : item.layer === "component"
-          ? "## Motion effect"
+          ? "## Component"
           : "## Application block",
       "",
-      `MIT-licensed · ${item.block.group}`,
+      `MIT-licensed · ${groupOf(item)}`,
       "",
-      ...item.block.features.map((feature) => `- ${feature}`),
+      ...item.features.map((feature) => `- ${feature}`),
       "",
     )
   }
 
   out.push(
     "## Install",
-    "",
-    `For a new project, [download a Vite starter with the complete example](${siteUrl}${starterHref([name], framework)}).`,
     "",
     `Follow the [shared ${info.label} setup](${siteUrl}/llms.txt) once per project. Fetch these registry items in order and write each file to its target path:`,
     "",
@@ -170,6 +198,7 @@ export function componentMarkdown(
     for (const variant of variants) out.push(`### ${variant.title}`, "", ...demoSource(variant))
   }
 
+  out.push(...guides)
   if (item.props?.length) {
     out.push("## Props", "", "| Prop | Part | Type | Default | Description |", "| --- | --- | --- | --- | --- |")
     for (const p of item.props) {
@@ -197,18 +226,27 @@ export function componentMarkdown(
     out.push("")
   }
 
+  const contract = agentContract(item)
   if (item.agent) {
+    const actions = contract
+      ? [
+          ...new Set([
+            ...(contract.instance ?? []),
+            ...Object.values(contract.composition).flat(),
+            ...contract.conditional,
+          ]),
+        ]
+      : item.agent.actions
     out.push(
       "## Agents",
       "",
-      `Actions: ${item.agent.actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
+      `Actions: ${actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
       item.agent.note ?? "",
       `See the [agent bridge guide](${siteUrl}/docs/agents) for setup and invocation.`,
       "",
     )
   }
 
-  const contract = agentContract(item)
   if (contract) {
     if (contract.instance?.length) out.push(`Direct actions on ${name} include ${contract.instance.join(", ")}.`, "")
     for (const [kind, actions] of Object.entries(contract.composition)) {
@@ -246,6 +284,7 @@ export function componentMarkdown(
   }
 
   out.push(
+    ...compositionDocs(item, siteUrl, framework, uiSdk),
     "## Source",
     "",
     ...filesFor(item, framework).map((f) => `- \`${f.target}\``),
@@ -263,11 +302,9 @@ export function llmsTxt(siteUrl: string): string {
     "",
     "Copy source files into your project. React and Solid use the same stylesheet; all registry items are MIT-licensed.",
     "",
-    "Primitives share headless behavior, components provide reusable controls and effects, blocks compose tasks, and templates compose whole pages. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
+    "Primitives supply small unstyled controls, behaviors and layout mechanics. Components combine primitives into ready-to-use styled elements with props and variants. Blocks combine multiple components into complete UI sections. Templates connect those sections into full-page or multi-page workflows. Themes supply tokens across all layers. Registry items and index entries expose this classification in `meta.layer`.",
     "",
     `For a live example without the docs, open its \`meta.resources.preview\` URL. Choose a variant with \`example=item/variant\` and optionally set \`theme=light\` or \`theme=dark\`. [Example](${siteUrl}${previewHref("button/with-icon")}).`,
-    "",
-    `For a new project, use the [project starter](${siteUrl}/starter). Each UI item's \`meta.resources.starter\` opens the complete example for its framework. To share a custom selection, join item names or item/variant pairs with commas in \`items\` and set \`framework\` and \`tokens\`. [Example](${siteUrl}${starterHref(["dialog", "button/with-icon"], "react", "css")}).`,
     "",
     "## Setup (once per project)",
     "",
@@ -312,6 +349,12 @@ export function llmsTxt(siteUrl: string): string {
       siteUrl +
       "/docs/agents).",
     "",
+    "## Recipes",
+    "",
+    `[Runnable recipes](${siteUrl}/docs/recipes.md) include a live example, an installation list and source for both frameworks. Both registry indexes also list recipes by example and part.`,
+    "",
+    ...recipes.map((recipe) => `- [${recipe.title}](${siteUrl}${recipeDocs(recipe)}) · ${recipe.example}`),
+    "",
     "## Foundation",
     "",
     `- [Design tokens and Tailwind utilities](${siteUrl}/docs/design-tokens.md)`,
@@ -319,26 +362,27 @@ export function llmsTxt(siteUrl: string): string {
     `- [CSS motion and reduced motion](${siteUrl}/docs/motion.md)`,
     "",
     ...registry
-      .filter((i) => i.category === "Foundation")
-      .map((i) => {
-        const ext = i.layer === "primitive" ? "md" : "json"
-        return `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, ext)}) · [Solid](${registryUrl(siteUrl, "solid", i.name, ext)})`
-      }),
+      .filter((i) => i.type === "registry:style")
+      .map(
+        (i) =>
+          `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name)}) · [Solid](${registryUrl(siteUrl, "solid", i.name)})`,
+      ),
     "",
-    ...[...CATEGORIES, "Templates"].flatMap((cat) => {
-      const items = components.filter((i) => (i.layer === "template" ? "Templates" : i.category) === cat)
-      return items.length
-        ? [
-            `## ${cat}`,
-            "",
-            ...items.map(
-              (i) =>
-                `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, "md")}) · [Solid](${registryUrl(siteUrl, "solid", i.name, "md")})`,
-            ),
-            "",
-          ]
-        : []
-    }),
+    ...REGISTRY_LAYERS.flatMap((layer) => [
+      `## ${layerTitle(layer)}`,
+      "",
+      ...Object.entries(groups[layer]).flatMap(([group, names]) => [
+        `### ${group}`,
+        "",
+        ...names
+          .map((name) => getItem(name)!)
+          .map(
+            (i) =>
+              `- ${i.title}: ${i.description} [React](${registryUrl(siteUrl, "react", i.name, "md")}) · [Solid](${registryUrl(siteUrl, "solid", i.name, "md")})`,
+          ),
+        "",
+      ]),
+    ]),
     "## Reproducible installs",
     "",
     "Save the framework index and its snapshot archive together. Verify the archive SHA-256 and compare installed files with meta.hashes before upgrading. Preserve local edits and review changes to shared files across every installed item.",

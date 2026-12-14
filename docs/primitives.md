@@ -1,6 +1,6 @@
 # Primitives
 
-A primitive owns a reusable behavior. Sodium uses primitives from **UI SDK** and also ships its own when a behavior is useful across multiple interfaces.
+A primitive is a small, unstyled mechanism with a stable API. It can handle a control’s interaction and accessibility, calculate a layout or manage a single behavior. Sodium uses UI SDK primitives and publishes framework-independent TypeScript for its own mechanics.
 
 ## UI SDK primitives
 
@@ -8,7 +8,13 @@ UI SDK supplies unstyled controls and their interaction semantics. For example, 
 
 ## Sodium primitives
 
-[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
+[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. In the **Controls** group, **Usage** runs the example on native elements. Its preview styles stay on the docs page. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
+
+[Copy Control](https://sodium-ui.dev/primitives#copy-control) binds a clipboard write to a native button. It manages concurrent presses, failure and feedback reset. Use [Clipboard](https://sodium-ui.dev/primitives#clipboard) for a single write without a control.
+
+[Action Control](https://sodium-ui.dev/primitives#action-control) uses Pending Action to run one submission at a time. Attach it to a native button for busy and retry states or install [Stateful Button](https://sodium-ui.dev/components/stateful-button#parts) for the styled version. [Undo Control](https://sodium-ui.dev/primitives#undo-control) gives a pending change a cancel window and returns focus to the trigger when it ends. [Fuse Undo Button](https://sodium-ui.dev/components/fuse-undo-button#parts) adds the countdown and announcements.
+
+[Hold Control](https://sodium-ui.dev/primitives#hold-control), [Slide Control](https://sodium-ui.dev/primitives#slide-control), [Angle Control](https://sodium-ui.dev/primitives#angle-control) and [Drawing Grid](https://sodium-ui.dev/primitives#drawing-grid) own the gestures and keyboard behavior behind four styled controls. Use their root parts with your own markup. The examples show how to bind a DOM element, reflect state and release listeners. The component wrappers add the labels, icons, sizing and visual feedback.
 
 For a new primitive, add a matching TypeScript file to [shared examples](../sodium/registry/shared/examples/) and a usage note in [primitive notes](../sodium/registry/primitive-notes.ts). The same example appears in the code panel, both framework Markdown guides and the `usage` field of a Sodium MCP lookup.
 
@@ -18,6 +24,11 @@ Promote a local helper to a public Sodium primitive when another consumer can us
 
 | Registry dependency                                                          | Behavior                                                                                                                      | Example consumer                                                               |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [`cubic-bezier`](../sodium/registry/shared/lib/sodium-cubic-bezier.ts)       | Parse, serialize and sample easing curves.                                                                                    | Easing Editor edits the curve that Motion Comparison samples.                  |
+| [`glyph-matrix`](../sodium/registry/shared/lib/sodium-glyph-matrix.ts)       | Draw, mirror and transform a square glyph.                                                                                    | Drawing Grid interpolates skipped cells on a pointer stroke.                   |
+| [`plot-series`](../sodium/registry/shared/lib/sodium-plot-series.ts)         | Project ordered readings to a line with gaps.                                                                                 | Line Chart and Sparkline share the same coordinates.                           |
+| [`time-buckets`](../sodium/registry/shared/lib/sodium-time-buckets.ts)       | Group events over a date range.                                                                                               | Site Analytics compares equal periods.                                         |
+| [`reorder`](../sodium/registry/shared/lib/sodium-reorder.ts)                 | Move an item between positions while preserving the original array.                                                           | Reorder List, Plan, Media Queue and Trip Itinerary share the same operation.   |
 | [`flip`](../sodium/registry/shared/lib/sodium-flip.ts)                       | Animate a layout change by measuring items before and after a reorder.                                                        | Project Board moves tasks between columns.                                     |
 | [`ambient-motion`](../sodium/registry/shared/lib/sodium-ambient-motion.ts)   | Observe when an element is in the viewport and its tab is visible.                                                            | Split Flap suspends autoplay while the board is hidden.                        |
 | [`readout`](../sodium/registry/shared/lib/sodium-readout.ts)                 | Expose a read-only status through the UI SDK agent bridge and a DOM attribute.                                                | Terminal exposes command status.                                               |

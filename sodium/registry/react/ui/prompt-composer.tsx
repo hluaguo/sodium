@@ -1,11 +1,12 @@
 "use client"
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
+import { AttachmentList, type Attachment } from "./attachment-list"
 import { Button } from "./button"
 import { StatusGlyph } from "./status-glyph"
 import { Textarea } from "./textarea"
 import "./prompt-composer.css"
 
-export type ComposerAttachment = { id: string; name: string; size?: string }
+export type ComposerAttachment = Attachment
 export type QueuedMessage = { id: string; text: string }
 
 export type PromptComposerProps = {
@@ -15,7 +16,7 @@ export type PromptComposerProps = {
   running?: boolean
   onSubmit?: (text: string) => void
   onStop?: () => void
-  attachments?: ComposerAttachment[]
+  attachments?: readonly ComposerAttachment[]
   onRemoveAttachment?: (id: string) => void
   queue?: QueuedMessage[]
   onRemoveQueued?: (id: string) => void
@@ -29,6 +30,11 @@ const X = () => (
 )
 
 export function PromptComposer(props: PromptComposerProps) {
+  const input = useRef<HTMLTextAreaElement>(null)
+  const removeAttachment = (id: string) => {
+    if (props.attachments?.length === 1) input.current?.focus()
+    props.onRemoveAttachment?.(id)
+  }
   const [draft, setDraft] = useState(props.defaultValue ?? "")
   const empty = !draft.trim()
   const mode = props.running && empty ? "stop" : "send"
@@ -61,38 +67,12 @@ export function PromptComposer(props: PromptComposerProps) {
         </ul>
       ) : null}
       <div data-sd-composer-box="">
-        {props.attachments?.length ? (
-          <ul data-sd-composer-attachments="" aria-label="Attachments">
-            {props.attachments.map((file) => (
-              <li key={file.id}>
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 2.5h5l3 3v8H4Z" />
-                  <path d="M9 2.5v3h3" />
-                </svg>
-                <span>{file.name}</span>
-                {file.size ? <small>{file.size}</small> : null}
-                {props.onRemoveAttachment ? (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove attachment: ${file.name}`}
-                    onClick={() => props.onRemoveAttachment?.(file.id)}
-                  >
-                    <X />
-                  </Button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <AttachmentList
+          items={props.attachments ?? []}
+          onRemove={props.onRemoveAttachment ? removeAttachment : undefined}
+        />
         <Textarea
+          ref={input}
           aria-label={props.label ?? "Message"}
           placeholder={props.placeholder ?? "Ask anything"}
           rows={1}

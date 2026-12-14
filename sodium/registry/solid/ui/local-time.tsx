@@ -15,6 +15,7 @@ export function LocalTime(props: LocalTimeProps) {
       timeZone={props.timeZone}
       locale={props.locale}
       hour12={props.hour12}
+      twoDigitHour={props.twoDigitHour}
       seconds={props.seconds}
       city={props.city}
       data-offset={props.offset ?? "hover"}

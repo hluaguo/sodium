@@ -138,11 +138,10 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
     })
     await page.waitForFunction(() => !(window as unknown as Announcing).pendingAnnouncements.size)
     await page.waitForFunction(() => {
-      const grid = document.querySelector('[data-slot="work-grid"]')
-      if (grid) {
-        const rect = grid.getBoundingClientRect()
+      for (const video of document.querySelectorAll('[data-slot="media-link-video"]')) {
+        const rect = video.getBoundingClientRect()
         const visible = rect.bottom >= 0 && rect.top <= innerHeight && rect.right >= 0 && rect.left <= innerWidth
-        if (visible === grid.hasAttribute("data-offscreen")) return false
+        if (visible === video.hasAttribute("data-offscreen")) return false
       }
       const panels = document.querySelectorAll<HTMLElement>(
         '[data-slot="accordion-panel"], [data-slot="collapsible-panel"]',
@@ -163,7 +162,7 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
 
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
-  const block = getItem(name)?.block
+  const steps = getItem(name)?.steps
   if (name === "textured-progress") {
     const slider = section.getByRole("slider", { name: "Progress amount" })
     const bars = section.getByRole("progressbar")
@@ -189,7 +188,7 @@ async function open(page: Page, name: string) {
     await heads.press("Space")
     assert.equal(await heads.getAttribute("aria-pressed"), "true")
   }
-  if (block?.steps.length) {
+  if (steps?.length) {
     const result = await page.evaluate(async (steps) => {
       const agent = (
         window as unknown as {
@@ -201,7 +200,7 @@ async function open(page: Page, name: string) {
         }
       ).agent
       return agent.act({ steps })
-    }, block.steps)
+    }, steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
     if (name === "agent-composer") {
       await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()
@@ -845,12 +844,16 @@ async function open(page: Page, name: string) {
   }
   if (name === "toast" || name.startsWith("toast/")) {
     await section.getByRole("button").first().click()
-    if (name === "toast") {
-      await page
-        .locator('[data-ui-sdk-announcer][aria-live="polite"]')
-        .filter({ hasText: "Deployed Apollo. Live at apollo.sodium.dev" })
-        .waitFor({ state: "attached" })
-    }
+    const announcement =
+      name === "toast"
+        ? "Deployed Apollo. Live at apollo.sodium.dev"
+        : name === "toast/undo"
+          ? "Color studies archived"
+          : /\S/
+    await page
+      .locator('[data-ui-sdk-announcer][aria-live="polite"]')
+      .filter({ hasText: announcement })
+      .waitFor({ state: "attached" })
     return true
   }
   if (name === "navbar" || name.startsWith("navbar/")) {

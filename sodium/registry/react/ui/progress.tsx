@@ -1,5 +1,5 @@
 "use client"
-import type { ComponentProps } from "react"
+import type { ComponentProps, ReactNode } from "react"
 import {
   Progress as ProgressPrimitive,
   ProgressIndicator,
@@ -9,12 +9,13 @@ import {
 } from "@ui-sdk/react/progress"
 import "./progress.css"
 
-type ProgressProps = ComponentProps<typeof ProgressPrimitive> & {
+type ProgressProps = Omit<ComponentProps<typeof ProgressPrimitive>, "children"> & {
+  children?: ReactNode
   label?: string
   showValue?: boolean
 }
 
-function Progress({ label, showValue, children: _, ...props }: ProgressProps) {
+function Progress({ label, showValue, children, ...props }: ProgressProps) {
   return (
     <ProgressPrimitive {...props}>
       {(label || showValue) && (
@@ -23,9 +24,7 @@ function Progress({ label, showValue, children: _, ...props }: ProgressProps) {
           {showValue && <ProgressValue />}
         </div>
       )}
-      <ProgressTrack>
-        <ProgressIndicator />
-      </ProgressTrack>
+      <ProgressTrack>{children ?? <ProgressIndicator />}</ProgressTrack>
     </ProgressPrimitive>
   )
 }

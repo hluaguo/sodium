@@ -4,6 +4,20 @@ import { decodeArchive } from "./source.ts"
 export const FRAMEWORKS = ["solid", "react"] as const
 export type Framework = (typeof FRAMEWORKS)[number]
 
+export type RecipeRef = { slug: string; title: string; example: string }
+export type Recipe = RecipeRef & {
+  group: string
+  summary: string
+  parts: string[]
+  keywords: string[]
+  page: string
+  docs: string
+  tryIt: string
+  steps: { title: string; body: string }[]
+}
+
+export const recipeRef = ({ slug, title, example }: Recipe): RecipeRef => ({ slug, title, example })
+
 export type IndexItem = {
   name: string
   type: string
@@ -17,7 +31,7 @@ export type IndexItem = {
     requires?: string[]
     exampleDependencies?: string[]
     variants?: { name: string; title: string; dependencies?: string[] }[]
-    resources?: { page: string | null; docs: string | null; preview?: string | null; starter?: string | null }
+    resources?: { page: string | null; docs: string | null; preview?: string | null }
   }
 }
 
@@ -34,12 +48,14 @@ export type BridgeContract = {
 type Snapshot = { revision: string; path: string; sha256: string }
 
 export type RegistryItem = IndexItem & {
+  recipes?: RecipeRef[]
   dependencies?: string[]
   registryDependencies?: string[]
   files?: { path: string; type?: string; target?: string; content?: string }[]
   meta?: {
     snapshot?: Snapshot
     hashes?: Record<string, string>
+    uiSdk?: { module: string; docs: string }[]
     usage?: string
     demos?: { example: string[]; variants: Record<string, string[]> }
     contract?: BridgeContract
@@ -71,24 +87,33 @@ export class RegistryClient {
         page: paths.page ? this.baseUrl + paths.page : null,
         docs: paths.docs ? this.baseUrl + paths.docs : null,
         ...(paths.preview ? { preview: this.baseUrl + paths.preview } : {}),
-        ...(paths.starter ? { starter: this.baseUrl + paths.starter } : {}),
       }
     if (item.type !== "registry:ui") return { page: null, docs: null }
-    const group = item.meta?.layer === "template" ? "templates" : item.meta?.block ? "blocks" : "components"
+    const layer = item.meta?.layer
+    const group =
+      layer === "template" ? "templates" : layer === "block" || (!layer && item.meta?.block) ? "blocks" : "components"
     const name = encodeURIComponent(item.name)
     return { page: `${this.baseUrl}/${group}/${name}`, docs: `${this.baseUrl}/r/${framework}/${name}.md` }
   }
 
-  async index(framework: Framework): Promise<IndexItem[]> {
-    const index = (await this.#get(`${this.baseUrl}/r/${framework}/index.json`)) as { items?: IndexItem[] }
+  async catalog(framework: Framework) {
+    const index = await this.#get<{ items?: IndexItem[]; recipes?: Recipe[] }>(
+      `${this.baseUrl}/r/${framework}/index.json`,
+    )
     if (!Array.isArray(index.items)) throw new ToolError(`The registry index for ${framework} has no items.`)
-    return index.items
+    return { items: index.items, recipes: Array.isArray(index.recipes) ? index.recipes : [] }
+  }
+
+  async index(framework: Framework): Promise<IndexItem[]> {
+    return (await this.catalog(framework)).items
   }
 
   async item(framework: Framework, name: string): Promise<RegistryItem | null> {
-    const items = await this.index(framework)
+    const { items, recipes } = await this.catalog(framework)
     if (!items.some((item) => item.name === name)) return null
-    return (await this.#get(this.itemUrl(framework, name))) as RegistryItem
+    const item = await this.#get<RegistryItem>(this.itemUrl(framework, name))
+    const related = recipes.filter((recipe) => recipe.parts.includes(name))
+    return related.length ? { ...item, recipes: related.map(recipeRef) } : item
   }
 
   archive(framework: Framework, snapshot: Snapshot) {

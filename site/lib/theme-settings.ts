@@ -9,13 +9,7 @@ export const themeControls = [
   { key: "dark", label: "Dark mode primary", min: 72, max: 96, step: 1, unit: "%" },
 ] as const
 
-export const themePresets = [
-  { name: "Default", settings: defaultTheme },
-  { name: "Compact", settings: { radius: 8, height: 32, padding: 16, light: 24, dark: 90 } },
-  { name: "Soft", settings: { radius: 20, height: 44, padding: 28, light: 36, dark: 82 } },
-]
-
-export function sameTheme(a: ThemeSettings, b: ThemeSettings) {
+function sameTheme(a: ThemeSettings, b: ThemeSettings) {
   return themeControls.every(({ key }) => a[key] === b[key])
 }
 
@@ -28,16 +22,6 @@ export function readAppearance(params: URLSearchParams) {
     if (value >= min && value <= max && (value * 10 - min * 10) % (step * 10) === 0) settings[key] = value
   }
   return sameTheme(settings, defaultTheme) ? undefined : settings
-}
-
-export function withAppearance(url: string, settings?: ThemeSettings) {
-  if (!settings) return url
-  const params = new URLSearchParams()
-  for (const { key } of themeControls) {
-    if (settings[key] !== defaultTheme[key]) params.set(key, String(settings[key]))
-  }
-  if (!params.size) return url
-  return url + (url.includes("?") ? "&" : "?") + params
 }
 
 const rem = (px: number) => px / 16 + "rem"

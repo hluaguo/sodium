@@ -19,6 +19,7 @@ export type { CsvDataset } from "@/lib/sodium-csv-import"
 export type { DataExplorerProps, DatasetExport } from "@/lib/sodium-data-explorer"
 
 export function DataExplorer(props: DataExplorerProps = {}) {
+  const Heading = `h${props.headingLevel ?? 1}` as const
   const [opened, setOpened] = useState<CsvDataset>()
   const [dialog, setDialog] = useState(false)
   const [query, setQuery] = useState("")
@@ -71,7 +72,7 @@ export function DataExplorer(props: DataExplorerProps = {}) {
         <div data-sd-explorer-page="">
           <header data-slot="data-explorer-header">
             <div>
-              <h1 data-slot="data-explorer-title">{data.name}</h1>
+              <Heading data-slot="data-explorer-title">{data.name}</Heading>
               <span data-sd-explorer-size="">{datasetSize(data)}</span>
             </div>
             <div data-sd-explorer-actions="">

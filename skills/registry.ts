@@ -20,7 +20,7 @@ export const publicSkills = [
     title: "Record a browser interaction",
     summary: "Use Sodium MCP to compare motion, inspect layout or find components.",
     prompt:
-      "Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Repeat with reduced motion and show both recordings at the same timestamps.",
+      "Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Repeat with reduced motion and show both recordings at the same timestamps.",
   },
 ].map((skill) => ({
   ...skill,

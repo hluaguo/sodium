@@ -74,64 +74,6 @@
     border-radius: var(--sd-radius-sm);
   }
 
-  [data-slot="segmented-control"][data-sd-gallery-projection] {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    border-radius: var(--sd-radius);
-    background: var(--sd-muted);
-  }
-
-  [data-sd-gallery-projection] [data-slot="segmented-control-indicator"] {
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    left: 0;
-    width: var(--segmented-control-indicator-width);
-    height: var(--segmented-control-indicator-height);
-    translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
-    border-radius: var(--sd-radius-sm);
-    background: var(--sd-surface);
-    transition: translate var(--sd-duration-slow) var(--sd-ease);
-
-    &:not([data-visible]) {
-      opacity: 0;
-    }
-    &[data-activation-direction="none"] {
-      transition: none;
-    }
-  }
-
-  [data-sd-gallery-projection] [data-slot="segmented-control-item"] {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 1.5rem;
-    padding-inline: 0.5rem;
-    border: 0;
-    border-radius: var(--sd-radius-sm);
-    background: transparent;
-    color: var(--sd-muted-fg);
-    font: inherit;
-    font-size: var(--sd-text-xs);
-    font-weight: 500;
-    line-height: 1;
-    cursor: pointer;
-    transition: none;
-
-    &:hover,
-    &[data-checked] {
-      color: var(--sd-fg);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--sd-ring);
-      outline-offset: -2px;
-    }
-  }
-
   [data-sd-gallery-stage] {
     position: relative;
     min-width: 0;
@@ -449,10 +391,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-gallery-projection] [data-slot="segmented-control-indicator"] {
-      transition: none;
-    }
-
     [data-slot="spatial-gallery"][data-projection="depth"] [data-sd-gallery-frame],
     [data-slot="spatial-gallery"][data-projection="flat"] [data-sd-gallery-frame] {
       transform: none;

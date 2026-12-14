@@ -51,6 +51,14 @@ const releases: BenchmarkRelease[] = [
   },
 ]
 
-export function Example() {
-  return <BenchmarkReport title="Build benchmarks" metrics={metrics} baseline={baseline} releases={releases} />
+export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
+  return (
+    <BenchmarkReport
+      headingLevel={props.headingLevel}
+      title="Build benchmarks"
+      metrics={metrics}
+      baseline={baseline}
+      releases={releases}
+    />
+  )
 }

@@ -11,6 +11,7 @@ export type TimeZonePickerProps = {
   name?: string
   label?: string
   placeholder?: string
+  selectOnFocus?: boolean
   disabled?: boolean
   hour12?: boolean
   locale?: string

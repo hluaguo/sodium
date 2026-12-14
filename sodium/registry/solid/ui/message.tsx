@@ -1,9 +1,9 @@
-import { createSignal, onSettled, Show } from "solid-js"
+import { Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip"
-import { copyText } from "@/lib/sodium-clipboard"
+import { CopyButton } from "./copy-button"
 import "./message.css"
 
 export type MessageProps = {
@@ -37,54 +37,7 @@ export function MessageAction(props: MessageActionProps) {
 }
 
 export function MessageCopy(props: { text: string; label?: string }) {
-  const [copied, setCopied] = createSignal(false)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  onSettled(() => () => clearTimeout(timer))
-  const copy = async () => {
-    const ok = await copyText(props.text)
-    setCopied(ok)
-    clearTimeout(timer)
-    if (!ok) return
-    timer = setTimeout(() => setCopied(false), 1600)
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        size="icon"
-        data-sd-copy=""
-        data-copied={copied() ? "" : undefined}
-        aria-label={copied() ? "Copied" : (props.label ?? "Copy")}
-        onClick={copy}
-      >
-        <svg
-          data-sd-copy-icon=""
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="5.5" y="5.5" width="7" height="7" rx="1.5" />
-          <path d="M10.5 3.5h-5a2 2 0 0 0-2 2v5" />
-        </svg>
-        <svg
-          data-sd-copied-icon=""
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m3.75 8.25 2.75 2.75 5.75-6" pathLength="1" />
-        </svg>
-      </TooltipTrigger>
-      <TooltipContent>{copied() ? "Copied" : (props.label ?? "Copy")}</TooltipContent>
-    </Tooltip>
-  )
+  return <CopyButton text={props.text} label={props.label} variant="ghost" size="icon" />
 }
 
 export type BranchPickerProps = {

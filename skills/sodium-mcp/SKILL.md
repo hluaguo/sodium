@@ -13,7 +13,7 @@ For a component lookup, skip the browser and start with the registry below. For 
 2. Use `sodium_inspect` for layout and a screenshot. Check a finding against the visible task before treating it as a defect. For an ambiguous `sodium_query` result, narrow the role and accessible name with `exact: true` or a CSS `scope`. Pass the unique match’s `target` to the capture.
 3. Prepare the starting state with a supported `sodium_act` step if available. Record the actual input with `sodium_capture`. Use a sequence for interactions such as opening a dialog and pressing Escape. Set `accessibility: true` for focus and ARIA state. Keep portaled overlays inside the recording by omitting a tight crop.
 
-For example, on [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), capture the artwork along with the button.
+For example, on [Slat Reveal](https://sodium-ui.dev/components/slat-reveal), capture the artwork along with the button.
 
 ```json
 {
@@ -40,6 +40,6 @@ Search `sodium_components` by `query`, then request `name` and the project’s `
 
 When the tool lists `source`, read the relevant file or example directly. Try `{"name":"button","framework":"react","source":"variant/with-icon"}`, `source: "example"` or a filename from `files`. Use `start_line` and `lines` to narrow the excerpt. Continue from `nextLine` when needed. An example's `preview` opens the same demo in the browser.
 
-When the tool lists `layer` and `uses`, combine them to find compositions. For example, `{"layer":"template","uses":"histogram"}` finds pages using a histogram, including through nested blocks. For a new project, pass a selection such as `{"starter":["dialog","button/with-icon"],"framework":"react","tokens":"css"}` if supported. Share the returned link. Its `installOrder` includes the examples’ extra dependencies. A downloaded project can expose the local bridge with `npm run dev:agent`.
+When the tool lists `layer` and `uses`, combine them to find compositions. For example, `{"layer":"template","uses":"histogram"}` finds pages using a histogram, including through nested blocks.
 
 On a page exposing the bridge, use `check: true` to compare live actions with the registry. For a composition, add its name as `composition` and a unique CSS `scope`. This checks the exposed contract. Exercise the actual interaction separately.

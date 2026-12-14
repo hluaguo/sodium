@@ -29,11 +29,8 @@ function GetStarted() {
           </div>
         </div>
         <p>
-          Sodium is a copy-in library. The source belongs to your project. Starting fresh?{" "}
-          <a href="/starter">Download a Vite starter</a> with your choice of examples. Bookmark demos as you browse,
-          then choose <strong>Open starter</strong> from <strong>Saved examples</strong>. Choose{" "}
-          <strong>View files</strong> to search, copy or download individual files. For an existing app choose{" "}
-          <strong>Source only</strong> and follow <code>SODIUM.md</code> in the ZIP.
+          Copy the theme and component source into your app. Choose your framework above, then follow the setup steps
+          below. For working examples, browse the <a href="/recipes">recipes</a>.
         </p>
       </header>
 
@@ -153,7 +150,7 @@ function Introduction() {
       <header class="doc-head">
         <h1>Introduction</h1>
         <p>
-          Sodium is an MIT-licensed, copy-in library of components and blocks for{" "}
+          Sodium is an MIT-licensed, copy-in UI library for{" "}
           <a class="lib-link" href="https://react.dev">
             <ReactIcon />
             React 19
@@ -175,25 +172,28 @@ function Introduction() {
       <h2 id="primitives-and-blocks">Composition layers</h2>
       <ul>
         <li>
-          <strong>Primitives</strong> share one behavior.{" "}
-          <a href={`/r/${framework()}/hover-collection.json`}>Hover Collection</a> keeps the active item steady as the
-          pointer crosses a grid gap.
+          <a href="/primitives">Primitives</a> handle one unstyled behavior, from keyboard focus to layout.{" "}
+          <a href="/primitives#hover-collection">Hover Collection</a> tracks the pointer across gaps.
         </li>
         <li>
-          <strong>Components</strong> give a control or visual effect a reusable API.{" "}
-          <a href="/components/toggle">Toggle</a> exposes a pressed state, while{" "}
-          <a href="/blocks/text-highlight">Text Highlight</a> marks a phrase as it wraps.
+          <a href="/components">Components</a> give primitives a finished appearance and clear props.{" "}
+          <a href="/components/toggle">Toggle</a> adds sizes, variants and a visible pressed state.
         </li>
         <li>
-          <strong>Blocks</strong> compose a task. <a href="/blocks/comparison-table">Comparison Table</a> combines hover
-          tracking and toggles so a reader can compare and pin values.
+          <a href="/blocks">Blocks</a> combine components into a complete section.{" "}
+          <a href="/blocks/comparison-table">Comparison Table</a> lets a reader compare and pin results.
         </li>
         <li>
-          <strong>Templates</strong> compose blocks into a complete page. <a href="/templates/portfolio">Portfolio</a>{" "}
-          shares the section being read between its header and its content. In{" "}
-          <a href="/templates/benchmark-report">Benchmark Report</a>, a pinned table value selects the samples to plot.
+          <a href="/templates">Templates</a> connect sections across a full page or application. In{" "}
+          <a href="/templates/benchmark-report">Benchmark Report</a>, the pinned value selects the samples to plot.
         </li>
       </ul>
+
+      <p>
+        Open <strong>Parts</strong> on <a href="/blocks/motion-editor#parts">Motion Editor</a> to follow its controls
+        down to their primitives or up to the pages that use them. Try a native control under <strong>Code</strong> on
+        the <a href="/primitives#action-control">Primitives</a> page.
+      </p>
 
       <h2 id="styling-and-tokens">Styling and tokens</h2>
       <p>
@@ -394,8 +394,8 @@ function McpGuide() {
           actions. If your client lists <code>source</code>, request a filename, <code>example</code> or a variant such
           as <code>variant/with-icon</code> for Button. Open the returned preview to see the same example. When your
           client lists <code>layer</code> and <code>uses</code>, combine them to find pages that use a particular
-          component. Open a <a href="/starter">project starter</a> and run <code>npm run dev:agent</code> in the
-          extracted project to inspect it locally.
+          component. To find a <a href="/recipes">recipe</a>, try <code>{'{"recipe":true,"query":"csv"}'}</code> when
+          available. Use the recipe slug to get its steps and the exact arguments for reading the example source.
         </dd>
         <dt>
           <code>sodium_open</code>
@@ -417,7 +417,8 @@ function McpGuide() {
           Get a full-resolution screenshot and layout findings in one call. Set <code>region</code> to crop to a control
           or container, or <code>scroll_to</code> to inspect a section farther down the page. If your client lists{" "}
           <code>viewports</code>, try <code>[360, 768, 1280]</code> to compare widths without reloading. Use{" "}
-          <code>full_region</code> for a tall example.
+          <code>full_region</code> for a tall example. If available, <code>document</code> compares the original HTML
+          with the rendered metadata and <code>performance</code> reports page weight and the largest assets.
         </dd>
         <dt>
           <code>sodium_snapshot</code>

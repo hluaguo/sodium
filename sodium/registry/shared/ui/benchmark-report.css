@@ -64,6 +64,9 @@
       font: 600 1.125rem/1.5 var(--sd-font);
       letter-spacing: -0.025em;
     }
+    & [data-slot="comparison-table"] caption {
+      padding-inline-end: 2.25rem;
+    }
     & [data-slot="comparison-table"] th:first-child {
       text-align: start;
       padding-inline-start: 0.75rem;

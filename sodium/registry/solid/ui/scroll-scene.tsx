@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web"
-import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/solid/segmented-control"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { Button } from "./button"
 import {
@@ -163,10 +163,10 @@ export function ScrollScene(props: ScrollSceneProps) {
             <SegmentedControl
               aria-label="Chapters"
               data-sd-scene-chapters=""
+              size="xs"
               value={activeStep()?.id ?? null}
               onValueChange={handleChapter}
             >
-              <SegmentedControlIndicator />
               <For each={props.steps}>
                 {(step, index) => (
                   <SegmentedControlItem value={step.id} aria-label={step.title}>

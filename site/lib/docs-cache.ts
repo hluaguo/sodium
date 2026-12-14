@@ -1,6 +1,6 @@
 import { createEffect, createSignal } from "solid-js"
 import type { Framework } from "./catalog.ts"
-import type { RegistryItem } from "@registry/contracts"
+import type { RegistryItem, DemoStep, SdkControl } from "@registry/contracts"
 import docsIndex from "virtual:sodium-docs"
 
 type Loader<T> = () => Promise<{ default: T }>
@@ -14,11 +14,16 @@ export type HighlightedSource = {
 }
 export type SourceLoader = Loader<HighlightedSource>
 export type FrameworkDocs = {
+  uiSdk: SdkControl[]
   example: SourceLoader | null
   variants: Record<string, SourceLoader>
   files: { target: string; load: SourceLoader }[]
 }
-export type ApiDocs = Pick<RegistryItem, "props" | "attributes" | "keyboard" | "agent"> & {
+export type ApiDocs = Pick<
+  RegistryItem,
+  "props" | "attributes" | "keyboard" | "agent" | "parts" | "usage" | "usageReact"
+> & {
+  steps: DemoStep[]
   sources: Record<Framework, FrameworkDocs>
 }
 

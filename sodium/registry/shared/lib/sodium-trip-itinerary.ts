@@ -1,3 +1,5 @@
+import { moveAt } from "./sodium-reorder"
+
 export type TripActivityCategory = "sight" | "dining" | "culture" | "transit" | "stay"
 
 export type TripActivityStatus = "confirmed" | "flexible"
@@ -114,9 +116,7 @@ export function reorderDayActivities(
     ) {
       return { ...day, activities: day.activities.slice() }
     }
-    const next = day.activities.slice()
-    const [moved] = next.splice(fromIndex, 1)
-    next.splice(toIndex, 0, moved)
+    const next = moveAt(day.activities, fromIndex, toIndex)
     return {
       ...day,
       activities: next.map((activity, index) => ({

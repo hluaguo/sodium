@@ -1,16 +1,17 @@
 # Sodium
 
-Sodium is an MIT-licensed collection of UI components, application blocks, and motion effects for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
+Sodium is an MIT-licensed collection of primitives, components, blocks and templates for **React 19 and Solid 2**. Install the TypeScript and CSS directly into your project. Both frameworks use the same styles and design tokens, with accessible interactions and agent actions provided by [ui-sdk](https://ui-sdk.dev).
 
-| Collection                                                                         | React example                                              | Solid example                                              |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
-| Components for forms, navigation, overlays, and agent interfaces                   | [Dialog](registry/react/examples/dialog.tsx)               | [Dialog](registry/solid/examples/dialog.tsx)               |
-| Application blocks for workflows such as sales, scheduling, and account management | [Deal Pipeline](registry/react/examples/deal-pipeline.tsx) | [Deal Pipeline](registry/solid/examples/deal-pipeline.tsx) |
-| Motion effects with keyboard controls and reduced-motion support                   | [Image Compare](registry/react/examples/image-compare.tsx) | [Image Compare](registry/solid/examples/image-compare.tsx) |
+| [Layer](../docs/layering.md)                         | React example                                              | Solid example                                              |
+| ---------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------- |
+| Primitives supply unstyled mechanics                 | [Cubic Bézier](registry/shared/examples/cubic-bezier.ts)   | [Cubic Bézier](registry/shared/examples/cubic-bezier.ts)   |
+| Components style reusable elements                   | [Easing Editor](registry/react/examples/easing-editor.tsx) | [Easing Editor](registry/solid/examples/easing-editor.tsx) |
+| Blocks coordinate components for a task              | [Motion Editor](registry/react/examples/motion-editor.tsx) | [Motion Editor](registry/solid/examples/motion-editor.tsx) |
+| Templates connect sections across a page or workflow | [Motion Studio](registry/react/examples/motion-studio.tsx) | [Motion Studio](registry/solid/examples/motion-studio.tsx) |
 
 ## Use an item in your app
 
-Browse the catalog at [sodium-ui.dev](https://sodium-ui.dev). Each item's page has live previews, the React and Solid code, and an install prompt for your coding agent.
+Browse the catalog at [sodium-ui.dev](https://sodium-ui.dev). Open **Parts** on a live demo to inspect the installed item’s direct dependencies and consumers. **Code** shows usage and the full example for each framework.
 
 1. Select React or Solid on the item's page and open **Install**. Copy the prompt into your coding agent, or open the item's Markdown for the ordered list of registry dependencies.
 2. For a manual install, follow the [shared setup](https://sodium-ui.dev/llms.txt). Install the listed npm packages, then copy each registry file's `content` to its `target`. Map `@/` to `src/` in your bundler and TypeScript configuration.

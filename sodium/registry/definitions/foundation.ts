@@ -2,6 +2,63 @@ import type { RegistryItem } from "../contracts.ts"
 import { deps, TOKEN_SYSTEM_INFO } from "../contracts.ts"
 import { primitive } from "./builders.ts"
 export const foundation: RegistryItem[] = [
+  primitive(
+    "copy-control",
+    "Copy Control",
+    "Copy text from a button, report success or failure and clear feedback when its value changes.",
+    { source: "copy-button", dependencies: deps, registryDependencies: ["clipboard"] },
+  ),
+  primitive(
+    "action-control",
+    "Action Control",
+    "Run an async action once per press. Expose loading, success and error states to a custom button.",
+    { source: "stateful-button", dependencies: deps, registryDependencies: ["pending-action"] },
+  ),
+  primitive(
+    "undo-control",
+    "Undo Control",
+    "Delay an action so it can be undone. Coordinate the countdown, keyboard shortcuts and focus between two buttons.",
+    { source: "fuse-undo-button", dependencies: deps },
+  ),
+  primitive(
+    "hold-control",
+    "Hold Control",
+    "Recognize a sustained press, cancel on release or Escape, and accept two virtual activations.",
+    { source: "hold-to-confirm", dependencies: deps },
+  ),
+  primitive(
+    "slide-control",
+    "Slide Control",
+    "Track a confirmation gesture along a rail. Commit at a threshold or with a keyboard command.",
+    { source: "slide-to-confirm", dependencies: deps },
+  ),
+  primitive(
+    "angle-control",
+    "Angle Control",
+    "Map pointer position and keyboard steps to an angle. Values wrap at 360 degrees.",
+    { source: "rotation-dial", dependencies: deps },
+  ),
+  primitive(
+    "drawing-grid",
+    "Drawing Grid",
+    "Handle pointer strokes, mirrored drawing and keyboard focus on a square grid. Commit once per stroke.",
+    { source: "glyph-editor", dependencies: deps, registryDependencies: ["glyph-matrix"] },
+  ),
+  primitive(
+    "glyph-matrix",
+    "Glyph Matrix",
+    "Draw on square grids with glyphLine(rows, from, to, filled), rotate or mirror a glyph and export a currentColor SVG with glyphSvg(rows).",
+  ),
+  primitive(
+    "cubic-bezier",
+    "Cubic Bézier",
+    "Read CSS easing functions with parseBezier(css), write them with bezierCss(curve) and sample progress at a time fraction with bezierProgress(curve, time).",
+  ),
+  primitive(
+    "reorder",
+    "Reorder",
+    "Move an entry to a new index without mutating the original array. Use moveAt(items, from, to) for keyboard, pointer and programmatic reordering.",
+  ),
   primitive("bento", "Bento Packing", "Pack tiles into rows for a given track count with packBento(items, tracks)."),
   primitive("bento-layout", "Bento Layout", "Observe intrinsic tile sizes and animate a responsive bento layout.", {
     registryDependencies: ["bento", "flip"],
@@ -25,6 +82,16 @@ export const foundation: RegistryItem[] = [
     "download-text",
     "Download Text",
     "Save text with downloadText(filename, content, mimeType) or a binary file with downloadBlob(filename, blob).",
+  ),
+  primitive(
+    "time-buckets",
+    "Time Buckets",
+    "Group dated rows into consecutive UTC days, months or years with timeBuckets(rows, dayOf). Empty intervals stay in the series.",
+  ),
+  primitive(
+    "plot-series",
+    "Plot Series",
+    "Map samples to lines and areas with plotSeries or zero-based columns with plotBars. Keep gaps and share a scale with seriesExtent.",
   ),
   primitive(
     "distribution",
@@ -93,7 +160,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "scroll-spy",
     "Scroll Spy",
-    "Report the section a reader is in with scrollSpy(ids, onChange), in the window or any scroll container, and bring one into view with scrollToSection(id).",
+    "Track the active section and reading progress with scrollSpy(ids, onChange) in a window or scroll container. Jump to a section with scrollToSection(id).",
   ),
   {
     name: "theme",

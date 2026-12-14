@@ -1,8 +1,8 @@
 import { createParts } from "@ui-sdk/solid/primitive"
-import { rotationDialPrimitive, type RotationDialProps } from "@/lib/sodium-rotation-dial"
+import { rotationDialPrimitive, type AngleControlOptions } from "@/lib/sodium-rotation-dial"
 import "./rotation-dial.css"
 
-export type { RotationDialProps }
+export type RotationDialProps = AngleControlOptions & { label?: string }
 const { Root } = createParts(rotationDialPrimitive, { root: "div" })
 
 export function RotationDial(props: RotationDialProps) {

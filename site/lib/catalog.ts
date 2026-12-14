@@ -11,10 +11,20 @@ export {
   itemHref,
   resourcesFor,
   previewHref,
-  starterHref,
   type CatalogItem as RegistryItem,
   type Control,
   type Framework,
   type TokenSystem,
 } from "../../sodium/registry/contracts.ts"
-export const { getItem, components, freeBlocks, installItems, installPrompt } = createCatalog(catalogData)
+export const {
+  getItem,
+  partsOf,
+  usedBy,
+  uiItems,
+  showcaseItems,
+  components,
+  blocks,
+  templates,
+  installItems,
+  installPrompt,
+} = createCatalog(catalogData)

@@ -10,6 +10,16 @@ import {
 } from "../site/lib/foundations.ts"
 import { GUIDE_META } from "../site/lib/guide-list.ts"
 import { absoluteUrl } from "../site/lib/seo.ts"
+import { recipeDocs, recipeHref, recipes } from "../sodium/registry/recipes.ts"
+import {
+  FRAMEWORKS,
+  FRAMEWORK_INFO,
+  getItem,
+  itemHref,
+  installItems,
+  previewHref,
+} from "../sodium/registry/registry.ts"
+import { demosFor } from "../sodium/scripts/demos.ts"
 
 await publishSkills(new URL("../skills/", import.meta.url), new URL("../public/", import.meta.url))
 
@@ -17,6 +27,51 @@ const readme = await readFile(new URL("../sodium-mcp/README.md", import.meta.url
 await writeFile(new URL("../public/sodium-mcp.md", import.meta.url), readme)
 
 await mkdir(new URL("../public/docs/", import.meta.url), { recursive: true })
+const recipeIndex = ["# Sodium recipes", `[Try the examples](${absoluteUrl("/recipes")})`]
+const slugs = new Set<string>()
+for (const recipe of recipes) {
+  const [name, variant] = recipe.example.split("/")
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(recipe.slug) || slugs.has(recipe.slug))
+    throw new Error(`Recipe ${recipe.slug} needs a unique lowercase URL slug.`)
+  slugs.add(recipe.slug)
+  recipeIndex.push(`## [${recipe.title}](${absoluteUrl(recipeDocs(recipe))})`, recipe.summary)
+  const parts = [
+    "# " + recipe.title,
+    recipe.summary,
+    `[Interactive guide](${absoluteUrl(recipeHref(recipe))}) · [Live example](${absoluteUrl(previewHref(recipe.example))})`,
+    "**Try it** " + recipe.tryIt,
+    ...recipe.steps.flatMap(([title, text], i) => [`## ${i + 1}. ${title}`, text]),
+    "## Built with",
+    recipe.parts
+      .map((part) => {
+        const item = getItem(part)
+        if (!item?.layer) throw new Error(`Recipe ${recipe.slug} references missing part ${part}.`)
+        return `- [${item.title}](${absoluteUrl(itemHref(item))})`
+      })
+      .join("\n"),
+    `Follow the [project setup](${absoluteUrl("/llms.txt")}). These examples use the plain CSS theme. For Tailwind v4 substitute \`theme-tailwind\` for \`theme\`.`,
+  ]
+  for (const framework of FRAMEWORKS) {
+    const demo = demosFor(framework, name).variants.find((entry) => entry.name === variant)
+    if (!demo || recipe.example !== name + "/" + demo.name || recipe.parts[0] !== name)
+      throw new Error(`Recipe ${recipe.slug} needs a ${framework} variant of its first part. Check ${recipe.example}.`)
+    const items = installItems(name, "css", demo.dependencies)
+    for (const part of recipe.parts)
+      if (!items.some((item) => item.name === part))
+        throw new Error(`Recipe ${recipe.slug} names ${part} but its ${framework} example never installs it.`)
+    parts.push(
+      "## " + FRAMEWORK_INFO[framework].label,
+      `[API reference](${absoluteUrl(`/r/${framework}/${name}.md`)})`,
+      "Install the following registry files in order.",
+      items
+        .map((item, i) => `${i + 1}. [${item.name}](${absoluteUrl(`/r/${framework}/${item.name}.json`)})`)
+        .join("\n"),
+      "```tsx\n" + demo.code.trimEnd() + "\n```",
+    )
+  }
+  await writeFile(new URL("../public" + recipeDocs(recipe), import.meta.url), parts.join("\n\n") + "\n")
+}
+await writeFile(new URL("../public/docs/recipes.md", import.meta.url), recipeIndex.join("\n\n") + "\n")
 const row = (values: string[]) => `| ${values.join(" | ")} |`
 for (const guide of GUIDE_META) {
   const example = foundationExample(guide.href)

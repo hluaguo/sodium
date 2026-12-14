@@ -244,9 +244,11 @@ export function HomeFeatures() {
       <div class="home-band-inner">
         <header class="home-heading" data-agent-hidden>
           <h2 id="home-features-title">Frameworks and tools</h2>
-          <a class="home-link" href="/starter">
-            Project starter <ArrowRightIcon />
-          </a>
+          <div class="home-feature-links">
+            <a class="home-link" href="/recipes">
+              Recipes <ArrowRightIcon />
+            </a>
+          </div>
         </header>
         <div class="home-feature-tabs" role="group" aria-label="Select a tool preview" data-agent-hidden>
           <For each={FEATURES}>

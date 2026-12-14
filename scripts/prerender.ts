@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
+import { redirects } from "../site/lib/redirects.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
 import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
+import { sdkControls } from "../sodium/scripts/demos.ts"
 import { installPrompt } from "../sodium/registry/agent-docs.ts"
 import {
   examplePath,
@@ -12,6 +14,8 @@ import {
   FRAMEWORK_INFO,
   FRAMEWORKS,
   getItem,
+  partsOf,
+  usedBy,
   resolveDependencies,
   TOKEN_SYSTEM_INFO,
   usageFor,
@@ -20,6 +24,7 @@ import {
   type CatalogItem,
 } from "../sodium/registry/registry.ts"
 import { variantsFor } from "../sodium/registry/variants.ts"
+import { recipeDocs, recipeHref, recipes, recipesFor } from "../sodium/registry/recipes.ts"
 import {
   BLOCK_GROUPS,
   blockItems,
@@ -29,13 +34,11 @@ import {
   orderedBlocks,
   CATALOG_COMPONENTS,
   PRIMITIVES,
-  primitiveConsumers,
   itemHref,
   TEMPLATES,
 } from "../site/lib/discovery.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
-import { starterPresets } from "../site/lib/starter.ts"
-import { previewHref, starterHref } from "../sodium/registry/contracts.ts"
+import { previewHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
 import {
   foundationExample,
@@ -126,6 +129,15 @@ function modified(meta: PageMeta): string | undefined {
     case "templates":
       date = newest(TEMPLATES.map(itemModified))
       break
+    case "recipe":
+    case "recipes":
+      date = newest([
+        lastCommit(["site/pages/recipes.tsx", "sodium/registry/recipes.ts"]),
+        ...(meta.recipe ? [meta.recipe] : recipes).flatMap((entry) =>
+          entry.parts.map((part) => itemModified(getItem(part)!)),
+        ),
+      ])
+      break
     case "components":
       date = newest(CATALOG_COMPONENTS.map(itemModified))
       break
@@ -148,16 +160,6 @@ function modified(meta: PageMeta): string | undefined {
           : []),
       ])
       break
-    case "starter":
-      date = lastCommit([
-        "site/pages/starter.tsx",
-        "site/lib/starter.ts",
-        "site/lib/starter-project.ts",
-        "site/lib/starter-archive.ts",
-        "site/lib/theme-settings.ts",
-        "site/lib/theme-controls.tsx",
-      ])
-      break
     case "brand":
       date = lastCommit(["site/pages/brand.tsx", "site/lib/brand.tsx"])
       break
@@ -174,7 +176,7 @@ function modified(meta: PageMeta): string | undefined {
 }
 
 function itemBody(item: RegistryItem) {
-  const group = item.layer === "primitive" ? "" : ` in the ${esc(item.block?.group ?? familyOf(item))} group`
+  const group = item.layer === "primitive" ? "" : ` in the ${esc(familyOf(item))} group`
   const agents = item.agent ? " AI agents can read and operate it through the UI SDK agent bridge." : ""
   const out = [
     `<h1>${esc(item.title)}</h1>`,
@@ -184,7 +186,7 @@ function itemBody(item: RegistryItem) {
   out.push(
     `<p>View source on GitHub · ${FRAMEWORKS.map((fw) => link(sourceHref(item.name, fw), label(fw))).join(" · ")}</p>`,
   )
-  if (item.block) out.push(list(item.block.features.map(inline)))
+  if (item.features) out.push(list(item.features.map(inline)))
 
   out.push(
     "<h2>Install</h2>",
@@ -242,13 +244,22 @@ function itemBody(item: RegistryItem) {
     if (item.agent.note) out.push(`<p>${inline(item.agent.note)}</p>`)
   }
 
-  const related = item.registryDependencies
-    .map((name) => getItem(name))
-    .filter((dep): dep is RegistryItem => dep?.type === "registry:ui")
-  if (related.length) out.push(`<h2>${item.block ? "Built with" : "Uses"}</h2>`, list(related.map(itemLink)))
+  const controls = FRAMEWORKS.flatMap((fw) =>
+    sdkControls(item, fw).map((control) => link(control.docs, control.module)),
+  )
+  const parts = [...partsOf(item.name).map(itemLink), ...controls]
+  const consumers = usedBy(item.name)
+  if (parts.length) out.push('<h2 id="parts">Built from</h2>', list(parts))
+  if (consumers.length)
+    out.push(
+      `<h2${parts.length ? "" : ' id="parts"'}>Used by</h2>`,
+      list(consumers.map((consumer) => link(itemPath(consumer), consumer.title))),
+    )
+  const guides = recipesFor(item.name)
+  if (guides.length) out.push("<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title))))
 
   out.push(
-    `<p>${link(previewHref(item.name), "Open standalone preview")} · ${link(starterHref([item.name]), "Customize a Vite starter with this example")}</p>`,
+    `<p>${link(previewHref(item.name), "Open standalone preview")}</p>`,
     "<h2>Docs for agents</h2>",
     list(FRAMEWORKS.map((fw) => link(`/r/${fw}/${item.name}.md`, `${item.title} for ${label(fw)} (Markdown)`))),
   )
@@ -365,11 +376,15 @@ function primitiveIndex() {
     const path = examplePath(item, "react")
     const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
     const note = primitiveNote(item.name)
-    const usedBy = primitiveConsumers(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
+    const parts = partsOf(item.name).map((part) => link(itemPath(part), part.title))
+    const consumers = usedBy(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
+    const guides = recipesFor(item.name).map((recipe) => link(recipeHref(recipe), recipe.title))
     return [
       `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
       `<p>${esc(item.description)}</p>`,
-      usedBy.length ? `<p>Used by: ${usedBy.join(", ")}</p>` : "",
+      parts.length ? `<p>Built from · ${parts.join(", ")}</p>` : "",
+      consumers.length ? `<p>Used by · ${consumers.join(", ")}</p>` : "",
+      guides.length ? `<p>Recipes · ${guides.join(", ")}</p>` : "",
       code(usage, "ts"),
       note ? `<p>${esc(note)}</p>` : "",
       `<p>${FRAMEWORKS.map((framework) => link(resourcesFor(item, framework).docs!, label(framework) + " Markdown")).join(" · ")} · ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
@@ -385,12 +400,14 @@ function body(meta: PageMeta) {
       return [
         "<h1>UI components for humans &amp; agents</h1>",
         `<p>${esc(SITE_DESCRIPTION)}</p>`,
-        `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks & motion`)} · ${link("/llms.txt", "llms.txt")}</p>`,
+        `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
+        `<h2>${link("/recipes", "Recipes")}</h2>`,
+        list(recipes.map((entry) => link(recipeHref(entry), entry.title))),
         "<h2>Components</h2>",
         componentIndex(3),
-        "<h2>Blocks &amp; Motion</h2>",
+        "<h2>Blocks</h2>",
         blockIndex(3),
         "<h2>Frequently asked questions</h2>",
         ...FAQ.map((q) => `<h3>${esc(q.question)}</h3>\n<p>${esc(q.answer)}</p>`),
@@ -401,17 +418,27 @@ function body(meta: PageMeta) {
       return [`<h1>Blocks</h1>`, `<p>${esc(meta.description)}</p>`, blockIndex(2)].join("\n")
     case "templates":
       return [`<h1>Templates</h1>`, `<p>${esc(meta.description)}</p>`, list(TEMPLATES.map(itemLink))].join("\n")
+    case "recipes":
+      return [
+        "<h1>Recipes</h1>",
+        `<p>${esc(meta.description)}</p>`,
+        ...recipes.map((entry) => `<h2>${link(recipeHref(entry), entry.title)}</h2><p>${esc(entry.summary)}</p>`),
+      ].join("\n")
+    case "recipe": {
+      const recipe = meta.recipe!
+      return [
+        `<h1>${esc(recipe.title)}</h1>`,
+        `<p>${esc(recipe.summary)}</p>`,
+        `<p>${link(previewHref(recipe.example), "Try the example")}</p>`,
+        `<p>${esc(recipe.tryIt)}</p>`,
+        ...recipe.steps.map(([name, text], i) => `<h2 id="step-${i + 1}">${esc(name)}</h2><p>${esc(text)}</p>`),
+        "<h2>Built with</h2>",
+        list(recipe.parts.map((name) => itemLink(getItem(name)!))),
+        `<p>${link(recipeDocs(recipe), "React and Solid source in Markdown")}</p>`,
+      ].join("\n")
+    }
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
-    case "starter":
-      return [
-        "<h1>Project starter</h1>",
-        `<p>${esc(meta.description)}</p>`,
-        list(starterPresets.map((preset) => link(starterHref(preset.items), preset.name))),
-        '<h2 id="theme">Theme</h2>',
-        "<p>Set spacing, corner radii and primary colors. Copy the CSS or share a project link that includes your settings.</p>",
-        "<p>Extract the ZIP and run <code>npm install</code> and <code>npm run dev</code>. Edit the examples in <code>src/examples/</code>.</p>",
-      ].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -444,7 +471,7 @@ ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
-<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/starter", "Project starter")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
+<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/recipes", "Recipes")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
 }
 
@@ -525,6 +552,12 @@ const licenses = await Promise.all(
 await write("font-licenses.txt", licenses.join("\n\n"))
 
 const paths = sitePaths()
+const routeRules = Array.from(redirects, ([from, to]) => {
+  if (paths.includes(from) || !paths.includes(to))
+    throw new Error(`Invalid page redirect ${from} → ${to}. Update site/lib/redirects.ts.`)
+  return `${from} ${to} 301\n${from}/ ${to} 301\n`
+})
+await write("_redirects", routeRules.join(""))
 async function writePage(path: string) {
   const meta = pageMeta(path)
   if (!meta || meta.path !== path) throw new Error(`${path} is not a canonical page`)

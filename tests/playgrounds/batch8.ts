@@ -68,7 +68,7 @@ try {
     }
     await page.emulateMedia({ reducedMotion: "reduce" })
     const before = await stage.innerHTML()
-    const steps = getItem(name)!.block!.steps
+    const steps = getItem(name)!.steps!
     const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
     assert.ok(result.ok, name + ": " + JSON.stringify(result))
     await page.waitForTimeout(250)

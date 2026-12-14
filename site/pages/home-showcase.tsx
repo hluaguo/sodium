@@ -1,21 +1,15 @@
 import "./showcase.css"
 import { itemHref } from "../lib/catalog.ts"
 import "./home-showcase.css"
-import { createSignal, createEffect, createMemo, Errored, For, Loading, onSettled, Show } from "solid-js"
+import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
-import { getItem, usageFor, type RegistryItem } from "../lib/catalog.ts"
+import { getItem, type RegistryItem } from "../lib/catalog.ts"
 import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos as examples } from "../lib/examples"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
-import { CheckIcon, CopyIcon } from "../lib/copy"
-import { inviteStar } from "../lib/notify"
-import { copyText } from "../lib/clipboard"
-import { framework, FrameworkSwitch } from "../lib/framework"
-import { modLabel } from "../lib/keys"
-import { prefersReducedMotion } from "../lib/motion"
-import { selectHomeText } from "../lib/home-feel"
+import { framework } from "../lib/framework"
 import { usePageCommands } from "../lib/commands"
 
 export async function preloadExample(item: RegistryItem): Promise<void> {
@@ -83,12 +77,7 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
       "connection-beam",
       "media-queue",
       "activity-heatmap",
-      "diff-review",
-      "reorder-list",
-      "password-strength",
-      "tag-input",
-      "plan",
-      "context-usage-meter",
+      ...FEATURED,
     ])
     const measure = () => {
       const availableW = Math.max(1, frame.clientWidth - 16)
@@ -116,9 +105,7 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
         (Number(frame.dataset.layoutWidth) || undefined) ??
         (block
           ? (blockLayouts[item ?? ""] ?? Math.max(600, Math.min(900, availableW)))
-          : item === "diff-review"
-            ? 544
-            : Math.max(264, Math.min(712, availableW / zoom)))
+          : Math.max(264, Math.min(712, availableW / zoom)))
       const width = `${layoutW}px`
       if (natural.style.width !== width) natural.style.width = width
       const naturalW = Math.max(1, natural.offsetWidth, natural.scrollWidth) * zoom
@@ -160,14 +147,17 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
 export function usePreviewVisibility(root: () => HTMLElement | undefined) {
   const [near, setNear] = createSignal(false)
   const [visible, setVisible] = createSignal(false)
+  const [autoplay, setAutoplay] = createSignal(false)
   onSettled(() => {
     const el = root()
     if (!el) return
+    const motion = matchMedia("(prefers-reduced-motion: reduce)")
     let approaching = false
     let inView = false
     const sync = () => {
       setNear(approaching && !document.hidden)
       setVisible(inView && !document.hidden)
+      setAutoplay(inView && !document.hidden && !motion.matches)
     }
     const preload = new IntersectionObserver(
       (entries) => {
@@ -183,19 +173,22 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
       },
       { threshold: 0.15 },
     )
+    motion.addEventListener("change", sync)
     preload.observe(el)
     observe.observe(el)
     document.addEventListener("visibilitychange", sync)
     return () => {
+      motion.removeEventListener("change", sync)
       preload.disconnect()
       observe.disconnect()
       document.removeEventListener("visibilitychange", sync)
     }
   })
-  return { near, visible }
+  return { near, visible, autoplay }
 }
 
-const FEATURED = ["diff-review", "reorder-list", "password-strength", "tag-input", "plan", "context-usage-meter"]
+const HomeCode = lazy(() => import("./home-code"))
+const FEATURED = ["glyph-editor", "line-chart", "calendar", "tag-input", "easing-editor", "context-usage-meter"]
 const GROUPS = COMPONENT_FAMILIES.map((family) => ({ family, items: familyItems(family) }))
 const ITEMS = GROUPS.flatMap((group) => group.items)
 type Scene = { item: RegistryItem; id: number }
@@ -204,19 +197,14 @@ export function HomeShowcase() {
   let root!: HTMLElement
   let search!: HTMLInputElement
   let list!: HTMLDivElement
-  let codeEl!: HTMLPreElement
   let selector!: HTMLSpanElement
-  const { near, visible } = usePreviewVisibility(() => root)
+  const { near, visible, autoplay } = usePreviewVisibility(() => root)
   const [query, setQuery] = createSignal("")
   const [scene, setScene] = createSignal<Scene>({ item: getItem(FEATURED[0])!, id: 0 })
   const [opened, setOpened] = createSignal(false)
   const [touched, setTouched] = createSignal(false)
   const [hovered, setHovered] = createSignal(false)
   const [focused, setFocused] = createSignal(false)
-  const [reduced, setReduced] = createSignal(prefersReducedMotion())
-  const [status, setStatus] = createSignal<"idle" | "copied" | "failed">("idle")
-  let copyTimer: ReturnType<typeof setTimeout> | undefined
-  let attempt = 0
   let selection = 0
   let hoverTimer: ReturnType<typeof setTimeout> | undefined
   let leaveTimer: ReturnType<typeof setTimeout> | undefined
@@ -224,7 +212,6 @@ export function HomeShowcase() {
   let lastPointer = { x: -1, y: -1 }
   let scrollQuietUntil = 0
   const active = () => scene().item
-  const snippet = () => usageFor(active(), framework()) ?? ""
   const filterItems = (value: string) => {
     const terms = value.toLowerCase().trim().split(/\s+/)
     return ITEMS.filter((item) =>
@@ -266,8 +253,6 @@ export function HomeShowcase() {
     if (active().name === item.name) return
     const commit = () => {
       if (intent !== selection) return
-      attempt++
-      setStatus("idle")
       setScene((old) => ({ item, id: old.id + 1 }))
     }
     void preloadExample(item).then(commit, commit)
@@ -391,27 +376,21 @@ export function HomeShowcase() {
   )
 
   onSettled(() => {
-    const media = matchMedia("(prefers-reduced-motion: reduce)")
-    const sync = () => setReduced(media.matches)
     const observer = new ResizeObserver(() => moveSelector(true))
     observer.observe(list)
     moveSelector(true)
     void document.fonts.ready.then(() => {
       if (list.isConnected) moveSelector(true)
     })
-    media.addEventListener("change", sync)
     return () => {
-      media.removeEventListener("change", sync)
       observer.disconnect()
       selection++
       clearTimeout(hoverTimer)
       clearTimeout(leaveTimer)
-      clearTimeout(copyTimer)
-      attempt++
     }
   })
   createEffect(
-    () => visible() && !touched() && !hovered() && !focused() && !reduced(),
+    () => autoplay() && !touched() && !hovered() && !focused(),
     (playing) => {
       if (!playing) return
       const timer = setInterval(() => {
@@ -428,37 +407,12 @@ export function HomeShowcase() {
       return () => cancelAnimationFrame(frame)
     },
   )
-  createEffect(near, (approaching) => {
-    if (approaching) for (const name of FEATURED) void preloadExample(getItem(name)!).catch(() => undefined)
-  })
   createEffect(
     () => ({ isNear: near(), item: active() }),
     ({ isNear, item }) => {
       if (isNear) reveal(item)
     },
   )
-  createEffect(framework, () => {
-    attempt++
-    setStatus("idle")
-    clearTimeout(copyTimer)
-  })
-  const copy = () => {
-    const token = ++attempt
-    setStatus("copied")
-    clearTimeout(copyTimer)
-    void copyText(snippet()).then((ok) => {
-      if (attempt !== token) return
-      if (!ok) {
-        setStatus("failed")
-        selectHomeText(codeEl)
-      } else {
-        inviteStar()
-        copyTimer = setTimeout(() => {
-          if (attempt === token) setStatus("idle")
-        }, 1500)
-      }
-    })
-  }
   return (
     <section
       class="home-band home-showcase"
@@ -583,19 +537,17 @@ export function HomeShowcase() {
               </div>
               <Show when={opened()}>
                 <div class="workbench-code-panel" id="workbench-code-panel">
-                  <div class="workbench-code-tools">
-                    <FrameworkSwitch />
-                    <button type="button" onClick={copy}>
-                      {status() === "copied" ? <CheckIcon /> : <CopyIcon />}
-                      {status() === "copied" ? "Copied" : status() === "failed" ? `Press ${modLabel}C` : "Copy"}
-                    </button>
-                    <span role="status" class="sr-only">
-                      {status() === "copied" ? "Code copied" : status() === "failed" ? "Code selected for copying" : ""}
-                    </span>
-                  </div>
-                  <pre tabindex={0} ref={codeEl}>
-                    {snippet()}
-                  </pre>
+                  <Errored
+                    fallback={(_, retry) => (
+                      <button type="button" onClick={() => retry()}>
+                        Retry code
+                      </button>
+                    )}
+                  >
+                    <Loading fallback={<div class="skeleton" aria-busy="true" />}>
+                      <HomeCode name={active().name} />
+                    </Loading>
+                  </Errored>
                   <a class="workbench-code-docs" href={itemHref(active())}>
                     Open docs <ArrowIcon />
                   </a>

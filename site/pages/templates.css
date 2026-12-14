@@ -5,13 +5,13 @@
 }
 .template {
   display: grid;
-  gap: 1.5rem;
+  gap: 1rem;
   min-width: 0;
 }
 .template-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: "title actions" "desc actions";
+  grid-template-areas: "title actions";
   align-items: center;
   gap: 0.25rem 1.5rem;
 }
@@ -22,14 +22,6 @@
   font: 650 clamp(1.5rem, 2.25vw, 2rem)/1.125 var(--site-font-display);
   letter-spacing: -0.035em;
 }
-.template-desc {
-  grid-area: desc;
-  max-width: 40rem;
-  margin: 0;
-  color: var(--sd-muted-fg);
-  font-size: var(--sd-text-sm);
-  line-height: 1.5rem;
-}
 .template-actions {
   grid-area: actions;
   flex-wrap: wrap;
@@ -37,32 +29,6 @@
   align-items: center;
   gap: 0.5rem;
 }
-.template-open {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  height: 2rem;
-  padding-inline: 0.75rem;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--sd-border);
-  color: var(--sd-fg);
-  font-size: var(--sd-text-sm);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    color var(--sd-duration-fast) var(--sd-ease),
-    background-color var(--sd-duration-fast) var(--sd-ease);
-}
-.template-open svg {
-  width: 1rem;
-  height: 1rem;
-}
-.template-open:hover {
-  background: var(--sd-muted);
-  color: var(--sd-fg);
-}
-
 .template-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 14rem;
@@ -80,6 +46,10 @@
   box-shadow: inset 0 0 0 1px var(--site-line);
 }
 .template-stage > [data-slot] {
+  border-radius: inherit;
+}
+.template-stage .template-pending {
+  min-height: clamp(36rem, 90svh, 60rem);
   border-radius: inherit;
 }
 .template-stage [data-slot="portfolio"] > [data-slot="navbar"] {
@@ -180,8 +150,7 @@
   opacity: 1;
   transform: translate(2px, -2px);
 }
-.template-layer a:focus-visible,
-.template-open:focus-visible {
+.template-layer a:focus-visible {
   outline: 2px solid var(--sd-ring);
   outline-offset: -2px;
 }
@@ -215,11 +184,14 @@
     margin-top: 1.5rem;
   }
   .template-head {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "title" "desc" "actions";
+    gap: 0.5rem;
   }
   .template-actions {
-    margin-top: 0.5rem;
+    gap: 0.25rem;
+  }
+  .templates-showcase .template-title:not([data-slot]) {
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
   }
   .template-stage {
     padding: 0.5rem;

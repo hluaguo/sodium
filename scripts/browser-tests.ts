@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs"
 import { createServer } from "node:net"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { components } from "../sodium/registry/registry.ts"
+import { uiItems } from "../sodium/registry/registry.ts"
 import type { CheckPlan } from "./checks.ts"
 
 export type Shard = { index: number; count: number }
@@ -32,7 +32,7 @@ const projects = new Map<string, CheckPlan["checks"][number]>([
   ["playgrounds", "playgrounds"],
   ["parity", "parity"],
 ])
-const catalog = new Set(components.map((item) => item.name))
+const catalog = new Set(uiItems.map((item) => item.name))
 
 export function hasBrowserTests(plan: CheckPlan) {
   return [...projects.values()].some((id) => plan.checks.includes(id))

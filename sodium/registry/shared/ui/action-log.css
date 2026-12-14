@@ -1,44 +1,31 @@
 @layer sodium {
   [data-slot="action-log"] {
-    display: grid;
     width: 100%;
     min-width: 0;
-    margin: 0;
-    padding: 0;
-    color: var(--sd-fg);
-    font-size: var(--sd-text-sm);
-    list-style: none;
 
-    & > li {
-      display: grid;
+    & [data-slot="timeline-item"] {
       grid-template-columns: 3.5rem minmax(0, 1fr) auto;
       align-items: start;
-      gap: 0.75rem;
       padding: 0.75rem 0;
+    }
+    & [data-slot="timeline-item"] + [data-slot="timeline-item"]::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
       border-top: 1px solid color-mix(in oklch, var(--sd-fg) 6%, transparent);
     }
-    & > li:first-child {
-      border-top: 0;
-    }
-    & time {
-      padding-top: 0.25rem;
-      color: var(--sd-muted-fg);
+    & [data-slot="timeline-time"] {
+      grid-column: 1;
+      grid-row: 1;
       font-family: var(--sd-font-mono);
-      font-size: var(--sd-text-xs);
-      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
     }
-  }
-
-  [data-sd-action-copy] {
-    display: grid;
-    gap: 0.25rem;
-    min-width: 0;
-
-    & small {
-      color: var(--sd-muted-fg);
+    & [data-slot="timeline-description"] {
+      grid-column: 2;
+      grid-row: 2;
       font-size: var(--sd-text-xs);
-      line-height: 1.5;
-      transition: opacity var(--sd-duration) var(--sd-ease);
+      overflow-wrap: anywhere;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }
 
@@ -62,20 +49,22 @@
       transition: scale var(--sd-duration-slow) var(--sd-ease);
     }
   }
-  [data-slot="action-log"] > li[data-undone] {
+  [data-slot="action-log"] [data-undone] {
     & [data-sd-action-title] {
       color: var(--sd-muted-fg);
     }
     & [data-sd-action-title]::after {
       scale: 1 1;
     }
-    & small {
+    & [data-slot="timeline-description"] {
       opacity: 0.6;
     }
   }
 
   [data-sd-action-end] {
     display: flex;
+    grid-column: 3;
+    grid-row: 1 / span 2;
     align-items: center;
     min-height: 1.5rem;
 
@@ -101,7 +90,10 @@
       height: 1rem;
     }
   }
-  [data-slot="action-log"] > li:hover [data-sd-action-end] [data-slot="button"] {
+  [data-slot="action-log"]
+    [data-slot="timeline-item"]:is(:hover, :focus-within)
+    [data-sd-action-end]
+    [data-slot="button"] {
     opacity: 1;
   }
 

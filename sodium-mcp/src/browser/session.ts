@@ -1,5 +1,6 @@
 import type { Browser, Page } from "playwright-core"
 import { CaptureStore } from "../capture/store.ts"
+import { trackDocument } from "../page/document.ts"
 import { ToolError } from "../util/errors.ts"
 import { ConsoleLog } from "./console.ts"
 import { launchBrowser } from "./launch.ts"
@@ -59,6 +60,7 @@ export class Session {
       const page = await context.newPage()
       page.setDefaultTimeout(4000)
       consoleLog.attach(page)
+      trackDocument(page)
       await page.goto(url, { waitUntil: "load", timeout: 20000 })
       await prepare(page)
       await this.#page?.context().close()

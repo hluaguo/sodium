@@ -2,9 +2,9 @@
 
 **Record UI interactions frame by frame from your coding agent.** A button jumps when you hover. A dialog clips on mobile. Give Sodium MCP the page and the interaction, and your agent can bring back a timestamped filmstrip, inspect the frame where the layout changes, and replay the same input after a fix.
 
-**One click, nine frames.** In [Slat Reveal](https://sodium-ui.dev/blocks/slat-reveal), the **Swap image** button turns eight horizontal slats to reveal a wave. Read the frames from left to right. At 322 ms, the top slats show the wave while the orbital drawing is still visible below.
+**One click, nine frames.** In [Slat Reveal](https://sodium-ui.dev/components/slat-reveal), the **Swap image** button turns eight horizontal slats to reveal a wave. Read the frames from left to right. At 322 ms, the top slats show the wave while the orbital drawing is still visible below.
 
-[![Nine timestamped frames from before the click to 1039 ms afterward, showing the wave appearing one slat at a time.](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-frames.webp)](https://sodium-ui.dev/blocks/slat-reveal)
+[![Nine timestamped frames from before the click to 1039 ms afterward, showing the wave appearing one slat at a time.](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-frames.webp)](https://sodium-ui.dev/components/slat-reveal)
 
 [Watch the default and reduced-motion recordings side by side](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-comparison.gif).
 
@@ -27,7 +27,7 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
 
 **Try a first recording.** Give your agent this prompt:
 
-> Open https://sodium-ui.dev/blocks/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
+> Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
 
 To try it on your own app, use your local development URL. To find an installable component, ask your agent to search the [Sodium registry](https://sodium-ui.dev/components).
 
@@ -63,15 +63,28 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
-Use `sodium_components` without opening a browser. Choose a search, a `name` lookup, a `starter` selection or a live `check`. Set `framework` to `solid` (default) or `react`.
+Use `sodium_components` without opening a browser for a search, a `name` lookup or a `recipe`. A live `check` uses the open page. Set `framework` to `solid` (default) or `react`.
 
 ### Search by task or dependency
 
-Combine any of these filters. Omit all three to browse the registry in order.
+Combine filters or leave them out to browse the registry in order.
 
 - `query` matches words in names, titles, descriptions, layers, categories, groups, features, aliases and variants. Exact names rank first. Matching variant IDs appear in `variants`. Try `login` for Sign In or `button with icon` for a specific example.
-- `layer` selects `primitive`, `component`, `block` or `template`. Themes have a null layer.
-- `uses` finds items that require another registry item directly or through their dependencies. It ignores dependencies exclusive to examples.
+- `layer` selects `primitive`, `component`, `block` or `template`. Primitives supply unstyled interaction, layout and data mechanics. Components provide styled UI elements. Blocks coordinate several components in a section. Templates connect sections across a complete workflow. Themes have a null layer.
+- `uses` finds items that require another registry item directly or through their dependencies. Add `direct: true` to see only direct consumers.
+- `parts_of` lists direct parts of an installed item. Both directions ignore imports used only by examples. Parts also exclude theme files.
+
+For example, find the blocks inside Motion Studio, then see which blocks directly use Easing Editor.
+
+```json
+{ "parts_of": "motion-studio", "layer": "block" }
+```
+
+```json
+{ "uses": "easing-editor", "direct": true, "layer": "block" }
+```
+
+To include indirect dependencies, leave out `direct`.
 
 ```json
 { "layer": "template", "uses": "histogram", "limit": 5 }
@@ -79,13 +92,29 @@ Combine any of these filters. Omit all three to browse the registry in order.
 
 The result gives `total`, `items` and `nextOffset`. Pass `nextOffset` as `offset` for the next page. `limit` accepts 1–40 and defaults to 40. The last page returns `nextOffset: null`.
 
+### Find a working recipe
+
+Pass `recipe: true` to list walkthroughs. Narrow the list with `query` or set `uses` to a specific part, including a primitive used directly by the example. A recipe can combine several layers, so leave out `layer`. Use the same `limit` and `offset` controls to page through `recipes`.
+
+```json
+{ "recipe": true, "query": "spreadsheet", "uses": "csv" }
+```
+
+Pass a returned slug for steps, a task to try, links to the guide, Markdown and live preview, and a dependency-first `installOrder`. Set `tokens` to `css` (default) or `tailwind` for the matching theme. Send the returned `readSource` object to `sodium_components` to read the exact example in your framework.
+
+```json
+{ "recipe": "export-table-csv", "framework": "react", "format": "source" }
+```
+
+A `name` lookup includes related recipes. The first page of a plain `query` can also suggest up to three recipes, separate from the item count. Older registries without recipes still support ordinary lookups.
+
 ### Inspect one item
 
 ```json
 { "name": "dialog", "framework": "react" }
 ```
 
-An item reports its kind (component, block, template, theme or utility), `layer`, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. When the registry publishes them, UI items include a `starter` link and a standalone `preview` URL. Pass the latter to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
+An item reports its kind (component, block, template, theme or utility), `layer`, catalog `group` when available, registry `url`, Markdown `docs`, live `page`, agent `actions` and `reads`, block `steps`, npm dependencies, registry dependencies and files. For wrappers such as Button or Dialog, `uiSdk` lists the underlying unstyled controls with their import `module` and documentation URL `docs` for the chosen framework. They come from the npm package and do not add registry items to the install order. When the registry publishes them, UI items include a standalone `preview` URL. Pass it to `sodium_open` for the complete example without documentation controls. Set `example=item/variant` for a variant and use `region: "#example"` for the entire demo. A preview follows the browser color scheme unless the URL sets `theme=light` or `theme=dark`. Misspelled names can return `didYouMean`. React projects configured for shadcn with plain CSS can run `npx shadcn@latest add https://sodium-ui.dev/r/react/dialog.json`.
 
 ### Read a file or example
 
@@ -102,16 +131,6 @@ Use `name` and `source` together. Pass an installed path from `files`, a unique 
 The result contains unmodified `code`, the canonical `source`, full source `sha256`, one-based `startLine` and `endLine`, and `totalLines`. Pass `nextLine` as `start_line` until it is null. Each call reads up to `lines` complete lines (1–240, default 80) and 12,000 characters. Concatenate the excerpts directly, keeping the same framework, item, source and hash. An invalid source returns the available choices.
 
 Source lookup only reads registry data. It checks file hashes when present. Complete examples, primitive usage and variants come from the framework snapshot, verified against the archive hash and revision. Example results include additional `exampleDependencies` and a standalone `preview` when available. For an older registry without a snapshot, use its installed files or Markdown.
-
-### Share a working example
-
-```json
-{ "starter": ["dialog", "button/with-icon"], "framework": "react", "tokens": "tailwind" }
-```
-
-Pass 1–20 UI names or `item/variant` IDs. Choose `css` (default) or `tailwind` for `tokens`. The result includes a shareable `starter` URL, the unique `examples` in selection order, the framework registry `index` and a dependency-first `installOrder` including theme and example-specific requirements. The first example opens by default. An unknown variant returns the available IDs. Both `uses` and `starter` require a registry index with dependency metadata.
-
-The tool only reads the index. Open the link to try the selection and download the Vite project. After extracting it, run `npm install` and `npm run dev`. For local agent inspection, `npm run dev:agent` exposes the UI SDK bridge to scripts on the development page. Use this mode with trusted local code and sample data. Production builds omit the bridge.
 
 ### Check a live page
 
@@ -135,20 +154,36 @@ Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It retur
 { "region": { "by": "css", "value": ".stage-demo" }, "padding": 8, "save_as": "demo-dark" }
 ```
 
-| Finding               | Observed condition                                                                                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.                                         |
-| `clipped-overflow`    | A container clips a control horizontally. The audit skips controls that can fit completely after scrolling an auto or scroll region, including nested and right-to-left rails. |
-| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                                                         |
-| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                                                        |
-| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report includes row and column counts and the number of gaps, including trailing cells.                                 |
-| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                                                    |
+| Finding               | Observed condition                                                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `horizontal-overflow` | The document extends more than one pixel beyond the viewport. The report includes selectors of elements extending past the right edge.                                                                                                                                               |
+| `clipped-overflow`    | A container clips a control horizontally. The audit skips controls that can fit completely after scrolling an auto or scroll region, including nested and right-to-left rails.                                                                                                       |
+| `mid-word-break`      | A word in a visible control or label occupies multiple rendered lines.                                                                                                                                                                                                               |
+| `control-overlap`     | Two independent controls share visible hit-target area.                                                                                                                                                                                                                              |
+| `grid-empty-holes`    | A rendered multi-column grid has unoccupied cells. The report separates gaps before the last occupied cell (`interiorCells`) from gaps at the end (`trailingCells`) in grid auto-flow order. Up to three examples give one-based row and column numbers from the grid’s start edges. |
+| `scaled-down-content` | An interactive element or its container has a measured CSS scale below 0.7.                                                                                                                                                                                                          |
 
 Controls made inert by an open modal are left out of the overlap check, since the pointer cannot reach them. So is a control drawn wholly inside a text field's padding, such as a clear or reveal button, which forms one composite control with the field. `auditSummary.byIssue` counts matches. The report includes up to three examples per finding type. Inspect the named controls in the screenshot when overlapping controls or a partial last row are intentional. Document overflow is checked on whole-viewport inspections.
 
 To open a collapsed preview, pass `{"scroll_to":"#variant-expand","expand":true}` to `sodium_inspect`. A scoped role target can open its disclosure before looking up a control inside it. Expansion opens enclosing native details and activates a collapsed ARIA button when the target or scope is that button or contains it as its only direct disclosure button.
 
 Pass `style_property` with a `region` or `scroll_to` target to inspect a CSS property, for example `{"region":"#variant-expand [data-slot=navbar-brand]","style_property":"color"}`. When both targets are supplied, the style check uses `region`. The response echoes the inspected target in `style.target` and its argument name in `style.targetFrom`. Nested selectors include their parent rules, using `:is()` to preserve selector lists. For an expansion longer than 4,096 characters the report supplies the authored selector and its nesting chain. The `style` report includes the computed value and the winning directly matched declaration’s selector, value, importance, origin, layer and available source location. A null layer denotes unlayered CSS. Inherited or initial values can have no direct declaration. During motion, the computed value can differ from the underlying declaration.
+
+### Compare served HTML and page weight
+
+Open a URL directly, then call `sodium_inspect`. Each option is independent. Both take a single page-wide reading before scrolling, expanding or changing the viewport. Neither triggers a reload.
+
+```json
+{ "document": true, "performance": true, "audit": false }
+```
+
+`document` reports the main response URL, status and X-Robots-Tag header, the document language and two metadata summaries. Compare `served` HTML with the `rendered` DOM. The `changed` keys identify differences in the title, description, canonical link, robots directives, Open Graph fields, Twitter card, Markdown alternates, JSON-LD types and parse errors, H1s and link count. Check `missing` and `duplicate` for title, description, canonical and H1. The report samples up to three H1 labels and five Markdown links. Values are shortened for inspection.
+
+When the address changes after navigation, `clientRoute` flags a different URL and the comparison omits `changed`. Open that URL directly to see what it serves. For documents over 2 MiB, non-HTML responses or an unavailable original body, `unavailable` explains why only the rendered summary is present. This is a local inspection. It cannot tell you whether a search engine indexed the page.
+
+`performance` reads the browser’s navigation, paint and resource timing entries. It reports milliseconds since navigation, the DOM element count, HTTP(S) totals and a breakdown by resource type. `transferBytes` includes transfer overhead reported by Chromium, `encodedBytes` measures the encoded body and `decodedBytes` measures the body after decompression. `largest` lists up to five entries by decoded size and omits URL queries and fragments. Resource categories use the URL extension and initiator.
+
+Use a fresh `sodium_open` at the same viewport for each comparison. A sample includes completed requests still in the timing buffer, including earlier routes in the same document. Cached transfers can report zero bytes. Cross-origin timing restrictions or empty responses can leave all three sizes at zero, counted in `unknownSize`. These are local observations and can vary between runs.
 
 ### Compare responsive layouts
 

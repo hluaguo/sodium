@@ -1,11 +1,11 @@
-import { SaveExample } from "../lib/saved-examples"
-import { createSignal, For, Loading, onSettled, Show } from "solid-js"
+import { createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt } from "../lib/catalog.ts"
-import { registry, type RegistryItem } from "../lib/catalog.ts"
-import { itemHref, TEMPLATES } from "../lib/discovery"
+import { partsOf, type RegistryItem } from "../lib/catalog.ts"
+import { itemHref, LAYER_LABELS, TEMPLATES } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
+import { mountNearby } from "../lib/mount-nearby"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
@@ -14,12 +14,6 @@ import { prefersReducedMotion, useGlide } from "../lib/motion"
 import { ShowcaseHead } from "./showcase-head"
 import "./showcase.css"
 import "./templates.css"
-
-const LAYERS = [
-  ["block", "Blocks"],
-  ["component", "Components"],
-  ["primitive", "Primitives"],
-] as const
 
 const LOCATE_DELAY = 160
 
@@ -36,10 +30,10 @@ function scrollerOf(el: HTMLElement, stage: HTMLElement) {
 }
 
 function Template(props: { item: RegistryItem }) {
-  const parts = () =>
-    props.item.registryDependencies.flatMap((name) => registry.filter((item) => item.name === name && item.layer))
+  const parts = createMemo(() => partsOf(props.item.name))
   const [marks, setMarks] = createSignal<Mark[]>([])
   let stage: HTMLDivElement | undefined
+  const { mounted, mount } = mountNearby(() => stage)
   let anatomy: HTMLElement | undefined
   let glide: HTMLSpanElement | undefined
   let located: RegistryItem | null = null
@@ -116,6 +110,7 @@ function Template(props: { item: RegistryItem }) {
   })
 
   const enter = (item: RegistryItem) => {
+    mount()
     if (item.layer !== "primitive") prefetchComponent(item.name)
     locate(item)
   }
@@ -123,7 +118,7 @@ function Template(props: { item: RegistryItem }) {
   function AnatomyLinks() {
     return (
       <>
-        <For each={LAYERS}>
+        <For each={LAYER_LABELS}>
           {([layer, label]) => (
             <Show when={parts().some((part) => part.layer === layer)}>
               <div class="template-layer">
@@ -156,26 +151,31 @@ function Template(props: { item: RegistryItem }) {
   return (
     <section class="template" aria-labelledby={`template-${props.item.name}`}>
       <header class="template-head" data-agent-hidden>
-        <h2 class="template-title" id={`template-${props.item.name}`} data-toc-skip>
+        <h2
+          class="template-title"
+          aria-description={props.item.description}
+          id={`template-${props.item.name}`}
+          data-toc-skip
+        >
           {props.item.title}
         </h2>
-        <p class="template-desc">{props.item.description}</p>
         <div class="template-actions">
-          <SaveExample id={props.item.name} />
           <CopyButton
             text={() => installPrompt(props.item.name, location.origin, framework(), tokenSystem())}
-            label="Copy prompt"
+            ariaLabel="Copy prompt"
+            size="icon"
             icon={<SparkIcon />}
-            variant="outline"
+            variant="ghost"
           />
           <a
             class="template-open"
+            title="Open page"
             href={itemHref(props.item)}
             aria-label={`Open page for ${props.item.title}`}
             onPointerEnter={() => prefetchComponent(props.item.name)}
             onFocus={() => prefetchComponent(props.item.name)}
           >
-            Open page <ArrowIcon />
+            <ArrowIcon />
           </a>
         </div>
       </header>
@@ -189,9 +189,19 @@ function Template(props: { item: RegistryItem }) {
           </nav>
         </details>
         <div class="template-stage" data-sodium-block ref={stage}>
-          <Loading fallback={null}>
-            <Dynamic component={previewDemos[props.item.name]} />
-          </Loading>
+          <Show when={mounted()} fallback={<div class="template-pending" data-agent-hidden />}>
+            <Errored
+              fallback={(_, retry) => (
+                <button class="load-error-retry" type="button" data-agent-hidden onClick={() => retry()}>
+                  Retry preview
+                </button>
+              )}
+            >
+              <Loading fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}>
+                <Dynamic component={previewDemos[props.item.name]} headingLevel={3} />
+              </Loading>
+            </Errored>
+          </Show>
           <div class="template-marks" aria-hidden="true" data-agent-hidden>
             <For each={marks()}>
               {(mark) => (
@@ -228,11 +238,7 @@ function Template(props: { item: RegistryItem }) {
 function Templates() {
   return (
     <article class="showcase templates-showcase">
-      <ShowcaseHead title="Templates" count={TEMPLATES.length}>
-        {TEMPLATES.length === 1 ? "A complete page" : `${TEMPLATES.length} complete pages`} for React and SolidJS,
-        composed from Sodium blocks. A template owns the page layout and the state its blocks share; each block still
-        works on its own.
-      </ShowcaseHead>
+      <ShowcaseHead title="Templates" count={TEMPLATES.length} />
       <div class="templates">
         <For each={TEMPLATES}>{(item) => <Template item={item} />}</For>
       </div>

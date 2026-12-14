@@ -2,9 +2,9 @@
 import { createParts } from "@ui-sdk/react/primitive"
 import type { CSSProperties } from "react"
 import "./slide-to-confirm.css"
-import { slideToConfirmPrimitive, type SlideToConfirmProps } from "@/lib/sodium-slide-to-confirm"
+import { slideToConfirmPrimitive, type SlideControlOptions } from "@/lib/sodium-slide-to-confirm"
 
-export type { SlideToConfirmProps }
+export type SlideToConfirmProps = SlideControlOptions & { label?: string; confirmedLabel?: string }
 const { Root } = createParts(slideToConfirmPrimitive, { root: "div" })
 export function SlideToConfirm(props: SlideToConfirmProps) {
   return (

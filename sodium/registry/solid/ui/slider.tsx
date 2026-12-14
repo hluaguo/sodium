@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web"
 import { omit, Repeat, Show } from "solid-js"
 import {
   Slider as SliderPrimitive,
@@ -9,7 +10,8 @@ import {
 } from "@ui-sdk/solid/slider"
 import "./slider.css"
 
-type SliderProps = Parameters<typeof SliderPrimitive>[0] & {
+type SliderProps = Omit<Parameters<typeof SliderPrimitive>[0], "children"> & {
+  children?: JSX.Element
   label?: string
   thumbLabels?: string[]
   showValue?: boolean
@@ -38,7 +40,7 @@ function Slider(props: SliderProps) {
       </Show>
       <SliderControl>
         <SliderTrack>
-          <SliderIndicator />
+          {props.children ?? <SliderIndicator />}
           <Repeat count={count()}>
             {(i) => <SliderThumb index={i} aria-label={props.thumbLabels?.[i] ?? props.label} />}
           </Repeat>

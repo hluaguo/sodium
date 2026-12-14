@@ -1,4 +1,5 @@
-.primitives-showcase .showcase-description a {
+.primitive-guide {
+  margin-inline-start: auto;
   color: var(--sd-fg);
   text-underline-offset: 0.2em;
 }
@@ -144,77 +145,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.primitive-relations {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-}
-.primitive-relation {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr);
-  gap: 0.75rem;
-  font-size: var(--sd-text-xs);
-  line-height: 1.25rem;
-}
-.primitive-relation dt {
-  color: var(--sd-muted-fg);
-}
-.primitive-relation dd {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
-  margin: 0;
-}
-.primitive-relation a,
-.primitive-more {
-  color: var(--sd-fg);
-  text-decoration: none;
-}
-.primitive-relation a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.primitive-more {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--sd-muted-fg);
-  font: inherit;
-  cursor: pointer;
-}
-.primitive-extra-links {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.75rem;
-  animation: primitive-disclose var(--sd-duration) var(--sd-ease);
-}
-@keyframes primitive-disclose {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .primitive-extra-links {
-    animation: primitive-disclose-fade var(--sd-duration-fast) var(--sd-ease);
-  }
-  @keyframes primitive-disclose-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-}
-.primitive-more:hover {
-  color: var(--sd-fg);
-}
 .primitive-actions {
   display: flex;
   align-items: center;
@@ -259,6 +189,26 @@
   margin-top: 0.5rem;
   min-width: 0;
 }
+.primitive-demo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 5rem;
+  padding-block: 0.5rem;
+  padding-inline: 2.75rem 0;
+  font-size: var(--sd-text-sm);
+}
+
+.primitive-demo > [data-slot="button"] {
+  color: var(--sd-muted-fg);
+}
+
+.primitive-demo > [data-slot="button"] svg {
+  width: 1rem;
+  height: 1rem;
+}
+
 .primitive-actions [aria-expanded="true"] {
   background: var(--sd-selected);
 }
@@ -285,8 +235,6 @@
 .primitive-code .skeleton {
   min-height: 9rem;
 }
-.primitive-relation a:focus-visible,
-.primitive-more:focus-visible,
 .primitive-files a:focus-visible,
 .primitive-name a:focus-visible,
 .primitives-showcase .showcase-description a:focus-visible {

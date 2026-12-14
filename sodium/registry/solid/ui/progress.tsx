@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web"
 import { omit, Show } from "solid-js"
 import {
   Progress as ProgressPrimitive,
@@ -8,7 +9,8 @@ import {
 } from "@ui-sdk/solid/progress"
 import "./progress.css"
 
-type ProgressProps = Parameters<typeof ProgressPrimitive>[0] & {
+type ProgressProps = Omit<Parameters<typeof ProgressPrimitive>[0], "children"> & {
+  children?: JSX.Element
   label?: string
   showValue?: boolean
 }
@@ -27,9 +29,7 @@ function Progress(props: ProgressProps) {
           </Show>
         </div>
       </Show>
-      <ProgressTrack>
-        <ProgressIndicator />
-      </ProgressTrack>
+      <ProgressTrack>{props.children ?? <ProgressIndicator />}</ProgressTrack>
     </ProgressPrimitive>
   )
 }

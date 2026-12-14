@@ -3,7 +3,7 @@ import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import { definitionInputs, entryName } from "../sodium/scripts/definition-inputs.ts"
 import { demoDependencies } from "../sodium/scripts/demos.ts"
-import { components, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../sodium/registry/registry.ts"
+import { uiItems, filesFor, FRAMEWORKS, registry, resolveDependencies } from "../sodium/registry/registry.ts"
 import { variantPath, variantsFor } from "../sodium/registry/variants.ts"
 
 const playgroundControls: Record<string, string[]> = {
@@ -31,7 +31,7 @@ export function affectedComponents(paths: string[]): string[] | undefined {
     if (scope === "shared" && (kind === "ui" || kind === "lib")) continue
     if (FRAMEWORKS.some((framework) => framework === scope) && ["ui", "examples", "variants"].includes(kind)) continue
     const name = entryName(path)
-    if (!name || !components.some((item) => item.name === name)) return undefined
+    if (!name || !uiItems.some((item) => item.name === name)) return undefined
     matched.add(path)
     if (path.startsWith("variants.ts#")) pages.add(name)
     else owners.add(name)
@@ -52,7 +52,7 @@ export function affectedComponents(paths: string[]): string[] | undefined {
   )
   if (affected.has("bento-layout")) return undefined
   const names = new Set<string>(pages)
-  for (const item of components) {
+  for (const item of uiItems) {
     if (affected.has(item.name) || playgroundControls[item.name]?.some((name) => affected.has(name)))
       names.add(item.name)
     for (const framework of FRAMEWORKS) {

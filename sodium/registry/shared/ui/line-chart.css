@@ -1,0 +1,246 @@
+@layer sodium {
+  [data-slot="line-chart"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    container: line-chart / inline-size;
+    width: 100%;
+    min-width: 0;
+    color: var(--sd-fg);
+    font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
+    font-variant-numeric: tabular-nums;
+
+    & [data-slot="line-chart-readout"] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      align-items: baseline;
+      color: var(--sd-muted-fg);
+      font-family: var(--sd-font);
+      overflow-wrap: anywhere;
+
+      & > span {
+        display: inline-flex;
+        gap: 0.5rem;
+        align-items: baseline;
+        min-width: 0;
+      }
+      & strong {
+        color: var(--sd-fg);
+        font: 500 var(--sd-text-sm)/1.5 var(--sd-font-mono);
+      }
+      & i {
+        width: 1rem;
+        flex: none;
+        align-self: center;
+        border-top: 2px solid var(--sd-fg);
+      }
+      & [data-comparison] i {
+        border-top: 2px dashed currentColor;
+      }
+      & [data-sd-line-label] {
+        margin-inline-start: auto;
+        font-family: var(--sd-font-mono);
+        color: var(--sd-fg);
+      }
+    }
+    & [data-sd-line-grid] {
+      display: grid;
+      gap: 0.75rem;
+      grid-template-columns: fit-content(24%) minmax(0, 1fr);
+      color: var(--sd-muted-fg);
+    }
+    & [data-sd-line-axis] {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: end;
+      height: calc(var(--sd-line-chart-height, 12rem) + 1rem);
+      margin-block: -0.5rem;
+      min-width: 0;
+      line-height: 1rem;
+      & span {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      &:has(:only-child) {
+        justify-content: center;
+      }
+    }
+    & [data-slot="slider"] {
+      display: block;
+      min-width: 0;
+      width: 100%;
+      grid-column: 2;
+      color: var(--sd-fg);
+      opacity: 1;
+      touch-action: pan-y;
+    }
+    & [data-slot="slider-control"] {
+      position: relative;
+      width: 100%;
+      height: var(--sd-line-chart-height, 12rem);
+      border-radius: 0.25rem;
+      cursor: crosshair;
+      user-select: none;
+      touch-action: pan-y;
+      &:has(:focus-visible) {
+        outline: 2px solid var(--sd-ring);
+        outline-offset: 4px;
+      }
+      &[data-disabled] {
+        cursor: default;
+      }
+    }
+    & [data-slot="slider-track"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      background: transparent;
+    }
+    & [data-slot="slider-thumb"] {
+      position: absolute;
+      inset-inline-start: var(--slider-thumb-position);
+      top: 50%;
+      width: 1px;
+      height: 1px;
+      outline: none;
+      scale: none;
+      background: transparent;
+      border: none;
+    }
+    & svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: visible;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: var(--sd-line-chart-stroke, 2px);
+    }
+    & path {
+      vector-effect: non-scaling-stroke;
+    }
+    & [data-sd-guide] {
+      stroke: var(--sd-border);
+      stroke-width: 1px;
+      stroke-linecap: butt;
+    }
+    & [data-slot="line-chart-area"] {
+      stroke: none;
+      fill: currentColor;
+      fill-opacity: 0.06;
+    }
+    & [data-slot="line-chart-comparison"] {
+      stroke: var(--sd-muted-fg);
+      stroke-dasharray: 5 5;
+      stroke-width: 1.5px;
+    }
+    & [data-sd-dots] {
+      stroke-width: 4px;
+      &[data-comparison] {
+        stroke: var(--sd-muted-fg);
+      }
+    }
+    & [data-slot="line-chart-cursor"] {
+      position: absolute;
+      inset-block: 0;
+      width: 0;
+      pointer-events: none;
+      border-left: 1px dashed var(--sd-border-control);
+      & > span {
+        position: absolute;
+        display: block;
+        box-sizing: border-box;
+        width: 0.75rem;
+        height: 0.75rem;
+        transform: translate(-50%, -50%);
+        left: -1px;
+        border: 2px solid var(--sd-surface);
+        border-radius: 50%;
+        background: var(--sd-fg);
+        &[data-comparison] {
+          width: 0.5rem;
+          height: 0.5rem;
+          border-color: var(--sd-muted-fg);
+          background: var(--sd-surface);
+        }
+      }
+    }
+    & [data-sd-line-labels] {
+      position: relative;
+      height: 1.25rem;
+      grid-column: 2;
+      & span {
+        position: absolute;
+        max-width: 30%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transform: translateX(-50%);
+        &:first-child:not(:only-child) {
+          transform: none;
+        }
+        &:last-child:not(:only-child) {
+          transform: translateX(-100%);
+        }
+      }
+    }
+    & [data-sd-line-empty] {
+      display: grid;
+      height: var(--sd-line-chart-height, 12rem);
+      place-items: center;
+      color: var(--sd-muted-fg);
+      font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+    }
+  }
+  @container line-chart (width < 24rem) {
+    [data-slot="line-chart"] {
+      & [data-slot="line-chart-readout"] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(45%);
+        & > span:not([data-sd-line-label]) {
+          grid-column: 1;
+        }
+        & [data-sd-line-label] {
+          grid-column: 2;
+          grid-row: 1;
+        }
+      }
+      & [data-sd-line-labels] span {
+        max-width: 46%;
+        &:nth-child(2):not(:last-child) {
+          display: none;
+        }
+      }
+    }
+  }
+  @container line-chart (width < 17rem) {
+    [data-slot="line-chart"] {
+      & [data-sd-line-axis] {
+        display: none;
+      }
+      & [data-sd-line-grid] {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      & :is([data-sd-line-labels], [data-slot="slider"]) {
+        grid-column: 1;
+      }
+      & [data-slot="line-chart-readout"] {
+        grid-template-columns: minmax(0, 1fr);
+        & [data-sd-line-label] {
+          grid-column: 1;
+          margin-inline-start: 0;
+        }
+      }
+    }
+  }
+}

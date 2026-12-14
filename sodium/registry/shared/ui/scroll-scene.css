@@ -69,66 +69,13 @@
     border-radius: var(--sd-radius-sm);
   }
 
-  [data-slot="segmented-control"][data-sd-scene-chapters] {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
+  [data-sd-scene-chapters] {
     margin-inline-end: 0.25rem;
-    padding: 0.25rem;
-    border-radius: var(--sd-radius);
-    background: var(--sd-muted);
   }
-
-  [data-sd-scene-chapters] [data-slot="segmented-control-indicator"] {
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    left: 0;
-    width: var(--segmented-control-indicator-width);
-    height: var(--segmented-control-indicator-height);
-    translate: var(--segmented-control-indicator-left) var(--segmented-control-indicator-top);
-    border-radius: var(--sd-radius-sm);
-    background: var(--sd-surface);
-    transition: translate var(--sd-duration-slow) var(--sd-ease);
-
-    &:not([data-visible]) {
-      opacity: 0;
-    }
-    &[data-activation-direction="none"] {
-      transition: none;
-    }
-  }
-
-  [data-sd-scene-chapters] [data-slot="segmented-control-item"] {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  [data-sd-scene-chapters][data-size="xs"] > [data-slot="segmented-control-item"] {
     min-width: 1.75rem;
-    height: 1.25rem;
     padding-inline: 0.25rem;
-    border: 0;
-    border-radius: var(--sd-radius-sm);
-    background: transparent;
-    color: var(--sd-muted-fg);
-    font: inherit;
     font-family: var(--sd-font-mono);
-    font-size: var(--sd-text-xs);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-    cursor: pointer;
-    transition: none;
-
-    &:hover,
-    &[data-checked] {
-      color: var(--sd-fg);
-    }
-    &:focus-visible {
-      outline: 2px solid var(--sd-ring);
-      outline-offset: -2px;
-    }
   }
 
   [data-sd-scene-progress] {
@@ -605,10 +552,6 @@
 
     [data-sd-scene-progress] > span {
       animation: none;
-      transition: none;
-    }
-
-    [data-sd-scene-chapters] [data-slot="segmented-control-indicator"] {
       transition: none;
     }
 

@@ -75,9 +75,10 @@ const sessions: AgendaSession[] = [
   },
 ]
 
-export function Example() {
+export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
   return (
     <ConferenceSchedule
+      headingLevel={props.headingLevel}
       id="interface-days-2027.example"
       title="Interface Days"
       venue="Print Hall, London"

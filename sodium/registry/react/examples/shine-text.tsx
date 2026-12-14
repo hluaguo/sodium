@@ -19,7 +19,7 @@ export function Example() {
       <div style={{ display: "grid", gap: "0.5rem" }}>
         <div style={{ fontSize: "clamp(1.5rem, 5vw, 2.5rem)", fontWeight: 650, lineHeight: 1.15 }}>
           <ShineText
-            as="h1"
+            as="h2"
             mode={mode}
             replayKey={replay}
             style={{

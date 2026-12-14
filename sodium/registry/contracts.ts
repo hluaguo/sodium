@@ -44,21 +44,7 @@ export const TOKEN_SYSTEM_INFO = {
   tailwind: { label: "Tailwind", themeItem: "theme-tailwind", stylesheet: `${TARGETS.styles}/sodium-tailwind.css` },
 } as const satisfies Record<TokenSystem, { label: string; themeItem: string; stylesheet: string }>
 
-export type Category =
-  | "Foundation"
-  | "Action"
-  | "Input"
-  | "Choice"
-  | "Navigation"
-  | "Disclosure"
-  | "Overlay"
-  | "Display"
-  | "Interaction"
-  | "Agent"
-  | "Motion"
-  | "Blocks"
-
-export const CATEGORIES: Category[] = [
+export const CATEGORIES = [
   "Action",
   "Input",
   "Choice",
@@ -70,7 +56,9 @@ export const CATEGORIES: Category[] = [
   "Agent",
   "Motion",
   "Blocks",
-]
+  "Templates",
+] as const
+export type Category = "Foundation" | (typeof CATEGORIES)[number]
 
 export type Prop = {
   name: string
@@ -108,8 +96,12 @@ export type Showcase = {
   preview?: BentoShape
   previewCompactTall?: boolean
   controls?: Control[]
-  block?: { group: string; features: string[]; steps: DemoStep[] }
+  showcase?: boolean
+  features?: string[]
+  steps?: DemoStep[]
 }
+
+export type SdkControl = { module: string; docs: string }
 
 export type Documentation = {
   parts?: string[]
@@ -133,7 +125,7 @@ export type RegistryItem = Installation &
 
 export type CatalogItem = Omit<
   RegistryItem,
-  "implementations" | "sharedFiles" | "dependencies" | "props" | "attributes" | "keyboard" | "agent"
+  "implementations" | "sharedFiles" | "dependencies" | keyof Documentation | "agent" | "steps"
 >
 export function projectItem({
   name,
@@ -145,10 +137,8 @@ export function projectItem({
   preview,
   previewCompactTall,
   controls,
-  block,
-  parts,
-  usage,
-  usageReact,
+  showcase,
+  features,
   registryDependencies,
 }: RegistryItem): CatalogItem {
   return {
@@ -161,10 +151,8 @@ export function projectItem({
     preview,
     previewCompactTall,
     controls,
-    block,
-    parts,
-    usage,
-    usageReact,
+    showcase,
+    features,
     registryDependencies,
   }
 }
@@ -172,7 +160,7 @@ export function projectItem({
 export function itemHref(item: CatalogItem) {
   if (item.layer === "primitive") return `/primitives#${item.name}`
   if (item.layer === "template") return `/templates/${item.name}`
-  return `/${item.block ? "blocks" : "components"}/${item.name}`
+  return `/${item.layer === "block" ? "blocks" : "components"}/${item.name}`
 }
 
 export function examplePath(item: Pick<RegistryItem, "name" | "layer">, framework: Framework) {
@@ -185,14 +173,6 @@ export function previewHref(example: string, theme?: "dark" | "light") {
   return "/preview?" + params
 }
 
-export function starterHref(items: readonly string[], framework?: Framework, tokens?: TokenSystem, show?: string) {
-  const params = new URLSearchParams({ items: items.join(",") })
-  if (framework) params.set("framework", framework)
-  if (tokens) params.set("tokens", tokens)
-  if (show && show !== items[0]) params.set("show", show)
-  return "/starter?" + params
-}
-
 export function resourcesFor(item: CatalogItem, framework: Framework) {
   const ui = item.type === "registry:ui"
   const documented = ui || item.layer === "primitive"
@@ -200,10 +180,9 @@ export function resourcesFor(item: CatalogItem, framework: Framework) {
     page: documented ? itemHref(item) : null,
     docs: documented ? `/r/${framework}/${item.name}.md` : null,
     preview: ui ? previewHref(item.name) : null,
-    starter: ui ? starterHref([item.name], framework) : null,
   }
 }
 
-export function usageFor(item: CatalogItem, framework: Framework) {
+export function usageFor(item: Pick<Documentation, "usage" | "usageReact">, framework: Framework) {
   return framework === "react" ? (item.usageReact ?? item.usage) : item.usage
 }

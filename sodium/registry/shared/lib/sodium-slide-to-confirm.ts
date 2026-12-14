@@ -1,8 +1,6 @@
 import { definePrimitive } from "@ui-sdk/core"
 
-export type SlideToConfirmProps = {
-  label?: string
-  confirmedLabel?: string
+export type SlideControlOptions = {
   disabled?: boolean
   threshold?: number
   resetKey?: number
@@ -14,9 +12,12 @@ type SlideState = { value: number; confirmed: boolean; dragging: boolean; disabl
 export const slideToConfirmPrimitive = definePrimitive({
   name: "slide-to-confirm",
   options: { disabled: "boolean", threshold: "number", resetKey: "number", onConfirm: "callback", onReset: "callback" },
-  state: (
-    options: Pick<SlideToConfirmProps, "disabled" | "threshold" | "resetKey" | "onConfirm" | "onReset">,
-  ): SlideState => ({ value: 0, confirmed: false, dragging: false, disabled: !!options.disabled }),
+  state: (options: SlideControlOptions): SlideState => ({
+    value: 0,
+    confirmed: false,
+    dragging: false,
+    disabled: !!options.disabled,
+  }),
   sync: (options) => ({ disabled: !!options.disabled }),
   api: (context) => {
     let resetKey = context.options().resetKey
@@ -67,7 +68,7 @@ export const slideToConfirmPrimitive = definePrimitive({
   slots: (slot) => ({
     root: slot<{}, { value: number; confirmed: boolean }>({
       role: "slider",
-      focus: "native",
+      focus: "tab-stop",
       keys: ["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End", "Enter", " ", "Escape"],
       attrs: (state) => ({
         tabindex: state.disabled ? "-1" : "0",
@@ -109,7 +110,13 @@ export const slideToConfirmPrimitive = definePrimitive({
           pointer = event.pointerId
           startX = event.clientX
           startValue = store.get().value
-          travel = Math.max(1, el.clientWidth - (el.querySelector("[data-sd-slide-thumb]")?.clientWidth ?? 0) - 8)
+          const track = el.querySelector("[data-sd-slide-travel]")
+          const thumb = el.querySelector("[data-sd-slide-thumb]")
+          travel = Math.max(
+            1,
+            track?.getBoundingClientRect().width ??
+              el.getBoundingClientRect().width - (thumb?.getBoundingClientRect().width ?? 0),
+          )
           el.setPointerCapture(pointer)
           api.start()
         }

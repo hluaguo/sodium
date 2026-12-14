@@ -1,7 +1,7 @@
 "use client"
 import { useMemo, type ReactNode, type CSSProperties } from "react"
 import { createParts } from "@ui-sdk/react/primitive"
-import { Slider, SliderControl, SliderTrack, SliderThumb } from "@ui-sdk/react/slider"
+import { Slider } from "./slider"
 import { buttonAttrs } from "./button"
 import {
   clampTime,
@@ -210,6 +210,7 @@ export function MediaQueue(props: MediaQueueProps) {
               <div data-sd-mq-scrubber="">
                 <Slider
                   data-agent-hidden=""
+                  thumbLabels={["Playback position"]}
                   value={elapsed()}
                   min={0}
                   max={Math.max(1, duration())}
@@ -220,26 +221,21 @@ export function MediaQueue(props: MediaQueueProps) {
                     controller().seek(Array.isArray(value) ? value[0] : value, details.event)
                   }}
                 >
-                  <SliderControl>
-                    <SliderTrack>
-                      <div data-sd-mq-waveform="" aria-hidden="true">
-                        {peaks().map((peak, index) => (
-                          <span
-                            key={index}
-                            data-sd-mq-bar=""
-                            data-played={index < currentBar() ? "" : undefined}
-                            data-current={index === currentBar() ? "" : undefined}
-                          >
-                            <span data-sd-mq-bar-fill="" style={{ "--_amp": peak } as CSSProperties} />
-                          </span>
-                        ))}
-                      </div>
-                      <span data-sd-mq-rail="" aria-hidden="true">
-                        <span style={{ "--_progress": ratio() } as CSSProperties} />
+                  <div data-sd-mq-waveform="" aria-hidden="true">
+                    {peaks().map((peak, index) => (
+                      <span
+                        key={index}
+                        data-sd-mq-bar=""
+                        data-played={index < currentBar() ? "" : undefined}
+                        data-current={index === currentBar() ? "" : undefined}
+                      >
+                        <span data-sd-mq-bar-fill="" style={{ "--_amp": peak } as CSSProperties} />
                       </span>
-                      <SliderThumb aria-label="Playback position" />
-                    </SliderTrack>
-                  </SliderControl>
+                    ))}
+                  </div>
+                  <span data-sd-mq-rail="" aria-hidden="true">
+                    <span style={{ "--_progress": ratio() } as CSSProperties} />
+                  </span>
                 </Slider>
                 <div data-sd-mq-times="" aria-hidden="true">
                   <span data-sd-mq-elapsed="">{formatDuration(elapsed())}</span>

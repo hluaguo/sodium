@@ -2,7 +2,15 @@ import { checkFoundations } from "./foundations.ts"
 import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
 import { expect, test, type Page } from "@playwright/test"
-import { itemHref, components, freeBlocks, FRAMEWORK_INFO, type Framework } from "../../sodium/registry/registry.ts"
+import {
+  itemHref,
+  uiItems,
+  components,
+  blocks,
+  groupOf,
+  FRAMEWORK_INFO,
+  type Framework,
+} from "../../sodium/registry/registry.ts"
 
 import { blockLayouts, frameworkExamples, kineticTypography, screenshotPath } from "./layouts.ts"
 import { siteUrl } from "../site.ts"
@@ -589,18 +597,18 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     await stage(page).getByRole("button", { name: "Idle", exact: true }).click()
   }
   if (item.name === "message" || item.name === "terminal") {
-    const icons = stage(page).locator("[data-sd-copy-icon]")
+    const icons = stage(page).locator('[data-slot="copy-button"][data-state="idle"] [data-sd-copy-icon="idle"]')
     assert.ok(await icons.count(), "Copy icon must be present")
     for (const icon of await icons.all()) {
       assert.equal(await icon.evaluate((el) => getComputedStyle(el).opacity), "1", "Copy glyph must be visible")
     }
   }
-  if (item.block) await checkBlockLayout(page, item.name)
+  if (item.showcase) await checkBlockLayout(page, item.name)
   const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
   assert.deepEqual(steps, contract?.demo.steps ?? [], `${item.name}: published demo steps differ`)
   if (steps.length) {
-    const before = item.block ? await stage(page).innerText() : undefined
-    const beforeState = item.block
+    const before = item.showcase ? await stage(page).innerText() : undefined
+    const beforeState = item.showcase
       ? await page.evaluate(() =>
           JSON.stringify(
             window
@@ -613,7 +621,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     const beforeMarkup = item.category === "Motion" ? await stage(page).innerHTML() : undefined
     const result = await page.evaluate((steps) => window.sodiumAgent!.act({ steps }), steps)
     assert.ok(result.ok, `${item.name}: ${result.error?.message}`)
-    if (item.block) {
+    if (item.showcase) {
       const afterState = await page.evaluate(() =>
         JSON.stringify(
           window
@@ -962,7 +970,6 @@ async function checkCatalogs(page: Page) {
   await suggestion.click()
   await stage(page).waitFor()
   assert.equal(new URL(page.url()).pathname, "/templates/portfolio")
-  const blocks = freeBlocks.filter((item) => item.layer !== "template")
   await page.goto("/?intro=0")
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
@@ -993,7 +1000,7 @@ async function checkCatalogs(page: Page) {
   await page.getByRole("button", { name: "Demos", exact: true }).click()
   await firstExhibitPreview.waitFor()
   assert.equal(await exhibits.count(), blocks.length)
-  for (const group of new Set(blocks.map((item) => item.block!.group))) {
+  for (const group of new Set(blocks.map((item) => groupOf(item)))) {
     const filter = page.getByRole("button", { name: group, exact: true })
     await filter.click()
     await page.waitForFunction(
@@ -1003,7 +1010,7 @@ async function checkCatalogs(page: Page) {
     )
     assert.equal(
       await page.locator(".block-showcase-item").count(),
-      blocks.filter((item) => item.block!.group === group).length,
+      blocks.filter((item) => groupOf(item) === group).length,
     )
   }
   await page.setViewportSize({ width: 320, height: 720 })
@@ -1016,7 +1023,7 @@ async function checkCatalogs(page: Page) {
     "Primitives overflow at 320px",
   )
 
-  const primitiveCount = components.filter((item) => !item.block).length
+  const componentCount = components.length
   const buttonCard = page.locator('.cat-card[data-card="button"]')
   const liveButton = buttonCard.locator('[data-slot="button"]').first()
   for (const width of [1280, 320]) {
@@ -1025,7 +1032,7 @@ async function checkCatalogs(page: Page) {
     await buttonCard.scrollIntoViewIfNeeded()
     await liveButton.waitFor()
     await checkPreviewTheme(page, ".cat-card-stage")
-    assert.equal(await page.locator(".cat-card").count(), primitiveCount)
+    assert.equal(await page.locator(".cat-card").count(), componentCount)
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       `Live catalog overflows at ${width}px`,
@@ -1033,7 +1040,7 @@ async function checkCatalogs(page: Page) {
   }
   await page.getByRole("button", { name: "List", exact: true }).click()
   await page.locator(".catalog-index-row").first().waitFor()
-  assert.equal(await page.locator(".catalog-index-row").count(), primitiveCount)
+  assert.equal(await page.locator(".catalog-index-row").count(), componentCount)
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     "Index catalog overflows at 320px",
@@ -1078,8 +1085,8 @@ async function checkCatalogs(page: Page) {
   await dock.getByRole("link", { name: "Components", exact: true }).click()
   await liveButton.waitFor()
   assert.equal(new URL(page.url()).search, "")
-  assert.equal(await page.locator(".cat-card").count(), primitiveCount)
-  assert.equal(Number(await page.locator(".showcase-total").textContent()), primitiveCount)
+  assert.equal(await page.locator(".cat-card").count(), componentCount)
+  assert.equal(Number(await page.locator(".showcase-total").textContent()), componentCount)
   await page.setViewportSize({ width: 1280, height: 820 })
   await page.evaluate(() => document.fonts.ready)
   const label = await page.locator(".cat-card-meta").nth(1).boundingBox()
@@ -1202,7 +1209,7 @@ const pageChecks: Record<string, Record<string, (page: Page) => Promise<void>>> 
   "hover-card": { "hover-card": checkHoverCard },
 }
 
-for (const item of components)
+for (const item of uiItems)
   it.describe(item.name, () => {
     if (usesClipboard(item.name)) it("preview", ({ fresh }) => checkPreview(fresh, item))
     else it("preview", ({ reused }) => checkPreview(reused, item))
