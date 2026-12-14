@@ -17,9 +17,12 @@ const [recent, setRecent] = createSignal<string[]>(read())
 
 function trackRecentPages(isKnown: (href: string) => boolean) {
   createEffect(
-    () => path().replace(/\/$/, "") || "/",
+    () => {
+      const href = path().replace(/\/$/, "") || "/"
+      return isKnown(href) ? href : undefined
+    },
     (href) => {
-      if (!isKnown(href)) return
+      if (!href) return
       const next = setRecent((pages) => [href, ...pages.filter((h) => h !== href)].slice(0, LIMIT))
       try {
         localStorage.setItem(KEY, JSON.stringify(next))
