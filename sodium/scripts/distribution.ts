@@ -5,7 +5,7 @@ import { groupOf } from "../registry/groups.ts"
 import { demoSteps } from "../registry/scenarios.ts"
 import { agentContract } from "../registry/agents.ts"
 import { dependenciesFor, filesFor, registry, resourcesFor, type Framework } from "../registry/registry.ts"
-import { demosFor } from "./demos.ts"
+import { checkInstallImports, demosFor } from "./demos.ts"
 
 export const digest = (content: string | Uint8Array) => createHash("sha256").update(content).digest("hex")
 
@@ -20,6 +20,7 @@ export function compileDistribution(framework: Framework) {
       targets.set(file.target, sha256)
       return { path: "registry/" + file.path, type: item.type, target: file.target, content }
     })
+    checkInstallImports(item.name, item.registryDependencies, files)
     const demos = item.layer ? demosFor(framework, item.name) : undefined
     const resources = resourcesFor(item, framework)
     const contract = agentContract(item)

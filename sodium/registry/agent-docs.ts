@@ -201,18 +201,27 @@ export function componentMarkdown(
     out.push("")
   }
 
+  const contract = agentContract(item)
   if (item.agent) {
+    const actions = contract
+      ? [
+          ...new Set([
+            ...(contract.instance ?? []),
+            ...Object.values(contract.composition).flat(),
+            ...contract.conditional,
+          ]),
+        ]
+      : item.agent.actions
     out.push(
       "## Agents",
       "",
-      `Actions: ${item.agent.actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
+      `Actions: ${actions.map((a) => `\`${a}\``).join(", ") || "none (read-only)"}. Reads: ${item.agent.reads.join(", ")}.`,
       item.agent.note ?? "",
       `See the [agent bridge guide](${siteUrl}/docs/agents) for setup and invocation.`,
       "",
     )
   }
 
-  const contract = agentContract(item)
   if (contract) {
     if (contract.instance?.length) out.push(`Direct actions on ${name} include ${contract.instance.join(", ")}.`, "")
     for (const [kind, actions] of Object.entries(contract.composition)) {

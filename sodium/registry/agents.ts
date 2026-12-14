@@ -12,7 +12,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "easing-editor": { "number-input": ["setValue", "increment", "decrement"] },
   "motion-comparison": { "segmented-control": ["setValue"], slider: ["setValue"], button: ["press"] },
   "elastic-slider": { slider: ["setValue"] },
-  field: { input: [] },
+  field: {},
   "json-viewer": { tree: ["setExpanded", "expand", "collapse", "expandAll", "collapseAll", "setValue", "setChecked"] },
   "attachment-list": { button: ["press"] },
   "tag-input": { input: ["setValue", "clear"], button: ["press"] },
@@ -27,7 +27,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "upload-progress-card": { progress: [], button: ["press"] },
   "interactive-metric-card": { "animated-number": [], collapsible: ["setOpen", "press"] },
   "expandable-notification": { collapsible: ["setOpen", "press"] },
-  "bento-grid": { button: ["press"] },
+  "bento-grid": {},
   "reorder-list": { button: ["press"], checkbox: ["setChecked"] },
   "progress-ring": { progress: [] },
   "collapsible-stack": { button: ["press"], "animated-number": [] },
@@ -195,20 +195,15 @@ const bindings: Record<string, Record<string, string[]>> = {
   },
   "usage-dashboard": { select: ["setOpen", "setValue", "clear", "setQuery"], button: ["press"] },
   "workflow-editor": { button: ["press"], input: ["setValue", "clear"], select: ["setOpen", "setQuery"] },
-  lens: { lens: ["moveTo", "setZoom", "show", "hide"], "segmented-control": ["setValue"] },
-  "shine-text": { "shine-text": ["play", "pause", "resume"], "segmented-control": ["setValue"], button: ["press"] },
-  "mosaic-reveal": { toggle: ["setPressed"] },
-  "textured-progress": { slider: ["setValue"], toggle: ["setPressed"] },
-  "relief-field": { switch: ["setChecked"] },
-  "moire-print": { switch: ["setChecked"] },
-  "border-glow": { "border-glow": ["trace", "clear"], button: ["press"] },
-  "ascii-cranes": {
-    "ascii-cranes": ["pause", "play"],
-    popover: ["setOpen", "press"],
-    textarea: ["setValue", "clear"],
-    button: [],
-  },
-  aurora: { aurora: ["pause", "play"], button: ["press"], "segmented-control": ["setValue"] },
+  lens: { lens: ["moveTo", "setZoom", "show", "hide"] },
+  "shine-text": { "shine-text": ["play", "pause", "resume"] },
+  "mosaic-reveal": {},
+  "textured-progress": {},
+  "relief-field": {},
+  "moire-print": {},
+  "border-glow": { "border-glow": ["trace", "clear"] },
+  "ascii-cranes": { "ascii-cranes": ["pause", "play"] },
+  aurora: { aurora: ["pause", "play"] },
   marquee: { button: ["press"] },
   "image-compare": { slider: ["setValue"] },
   "scroll-progress": { button: ["press"] },
@@ -254,19 +249,28 @@ const bindings: Record<string, Record<string, string[]>> = {
   portfolio: { "segmented-control": ["setValue"], "copy-button": ["copy"] },
 }
 
-const demoControls = new Set([
-  "bento-grid",
-  "lens",
-  "shine-text",
-  "border-glow",
-  "aurora",
-  "ascii-cranes",
-  "textured-progress",
-  "field",
-  "mosaic-reveal",
-  "relief-field",
-  "moire-print",
-])
+const exampleControls: Record<string, Record<string, string[]>> = {
+  "animated-number": { button: ["press"] },
+  "bento-grid": { button: ["press"] },
+  field: { input: [] },
+  lens: { "segmented-control": ["setValue"] },
+  "shine-text": { "segmented-control": ["setValue"], button: ["press"] },
+  "text-highlight": {
+    "segmented-control": ["setValue"],
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+    button: ["press"],
+  },
+  "mosaic-reveal": { toggle: ["setPressed"] },
+  "textured-progress": { slider: ["setValue"], toggle: ["setPressed"] },
+  "relief-field": { switch: ["setChecked"] },
+  "moire-print": { switch: ["setChecked"] },
+  "border-glow": { button: ["press"] },
+  "perspective-grid": { button: ["press"] },
+  "signal-field": { button: ["press"] },
+  "ascii-cranes": { popover: ["setOpen", "press"], textarea: ["setValue", "clear"], button: [] },
+  aurora: { button: ["press"], "segmented-control": ["setValue"] },
+}
+
 export function agentContract(item: RegistryItem) {
   const { agent, name } = item
   if (!agent)
@@ -279,6 +283,8 @@ export function agentContract(item: RegistryItem) {
   const covered = new Set(Object.values(targets).flat())
   for (const action of covered)
     if (!agent.actions.includes(action)) throw new Error(`${name}: undeclared bridge action ${action}`)
+  const controls = exampleControls[name] ?? {}
+  for (const action of Object.values(controls).flat()) covered.add(action)
   const conditional = agent.actions.filter((action) => !covered.has(action))
   const group =
     name === "toggle"
@@ -289,8 +295,8 @@ export function agentContract(item: RegistryItem) {
   return {
     instance,
     group,
-    composition: demoControls.has(name) ? {} : children,
+    composition: children,
     conditional,
-    demo: { controls: demoControls.has(name) ? children : {}, steps: demoSteps(item) },
+    demo: { controls, steps: demoSteps(item) },
   }
 }

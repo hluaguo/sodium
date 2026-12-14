@@ -3378,7 +3378,7 @@ export const controls: RegistryItem[] = [
       "A tabular number display with rolling digit transitions, locale-aware formatting and a screen-reader-readable value.",
     ...ui("animated-number", ["animated-number"]),
     dependencies: deps,
-    registryDependencies: ["theme", "button"],
+    registryDependencies: ["theme"],
     parts: ["AnimatedNumber"],
     usage: `<AnimatedNumber label="Processed tokens" value={1248} />`,
     props: [
