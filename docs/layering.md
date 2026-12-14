@@ -30,6 +30,13 @@ Open **Parts** on an item to follow its direct imports and consumers. For a styl
 
 Sodium MCP follows the same links. Ask `sodium_components` for `{"parts_of":"motion-studio","layer":"block"}` to find its two sections. Use `{"uses":"easing-editor","direct":true}` to find direct consumers. Leave out `direct` to follow the full chain.
 
+## Updating an existing copy
+
+- **Page links.** [Prompt Composer](https://sodium-ui.dev/blocks/prompt-composer), [Terminal](https://sodium-ui.dev/blocks/terminal) and other complete sections now live under `/blocks`. Reusable effects such as [Text Highlight](https://sodium-ui.dev/components/text-highlight) live under `/components`. The [redirect map](../site/lib/redirects.ts) covers old page URLs. Registry names and preview IDs stay the same.
+- **Imports.** Keep using `@/components/ui/<name>` across all styled layers. If you used collaborator presence or following, [install the Collaborators block and move the three collaborator exports](components.md) out of your Avatar import. Ordinary Avatar and AvatarGroup imports stay put.
+- **Dependencies.** Refresh the installation list before copying over a section. For example, Diff Review now imports Diff Lines. Check for local edits before replacing shared files. [Compare registry snapshots](../sodium/README.md#pin-and-upgrade-a-registry) to review transitive changes.
+- **Agents.** Use `meta.layer` to classify registry items and `meta.resources.page` for their public links. Copy controls in Brand Kit, Message, Terminal and Comparison Table expose the `copy` action. Refresh the live snapshot before replaying stored steps.
+
 ## Before registering an item
 
 - Describe the unit a consumer installs. A standalone animated treatment belongs with components. A section for comparing and scrubbing motion belongs with blocks. Motion is a capability shared by layers.
