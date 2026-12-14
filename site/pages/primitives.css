@@ -1,4 +1,5 @@
-.primitives-showcase .showcase-description a {
+.primitive-guide {
+  margin-inline-start: auto;
   color: var(--sd-fg);
   text-underline-offset: 0.2em;
 }

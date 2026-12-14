@@ -8,14 +8,13 @@ import { ClearIcon, FilterIcon, ArrowIcon } from "../lib/icons"
 import type { useCollectionState } from "../lib/collection-state"
 import type { JSX } from "@solidjs/web"
 
-export function ShowcaseHead(props: { title: string; count: number; children: JSX.Element }) {
+export function ShowcaseHead(props: { title: string; count: number }) {
   return (
     <header class="showcase-head" data-agent-hidden>
       <h1 class="showcase-title">{props.title}</h1>
       <span class="showcase-total" aria-hidden="true">
         {String(props.count).padStart(2, "0")}
       </span>
-      <p class="showcase-description">{props.children}</p>
     </header>
   )
 }
@@ -47,6 +46,7 @@ export function CollectionFilter(props: ReturnType<typeof useCollectionState>["s
 }
 
 export function CollectionToolbar(props: {
+  children?: JSX.Element
   state: ReturnType<typeof useCollectionState>
   groups: string[]
   count: number
@@ -102,16 +102,43 @@ export function CollectionToolbar(props: {
       </div>
       <div class="showcase-subbar">
         <CollectionFilter {...search} />
+        {props.children}
         <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
           <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-          <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
-            Demos
+          <button
+            type="button"
+            aria-label="Demos"
+            title="Demos"
+            aria-pressed={view() === "live" ? "true" : "false"}
+            onClick={() => setView("live")}
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="5" height="5" rx="1.25" />
+              <rect x="9.5" y="1.5" width="5" height="5" rx="1.25" />
+              <rect x="1.5" y="9.5" width="5" height="5" rx="1.25" />
+              <rect x="9.5" y="9.5" width="5" height="5" rx="1.25" />
+            </svg>
           </button>
-          <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
-            List
+          <button
+            type="button"
+            aria-label="List"
+            title="List"
+            aria-pressed={view() === "index" ? "true" : "false"}
+            onClick={() => setView("index")}
+          >
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 3h.5M2 8h.5M2 13h.5M6 3h8M6 8h8M6 13h8" />
+            </svg>
           </button>
         </div>
-        <span class="showcase-result-count" role="status" aria-live="polite">
+        <span class="sr-only" role="status" aria-live="polite">
           {props.count} of {props.total} {search.noun}
         </span>
       </div>

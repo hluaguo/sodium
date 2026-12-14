@@ -38,29 +38,30 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
       ref={(el) => props.register(props.item.name, el)}
     >
       <header class="exhibit-head" data-agent-hidden>
-        <h2 class="exhibit-title" data-toc-skip>
+        <h2 class="exhibit-title" aria-description={props.item.description} data-toc-skip>
           {props.item.title}
         </h2>
-        <p class="exhibit-desc">{props.item.description}</p>
         <div class="exhibit-actions">
           <SaveExample id={props.item.name} />
           <button
             type="button"
             class="exhibit-action exhibit-reset"
+            title="Reset"
             disabled={!props.mounted}
             aria-label={`Reset ${props.item.title}`}
             onClick={() => setReset((n) => n + 1)}
           >
-            <ResetIcon /> Reset
+            <ResetIcon />
           </button>
           <a
             class="exhibit-action"
+            title="Open page"
             href={href()}
             aria-label={`Open page for ${props.item.title}`}
             onPointerEnter={() => prefetchComponent(props.item.name)}
             onFocus={() => prefetchComponent(props.item.name)}
           >
-            Open page <ArrowIcon />
+            <ArrowIcon />
           </a>
         </div>
       </header>
@@ -195,10 +196,7 @@ function Blocks() {
 
   return (
     <article class="showcase blocks-showcase">
-      <ShowcaseHead title="Blocks" count={filtered().length}>
-        {orderedBlocks.length} free, copy-paste UI blocks and motion effects for React and SolidJS, from dashboards with
-        charts and data tables to AI agent interfaces, ecommerce, sign-in and account settings.
-      </ShowcaseHead>
+      <ShowcaseHead title="Blocks" count={filtered().length} />
 
       <CollectionToolbar
         state={collection}

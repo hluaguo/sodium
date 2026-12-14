@@ -159,26 +159,32 @@ function Template(props: { item: RegistryItem }) {
   return (
     <section class="template" aria-labelledby={`template-${props.item.name}`}>
       <header class="template-head" data-agent-hidden>
-        <h2 class="template-title" id={`template-${props.item.name}`} data-toc-skip>
+        <h2
+          class="template-title"
+          aria-description={props.item.description}
+          id={`template-${props.item.name}`}
+          data-toc-skip
+        >
           {props.item.title}
         </h2>
-        <p class="template-desc">{props.item.description}</p>
         <div class="template-actions">
           <SaveExample id={props.item.name} />
           <CopyButton
             text={() => installPrompt(props.item.name, location.origin, framework(), tokenSystem())}
-            label="Copy prompt"
+            ariaLabel="Copy prompt"
+            size="icon"
             icon={<SparkIcon />}
-            variant="outline"
+            variant="ghost"
           />
           <a
             class="template-open"
+            title="Open page"
             href={itemHref(props.item)}
             aria-label={`Open page for ${props.item.title}`}
             onPointerEnter={() => prefetchComponent(props.item.name)}
             onFocus={() => prefetchComponent(props.item.name)}
           >
-            Open page <ArrowIcon />
+            <ArrowIcon />
           </a>
         </div>
       </header>
@@ -241,11 +247,7 @@ function Template(props: { item: RegistryItem }) {
 function Templates() {
   return (
     <article class="showcase templates-showcase">
-      <ShowcaseHead title="Templates" count={TEMPLATES.length}>
-        {TEMPLATES.length === 1 ? "A complete page" : `${TEMPLATES.length} complete pages`} for React and SolidJS,
-        composed from Sodium blocks. A template owns the page layout and the state its blocks share; each block still
-        works on its own.
-      </ShowcaseHead>
+      <ShowcaseHead title="Templates" count={TEMPLATES.length} />
       <div class="templates">
         <For each={TEMPLATES}>{(item) => <Template item={item} />}</For>
       </div>

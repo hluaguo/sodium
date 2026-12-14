@@ -45,16 +45,22 @@ function RecipeDemo(props: { recipe: Recipe; deferred?: boolean }) {
       </div>
       <div class="recipe-demo-actions" data-agent-hidden>
         <SaveExample id={props.recipe.example} />
-        <button type="button" aria-label={"Reset " + props.recipe.title} onClick={() => setRevision((n) => n + 1)}>
-          <ResetIcon /> Reset
+        <button
+          type="button"
+          title="Reset"
+          aria-label={"Reset " + props.recipe.title}
+          onClick={() => setRevision((n) => n + 1)}
+        >
+          <ResetIcon />
         </button>
         <a
           href={previewHref(props.recipe.example, theme())}
           target="_blank"
           rel="noopener"
+          title="Preview"
           aria-label={"Open preview for " + props.recipe.title}
         >
-          Preview <ArrowIcon />
+          <ArrowIcon />
         </a>
       </div>
     </div>
@@ -80,8 +86,14 @@ export function Recipes() {
   const visible = createMemo(() => matching().filter((recipe) => group() === "All" || recipe.group === group()))
   return (
     <article class="showcase recipes-showcase">
-      <ShowcaseHead title="Recipes" count={visible().length}>
-        Try a working example and see how the pieces fit together.{" "}
+      <ShowcaseHead title="Recipes" count={visible().length} />
+      <CollectionToolbar
+        state={collection}
+        groups={groups}
+        count={visible().length}
+        total={recipes.length}
+        label="Filter recipes by group"
+      >
         <Show when={visible().length}>
           <a
             class="recipe-bundle"
@@ -90,19 +102,14 @@ export function Recipes() {
               framework(),
               tokenSystem(),
             )}
+            aria-label={`Open ${visible().length} ${visible().length === 1 ? "example" : "examples"} in project starter`}
+            title="Open filtered recipes in starter"
           >
-            Open {visible().length} {visible().length === 1 ? "example" : "examples"} in project starter{" "}
-            <ArrowRightIcon />
+            <span>Open in starter</span>
+            <ArrowIcon />
           </a>
         </Show>
-      </ShowcaseHead>
-      <CollectionToolbar
-        state={collection}
-        groups={groups}
-        count={visible().length}
-        total={recipes.length}
-        label="Filter recipes by group"
-      />
+      </CollectionToolbar>
       <div class="recipe-grid" data-view={view()} ref={stage}>
         <For
           each={visible()}
@@ -120,11 +127,10 @@ export function Recipes() {
           {(recipe) => (
             <section class="recipe-card" data-collection-key={recipe.slug}>
               <a class="recipe-cover" href={recipeHref(recipe)} data-agent-hidden>
-                <span class="recipe-kicker">
-                  {recipe.group} · {getItem(recipe.parts[0])!.title}
-                </span>
                 <h2 data-toc-skip>{recipe.title}</h2>
-                <p>{recipe.summary}</p>
+                <Show when={view() === "index"}>
+                  <p>{recipe.summary}</p>
+                </Show>
                 <ArrowRightIcon />
               </a>
               <Show when={view() === "live"}>
@@ -200,7 +206,6 @@ export function RecipePage(props: { recipe: Recipe }) {
           <ArrowLeftIcon /> Recipes
         </a>
         <h1>{props.recipe.title}</h1>
-        <p>{props.recipe.summary}</p>
       </header>
       <div class="recipe-workspace">
         <div class="recipe-example">

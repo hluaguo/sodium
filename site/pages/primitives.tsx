@@ -255,13 +255,13 @@ function Primitives() {
 
   return (
     <article class="showcase primitives-showcase" data-agent-hidden>
-      <ShowcaseHead title="Primitives" count={PRIMITIVES.length}>
-        Headless TypeScript helpers for your own markup. Open Code to copy an example, read the source or download a
-        helper with its dependencies. <a href="/docs/introduction">How the layers fit together</a>
-      </ShowcaseHead>
+      <ShowcaseHead title="Primitives" count={matching().size} />
       <div class="primitive-search">
         <CollectionFilter {...search} placeholder="Filter primitives" />
-        <span role="status">
+        <a class="primitive-guide" href="/docs/introduction">
+          Layer guide
+        </a>
+        <span role="status" class="sr-only">
           {matching().size} of {PRIMITIVES.length} primitives
         </span>
       </div>

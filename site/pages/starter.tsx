@@ -437,9 +437,7 @@ export function StarterPage() {
   ])
   return (
     <div class="showcase starter">
-      <ShowcaseHead title="Project starter" count={starter().items.length}>
-        Arrange examples on one page or browse them as a gallery. Download a Vite project or the source for your app.
-      </ShowcaseHead>
+      <ShowcaseHead title="Project starter" count={starter().items.length} />
       <Show when={starter().unavailable}>
         <p role="status" class="starter-next" data-agent-hidden>
           Some examples in this link are unavailable. Only the examples listed below will be included.

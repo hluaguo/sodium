@@ -215,10 +215,7 @@ function Catalog() {
 
   return (
     <article class="showcase catalog">
-      <ShowcaseHead title="Components" count={visible().length}>
-        {CATALOG_COMPONENTS.length} free, accessible React and SolidJS UI components for Next.js, Vite and Tailwind CSS.
-        Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
-      </ShowcaseHead>
+      <ShowcaseHead title="Components" count={visible().length} />
 
       <CollectionToolbar
         state={collection}

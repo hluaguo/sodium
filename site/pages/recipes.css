@@ -1,6 +1,22 @@
 .recipe-bundle {
+  margin-inline-start: auto;
+  padding-inline: 0.75rem;
+  min-height: 2.75rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  text-decoration: none;
+  border-radius: 999px;
   color: var(--sd-fg);
-  text-underline-offset: 0.25em;
+  font: 500 var(--sd-text-sm)/1 var(--sd-font);
+  &:is(:hover, :focus-visible) {
+    background: var(--sd-muted);
+  }
+}
+@media (width <= 760px) {
+  .recipe-bundle span {
+    display: none;
+  }
 }
 .recipe-bundle svg {
   width: 1em;
@@ -34,7 +50,6 @@
 .recipe-cover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto 1fr;
   gap: 0.5rem 1rem;
   text-decoration: none;
   color: var(--sd-fg);
@@ -42,8 +57,16 @@
 .recipe-cover > svg {
   width: 1.5rem;
   height: 1.5rem;
-  grid-area: 2 / 2;
+  grid-area: 1 / 2;
   align-self: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recipe-cover > svg {
+    transition: transform var(--sd-duration) var(--sd-ease);
+  }
+  .recipe-cover:is(:hover, :focus-visible) > svg {
+    transform: translateX(0.25rem);
+  }
 }
 .recipe-cover h2:not([data-slot]),
 .recipe-toolbar h2:not([data-slot]) {
@@ -56,13 +79,7 @@
   text-underline-offset: 0.15em;
   text-decoration-thickness: 1px;
 }
-.recipe-kicker {
-  grid-column: 1 / -1;
-  font: 450 var(--sd-text-xs)/1.5 var(--sd-font-mono);
-  color: var(--sd-muted-fg);
-}
 .recipe-cover p,
-.recipe-header p,
 .recipe-notes p,
 .recipe-try {
   grid-column: 1 / -1;
@@ -94,6 +111,9 @@
   align-items: center;
   gap: 0.25rem;
   padding: 0.5rem 0.75rem;
+}
+.recipe-demo-actions :is(a, button) {
+  transition: opacity var(--sd-duration-fast) var(--sd-ease);
 }
 .recipe-demo-actions .save-example {
   margin-right: auto;
@@ -148,9 +168,6 @@
   font: var(--site-title-weight) clamp(2.5rem, 5vw, 4.5rem)/1 var(--site-font-display);
   letter-spacing: var(--site-title-tracking);
   text-wrap: balance;
-}
-.recipe-header p {
-  font-size: 1rem;
 }
 .recipe-workspace {
   display: grid;

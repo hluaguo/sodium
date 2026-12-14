@@ -41,6 +41,7 @@ function CopyButton(props: {
         size={props.size ?? "sm"}
         data-copy-status={status() === "idle" ? undefined : status()}
         aria-label={props.label ? undefined : spoken()}
+        title={props.label ? undefined : spoken()}
         onClick={() => {
           const run = ++attempt
           settle("copied")
