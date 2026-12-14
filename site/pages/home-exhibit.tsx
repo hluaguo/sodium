@@ -68,8 +68,10 @@ function HomeExhibit() {
   const [drag, setDrag] = createSignal(0)
   const [dragging, setDragging] = createSignal(false)
   const [mobile, setMobile] = createSignal(false)
-  const { near, visible } = usePreviewVisibility(() => root)
-  let pauseUntil = 0
+  const { near, autoplay } = usePreviewVisibility(() => root)
+  const [stopped, setStopped] = createSignal(false)
+  const [hovered, setHovered] = createSignal(false)
+  const [focused, setFocused] = createSignal(false)
   let elapsed = 0
   let programmatic = false
   let scrollTimer: ReturnType<typeof setTimeout> | undefined
@@ -79,7 +81,7 @@ function HomeExhibit() {
     return raw > BLOCKS.length / 2 ? raw - BLOCKS.length : raw < -BLOCKS.length / 2 ? raw + BLOCKS.length : raw
   }
   const stop = () => {
-    pauseUntil = Infinity
+    setStopped(true)
     automaticFocusUntil = 0
   }
   const scrollTo = (index: number, instant = false) => {
@@ -133,42 +135,32 @@ function HomeExhibit() {
     if (ready().has(next)) commit()
     else void warm(next).then(commit, commit)
   }
-  createEffect(near, (approaching) => {
-    if (!approaching) return
-    for (const index of [0, 1, 6, 2, 5, 3, 4]) void warm(index).catch(() => undefined)
-  })
+  createEffect(
+    () => (near() ? active() : null),
+    (current) => {
+      if (current === null) return
+      for (const offset of [0, 1, -1]) {
+        void warm((current + offset + BLOCKS.length) % BLOCKS.length).catch(() => undefined)
+      }
+    },
+  )
   useSegmentedIndicator(
     () => tabs,
     () => indicator,
     active,
   )
-  onSettled(() => {
-    const preloadTimer = setTimeout(() => {
-      for (const index of [0, 1, 6]) void warm(index).catch(() => undefined)
-    }, 100)
-    let frame = 0
-    let last = performance.now()
-    let hover = false
-    let inView = false
-    let focus = false
-    const media = matchMedia("(max-width: 700px)")
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)")
-    const measure = () => {
-      setMobile(media.matches)
-      if (media.matches) scrollTo(active(), true)
-    }
-    const resize = new ResizeObserver(measure)
-    resize.observe(track)
-    media.addEventListener("change", measure)
-    measure()
-    const paint = (now: number) => {
-      const playing =
-        visible() && !document.hidden && !reduced.matches && !hover && !focus && !dragging() && now > pauseUntil
-      if (playing) {
+  createEffect(
+    () => autoplay() && !stopped() && !hovered() && !focused(),
+    (playing) => {
+      if (!playing) return
+      let frame = 0
+      let last = performance.now()
+      const paint = (now: number) => {
         elapsed += Math.min(now - last, 100)
-        const live = track.querySelector<HTMLElement>(".theater-card[data-focused] .theater-live")
+        last = now
         const step = BLOCK_SCENES[active()]?.[demoStep]
         if (step && elapsed >= step[0]) {
+          const live = track.querySelector<HTMLElement>(".theater-card[data-focused] .theater-live")
           const control = live?.querySelector<HTMLElement>(step[1])
           if (control) {
             automaticFocusUntil = now + 250
@@ -178,63 +170,29 @@ function HomeExhibit() {
         }
         if (elapsed >= 9500) select(active() + 1, false)
         progress.style.transform = `scaleX(${Math.min(1, elapsed / 9500)})`
-      }
-      last = now
-      frame = requestAnimationFrame(paint)
-    }
-    const sync = () => {
-      cancelAnimationFrame(frame)
-      if (inView && !document.hidden && !reduced.matches) {
-        last = performance.now()
         frame = requestAnimationFrame(paint)
       }
+      frame = requestAnimationFrame(paint)
+      return () => cancelAnimationFrame(frame)
+    },
+  )
+  onSettled(() => {
+    const media = matchMedia("(max-width: 700px)")
+    const measure = () => {
+      setMobile(media.matches)
+      if (media.matches) scrollTo(active(), true)
     }
-    const enter = () => {
-      hover = true
-    }
-    const leave = () => {
-      hover = false
-    }
-    const focusIn = (event: FocusEvent) => {
-      if (performance.now() < automaticFocusUntil && event.target instanceof HTMLElement) {
-        event.target.blur()
-        return
-      }
-      focus = true
-    }
-    const focusOut = (event: FocusEvent) => {
-      focus = root.contains(event.relatedTarget as Node | null)
-    }
-    root.addEventListener("pointerenter", enter)
-    root.addEventListener("pointerleave", leave)
-    root.addEventListener("focusin", focusIn)
-    root.addEventListener("focusout", focusOut)
+    const resize = new ResizeObserver(measure)
+    resize.observe(track)
+    media.addEventListener("change", measure)
+    measure()
     root.addEventListener("pointerdown", stop, true)
     root.addEventListener("keydown", stop, true)
-    document.addEventListener("visibilitychange", sync)
-    reduced.addEventListener("change", sync)
-    const observer = new IntersectionObserver(
-      (entries) => {
-        inView = entries.at(-1)!.isIntersecting
-        sync()
-      },
-      { threshold: 0.15 },
-    )
-    observer.observe(root)
-    sync()
     return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(preloadTimer)
+      selection++
       clearTimeout(scrollTimer)
-      observer.disconnect()
       resize.disconnect()
       media.removeEventListener("change", measure)
-      reduced.removeEventListener("change", sync)
-      document.removeEventListener("visibilitychange", sync)
-      root.removeEventListener("pointerenter", enter)
-      root.removeEventListener("pointerleave", leave)
-      root.removeEventListener("focusin", focusIn)
-      root.removeEventListener("focusout", focusOut)
       root.removeEventListener("pointerdown", stop, true)
       root.removeEventListener("keydown", stop, true)
     }
@@ -324,19 +282,31 @@ function HomeExhibit() {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return
     if ((event.target as HTMLElement).closest(".theater-live")) return
     event.preventDefault()
-    select(
+    const buttons = Array.from(tabs.querySelectorAll("button"))
+    const from = buttons.indexOf(event.target as HTMLButtonElement)
+    const next =
       event.key === "Home"
         ? 0
         : event.key === "End"
           ? BLOCKS.length - 1
-          : active() + (event.key === "ArrowRight" ? 1 : -1),
-    )
-    if (tabs.contains(event.target as Node)) {
-      tabs.querySelectorAll("button")[active()]?.focus({ preventScroll: true })
-    }
+          : ((from < 0 ? active() : from) + (event.key === "ArrowRight" ? 1 : -1) + BLOCKS.length) % BLOCKS.length
+    select(next)
+    if (from >= 0) buttons[next]?.focus({ preventScroll: true })
   }
   return (
-    <section class="home-band home-exhibit-section" ref={root} aria-labelledby="exhibit-title" onKeyDown={onKeys}>
+    <section
+      class="home-band home-exhibit-section"
+      ref={root}
+      aria-labelledby="exhibit-title"
+      onKeyDown={onKeys}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocusIn={(event) => {
+        if (performance.now() < automaticFocusUntil && event.target instanceof HTMLElement) event.target.blur()
+        else setFocused(true)
+      }}
+      onFocusOut={(event) => setFocused(root.contains(event.relatedTarget as Node | null))}
+    >
       <div class="home-heading home-band-inner" data-agent-hidden>
         <h2 id="exhibit-title">Blocks &amp; Motion</h2>
         <a class="home-link" href="/blocks">
@@ -377,7 +347,7 @@ function HomeExhibit() {
               >
                 <FitPreview block item={item.name}>
                   <Show
-                    when={near() && ready().has(index()) && Math.abs(distance(index())) <= 2}
+                    when={near() && ready().has(index()) && Math.abs(distance(index())) <= 1}
                     fallback={<DemoSkeleton block />}
                   >
                     <LiveExample item={item} block />
@@ -416,6 +386,8 @@ function HomeExhibit() {
                 <button
                   type="button"
                   aria-pressed={active() === index() ? "true" : "false"}
+                  onPointerEnter={() => void warm(index()).catch(() => undefined)}
+                  onFocus={() => void warm(index()).catch(() => undefined)}
                   onClick={() => select(index())}
                 >
                   {item.title}

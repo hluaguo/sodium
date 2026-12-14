@@ -10,7 +10,6 @@ import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos as examples } from "../lib/examples"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { framework } from "../lib/framework"
-import { prefersReducedMotion } from "../lib/motion"
 import { usePageCommands } from "../lib/commands"
 
 export async function preloadExample(item: RegistryItem): Promise<void> {
@@ -155,14 +154,17 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
 export function usePreviewVisibility(root: () => HTMLElement | undefined) {
   const [near, setNear] = createSignal(false)
   const [visible, setVisible] = createSignal(false)
+  const [autoplay, setAutoplay] = createSignal(false)
   onSettled(() => {
     const el = root()
     if (!el) return
+    const motion = matchMedia("(prefers-reduced-motion: reduce)")
     let approaching = false
     let inView = false
     const sync = () => {
       setNear(approaching && !document.hidden)
       setVisible(inView && !document.hidden)
+      setAutoplay(inView && !document.hidden && !motion.matches)
     }
     const preload = new IntersectionObserver(
       (entries) => {
@@ -178,16 +180,18 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
       },
       { threshold: 0.15 },
     )
+    motion.addEventListener("change", sync)
     preload.observe(el)
     observe.observe(el)
     document.addEventListener("visibilitychange", sync)
     return () => {
+      motion.removeEventListener("change", sync)
       preload.disconnect()
       observe.disconnect()
       document.removeEventListener("visibilitychange", sync)
     }
   })
-  return { near, visible }
+  return { near, visible, autoplay }
 }
 
 const HomeCode = lazy(() => import("./home-code"))
@@ -201,14 +205,13 @@ export function HomeShowcase() {
   let search!: HTMLInputElement
   let list!: HTMLDivElement
   let selector!: HTMLSpanElement
-  const { near, visible } = usePreviewVisibility(() => root)
+  const { near, visible, autoplay } = usePreviewVisibility(() => root)
   const [query, setQuery] = createSignal("")
   const [scene, setScene] = createSignal<Scene>({ item: getItem(FEATURED[0])!, id: 0 })
   const [opened, setOpened] = createSignal(false)
   const [touched, setTouched] = createSignal(false)
   const [hovered, setHovered] = createSignal(false)
   const [focused, setFocused] = createSignal(false)
-  const [reduced, setReduced] = createSignal(prefersReducedMotion())
   let selection = 0
   let hoverTimer: ReturnType<typeof setTimeout> | undefined
   let leaveTimer: ReturnType<typeof setTimeout> | undefined
@@ -380,17 +383,13 @@ export function HomeShowcase() {
   )
 
   onSettled(() => {
-    const media = matchMedia("(prefers-reduced-motion: reduce)")
-    const sync = () => setReduced(media.matches)
     const observer = new ResizeObserver(() => moveSelector(true))
     observer.observe(list)
     moveSelector(true)
     void document.fonts.ready.then(() => {
       if (list.isConnected) moveSelector(true)
     })
-    media.addEventListener("change", sync)
     return () => {
-      media.removeEventListener("change", sync)
       observer.disconnect()
       selection++
       clearTimeout(hoverTimer)
@@ -398,7 +397,7 @@ export function HomeShowcase() {
     }
   })
   createEffect(
-    () => visible() && !touched() && !hovered() && !focused() && !reduced(),
+    () => autoplay() && !touched() && !hovered() && !focused(),
     (playing) => {
       if (!playing) return
       const timer = setInterval(() => {
@@ -415,9 +414,6 @@ export function HomeShowcase() {
       return () => cancelAnimationFrame(frame)
     },
   )
-  createEffect(near, (approaching) => {
-    if (approaching) for (const name of FEATURED) void preloadExample(getItem(name)!).catch(() => undefined)
-  })
   createEffect(
     () => ({ isNear: near(), item: active() }),
     ({ isNear, item }) => {
