@@ -4,7 +4,6 @@ import { bezierCss } from "@/lib/sodium-cubic-bezier"
 import { downloadText } from "@/lib/sodium-download-text"
 import { frameTime } from "@/lib/sodium-motion-comparison"
 import {
-  importEasing,
   motionDesign,
   motionLanes,
   motionLink,
@@ -17,11 +16,9 @@ import {
 import { Button } from "./button"
 import { CopyButton } from "./copy-button"
 import { Dialog, DialogTitle, DialogTrigger, DialogContent, DialogFooter } from "./dialog"
-import { EasingEditor } from "./easing-editor"
-import { Input } from "./input"
+import { MotionEditor } from "./motion-editor"
 import { MotionComparison, type MotionScene, type MotionSpeed } from "./motion-comparison"
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
-import { Slider } from "./slider"
 import { Toggle, ToggleGroup } from "./toggle"
 import "./motion-studio.css"
 
@@ -37,7 +34,7 @@ export {
 
 export function MotionStudio(props: MotionStudioProps = {}) {
   const [design, setDesign] = createSignal(() => motionDesign(props.defaultValue))
-  const [draft, setDraft] = createSignal<string | null>(null)
+  const [editorKey, setEditorKey] = createSignal(1)
   const [format, setFormat] = createSignal<CodeFormat>("transition")
   const [scene, setScene] = createSignal<MotionScene>(() => props.defaultValue?.scene ?? "trace")
   const [speed, setSpeed] = createSignal<MotionSpeed>(() => props.defaultValue?.speed ?? "0.5")
@@ -49,16 +46,11 @@ export function MotionStudio(props: MotionStudioProps = {}) {
   )
   const value = createMemo(() => bezierCss(design().curve))
   const css = createMemo(() => motionSource(design(), format()))
-  const parsed = createMemo(() => (draft() === null ? undefined : importEasing(draft()!)))
 
   const change = (patch: Partial<MotionDesign>) => {
     const next = motionDesign({ ...design(), ...patch })
     setDesign(next)
-    if (patch.curve) setDraft(null)
     props.onValueChange?.(next)
-  }
-  const applyInput = () => {
-    if (parsed()) change({ curve: parsed() })
   }
 
   return (
@@ -69,7 +61,14 @@ export function MotionStudio(props: MotionStudioProps = {}) {
             {props.title ?? "Motion studio"}
           </Dynamic>
           <div data-sd-studio-actions="">
-            <Button size="sm" variant="ghost" onClick={() => change(motionDesign(props.defaultValue))}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                change(motionDesign(props.defaultValue))
+                setEditorKey((key) => key + 1)
+              }}
+            >
               Reset curves
             </Button>
             <Show when={link()}>
@@ -142,59 +141,9 @@ export function MotionStudio(props: MotionStudioProps = {}) {
           </ToggleGroup>
         </Show>
         <div data-sd-studio-work="">
-          <div data-slot="motion-studio-editor">
-            <div data-sd-studio-duration="">
-              <span>Duration</span>
-              <span>{design().duration} ms</span>
-              <Slider
-                aria-label="Motion duration"
-                thumbLabels={["Motion duration"]}
-                value={design().duration}
-                step={10}
-                largeStep={100}
-                min={50}
-                max={2000}
-                format={(ms) => ms + " ms"}
-                onValueChange={(value) => change({ duration: Number(value) })}
-              />
-            </div>
-            <EasingEditor
-              label="Curve"
-              value={design().curve}
-              showValue={false}
-              time={time()}
-              onValueChange={(curve) => change({ curve })}
-            />
-            <div data-sd-studio-input="">
-              <Input
-                aria-label="CSS easing function"
-                value={draft() ?? value()}
-                onValueChange={setDraft}
-                aria-invalid={draft() !== null && !parsed() ? "true" : undefined}
-                onKeyDown={(event) => {
-                  if (event.isComposing) return
-                  if (event.key === "Enter") {
-                    event.preventDefault()
-                    applyInput()
-                  }
-                  if (event.key === "Escape") {
-                    event.preventDefault()
-                    setDraft(null)
-                  }
-                }}
-              />
-              <Show when={draft() !== null} fallback={<CopyButton label="Copy easing" text={value()} size="icon" />}>
-                <Button size="sm" onClick={applyInput} disabled={!parsed()}>
-                  Apply
-                </Button>
-              </Show>
-            </div>
-            <Show when={draft() !== null && !parsed()}>
-              <div data-sd-studio-warning="" role="alert">
-                Use a CSS easing keyword or cubic-bezier with X from 0 to 1 and Y from −0.5 to 1.5.
-              </div>
-            </Show>
-          </div>
+          <Show when={editorKey()} keyed>
+            {(_key) => <MotionEditor value={design()} time={time()} onValueChange={change} />}
+          </Show>
           <div data-sd-studio-right="">
             <MotionComparison
               tracks={lanes()}

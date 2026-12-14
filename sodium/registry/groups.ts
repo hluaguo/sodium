@@ -243,7 +243,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
     ],
     "Files & feedback": ["upload-progress-card", "collapsible-stack", "dynamic-island", "morph-bar"],
     "Sites & content": ["navbar", "work-grid", "changelog-feed"],
-    "Media & design": ["motion-comparison", "brand-kit", "media-queue", "spatial-gallery"],
+    "Media & design": ["motion-editor", "motion-comparison", "brand-kit", "media-queue", "spatial-gallery"],
   },
   template: {
     "Sites & content": ["portfolio"],

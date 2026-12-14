@@ -1,9 +1,10 @@
-import { bezierCss, isBezierCurve, parseBezier, type BezierCurve } from "@/lib/sodium-cubic-bezier"
+import { bezierCss, isBezierCurve, type BezierCurve } from "@/lib/sodium-cubic-bezier"
 import { defaultCurve, editorCurve, editorPlot } from "@/lib/sodium-easing-editor"
+import { importEasing, motionTiming, type MotionTiming } from "./sodium-motion-editor"
 import { frameTime, scenes, speeds, type MotionScene, type MotionSpeed } from "@/lib/sodium-motion-comparison"
 
 export type MotionPreset = { label: string; curve: BezierCurve }
-export type MotionDesign = { curve: BezierCurve; reference: BezierCurve; duration: number }
+export type MotionDesign = MotionTiming & { reference: BezierCurve }
 export type MotionSession = MotionDesign & { scene: MotionScene; speed: MotionSpeed; time: number }
 export type MotionStudioProps = {
   headingLevel?: 1 | 2 | 3
@@ -38,12 +39,7 @@ export function motionPresets(entries: readonly MotionPreset[] = options) {
 }
 
 export function motionDesign(value: Partial<MotionDesign> = {}): MotionDesign {
-  const ms = value.duration
-  return {
-    curve: editorCurve(value.curve),
-    reference: editorCurve(value.reference ?? linear),
-    duration: ms !== undefined && Number.isFinite(ms) ? Math.min(2000, Math.max(50, Math.round(ms / 10) * 10)) : 420,
-  }
+  return { ...motionTiming(value), reference: editorCurve(value.reference ?? linear) }
 }
 
 export function motionLanes(presets: ReturnType<typeof motionPresets>, design: MotionDesign) {
@@ -52,12 +48,6 @@ export function motionLanes(presets: ReturnType<typeof motionPresets>, design: M
     { id: "current", label: label(design.curve), curve: design.curve },
     { id: "reference", label: "Reference · " + label(design.reference), curve: design.reference },
   ]
-}
-
-export function importEasing(css: string) {
-  const curve = parseBezier(css)
-  if (!curve || Math.min(curve[1], curve[3]) < -0.5 || Math.max(curve[1], curve[3]) > 1.5) return
-  return editorCurve(curve)
 }
 
 export function motionLink(base: string | undefined, session: MotionSession) {

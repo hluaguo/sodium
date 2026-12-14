@@ -10,6 +10,12 @@ const bindings: Record<string, Record<string, string[]>> = {
   "line-chart": { slider: ["setValue"] },
   "chart-brush": { slider: ["setValue"] },
   "easing-editor": { "number-input": ["setValue", "increment", "decrement"] },
+  "motion-editor": {
+    "number-input": ["setValue", "increment", "decrement"],
+    slider: ["setValue"],
+    input: ["setValue", "clear"],
+    "copy-button": ["copy"],
+  },
   "motion-comparison": { "segmented-control": ["setValue"], slider: ["setValue"], button: ["press"] },
   "elastic-slider": { slider: ["setValue"] },
   field: {},

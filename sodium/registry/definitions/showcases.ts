@@ -10,6 +10,55 @@ const templateHeading = {
 
 export const showcases: RegistryItem[] = [
   showcase({
+    name: "motion-editor",
+    layer: "block",
+    title: "Motion Editor",
+    description: "Tune a transition’s duration and easing, apply a CSS function or copy the resulting curve.",
+    helpers: ["motion-editor"],
+    registryDependencies: ["button", "copy-button", "cubic-bezier", "easing-editor", "input", "slider"],
+    parts: ["MotionEditor"],
+    usage: `<MotionEditor defaultValue={{ duration: 420, curve: [0.32, 0.72, 0, 1] }} onValueChange={setTiming} />`,
+    props: [
+      { name: "label", type: "string", default: '"Motion settings"', description: "Accessible name for the section." },
+      {
+        name: "value",
+        type: "MotionTiming",
+        description: "Controlled curve and duration. Duration is in milliseconds, from 50 to 2000 in steps of 10.",
+      },
+      {
+        name: "defaultValue",
+        type: "Partial<MotionTiming>",
+        description: "Initial duration and cubic Bézier coordinates.",
+      },
+      {
+        name: "time",
+        type: "number",
+        description: "Optional preview marker between zero and one. Supply a playhead from Motion Comparison.",
+      },
+      {
+        name: "onValueChange",
+        type: "(value: MotionTiming) => void",
+        description: "Receives the current duration and curve after a valid edit.",
+      },
+    ],
+    keyboard: [
+      ["Arrow keys", "Adjust the duration or a curve coordinate."],
+      ["Enter", "Apply a valid CSS easing value."],
+      ["Escape", "Discard the draft and restore the current curve."],
+    ],
+    features: ["Duration control", "Interactive cubic Bézier graph", "CSS import and copy"],
+    agent: {
+      actions: ["setValue", "increment", "decrement", "clear", "press", "copy"],
+      reads: ["label", "value", "min", "max", "step", "disabled"],
+      note: "Fill CSS easing function with an easing keyword or cubic-bezier(), then press Apply. An invalid draft leaves the last valid curve intact.",
+    },
+    steps: [
+      { ref: "Motion duration", action: "setValue", args: [680] },
+      { ref: "CSS easing function", action: "setValue", args: ["ease-in-out"] },
+      { ref: "Apply", action: "press" },
+    ],
+  }),
+  showcase({
     name: "motion-comparison",
     layer: "block",
     title: "Motion Comparison",
@@ -5010,10 +5059,9 @@ export const showcases: RegistryItem[] = [
       "dialog",
       "download-text",
       "easing-editor",
-      "input",
+      "motion-editor",
       "motion-comparison",
       "segmented-control",
-      "slider",
       "toggle",
     ],
     parts: ["MotionStudio"],
