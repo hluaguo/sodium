@@ -16,10 +16,9 @@ import { prefetchComponent } from "../lib/prefetch"
 import { ArrowIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview } from "../lib/fit-preview"
-import { openSearch } from "../lib/search"
-import { flipVisibleCollection, useGlide, useSegmentedIndicator, useSpotlight } from "../lib/motion"
+import { flipVisibleCollection, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
-import { ShowcaseHead, CollectionFilter } from "./showcase-head"
+import { ShowcaseHead, CollectionToolbar, EmptyResult, CatalogIndex } from "./showcase-head"
 import "./showcase.css"
 
 const FILTERS = ["All", ...COMPONENT_FAMILIES]
@@ -149,59 +148,14 @@ function CatalogGrid(props: {
   )
 }
 
-function CatalogIndex(props: { items: RegistryItem[]; blocks?: boolean }) {
-  let list: HTMLDivElement | undefined
-  let pill: HTMLSpanElement | undefined
-  useGlide(
-    () => list,
-    () => pill,
-  )
-  return (
-    <div class="catalog-index-wrap" ref={list} data-agent-hidden>
-      <span class="nav-indicator" ref={pill} aria-hidden="true" />
-      <ul class="catalog-index">
-        <For each={props.items}>
-          {(item) => (
-            <li
-              class="catalog-links"
-              data-index-component={props.blocks ? undefined : item.name}
-              data-block-key={props.blocks ? item.name : undefined}
-              data-collection-key={item.name}
-            >
-              <a
-                class={["catalog-index-row", props.blocks && "block-index-card"]}
-                href={itemHref(item)}
-                onPointerEnter={() => prefetchComponent(item.name)}
-                onFocus={() => prefetchComponent(item.name)}
-              >
-                <strong>{item.title}</strong>
-                <span>{item.description}</span>
-                <ArrowIcon />
-              </a>
-              <SaveExample id={item.name} />
-            </li>
-          )}
-        </For>
-      </ul>
-    </div>
-  )
-}
-
 function Catalog() {
   let stage: HTMLDivElement | undefined
-  const {
-    group: filter,
-    setGroup: setFilter,
-    query,
-    setQuery,
-    view,
-    setView,
-    search,
-  } = useCollectionState({
+  const collection = useCollectionState({
     groups: FILTERS,
     noun: "components",
     onFilterChange: (mutate) => flipVisibleCollection(stage, mutate),
   })
+  const { group: filter, setGroup: setFilter, query, setQuery, view } = collection
   const visibleFamilies = createMemo(() =>
     COMPONENT_FAMILIES.filter(
       (family) =>
@@ -233,23 +187,7 @@ function Catalog() {
     filter() === "All" ? 0 : COMPONENT_FAMILIES.flatMap(itemsFor).length - visible().length,
   )
 
-  let filters: HTMLDivElement | undefined
-  let indicator: HTMLSpanElement | undefined
   useSpotlight(() => stage)
-  let viewGroup: HTMLDivElement | undefined
-  let viewIndicator: HTMLSpanElement | undefined
-  useSegmentedIndicator(
-    () => filters,
-    () => indicator,
-    () => filter(),
-  )
-
-  useSegmentedIndicator(
-    () => viewGroup,
-    () => viewIndicator,
-    () => view(),
-  )
-
   const cards = new Map<string, HTMLElement>()
   let mountIO: IntersectionObserver | undefined
   const names = new WeakMap<Element, string>()
@@ -282,41 +220,15 @@ function Catalog() {
         Install the TypeScript source with the shadcn CLI, complete with dark mode and typed AI agent actions.
       </ShowcaseHead>
 
-      <div class="showcase-toolbar" data-agent-hidden>
-        <div class="showcase-filters" ref={filters} role="group" aria-label="Filter by family">
-          <span class="nav-indicator showcase-filter-indicator" ref={indicator} aria-hidden="true" />
-          <For each={FILTERS}>
-            {(cat) => (
-              <button
-                type="button"
-                class="showcase-filter"
-                aria-pressed={filter() === cat ? "true" : "false"}
-                onPointerEnter={() => warm(cat)}
-                onFocus={() => warm(cat)}
-                onPointerDown={() => warm(cat)}
-                onClick={() => selectFamily(cat)}
-              >
-                {cat}
-              </button>
-            )}
-          </For>
-        </div>
-        <div class="showcase-subbar">
-          <CollectionFilter {...search} />
-          <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
-            <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
-              Demos
-            </button>
-            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
-              List
-            </button>
-          </div>
-          <span class="showcase-result-count" role="status" aria-live="polite">
-            {visible().length} of {CATALOG_COMPONENTS.length} components
-          </span>
-        </div>
-      </div>
+      <CollectionToolbar
+        state={collection}
+        groups={FILTERS}
+        count={visible().length}
+        total={CATALOG_COMPONENTS.length}
+        warm={warm}
+        select={selectFamily}
+        label="Filter by family"
+      />
 
       <div class="catalog-stage" ref={stage}>
         <Show
@@ -354,46 +266,4 @@ function Catalog() {
   )
 }
 
-function EmptyResult(props: {
-  query: string
-  group: string
-  noun: string
-  elsewhere: number
-  showAll: () => void
-  clear: () => void
-}) {
-  return (
-    <div class="showcase-empty" role="status" data-agent-hidden>
-      <Show
-        when={props.elsewhere}
-        fallback={
-          <>
-            <p>Nothing here matches “{props.query.trim()}”.</p>
-            <p class="showcase-empty-actions">
-              <button type="button" onClick={() => props.clear()}>
-                Clear filter
-              </button>
-              <button type="button" onClick={() => openSearch(props.query.trim())}>
-                Search the whole site
-              </button>
-            </p>
-          </>
-        }
-      >
-        <p>
-          No {props.group} {props.noun} match “{props.query.trim()}”.
-        </p>
-        <p class="showcase-empty-actions">
-          <button type="button" onClick={() => props.showAll()}>
-            Show {props.elsewhere} in all groups
-          </button>
-          <button type="button" onClick={() => props.clear()}>
-            Clear filter
-          </button>
-        </p>
-      </Show>
-    </div>
-  )
-}
-
-export { Catalog, EmptyResult, LiveCard, CatalogIndex }
+export { Catalog, LiveCard }

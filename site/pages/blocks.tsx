@@ -6,11 +6,10 @@ import { BLOCK_GROUPS, itemHref, orderedBlocks, blockItems, matchesCollection, s
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
 import { ArrowIcon, ResetIcon } from "../lib/icons"
-import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
+import { flipVisibleCollection } from "../lib/motion"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview, previewReady } from "../lib/fit-preview"
-import { CatalogIndex, EmptyResult } from "./catalog"
-import { ShowcaseHead, CollectionFilter } from "./showcase-head"
+import { ShowcaseHead, CollectionToolbar, EmptyResult, CatalogIndex } from "./showcase-head"
 import "./showcase.css"
 import "./blocks.css"
 
@@ -118,11 +117,12 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
 
 function Blocks() {
   let stage: HTMLDivElement | undefined
-  const { group, setGroup, query, setQuery, view, setView, search } = useCollectionState({
+  const collection = useCollectionState({
     groups: GROUPS,
     noun: "blocks",
     onFilterChange: (mutate) => flipVisibleCollection(stage, mutate),
   })
+  const { group, setGroup, query, setQuery, view } = collection
   const matching = createMemo(() =>
     orderedBlocks.filter((block) =>
       matchesCollection([block.title, block.description, block.block!.group, ...searchTerms(block)].join(" "), query()),
@@ -165,21 +165,6 @@ function Blocks() {
     if (view() === "index" || leading(category).every((item) => previewReady(item.name))) commit()
     else void warm(category).then(commit)
   }
-  let filters: HTMLDivElement | undefined
-  let indicator: HTMLSpanElement | undefined
-  let viewGroup: HTMLDivElement | undefined
-  let viewIndicator: HTMLSpanElement | undefined
-  useSegmentedIndicator(
-    () => filters,
-    () => indicator,
-    () => group(),
-  )
-  useSegmentedIndicator(
-    () => viewGroup,
-    () => viewIndicator,
-    () => view(),
-  )
-
   const names = new WeakMap<Element, string>()
   const known = new Set<HTMLElement>()
   let mountIO: IntersectionObserver | undefined
@@ -215,50 +200,15 @@ function Blocks() {
         charts and data tables to AI agent interfaces, ecommerce, sign-in and account settings.
       </ShowcaseHead>
 
-      <div class="showcase-toolbar" data-agent-hidden>
-        <div
-          class="showcase-filters blocks-category-filters"
-          ref={filters}
-          role="group"
-          aria-label="Filter blocks by group"
-        >
-          <span
-            class="nav-indicator showcase-filter-indicator blocks-filter-indicator"
-            ref={indicator}
-            aria-hidden="true"
-          />
-          <For each={GROUPS}>
-            {(item) => (
-              <button
-                type="button"
-                class="showcase-filter"
-                aria-pressed={group() === item ? "true" : "false"}
-                onPointerEnter={() => void warm(item)}
-                onFocus={() => void warm(item)}
-                onPointerDown={() => void warm(item)}
-                onClick={() => selectGroup(item)}
-              >
-                {item}
-              </button>
-            )}
-          </For>
-        </div>
-        <div class="showcase-subbar">
-          <CollectionFilter {...search} />
-          <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
-            <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
-            <button type="button" aria-pressed={view() === "live" ? "true" : "false"} onClick={() => setView("live")}>
-              Demos
-            </button>
-            <button type="button" aria-pressed={view() === "index" ? "true" : "false"} onClick={() => setView("index")}>
-              List
-            </button>
-          </div>
-          <span class="showcase-result-count" role="status" aria-live="polite">
-            {filtered().length} of {orderedBlocks.length} blocks
-          </span>
-        </div>
-      </div>
+      <CollectionToolbar
+        state={collection}
+        groups={GROUPS}
+        count={filtered().length}
+        total={orderedBlocks.length}
+        warm={warm}
+        select={selectGroup}
+        label="Filter blocks by group"
+      />
 
       <div ref={stage}>
         <Show
