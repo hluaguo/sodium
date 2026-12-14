@@ -355,6 +355,7 @@ const primitiveGroups: [title: string, names: string[]][] = [
       "column-summary",
       "distribution",
       "plot-series",
+      "time-buckets",
       "schedule",
       "clipboard",
       "csv",

@@ -34,6 +34,8 @@ const notes: Record<string, string> = {
     "Use fragment links to sections with matching IDs. The active link gets aria-current. Call the returned function to remove the listeners.",
   "table-view":
     "Filter before sorting and paging. The first page contains both design pages in descending order. Return numbers from the value function for numeric comparison.",
+  "time-buckets":
+    "The points are 4, null and 11. Each bucket exposes a sortable key, an English chart label and the original rows. Return YYYY-MM-DD from dayOf. The third argument accepts day, month, year or auto. Auto switches to months at 730 elapsed days and years at 36,525 days. Invalid dates and explicit ranges above 20,000 buckets raise a RangeError.",
   "stick-to-bottom":
     "Use a scrollable viewport, a growing log inside it and a Jump to latest button. Call the returned function on unmount.",
 }

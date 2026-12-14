@@ -21,7 +21,7 @@ function scaleFor([min, max]: SeriesDomain) {
   const fallback = { domain: [min, max] as const, intervals: span ? 4 : 0 }
   if (!span || !Number.isFinite(span)) return fallback
   const power = Math.pow(10, Math.floor(Math.log10(span / 4)))
-  const step = power * ([1, 2, 2.5, 5, 10].find((n) => n * power >= span / 4) ?? 10)
+  const step = power * ([1, 2, 2.5, 5, 10].find((n) => n * power >= span / 5) ?? 10)
   const floor = Math.floor(min / step) * step
   const ceiling = Math.ceil(max / step) * step
   const intervals = Math.round((ceiling - floor) / step)

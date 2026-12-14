@@ -27,6 +27,11 @@ export const foundation: RegistryItem[] = [
     "Save text with downloadText(filename, content, mimeType) or a binary file with downloadBlob(filename, blob).",
   ),
   primitive(
+    "time-buckets",
+    "Time Buckets",
+    "Group dated rows into consecutive UTC days, months or years with timeBuckets(rows, dayOf). Empty intervals stay in the series.",
+  ),
+  primitive(
     "plot-series",
     "Plot Series",
     "Map numeric samples to SVG lines and areas with plotSeries(values). Keep gaps, preserve spikes in long histories and share a scale with seriesExtent.",

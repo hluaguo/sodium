@@ -102,7 +102,7 @@
       background: currentColor;
       scale: none;
       translate: none;
-      transition: background-color var(--sd-duration-fast) var(--sd-ease);
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
       &::before {
         content: "";
         width: 2px;
@@ -120,7 +120,7 @@
         outline-offset: 2px;
       }
       &:is(:hover, [data-dragging]) {
-        background: color-mix(in oklab, currentColor 78%, var(--sd-surface));
+        opacity: 0.8;
       }
     }
     & [data-slot="chart-brush-window"] {
@@ -131,7 +131,6 @@
       touch-action: pan-y;
       border-block: 1px solid currentColor;
       background: color-mix(in oklab, currentColor 4%, transparent);
-      transition: background-color var(--sd-duration-fast) var(--sd-ease);
       &[data-fixed] {
         cursor: default;
       }

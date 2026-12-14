@@ -35,6 +35,18 @@ const aliases: Record<string, string[]> = {
   "file-input": ["upload", "dropzone"],
   "floating-dock": ["launcher", "bottom navigation"],
   histogram: ["bar chart", "distribution", "statistics"],
+  "site-analytics": [
+    "visitors",
+    "web traffic",
+    "analytics dashboard",
+    "acquisition",
+    "referrers",
+    "conversion",
+    "CSV export",
+    "page views",
+    "time series",
+  ],
+  "time-buckets": ["aggregate", "calendar", "timeseries", "group dates", "utc", "missing days"],
   "ranked-breakdown": [
     "leaderboard",
     "rankings",

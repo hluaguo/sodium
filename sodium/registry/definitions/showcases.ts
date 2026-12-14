@@ -5148,6 +5148,112 @@ export const showcases: RegistryItem[] = [
     },
   }),
   freeBlock({
+    name: "site-analytics",
+    layer: "template",
+    title: "Site Analytics",
+    description:
+      "Explore visits, page views and conversions on one page. Brush a date range, filter by landing page and source, and export matching CSV rows.",
+    registryDependencies: [
+      "time-buckets",
+      "csv",
+      "csv-import",
+      "button",
+      "chart-brush",
+      "copy-button",
+      "dialog",
+      "line-chart",
+      "ranked-breakdown",
+      "segmented-control",
+      "toggle",
+      "download-text",
+    ],
+    helpers: ["site-analytics"],
+    parts: ["SiteAnalytics"],
+    usage: '<SiteAnalytics title="Site analytics" rows={rows} defaultMetric="visits" />',
+    props: [
+      {
+        name: "title",
+        type: "string",
+        default: '"Site analytics"',
+        description: "Heading for the starting dataset. Opening a file displays its name.",
+      },
+      {
+        name: "rows",
+        type: "readonly TrafficRow[]",
+        description:
+          "Daily totals for each landing page and source. Use YYYY-MM-DD dates, page and source labels and whole counts for visits, views and conversions. Omit rows to open a CSV locally.",
+      },
+      {
+        name: "defaultMetric",
+        type: '"visits" | "views" | "conversions"',
+        default: '"visits"',
+        description: "Initial chart and ranking metric.",
+      },
+      {
+        name: "onViewChange",
+        type: "(view: TrafficView) => void",
+        description:
+          "Receives the selected metric, optional inclusive range indices and current page and source filters.",
+      },
+      {
+        name: "onImport",
+        type: "(rows: readonly TrafficRow[], name: string) => void | Promise<void>",
+        description:
+          "Receives the validated CSV rows. Reject to keep the draft available for correction. Close file restores the original data.",
+      },
+      {
+        name: "onExport",
+        type: "(file: TrafficExport) => void | Promise<void>",
+        description:
+          "Override the local CSV download. Receives name, CSV text and count for rows matching the selected dates, page and source.",
+      },
+      {
+        name: "--sd-analytics-height",
+        type: "CSS length",
+        default: "14rem",
+        description: "Height of the detailed trend.",
+      },
+      { name: "--sd-analytics-gutter", type: "CSS length", default: "2rem", description: "Horizontal page padding." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Select a metric, inspect a reading or adjust a focused handle."],
+      ["Tab", "Focus the start and end handles separately."],
+      ["Space / Enter", "Filter by a page or source. Select it again to clear that filter."],
+      ["Esc", "Close the CSV importer."],
+    ],
+    agent: {
+      actions: [
+        "setOpen",
+        "press",
+        "setValue",
+        "toggle",
+        "setPressed",
+        "copy",
+        "clear",
+        "setChecked",
+        "setQuery",
+        "addFiles",
+        "removeFile",
+        "open",
+      ],
+      reads: ["label", "value", "items", "pressed", "open", "min", "max", "step", "checked", "query"],
+      note: "Set Visible period to an inclusive pair of indices. Choose a page and source to combine filters. Open CSV to paste local data or choose a file. Export CSV includes all matching records in the visible period.",
+    },
+    block: {
+      group: "Data & operations",
+      features: [
+        "Local CSV import and export",
+        "Adjustable time window and previous period",
+        "Linked page and source filters",
+      ],
+      steps: [
+        { ref: "Time range", action: "setValue", args: ["7"] },
+        { ref: "Sources Newsletter", action: "setPressed", args: [true] },
+        { ref: "Landing pages /docs", action: "setPressed", args: [true] },
+      ],
+    },
+  }),
+  freeBlock({
     name: "data-explorer",
     layer: "template",
     title: "Data Explorer",

@@ -106,6 +106,13 @@ const bindings: Record<string, Record<string, string[]>> = {
   "scroll-scene": { "segmented-control": ["setValue"], button: ["press"] },
   "card-stack": { button: ["press"] },
   "morph-tray": { button: ["press"] },
+  "site-analytics": {
+    dialog: ["setOpen", "press"],
+    button: ["press"],
+    "segmented-control": ["setValue"],
+    toggle: ["setPressed", "toggle", "setValue"],
+    slider: ["setValue"],
+  },
   "data-explorer": {
     dialog: ["setOpen", "press"],
     button: ["press"],
