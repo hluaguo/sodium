@@ -219,7 +219,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   aurora: { aurora: ["pause", "play"] },
   marquee: { button: ["press"] },
   "image-compare": { slider: ["setValue"] },
-  "scroll-progress": { button: ["press"] },
+  "scroll-progress": { progress: [], button: ["press"] },
   "interactive-accordion-gallery": { button: ["press"] },
   "command-palette": { command: ["setValue", "setQuery", "setPages", "run"] },
   "sign-in": {

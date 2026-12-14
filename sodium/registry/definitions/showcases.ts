@@ -4446,11 +4446,11 @@ export const showcases: RegistryItem[] = [
 
   showcase({
     name: "scroll-progress",
-    layer: "component",
+    layer: "block",
     title: "Scroll Progress",
     description: "Read an editorial narrative with a live progress rail and section navigation.",
     category: "Motion",
-    registryDependencies: ["button"],
+    registryDependencies: ["button", "progress", "scroll-spy"],
     helpers: ["scroll-progress"],
     parts: ["ScrollProgress"],
     usage: "<ScrollProgress sections={sections} />",

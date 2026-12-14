@@ -6,6 +6,8 @@ A block is a complete UI section built from multiple components. Its controls wo
 
 [Prompt Composer](https://sodium-ui.dev/blocks/prompt-composer#parts) combines Attachment List, Textarea, Button and Status Glyph. The block decides when a draft can be sent, queued or stopped. The caller supplies the files and handles the messages.
 
+[Scroll Progress](https://sodium-ui.dev/blocks/scroll-progress#parts) is an article reader. Scroll Spy tracks the current chapter and percentage inside the reading pane. Button navigates between chapters, and Progress presents the same value to readers and assistive technology.
+
 [Motion Editor](https://sodium-ui.dev/blocks/motion-editor#parts) accepts a curve and duration. Drag a handle, type a CSS easing function and press Enter, or use Escape to discard a draft. Motion Studio passes the comparison playhead back to the editor to keep its marker in sync.
 
 [CSV Import](https://sodium-ui.dev/blocks/csv-import) accepts delimited files and pasted text. It shows the first three records, disambiguates repeated headers and catches ragged rows. Pass an async `onImport` to save the confirmed data. If the operation fails, the draft stays open.

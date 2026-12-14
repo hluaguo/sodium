@@ -14,6 +14,7 @@ const formerComponents = [
   "outcome-summary",
   "scroll-reveal",
   "scroll-scene",
+  "scroll-progress",
 ]
 const formerBlocks = [
   "cursor-spotlight",
@@ -51,7 +52,6 @@ const formerBlocks = [
   "aurora",
   "marquee",
   "image-compare",
-  "scroll-progress",
   "interactive-accordion-gallery",
 ]
 

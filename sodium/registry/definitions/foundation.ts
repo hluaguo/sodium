@@ -148,7 +148,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "scroll-spy",
     "Scroll Spy",
-    "Report the section a reader is in with scrollSpy(ids, onChange), in the window or any scroll container, and bring one into view with scrollToSection(id).",
+    "Track the active section and reading progress with scrollSpy(ids, onChange) in a window or scroll container. Jump to a section with scrollToSection(id).",
   ),
   {
     name: "theme",

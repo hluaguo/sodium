@@ -47,7 +47,7 @@ const notes: Record<string, string> = {
   schedule:
     "Both IDs appear in overlaps. The ten shared minutes count once, so the total duration is 3,600,000 milliseconds.",
   "scroll-spy":
-    "Use fragment links to sections with matching IDs. The active link gets aria-current. Call the returned function to remove the listeners.",
+    "Use fragment links to sections with matching IDs. Pass root to track a scrollable element and onProgress to receive whole percentages during a scroll or jump. The active link gets aria-current. Call the returned function to remove the listeners.",
   "table-view":
     "Filter before sorting and paging. The first page contains both design pages in descending order. Return numbers from the value function for numeric comparison.",
   "time-buckets":
