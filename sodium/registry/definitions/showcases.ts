@@ -5370,11 +5370,57 @@ export const showcases: RegistryItem[] = [
     ],
   }),
   showcase({
+    name: "schedule-navigator",
+    layer: "block",
+    title: "Schedule Navigator",
+    description:
+      "Choose a time zone and filter a program by local date. Small timelines show simultaneous and saved sessions.",
+    registryDependencies: ["schedule", "button", "time-zone-picker"],
+    helpers: ["schedule-navigator"],
+    parts: ["ScheduleNavigator", "scheduleProgram"],
+    usage: `<ScheduleNavigator program={scheduleProgram(sessions, { zones, timeZone })} date={date} onDateChange={setDate} onTimeZoneChange={setTimeZone} />`,
+    props: [
+      {
+        name: "program",
+        type: "ScheduleProgram",
+        description:
+          "Build with scheduleProgram(sessions, options). Sessions need id, start and end in epoch milliseconds. Pass zones, timeZone, locale and hour12 as options.",
+      },
+      { name: "date", type: "string", description: "Active local date in YYYY-MM-DD format. Omit to show all dates." },
+      {
+        name: "onDateChange",
+        type: "(date?: string) => void",
+        description: "Use this date to filter an agenda. All dates and zone changes clear it.",
+      },
+      {
+        name: "onTimeZoneChange",
+        type: "(zone: string) => void",
+        description: "Rebuild the program in this zone. Omit for a fixed display zone.",
+      },
+      { name: "saved", type: "readonly string[]", description: "IDs of sessions to emphasize in each day." },
+      { name: "headingLevel", type: "2 | 3 | 4", default: "2", description: "Heading depth for the time zone picker." },
+    ],
+    features: ["Local date filters", "Concurrent sessions", "Saved session markers"],
+    keyboard: [
+      ["Enter / Space", "Select a day or clear the date filter."],
+      ["Arrow keys / Enter", "Choose a time zone."],
+    ],
+    agent: {
+      actions: ["setOpen", "setQuery", "setValue", "clear", "press"],
+      reads: ["label", "value", "query", "items", "pressed"],
+    },
+    steps: [
+      { ref: "Show Sat, May 22", action: "press" },
+      { ref: "Time zone", action: "setValue", args: ["Asia/Tokyo"] },
+      { ref: "Show Fri, May 21", action: "press" },
+    ],
+  }),
+  showcase({
     name: "conference-schedule",
     layer: "template",
     title: "Conference Schedule",
-    description: "Browse a program in local time, bookmark sessions, catch overlaps and export a personal calendar.",
-    registryDependencies: ["schedule", "session-agenda", "time-zone-picker", "button", "icalendar", "download-text"],
+    description: "Browse a program in local time, save sessions, catch overlaps and export a personal calendar.",
+    registryDependencies: ["schedule", "session-agenda", "schedule-navigator", "button", "icalendar", "download-text"],
     helpers: ["conference-schedule"],
     parts: ["ConferenceSchedule"],
     usage: '<ConferenceSchedule id="assembly-2027.example" title="Assembly" sessions={sessions} zones={zones} />',
@@ -5441,7 +5487,7 @@ export const showcases: RegistryItem[] = [
     ],
     keyboard: [
       ["Arrow keys / Enter", "Pick a time zone from the filtered list."],
-      ["Space / Enter", "Select a day, expand details or toggle a bookmark."],
+      ["Space / Enter", "Select a day, expand details or save a session."],
     ],
     agent: {
       actions: ["press", "setOpen", "setValue", "clear", "setQuery", "setPressed"],

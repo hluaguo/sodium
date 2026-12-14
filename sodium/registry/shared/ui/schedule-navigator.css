@@ -1,0 +1,59 @@
+@layer sodium {
+  [data-slot="schedule-navigator"] {
+    color: var(--sd-fg);
+    width: 100%;
+    font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    & [data-slot="schedule-navigator-zone"] {
+      margin: 0 0 1rem;
+      display: flex;
+      align-items: center;
+      min-height: var(--sd-control-sm);
+      font: 600 var(--sd-text-lg)/1.5 var(--sd-font);
+      letter-spacing: -0.02em;
+    }
+    & [data-slot="time-zone-picker"] {
+      width: 100%;
+    }
+    & [data-sd-program-days] {
+      display: grid;
+      gap: 0.25rem;
+    }
+    & [data-sd-program-days] [data-slot="button"] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 0.75rem;
+      white-space: normal;
+      text-align: start;
+      line-height: 1.5;
+      min-width: 0;
+      height: auto;
+    }
+    & [data-sd-program-days] [aria-pressed="true"] {
+      --_bg: var(--sd-muted);
+      font-weight: 600;
+    }
+    & [data-sd-program-count] {
+      font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
+      color: var(--sd-muted-fg);
+    }
+    & [data-sd-day-track] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-column: 1 / -1;
+      gap: 0.25rem;
+    }
+    & [data-sd-day-track] span {
+      grid-column: 1;
+      height: 0.25rem;
+      border-radius: 1rem;
+      background: color-mix(in oklch, var(--sd-fg) 24%, transparent);
+    }
+    & [data-sd-day-track] [data-saved] {
+      background: var(--sd-fg);
+    }
+  }
+}

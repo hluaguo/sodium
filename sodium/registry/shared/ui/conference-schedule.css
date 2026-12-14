@@ -61,59 +61,6 @@
       border-radius: 50%;
       background: var(--sd-warning);
     }
-    & [data-sd-program-filters] {
-      display: grid;
-      min-width: 0;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1.5rem;
-    }
-    & [data-slot="conference-schedule-zone"] {
-      margin: 0 0 1rem;
-      display: flex;
-      align-items: center;
-      min-height: var(--sd-control-sm);
-      font: 600 var(--sd-text-lg)/1.5 var(--sd-font);
-      letter-spacing: -0.02em;
-    }
-    & [data-slot="time-zone-picker"] {
-      width: 100%;
-    }
-    & [data-sd-conference-days] {
-      display: grid;
-      gap: 0.25rem;
-    }
-    & [data-sd-conference-days] [data-slot="button"] {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      padding: 0.75rem;
-      white-space: normal;
-      text-align: start;
-      line-height: 1.5;
-      min-width: 0;
-      height: auto;
-    }
-    & [data-sd-conference-days] [aria-pressed="true"] {
-      --_bg: var(--sd-muted);
-    }
-    & [data-sd-conference-count] {
-      font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
-      color: var(--sd-muted-fg);
-    }
-    & [data-sd-day-track] {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      grid-column: 1 / -1;
-      gap: 0.25rem;
-    }
-    & [data-sd-day-track] span {
-      grid-column: 1;
-      height: 0.25rem;
-      border-radius: 1rem;
-      background: color-mix(in oklch, var(--sd-fg) 24%, transparent);
-    }
-    & [data-sd-day-track] [data-saved] {
-      background: var(--sd-fg);
-    }
     & [data-slot="session-agenda"] {
       --sd-agenda-padding: 0;
       width: 100%;
@@ -133,24 +80,24 @@
         gap: 1rem;
         padding-block-end: 1.5rem;
       }
-      & [data-sd-program-filters] {
+      & [data-slot="schedule-navigator"] {
         gap: 0.75rem;
       }
-      & [data-slot="conference-schedule-zone"] {
+      & [data-slot="schedule-navigator-zone"] {
         min-height: 0;
         margin-block-end: 0.5rem;
       }
-      & [data-sd-conference-days] {
-        display: flex;
-        flex-wrap: wrap;
+      & [data-sd-program-days] {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
       }
-      & [data-sd-conference-days] [data-slot="button"] {
+      & [data-sd-program-days] [data-slot="button"] {
         display: inline-flex;
+        text-align: center;
         padding: 0.5rem;
         font-size: var(--sd-text-sm);
       }
       & [data-sd-day-track],
-      & [data-sd-conference-count] {
+      & [data-sd-program-count] {
         display: none;
       }
     }

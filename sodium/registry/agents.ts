@@ -231,6 +231,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "changelog-feed": { button: ["press"], collapsible: ["setOpen"] },
   "work-grid": { "segmented-control": ["setValue"] },
   navbar: { "navigation-menu": ["setValue", "close"] },
+  "schedule-navigator": { button: ["press"], combobox: ["setOpen", "setValue", "clear", "setQuery"] },
   "conference-schedule": {
     button: ["press"],
     combobox: ["setOpen", "setValue", "clear", "setQuery"],

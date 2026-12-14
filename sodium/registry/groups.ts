@@ -184,6 +184,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
     "Scheduling & travel": [
       "meeting-planner",
       "session-agenda",
+      "schedule-navigator",
       "availability-grid",
       "trip-itinerary",
       "place-explorer",

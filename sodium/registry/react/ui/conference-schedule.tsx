@@ -1,39 +1,35 @@
 "use client"
 import { useMemo, useState } from "react"
-import {
-  conferenceCalendar,
-  conferenceDuration,
-  conferenceProgram,
-  conferenceZone,
-  type ConferenceScheduleProps,
-} from "@/lib/sodium-conference-schedule"
+import { conferenceCalendar, conferenceDuration, type ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 import { downloadText } from "@/lib/sodium-download-text"
 import { scheduleSummary } from "@/lib/sodium-schedule"
 import { Button } from "./button"
 import { SessionAgenda } from "./session-agenda"
-import { TimeZonePicker } from "./time-zone-picker"
+import { ScheduleNavigator, scheduleProgram } from "./schedule-navigator"
 import "./conference-schedule.css"
 
 export type { ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 export type { AgendaSession } from "./session-agenda"
-export type { TimeZoneOption } from "./time-zone-picker"
+export type { TimeZoneOption } from "./schedule-navigator"
 
 export function ConferenceSchedule(props: ConferenceScheduleProps) {
   const Heading = `h${props.headingLevel ?? 1}` as const
-  const SectionHeading = props.headingLevel === 3 ? "h4" : props.headingLevel === 2 ? "h3" : "h2"
   const { sessions, locale, hour12 } = props
   const [localZone, setZone] = useState(props.defaultTimeZone)
   const [selected, setSelected] = useState<{ date: string; zone: string }>()
   const [localSaved, setSaved] = useState<readonly string[]>(props.defaultSaved ?? [])
-  const zone = conferenceZone(props.zones, props.timeZone ?? localZone)
-  const program = useMemo(() => conferenceProgram(sessions, zone, locale, hour12), [sessions, zone, locale, hour12])
+  const timeZone = props.timeZone ?? localZone
+  const program = useMemo(
+    () => scheduleProgram(sessions, { zones: props.zones, timeZone, locale, hour12 }),
+    [sessions, props.zones, timeZone, locale, hour12],
+  )
+  const zone = program.timeZone
   const day = selected?.zone === zone ? program.days.find((day) => day.date === selected.date) : undefined
   const summary = useMemo(
     () => scheduleSummary(sessions, props.saved ?? localSaved),
     [sessions, props.saved, localSaved],
   )
   const ids = useMemo(() => summary.entries.map((entry) => entry.id), [summary])
-  const bookmarks = new Set(ids)
   const save = (next: string[]) => {
     if (props.saved === undefined) setSaved(next)
     props.onSavedChange?.(next)
@@ -80,59 +76,21 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
             </Button>
           </div>
         </header>
-        <aside data-sd-program-filters="" aria-label="Program settings">
-          <div>
-            <SectionHeading data-slot="conference-schedule-zone">Time zone</SectionHeading>
-            {props.zones.length > 1 && (props.timeZone === undefined || props.onTimeZoneChange) ? (
-              <TimeZonePicker
-                zones={props.zones}
-                value={zone}
-                at={day?.first ?? program.first}
-                locale={locale}
-                hour12={hour12}
-                onValueChange={(value, details) => {
-                  if (!value) return details.cancel()
-                  if (value === zone) return
-                  setSelected(undefined)
-                  if (props.timeZone === undefined) setZone(value)
-                  props.onTimeZoneChange?.(value)
-                }}
-              />
-            ) : (
-              <span>{zone}</span>
-            )}
-          </div>
-          {program.days.length > 1 && (
-            <div data-sd-conference-days="" role="group" aria-label="Program dates">
-              <Button variant="ghost" aria-label="All dates" aria-pressed={!day} onClick={() => setSelected(undefined)}>
-                All dates
-                <span data-sd-conference-count="">{sessions.length}</span>
-              </Button>
-              {program.days.map((item) => (
-                <Button
-                  key={item.date}
-                  variant="ghost"
-                  aria-label={"Show " + item.label}
-                  aria-description={item.bars.length + (item.bars.length === 1 ? " session" : " sessions")}
-                  aria-pressed={day?.date === item.date}
-                  onClick={() => setSelected({ date: item.date, zone })}
-                >
-                  {item.label}
-                  <span data-sd-conference-count="">{item.bars.length}</span>
-                  <span data-sd-day-track="" aria-hidden="true">
-                    {item.bars.map((bar) => (
-                      <span
-                        key={bar.id}
-                        data-saved={bookmarks.has(bar.id) ? "" : undefined}
-                        style={{ gridRow: bar.lane, marginInlineStart: bar.start, width: bar.width }}
-                      />
-                    ))}
-                  </span>
-                </Button>
-              ))}
-            </div>
-          )}
-        </aside>
+        <ScheduleNavigator
+          program={program}
+          date={day?.date}
+          saved={ids}
+          headingLevel={props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2}
+          onDateChange={(date) => setSelected(date ? { date, zone } : undefined)}
+          onTimeZoneChange={
+            props.timeZone !== undefined && !props.onTimeZoneChange
+              ? undefined
+              : (next) => {
+                  if (props.timeZone === undefined) setZone(next)
+                  props.onTimeZoneChange?.(next)
+                }
+          }
+        />
         <SessionAgenda
           sessions={sessions}
           timeZone={zone}

@@ -1,35 +1,35 @@
 import { Dynamic } from "@solidjs/web"
-import { createMemo, createSignal, For, Show } from "solid-js"
-import {
-  conferenceCalendar,
-  conferenceDuration,
-  conferenceProgram,
-  conferenceZone,
-  type ConferenceScheduleProps,
-} from "@/lib/sodium-conference-schedule"
+import { createMemo, createSignal, Show } from "solid-js"
+import { conferenceCalendar, conferenceDuration, type ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 import { downloadText } from "@/lib/sodium-download-text"
 import { scheduleSummary } from "@/lib/sodium-schedule"
 import { Button } from "./button"
 import { SessionAgenda } from "./session-agenda"
-import { TimeZonePicker } from "./time-zone-picker"
+import { ScheduleNavigator, scheduleProgram } from "./schedule-navigator"
 import "./conference-schedule.css"
 
 export type { ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 export type { AgendaSession } from "./session-agenda"
-export type { TimeZoneOption } from "./time-zone-picker"
+export type { TimeZoneOption } from "./schedule-navigator"
 
 export function ConferenceSchedule(props: ConferenceScheduleProps) {
   const [localZone, setZone] = createSignal(() => props.defaultTimeZone)
   const [selected, setSelected] = createSignal<{ date: string; zone: string }>()
   const [localSaved, setSaved] = createSignal<readonly string[]>(() => props.defaultSaved ?? [])
-  const zone = createMemo(() => conferenceZone(props.zones, props.timeZone ?? localZone()))
-  const program = createMemo(() => conferenceProgram(props.sessions, zone(), props.locale, props.hour12))
+  const program = createMemo(() =>
+    scheduleProgram(props.sessions, {
+      zones: props.zones,
+      timeZone: props.timeZone ?? localZone(),
+      locale: props.locale,
+      hour12: props.hour12,
+    }),
+  )
+  const zone = () => program().timeZone
   const day = createMemo(() =>
     selected()?.zone === zone() ? program().days.find((day) => day.date === selected()?.date) : undefined,
   )
   const summary = createMemo(() => scheduleSummary(props.sessions, props.saved ?? localSaved()))
   const ids = createMemo(() => summary().entries.map((entry) => entry.id))
-  const bookmarks = createMemo(() => new Set(ids()))
   const save = (next: string[]) => {
     if (props.saved === undefined) setSaved(next)
     props.onSavedChange?.(next)
@@ -80,72 +80,21 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
             </Button>
           </div>
         </header>
-        <aside data-sd-program-filters="" aria-label="Program settings">
-          <div>
-            <Dynamic
-              component={props.headingLevel === 3 ? "h4" : props.headingLevel === 2 ? "h3" : "h2"}
-              data-slot="conference-schedule-zone"
-            >
-              Time zone
-            </Dynamic>
-            <Show
-              when={props.zones.length > 1 && (props.timeZone === undefined || props.onTimeZoneChange)}
-              fallback={<span>{zone()}</span>}
-            >
-              <TimeZonePicker
-                zones={props.zones}
-                value={zone()}
-                at={day()?.first ?? program().first}
-                locale={props.locale}
-                hour12={props.hour12}
-                onValueChange={(value, details) => {
-                  if (!value) return details.cancel()
-                  if (value === zone()) return
-                  setSelected(undefined)
-                  if (props.timeZone === undefined) setZone(value)
-                  props.onTimeZoneChange?.(value)
-                }}
-              />
-            </Show>
-          </div>
-          <Show when={program().days.length > 1}>
-            <div data-sd-conference-days="" role="group" aria-label="Program dates">
-              <Button
-                variant="ghost"
-                aria-label="All dates"
-                aria-pressed={!day() ? "true" : "false"}
-                onClick={() => setSelected(undefined)}
-              >
-                All dates
-                <span data-sd-conference-count="">{props.sessions.length}</span>
-              </Button>
-              <For each={program().days} keyed={(item) => item.date}>
-                {(item) => (
-                  <Button
-                    variant="ghost"
-                    aria-label={"Show " + item().label}
-                    aria-description={item().bars.length + (item().bars.length === 1 ? " session" : " sessions")}
-                    aria-pressed={day()?.date === item().date ? "true" : "false"}
-                    onClick={() => setSelected({ date: item().date, zone: zone() })}
-                  >
-                    {item().label}
-                    <span data-sd-conference-count="">{item().bars.length}</span>
-                    <span data-sd-day-track="" aria-hidden="true">
-                      <For each={item().bars}>
-                        {(bar) => (
-                          <span
-                            data-saved={bookmarks().has(bar.id) ? "" : undefined}
-                            style={{ "grid-row": bar.lane, "margin-inline-start": bar.start, width: bar.width }}
-                          />
-                        )}
-                      </For>
-                    </span>
-                  </Button>
-                )}
-              </For>
-            </div>
-          </Show>
-        </aside>
+        <ScheduleNavigator
+          program={program()}
+          date={day()?.date}
+          saved={ids()}
+          headingLevel={props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2}
+          onDateChange={(date) => setSelected(date ? { date, zone: zone() } : undefined)}
+          onTimeZoneChange={
+            props.timeZone !== undefined && !props.onTimeZoneChange
+              ? undefined
+              : (timeZone) => {
+                  if (props.timeZone === undefined) setZone(timeZone)
+                  props.onTimeZoneChange?.(timeZone)
+                }
+          }
+        />
         <SessionAgenda
           sessions={props.sessions}
           timeZone={zone()}
