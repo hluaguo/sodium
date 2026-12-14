@@ -1,19 +1,19 @@
 import { useState, type CSSProperties } from "react"
-import { AsciiSharks, type AsciiSharksProps } from "@/components/ui/ascii-sharks"
+import { AsciiCranes, type AsciiCranesProps } from "@/components/ui/ascii-cranes"
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger, PopoverClose } from "@/components/ui/popover"
 import { PromptComposer } from "@/components/ui/prompt-composer"
 
-type Scene = { count: number; species: NonNullable<AsciiSharksProps["species"]>; speed: number }
+type Scene = { count: number; direction: NonNullable<AsciiCranesProps["direction"]>; speed: number }
 const presets: Scene[] = [
-  { count: 4, species: "mixed", speed: 1 },
-  { count: 2, species: "hammerhead", speed: 0.55 },
-  { count: 6, species: "reef", speed: 1.65 },
+  { count: 4, direction: "mixed", speed: 1 },
+  { count: 2, direction: "left", speed: 0.55 },
+  { count: 6, direction: "right", speed: 1.65 },
 ]
 const numbers = ["one", "two", "three", "four", "five", "six"]
 function describe(scene: Scene) {
-  const kind = scene.species === "mixed" ? "shark" : scene.species === "reef" ? "reef shark" : "hammerhead"
   const speed = scene.speed === 1 ? "steady" : scene.speed < 1 ? "slow" : "fast"
-  return [scene.count, speed, kind + (scene.count > 1 ? "s" : "")].join(" ")
+  const flock = [scene.count, speed, scene.count === 1 ? "crane" : "cranes"].join(" ")
+  return scene.direction === "mixed" ? flock : flock + " " + scene.direction
 }
 
 function readScene(text: string, current: Scene): Scene | undefined {
@@ -21,15 +21,11 @@ function readScene(text: string, current: Scene): Scene | undefined {
   const count = words.find((word) => numbers.includes(word) || /^\d+$/.test(word))
   const n = count ? Number(count) || numbers.indexOf(count) + 1 : current.count
   const speed = words.find((word) => ["slow", "fast", "steady"].includes(word))
-  const species = words.find((word) => ["hammerhead", "hammerheads", "reef", "mixed"].includes(word))
-  if (!(count || speed || species) || n < 1 || n > 6) return
+  const direction = words.find((word) => word === "left" || word === "right" || word === "mixed")
+  if (!(count || speed || direction) || n < 1 || n > 6) return
   return {
     count: n,
-    species: species?.startsWith("hammer")
-      ? "hammerhead"
-      : species === "reef" || species === "mixed"
-        ? species
-        : current.species,
+    direction: direction ?? current.direction,
     speed: speed === "fast" ? 1.65 : speed === "slow" ? 0.55 : speed ? 1 : current.speed,
   }
 }
@@ -40,7 +36,7 @@ export function Example() {
   const [hint, setHint] = useState("")
   const apply = (next: Scene | undefined) => {
     if (!next) {
-      setHint("Try 1–6 sharks")
+      setHint("Try 1–6 cranes")
       return
     }
     setScene(next)
@@ -49,14 +45,14 @@ export function Example() {
   }
   return (
     <div style={{ width: "min(100%, 46rem)", minWidth: 0 }}>
-      <AsciiSharks
+      <AsciiCranes
         count={scene.count}
         speed={scene.speed}
-        species={scene.species}
-        style={{ "--sd-sharks-height": "clamp(30rem, 74vw, 36rem)" } as CSSProperties}
+        direction={scene.direction}
+        style={{ "--sd-cranes-height": "clamp(30rem, 74vw, 36rem)" } as CSSProperties}
       >
         <h2
-          data-slot="shark-heading"
+          data-slot="crane-heading"
           style={{
             margin: 0,
             fontWeight: 600,
@@ -66,7 +62,7 @@ export function Example() {
             textAlign: "center",
           }}
         >
-          What swims here?
+          What takes flight?
         </h2>
         <div
           style={
@@ -81,8 +77,8 @@ export function Example() {
           }
         >
           <PromptComposer
-            label="Describe the sharks"
-            placeholder="Try “two slow sharks”"
+            label="Describe the flock"
+            placeholder="Try “two slow cranes”"
             onSubmit={(text) => apply(readScene(text, scene))}
           >
             <Popover>
@@ -133,7 +129,7 @@ export function Example() {
             </Popover>
           </PromptComposer>
         </div>
-      </AsciiSharks>
+      </AsciiCranes>
     </div>
   )
 }

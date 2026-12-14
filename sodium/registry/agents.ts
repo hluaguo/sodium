@@ -172,8 +172,8 @@ const bindings: Record<string, Record<string, string[]>> = {
   "relief-field": { switch: ["setChecked"] },
   "moire-print": { switch: ["setChecked"] },
   "border-glow": { "border-glow": ["trace", "clear"], button: ["press"] },
-  "ascii-sharks": {
-    "ascii-sharks": ["pause", "play"],
+  "ascii-cranes": {
+    "ascii-cranes": ["pause", "play"],
     popover: ["setOpen", "press"],
     textarea: ["setValue", "clear"],
     button: [],
@@ -229,7 +229,7 @@ const demoControls = new Set([
   "shine-text",
   "border-glow",
   "aurora",
-  "ascii-sharks",
+  "ascii-cranes",
   "textured-progress",
   "field",
   "mosaic-reveal",

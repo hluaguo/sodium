@@ -201,7 +201,7 @@ const blockOrder: Record<string, string[]> = {
     "marquee",
   ],
   "Fields & backgrounds": [
-    "ascii-sharks",
+    "ascii-cranes",
     "flicker-grid",
     "orbit",
     "relief-field",

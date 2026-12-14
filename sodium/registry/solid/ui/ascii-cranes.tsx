@@ -1,29 +1,28 @@
-"use client"
-import { createParts } from "@ui-sdk/react/primitive"
-import type { CSSProperties, ReactNode } from "react"
-import { asciiSharksPrimitive, type AsciiSharksOptions } from "@/lib/sodium-ascii-sharks"
+import { createParts } from "@ui-sdk/solid/primitive"
+import type { JSX } from "@solidjs/web"
+import { asciiCranesPrimitive, type AsciiCranesOptions } from "@/lib/sodium-ascii-cranes"
 import { buttonAttrs } from "./button"
-import "./ascii-sharks.css"
+import "./ascii-cranes.css"
 
-export type AsciiSharksProps = AsciiSharksOptions & {
+export type AsciiCranesProps = AsciiCranesOptions & {
   label?: string
-  children?: ReactNode
-  style?: CSSProperties
+  children?: JSX.Element
+  style?: JSX.CSSProperties
 }
-const { Root, Canvas, Playback } = createParts(asciiSharksPrimitive, {
+const { Root, Canvas, Playback } = createParts(asciiCranesPrimitive, {
   root: "div",
   canvas: "canvas",
   playback: "button",
 })
 
-export function AsciiSharks(props: AsciiSharksProps) {
+export function AsciiCranes(props: AsciiCranesProps) {
   return (
     <Root
-      aria-label={props.label ?? "Shark lagoon"}
+      aria-label={props.label ?? "Paper cranes"}
       count={props.count}
       speed={props.speed}
       cellSize={props.cellSize}
-      species={props.species}
+      direction={props.direction}
       style={props.style}
       paused={props.paused}
       defaultPaused={props.defaultPaused}
@@ -32,11 +31,11 @@ export function AsciiSharks(props: AsciiSharksProps) {
       {(state) => (
         <>
           <Canvas aria-hidden="true" />
-          <div data-sd-shark-content="">{props.children}</div>
+          <div data-sd-crane-content="">{props.children}</div>
           <Playback
             {...buttonAttrs("outline", "icon")}
             type="button"
-            aria-label={state.paused ? "Play sharks" : "Pause sharks"}
+            aria-label={state.paused ? "Play cranes" : "Pause cranes"}
           >
             <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d={state.paused ? "M4 2.5 13 8l-9 5.5Z" : "M4 3h2.5v10H4zM9.5 3H12v10H9.5z"} />

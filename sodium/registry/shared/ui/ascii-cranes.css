@@ -1,7 +1,7 @@
 @layer sodium {
-  [data-slot="ascii-sharks"] {
+  [data-slot="ascii-cranes"] {
     position: relative;
-    container: sd-sharks / inline-size;
+    container: sd-cranes / inline-size;
     isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -9,7 +9,7 @@
     justify-items: center;
     width: 100%;
     min-width: 0;
-    min-height: var(--sd-sharks-height, 32rem);
+    min-height: var(--sd-cranes-height, 32rem);
     box-sizing: border-box;
     padding: 4rem 1rem;
     overflow: hidden;
@@ -23,18 +23,18 @@
     );
     font-family: var(--sd-font);
   }
-  [data-slot="ascii-sharks-canvas"] {
+  [data-slot="ascii-cranes-canvas"] {
     position: absolute;
     z-index: -1;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
-    color: var(--sd-sharks-ink, var(--sd-fg));
-    opacity: var(--sd-sharks-strength, 1);
-    mask-image: radial-gradient(ellipse 75% 44%, transparent 12%, rgb(0 0 0 / 0.1) 41%, black 78%);
+    color: var(--sd-cranes-ink, var(--sd-fg));
+    opacity: var(--sd-cranes-strength, 1);
+    mask-image: radial-gradient(ellipse 75% 44%, transparent 12%, rgb(0 0 0 / 0.08) 38%, black 71%);
   }
-  [data-sd-shark-content] {
+  [data-sd-crane-content] {
     width: 100%;
     min-width: 0;
     display: grid;
@@ -42,7 +42,7 @@
     justify-items: center;
     gap: 1.5rem;
   }
-  [data-slot="ascii-sharks"] > [data-slot="ascii-sharks-playback"] {
+  [data-slot="ascii-cranes"] > [data-slot="ascii-cranes-playback"] {
     position: absolute;
     top: 1rem;
     right: 1rem;
@@ -52,13 +52,13 @@
       background: var(--sd-muted);
     }
   }
-  @container sd-sharks (max-width: 22rem) {
-    [data-slot="ascii-sharks-canvas"] {
-      mask-image: radial-gradient(ellipse 105% 46%, transparent 22%, rgb(0 0 0 / 0.12) 49%, black 82%);
+  @container sd-cranes (max-width: 22rem) {
+    [data-slot="ascii-cranes-canvas"] {
+      mask-image: radial-gradient(ellipse 105% 46%, transparent 22%, rgb(0 0 0 / 0.12) 44%, black 75%);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="ascii-sharks-playback"][data-sd-button] {
+    [data-slot="ascii-cranes-playback"][data-sd-button] {
       display: none;
     }
   }

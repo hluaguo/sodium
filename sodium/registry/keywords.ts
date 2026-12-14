@@ -5,7 +5,7 @@ const aliases: Record<string, string[]> = {
   "agent-composer": ["chat input", "prompt editor"],
   "alert-dialog": ["confirmation modal"],
   "api-keys": ["developer settings"],
-  "ascii-sharks": ["ascii art", "ocean", "fish", "swimming", "animated background"],
+  "ascii-cranes": ["ascii art", "paper crane", "origami", "birds", "flight", "animated background"],
   "audit-log": ["activity history"],
   "benchmark-report": ["performance", "regression", "percentile", "statistics"],
   "breadcrumb-trail": ["breadcrumbs"],
