@@ -293,6 +293,91 @@
   border-end-start-radius: var(--dock-inner-radius);
 }
 
+.site-chrome[data-compact] .site-dock {
+  transition: opacity var(--sd-duration-fast) var(--sd-ease);
+}
+.site-chrome[data-tucked] .site-dock {
+  pointer-events: none;
+  opacity: 0;
+}
+.dock-handle {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  width: 5rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  cursor: pointer;
+  &::before {
+    content: "";
+    width: 3rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: var(--sd-fg);
+    box-shadow: 0 0 0 1px var(--sd-bg);
+    opacity: 0.4;
+  }
+  &:is(:hover, :focus-visible)::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-chrome[data-compact] .site-dock {
+    transition:
+      transform var(--sd-duration-slow) var(--sd-ease),
+      opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  .site-chrome[data-tucked] .site-dock {
+    transform: translateY(calc(100% + var(--dock-bottom)));
+  }
+  .dock-handle::before {
+    transition:
+      transform var(--sd-duration) var(--sd-ease),
+      opacity var(--sd-duration) var(--sd-ease);
+  }
+  .dock-handle:is(:hover, :focus-visible)::before {
+    transform: scaleX(1.25);
+  }
+}
+@media (width > 720px) and (hover: hover) and (pointer: fine) {
+  .site-chrome[data-compact] .site-dock {
+    --sd-dock-item-width: 3.25rem;
+    --sd-dock-item-height: 2.75rem;
+    --sd-dock-glyph-size: 1.5rem;
+    padding: 0.25rem;
+    border-radius: 1.25rem;
+    & [data-sd-dock-item] {
+      grid-template-rows: 2rem;
+    }
+    & [data-sd-dock-label] {
+      position: absolute;
+      bottom: calc(100% + 1rem);
+      left: 50%;
+      translate: -50% 0;
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--sd-radius-sm);
+      background: var(--sd-fg);
+      color: var(--sd-bg);
+      font: 500 var(--sd-text-xs)/1rem var(--sd-font);
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
+    & [data-sd-dock-item]:is(:hover, :focus-visible) [data-sd-dock-label] {
+      opacity: 1;
+    }
+    &:has([data-sd-dock-item]:hover) [data-sd-dock-item]:not(:hover) [data-sd-dock-label] {
+      opacity: 0;
+    }
+  }
+}
+
 @media (width > 960px) {
   .site-dock > [data-sd-dock-item]:has(+ .dock-menu-trigger) {
     border-start-end-radius: var(--dock-inner-radius);

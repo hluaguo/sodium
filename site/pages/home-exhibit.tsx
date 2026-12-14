@@ -98,13 +98,15 @@ function HomeExhibit() {
       programmatic = false
     }, 600)
   }
-  const warm = async (index: number) => {
-    if (ready().has(index)) return
-    try {
-      await preloadExample(BLOCKS[index])
-    } finally {
+  const requests = new Map<number, Promise<void>>()
+  const warm = (index: number) => {
+    const cached = requests.get(index)
+    if (cached) return cached
+    const request = preloadExample(BLOCKS[index]).finally(() => {
       setReady((loaded) => new Set([...loaded, index]))
-    }
+    })
+    requests.set(index, request)
+    return request
   }
   const select = (index: number, user = true, scroll = true) => {
     if (user) stop()

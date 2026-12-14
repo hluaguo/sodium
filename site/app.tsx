@@ -274,6 +274,35 @@ function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => voi
 
 function SiteChrome() {
   const [menu, setMenu] = createSignal(false)
+  const [tucked, setTucked] = createSignal(false)
+  let chrome!: HTMLElement
+  const reveal = () => setTucked(false)
+  createEffect(
+    () => [path(), menu()] as const,
+    ([pathname, open]) => {
+      reveal()
+      if (pathname === "/" || open) return
+      let edge = Math.max(0, scrollY)
+      const dock = chrome.querySelector<HTMLElement>(".site-dock")
+      const scroll = () => {
+        const top = Math.max(0, scrollY)
+        if (top > 80 && Math.abs(top - edge) < 24) return
+        setTucked(top > 80 && top > edge && !dock?.matches(":has(:focus-visible)"))
+        edge = top
+      }
+      const approach = (event: PointerEvent) => {
+        if (event.pointerType === "mouse" && !event.buttons && event.clientY >= innerHeight - 8) reveal()
+      }
+      dock?.addEventListener("focusin", reveal)
+      window.addEventListener("scroll", scroll, { passive: true })
+      window.addEventListener("pointermove", approach, { passive: true })
+      return () => {
+        dock?.removeEventListener("focusin", reveal)
+        window.removeEventListener("scroll", scroll)
+        window.removeEventListener("pointermove", approach)
+      }
+    },
+  )
   const destinations = SECTIONS.map((section) => ({
     ...section,
     id: section.href,
@@ -288,7 +317,13 @@ function SiteChrome() {
     return () => narrow.removeEventListener("change", closeWideMenu)
   })
   return (
-    <header class="site-chrome" data-agent-hidden>
+    <header
+      ref={chrome}
+      class="site-chrome"
+      data-agent-hidden
+      data-compact={path() !== "/" ? "" : undefined}
+      data-tucked={tucked() ? "" : undefined}
+    >
       <Logo />
       <div class="site-tools">
         <SavedExamples />
@@ -296,6 +331,18 @@ function SiteChrome() {
         <ThemeToggle />
       </div>
       <Dialog open={menu()} onOpenChange={setMenu}>
+        <Show when={tucked()}>
+          <button
+            type="button"
+            class="dock-handle"
+            aria-label="Show navigation"
+            title="Show navigation"
+            onClick={(event) => {
+              reveal()
+              if (event.detail === 0) chrome.querySelector<HTMLElement>(".site-dock a")?.focus({ preventScroll: true })
+            }}
+          />
+        </Show>
         <FloatingDock
           mode="navigation"
           class="site-dock chrome-glass"
