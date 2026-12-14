@@ -1,6 +1,6 @@
 import { For, lazy, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import { freeBlocks, getItem, usageFor, type Framework } from "./lib/catalog.ts"
+import { freeBlocks, type Framework } from "./lib/catalog.ts"
 import { jsxAttribute, jsxText } from "./lib/playground-settings"
 import { previewDemos } from "./lib/examples"
 import { Button } from "@/components/ui/button"
@@ -184,7 +184,7 @@ const BreadcrumbTrailDemo = lazy(() =>
 
 type Playground = {
   Demo: (props: { v: Values }) => JSX.Element
-  snippet: (v: Values, framework?: Framework) => string
+  snippet?: (v: Values, framework: Framework, usage: string) => string
 }
 
 function attrs(v: Values, defaults: Values, keys: string[]) {
@@ -249,15 +249,12 @@ export const playgrounds: Record<string, Playground> = {
   },
   toolbar: {
     Demo: () => <ToolbarDemo />,
-    snippet: () => usageFor(getItem("toolbar")!, "solid") ?? "",
   },
   stepper: {
     Demo: () => <StepperDemo />,
-    snippet: () => getItem("stepper")!.usage!,
   },
   "radial-menu": {
     Demo: () => <RadialMenuDemo />,
-    snippet: () => getItem("radial-menu")!.usage!,
   },
   pagination: {
     Demo: (props) => <PaginationDemo compact={props.v.compact} />,
@@ -266,7 +263,6 @@ export const playgrounds: Record<string, Playground> = {
   },
   "hover-card": {
     Demo: () => <HoverCardDemo />,
-    snippet: () => usageFor(getItem("hover-card")!, "solid") ?? "",
   },
   "navigation-rail": {
     Demo: (props) => <NavigationRailDemo orientation={props.v.orientation} />,
@@ -275,7 +271,6 @@ export const playgrounds: Record<string, Playground> = {
   },
   "breadcrumb-trail": {
     Demo: () => <BreadcrumbTrailDemo />,
-    snippet: () => usageFor(getItem("breadcrumb-trail")!, "solid") ?? "",
   },
 
   button: {
@@ -719,31 +714,23 @@ export const playgrounds: Record<string, Playground> = {
   },
   "bento-grid": {
     Demo: (props) => <BentoGridDemo columns={Number(props.v.columns) as 1 | 2 | 3} gap={props.v.gap} />,
-    snippet: (v, framework) =>
-      usageFor(getItem("bento-grid")!, framework ?? "solid")!.replace(
-        "<BentoGrid ",
-        `<BentoGrid columns={${v.columns}} gap="${v.gap}" `,
-      ),
+    snippet: (v, _framework, usage) =>
+      usage.replace("<BentoGrid ", `<BentoGrid columns={${v.columns}} gap="${v.gap}" `),
   },
   "reorder-list": {
     Demo: () => <ReorderListDemo />,
-    snippet: (_v, framework) => usageFor(getItem("reorder-list")!, framework ?? "solid") ?? "",
   },
   "progress-ring": {
     Demo: () => <ProgressRingDemo />,
-    snippet: (_v, framework) => usageFor(getItem("progress-ring")!, framework ?? "solid") ?? "",
   },
   "collapsible-stack": {
     Demo: () => <CollapsibleStackDemo />,
-    snippet: (_v, framework) => usageFor(getItem("collapsible-stack")!, framework ?? "solid") ?? "",
   },
   "reaction-bar": {
     Demo: () => <ReactionBarDemo />,
-    snippet: (_v, framework) => usageFor(getItem("reaction-bar")!, framework ?? "solid") ?? "",
   },
   "inline-confirm": {
     Demo: () => <InlineConfirmDemo />,
-    snippet: (_v, framework) => usageFor(getItem("inline-confirm")!, framework ?? "solid") ?? "",
   },
   "status-glyph": {
     Demo: (props) => <StatusGlyphDemo status={props.v.status} />,
@@ -841,6 +828,5 @@ export const playgrounds: Record<string, Playground> = {
 for (const item of freeBlocks) {
   playgrounds[item.name] = {
     Demo: previewDemos[item.name],
-    snippet: (_v, framework = "solid") => usageFor(item, framework) ?? "",
   }
 }

@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js"
+import { createSignal, onSettled } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/button"
 import { copyText } from "./clipboard"
@@ -6,6 +6,8 @@ import { copyText } from "./clipboard"
 function CopyButton(props: {
   text: () => string
   onCopied?: () => void
+  onFailure?: () => void
+  failureLabel?: string
   label?: string
   ariaLabel?: string
   disabled?: boolean
@@ -17,13 +19,18 @@ function CopyButton(props: {
   const [status, setStatus] = createSignal<"idle" | "copied" | "failed">("idle")
   let timer: ReturnType<typeof setTimeout> | undefined
   let attempt = 0
+  onSettled(() => () => {
+    attempt++
+    clearTimeout(timer)
+  })
   const settle = (next: "copied" | "failed") => {
     setStatus(next)
     clearTimeout(timer)
     timer = setTimeout(() => setStatus("idle"), next === "failed" ? 2400 : 1600)
   }
   const name = () => props.label ?? props.ariaLabel ?? "Copy"
-  const spoken = () => (status() === "copied" ? "Copied" : status() === "failed" ? "Couldn't copy" : name())
+  const spoken = () =>
+    status() === "copied" ? "Copied" : status() === "failed" ? (props.failureLabel ?? "Couldn't copy") : name()
 
   return (
     <>
@@ -40,7 +47,10 @@ function CopyButton(props: {
           void copyText(props.text()).then((ok) => {
             if (run !== attempt) return
             if (ok) props.onCopied?.()
-            else settle("failed")
+            else {
+              settle("failed")
+              props.onFailure?.()
+            }
           })
         }}
       >

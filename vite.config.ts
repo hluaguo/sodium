@@ -6,6 +6,7 @@ import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
 import { defineConfig, type Plugin, type ViteDevServer } from "vite"
 import { demoDependencies } from "./sodium/scripts/demos.ts"
+import { demoSteps } from "./sodium/registry/scenarios.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
@@ -203,8 +204,10 @@ function sodiumDocs(): Plugin {
         return `${framework}:{example:${example},variants:{${variants.join(",")}},files:[${files.join(",")}]}`
       })
       if (part === "api") {
-        const { props, attributes, keyboard, agent } = item
-        return `export default {...${JSON.stringify({ props, attributes, keyboard, agent })},sources:{${frameworks.join(",")}}}`
+        this.addWatchFile(root("./sodium/registry/scenarios.ts"))
+        const { props, attributes, keyboard, agent, parts, usage, usageReact } = item
+        const api = { props, attributes, keyboard, agent, parts, usage, usageReact, steps: demoSteps(item) }
+        return `export default {...${JSON.stringify(api)},sources:{${frameworks.join(",")}}}`
       }
       const key = segments.join("/")
       if (part !== "source" || !sources.has(key)) throw new Error(`Unknown source for ${name}`)

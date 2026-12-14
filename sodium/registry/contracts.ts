@@ -133,8 +133,8 @@ export type RegistryItem = Installation &
 
 export type CatalogItem = Omit<
   RegistryItem,
-  "implementations" | "sharedFiles" | "dependencies" | "props" | "attributes" | "keyboard" | "agent"
->
+  "implementations" | "sharedFiles" | "dependencies" | keyof Documentation | "agent" | "block"
+> & { block?: Pick<NonNullable<Showcase["block"]>, "group" | "features"> }
 export function projectItem({
   name,
   title,
@@ -146,9 +146,6 @@ export function projectItem({
   previewCompactTall,
   controls,
   block,
-  parts,
-  usage,
-  usageReact,
   registryDependencies,
 }: RegistryItem): CatalogItem {
   return {
@@ -161,10 +158,7 @@ export function projectItem({
     preview,
     previewCompactTall,
     controls,
-    block,
-    parts,
-    usage,
-    usageReact,
+    block: block ? { group: block.group, features: block.features } : undefined,
     registryDependencies,
   }
 }
@@ -204,6 +198,6 @@ export function resourcesFor(item: CatalogItem, framework: Framework) {
   }
 }
 
-export function usageFor(item: CatalogItem, framework: Framework) {
+export function usageFor(item: Pick<Documentation, "usage" | "usageReact">, framework: Framework) {
   return framework === "react" ? (item.usageReact ?? item.usage) : item.usage
 }

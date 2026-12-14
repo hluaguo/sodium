@@ -1,5 +1,4 @@
 import { bookmarkCommand, SaveExample } from "../lib/saved-examples"
-import { demoSteps } from "@registry/scenarios"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
@@ -19,7 +18,7 @@ import { inviteStar, notifyCopy } from "../lib/notify"
 import { TextBlock } from "../lib/text-block"
 import { CodeBlock, LoadFallback, SourceFile } from "../lib/code"
 import { CopyButton, SparkIcon } from "../lib/copy"
-import { useApi, useSource, type FrameworkDocs, type SourceLoader } from "../lib/docs-cache"
+import { useApi, useSource, type ApiDocs, type FrameworkDocs, type SourceLoader } from "../lib/docs-cache"
 import { controlHash, isCustomization, readControls } from "../lib/playground-settings"
 import { previewDemos } from "../lib/examples"
 import { fitPreview } from "../lib/fit-preview"
@@ -181,17 +180,11 @@ function ComponentDocs(props: { item: RegistryItem }) {
         when={playgrounds[props.item.name]}
         fallback={
           <div class="playground">
-            <CodeInstallPanel
-              item={props.item}
-              docs={docs()}
-              failed={failed()}
-              retry={retry}
-              snippet={() => usageFor(props.item, framework()) ?? ""}
-            />
+            <CodeInstallPanel item={props.item} api={api()} failed={failed()} retry={retry} />
           </div>
         }
       >
-        {(pg) => <PlaygroundView item={props.item} pg={pg()} docs={docs()} failed={failed()} retry={retry} />}
+        {(pg) => <PlaygroundView item={props.item} pg={pg()} api={api()} failed={failed()} retry={retry} />}
       </Show>
 
       <Show when={variants().length}>
@@ -392,7 +385,7 @@ function PreviewLink(props: { id: string; settings?: string }) {
 function PlaygroundView(props: {
   item: RegistryItem
   pg: (typeof playgrounds)[string]
-  docs?: FrameworkDocs
+  api?: ApiDocs
   failed: boolean
   retry: () => void
 }) {
@@ -610,13 +603,15 @@ function PlaygroundView(props: {
       </div>
       <CodeInstallPanel
         item={props.item}
-        docs={props.docs}
+        api={props.api}
         failed={props.failed}
         retry={props.retry}
         settings={settings()}
-        snippet={() => props.pg.snippet(values, framework())}
+        snippet={(usage) => props.pg.snippet?.(values, framework(), usage) ?? usage}
       />
-      <input type="hidden" id="agent-steps" value={JSON.stringify(demoSteps(props.item))} data-agent-hidden />
+      <Show when={props.api}>
+        {(api) => <input type="hidden" id="agent-steps" value={JSON.stringify(api().steps)} data-agent-hidden />}
+      </Show>
     </section>
   )
 }
@@ -639,17 +634,18 @@ function Chevron() {
 
 function CodeInstallPanel(props: {
   item: RegistryItem
-  docs?: FrameworkDocs
+  api?: ApiDocs
   failed: boolean
   retry: () => void
   settings?: string
-  snippet: () => string
+  snippet?: (usage: string) => string
 }) {
   const [expanded, setExpanded] = createSignal(false)
   const [mode, setMode] = createSignal<"code" | "install">("code")
   const [source, setSource] = createSignal<"snippet" | "complete">("snippet")
   const panelId = () => `playground-details-${props.item.name}`
-  const example = useSource(() => (source() === "complete" ? props.docs?.example : undefined))
+  const docs = () => props.api?.sources[framework()]
+  const example = useSource(() => (source() === "complete" ? docs()?.example : undefined))
   const loadingExample = () => source() === "complete" && !example.data()
   const extra = () => example.data()?.dependencies ?? []
   const required = createMemo(() =>
@@ -671,8 +667,10 @@ function CodeInstallPanel(props: {
   }
   const shown = (value: "code" | "install") => expanded() && mode() === value
   const usageCode = () => {
-    const snippet = props.snippet()
-    const names = props.item.parts ?? [props.item.title]
+    if (!props.api) return ""
+    const usage = usageFor(props.api, framework()) ?? ""
+    const snippet = props.snippet?.(usage) ?? usage
+    const names = props.api.parts ?? [props.item.title]
     return `import { ${names.join(", ")} } from "@/components/ui/${props.item.name}"\n\n${snippet}`
   }
   const copyCode = () => example.data()?.code ?? usageCode()
@@ -701,7 +699,8 @@ function CodeInstallPanel(props: {
       detail: `${source() === "complete" ? "Complete example" : "Usage"} in ${fw()}`,
       key: "c",
       keywords: ["copy", "code", "snippet", "usage"],
-      run: () => !loadingExample() && notifyCopy(copyCode(), `Copied ${props.item.title} code`, inviteStar),
+      run: () =>
+        props.api && !loadingExample() && notifyCopy(copyCode(), `Copied ${props.item.title} code`, inviteStar),
     },
     {
       id: "show-code",
@@ -780,7 +779,7 @@ function CodeInstallPanel(props: {
         </div>
         <div class="playground-code-actions">
           <CopyButton
-            disabled={loadingExample()}
+            disabled={!props.api || loadingExample()}
             label="Copy code"
             variant="outline"
             text={copyCode}
@@ -828,7 +827,7 @@ function CodeInstallPanel(props: {
                   .
                 </p>
               </Show>
-              <Show when={props.docs} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
+              <Show when={docs()} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
                 {(d) => <SourceFilesTabs files={d().files} />}
               </Show>
             </div>
@@ -870,9 +869,11 @@ function CodeInstallPanel(props: {
                 </Show>
               }
             >
-              <pre id={`playground-code-${props.item.name}`} class="playground-snippet" tabindex={0}>
-                <code>{usageCode()}</code>
-              </pre>
+              <Show when={props.api} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>
+                <pre id={`playground-code-${props.item.name}`} class="playground-snippet" tabindex={0}>
+                  <code>{usageCode()}</code>
+                </pre>
+              </Show>
             </Show>
           </div>
         </Show>

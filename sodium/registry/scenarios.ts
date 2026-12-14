@@ -1,4 +1,4 @@
-import type { CatalogItem, DemoStep } from "./contracts.ts"
+import type { RegistryItem, DemoStep } from "./contracts.ts"
 export const scenarios: Record<string, DemoStep[]> = {
   "floating-dock": [{ ref: "Files", action: "setPressed", args: [true] }],
   "disclosure-pill": [
@@ -209,4 +209,4 @@ export const scenarios: Record<string, DemoStep[]> = {
   "action-log": [{ ref: "Undo: Pushed 3 commits", action: "press" }],
   suggestions: [{ ref: "Open a pull request", action: "press" }],
 }
-export const demoSteps = (item: CatalogItem) => item.block?.steps ?? scenarios[item.name] ?? []
+export const demoSteps = (item: RegistryItem) => item.block?.steps ?? scenarios[item.name] ?? []
