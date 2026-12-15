@@ -527,6 +527,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "deal-pipeline",
     layer: "block",
+    viewport: "desktop",
     title: "Deal Pipeline",
     description: "Track opportunity value, narrow the board by owner or account, and move deals between stages.",
     registryDependencies: ["button", "input", "flip"],
@@ -799,6 +800,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "research-workbench",
     layer: "block",
+    viewport: "desktop",
     title: "Research Workbench",
     description: "Trace collected findings to their sources, review the evidence, and compile a supported brief.",
     registryDependencies: ["hover-collection", "button", "animated-number", "status-glyph"],
@@ -908,6 +910,88 @@ export const showcases: RegistryItem[] = [
       { ref: "Offline drafts release notes", action: "checkItem", args: ["accurate"] },
       { ref: "Offline drafts release notes", action: "checkItem", args: ["limits"] },
       { ref: "Offline drafts release notes", action: "approve" },
+    ],
+  }),
+
+  showcase({
+    name: "git-history",
+    layer: "block",
+    viewport: "desktop",
+    title: "Git History",
+    description:
+      "Trace Git branches and worktrees, jump to a parent commit and inspect each changed file in a unified diff.",
+    registryDependencies: [
+      "git-graph",
+      "input",
+      "segmented-control",
+      "button",
+      "copy-button",
+      "status-glyph",
+      "diff-lines",
+    ],
+    helpers: ["git-history"],
+    parts: ["GitHistory"],
+    usage: '<GitHistory repository="sodium" commits={commits} onValueChange={selectCommit} />',
+    props: [
+      {
+        name: "commits",
+        type: "readonly GitCommit[]",
+        description:
+          "Newest first in topological order. Supply a full ID, short SHA, message, optional body, author, relative time, parent IDs and files. Refs mark HEAD, branches, worktrees and tags. Status can be passed, running or failed.",
+      },
+      {
+        name: "commits[].files",
+        type: "readonly GitCommitFile[]",
+        description:
+          "Each path has lines of type ctx, add or del with unprefixed text. Set lineNumbers to the starting old and new line numbers.",
+      },
+      { name: "repository", type: "string", description: "Repository name next to the current branch." },
+      { name: "title", type: "string", default: '"Git history"', description: "Section heading and accessible name." },
+      {
+        name: "headingLevel",
+        type: "2 | 3 | 4",
+        default: "2",
+        description: "Heading level for the section. The commit subject follows one level below.",
+      },
+      {
+        name: "value / defaultValue",
+        type: "string",
+        description:
+          "Controlled or initial commit ID. Defaults to HEAD. A filter that hides the selection previews the first match.",
+      },
+      {
+        name: "onValueChange",
+        type: "(id: string) => void",
+        description: "Receives the selected commit ID, including parent jumps.",
+      },
+      {
+        name: "onFileChange",
+        type: "(path: string, commitId: string) => void",
+        description: "Receives the path and commit ID when a file is chosen.",
+      },
+      {
+        name: "--sd-git-history-width",
+        type: "CSS length",
+        default: "72rem",
+        description: "Maximum width of the block.",
+      },
+    ],
+    features: ["Branch and worktree graph", "Search and keyboard navigation", "Parent traversal and per-file patches"],
+    keyboard: [
+      ["Arrow Up / Down", "Select the previous or next visible commit."],
+      ["Home / End", "Select the first or last visible commit."],
+      ["Enter / Space", "Inspect a parent or choose a changed file."],
+    ],
+    attributes: [{ part: "git-history", attrs: ["data-scope"] }],
+    agent: {
+      actions: ["setValue", "clear", "press", "copy"],
+      reads: ["label", "value", "placeholder", "items"],
+      note: "Use Commit scope or Search commits to narrow the graph. Press a commit, an Inspect parent button or a file path. Copy commit SHA writes the full ID.",
+    },
+    steps: [
+      { ref: "Commit scope", action: "setValue", args: ["main"] },
+      { ref: "Inspect parent 29d0cfc", action: "press" },
+      { ref: "theme/preview.ts", action: "press" },
     ],
   }),
 
@@ -1291,6 +1375,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "availability-grid",
     layer: "block",
+    viewport: "desktop",
     title: "Availability Grid",
     description: "See team capacity over working days, focus on a team or date, and inspect individual availability.",
     registryDependencies: ["animated-number", "avatar", "button", "select", "toggle"],
@@ -1470,6 +1555,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "reconciliation-desk",
     layer: "block",
+    viewport: "desktop",
     title: "Reconciliation Desk",
     description:
       "Match cleared transactions to one or more invoices with suggested evidence, exact totals and undoable confirmations.",
@@ -2184,6 +2270,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "comparison-table",
     layer: "block",
+    viewport: "desktop",
     title: "Comparison Table",
     category: "Motion",
     description:
@@ -2359,6 +2446,12 @@ export const showcases: RegistryItem[] = [
     props: [
       { name: "phrases", type: "readonly string[]", description: "Readouts to cycle through." },
       { name: "label", type: "string", description: "Title and accessible group name." },
+      {
+        name: "nextLabel",
+        type: "string",
+        default: '"Next phrase"',
+        description: "Label for advancing to the next readout.",
+      },
     ],
     agent: { actions: ["press"], reads: ["label", "value"] },
     features: ["Deterministic glyph sequence", "Staggered resolution", "Accessible live text"],
@@ -2556,6 +2649,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "permission-matrix",
     layer: "block",
+    viewport: "desktop",
     title: "Permission Matrix",
     description:
       "Compare roles against permission groups, stage changes locally, and explicitly review or discard the diff.",
@@ -2851,12 +2945,93 @@ export const showcases: RegistryItem[] = [
     steps: [{ ref: "Compare room acoustics", action: "press" }],
   }),
   showcase({
+    name: "fleet-board",
+    layer: "block",
+    viewport: "desktop",
+    title: "Agent Task Kanban",
+    description: "Queue coding tasks, track agents across environments and move work through review to completion.",
+    registryDependencies: ["button", "input", "segmented-control", "status-glyph", "flip"],
+    helpers: ["fleet-board"],
+    parts: ["FleetBoard"],
+    usage:
+      "<FleetBoard tasks={tasks()} onOpenTask={openThread} onMoveTask={moveTask} onApproveTask={approveTask} onCreateTask={queueTask} />",
+    usageReact:
+      "<FleetBoard tasks={tasks} onOpenTask={openThread} onMoveTask={moveTask} onApproveTask={approveTask} onCreateTask={queueTask} />",
+    props: [
+      {
+        name: "tasks",
+        type: "readonly FleetTask[]",
+        description:
+          "Supply a stable id, title, column, provider, model, branch, worktree, environment, elapsed seconds or text, token and line counts, checks and summary. A pendingApproval replaces the summary in Review.",
+      },
+      {
+        name: "activeTaskId",
+        type: "string | null",
+        description: "Select a task by id. Omit for local selection or pass null for no selection.",
+      },
+      {
+        name: "onOpenTask",
+        type: "(id: string) => void",
+        description: "Open the task’s thread. The standalone board expands its summary and worktree in place.",
+      },
+      {
+        name: "onMoveTask",
+        type: "(id: string, column: FleetTaskColumn) => void",
+        description:
+          "Update the task’s column after a button press or drop. Columns are queued, running, review and done.",
+      },
+      {
+        name: "onApproveTask",
+        type: "(id: string) => void",
+        description: "Resolve the request and move the task to Done. If omitted, approval uses onMoveTask.",
+      },
+      {
+        name: "onCreateTask",
+        type: "(title: string) => void",
+        description: "Add the submitted title to Queued. Omit to hide the composer.",
+      },
+      { name: "headingLevel", type: "2 | 3 | 4", default: "2", description: "Heading level for the board title." },
+      { name: "compact", type: "boolean", description: "Reduce section spacing." },
+      { name: "embedded", type: "boolean", description: "Omit the title, outer surface and inline thread details." },
+    ],
+    keyboard: [
+      ["Arrow keys", "Choose an environment."],
+      ["Enter or Space", "Open, move or approve a task using its buttons."],
+      ["Enter / Escape", "Submit or cancel a new task."],
+    ],
+    features: [
+      "Four Kanban lanes with task counts and total token usage",
+      "Search by title, provider, model, branch or worktree",
+      "Local, worktree and remote environment filters",
+      "Drag and drop with keyboard and agent alternatives",
+      "Inline task creation and review approvals",
+    ],
+    agent: {
+      actions: ["press", "setValue", "clear"],
+      reads: ["label", "value", "items", "placeholder", "row", "confirm", "disabled"],
+      note: "Filter with Search tasks and Environment. Press New task, set Task title and press Create task. Use the named Start, Review, Approve, Reopen or Move buttons to change lanes. Confirm pending approval requests before completing them.",
+    },
+    steps: [
+      { ref: "Environment", action: "setValue", args: ["worktree"] },
+      { ref: "Start Restore draft prompts", action: "press" },
+      { ref: "Open thread for Restore draft prompts", action: "press" },
+    ],
+  }),
+  showcase({
     name: "execution-inspector",
     layer: "block",
+    viewport: "desktop",
     title: "Execution Inspector",
     description:
       "Inspect nested or parallel-agent execution traces, fork/join and wait intervals, step details, and human approval or recovery actions.",
-    registryDependencies: ["waterfall", "status-indicator", "button"],
+    registryDependencies: [
+      "button",
+      "copy-button",
+      "segmented-control",
+      "status-glyph",
+      "status-indicator",
+      "waterfall",
+    ],
     helpers: ["execution-inspector"],
     styles: ["block-layout"],
     parts: ["ExecutionInspector"],
@@ -2866,7 +3041,7 @@ export const showcases: RegistryItem[] = [
         name: "run",
         type: "ExecutionRun",
         description:
-          "Run ID, title and nested spans with start and duration in milliseconds. Optional lanes ({ id, label, context?, cost? }) show a shared parallel timeline. Each span can include lane (inherited by children), kind ('work', 'fork', 'wait', 'join'), detail and metadata. reviewSpan identifies an approvable span; context and defaultExpanded label the context metric and initially expanded waterfall spans.",
+          "Supply an ID, title and nested spans with start and duration in milliseconds. Add lanes with an id, label and optional meta, context and cost to start in Lanes view. Children inherit their parent’s lane. Spans accept kind, category (model, tool, subagent or gate), status, tokens, detail, metadata, input and output. Set reviewSpan for approval, context for the token count and defaultExpanded for open branches. Supply status to control the run state.",
       },
       {
         name: "onDecision",
@@ -2881,14 +3056,14 @@ export const showcases: RegistryItem[] = [
       },
     ],
     agent: {
-      actions: ["setValue", "setExpanded", "expand", "collapse", "expandAll", "collapseAll", "press"],
+      actions: ["setValue", "setExpanded", "expand", "collapse", "expandAll", "collapseAll", "press", "copy"],
       reads: ["label", "value", "disabled"],
-      note: "Inspect spans in Execution trace or press the named span in a parallel lane. Approve run is protected by data-agent-confirm.",
+      note: "Set Trace view or Span category, select a row in Execution trace or press a named lane span. Use Copy input or Copy output for the selected payload. Approve run is protected by data-agent-confirm.",
     },
     features: [
-      "Nested or parallel execution trace",
+      "Parallel agent lanes and expandable waterfall",
       "Fork, join and wait intervals",
-      "Step details",
+      "Span filters, timing, metadata and copyable inputs and outputs",
       "Human approval",
       "Run recovery",
     ],
@@ -2899,8 +3074,92 @@ export const showcases: RegistryItem[] = [
     ],
   }),
   showcase({
+    name: "design-preview",
+    layer: "block",
+    viewport: "desktop",
+    title: "Design Preview",
+    description:
+      "Pin an element in a local page preview, inspect its dimensions and styles, and send a fix to a coding agent.",
+    registryDependencies: ["button", "copy-button", "input", "segmented-control", "status-glyph"],
+    helpers: ["design-preview"],
+    parts: ["DesignPreview"],
+    usage: '<DesignPreview url="http://localhost:5173/checkout" elements={elements} onSendPin={sendPin} />',
+    props: [
+      {
+        name: "url",
+        type: "string",
+        description:
+          "Source URL shown in the toolbar and included in the pin. The canvas renders the supplied elements without navigating to this URL.",
+      },
+      {
+        name: "elements",
+        type: "readonly PreviewElementSpec[]",
+        description:
+          "Page order, unique id, label, slot, selector, pixel bounds, computed font, padding, radius and contrast, and optional audit issue. Use heading, summary, input, button and caption slots for a form preview. A second label line supplies the summary value or field contents.",
+      },
+      {
+        name: "defaultDesignMode",
+        type: "boolean",
+        default: "true",
+        description: "Start with the first element with an issue pinned, falling back to the first element.",
+      },
+      {
+        name: "defaultViewport",
+        type: '"desktop" | "mobile"',
+        default: '"desktop"',
+        description: "Initial width of the preview canvas.",
+      },
+      {
+        name: "defaultTheme",
+        type: '"dark" | "light"',
+        default: '"light"',
+        description: "Initial color scheme inside the canvas.",
+      },
+      { name: "headingLevel", type: "2 | 3 | 4", default: "2", description: "Heading level for the inspector." },
+      {
+        name: "onPinChange",
+        type: "(pin: DesignPin | null) => void",
+        description: "Receives the pin when the selection, fix note, viewport or theme changes, or null when cleared.",
+      },
+      {
+        name: "onSendPin",
+        type: "(pin: DesignPin) => void",
+        description:
+          "Receives the structured context on Send to agent. Omit to disable sending. Use formatDesignPin(pin) for the same Markdown as Copy context.",
+      },
+    ],
+    attributes: [
+      { part: "design-preview", attrs: ["data-design-mode", "data-viewport"] },
+      { part: "design-preview-canvas", attrs: ["data-theme"] },
+    ],
+    features: [
+      "Desktop and mobile preview",
+      "Scoped dark and light themes",
+      "Element bounds and computed styles",
+      "Audit hints",
+      "Markdown and structured agent handoff",
+    ],
+    keyboard: [
+      ["Arrow keys", "Change the viewport or theme in the focused group."],
+      ["Tab", "Inspect preview elements and reach the fix note."],
+      ["Space / Enter", "Pin the focused element or activate an action."],
+    ],
+    agent: {
+      actions: ["setValue", "press", "clear", "copy"],
+      reads: ["label", "value", "disabled"],
+      note: "Choose a viewport and theme, press a Pin button, then fill Fix note and press Send to agent.",
+    },
+    steps: [
+      { ref: "Preview viewport", action: "setValue", args: ["mobile"] },
+      { ref: "Pin Start subscription", action: "press" },
+      { ref: "Fix note", action: "setValue", args: ["Increase the touch target to 44px."] },
+      { ref: "Send to agent", action: "press" },
+    ],
+  }),
+  showcase({
     name: "agent-workspace",
     layer: "block",
+    viewport: "desktop",
     title: "Agent Workspace",
     description: "Browse project files, preview code and converse with an agent.",
     registryDependencies: ["resizable", "tree", "textarea", "button", "status-indicator", "tabs"],
@@ -2984,6 +3243,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "evaluation-dashboard",
     layer: "block",
+    viewport: "desktop",
     title: "Evaluation Dashboard",
     description:
       "Compare baseline and candidate evaluation runs with a score delta chart, case table, and review decisions.",
@@ -3021,6 +3281,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "document-processing-desk",
     layer: "block",
+    viewport: "desktop",
     title: "Document Processing Desk",
     description: "Review uploaded documents alongside editable extracted fields, validation rules, and JSON export.",
     registryDependencies: ["button", "input", "file-input", "download-text"],
@@ -3096,6 +3357,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "workflow-editor",
     layer: "block",
+    viewport: "desktop",
     title: "Workflow Editor",
     description: "Configure, add, reorder, validate, and preview a multi-step agent workflow.",
     registryDependencies: ["button", "input", "textarea", "select", "flip"],
@@ -5047,6 +5309,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "motion-studio",
     layer: "template",
+    viewport: "desktop",
     title: "Motion Studio",
     description:
       "Edit a CSS easing curve, pin a reference and compare both on a shared timeline. Copy a transition or download Sodium tokens with reduced motion support.",
@@ -5124,8 +5387,229 @@ export const showcases: RegistryItem[] = [
     ],
   }),
   showcase({
+    name: "agent-studio",
+    layer: "template",
+    viewport: "desktop",
+    title: "Agent Studio",
+    description:
+      "Manage agent tasks on a Kanban board, review patches and turn design pins and comments into a pull request.",
+    helpers: ["agent-studio"],
+    registryDependencies: [
+      "animated-number",
+      "approval-request",
+      "button",
+      "collapsible",
+      "context-usage-meter",
+      "conversation",
+      "design-preview",
+      "diff-review",
+      "execution-inspector",
+      "fleet-board",
+      "flip",
+      "git-graph",
+      "git-history",
+      "input",
+      "message",
+      "model-selector",
+      "plan",
+      "prompt-composer",
+      "reasoning",
+      "resizable",
+      "segmented-control",
+      "select",
+      "status-glyph",
+      "switch",
+      "tabs",
+      "thinking-indicator",
+      "tool-call",
+    ],
+    parts: ["AgentStudio"],
+    usage:
+      "<AgentStudio {...workspace} threads={threads()} activeThreadId={active()} onThreadChange={setActive} onSubmit={send} />",
+    usageReact:
+      "<AgentStudio {...workspace} threads={threads} activeThreadId={active} onThreadChange={setActive} onSubmit={send} />",
+    props: [
+      templateHeading,
+      {
+        name: "preview / starters",
+        type: "DesignPreviewProps / readonly { prompt: string; mode: AgentStudioComposer['mode'] }[]",
+        description:
+          "Supply the preview URL, pinnable elements and optional defaults. Starter buttons send the chosen prompt with its mode.",
+      },
+      {
+        name: "onCreateTask",
+        type: "(projectId: string, title: string) => void",
+        description: "Queue a thread with agent metrics in the active project without leaving Fleet.",
+      },
+      {
+        name: "onMoveTask",
+        type: "(id: string, column: FleetTaskColumn) => void",
+        description:
+          "Update the thread’s column. Approving a task also sends its pending hunk decisions to onDecisionsChange.",
+      },
+      {
+        name: "onOpenPR",
+        type: "(id: string) => void",
+        description: "Open a pull request for the committed branch. Pass its reference back as pullRequest.",
+      },
+      {
+        name: "spaces / activeSpaceId / onSpaceChange",
+        type: "readonly AgentStudioSpace[] / string / (id: string) => void",
+        description: "Supply an id, name and monogram for each Space. The rail and compact picker share the selection.",
+      },
+      {
+        name: "settings / onSettingsChange",
+        type: "AgentStudioSettings / (next: AgentStudioSettings) => void",
+        description:
+          "Control the six settings pages. The doubleSidebar flag switches navigation layouts. With autoReview on, commit waits for all pending decisions.",
+      },
+      {
+        name: "servers / onServerChange",
+        type: "readonly AgentStudioServer[] / (name: string, enabled: boolean) => void",
+        description: "Supply MCP transports, tool profiles and connection states.",
+      },
+      {
+        name: "skills / onSkillChange",
+        type: "readonly AgentStudioSkill[] / (name: string, enabled: boolean) => void",
+        description: "Share installed project and global skills between the library and settings.",
+      },
+      {
+        name: "environment / onWorktreeAction",
+        type: 'string / (id: string, action: "handoff" | "cleanup") => void',
+        description: "Describe environment setup and handle worktree actions by thread id.",
+      },
+      {
+        name: "automations / onAutomationChange",
+        type: "readonly AgentStudioAutomation[] / (id: string, enabled: boolean) => void",
+        description: "Pass schedules with project ids and run results. Toggle scheduling separately from manual runs.",
+      },
+      {
+        name: "onNewAutomation / onRunAutomation",
+        type: "(schedule: AgentStudioSchedule) => void / (id: string) => void",
+        description: "Create a schedule from the form or run an existing task immediately.",
+      },
+      {
+        name: "models / composer / onComposerChange",
+        type: "ModelOption[] / AgentStudioComposer / (next: AgentStudioComposer) => void",
+        description:
+          "Provide the available models and control the selected model, reasoning effort, Goal or Plan mode and permissions.",
+      },
+      {
+        name: "onCommit",
+        type: "(id: string, hunkIds: readonly string[]) => void",
+        description:
+          "Commit only kept hunks in this thread. Set committed to true on each saved step to retain its receipt and remove it from review.",
+      },
+      {
+        name: "projects",
+        type: "readonly AgentStudioProject[]",
+        description: "Project ids, names and spaceId values in sidebar order.",
+      },
+      {
+        name: "threads",
+        type: "readonly AgentStudioThread[]",
+        description:
+          "Each thread has an id, projectId, title, relative update time, branch, execution scope, optional terminal output, context capacity and segments, turns and review decisions. Supply agent metrics for Fleet, commits for Git and a trace for the execution inspector. Set column for a manual move or omit it to derive the lane from progress. Running threads show the current task and elapsed time at the end of the conversation. Set activity with a phase, label and optional worker to show background work during review. Clear it when work finishes. Each turn pairs a prompt and reply with optional workers, reasoning and plan steps. A step can include a tool call or a change. Give steps unique ids across the thread so decisions follow the correct hunks.",
+      },
+      {
+        name: "activeThreadId / onThreadChange",
+        type: "string / (id: string) => void",
+        description: "Select the thread shown in the conversation and review panes.",
+      },
+      {
+        name: "onNewThread",
+        type: "(projectId: string) => void",
+        description: "Create and select a blank thread in the current project.",
+      },
+      {
+        name: "onScopeChange",
+        type: "(id: string, scope: AgentStudioScope) => void",
+        description: "Set the execution environment for this thread.",
+      },
+      {
+        name: "onDecisionsChange",
+        type: "(id: string, decisions: DiffDecisions) => void",
+        description:
+          "Store hunk decisions for this thread. Approvals in the conversation and Trace resolve only pending changes in that turn. Set trace.turnId to review an earlier turn. It defaults to the latest turn. Clearing a choice in the diff reopens its request.",
+      },
+      {
+        name: "onSubmit",
+        type: "(id: string, text: string, options: AgentStudioComposer & { scope: AgentStudioScope; context: readonly AgentStudioContext[] }) => void",
+        description:
+          "Send a prompt with the current composer options, runtime, design pins and review comments. Append the agent’s turn and update context usage in the matching thread.",
+      },
+      {
+        name: "--sd-agent-height",
+        type: "CSS length",
+        default: "100dvh",
+        description: "Window height. Each pane scrolls independently.",
+      },
+      {
+        name: "--sd-agent-gutter",
+        type: "CSS length",
+        default: "1.5rem / 1rem",
+        description: "Conversation and composer padding.",
+      },
+    ],
+    keyboard: [
+      ["Arrow keys", "Choose an execution scope, effort level or review scope."],
+      ["Enter / Shift + Enter", "Send a prompt or insert a new line."],
+      ["Space / Enter", "Select a thread, toggle a pane, inspect a tool call or decide a change."],
+    ],
+    features: [
+      "Needs you queue for pending approvals and proposed plans in the active space",
+      "Kanban task creation, movement and approvals linked to project threads",
+      "Resizable diff, design preview, Git history and parallel execution trace",
+      "Inline activity and elapsed time for the running thread",
+      "Design pins and review comments attached by thread",
+      "Spaces with double or single sidebar navigation",
+      "Automations, installed skills and six settings pages",
+      "Conversation with reasoning, tools and a live plan",
+      "Per-turn approvals, hunk review and commit",
+      "Terminal sessions and a multi-provider composer with Goal and Plan modes",
+    ],
+    agent: {
+      actions: [
+        "press",
+        "setLayout",
+        "collapse",
+        "expand",
+        "setChecked",
+        "setQuery",
+        "setOpen",
+        "setValue",
+        "clear",
+        "moveStep",
+        "removeStep",
+        "restoreSteps",
+        "keepHunk",
+        "discardHunk",
+        "resetHunk",
+        "keepAll",
+        "copy",
+        "setExpanded",
+        "expandAll",
+        "collapseAll",
+      ],
+      reads: ["label", "checked", "value", "items", "min", "max", "disabled", "open", "confirm"],
+      note: "Select a Space, then a thread or Fleet. Use Workbench tabs to inspect the diff, preview, Git history or trace. Queue comment and Send to agent attach context to Prompt. Choose Model, Effort, Mode, Execution scope and Permissions before Send message. In Fleet, create and move tasks or open their threads. Approvals share hunk decisions with the diff. Commit applies kept changes.",
+    },
+    steps: [
+      { ref: "Subagent: Normalize input", action: "setOpen", args: [true] },
+      { ref: "Review comment", action: "setValue", args: ["Check tabs as well as spaces."] },
+      { ref: "Queue comment", action: "press" },
+      { ref: "Ran details", action: "setOpen", args: [true] },
+      { ref: "Model", action: "setValue", args: ["gpt-6.2-sol"] },
+      { ref: "Execution scope", action: "setValue", args: ["local"] },
+      { ref: "Effort", action: "setValue", args: ["deep"] },
+      { ref: "Prompt", action: "setValue", args: ["Cover tabs in search queries."] },
+      { ref: "Send message", action: "press" },
+    ],
+  }),
+  showcase({
     name: "site-analytics",
     layer: "template",
+    viewport: "desktop",
     title: "Site Analytics",
     description:
       "Explore visits, page views and conversions on one page. Brush a date range, filter by landing page and source, and export matching CSV rows.",
@@ -5230,6 +5714,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "data-explorer",
     layer: "template",
+    viewport: "desktop",
     title: "Data Explorer",
     description:
       "Open a local spreadsheet export, inspect a column and save matching rows as CSV. Search, sort and select across pages.",
@@ -5326,6 +5811,7 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "benchmark-report",
     layer: "template",
+    viewport: "desktop",
     title: "Benchmark Report",
     description:
       "Compare releases against a baseline, inspect a pinned metric at P50, P95 or P99 and export the results.",

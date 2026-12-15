@@ -29,15 +29,15 @@ function ContextBar(props: { usage: ContextUsage; label: string; before?: boolea
         {count(total())} / {count(props.usage.capacity)}
       </span>
       <MeterTrack>
-        <For each={props.usage.rows}>
+        <For each={props.usage.rows} keyed={(row) => row.label}>
           {(row, index) => (
             <span
               data-sd-context-segment=""
               data-sd-context-tone={index() % 5}
               aria-hidden="true"
-              hidden={(props.before ? row.before : row.value) === 0}
+              hidden={(props.before ? row().before : row().value) === 0}
               style={{
-                "--sd-context-size": ((props.before ? row.before : row.value) / props.usage.capacity) * 100 + "%",
+                "--sd-context-size": ((props.before ? row().before : row().value) / props.usage.capacity) * 100 + "%",
               }}
             />
           )}
@@ -72,28 +72,28 @@ export function ContextUsageMeter(props: ContextUsageMeterProps) {
             <span role="columnheader">Change</span>
           </div>
         </Show>
-        <For each={usage().rows}>
+        <For each={usage().rows} keyed={(row) => row.label}>
           {(row, index) => (
             <div data-sd-context-key="" data-sd-context-tone={index() % 5} role={comparing() ? "row" : undefined}>
               <i aria-hidden="true" />
               <span data-sd-context-category="" role={comparing() ? "rowheader" : undefined}>
-                {row.label}
+                {row().label}
               </span>
               <span data-sd-context-count="" role={comparing() ? "cell" : undefined}>
-                {count(row.value)}
+                {count(row().value)}
               </span>
               <Show when={comparing()}>
                 <span
                   role="cell"
                   aria-label={
-                    row.delta === 0
+                    row().delta === 0
                       ? "No change"
-                      : `${count(Math.abs(row.delta))} ${row.delta < 0 ? "fewer" : "more"} tokens`
+                      : `${count(Math.abs(row().delta))} ${row().delta < 0 ? "fewer" : "more"} tokens`
                   }
                   data-sd-context-delta=""
-                  data-direction={row.delta < 0 ? "down" : row.delta > 0 ? "up" : "same"}
+                  data-direction={row().delta < 0 ? "down" : row().delta > 0 ? "up" : "same"}
                 >
-                  {row.delta === 0 ? "—" : `${row.delta < 0 ? "−" : "+"}${count(Math.abs(row.delta))}`}
+                  {row().delta === 0 ? "—" : `${row().delta < 0 ? "−" : "+"}${count(Math.abs(row().delta))}`}
                 </span>
               </Show>
             </div>

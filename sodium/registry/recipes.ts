@@ -114,6 +114,58 @@ export const recipes: Recipe[] = [
     ],
   },
   {
+    slug: "multi-select-summary",
+    title: "Summarize a multi-select",
+    group: "Forms",
+    summary:
+      "Keep a multi-select trigger short as the selection grows. Show one or two names in full, then switch to the first name and a count.",
+    example: "select/multiple",
+    parts: ["select"],
+    keywords: ["dropdown", "multiple selection", "languages", "labels", "options", "placeholder"],
+    tryIt:
+      "Open Languages and deselect Spanish. Select French to bring the count back, then clear every choice to see the placeholder.",
+    steps: [
+      [
+        "Separate values from labels",
+        "Give each language a stable code and a readable name. Pass the same list to Select and its options so the trigger can display names even when the menu is closed.",
+      ],
+      [
+        "Start with several choices",
+        "Enable multiple and pass an array of codes to defaultValue. Select keeps track of the checked options as people add or remove languages.",
+      ],
+      [
+        "Format the trigger",
+        "Read the labels from SelectValue. Keep the placeholder for an empty selection and the default label for up to two choices. For longer lists, subtract one from the count because the first name is already visible.",
+      ],
+    ],
+  },
+  {
+    slug: "email-validation",
+    title: "Validate an email field",
+    group: "Forms",
+    summary:
+      "Show an inline error for a missing or malformed email address. Connect each message to the input and clear it as the person corrects the address.",
+    example: "field/validation",
+    parts: ["field", "input", "button"],
+    keywords: ["form", "required", "inline error", "submit", "invalid", "constraint validation", "invite"],
+    tryIt:
+      "Choose Send invite with an empty field. Type a name, then add @example.com to clear the error. The demo sends no email.",
+    steps: [
+      [
+        "Group the field",
+        "Place the label, input, description and errors inside one Field. The label names the input and the description explains where the invitation goes.",
+      ],
+      [
+        "Use the browser’s validity checks",
+        "Set the input type to email and mark it required. Match one FieldError to valueMissing and another to typeMismatch so each message explains how to fix that particular problem.",
+      ],
+      [
+        "Let the form handle submission",
+        "Use a submit button so pressing Enter runs the same checks. After an invalid attempt, the field updates the message as the address changes. The demo prevents navigation on a valid submit.",
+      ],
+    ],
+  },
+  {
     slug: "undo-archive",
     title: "Undo an archive",
     group: "Actions",
@@ -135,6 +187,32 @@ export const recipes: Recipe[] = [
       [
         "Offer a lasting way back",
         "Keep Restore archived available when any row is hidden. It clears the archive and dismisses pending notices together. In a shared app, persist both archive and restore operations.",
+      ],
+    ],
+  },
+  {
+    slug: "async-button-feedback",
+    title: "Show progress on an async action",
+    group: "Actions",
+    summary:
+      "Prevent repeat button presses while checks run. Pair a dot matrix with an announced result so people can tell when to retry.",
+    example: "dot-matrix/resolve",
+    parts: ["dot-matrix", "button"],
+    keywords: ["async button", "loading", "pending", "spinner", "success", "error", "retry", "status"],
+    tryIt:
+      "Choose Run checks twice in quick succession. The first run reports two failures. Run it again after it finishes to see all twelve checks pass.",
+    steps: [
+      [
+        "Prevent duplicate runs",
+        "Return a promise from the button’s click handler. Button keeps focus and ignores additional presses until the promise settles.",
+      ],
+      [
+        "Share one status",
+        "Set the status to loading as the run begins. Pass it to Dot Matrix and use it to choose the text beside it. Mark the matrix decorative so only the status text announces the result.",
+      ],
+      [
+        "Leave the result visible",
+        "Switch to error or success when the checks finish. Keep the result beside Run checks so the person can retry. The demo alternates outcomes. In an app, use the result of the actual request.",
       ],
     ],
   },

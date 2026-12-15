@@ -1,3 +1,4 @@
+import { projectItem } from "../registry/contracts.ts"
 import { compileDistribution, digest } from "../scripts/distribution.ts"
 import { createCatalog } from "../registry/graph.ts"
 import assert from "node:assert/strict"
@@ -24,14 +25,54 @@ import { packBento, type BentoItemSpec } from "../registry/shared/lib/sodium-ben
 import { planQuote } from "../registry/shared/lib/sodium-subscription-plans.ts"
 import { diffWords } from "../registry/shared/lib/sodium-artifact-review.ts"
 import { researchBrief, findingSupported } from "../registry/shared/lib/sodium-research-workbench.ts"
+import { filterCommits, layoutGitGraph, type GitCommit } from "../registry/shared/lib/sodium-git-graph.ts"
 import { toCsv } from "../registry/shared/lib/sodium-csv.ts"
 import {
+  designPin,
+  formatDesignPin,
+  initialSelection,
+  previewLabel,
+  type DesignPin,
+  type DesignPreviewProps,
+} from "../registry/shared/lib/sodium-design-preview.ts"
+import {
   formatTraceTime,
+  inspectTrace,
+  laneMetrics,
   layoutTraceLanes,
+  runStatuses,
   summarizeTrace,
+  traceDetail,
+  type ExecutionRun,
   type TraceSpan,
 } from "../registry/shared/lib/sodium-execution-inspector.ts"
 import { contextUsage } from "../registry/shared/lib/sodium-context-usage-meter.ts"
+import {
+  adjacentFleetColumns,
+  filterFleetTasks,
+  fleetColumns,
+  formatFleetElapsed,
+  groupFleetTasks,
+  fleetLabels,
+  fleetSummary,
+  formatTokens,
+  type FleetTask,
+} from "../registry/shared/lib/sodium-fleet-board.ts"
+import {
+  keptHunks,
+  reviewTrace,
+  reviewTurn,
+  studioFleet,
+  studioNeedsYou,
+  approveStudioTask,
+  studioStatus,
+  studioWorkspace,
+  studioFiles,
+  studioRun,
+  threadSummary,
+  type AgentStudioThread,
+  type AgentStudioStep,
+} from "../registry/shared/lib/sodium-agent-studio.ts"
 import { mosaicGrid, mosaicStatus } from "../registry/shared/lib/sodium-mosaic-reveal.ts"
 import {
   allPrompts,
@@ -69,6 +110,342 @@ test("CSV exports preserve delimiters, quotes and line breaks inside cells", () 
     'model,tokens\n"Atlas, ""Pro""",42\n"a\rb\nc",0',
   )
   assert.equal(toCsv([]), "")
+})
+
+const history: GitCommit[] = (
+  [
+    { id: "work", message: "Preview drafts", parents: ["draft"], refs: [{ kind: "worktree", name: "wt/studio" }] },
+    { id: "merge", message: "Merge palette", parents: ["trunk", "theme"], refs: [{ kind: "branch", name: "dev" }] },
+    { id: "theme", message: "Export colors", parents: ["trunk"], refs: [{ kind: "branch", name: "feat/theme" }] },
+    { id: "trunk", message: "Fix labels", parents: ["base"] },
+    { id: "draft", message: "Save drafts", parents: ["base"] },
+    { id: "base", message: "Release palette", parents: ["outside"], refs: [{ kind: "branch", name: "main" }] },
+  ] satisfies Pick<GitCommit, "id" | "message" | "parents" | "refs">[]
+).map((commit) => ({ ...commit, shortSha: commit.id + "123", author: "Ada", time: "1h ago", files: [] }))
+
+test("git-graph keeps the shorter merge inside a live worktree without crossing its track", () => {
+  const graph = layoutGitGraph(history)
+  assert.equal(graph.laneCount, 3)
+  assert.deepEqual(
+    graph.rows.map(({ lane, activeLanes }) => [lane, activeLanes]),
+    [
+      [2, []],
+      [0, [2]],
+      [1, [0, 2]],
+      [0, [2]],
+      [2, [0]],
+      [0, []],
+    ],
+  )
+  assert.deepEqual(
+    graph.edges.filter((edge) => edge.kind !== "straight"),
+    [
+      { fromRow: 1, fromLane: 0, toRow: 2, toLane: 1, kind: "merge" },
+      { fromRow: 2, fromLane: 1, toRow: 3, toLane: 0, kind: "fork" },
+      { fromRow: 4, fromLane: 2, toRow: 5, toLane: 0, kind: "fork" },
+    ],
+  )
+  assert.deepEqual(
+    graph.edges.filter((edge) => edge.fromLane === 2 && edge.kind === "straight"),
+    [0, 1, 2, 3].map((fromRow) => ({ fromRow, fromLane: 2, toRow: fromRow + 1, toLane: 2, kind: "straight" })),
+  )
+  assert.deepEqual(layoutGitGraph(history), graph)
+  assert.deepEqual(layoutGitGraph([]), { rows: [], edges: [], laneCount: 0 })
+})
+
+test("git-graph reuses a closed branch lane and omits hidden side paths in the main scope", () => {
+  const commits = [
+    { ...history[1], id: "new", parents: ["merge", "side"] },
+    { ...history[2], id: "side", parents: ["base"] },
+    ...history.slice(1, 4),
+    history[5],
+  ]
+  const main = layoutGitGraph(filterCommits(commits, { scope: "main" }))
+  assert.equal(main.laneCount, 1)
+  assert.equal(main.edges.length, 3)
+  const sequential = layoutGitGraph(
+    commits.map((commit) => (commit.id === "side" ? { ...commit, parents: ["merge"] } : commit)),
+  )
+  assert.equal(sequential.laneCount, 2)
+  assert.deepEqual(
+    sequential.rows.map((row) => row.lane),
+    [0, 1, 0, 1, 0, 0],
+  )
+})
+
+test("git-graph filters first-parent lines and reconnects matches across hidden merges without mutating commits", () => {
+  const ids = (commits: readonly GitCommit[]) => commits.map((commit) => commit.id)
+  assert.deepEqual(ids(filterCommits(history, { scope: "main" })), ["merge", "trunk", "base"])
+  assert.deepEqual(ids(filterCommits(history, { scope: "feature" })), ["theme"])
+  const drafts = filterCommits(history, { scope: "worktrees" })
+  assert.deepEqual(ids(drafts), ["work", "draft"])
+  assert.equal(layoutGitGraph(drafts).laneCount, 1)
+  assert.deepEqual(ids(filterCommits(history, { query: "  ADA feat/THEME " })), ["theme"])
+  assert.deepEqual(ids(filterCommits(history, { query: "base123" })), ["base"])
+  assert.deepEqual(ids(filterCommits(history, { query: "ada", scope: "feature" })), ["theme"])
+  assert.deepEqual(filterCommits(history, { query: "unknown" }), [])
+  const palette = filterCommits(history, { query: "palette" })
+  assert.deepEqual(
+    palette.map((commit) => commit.parents),
+    [["base"], []],
+  )
+  assert.deepEqual(layoutGitGraph(palette).edges, [{ fromRow: 0, fromLane: 0, toRow: 1, toLane: 0, kind: "straight" }])
+  assert.deepEqual(history[1].parents, ["trunk", "theme"])
+})
+
+test("Agent Studio queues the first actionable turn per thread in workspace order", () => {
+  const change = (id: string) => ({ id, title: id, change: { path: "notes.md", lines: [] } })
+  const first = { id: "first", prompt: "Edit", reply: "Edited", approval: "Apply edit", steps: [change("edit")] }
+  const next = { id: "next", prompt: "Extend", reply: "Extended", steps: [change("extend"), change("finish")] }
+  const thread: AgentStudioThread = {
+    id: "notes",
+    title: "Review notes",
+    projectId: "docs",
+    updated: "2h",
+    scope: "local",
+    branch: "main",
+    capacity: 64000,
+    segments: [],
+    turns: [first, next],
+    decisions: { extend: "kept" },
+  }
+  const other = { ...thread, id: "other", updated: "1m", decisions: { edit: "discarded" as const } }
+  const approved = { ...thread, id: "approved", decisions: approveStudioTask(thread) }
+  const committed = { ...thread, turns: [{ ...first, steps: [{ ...change("edit"), committed: true }] }] }
+  const queue = studioNeedsYou([thread, approved, other])
+  assert.deepEqual(queue, [
+    {
+      id: "notes",
+      thread,
+      projectId: "docs",
+      title: thread.title,
+      reason: "approval",
+      detail: "Apply edit",
+      updated: "2h",
+    },
+    {
+      id: "other",
+      thread: other,
+      projectId: "docs",
+      title: other.title,
+      reason: "approval",
+      detail: "Apply changes",
+      updated: "1m",
+    },
+  ])
+  const denied = { ...thread, decisions: reviewTurn(thread.decisions, ["edit", "finish"], false) }
+  assert.deepEqual(studioNeedsYou([approved, denied, committed, { ...thread, turns: [] }]), [])
+  const plan = { ...first, planFirst: true, steps: [] }
+  const proposed = { ...thread, turns: [plan] }
+  assert.equal(studioNeedsYou([proposed])[0].reason, "input")
+  assert.deepEqual(
+    studioNeedsYou([
+      { ...proposed, column: "done" },
+      { ...approved, turns: [plan, next] },
+    ]),
+    [],
+  )
+})
+
+test("Agent Studio filters turns without losing decisions or merging repeated file paths across threads", () => {
+  const change = (id: string): AgentStudioStep => ({
+    id,
+    title: id,
+    change: { path: "notes.md", lines: [{ type: "add", text: id }] },
+  })
+  const thread: AgentStudioThread = {
+    id: "notes",
+    projectId: "docs",
+    title: "Review notes",
+    updated: "1m",
+    scope: "local",
+    branch: "main",
+    capacity: 64000,
+    segments: [],
+    decisions: { first: "kept", second: "discarded" },
+    turns: [
+      { id: "one", prompt: "Start", reply: "Started", steps: [change("first")] },
+      { id: "two", prompt: "Extend", reply: "Extended", steps: [change("second"), change("third")] },
+    ],
+  }
+  const workspace = {
+    spaces: [
+      { id: "one", name: "First", monogram: "F" },
+      { id: "two", name: "Second", monogram: "S" },
+    ],
+    projects: [
+      { id: "docs", name: "Docs", spaceId: "one" },
+      { id: "lab", name: "Lab", spaceId: "two" },
+    ],
+    threads: [thread, { ...thread, id: "experiment", projectId: "lab" }],
+    activeSpaceId: "two",
+    activeThreadId: "notes",
+  }
+  assert.deepEqual(
+    studioWorkspace(workspace).projects.map((project) => project.id),
+    ["lab"],
+  )
+  assert.equal(studioWorkspace(workspace).thread.id, "experiment")
+  assert.equal(studioWorkspace({ ...workspace, activeSpaceId: "one" }).thread, thread)
+  assert.equal(studioWorkspace({ ...workspace, threads: [] }).thread, undefined)
+  const { turns, decisions } = thread
+  const trace = { id: "run", title: "Run", reviewSpan: "gate", spans: [span("gate", 0, 100)] }
+  const reviewing = { ...thread, trace, decisions: { second: "discarded" as const } }
+  assert.deepEqual(reviewTrace(reviewing, true), { second: "discarded", third: "kept" })
+  assert.deepEqual(reviewTrace({ ...reviewing, trace: { ...trace, turnId: "one" } }, false), {
+    first: "discarded",
+    second: "discarded",
+  })
+  assert.equal(reviewTrace({ ...reviewing, trace: { ...trace, turnId: "missing" } }, true), undefined)
+  assert.equal(reviewTrace({ ...thread, trace: { ...trace, turnId: "one" } }, false), undefined)
+  const files = studioFiles(turns)
+  assert.equal(files.length, 1)
+  assert.deepEqual(
+    files[0].hunks.map((hunk) => hunk.id),
+    ["first", "second", "third"],
+  )
+  assert.deepEqual(
+    studioFiles(turns, "last")[0].hunks.map((hunk) => hunk.id),
+    ["second", "third"],
+  )
+  assert.deepEqual(studioFiles([], "last"), [])
+  assert.equal(threadSummary({ ...thread, turns: [] }).status, "pending")
+  assert.deepEqual(threadSummary(thread), {
+    changed: 1,
+    additions: 2,
+    deletions: 0,
+    pending: 1,
+    status: "waiting",
+    label: "1 pending",
+  })
+  const active = { ...thread, agent: { provider: "Pi", model: "V4", elapsed: 12, checksPassed: 9, checksTotal: 10 } }
+  assert.deepEqual(studioFleet([thread, { ...active, turns: [] }]), [])
+  assert.equal(studioFleet([active])[0].column, "review")
+  assert.equal(studioFleet([active])[0].pendingApproval, "Apply changes")
+  for (const column of ["queued", "running", "review", "done"] as const) {
+    const moved = { ...active, column, worktree: "/workspace/notes" }
+    assert.equal(studioFleet([moved])[0].column, column)
+    assert.equal(studioFleet([moved])[0].worktree, moved.worktree)
+    assert.equal(threadSummary(moved).status, fleetColumns[column].glyph)
+    assert.equal(threadSummary(moved).label, fleetColumns[column].label)
+    assert.equal(threadSummary(moved, "last").pending, 1)
+  }
+  const progress = (status: "running" | "pending" | "complete") => ({
+    ...active,
+    id: status,
+    turns: [{ ...turns[0], steps: [{ id: "build", title: "Build", status }] }],
+  })
+  assert.deepEqual(
+    studioFleet([progress("pending"), progress("running"), active, progress("complete")]).map((task) => task.column),
+    ["queued", "running", "review", "done"],
+  )
+  const approved = { ...active, decisions: approveStudioTask(active) }
+  assert.equal(studioFleet([approved])[0].column, "done")
+  assert.equal(studioFleet([approved])[0].pendingApproval, undefined)
+  assert.equal(studioStatus(approved), "Ready to commit")
+  assert.deepEqual(approved.decisions, { first: "kept", second: "discarded", third: "kept" })
+  const run = studioRun(turns[1].steps, decisions)
+  assert.deepEqual(run.pending, ["third"])
+  assert.deepEqual(run.paths, ["notes.md"])
+  const next = reviewTurn(decisions, run.pending, true)
+  assert.deepEqual(next, { first: "kept", second: "discarded", third: "kept" })
+  assert.deepEqual(
+    studioRun(turns[1].steps, next).plan.map((step) => step.status),
+    ["skipped", "complete"],
+  )
+  assert.equal(threadSummary({ ...thread, decisions: next }).status, "skipped")
+  assert.equal(threadSummary({ ...thread, decisions: reviewTurn(decisions, run.pending, false) }).additions, 1)
+  assert.equal(threadSummary({ ...thread, id: "other", decisions: {} }).pending, 3)
+  assert.equal(threadSummary(thread).pending, 1)
+  assert.deepEqual(keptHunks(thread), ["first"])
+  const committed = { ...turns[0], steps: [{ ...turns[0].steps[0], committed: true }] }
+  const partial = { ...thread, turns: [committed, turns[1]] }
+  assert.deepEqual(keptHunks(partial), [])
+  assert.equal(threadSummary(partial).pending, 1)
+  assert.equal(threadSummary(partial).additions, 1)
+  assert.equal(threadSummary({ ...thread, turns: [committed] }).label, "Committed")
+  assert.deepEqual(studioFiles([committed]), [])
+  const proposal = {
+    ...turns[0],
+    planFirst: true,
+    steps: [{ id: "plan", title: "Review", status: "pending" as const }],
+  }
+  assert.equal(threadSummary({ ...thread, turns: [proposal] }).label, "Plan ready")
+  assert.equal(threadSummary({ ...thread, turns: [proposal, committed] }).label, "Committed")
+  assert.equal(studioRun(committed.steps, {}).receipt, "1 committed")
+  for (const status of ["running", "error"] as const) {
+    const steps = [...turns[1].steps, { id: "check", title: "Check build", status }]
+    assert.equal(threadSummary({ ...thread, turns: [{ ...turns[1], steps }] }).status, status)
+  }
+})
+
+test("The site catalog applies the desktop viewport only to items that opt in", () => {
+  const studio = projectItem(registry.find((entry) => entry.name === "agent-studio")!)
+  const fleet = projectItem(registry.find((entry) => entry.name === "fleet-board")!)
+  assert.equal(studio.viewport, "desktop")
+  assert.equal(projectItem(registry.find((entry) => entry.name === "execution-inspector")!).viewport, "desktop")
+  assert.equal(fleet.viewport, "desktop")
+  assert.equal(projectItem(registry.find((entry) => entry.name === "project-board")!).viewport, undefined)
+})
+
+const previewPin: DesignPin = {
+  elementId: "save",
+  url: "http://localhost:5173/settings",
+  viewport: "mobile",
+  theme: "dark",
+  slot: "button",
+  selector: 'form [data-slot="button"]',
+  bounds: { width: 320, height: 44 },
+  styles: { font: "500 14px Geist", padding: "0 24px", radius: "12px", contrast: "8.2:1" },
+  note: "  Tighten padding to 16px on mobile.  ",
+}
+
+test("formatDesignPin includes the source, rendered bounds, tokens and trimmed fix", () => {
+  assert.equal(
+    formatDesignPin(previewPin),
+    [
+      "**Design pin** `save`",
+      "- Page `http://localhost:5173/settings` (mobile, dark)",
+      "- Slot `button`",
+      '- Selector `form [data-slot="button"]`',
+      "- Bounds 320 × 44 px",
+      "- Font `500 14px Geist`",
+      "- Padding `0 24px`",
+      "- Radius `12px`",
+      "- Contrast `8.2:1`",
+      "",
+      "**Fix** Tighten padding to 16px on mobile.",
+    ].join("\n"),
+  )
+})
+
+test("formatDesignPin protects selector backticks and omits blank notes", () => {
+  const context = formatDesignPin({ ...previewPin, selector: '[title="a`b"]', note: "  \n " })
+  assert.ok(context.includes('- Selector `` [title="a`b"] ``'))
+  assert.ok(context.endsWith("- Contrast `8.2:1`"))
+})
+
+test("design-preview pins the first issue and uses measured dimensions without changing the source", () => {
+  const { elementId, slot, selector, bounds, styles, url, theme, viewport, note } = previewPin
+  const element = { id: elementId, label: "Save", slot, selector, bounds, styles }
+  const props: DesignPreviewProps = {
+    url,
+    elements: [
+      { ...element, id: "cancel", label: "Cancel" },
+      { ...element, issue: "Increase padding" },
+    ],
+    defaultTheme: theme,
+    defaultViewport: viewport,
+  }
+  const selection = initialSelection(props)
+  assert.deepEqual(designPin(props, { ...selection, note }, new Map()), previewPin)
+  const measured = { width: 264, height: 44 }
+  assert.deepEqual(designPin(props, selection, new Map([[elementId, measured]]))?.bounds, measured)
+  assert.equal(element.bounds.width, 320)
+  assert.equal(initialSelection({ ...props, defaultDesignMode: false }).elementId, null)
+  assert.equal(designPin({ ...props, elements: [] }, selection, new Map()), null)
+  assert.equal(previewLabel(element, props.elements), "Pin Save")
+  assert.equal(previewLabel(element, [element, { ...element, id: "retry" }]), "Pin Save (save)")
 })
 
 test("trace metrics include nested spans and measure overlapping work once", () => {
@@ -118,6 +495,74 @@ test("parallel execution lanes share an elapsed axis across nested work and orch
   assert.ok(worker.tracks.flat().some((item) => item.span.value === "fetch"))
   assert.equal(formatTraceTime(500), "500 ms")
   assert.equal(formatTraceTime(2250), "2.25 s")
+})
+
+test("trace filters retain the run clock, inherited agent and review target across nested spans", () => {
+  const read = span("read", 8624, 24, {
+    category: "tool",
+    status: "complete",
+    input: '{"path":"src/search.ts"}',
+    output: "const result = normalize(query)",
+    metadata: [["File", "src/search.ts"]],
+  })
+  const worker = span("worker", 8200, 34000, {
+    category: "subagent",
+    status: "running",
+    tokens: "7.8K",
+    lane: "worker",
+    children: [read],
+  })
+  const gate = span("review", 44200, 4000, { category: "gate", lane: "lead", status: "waiting", kind: "wait" })
+  const run: ExecutionRun = {
+    id: "run",
+    title: "Review changes",
+    spans: [span("plan", 200, 8000, { category: "model", lane: "lead" }), worker, gate],
+    reviewSpan: gate.value,
+    lanes: [agents[0], { ...agents[1], meta: "wt/normalize" }],
+  }
+  const all = inspectTrace(run, "all")
+  assert.deepEqual(all.filters, ["all", "model", "tool", "subagent", "gate"])
+  assert.equal(traceDetail(all, "")?.span, gate)
+  assert.equal(traceDetail(inspectTrace(run, "all", "failed"), "")?.span.status, "error")
+  assert.equal(traceDetail(inspectTrace(run, "all", "complete"), "")?.span.status, "complete")
+  assert.equal(gate.status, "waiting")
+  assert.equal(traceDetail(all, "worker")?.timingLabel, "+8.0 s → +42.0 s · 34 s")
+  assert.equal(all.parallel!.lanes[1].tracks[0][0].span, worker)
+  assert.equal(laneMetrics(all.parallel!.lanes[1]), "wt/normalize · 34 s")
+  const tools = inspectTrace(run, "tool")
+  assert.deepEqual(tools.range, [200, 48200])
+  assert.deepEqual(tools.items, [read])
+  assert.equal(tools.count, 4)
+  assert.equal(tools.review, gate)
+  const placement = tools.parallel!.lanes[0].tracks[0][0]
+  assert.equal(placement.offset, 8424 / 48000)
+  assert.equal(placement.size, 24 / 48000)
+  const detail = traceDetail(tools, gate.value)!
+  assert.equal(detail.span, read)
+  assert.equal(detail.timingLabel, "+8.424 s → +8.448 s · 24 ms")
+  assert.deepEqual(detail.payloads, [
+    ["Input", read.input],
+    ["Output", read.output],
+  ])
+  assert.deepEqual(detail.properties, [
+    ["Agent", "Worker"],
+    ["Phase", "Work"],
+    ["Starts at", "8.424 s"],
+    ["File", "src/search.ts"],
+  ])
+  assert.deepEqual(inspectTrace(run, "subagent").items[0].children, [])
+  assert.deepEqual(worker.children, [read])
+  assert.deepEqual(runStatuses.running, { status: "running", label: "Running" })
+})
+
+test("uncategorized runs and empty payloads remain inspectable", () => {
+  const run = { id: "run", title: "Legacy", spans: [span("work", 10, 50, { output: "" })] }
+  const trace = inspectTrace(run, "tool")
+  assert.deepEqual(trace.filters, ["all"])
+  assert.equal(trace.filter, "all")
+  assert.equal(trace.parallel, undefined)
+  assert.deepEqual(traceDetail(trace, "")?.payloads, [["Output", ""]])
+  assert.equal(traceDetail(inspectTrace({ ...run, spans: [] }, "all"), ""), undefined)
 })
 
 test("short or zero-length spans preserve their actual range and have distinct bounded hit targets", () => {
@@ -251,6 +696,63 @@ test("saved prompts search title, category and text without mutating caller reco
     category: "Writing",
     text: "Body",
   })
+})
+
+const fleetTask: FleetTask = {
+  id: "history",
+  title: "Index Git history",
+  provider: "Claude",
+  model: "Opus 5.5",
+  branch: "wt/git-history",
+  worktree: "/studio/indexer",
+  environment: "worktree",
+  column: "running",
+  summary: "Indexing commits",
+  additions: 12,
+  deletions: 3,
+  tokens: 1250,
+  elapsed: 90,
+  checksPassed: 2,
+  checksTotal: 3,
+}
+
+test("Fleet groups tasks by lane in caller order and counts tokens across all lanes", () => {
+  assert.deepEqual(fleetSummary([]), { queued: 0, running: 0, review: 0, done: 0, totalTokens: 0 })
+  assert.deepEqual(groupFleetTasks([]), { queued: [], running: [], review: [], done: [] })
+  const tasks: FleetTask[] = [
+    fleetTask,
+    { ...fleetTask, id: "start", column: "queued" },
+    { ...fleetTask, id: "review", column: "review" },
+    { ...fleetTask, id: "build", column: "running" },
+    { ...fleetTask, id: "cache", column: "done", tokens: 25 },
+  ]
+  assert.deepEqual(fleetSummary(tasks), { queued: 1, running: 2, review: 1, done: 1, totalTokens: 5025 })
+  assert.deepEqual(groupFleetTasks(tasks), {
+    queued: [tasks[1]],
+    running: [tasks[0], tasks[3]],
+    review: [tasks[2]],
+    done: [tasks[4]],
+  })
+  assert.deepEqual(adjacentFleetColumns("queued"), ["running"])
+  assert.deepEqual(adjacentFleetColumns("running"), ["queued", "review"])
+  assert.deepEqual(adjacentFleetColumns("review"), ["running", "done"])
+  assert.deepEqual(adjacentFleetColumns("done"), ["review"])
+  assert.deepEqual([0, 999, 12_340, 2_000_000].map(formatTokens), ["0", "999", "12.3k", "2M"])
+  assert.deepEqual([-1, 59, 125, "1h"].map(formatFleetElapsed), ["0s", "59s", "2m 05s", "1h"])
+})
+
+test("Fleet combines environment and multi-term search without making repeated task titles ambiguous", () => {
+  const remote: FleetTask = { ...fleetTask, id: "preview", environment: "remote", provider: "Codex", model: "astra" }
+  const tasks = Object.freeze([remote, fleetTask])
+  assert.deepEqual([...fleetLabels(tasks).values()], ["Index Git history (preview)", "Index Git history (history)"])
+  for (const query of ["  git   HISTORY ", "wt/git-", "/STUDIO/INDEXER", "  "]) {
+    assert.deepEqual(filterFleetTasks(tasks, { query, environment: "all" }), tasks)
+  }
+  assert.deepEqual(filterFleetTasks(tasks, { query: " Opus  CLAUDE indexer", environment: "worktree" }), [fleetTask])
+  assert.deepEqual(filterFleetTasks(tasks, { query: "astra", environment: "worktree" }), [])
+  assert.deepEqual(filterFleetTasks(tasks, { query: "history", environment: "remote" }), [remote])
+  assert.deepEqual(filterFleetTasks(tasks, { query: "missing", environment: "all" }), [])
+  assert.deepEqual(filterFleetTasks(tasks, { query: "", environment: "local" }), [])
 })
 
 test("feedback ranking preserves ties, normalizes tallies, and distinguishes duplicate titles", () => {
@@ -516,7 +1018,7 @@ for (const framework of FRAMEWORKS) {
         type: item.type,
         title: item.title,
         description: item.description,
-        meta: { layer: item.layer },
+        meta: { layer: item.layer, ...(item.viewport && { viewport: item.viewport }) },
         files: filesFor(item, framework).map(({ path, target }) => ({
           path: `registry/${path}`,
           type: item.type,
@@ -525,8 +1027,12 @@ for (const framework of FRAMEWORKS) {
       })),
     )
     assert.deepEqual(
-      index.items.map((item: { name: string; meta: { layer: string | null } }) => [item.name, item.meta.layer]),
-      registry.map((item) => [item.name, item.layer]),
+      index.items.map((item: { name: string; meta: { layer: string | null; viewport?: string } }) => [
+        item.name,
+        item.meta.layer,
+        item.meta.viewport,
+      ]),
+      registry.map((item) => [item.name, item.layer, item.viewport]),
     )
     const expectedFiles = [
       "registry.json",
@@ -539,6 +1045,7 @@ for (const framework of FRAMEWORKS) {
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
       assert.equal(generated.meta.layer, item.layer)
+      assert.equal(generated.meta.viewport, item.viewport)
       assert.deepEqual(generated.dependencies, dependenciesFor(item, framework))
       if (item.type === "registry:ui") {
         assert.ok(resolveDependencies(item.name).some((dep) => dep.name === "theme"))

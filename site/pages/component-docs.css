@@ -738,3 +738,24 @@
       calc(var(--sd-duration-scene) + var(--sd-duration)) infinite;
   }
 }
+
+.layout:has(.component-doc[data-viewport="desktop"]) {
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  max-width: 108rem;
+
+  & .toc {
+    display: none;
+  }
+  & .component-doc {
+    max-width: none;
+  }
+  & .desktop-badge {
+    margin-inline-start: 0.5rem;
+  }
+  @media (width < 1640px) {
+    grid-template-columns: minmax(0, 1fr);
+    & .sidebar-wrap {
+      display: none;
+    }
+  }
+}

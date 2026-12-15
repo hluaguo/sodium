@@ -26,6 +26,7 @@ export type CaptureOptions = {
   watches?: Record<string, string>
   accessibility: boolean
   compact: boolean
+  image?: boolean
   snapshot: "diff" | "full" | "none"
   save_as?: string
 }
@@ -249,7 +250,8 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
     store.retain(options.save_as, { report, recording, frames: stripFrames, config })
     if (options.compact) report = compactCapture(report)
     const pointer = options.show_cursor ? ((telemetry.pointerTrace as PointerPoint[] | undefined) ?? []) : []
-    return { report, image: await filmstrip(stripFrames, pointer, crop), failed }
+    const image = options.image === false ? undefined : await filmstrip(stripFrames, pointer, crop)
+    return { report, image, failed }
   } finally {
     if (task) await task.catch(() => {})
     if (recorder && !recordingStopped) await recorder.stop().catch(() => {})

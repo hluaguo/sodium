@@ -46,6 +46,30 @@ const FIXTURES = {
     <div style="position:relative;width:200px"><input aria-label="Filter" style="width:200px;height:28px;padding-right:32px">
     <button aria-label="Clear filter" style="position:absolute;right:4px;top:4px;width:20px;height:20px;padding:0">x</button></div>
     <div id="swatch"></div>`,
+  "accessibility.html": `<!doctype html><style>
+    body {background:white;color:black} button,input,[role=switch] {width:32px;height:32px;box-sizing:border-box}
+    img {width:32px;height:32px} #faint {color:oklch(0.7 0 0)}
+    #alpha {color:rgba(255,255,255,.5);background:rgba(0,0,0,.2)}
+    @media (max-width:480px) {#tiny {width:20px}}
+    </style>
+    <span id="external" hidden>External name</span>
+    <main id="demo">
+      <h1>Page</h1><h2 hidden>Hidden</h2><div id="jump" role="heading" aria-level="3">Section</div>
+      <p id="faint">Faint text</p><div style="color:white;background:linear-gradient(white,black)"><span>Gradient</span></div>
+      <p id="alpha">Translucent</p><p style="font-size:24px;color:#888">Large</p>
+      <p style="mix-blend-mode:multiply;color:white">Blended</p><p>See <a href="#demo">details</a>.</p>
+      <button id="empty"></button><button id="tiny" aria-labelledby="external" aria-describedby="external absent lost"></button>
+      <button title="Menu"></button><button><img alt="Icon"></button><button><svg><title>Home</title></svg></button>
+      <label for="field">Label</label><input id="field"><input type="submit" value="Save"><input type="reset">
+      <input type="image" alt="Search">
+      <button disabled style="width:12px;color:white;background:white">Off</button>
+      <div role="switch" aria-disabled="true" style="width:16px"></div><button hidden></button>
+      <div style="opacity:0"><button aria-labelledby="hidden-missing"></button></div>
+      <img id="photo" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=">
+      <img alt=""><img role="presentation"><img role="none"><img aria-hidden="true">
+    </main><aside>${"<button></button>".repeat(7)}</aside>`,
+  "dark.html": `<!doctype html><style>:root {color-scheme:light dark}</style>
+    <p>Default text</p><p id="dim" style="color:#444">Dim text</p>`,
   "inspection.html": `<!doctype html><style>
     @layer sodium { #item { color: red; background-color: green !important } }
     #variant, .alternative { #rail { & a[href="#item&details"] { color: blue; background-color: red !important } } }
@@ -275,6 +299,100 @@ async function checkInspection(call: Call, url: string) {
   }
 }
 
+async function checkAccessibility(call: Call, url: string) {
+  await call("sodium_open", { url: url + "accessibility.html", width: 768, height: 800 })
+  const [plain] = await call("sodium_inspect")
+  absent(plain, ["accessibility"])
+  const [all, screenshot] = await call("sodium_inspect", { accessibility: true })
+  assert.equal(all.accessibility.audited, true)
+  assert.equal(all.accessibility.byIssue["missing-accessible-name"], 8)
+  assert.equal(all.accessibility.omitted, 3)
+  assert.equal(all.accessibility.total, all.accessibility.findings.length + 3)
+  const [audit, attachments] = await call("sodium_inspect", { image: false, accessibility: true })
+  assert.deepEqual(attachments, [])
+  absent(audit, ["captureId"])
+  assert.deepEqual(audit.auditSummary, all.auditSummary)
+  assert.deepEqual(audit.accessibility, all.accessibility)
+
+  const [sweep, sheets] = await call("sodium_inspect", {
+    image: false,
+    viewports: [360, 768],
+    region: "#tiny",
+    style_property: "width",
+    accessibility: true,
+    document: true,
+    performance: true,
+    snapshot: "summary",
+  })
+  assert.deepEqual(sheets, [])
+  absent(sweep, ["captureId", "unavailable"])
+  assert.equal(sweep.document.response.status, 200)
+  assert.equal(sweep.performance.byType.document.count, 1)
+  assert.deepEqual(
+    sweep.viewports.map((view: Report) => view.style.computed),
+    ["20px", "32px"],
+  )
+  assert.equal(sweep.viewports[0].accessibility.byIssue["small-target"], 1)
+  assert.equal(sweep.totalFindings, sweep.viewports[0].auditSummary.total + sweep.viewports[1].auditSummary.total)
+  for (const view of sweep.viewports) {
+    absent(view, ["frameIndex"])
+    assert.ok(view.ariaSnapshot)
+  }
+  const [, latest] = await call("sodium_frame")
+  assert.deepEqual(jpegBytes(latest), jpegBytes(screenshot))
+  const [button] = await call("sodium_inspect", { region: "#empty", accessibility: true, audit: false })
+  assert.deepEqual(button.auditSummary, { audited: false })
+  assert.deepEqual(button.accessibility.findings, [
+    { issue: "missing-accessible-name", selector: "#empty", tag: "button", role: null },
+  ])
+
+  const [sizes] = await call("sodium_inspect", {
+    region: { by: "role", role: "main", name: "" },
+    accessibility: true,
+    audit: false,
+    viewports: [360, 768],
+  })
+  const [mobile, desktop] = sizes.viewports.map((view: Report) => view.accessibility)
+  assert.deepEqual(mobile.byIssue, {
+    "heading-skip": 1,
+    "low-contrast": 2,
+    "missing-accessible-name": 1,
+    "small-target": 1,
+    "broken-aria-ref": 1,
+    "missing-image-alt": 1,
+  })
+  assert.equal(mobile.total, 7)
+  assert.equal(mobile.omitted, 0)
+  assert.equal(desktop.total, 6)
+  assert.equal(desktop.byIssue["small-target"], undefined)
+  const find = (issue: string) => mobile.findings.find((item: Report) => item.issue === issue)
+  assert.deepEqual(find("small-target"), {
+    issue: "small-target",
+    selector: "#tiny",
+    width: 20,
+    height: 32,
+    label: "External name",
+  })
+  assert.deepEqual(find("broken-aria-ref").missingIds, ["absent", "lost"])
+  assert.match(find("missing-image-alt").src, /^data:image\/gif/)
+  assert.deepEqual(find("heading-skip"), {
+    issue: "heading-skip",
+    selector: "#jump",
+    level: 3,
+    previousLevel: 1,
+    text: "Section",
+  })
+  const faint = find("low-contrast")
+  assert.equal(faint.selector, "#faint")
+  assert.ok(faint.ratio < 3 && faint.required === 4.5)
+  assert.equal(mobile.findings.find((item: Report) => item.selector === "#alpha").background, "rgb(204, 204, 204)")
+
+  await call("sodium_open", { url: url + "dark.html", theme: "dark" })
+  const [dark] = await call("sodium_inspect", { accessibility: true })
+  assert.equal(dark.accessibility.total, 1)
+  assert.equal(dark.accessibility.findings[0].selector, "#dim")
+}
+
 async function checkSnapshots(call: Call, url: string) {
   const [lean] = await call("sodium_open", {
     url: url + "clean.html",
@@ -317,9 +435,17 @@ async function checkSnapshots(call: Call, url: string) {
   assert.equal(found["grid-empty-holes"].emptyCells, 3)
   assert.equal(broken.auditSummary.byIssue["clipped-overflow"], 1)
   assert.equal(found["clipped-overflow"].label, "Agent interfaces")
-  const [compare] = await call("sodium_compare", { baseline: "clean", candidate: "broken" })
+  const [compare, sheet] = await call("sodium_compare", { baseline: "clean", candidate: "broken", diff: true })
   assert.equal(compare.framePairs.length, 1)
+  assert.equal((await picture(sheet)).width, 1152)
+  assert.equal(compare.visualDiff.changedPairs, 1)
+  assert.ok(compare.framePairs[0].pixelDiff.changedPixels > 0)
+  assert.equal(compare.visualDiff.maxChangedPercent, compare.framePairs[0].pixelDiff.changedPercent)
   assert.ok(truthy(compare.configurationDifferences.theme))
+  const [metrics, attachments] = await call("sodium_compare", { baseline: "clean", candidate: "broken", image: false })
+  assert.deepEqual(attachments, [])
+  assert.deepEqual(withoutConsole(metrics), withoutConsole(compare))
+  absent(metrics, ["baselineElements", "candidateElements"])
 
   const [auto] = await call("sodium_open", { url: url + "bridge.html" })
   assert.deepEqual(auto.capabilities.uiSdk, { methods: ["snapshot"], refTargets: true })
@@ -964,6 +1090,7 @@ type SmokeCheck = (mcp: Connection, base: string) => Promise<void>
 
 const fixtures: Record<string, SmokeCheck> = {
   inspection: fixture(checkInspection),
+  accessibility: fixture(checkAccessibility),
   snapshots: fixture(checkSnapshots),
   movingTarget: checkMovingTarget,
   motion: fixture(checkMotion),

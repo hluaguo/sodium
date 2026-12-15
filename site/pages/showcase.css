@@ -31,7 +31,7 @@
   border-radius: 999px;
 }
 
-.showcase :is(.template-open, .exhibit-action) {
+.showcase .exhibit-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -59,7 +59,6 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
-  .template:not(:hover, :focus-within) .template-actions [data-slot="button"],
   .recipe-demo:not(:hover, :focus-within) .recipe-demo-actions :is(button, a),
   .exhibit:not(:hover, :focus-within) .exhibit-reset {
     opacity: 0;
@@ -560,4 +559,19 @@
 }
 .fit-preview-content [data-block-workspace-preview] {
   max-height: none;
+}
+
+.desktop-badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--sd-muted-fg);
+  font: 500 var(--sd-text-xs)/1.5rem var(--sd-font);
+  letter-spacing: normal;
+  text-transform: none;
+  border-radius: var(--sd-radius-sm);
+  background: var(--sd-muted);
+  padding-inline: 0.5rem;
+}
+.template-stage:has(.desktop-stage) {
+  overflow: clip;
 }

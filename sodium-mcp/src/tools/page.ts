@@ -9,9 +9,7 @@ import { defineTool } from "./define.ts"
 export const open = defineTool({
   name: "sodium_open",
   title: "Open page",
-  description:
-    "Open an HTTP(S) page in a fresh browser context. Set theme and scroll_y before inspection. Reports browser capabilities and optional ui-sdk methods, refs and actions.\n" +
-    "fresh=false keeps the current context's storage, cookies and sodium_network rules, and reloads when the URL is unchanged.",
+  description: "Open HTTP(S). fresh=false retains storage and network rules.",
   input: z.object({
     url: z.string(),
     width: ViewportWidth.default(1280),
@@ -64,9 +62,7 @@ export const open = defineTool({
 export const network = defineTool({
   name: "sodium_network",
   title: "Simulate network failures",
-  description:
-    'Simulate failures for error and offline states. offline cuts the page\'s network; block fails requests whose URL matches a glob such as "**/*.json" or "**/api/**". ' +
-    "Rules last until clear or the next fresh sodium_open.\nCall with no arguments to read the rules and the latest blocked URLs.",
+  description: "Block URL globs or go offline until clear or a fresh open.",
   input: z.object({
     offline: z.boolean().optional(),
     block: z.array(z.string().min(1)).optional(),
@@ -106,10 +102,7 @@ const MAX_VALUE_LENGTH = 20000
 export const evaluate = defineTool({
   name: "sodium_evaluate",
   title: "Read page state",
-  description:
-    "Read page state the screenshot can't show: run a JavaScript expression or function in the open page and return its JSON value, " +
-    'e.g. "location.search", "localStorage.getItem(\'theme\')" or "() => navigator.clipboard.readText()".\n' +
-    "Promises are awaited. Drive input with sodium_capture or sodium_act so the trace records it.",
+  description: "Await a JS expression or function in the page.",
   input: z.object({ expression: z.string().min(1).max(4000) }),
   annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   async run(args, { session }) {

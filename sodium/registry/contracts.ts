@@ -93,6 +93,7 @@ export type Composition = {
 export type DemoStep = { ref: string; action: string; args?: unknown[] }
 export type Showcase = {
   category: Category
+  viewport?: "desktop"
   preview?: BentoShape
   previewCompactTall?: boolean
   controls?: Control[]
@@ -134,6 +135,7 @@ export function projectItem({
   description,
   layer,
   category,
+  viewport,
   preview,
   previewCompactTall,
   controls,
@@ -148,6 +150,7 @@ export function projectItem({
     description,
     layer,
     category,
+    viewport,
     preview,
     previewCompactTall,
     controls,

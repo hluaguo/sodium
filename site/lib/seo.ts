@@ -8,9 +8,10 @@ import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/regis
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
 export const SITE_NAME = "Sodium"
-export const SITE_TITLE = "Sodium · React and Solid UI components for humans & agents"
+const ALTERNATE_NAMES = ["Sodium UI", "Sodium MCP"]
+export const SITE_TITLE = "Sodium UI · React and Solid components for humans & agents"
 export const SITE_DESCRIPTION =
-  "Explore unstyled primitives, styled components, UI blocks and page templates for React 19 and Solid 2. Copy the MIT-licensed source or use Sodium MCP."
+  "Sodium UI provides MIT-licensed React 19 and Solid 2 components, blocks and templates. Copy the source or use Sodium MCP to find and test components with an agent."
 export const NOT_FOUND_TITLE = "Page not found · Sodium"
 export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 
@@ -115,8 +116,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "components",
       path,
-      title: `${CATALOG_COMPONENTS.length} React and Solid components · Sodium`,
-      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components, from buttons, selects and dialogs to date pickers, charts and motion effects. Copy the source and style it with CSS tokens or Tailwind v4.`,
+      title: `${CATALOG_COMPONENTS.length} React and Solid components · Sodium UI`,
+      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components in Sodium UI. Copy the source with CSS tokens or Tailwind v4, or find examples with Sodium MCP.`,
       crumbs: [HOME, COMPONENTS],
       markdown: [LLMS],
     }
@@ -125,8 +126,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "blocks",
       path,
-      title: "Application blocks for React and Solid · Sodium",
-      description: `${orderedBlocks.length} free UI sections built from multiple React and Solid components. Explore sign-in forms, file transfers, dashboards and agent workflows.`,
+      title: "Application blocks for React and Solid · Sodium UI",
+      description: `Explore ${orderedBlocks.length} free Sodium UI blocks for React and Solid, from sign-in forms to dashboards and agent workflows. Find and preview examples with Sodium MCP.`,
       crumbs: [HOME, BLOCKS],
       markdown: [LLMS],
     }
@@ -135,8 +136,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "templates",
       path,
-      title: "Page templates for React and Solid · Sodium",
-      description: `${TEMPLATES.length === 1 ? "A complete page" : `${TEMPLATES.length} complete pages`} for React and Solid, composed from Sodium blocks: copy the layout and the state its blocks share.`,
+      title: "Page templates for React and Solid · Sodium UI",
+      description: `Explore ${TEMPLATES.length === 1 ? "a complete page" : `${TEMPLATES.length} complete pages`} for React and Solid built with Sodium UI blocks. Copy layouts and shared state or inspect the pages with Sodium MCP.`,
       crumbs: [HOME, TEMPLATES_CRUMB],
       markdown: [LLMS],
     }
@@ -145,8 +146,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "primitives",
       path,
-      title: "Headless primitives for React and Solid · Sodium",
-      description: `${PRIMITIVES.length} unstyled TypeScript primitives for controls, interaction, layout, motion and data. Copy a usage example or download the source with its dependencies.`,
+      title: "Headless primitives for React and Solid · Sodium UI",
+      description: `Browse ${PRIMITIVES.length} unstyled TypeScript primitives in Sodium UI for controls, layout, motion and data. Download the source or look up usage with Sodium MCP.`,
       crumbs: [HOME, PRIMITIVES_CRUMB],
       markdown: [LLMS],
     }
@@ -155,9 +156,9 @@ export function pageMeta(pathname: string): PageMeta | undefined {
     return {
       kind: "recipes",
       path,
-      title: "Practical UI recipes for React and Solid · Sodium",
+      title: "Practical recipes for React and Solid · Sodium UI",
       description:
-        "Try working React and Solid examples for charts, CSV exports, file previews, booking calendars, undo and agent approvals. See how each one works and copy the source.",
+        "Try Sodium UI recipes for React and Solid, from form validation and multi-select to CSV exports and async buttons. Copy the source or find recipes with Sodium MCP.",
       crumbs: [HOME, RECIPES],
       markdown: [{ href: "/docs/recipes.md", title: "UI recipes (Markdown)" }],
     }
@@ -239,6 +240,7 @@ export function socialImage(meta?: PageMeta) {
 
 const WEBSITE_ID = `${SITE_ORIGIN}/#website`
 const SOFTWARE_ID = `${SITE_ORIGIN}/#software`
+const website = { "@type": "WebSite", "@id": WEBSITE_ID, name: SITE_NAME, alternateName: ALTERNATE_NAMES }
 const sourceCode = {
   codeRepository: REPOSITORY,
   sameAs: [REPOSITORY],
@@ -271,7 +273,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
     description: meta.description,
     image: socialImage(meta).url,
     inLanguage: "en",
-    isPartOf: { "@id": WEBSITE_ID },
+    isPartOf: type === "CollectionPage" ? website : { "@id": WEBSITE_ID },
     ...(dateModified ? { dateModified } : {}),
     ...(breadcrumb ? { breadcrumb: { "@id": breadcrumb["@id"] } } : {}),
     ...extra,
@@ -291,10 +293,8 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
     case "home":
       graph.push(
         {
-          "@type": "WebSite",
-          "@id": WEBSITE_ID,
+          ...website,
           url: absoluteUrl("/"),
-          name: SITE_NAME,
           description: SITE_DESCRIPTION,
           inLanguage: "en",
           sameAs: [REPOSITORY],
@@ -303,6 +303,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
           "@type": "SoftwareSourceCode",
           "@id": SOFTWARE_ID,
           name: SITE_NAME,
+          alternateName: ALTERNATE_NAMES,
           description: SITE_DESCRIPTION,
           url: absoluteUrl("/"),
           ...sourceCode,

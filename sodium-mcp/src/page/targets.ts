@@ -4,33 +4,32 @@ import { ToolError } from "../util/errors.ts"
 import { sleep } from "../util/time.ts"
 import { blockedReason, nextFrames, settle } from "./scripts.ts"
 
-const ValueTarget = z
-  .object({
-    by: z.enum(["css", "ref"]),
-    value: z.string(),
-  })
-  .strict()
-  .describe("A unique CSS selector or a live ui-sdk ref exposed by the development page.")
-
-const RoleTarget = z
-  .object({
-    by: z.literal("role"),
-    role: z.string().min(1),
-    name: z.string(),
-    scope: z.string().min(1).optional().describe("Unique CSS selector for a containing element."),
-  })
-  .strict()
-  .describe("A unique element with this ARIA role and exact, case-sensitive accessible name.")
+const ValueTarget = z.strictObject({ by: z.enum(["css", "ref"]), value: z.string() })
+const RoleTarget = z.strictObject({
+  by: z.literal("role"),
+  role: z.string().min(1),
+  name: z.string(),
+  scope: z.string().min(1).optional(),
+})
 
 const ObjectTarget = z.discriminatedUnion("by", [ValueTarget, RoleTarget])
+const Shorthand = z.string().min(1)
+export const Target = z.union([ObjectTarget, Shorthand], {
+  error: "Expected a CSS selector, live ref, {by:css|ref,value} or {by:role,role,name,scope?}.",
+})
 
-export const Target = z.union([
-  ObjectTarget,
-  z
-    .string()
-    .min(1)
-    .describe('Shorthand: a live ui-sdk ref such as "c12" when one is mounted, otherwise a unique CSS selector.'),
-])
+export const WireTarget = z
+  .union([
+    Shorthand,
+    z.strictObject({
+      by: z.enum([...ValueTarget.shape.by.options, RoleTarget.shape.by.value]),
+      value: ValueTarget.shape.value.optional(),
+      role: z.string().optional(),
+      name: RoleTarget.shape.name.optional(),
+      scope: z.string().optional(),
+    }),
+  ])
+  .meta({ id: "Target", description: "CSS/ref string or value, or exact role/name in CSS scope." })
 
 export type ObjectTarget = z.output<typeof ObjectTarget>
 export type RoleTarget = z.output<typeof RoleTarget>

@@ -7,7 +7,8 @@ export const controls: RegistryItem[] = [
     title: "Button",
     type: "registry:ui",
     category: "Action",
-    description: "Triggers an action. Async handlers announce pending feedback and prevent repeat presses.",
+    description:
+      "Trigger an action on click, with async handlers that prevent repeat presses and announce pending state. Use it for standard form and toolbar actions.",
     ...ui("button"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -77,7 +78,8 @@ export const controls: RegistryItem[] = [
     title: "Input",
     type: "registry:ui",
     category: "Input",
-    description: "A text field with optional clear action.",
+    description:
+      "A single-line text field with an optional clear action. Use it for short text, search and form values.",
     ...ui("input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -123,7 +125,8 @@ export const controls: RegistryItem[] = [
     title: "Checkbox",
     type: "registry:ui",
     category: "Choice",
-    description: "Select an option, including indeterminate and grouped states.",
+    description:
+      "Select one or more options, including indeterminate and grouped states. Use it for independent choices or bulk selection.",
     ...ui("checkbox"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -161,7 +164,7 @@ export const controls: RegistryItem[] = [
     title: "Switch",
     type: "registry:ui",
     category: "Choice",
-    description: "Toggle a setting on or off immediately.",
+    description: "Toggle a setting on or off immediately. Use it for instant settings instead of a submit action.",
     ...ui("switch"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -197,7 +200,8 @@ export const controls: RegistryItem[] = [
     title: "Segmented Control",
     type: "registry:ui",
     category: "Choice",
-    description: "Choose one of several views or settings.",
+    description:
+      "Choose one of several views or settings from compact buttons. Use it for mutually exclusive filters or a compact alternative to Tabs.",
     ...ui("segmented-control"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -237,7 +241,8 @@ export const controls: RegistryItem[] = [
     title: "Rating",
     type: "registry:ui",
     category: "Choice",
-    description: "Pick a whole or half score with a tactile star or dot preview.",
+    description:
+      "Pick a whole or half score with a star or dot preview. Use it for reviews, satisfaction and feedback forms.",
     ...ui("rating"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -270,7 +275,8 @@ export const controls: RegistryItem[] = [
     title: "Elastic Slider",
     type: "registry:ui",
     category: "Interaction",
-    description: "A graduated range control with a live numeric value and restrained elastic rail feedback.",
+    description:
+      "Choose a value on a graduated range with tick marks, a live numeric readout and elastic feedback. Use it for settings like export quality.",
     ...ui("elastic-slider", ["elastic-slider"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -298,7 +304,8 @@ export const controls: RegistryItem[] = [
     title: "Tabs",
     type: "registry:ui",
     category: "Navigation",
-    description: "Switch between panels with segmented or underline navigation.",
+    description:
+      "Switch between panels of related content with segmented or underline navigation and arrow-key support. Use it to organize sections within one page.",
     ...ui("tabs"),
     dependencies: deps,
     registryDependencies: ["theme", "flip"],
@@ -355,7 +362,8 @@ export const controls: RegistryItem[] = [
     title: "Dialog",
     type: "registry:ui",
     category: "Overlay",
-    description: "A modal window with backdrop, focus trap and scroll lock. Becomes a sheet on small screens.",
+    description:
+      "A modal window with backdrop, focus trap and scroll lock that becomes a sheet on small screens. Use it for focused tasks, not confirmations.",
     ...ui("dialog"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -440,7 +448,8 @@ export const controls: RegistryItem[] = [
     title: "Popover",
     type: "registry:ui",
     category: "Overlay",
-    description: "A floating panel anchored to its trigger. Flips away from edges; light-dismiss by default.",
+    description:
+      "A floating panel anchored to its trigger that flips away from edges and light-dismisses by default. Use it for compact forms and contextual details.",
     ...ui("popover"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -517,7 +526,8 @@ export const controls: RegistryItem[] = [
     title: "Select",
     type: "registry:ui",
     category: "Choice",
-    description: "Pick one value from a list. Typeahead, keyboard navigation, and readable by agents while closed.",
+    description:
+      "Pick one value from a list with typeahead and keyboard navigation, readable by agents while closed. Use it for fixed choices; Combobox adds search.",
     ...ui("select"),
     dependencies: deps,
     registryDependencies: ["theme", "flip"],
@@ -582,7 +592,8 @@ export const controls: RegistryItem[] = [
     title: "Field",
     type: "registry:ui",
     category: "Input",
-    description: "Connect labels, descriptions and validation messages to a control.",
+    description:
+      "Connect a label, description and validation message to a form control. Use Field to wrap inputs, checkboxes and custom fields with shared validation.",
     ...ui("field"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -624,7 +635,7 @@ export const controls: RegistryItem[] = [
     title: "Textarea",
     type: "registry:ui",
     category: "Input",
-    description: "A multiline field that can grow with its content.",
+    description: "A multiline text field that grows with its content. Use it for longer prose, notes and descriptions.",
     ...ui("textarea"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -649,7 +660,8 @@ export const controls: RegistryItem[] = [
     title: "Radio Group",
     type: "registry:ui",
     category: "Choice",
-    description: "Choose exactly one visible option.",
+    description:
+      "Choose exactly one visible option from a small set. Use it when all choices should be visible instead of hidden in a Select.",
     ...ui("radio"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -693,7 +705,8 @@ export const controls: RegistryItem[] = [
     title: "Toggle",
     type: "registry:ui",
     category: "Action",
-    description: "A pressed/unpressed button, alone or in a group like a text-alignment bar.",
+    description:
+      "A pressed/unpressed button, alone or in a group like a text-alignment bar. Use it for formatting and view state that persists across clicks.",
     ...ui("toggle"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -761,7 +774,8 @@ export const controls: RegistryItem[] = [
     title: "Slider",
     type: "registry:ui",
     category: "Input",
-    description: "Drag to select a number or range.",
+    description:
+      "Drag to select a number or range on a track, with keyboard stepping and an optional value readout. Use it for volume, price and continuous settings.",
     ...ui("slider"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -809,7 +823,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Input",
     description:
-      "Choose a color from an area, a hue slider, typed CSS or presets, in hex, HSL, RGB or OKLCH, all reachable by keyboard.",
+      "Choose a color from an area, hue slider, typed CSS or presets in hex, HSL, RGB or OKLCH, with keyboard support. Use it for theme and design controls.",
     ...ui("color-picker"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -895,7 +909,8 @@ export const controls: RegistryItem[] = [
     title: "Accordion",
     type: "registry:ui",
     category: "Disclosure",
-    description: "Expand and collapse stacked sections.",
+    description:
+      "Expand and collapse stacked sections one at a time or several at once. Use it for FAQs and optional detail groups.",
     ...ui("accordion"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -944,7 +959,8 @@ export const controls: RegistryItem[] = [
     title: "Collapsible",
     type: "registry:ui",
     category: "Disclosure",
-    description: "Reveal optional content behind a single trigger.",
+    description:
+      "Reveal optional content behind a single trigger. Use it for advanced options or disclosure panels that are not a list of sections.",
     ...ui("collapsible"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -978,7 +994,8 @@ export const controls: RegistryItem[] = [
     title: "Separator",
     type: "registry:ui",
     category: "Display",
-    description: "A horizontal or vertical rule between groups of content.",
+    description:
+      "A horizontal or vertical rule between groups of content. Use it to divide related controls or list regions.",
     ...ui("separator"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -1001,7 +1018,8 @@ export const controls: RegistryItem[] = [
     title: "Tooltip",
     type: "registry:ui",
     category: "Overlay",
-    description: "A short hint on hover or keyboard focus.",
+    description:
+      "A short hint on hover or keyboard focus. Use it to label icon buttons or explain a control without adding visible text.",
     ...ui("tooltip"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -1063,7 +1081,8 @@ export const controls: RegistryItem[] = [
     title: "Menu",
     type: "registry:ui",
     category: "Action",
-    description: "A dropdown of commands with groups, shortcuts, checkbox and radio items, and submenus.",
+    description:
+      "A dropdown of commands with groups, shortcuts, checkbox and radio items, and submenus. Use it for action overflow, context menus and selection menus.",
     ...ui("menu"),
     dependencies: deps,
     registryDependencies: ["theme", "button", "flip"],
@@ -1144,7 +1163,8 @@ export const controls: RegistryItem[] = [
     title: "Alert Dialog",
     type: "registry:ui",
     category: "Overlay",
-    description: "Confirm or cancel consequential actions before continuing.",
+    description:
+      "Confirm or cancel consequential actions before continuing, with focus starting on Cancel. Use it for destructive confirmations, not general content.",
     ...ui("alert-dialog"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -1192,7 +1212,8 @@ export const controls: RegistryItem[] = [
     title: "Drawer",
     type: "registry:ui",
     category: "Overlay",
-    description: "Slide an edge panel into view with drag-to-dismiss and snap points.",
+    description:
+      "Slide an edge panel into view with drag-to-dismiss and snap points. Use it for mobile filters, navigation or side tasks; Dialog is centered and modal.",
     ...ui("drawer"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -1246,7 +1267,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Overlay",
     description:
-      "Brief status messages from anywhere with toast(). Typed, actionable, swipe to dismiss, announced politely.",
+      "Brief status messages from anywhere with typed tones, an optional action, swipe to dismiss and polite announcements. Use it for non-blocking feedback.",
     ...ui("toast"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -1303,7 +1324,7 @@ export const controls: RegistryItem[] = [
     category: "Display",
     preview: "wide",
     description:
-      "Link a captioned image or muted video. Clips pause off screen, in hidden tabs and under reduced motion.",
+      "Link a captioned image or muted video, pausing clips off screen and under reduced motion. Use it for work grids and editorial previews.",
     ...ui("media-link", ["media-link"]),
     dependencies: deps,
     registryDependencies: ["theme", "ambient-motion"],
@@ -1338,7 +1359,8 @@ export const controls: RegistryItem[] = [
     title: "Avatar",
     type: "registry:ui",
     category: "Display",
-    description: "A person or team image with an initials fallback, sizes, shapes and an overlapping group.",
+    description:
+      "A person or team image with initials fallback, sizes, shapes and an overlapping group. Use it to represent accounts and collaborators.",
     ...ui("avatar"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -1384,7 +1406,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "See who is present in a shared document, follow a collaborator and find more people in an overflow list.",
+      "See who is present in a shared document, follow a collaborator and find more people in an overflow list. Use it for presence headers.",
     ...section("collaborator-avatar-group", ["collaborator-avatar-group"]),
     features: ["Live presence", "Follow a collaborator", "Overflow list"],
     dependencies: deps,
@@ -1440,7 +1462,8 @@ export const controls: RegistryItem[] = [
     title: "Progress",
     type: "registry:ui",
     category: "Display",
-    description: "Display task progress or an indeterminate state.",
+    description:
+      "Display determinate task progress or an indeterminate loading state on a linear track. Use it for uploads and tasks; Meter shows a fixed measurement.",
     ...ui("progress"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -1482,7 +1505,8 @@ export const controls: RegistryItem[] = [
     title: "Combobox",
     type: "registry:ui",
     category: "Input",
-    description: "Filter and select values with keyboard and agent support.",
+    description:
+      "Filter and select values with keyboard and agent support, showing suggestions as you type. Use it instead of Select when the list is searchable.",
     ...ui("combobox"),
     dependencies: deps,
     registryDependencies: ["theme", "flip"],
@@ -1558,7 +1582,8 @@ export const controls: RegistryItem[] = [
     title: "Command",
     type: "registry:ui",
     category: "Action",
-    description: "Find and run commands with groups, shortcuts and nested pages.",
+    description:
+      "Find and run commands with groups, shortcuts and nested pages. Use it for command palettes and quick search, not a simple action menu.",
     ...ui("command"),
     dependencies: deps,
     registryDependencies: ["theme", "flip"],
@@ -1639,7 +1664,8 @@ export const controls: RegistryItem[] = [
     title: "Token Input",
     type: "registry:ui",
     category: "Input",
-    description: "Edit text and atomic reference tokens in one field, with keyboard-friendly mention suggestions.",
+    description:
+      "Edit text and atomic reference tokens in one field, with keyboard-friendly mention suggestions. Use it for prompting or templating with references.",
     ...ui("token-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -1721,7 +1747,8 @@ export const controls: RegistryItem[] = [
     title: "Attachment List",
     type: "registry:ui",
     category: "Input",
-    description: "Display attached files as compact chips with optional sizes and removal controls.",
+    description:
+      "Display attached files as compact chips with sizes and removal controls. Use it under a composer or upload form to manage selected files.",
     ...ui("attachment-list"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -1758,7 +1785,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Input",
     description:
-      "Attach files by choosing, dropping or pasting them, with limits, validation and a removable file list.",
+      "Attach files by choosing, dropping or pasting them, with limits, validation and a removable file list. Use it for uploads and drag-and-drop dropzones.",
     ...ui("file-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -1831,7 +1858,7 @@ export const controls: RegistryItem[] = [
     preview: "wide",
     category: "Display",
     description:
-      "Sort, page and select typed rows in a native table. Supply your own cell content while sorting by the underlying values.",
+      "Sort, page and select typed rows in a native table with custom cell content while sorting by underlying values. Use it for structured datasets.",
     ...ui("data-table", ["data-table"]),
     dependencies: deps,
     registryDependencies: ["theme", "button", "checkbox", "pagination", "table-view"],
@@ -1929,7 +1956,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "Play dot or pixel frames as a scalable icon. Pause offscreen, scrub to a frame or export an animated SVG.",
+      "Play dot or pixel frames as a scalable icon, pausing offscreen with frame scrubbing and SVG export. Use it for animated loaders or sprites.",
     ...ui("glyph-loop", ["glyph-loop"]),
     dependencies: deps,
     registryDependencies: ["theme", "ambient-motion", "glyph-matrix"],
@@ -1980,7 +2007,8 @@ export const controls: RegistryItem[] = [
     title: "Globe",
     type: "registry:ui",
     category: "Display",
-    description: "A dotted Earth that turns to a location and shows the boundary between daylight and night.",
+    description:
+      "A dotted Earth that rotates to a location and shows the boundary between daylight and night. Use it for world clocks, time zones and location context.",
     ...ui("globe", ["globe", "globe-land"]),
     dependencies: deps,
     registryDependencies: ["theme", "ambient-motion", "clock"],
@@ -2034,7 +2062,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "Show an inline trend with a line, shaded area or bars. Mark the last reading and leave gaps for missing values.",
+      "Show an inline trend as a line, shaded area or bars, marking the last reading and leaving gaps for missing values. Use it inside metrics and tables.",
     ...ui("sparkline"),
     dependencies: deps,
     registryDependencies: ["theme", "plot-series"],
@@ -2103,7 +2131,7 @@ export const controls: RegistryItem[] = [
     category: "Display",
     preview: "wide",
     description:
-      "Scrub through readings, compare a second series and inspect the original values with the keyboard or a pointer.",
+      "Scrub through readings, compare a second series and inspect original values with keyboard or pointer. Use it for interactive time-series analysis.",
     ...ui("line-chart", ["line-chart"]),
     dependencies: deps,
     registryDependencies: ["theme", "plot-series"],
@@ -2175,7 +2203,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "Choose a window of readings by dragging a handle or panning the whole range across an overview chart.",
+      "Choose a window of readings by dragging a handle or panning the whole range across an overview chart. Use it to filter charts and tables by date.",
     ...ui("chart-brush", ["chart-brush"]),
     dependencies: deps,
     registryDependencies: ["theme", "plot-series"],
@@ -2252,7 +2280,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "Inspect a frequency distribution by hovering, dragging or stepping through the ranges with arrow keys.",
+      "Inspect a frequency distribution by hovering, dragging or stepping through ranges with arrow keys. Use it to compare bins and spot skew or outliers.",
     ...ui("histogram", ["histogram"]),
     dependencies: deps,
     registryDependencies: ["theme", "distribution"],
@@ -2327,7 +2355,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "Inspect nested timed spans on a shared axis, with expandable rows, selection and keyboard navigation.",
+      "Inspect nested timed spans on a shared axis with expandable rows, selection and keyboard navigation. Use it for traces, profiles and nested timelines.",
     ...ui("waterfall"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2385,7 +2413,8 @@ export const controls: RegistryItem[] = [
     title: "Timeline",
     type: "registry:ui",
     category: "Display",
-    description: "Show activity, milestones and process steps with meaningful status and keyboard navigation.",
+    description:
+      "Show activity, milestones and process steps with meaningful status and keyboard navigation. Use it for histories, release notes and step progress.",
     ...ui("timeline"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2458,7 +2487,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Disclosure",
     description:
-      "Create adjustable, optionally collapsible workspace panes with draggable and keyboard-operable dividers.",
+      "Create adjustable, optionally collapsible workspace panes with draggable and keyboard-operable dividers. Use it for split views and code editors.",
     ...ui("resizable"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2523,7 +2552,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Navigation",
     description:
-      "Explore hierarchical items with expandable branches, selectable rows and optional tri-state checkboxes.",
+      "Explore hierarchical items with expandable branches, selectable rows and optional tri-state checkboxes. Use it for file explorers and nested lists.",
     ...ui("tree"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2569,7 +2598,8 @@ export const controls: RegistryItem[] = [
     title: "JSON Viewer",
     type: "registry:ui",
     category: "Display",
-    description: "Read structured data as a keyboard-navigable tree with folded counts, color swatches and copy.",
+    description:
+      "Read structured data as a keyboard-navigable tree with folded counts, color swatches and copy. Use it to inspect JSON payloads and API responses.",
     ...ui("json-viewer", ["json-viewer"]),
     dependencies: deps,
     registryDependencies: ["theme", "tree", "button", "copy-button", "toggle"],
@@ -2620,7 +2650,8 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     preview: "wide",
-    description: "Show added, removed and unchanged lines with optional original and revised line numbers.",
+    description:
+      "Show added, removed and unchanged lines with optional original and revised line numbers. Use it to render code diffs, patches and version comparisons.",
     ...ui("diff-lines", ["diff-lines"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2662,7 +2693,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "Show source code with a file header, copy, line numbers, marked lines and monochrome emphasis, folding long output.",
+      "Show source code with a file header, copy, line numbers, marked lines and folding. Use it for documentation and examples; use Diff Lines for changes.",
     ...ui("code-block", ["code-block"]),
     dependencies: deps,
     registryDependencies: ["theme", "button", "copy-button"],
@@ -2730,7 +2761,8 @@ export const controls: RegistryItem[] = [
     title: "Meter",
     type: "registry:ui",
     category: "Display",
-    description: "Show a measurement against a known range, such as context budget, storage or quotas.",
+    description:
+      "Show a measurement against a known range, such as context budget, storage or quotas. Use it when the value is a level, not task progress.",
     ...ui("meter"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2770,7 +2802,8 @@ export const controls: RegistryItem[] = [
     title: "Glyph Editor",
     type: "registry:ui",
     category: "Input",
-    description: "Paint a dot or pixel icon with continuous strokes, mirrored drawing and keyboard navigation.",
+    description:
+      "Paint a dot or pixel icon with continuous strokes, mirrored drawing and keyboard navigation. Use it to edit sprites and glyph matrices.",
     ...ui("glyph-editor"),
     dependencies: deps,
     registryDependencies: ["theme", "drawing-grid", "glyph-matrix"],
@@ -2822,7 +2855,8 @@ export const controls: RegistryItem[] = [
     title: "Easing Editor",
     type: "registry:ui",
     category: "Input",
-    description: "Shape a cubic Bézier easing function with two draggable handles and four editable coordinates.",
+    description:
+      "Shape a cubic Bézier easing function with two draggable handles and four editable coordinates. Use it to design and copy animation curves.",
     ...ui("easing-editor", ["easing-editor"]),
     dependencies: deps,
     registryDependencies: ["theme", "number-input", "cubic-bezier"],
@@ -2879,7 +2913,8 @@ export const controls: RegistryItem[] = [
     title: "Number Input",
     type: "registry:ui",
     category: "Input",
-    description: "Enter a precise amount with formatting, increment/decrement controls and label scrubbing.",
+    description:
+      "Enter a precise amount with formatting, increment/decrement controls and label scrubbing. Use it for quantities, settings and numeric forms.",
     ...ui("number-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -2945,7 +2980,8 @@ export const controls: RegistryItem[] = [
     title: "Calendar",
     type: "registry:ui",
     category: "Input",
-    description: "An inline month grid for picking one date, several days or a range with a live preview.",
+    description:
+      "An inline month grid for picking one date, several days or a range with a live preview. Use it for booking and scheduling; Date Picker adds an input.",
     ...ui("calendar"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3064,7 +3100,8 @@ export const controls: RegistryItem[] = [
     title: "Date Picker",
     type: "registry:ui",
     category: "Input",
-    description: "Type or choose calendar dates with locale-aware parsing, validation and range support.",
+    description:
+      "Type or choose calendar dates with locale-aware parsing, validation and range support. Use it in forms; use Calendar for an always-visible grid.",
     ...ui("date-picker", [], ["calendar"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3143,7 +3180,8 @@ export const controls: RegistryItem[] = [
     title: "Password Input",
     type: "registry:ui",
     category: "Input",
-    description: "A native password field with a visibility toggle and correct password-manager semantics.",
+    description:
+      "A native password field with a visibility toggle and correct password-manager semantics. Use it for sign-in, sign-up and password change forms.",
     ...ui("password-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3190,7 +3228,8 @@ export const controls: RegistryItem[] = [
     title: "Tag Input",
     type: "registry:ui",
     category: "Input",
-    description: "Add and remove compact labels with keyboard entry and continuous chip reflow.",
+    description:
+      "Add and remove compact labels with keyboard entry and continuous chip reflow. Use it for tags, keywords and categorization fields.",
     ...ui("tag-input"),
     dependencies: deps,
     registryDependencies: ["theme", "input", "flip"],
@@ -3218,7 +3257,8 @@ export const controls: RegistryItem[] = [
     title: "Time Zone Picker",
     type: "registry:ui",
     category: "Choice",
-    description: "Search cities, office aliases and UTC offsets. Show what time an event starts in each time zone.",
+    description:
+      "Search cities, office aliases and UTC offsets to choose a time zone. Use it to show when an event starts in each participant's zone.",
     ...ui("time-zone-picker", ["time-zone-picker"]),
     dependencies: deps,
     registryDependencies: ["theme", "clock", "combobox"],
@@ -3287,7 +3327,8 @@ export const controls: RegistryItem[] = [
     title: "Time Input",
     type: "registry:ui",
     category: "Input",
-    description: "Edit hours and minutes in a segmented, keyboard-first time field.",
+    description:
+      "Edit hours and minutes in a segmented, keyboard-first time field. Use it for appointments, alarms and schedule forms.",
     ...ui("time-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3325,7 +3366,8 @@ export const controls: RegistryItem[] = [
     title: "Date Input",
     type: "registry:ui",
     category: "Input",
-    description: "Enter calendar dates with locale-aware editable segments and ISO values.",
+    description:
+      "Enter calendar dates with locale-aware editable segments and ISO values. Use it for precise form entry; Date Picker adds a calendar.",
     ...ui("date-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3356,7 +3398,8 @@ export const controls: RegistryItem[] = [
     title: "Password Strength",
     type: "registry:ui",
     category: "Input",
-    description: "A private password field with a four-criterion checklist and animated score meter.",
+    description:
+      "A private password field with a four-criterion checklist and animated score meter. Use it during sign-up or password changes to guide strength.",
     ...section("password-strength", ["password-strength"]),
     features: ["Private password entry", "Requirements checklist", "Live strength meter"],
     dependencies: deps,
@@ -3386,7 +3429,8 @@ export const controls: RegistryItem[] = [
     title: "Inline Search",
     type: "registry:ui",
     category: "Input",
-    description: "A compact search trigger expands in a reserved toolbar space with a live match count.",
+    description:
+      "A compact search trigger that expands in a reserved toolbar space with a live match count. Use it for toolbar filtering without a full search bar.",
     ...ui("inline-search"),
     dependencies: deps,
     registryDependencies: ["theme", "input"],
@@ -3414,7 +3458,8 @@ export const controls: RegistryItem[] = [
     title: "OTP Input",
     type: "registry:ui",
     category: "Input",
-    description: "Enter and paste verification codes through one native input and a sequence of visual slots.",
+    description:
+      "Enter and paste verification codes through one native input and a sequence of visual slots. Use it for two-factor and passwordless verification.",
     ...ui("otp-input"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3472,7 +3517,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A tabular number display with rolling digit transitions, locale-aware formatting and a screen-reader-readable value.",
+      "A tabular number display with rolling digit transitions, locale-aware formatting and a screen-reader value. Use it for live metrics and counters.",
     ...ui("animated-number", ["animated-number"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3502,7 +3547,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A compact, semantic status pill with a motion cue when work begins and color reserved for meaningful outcomes.",
+      "A compact status pill with a motion cue when work begins and color reserved for meaningful outcomes. Use it for run states, services and queues.",
     ...ui("status-indicator", ["status-indicator"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3540,7 +3585,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A deliberate 900 ms hold with visible progress, cancel-on-release feedback, and a two-activation alternative for assistive technology.",
+      "A deliberate 900 ms hold with visible progress and cancel-on-release feedback, plus a two-activation alternative. Use it for destructive actions.",
     ...ui("hold-to-confirm"),
     dependencies: deps,
     registryDependencies: ["theme", "hold-control"],
@@ -3577,7 +3622,8 @@ export const controls: RegistryItem[] = [
     title: "Color Swatch",
     type: "registry:ui",
     category: "Display",
-    description: "Preview a color, check its contrast against a surface and copy its hex value or design token.",
+    description:
+      "Preview a color, check its contrast against a surface and copy its hex value or design token. Use it in palettes, brand kits and token lists.",
     ...ui("color-swatch", ["color-swatch"]),
     dependencies: deps,
     registryDependencies: ["theme", "copy-control"],
@@ -3619,7 +3665,8 @@ export const controls: RegistryItem[] = [
     title: "Copy Button",
     type: "registry:ui",
     category: "Interaction",
-    description: "Copy text to the clipboard with a tactile icon swap, live confirmation and an automatic reset.",
+    description:
+      "Copy text to the clipboard with an icon swap, live confirmation and automatic reset. Use it for share links, code snippets and IDs.",
     ...ui("copy-button"),
     dependencies: deps,
     registryDependencies: ["theme", "copy-control"],
@@ -3665,7 +3712,8 @@ export const controls: RegistryItem[] = [
     title: "Fuse Undo Button",
     type: "registry:ui",
     category: "Interaction",
-    description: "Stage a destructive action with a depleting countdown and a chance to undo before it commits.",
+    description:
+      "Stage a destructive action with a depleting countdown and a chance to undo before it commits. Use it for reversible quick deletions.",
     ...ui("fuse-undo-button"),
     dependencies: deps,
     registryDependencies: ["theme", "undo-control"],
@@ -3703,7 +3751,8 @@ export const controls: RegistryItem[] = [
     title: "Stateful Button",
     type: "registry:ui",
     category: "Interaction",
-    description: "A stable action button that morphs between idle, loading, success and error feedback.",
+    description:
+      "A stable action button that morphs between idle, loading, success and error feedback. Use it for async submit actions; Button covers pending state.",
     ...ui("stateful-button"),
     dependencies: deps,
     registryDependencies: ["theme", "action-control"],
@@ -3742,7 +3791,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A stationary action target with a visual plate that gently follows the pointer and settles back on leave.",
+      "A stationary action target with a visual plate that gently follows the pointer and settles back on leave. Use it for emphasized primary actions.",
     ...ui("magnetic-action", ["magnetic-action"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -3771,7 +3820,8 @@ export const controls: RegistryItem[] = [
     title: "Rotation Dial",
     type: "registry:ui",
     category: "Interaction",
-    description: "Set a rotation in whole degrees by dragging around a dial or using the keyboard.",
+    description:
+      "Set a rotation in whole degrees by dragging around a dial or using the keyboard. Use it for transforms, angles and creative controls.",
     ...ui("rotation-dial"),
     dependencies: deps,
     registryDependencies: ["theme", "angle-control"],
@@ -3801,7 +3851,8 @@ export const controls: RegistryItem[] = [
     title: "Slide to Confirm",
     type: "registry:ui",
     category: "Interaction",
-    description: "A horizontal confirmation rail with a draggable thumb, proportional fill and a keyboard alternative.",
+    description:
+      "A horizontal confirmation rail with a draggable thumb, proportional fill and a keyboard alternative. Use it for high-commitment actions.",
     ...ui("slide-to-confirm"),
     dependencies: deps,
     registryDependencies: ["theme", "slide-control"],
@@ -3833,7 +3884,8 @@ export const controls: RegistryItem[] = [
     title: "Inline Editable Text",
     type: "registry:ui",
     category: "Interaction",
-    description: "Edit text in place; save on Enter or blur, cancel on Escape.",
+    description:
+      "Edit text in place, saving on Enter or blur and cancelling on Escape. Use it for renaming items without opening a dialog.",
     ...ui("inline-editable-text"),
     dependencies: deps,
     registryDependencies: ["theme", "input"],
@@ -3871,7 +3923,8 @@ export const controls: RegistryItem[] = [
     title: "Model Selector",
     type: "registry:ui",
     category: "Interaction",
-    description: "Choose a model from a rich list with a concise mark, name, and capability description.",
+    description:
+      "Choose a model from a rich list with a mark, name and capability description. Use it in AI composers and settings where model choice matters.",
     ...ui("model-selector"),
     dependencies: deps,
     registryDependencies: ["theme", "select"],
@@ -3910,7 +3963,8 @@ export const controls: RegistryItem[] = [
     title: "Effort Selector",
     type: "registry:ui",
     category: "Interaction",
-    description: "Three reasoning effort levels with an animated selection indicator and compact visual effort glyphs.",
+    description:
+      "Choose between three reasoning effort levels with an animated selection indicator and compact glyphs. Use it to tune model depth and cost.",
     ...ui("effort-selector"),
     dependencies: deps,
     registryDependencies: ["theme", "flip"],
@@ -3952,7 +4006,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "Select multiple categories from a keyboard-accessible menu and display the selection as compact chips.",
+      "Select multiple categories from a keyboard-accessible menu and display them as compact chips. Use it for multi-value filters and tags.",
     ...ui("multi-select-tags"),
     dependencies: deps,
     registryDependencies: ["theme", "select"],
@@ -3992,7 +4046,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "See context consumption by category, remaining capacity, and optional before-and-after compaction deltas.",
+      "See context consumption by category, remaining capacity and optional compaction deltas. Use it in AI chat headers and token budget views.",
     ...ui("context-usage-meter", ["context-usage-meter"]),
     dependencies: deps,
     registryDependencies: ["theme", "meter"],
@@ -4036,7 +4090,8 @@ export const controls: RegistryItem[] = [
     title: "Upload Progress Card",
     type: "registry:ui",
     category: "Interaction",
-    description: "A file-transfer card with state-specific feedback, accessible progress, cancel and retry actions.",
+    description:
+      "A file-transfer card with state-specific feedback, accessible progress, cancel and retry actions. Use it for uploads and downloads in progress.",
     ...section("upload-progress-card"),
     features: ["File status", "Upload progress", "Cancel and retry"],
     dependencies: deps,
@@ -4080,7 +4135,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A live metric with rolling numbers, a compact bar history and a keyboard-accessible details disclosure.",
+      "A live metric with rolling numbers, a compact bar history and a keyboard-accessible details disclosure. Use it for analytics dashboards and KPI cards.",
     ...section("interactive-metric-card"),
     features: ["Animated total", "Recent measurements", "Expandable details"],
     dependencies: deps,
@@ -4119,7 +4174,8 @@ export const controls: RegistryItem[] = [
     title: "Expandable Notification",
     type: "registry:ui",
     category: "Interaction",
-    description: "A compact notification with semantic tone, a detail disclosure, and optional dismissal.",
+    description:
+      "A compact notification with semantic tone, a detail disclosure and optional dismissal. Use it for inline alerts that need more context on demand.",
     ...ui("expandable-notification"),
     dependencies: deps,
     registryDependencies: ["theme", "collapsible", "button"],
@@ -4161,7 +4217,8 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     preview: "wide",
-    description: "An adaptive grid that packs tiles into complete rows as the collection changes.",
+    description:
+      "An adaptive grid that packs tiles into complete rows as the collection changes. Use it for feature overviews, dashboards and bento layouts.",
     ...ui("bento-grid"),
     dependencies: deps,
     registryDependencies: ["theme", "bento", "bento-layout"],
@@ -4217,7 +4274,8 @@ export const controls: RegistryItem[] = [
     title: "Reorder List",
     type: "registry:ui",
     category: "Interaction",
-    description: "A checklist with spatially continuous row reordering, completion toggles and keyboard shortcuts.",
+    description:
+      "A checklist with spatially continuous row reordering, completion toggles and keyboard shortcuts. Use it for ordered task lists and sortable steps.",
     ...section("reorder-list"),
     features: ["Task completion", "Keyboard reordering", "Move controls"],
     dependencies: deps,
@@ -4251,7 +4309,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Display",
     description:
-      "A circular progress indicator with smooth composited arc motion, semantic tones and an indeterminate state.",
+      "A circular progress indicator with smooth arc motion, semantic tones and an indeterminate state. Use it for compact progress in cards and headers.",
     ...ui("progress-ring"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -4284,7 +4342,8 @@ export const controls: RegistryItem[] = [
     title: "Collapsible Stack",
     type: "registry:ui",
     category: "Interaction",
-    description: "A compact layered notification deck that opens into a dismissible list.",
+    description:
+      "A compact layered notification deck that opens into a dismissible list. Use it to group notifications before revealing each one.",
     ...section("collapsible-stack"),
     features: ["Notification stack", "Individual dismissal", "Clear all"],
     dependencies: deps,
@@ -4307,7 +4366,8 @@ export const controls: RegistryItem[] = [
     title: "Reaction Bar",
     type: "registry:ui",
     category: "Interaction",
-    description: "A strip of tactile reaction toggles with counts and an anchored tray for adding reactions.",
+    description:
+      "A strip of reaction toggles with counts and an anchored tray for adding reactions. Use it for messages, posts and collaborative content.",
     ...ui("reaction-bar"),
     dependencies: deps,
     registryDependencies: ["theme", "toggle", "button", "popover"],
@@ -4339,7 +4399,8 @@ export const controls: RegistryItem[] = [
     title: "Inline Confirm",
     type: "registry:ui",
     category: "Interaction",
-    description: "An in-place confirmation pair with cancellation, pending feedback and retry on failure.",
+    description:
+      "An in-place confirmation pair with cancellation, pending feedback and retry on failure. Use it for row-level actions that do not need a modal.",
     ...ui("inline-confirm"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -4374,7 +4435,8 @@ export const controls: RegistryItem[] = [
     title: "Status Glyph",
     type: "registry:ui",
     category: "Agent",
-    description: "A status icon for pending, running, completed and other outcomes.",
+    description:
+      "A status icon for pending, running, completed and other outcomes. Use it where a compact state mark is clearer than text.",
     ...ui("status-glyph"),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -4407,7 +4469,8 @@ export const controls: RegistryItem[] = [
     title: "Thinking Indicator",
     type: "registry:ui",
     category: "Agent",
-    description: "A particle orb that changes shape as the agent works, with a status label and optional elapsed time.",
+    description:
+      "A particle orb that changes shape as an agent works, with a status label and optional elapsed time. Use it for AI thinking and loading states.",
     ...ui("thinking-indicator", ["elapsed", "thinking-mutation"]),
     dependencies: deps,
     registryDependencies: ["theme", "animated-number", "ambient-motion"],
@@ -4422,7 +4485,7 @@ export const controls: RegistryItem[] = [
       },
       {
         name: "phase",
-        type: '"thinking" | "composing" | "listening" | "searching" | "planning" | "connecting" | "working" | "solving"',
+        type: '"thinking" | "composing" | "listening" | "searching" | "writing" | "verifying" | "planning" | "connecting" | "working" | "solving"',
         default: '"thinking"',
         description:
           "Selects the activity label and particle shape. Change this on the same indicator to morph between phases.",
@@ -4483,7 +4546,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description:
-      "A dot-grid loader that lights up along a path while work runs, then resolves into a check or a cross.",
+      "A dot-grid loader that lights along a path while work runs, then resolves into a check or cross. Use it for compact loading and success feedback.",
     ...ui("dot-matrix", ["dot-matrix"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -4492,7 +4555,7 @@ export const controls: RegistryItem[] = [
     props: [
       {
         name: "pattern",
-        type: '"spiral" | "orbit" | "columns" | "ripple" | "sweep" | "scan"',
+        type: '"spiral" | "orbit" | "columns" | "ripple" | "sweep" | "scan" | "wave"',
         description: "The path the light travels while loading.",
         default: '"spiral"',
       },
@@ -4531,7 +4594,7 @@ export const controls: RegistryItem[] = [
       {
         name: "pattern",
         kind: "select",
-        options: ["spiral", "orbit", "columns", "ripple", "sweep", "scan"],
+        options: ["spiral", "orbit", "columns", "ripple", "sweep", "scan", "wave"],
         default: "spiral",
       },
       { name: "status", kind: "select", options: ["loading", "success", "error"], default: "loading" },
@@ -4543,7 +4606,8 @@ export const controls: RegistryItem[] = [
     title: "Voice Visualizer",
     type: "registry:ui",
     category: "Agent",
-    description: "Round bars that show a voice agent connecting, listening, thinking or speaking, and how loud it is.",
+    description:
+      "Round bars that show a voice agent connecting, listening, thinking or speaking, and how loud it is. Use it in voice sessions and audio call UIs.",
     ...ui("voice-visualizer", ["voice-visualizer"]),
     dependencies: deps,
     registryDependencies: ["theme"],
@@ -4586,7 +4650,8 @@ export const controls: RegistryItem[] = [
     title: "Reasoning",
     type: "registry:ui",
     category: "Agent",
-    description: "Disclose a model’s streaming or completed reasoning.",
+    description:
+      "Disclose a model's streaming or completed reasoning with elapsed time. Use it in AI responses to show thinking without cluttering the answer.",
     ...ui("reasoning"),
     dependencies: deps,
     registryDependencies: ["theme", "collapsible", "thinking-indicator"],
@@ -4621,7 +4686,8 @@ export const controls: RegistryItem[] = [
     title: "Tool Call",
     type: "registry:ui",
     category: "Agent",
-    description: "Inspect a tool call’s status, input and output; group consecutive calls.",
+    description:
+      "Inspect a tool call's status, input and output, and group consecutive calls. Use it to show agent execution details and function results.",
     ...ui("tool-call"),
     dependencies: deps,
     registryDependencies: ["theme", "collapsible", "status-glyph", "readout"],
@@ -4679,7 +4745,8 @@ export const controls: RegistryItem[] = [
     title: "Plan",
     type: "registry:ui",
     category: "Agent",
-    description: "Reorder an agent’s plan and track its execution.",
+    description:
+      "Reorder an agent's plan and track execution step by step. Use it for review-before-run workflows and multi-step task progress.",
     ...section("plan", ["plan"]),
     features: ["Step ordering", "Execution status", "Remove and restore"],
     dependencies: deps,
@@ -4721,7 +4788,8 @@ export const controls: RegistryItem[] = [
     title: "Approval Request",
     type: "registry:ui",
     category: "Agent",
-    description: "Review agent actions by risk, with human confirmation and batch approval.",
+    description:
+      "Review agent actions by risk, with human confirmation and batch approval. Use it for human-in-the-loop permission gates before actions run.",
     ...section("approval-request"),
     features: ["Risk review", "Individual decisions", "Batch approval"],
     dependencies: deps,
@@ -4789,7 +4857,8 @@ export const controls: RegistryItem[] = [
     title: "Prompt Composer",
     type: "registry:ui",
     category: "Agent",
-    description: "Compose prompts with attachments, tools, queued messages and stop controls.",
+    description:
+      "Compose prompts with attachments, tools, queued messages and stop controls. Use it for AI chat input while a model streams or works.",
     ...section("prompt-composer"),
     features: ["Attachments", "Queued messages", "Send and stop actions"],
     dependencies: deps,
@@ -4843,11 +4912,13 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "diff-review",
+    viewport: "desktop",
     preview: "broad-tall",
     title: "Diff Review",
     type: "registry:ui",
     category: "Agent",
-    description: "Review edits hunk by hunk and keep or discard changes.",
+    description:
+      "Review edits hunk by hunk and keep or discard proposed changes. Use it for AI code suggestions and patch review before applying.",
     ...section("diff-review", ["diff-review"]),
     features: ["Hunk comparison", "Keep or discard", "Change summary"],
     dependencies: deps,
@@ -4894,7 +4965,8 @@ export const controls: RegistryItem[] = [
     title: "Message",
     type: "registry:ui",
     category: "Agent",
-    description: "One turn in a conversation, with copy, retry and a version picker that appear on intent.",
+    description:
+      "One turn in a conversation, with copy, retry and version controls that appear on intent. Use it inside Conversation for chat transcripts.",
     ...ui("message"),
     dependencies: deps,
     registryDependencies: ["theme", "button", "tooltip", "animated-number", "copy-button"],
@@ -4947,7 +5019,8 @@ export const controls: RegistryItem[] = [
     title: "Conversation",
     type: "registry:ui",
     category: "Agent",
-    description: "Follow streaming messages without interrupting reading or scroll position.",
+    description:
+      "Follow streaming messages without interrupting reading or scroll position. Use it for AI chat logs and live conversation transcripts.",
     ...ui("conversation"),
     dependencies: deps,
     registryDependencies: ["theme", "button", "stick-to-bottom"],
@@ -4973,7 +5046,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Agent",
     description:
-      "An inline source marker beside a claim. Hover or focus to preview its sources; several share one marker.",
+      "An inline source marker beside a claim; hover or focus previews its sources, and several share one marker. Use it in research and cited answers.",
     ...ui("citation"),
     dependencies: deps,
     registryDependencies: ["theme", "popover"],
@@ -5004,7 +5077,8 @@ export const controls: RegistryItem[] = [
     title: "Question Card",
     type: "registry:ui",
     category: "Agent",
-    description: "Answer an agent’s question with a choice or free text.",
+    description:
+      "Answer an agent's question with a choice or free text. Use it for clarifying questions and structured human input in agent workflows.",
     ...section("question-card"),
     features: ["Choice list", "Free text answers", "Submission status"],
     dependencies: deps,
@@ -5036,7 +5110,8 @@ export const controls: RegistryItem[] = [
     title: "Terminal",
     type: "registry:ui",
     category: "Agent",
-    description: "Inspect a command, streaming output and exit status.",
+    description:
+      "Inspect a command, streaming output and exit status. Use it to show shell runs, build logs and CLI results in an agent workspace.",
     ...section("terminal"),
     features: ["Command copy", "Output history", "Exit status"],
     dependencies: deps,
@@ -5063,7 +5138,8 @@ export const controls: RegistryItem[] = [
     title: "Run Status",
     type: "registry:ui",
     category: "Agent",
-    description: "Inspect running and waiting agent tasks from a compact status pill.",
+    description:
+      "Inspect running and waiting agent tasks from a compact status pill. Use it to summarize background work and open individual runs.",
     ...ui("run-status"),
     dependencies: deps,
     registryDependencies: ["theme", "button", "popover", "status-glyph", "animated-number"],
@@ -5092,7 +5168,8 @@ export const controls: RegistryItem[] = [
     title: "Outcome Summary",
     type: "registry:ui",
     category: "Agent",
-    description: "Distinguish verified results, assumptions and incomplete work.",
+    description:
+      "Distinguish verified results, assumptions and incomplete work. Use it to close an agent task with a clear account of what was and was not done.",
     ...section("outcome-summary"),
     features: ["Verified results", "Assumptions", "Incomplete work"],
     dependencies: deps,
@@ -5128,7 +5205,8 @@ export const controls: RegistryItem[] = [
     title: "Action Log",
     type: "registry:ui",
     category: "Agent",
-    description: "Every action an agent took, with Undo where it's possible and a lock where it isn't.",
+    description:
+      "Every action an agent took, with Undo where possible and a lock where it is not. Use it for an auditable agent activity history.",
     ...section("action-log"),
     features: ["Action history", "Undo actions", "Permanent action indicators"],
     dependencies: deps,
@@ -5163,7 +5241,8 @@ export const controls: RegistryItem[] = [
     title: "Suggestions",
     type: "registry:ui",
     category: "Agent",
-    description: "Follow-up prompts that arrive one after another and send with one press.",
+    description:
+      "Follow-up prompts that arrive one after another and send with one press. Use it under AI replies to offer next steps.",
     ...ui("suggestions"),
     dependencies: deps,
     registryDependencies: ["theme", "button"],
@@ -5184,7 +5263,7 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A proximity-responsive icon toolbar or stationary link dock with visible labels, fixed hit targets and active markers.",
+      "A proximity-responsive icon toolbar or stationary link dock with visible labels, fixed hit targets and active markers. Use it for app navigation.",
     ...ui("floating-dock", ["floating-dock"]),
     dependencies: deps,
     registryDependencies: ["theme", "toggle"],
@@ -5254,7 +5333,8 @@ export const controls: RegistryItem[] = [
     title: "Local Time",
     type: "registry:ui",
     category: "Display",
-    description: "The current time in a place, with the difference from the viewer's own time on hover.",
+    description:
+      "The current time in a place, showing the difference from the viewer's time on hover. Use it beside schedules and messages across time zones.",
     ...ui("local-time", ["local-time"]),
     dependencies: deps,
     registryDependencies: ["theme", "clock"],
@@ -5301,7 +5381,8 @@ export const controls: RegistryItem[] = [
     title: "Theme Switch",
     type: "registry:ui",
     category: "Choice",
-    description: "Choose light, system or dark from one radio group. The choice applies to the page and is remembered.",
+    description:
+      "Choose light, system or dark from one radio group, applying and remembering the choice for the page. Use it for site appearance controls.",
     ...ui("theme-switch"),
     dependencies: deps,
     registryDependencies: ["theme", "segmented-control", "color-scheme"],
@@ -5341,7 +5422,8 @@ export const controls: RegistryItem[] = [
     title: "Disclosure Pill",
     type: "registry:ui",
     category: "Interaction",
-    description: "A compact selection summary that discloses a quick option tray with a rotating chevron.",
+    description:
+      "A compact selection summary that discloses a quick option tray with a rotating chevron. Use it to switch filters or modes without leaving the toolbar.",
     ...ui("disclosure-pill"),
     dependencies: deps,
     registryDependencies: ["theme", "toggle"],

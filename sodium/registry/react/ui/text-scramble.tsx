@@ -6,7 +6,7 @@ import { scrambleCharacters, textScramblePrimitive } from "@/lib/sodium-text-scr
 import "./text-scramble.css"
 
 const { Root } = createParts(textScramblePrimitive, { root: "div" })
-export type TextScrambleProps = { phrases: readonly string[]; label?: string }
+export type TextScrambleProps = { phrases: readonly string[]; label?: string; nextLabel?: string }
 
 export function TextScramble(props: TextScrambleProps) {
   const [selection, setSelection] = useState({ index: 0, cycle: 0 })
@@ -32,7 +32,7 @@ export function TextScramble(props: TextScrambleProps) {
             Replay
           </Button>
           <Button variant="outline" size="sm" disabled={props.phrases.length < 2} onClick={next}>
-            Next phrase
+            {props.nextLabel ?? "Next phrase"}
           </Button>
         </div>
       </header>

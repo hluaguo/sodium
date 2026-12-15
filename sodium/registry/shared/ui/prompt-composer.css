@@ -9,35 +9,54 @@
   }
 
   [data-sd-composer-box] {
+    position: relative;
     display: grid;
-    gap: 0.5rem;
-    padding: 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+    padding: 0.875rem 1rem 0.625rem;
     border: 1px solid var(--sd-input);
     border-radius: var(--sd-radius-xl);
-    background: var(--sd-surface);
-    transition: border-color var(--sd-duration-fast) var(--sd-ease);
+    background: light-dark(var(--sd-surface), color-mix(in oklch, var(--sd-surface) 88%, var(--sd-fg) 4%));
 
-    &:hover {
-      border-color: color-mix(in oklch, var(--sd-fg) 20%, var(--sd-input));
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border: 1px solid color-mix(in oklch, var(--sd-fg) 38%, var(--sd-border));
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
-    &:focus-within {
-      border-color: var(--sd-ring);
-      outline: 2px solid var(--sd-ring);
-      outline-offset: 2px;
+    &:hover::after {
+      opacity: 0.4;
+    }
+    &:focus-within::after {
+      opacity: 1;
     }
 
     & > [data-slot="textarea"] {
-      min-height: 1.5rem;
+      min-height: 2.25rem;
       max-height: 12rem;
-      padding: 0.25rem 0.5rem;
+      padding: 0.125rem 0.25rem;
       border: 0;
       border-radius: 0;
       background: transparent;
-      font-size: var(--sd-text-lg);
+      font-size: var(--sd-text-md);
+      line-height: 1.5;
       resize: none;
+      transition: none;
+
+      &::placeholder {
+        color: var(--sd-muted-fg);
+        opacity: 1;
+      }
     }
     & > [data-slot="textarea"]:focus-visible {
       outline: none;
+    }
+    & [data-slot="button"] {
+      transition-property: scale, opacity;
     }
   }
 
@@ -45,6 +64,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
+    padding-top: 0.25rem;
   }
 
   [data-sd-composer-tools] {
@@ -56,42 +76,38 @@
     min-width: 0;
   }
 
-  [data-sd-composer-send] {
-    --_h: var(--sd-control-md);
+  [data-slot="button"][data-sd-composer-send] {
+    --_h: 2rem;
 
-    width: var(--sd-control-md);
-    padding: 0;
-    border-radius: 999px;
+    border-radius: var(--sd-radius);
     overflow: hidden;
 
     & > svg {
       position: absolute;
       inset: 0;
-      width: 1rem;
-      height: 1rem;
+      width: 1.25rem;
+      height: 1.25rem;
       margin: auto;
       transition:
         opacity var(--sd-duration-fast) var(--sd-ease),
-        rotate var(--sd-duration-spring) var(--sd-spring),
-        scale var(--sd-duration-spring) var(--sd-spring);
+        transform var(--sd-duration-spring) var(--sd-spring);
     }
     & [data-sd-send-stop] {
       opacity: 0;
-      rotate: -90deg;
-      scale: 0.4;
+      transform: rotate(-90deg) scale(0.4);
     }
     &[data-mode="stop"] [data-sd-send-arrow] {
       opacity: 0;
-      rotate: 90deg;
-      scale: 0.4;
+      transform: rotate(90deg) scale(0.4);
     }
     &[data-mode="stop"] [data-sd-send-stop] {
       opacity: 1;
-      rotate: 0deg;
-      scale: 1;
+      transform: none;
     }
     &[data-disabled] {
-      opacity: 0.3;
+      --_bg: color-mix(in oklch, var(--sd-fg) 14%, var(--sd-surface));
+      --_fg: color-mix(in oklch, var(--sd-muted-fg) 80%, var(--sd-fg));
+      opacity: 1;
     }
   }
 
@@ -129,10 +145,7 @@
 
     border-radius: 0.25rem;
     opacity: 0;
-    transition:
-      opacity var(--sd-duration-fast) var(--sd-ease),
-      background-color var(--sd-duration-fast) var(--sd-ease),
-      color var(--sd-duration-fast) var(--sd-ease);
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
 
     & svg {
       width: 1rem;
@@ -163,9 +176,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    [data-sd-composer-send][data-mode] > svg:is([data-sd-send-arrow], [data-sd-send-stop]) {
-      rotate: none;
-      scale: none;
+    [data-slot="button"][data-sd-composer-send][data-mode] > svg:is([data-sd-send-arrow], [data-sd-send-stop]) {
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      transform: none;
     }
     @keyframes sd-composer-rise {
       from {

@@ -1,4 +1,5 @@
 import { comparisonSheet } from "../images/sheets.ts"
+import { ToolError } from "../util/errors.ts"
 import { deepEqual } from "../util/json.ts"
 import type { CaptureRecord, CaptureStore } from "./store.ts"
 
@@ -33,8 +34,10 @@ function captureMeasurements(capture: CaptureRecord) {
 const TRACKED_FIELDS = ["opacity", "transform", "filter", "backdropFilter", "clipPath", "borderRadius", "visibility"]
 
 function trackMeasurements(capture: CaptureRecord) {
+  const tracks = capture.report.elementTracks
+  if (!tracks?.length) return
   const measurements: Record<string, unknown> = {}
-  for (const track of capture.report.elementTracks ?? []) {
+  for (const track of tracks) {
     const points: Row[] = track.samples
     const rectangles: number[][] = points.filter((point) => point.rect != null).map((point) => point.rect)
     const opacities = points.filter((point) => point.opacity != null).map((point) => Number(point.opacity))
@@ -95,7 +98,10 @@ export async function compareCaptures(
   candidate: string,
   frames: number,
   atMs: number[] | undefined,
+  diff = false,
+  includeImage = true,
 ) {
+  if (diff && !includeImage) throw new ToolError("image=false cannot be combined with diff=true.")
   const before = store.get(baseline)
   const after = store.get(candidate)
   const baselineMeasurements = captureMeasurements(before)
@@ -120,14 +126,35 @@ export async function compareCaptures(
     ],
     frames,
     atMs,
+    diff,
+    includeImage,
   )
+  const visualDiff = {
+    pairsCompared: pairs.length,
+    identicalPairs: 0,
+    changedPairs: 0,
+    sizeMismatchPairs: 0,
+    maxChangedPercent: 0,
+  }
+  for (const { pixelDiff } of pairs) {
+    if ("sizeMismatch" in pixelDiff) {
+      visualDiff.sizeMismatchPairs++
+      continue
+    }
+    if (pixelDiff.identical) visualDiff.identicalPairs++
+    else visualDiff.changedPairs++
+    visualDiff.maxChangedPercent = Math.max(visualDiff.maxChangedPercent, pixelDiff.changedPercent)
+  }
+  const baselineElements = trackMeasurements(before)
+  const candidateElements = trackMeasurements(after)
   const report = {
     baseline,
     candidate,
     configurationDifferences,
     measurements,
-    baselineElements: trackMeasurements(before),
-    candidateElements: trackMeasurements(after),
+    ...(baselineElements ? { baselineElements } : {}),
+    ...(candidateElements ? { candidateElements } : {}),
+    visualDiff,
     framePairs: pairs,
     baselineAccessibility: accessibilityMeasurements(before),
     candidateAccessibility: accessibilityMeasurements(after),

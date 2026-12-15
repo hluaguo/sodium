@@ -8,7 +8,7 @@ import { FRAMEWORK_INFO, TOKEN_SYSTEM_INFO, previewHref } from "../lib/catalog.t
 import { TextBlock } from "../lib/text-block"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
-import { GUIDE_META, mcpConfig, type GuideMeta } from "../lib/guide-list"
+import { GUIDE_META, mcpConnections, mcpSetup, type GuideMeta } from "../lib/guide-list"
 import { ArrowLeftIcon, ArrowRightIcon, FrameworkIcon, ReactIcon, SolidIcon, UiSdkIcon, ViteIcon } from "../lib/icons"
 
 const label = () => FRAMEWORK_INFO[framework()].label
@@ -372,11 +372,34 @@ function McpGuide() {
           height={275}
         />
       </a>
-      <h2 id="connect">Connect your agent</h2>
+      <h2 id="cli">Run from the terminal</h2>
       <p>
-        Use Node.js 22.18 or later and Chrome or Chromium. Add Sodium MCP to your client’s stdio server configuration.
+        Run one command for a JSON report without connecting an MCP server. Use <code>npx sodium-mcp</code> or the{" "}
+        <code>sodium</code> command installed by <code>npm install -g sodium-mcp</code>. The{" "}
+        <a href="/docs/skills#sodium-cli">sodium-cli skill</a> teaches your agent this workflow.
       </p>
-      <TextBlock text={JSON.stringify(mcpConfig, null, 2)} />
+      <TextBlock
+        text={`npx sodium-mcp components "copy to clipboard" --limit 5
+url=http://localhost:5173
+npx sodium-mcp inspect "$url" --a11y --fail-on-findings
+npx sodium-mcp capture "$url" --click '#save' --out save.jpg
+npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate --diff --out motion.jpg`}
+      />
+      <p>
+        Search components without a browser. For the other commands, use local Chromium and replace the URL and{" "}
+        <code>#save</code> with your page and control. Add <code>--out</code> to save a screenshot, filmstrip or
+        comparison sheet as a JPEG. In CI, <code>inspect --fail-on-findings</code> exits with code 2 if any viewport has
+        layout or accessibility findings.
+      </p>
+      <h2 id="connect">Connect your agent</h2>
+      <p>{mcpSetup}</p>
+      <For each={mcpConnections}>{(client) => <TextBlock title={client.title} text={client.text} />}</For>
+      <p class="mcp-toolsets">
+        To load fewer tools, append <code>--tools=browser</code> for the ten browser tools or{" "}
+        <code>--tools=registry</code> for <code>sodium_components</code> alone. The default <code>--tools=all</code>{" "}
+        enables both and lets you check a live page against the registry. The flag overrides{" "}
+        <code>SODIUM_MCP_TOOLS</code>.
+      </p>
       <h2 id="design-loop">Design loop</h2>
       <p>
         A button can look right at rest and still slip out from under the pointer on hover. Open the running page, find
@@ -418,7 +441,9 @@ function McpGuide() {
           or container, or <code>scroll_to</code> to inspect a section farther down the page. If your client lists{" "}
           <code>viewports</code>, try <code>[360, 768, 1280]</code> to compare widths without reloading. Use{" "}
           <code>full_region</code> for a tall example. If available, <code>document</code> compares the original HTML
-          with the rendered metadata and <code>performance</code> reports page weight and the largest assets.
+          with the rendered metadata and <code>performance</code> reports page weight and the largest assets. Set{" "}
+          <code>accessibility: true</code> to check the page or region at each viewport. For JSON alone, set{" "}
+          <code>image: false</code> and omit <code>save_as</code>. This leaves the latest capture intact.
         </dd>
         <dt>
           <code>sodium_snapshot</code>
@@ -466,6 +491,10 @@ function McpGuide() {
         <dd>
           Keep up to 12 named inspections or recordings across page opens. Pass a saved <code>baseline</code> and{" "}
           <code>candidate</code> to pair frames by time since input. Use <code>at_ms</code> to inspect specific moments.
+          Each pair’s <code>pixelDiff</code> gives the changed pixel count, percentage and bounds, or both image sizes
+          when they differ. <code>visualDiff</code> summarizes the pairs and the largest percentage change. Set{" "}
+          <code>diff: true</code> to highlight changed pixels in a third column. To keep the measurements and skip the
+          JPEG, set <code>image: false</code> and omit <code>diff</code>.
         </dd>
       </dl>
 
@@ -477,6 +506,12 @@ function McpGuide() {
           finding identifies the affected element.
         </li>
         <li>
+          <strong>Accessibility findings.</strong> With <code>accessibility: true</code>, <code>sodium_inspect</code>{" "}
+          checks WCAG AA text contrast, unnamed controls, targets smaller than 24 CSS pixels in either dimension,
+          missing image alt text, broken ARIA references and skipped heading levels. Review up to five examples per
+          issue. Contrast checks skip background images and gradients.
+        </li>
+        <li>
           <strong>Motion findings.</strong> <code>sodium_capture</code> measures layout shifts, delayed DOM updates
           after clicks and view transitions with a visible outgoing layer missing an exit animation.
         </li>
@@ -485,8 +520,8 @@ function McpGuide() {
           sample ties bounding boxes, transforms and opacity to the nearest recorded frame.
         </li>
         <li>
-          <strong>Accessible state.</strong> Set <code>accessibility</code> to <code>true</code> to see when focus
-          moved, a control expanded or its accessible name changed in Chromium’s computed tree.
+          <strong>Accessible state.</strong> Use <code>accessibility: true</code> on <code>sodium_capture</code> to see
+          when focus moved, a control expanded or its accessible name changed in Chromium’s computed tree.
         </li>
         <li>
           <strong>Hit-target stability.</strong> A hover trace flags movement of the physical target and records which
@@ -555,7 +590,7 @@ function GuideAnswers(props: { guide: GuideMeta }) {
           </div>
         )}
       </For>
-      <Show when={props.guide.prompt && props.guide.href !== "/docs/theming"}>
+      <Show when={props.guide.prompt}>
         <TextBlock title="Agent prompt" text={props.guide.prompt!} />
       </Show>
       <h2 id="related">Related guides and examples</h2>

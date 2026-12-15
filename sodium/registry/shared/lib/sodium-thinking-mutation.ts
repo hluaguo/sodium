@@ -5,6 +5,8 @@ export const thinkingPhases = {
   composing: "Composing",
   listening: "Listening",
   searching: "Searching",
+  writing: "Writing",
+  verifying: "Verifying",
   planning: "Planning",
   connecting: "Connecting",
   working: "Working",
@@ -53,6 +55,7 @@ function advance(p: Particle, form: Form, t: number, follow: number, rows: numbe
       z = 0.45 * sin(v) + 0.42 * cos(2 * u - t)
       break
     }
+    case "writing":
     case "composing": {
       const u = a + (band - 0.5) * 0.88 * sin(t * 0.82 + 0.9)
       const tilt = 0.61 * sin(2 * u + t * 0.7) + 0.2 * cos(u - t)
@@ -101,6 +104,7 @@ function advance(p: Particle, form: Form, t: number, follow: number, rows: numbe
       weight = node ? Number(p.id % stride === 0) : 0.72 + 0.28 * sin(113 * seed + t * 3)
       break
     }
+    case "verifying":
     case "solving": {
       const u = index * turn
       const r = 0.68 + 0.27 * cos(3 * u + t) + 0.035 * cos(angle)

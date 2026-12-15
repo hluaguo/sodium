@@ -112,9 +112,9 @@
   .cat-card-meta,
   .exhibit-head,
   .primitives-showcase,
+  .template-tabs,
   .template-head,
   .template-anatomy,
-  .template-mobile-anatomy,
   .brand-page,
   .home-heading,
   .workbench-index,
@@ -798,9 +798,13 @@ h3:not([data-sodium-block] *) {
   border-top: 1px solid var(--hairline);
 }
 
-.footer-brand {
+.footer-inner a {
   display: inline-flex;
   align-items: center;
+  min-height: 1.5rem;
+}
+
+.footer-brand {
   gap: 0.5rem;
   text-decoration: none;
 }
@@ -2061,6 +2065,14 @@ table.keys td:first-child {
 .mcp-guide .doc-head > p {
   font-size: 1.125rem;
   line-height: 1.5;
+}
+.mcp-toolsets > code {
+  white-space: nowrap;
+}
+@media (hover: none) {
+  .mcp-guide .code-copy {
+    opacity: 1;
+  }
 }
 .skills-guide {
   & .code pre {

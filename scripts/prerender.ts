@@ -48,7 +48,7 @@ import {
   themeModeExample,
   tokenGroups,
 } from "../site/lib/foundations.ts"
-import { GUIDE_META, mcpConfig } from "../site/lib/guide-list.ts"
+import { GUIDE_META, mcpConnections, mcpSetup } from "../site/lib/guide-list.ts"
 import {
   absoluteUrl,
   itemKind,
@@ -357,8 +357,8 @@ function guideBody(meta: PageMeta) {
   } else if (guide.href === "/docs/mcp") {
     out.push(
       '<h2 id="connect">Connect your agent</h2>',
-      "<p>Use Node.js 22.18 or later and Chrome or Chromium. Add Sodium MCP to your client’s stdio server configuration.</p>",
-      code(JSON.stringify(mcpConfig, null, 2), "json"),
+      `<p>${esc(mcpSetup)}</p>`,
+      ...mcpConnections.flatMap(({ title, text, language }) => [`<h3>${esc(title)}</h3>`, code(text, language)]),
     )
   }
   out.push(

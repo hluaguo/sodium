@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server"
-import type { z } from "zod"
+import { z } from "zod"
 import type { Session } from "../browser/session.ts"
 import type { RegistryClient } from "../registry/client.ts"
 import { conciseError, ToolError } from "../util/errors.ts"
@@ -17,25 +17,47 @@ type Annotations = {
   openWorldHint: boolean
 }
 
-export type Tool<Input extends z.ZodObject = z.ZodObject> = {
+export type Tool<Input extends z.ZodObject = z.ZodObject, Args = z.output<Input>> = {
   name: string
   title: string
   description: string
   input: Input
+  parse?: (args: unknown) => Args
   annotations: Annotations
-  run(args: z.output<Input>, context: ToolContext): Promise<ToolOutput>
+  run(args: Args, context: ToolContext): Promise<ToolOutput>
 }
 
-export function defineTool<Input extends z.ZodObject>(tool: Tool<Input>): Tool<Input> {
+export function defineTool<Input extends z.ZodObject, Args = z.output<Input>>(
+  tool: Tool<Input, Args>,
+): Tool<Input, Args> {
   return tool
 }
 
+function inputSchema({ input, parse }: Tool<z.ZodObject, unknown>) {
+  const schema = z.toJSONSchema(input, {
+    io: "input",
+    override({ jsonSchema }) {
+      if (jsonSchema.minimum === Number.MIN_SAFE_INTEGER) delete jsonSchema.minimum
+      if (jsonSchema.maximum === Number.MAX_SAFE_INTEGER) delete jsonSchema.maximum
+    },
+  })
+  delete schema.$schema
+  const standard = (parse ? z.unknown() : input)["~standard"]
+  return { "~standard": { ...standard, jsonSchema: { ...standard.jsonSchema, input: () => schema } } }
+}
+
 export function errorOutput(error: unknown): ToolOutput {
+  if (error instanceof z.ZodError) {
+    const issue = error.issues[0]
+    const field = issue.code === "invalid_union" ? issue.errors.flat().find((item) => item.path.length) : undefined
+    const path = [...issue.path, ...(field?.path ?? [])].join(".")
+    error = new ToolError(`${path || "Input"}: ${field?.message ?? issue.message}`)
+  }
   if (error instanceof ToolError) return { value: { error: error.message, ...error.details }, failed: true }
   return { value: { error: conciseError(error) }, failed: true }
 }
 
-export function registerTools(server: McpServer, tools: Tool<any>[], context: ToolContext) {
+export function registerTools(server: McpServer, tools: Tool<z.ZodObject, unknown>[], context: ToolContext) {
   const lock = new Mutex()
   for (const tool of tools) {
     server.registerTool(
@@ -43,14 +65,14 @@ export function registerTools(server: McpServer, tools: Tool<any>[], context: To
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.input,
+        inputSchema: inputSchema(tool),
         annotations: { title: tool.title, ...tool.annotations },
       },
       async (args: unknown) => {
         const output = await lock.run(async () => {
           let result: ToolOutput
           try {
-            result = await tool.run(args as never, context)
+            result = await tool.run(tool.parse ? tool.parse(args) : args, context)
           } catch (error) {
             result = errorOutput(error)
           }

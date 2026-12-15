@@ -2,7 +2,7 @@ import type { ElementHandle, Page } from "playwright-core"
 import { z } from "zod"
 import { bridgeAct, failedOutcome, type Step as BridgeStep } from "../page/bridge.ts"
 import { scrollNearest, trackPathFocus, visibleRegion } from "../page/scripts.ts"
-import { ensureReachable, resolve, Target } from "../page/targets.ts"
+import { ensureReachable, resolve, Target, WireTarget } from "../page/targets.ts"
 import { conciseError, errorMessage, ToolError } from "../util/errors.ts"
 import { DeadlineError, monotonic, sleep, withDeadline } from "../util/time.ts"
 
@@ -47,9 +47,6 @@ const PointerPath = z
     target: Target.optional(),
   })
   .strict()
-  .describe(
-    "Traverse waypoints at a timed cadence. With a target, coordinates are fractions of its initial visible bounds.",
-  )
 const Act = z.object({ kind: z.literal("act"), steps: z.array(Step).min(1).max(30) }).strict()
 
 const inputs = [Idle, Pointer, Click, Drag, Key, TypeText, Scroll, Move, PointerPath, Act] as const
@@ -59,6 +56,25 @@ const InputStep = z.object({ action: InputAction, delay_ms: z.number().int().min
 const Sequence = z.object({ kind: z.literal("sequence"), steps: z.array(InputStep).min(1).max(12) }).strict()
 
 export const Action = z.discriminatedUnion("kind", [...inputs, Sequence])
+
+const actionKinds = Action.options.flatMap(({ shape: { kind } }) => ("options" in kind ? kind.options : [kind.value]))
+
+export const WireAction = z.strictObject({
+  kind: z.enum(actionKinds),
+  target: WireTarget.optional(),
+  hold_ms: Click.shape.hold_ms.unwrap().optional(),
+  dx: Drag.shape.dx.optional(),
+  dy: Drag.shape.dy.optional(),
+  key: Key.shape.key.optional(),
+  text: TypeText.shape.text.optional(),
+  delay_ms: TypeText.shape.delay_ms.unwrap().optional(),
+  container: Scroll.shape.container,
+  x: Move.shape.x.optional(),
+  y: Move.shape.y.optional(),
+  points: PointerPath.shape.points.optional(),
+  duration_ms: PointerPath.shape.duration_ms.unwrap().optional(),
+  steps: z.array(z.looseObject({})).optional().describe("act {ref,action,args?} or sequence {action,delay_ms?}."),
+})
 
 export type InputAction = z.output<typeof InputAction>
 export type Action = z.output<typeof Action>

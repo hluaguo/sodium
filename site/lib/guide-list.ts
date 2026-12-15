@@ -21,7 +21,7 @@ export const GUIDE_META: GuideMeta[] = [
     group: "Start here",
     href: "/docs",
     title: "Get Started",
-    pageTitle: "Install Sodium in React or Solid with CSS or Tailwind",
+    pageTitle: "Install Sodium UI in React or Solid with CSS or Tailwind",
     answers: [
       {
         id: "npm",
@@ -44,15 +44,15 @@ export const GUIDE_META: GuideMeta[] = [
 
     detail: "Set up Sodium by hand or with an agent",
     description:
-      "Install Sodium in a React 19 or Solid 2 project: add UI SDK, copy the plain CSS or Tailwind v4 theme, then copy components from the registry by hand or with a coding agent.",
-    keywords: ["installation", "install", "setup", "theme", "start", "vite"],
+      "Set up Sodium UI for React 19 or Solid 2. Add UI SDK, choose plain CSS or Tailwind v4, then copy components by hand or with a coding agent using Sodium MCP.",
+    keywords: ["sodium ui", "installation", "install", "setup", "theme", "start", "vite"],
     markdown: "/llms.txt",
   },
   {
     group: "Start here",
     href: "/docs/introduction",
     title: "Introduction",
-    pageTitle: "How Sodium’s four UI layers work",
+    pageTitle: "How the four layers of Sodium UI work",
     answers: [
       {
         id: "choose-a-layer",
@@ -132,14 +132,20 @@ export const GUIDE_META: GuideMeta[] = [
   {
     group: "Foundations",
     href: "/docs/theming",
-    title: "Theming",
-    pageTitle: "Custom CSS themes and dark mode in React and Solid",
-    detail: "Preview component styles and copy a light and dark theme",
+    title: "Theme Studio",
+    pageTitle: "Sodium UI Theme Studio for CSS and Tailwind v4",
+    detail: "Customize a preset and share a light and dark theme",
     description:
-      "Customize Sodium in React or Solid by overriding --sd-* CSS variables after the theme import. Preview light and dark modes and copy the CSS for your app.",
-    keywords: ["theme", "dark mode", "light", "customize", "radius", "css", "tailwind", "color scheme"],
+      "Tune a Sodium UI preset in light and dark mode. Share a link or export CSS, Tailwind v4 or an agent prompt.",
+    keywords: ["theming", "presets", "dark mode", "light", "customize", "radius", "css", "tailwind", "color scheme"],
     markdown: "/docs/theming.md",
     answers: [
+      {
+        id: "share-theme",
+        question: "What does a theme link include?",
+        answer:
+          "The link includes your preset and slider values for both modes. The project name and sync setting stay in the preview.",
+      },
       {
         id: "apply-theme",
         question: "Where do I put my theme overrides?",
@@ -164,8 +170,6 @@ export const GUIDE_META: GuideMeta[] = [
       ["/components/input", "Input"],
       ["/components/button", "Button"],
     ],
-    prompt:
-      "Apply the CSS below after the Sodium theme import. Verify the primary button and input in light, dark and system modes. Check keyboard focus and leave unrelated styles unchanged.",
   },
   {
     group: "Foundations",
@@ -270,11 +274,14 @@ export const GUIDE_META: GuideMeta[] = [
     ],
     detail: "Inspect layout defects and compare Chromium interaction filmstrips",
     description:
-      "Record clicks, hovers and keypresses in local Chromium from your coding agent. Inspect layout shifts and compare the same interaction before and after a fix.",
+      "Use Sodium MCP to record clicks, hovers and keypresses in local Chromium from your coding agent. Inspect layout shifts and compare motion in Sodium UI or any web app.",
     keywords: [
       "mcp",
       "inspect",
       "audit",
+      "accessibility",
+      "contrast",
+      "pixel diff",
       "layout",
       "motion",
       "ui",
@@ -328,3 +335,12 @@ export const GUIDE_META: GuideMeta[] = [
 ]
 
 export const mcpConfig = { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.1"] } } }
+const { command, args } = mcpConfig.mcpServers["sodium-mcp"]
+const addServer = `mcp add sodium-mcp -- ${command} ${args.join(" ")}`
+export const mcpSetup =
+  "Use Node.js 22.18 or later. Browser tools also need Chrome or Chromium. Run the command for your client or copy the JSON into its stdio configuration."
+export const mcpConnections = [
+  { title: "Claude Code", text: `claude ${addServer}`, language: "bash" },
+  { title: "Codex", text: `codex ${addServer}`, language: "bash" },
+  { title: "Stdio JSON", text: JSON.stringify(mcpConfig, null, 2), language: "json" },
+]
