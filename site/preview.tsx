@@ -6,6 +6,7 @@ import examples from "virtual:sodium-docs/examples"
 import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
 import "@registry/shared/styles/theme.css"
+import { DesktopPreview } from "./lib/desktop-preview"
 import "./preview.css"
 import "./agent"
 
@@ -41,15 +42,17 @@ if (Object.hasOwn(examples, id)) {
           </div>
         )}
       >
-        <Loading
-          fallback={
-            <span class="preview-message" role="status" data-agent-hidden>
-              Loading example…
-            </span>
-          }
-        >
-          <Example />
-        </Loading>
+        <DesktopPreview viewport={example.viewport}>
+          <Loading
+            fallback={
+              <span class="preview-message" role="status" data-agent-hidden>
+                Loading example…
+              </span>
+            }
+          >
+            <Example />
+          </Loading>
+        </DesktopPreview>
       </Errored>
     ),
     root,

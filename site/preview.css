@@ -33,3 +33,17 @@ body {
 .preview-message :is(h1, a) {
   color: var(--sd-fg);
 }
+
+#example[data-template] {
+  --sd-agent-height: 100dvh;
+  --sd-block-radius: 0px;
+}
+#example[data-template] [data-sd-agent-shell] {
+  border: 0;
+}
+#example[data-template] .desktop-notice:not([data-open]) {
+  min-height: 100svh;
+}
+#example[data-template] .desktop-notice[data-open] + .desktop-scroll .desktop-canvas {
+  --sd-agent-height: calc(100dvh - 3.75rem);
+}

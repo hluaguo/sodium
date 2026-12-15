@@ -161,9 +161,13 @@ function sodiumDocs(): Plugin {
         for (const item of registry) {
           if (item.type !== "registry:ui") continue
           const add = (id: string, title: string, source: string) => {
-            const template = item.layer === "template" ? "template:true," : ""
+            const meta = JSON.stringify({
+              title,
+              template: item.layer === "template" || undefined,
+              viewport: item.viewport,
+            })
             const path = JSON.stringify("/sodium/registry/" + source)
-            entries.push(`${JSON.stringify(id)}:{title:${JSON.stringify(title)},${template}load:()=>import(${path})}`)
+            entries.push(`${JSON.stringify(id)}:{...${meta},load:()=>import(${path})}`)
           }
           add(item.name, item.title, examplePath(item, "solid"))
           for (const variant of variantsFor(item.name))

@@ -6,8 +6,10 @@ import {
   referenceColumns,
   referenceRow,
   themeModeExample,
+  themeTailwind,
   tokenGroups,
 } from "../site/lib/foundations.ts"
+import { defaultTheme, themePresets, themeUrl } from "../site/lib/theme-settings.ts"
 import { GUIDE_META } from "../site/lib/guide-list.ts"
 import { absoluteUrl } from "../site/lib/seo.ts"
 import { recipeDocs, recipeHref, recipes } from "../sodium/registry/recipes.ts"
@@ -91,7 +93,18 @@ for (const guide of GUIDE_META) {
             `> ${skill.prompt}`,
           ]),
         ]),
-    ...(guide.href === "/docs/theming" ? ["## Switch color schemes", "```ts\n" + themeModeExample + "\n```"] : []),
+    ...(guide.href === "/docs/theming"
+      ? [
+          "## Presets",
+          themePresets
+            .map(({ name, settings }) => `- [${name}](${themeUrl(settings, absoluteUrl(guide.href))})`)
+            .join("\n"),
+          "## Tailwind v4",
+          "```css\n" + themeTailwind(defaultTheme) + "\n```",
+          "## Switch color schemes",
+          "```ts\n" + themeModeExample + "\n```",
+        ]
+      : []),
     ...guide.answers.map((item) => `## ${item.question}\n\n${item.answer}`),
   ]
   if (guide.href === "/docs/design-tokens") {

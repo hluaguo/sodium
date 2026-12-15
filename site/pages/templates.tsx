@@ -1,21 +1,22 @@
-import { createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
-import { installPrompt } from "../lib/catalog.ts"
-import { partsOf, type RegistryItem } from "../lib/catalog.ts"
+import { installPrompt, partsOf, type RegistryItem } from "../lib/catalog.ts"
 import { itemHref, LAYER_LABELS, TEMPLATES } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
-import { mountNearby } from "../lib/mount-nearby"
 import { CopyButton, SparkIcon } from "../lib/copy"
 import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
 import { ArrowIcon } from "../lib/icons"
 import { prefersReducedMotion, useGlide } from "../lib/motion"
 import { ShowcaseHead } from "./showcase-head"
+import { DesktopPreview } from "../lib/desktop-preview"
+import { ExpandIcon, FullPageStage } from "../lib/full-page-stage"
 import "./showcase.css"
 import "./templates.css"
 
 const LOCATE_DELAY = 160
+const COLLAPSED_PARTS = 10
 
 type Mark = { x: number; y: number; w: number; h: number; label: string }
 
@@ -29,11 +30,20 @@ function scrollerOf(el: HTMLElement, stage: HTMLElement) {
   return null
 }
 
-function Template(props: { item: RegistryItem }) {
-  const parts = createMemo(() => partsOf(props.item.name))
+function initialTemplate(): string {
+  if (typeof location === "undefined") return TEMPLATES[0]!.name
+  const raw = location.hash.replace(/^#(?:template-)?/, "")
+  return TEMPLATES.some((item) => item.name === raw) ? raw : TEMPLATES[0]!.name
+}
+
+function TemplatePanel(props: { item: RegistryItem }) {
+  const parts = createMemo(() => {
+    const all = partsOf(props.item.name)
+    return LAYER_LABELS.flatMap(([layer]) => all.filter((part) => part.layer === layer))
+  })
   const [marks, setMarks] = createSignal<Mark[]>([])
+  const [showAllParts, setShowAllParts] = createSignal(false)
   let stage: HTMLDivElement | undefined
-  const { mounted, mount } = mountNearby(() => stage)
   let anatomy: HTMLElement | undefined
   let glide: HTMLSpanElement | undefined
   let located: RegistryItem | null = null
@@ -99,6 +109,14 @@ function Template(props: { item: RegistryItem }) {
     }, LOCATE_DELAY)
   }
 
+  createEffect(
+    () => props.item.name,
+    () => {
+      setShowAllParts(false)
+      locate(null)
+    },
+  )
+
   onSettled(() => {
     const resize = new ResizeObserver(measure)
     if (stage) resize.observe(stage)
@@ -109,56 +127,46 @@ function Template(props: { item: RegistryItem }) {
     }
   })
 
+  const [expanded, setExpanded] = createSignal(false)
+  let expandButton: HTMLButtonElement | undefined
+  const closeExpanded = () => {
+    setExpanded(false)
+    expandButton?.focus()
+  }
+
   const enter = (item: RegistryItem) => {
-    mount()
     if (item.layer !== "primitive") prefetchComponent(item.name)
     locate(item)
   }
 
-  function AnatomyLinks() {
-    return (
-      <>
-        <For each={LAYER_LABELS}>
-          {([layer, label]) => (
-            <Show when={parts().some((part) => part.layer === layer)}>
-              <div class="template-layer">
-                <span class="template-layer-label">{label}</span>
-                <ul>
-                  <For each={parts().filter((part) => part.layer === layer)}>
-                    {(part) => (
-                      <li>
-                        <a
-                          href={itemHref(part)}
-                          onPointerEnter={() => enter(part)}
-                          onFocus={() => enter(part)}
-                          onBlur={() => locate(null)}
-                        >
-                          <span>{part.title}</span>
-                          <ArrowIcon />
-                        </a>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </div>
-            </Show>
-          )}
-        </For>
-      </>
-    )
-  }
+  const visibleParts = createMemo(() => (showAllParts() ? parts() : parts().slice(0, COLLAPSED_PARTS)))
+  const hiddenCount = createMemo(() => Math.max(0, parts().length - visibleParts().length))
 
   return (
-    <section class="template" aria-labelledby={`template-${props.item.name}`}>
+    <section
+      class="template"
+      role="tabpanel"
+      id={`panel-${props.item.name}`}
+      data-viewport={props.item.viewport}
+      aria-labelledby={`tab-${props.item.name}`}
+    >
       <header class="template-head" data-agent-hidden>
-        <h2
-          class="template-title"
-          aria-description={props.item.description}
-          id={`template-${props.item.name}`}
-          data-toc-skip
-        >
-          {props.item.title}
-        </h2>
+        <div class="template-heading">
+          <div class="template-title-row">
+            <h2
+              class="template-title"
+              aria-description={props.item.description}
+              id={`template-${props.item.name}`}
+              data-toc-skip
+            >
+              {props.item.title}
+            </h2>
+            <Show when={props.item.viewport === "desktop"}>
+              <span class="desktop-badge">Desktop</span>
+            </Show>
+          </div>
+          <p class="template-summary">{props.item.description}</p>
+        </div>
         <div class="template-actions">
           <CopyButton
             text={() => installPrompt(props.item.name, location.origin, framework(), tokenSystem())}
@@ -167,41 +175,57 @@ function Template(props: { item: RegistryItem }) {
             icon={<SparkIcon />}
             variant="ghost"
           />
+          <button
+            ref={expandButton}
+            type="button"
+            class="template-action template-expand"
+            title="Expand full page"
+            aria-label={`Expand ${props.item.title} full page`}
+            aria-expanded={expanded() ? "true" : "false"}
+            onClick={() => {
+              locate(null)
+              setExpanded(true)
+            }}
+          >
+            <ExpandIcon />
+            <span>Full page</span>
+          </button>
           <a
-            class="template-open"
+            class="template-action template-open"
             title="Open page"
             href={itemHref(props.item)}
             aria-label={`Open page for ${props.item.title}`}
             onPointerEnter={() => prefetchComponent(props.item.name)}
             onFocus={() => prefetchComponent(props.item.name)}
           >
+            <span>Docs</span>
             <ArrowIcon />
           </a>
         </div>
       </header>
       <div class="template-body">
-        <details class="template-mobile-anatomy" data-agent-hidden>
-          <summary>
-            Built from <span>{parts().length} parts</span>
-          </summary>
-          <nav aria-label={`Built from, ${props.item.title}`}>
-            <AnatomyLinks />
-          </nav>
-        </details>
         <div class="template-stage" data-sodium-block ref={stage}>
-          <Show when={mounted()} fallback={<div class="template-pending" data-agent-hidden />}>
-            <Errored
-              fallback={(_, retry) => (
-                <button class="load-error-retry" type="button" data-agent-hidden onClick={() => retry()}>
-                  Retry preview
-                </button>
-              )}
-            >
-              <Loading fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}>
-                <Dynamic component={previewDemos[props.item.name]} headingLevel={3} />
-              </Loading>
-            </Errored>
-          </Show>
+          <For each={[props.item]}>
+            {(current) => (
+              <Errored
+                fallback={(_, retry) => (
+                  <button class="load-error-retry" type="button" data-agent-hidden onClick={() => retry()}>
+                    Retry preview
+                  </button>
+                )}
+              >
+                <FullPageStage expanded={expanded()} item={current} onClose={closeExpanded}>
+                  <DesktopPreview viewport={current.viewport}>
+                    <Loading
+                      fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}
+                    >
+                      <Dynamic component={previewDemos[current.name]} headingLevel={3} />
+                    </Loading>
+                  </DesktopPreview>
+                </FullPageStage>
+              </Errored>
+            )}
+          </For>
           <div class="template-marks" aria-hidden="true" data-agent-hidden>
             <For each={marks()}>
               {(mark) => (
@@ -227,8 +251,37 @@ function Template(props: { item: RegistryItem }) {
           onPointerLeave={() => locate(null)}
         >
           <span class="nav-indicator template-anatomy-indicator" ref={glide} aria-hidden="true" />
-          <h3 class="template-anatomy-title">Built from</h3>
-          <AnatomyLinks />
+          <span class="template-anatomy-label">
+            Built from <span>{parts().length}</span>
+          </span>
+          <ul class="template-parts">
+            <For each={visibleParts()}>
+              {(part) => (
+                <li>
+                  <a
+                    href={itemHref(part)}
+                    onPointerEnter={() => enter(part)}
+                    onFocus={() => enter(part)}
+                    onBlur={() => locate(null)}
+                  >
+                    <span>{part.title}</span>
+                  </a>
+                </li>
+              )}
+            </For>
+            <Show when={parts().length > COLLAPSED_PARTS}>
+              <li>
+                <button
+                  type="button"
+                  class="template-parts-more"
+                  aria-expanded={showAllParts() ? "true" : "false"}
+                  onClick={() => setShowAllParts((open) => !open)}
+                >
+                  {showAllParts() ? "Show fewer" : `+${hiddenCount()} more`}
+                </button>
+              </li>
+            </Show>
+          </ul>
         </nav>
       </div>
     </section>
@@ -236,11 +289,59 @@ function Template(props: { item: RegistryItem }) {
 }
 
 function Templates() {
+  const [selected, setSelected] = createSignal(initialTemplate())
+  const active = createMemo(() => TEMPLATES.find((item) => item.name === selected()) ?? TEMPLATES[0]!)
+  let tablist: HTMLDivElement | undefined
+
+  const choose = (name: string) => {
+    setSelected(name)
+    if (typeof history !== "undefined") {
+      history.replaceState(null, "", `${location.pathname}#${name}`)
+    }
+  }
+
+  const onTabKeyDown = (event: KeyboardEvent, index: number) => {
+    let next = -1
+    if (event.key === "ArrowRight") next = (index + 1) % TEMPLATES.length
+    else if (event.key === "ArrowLeft") next = (index - 1 + TEMPLATES.length) % TEMPLATES.length
+    else if (event.key === "Home") next = 0
+    else if (event.key === "End") next = TEMPLATES.length - 1
+    if (next < 0) return
+    event.preventDefault()
+    const item = TEMPLATES[next]!
+    choose(item.name)
+    tablist?.querySelector<HTMLButtonElement>(`#tab-${item.name}`)?.focus()
+  }
+
   return (
     <article class="showcase templates-showcase">
       <ShowcaseHead title="Templates" count={TEMPLATES.length} />
+      <div class="template-tabs" role="tablist" aria-label="Templates" data-agent-hidden ref={tablist}>
+        <For each={TEMPLATES}>
+          {(item, index) => {
+            const isSelected = () => active().name === item.name
+            return (
+              <button
+                id={`tab-${item.name}`}
+                type="button"
+                role="tab"
+                class="template-tab"
+                aria-selected={isSelected() ? "true" : "false"}
+                aria-controls={`panel-${item.name}`}
+                tabindex={isSelected() ? 0 : -1}
+                onPointerEnter={() => prefetchComponent(item.name)}
+                onFocus={() => prefetchComponent(item.name)}
+                onClick={() => choose(item.name)}
+                onKeyDown={(event) => onTabKeyDown(event, index())}
+              >
+                <span>{item.title}</span>
+              </button>
+            )
+          }}
+        </For>
+      </div>
       <div class="templates">
-        <For each={TEMPLATES}>{(item) => <Template item={item} />}</For>
+        <TemplatePanel item={active()} />
       </div>
     </article>
   )

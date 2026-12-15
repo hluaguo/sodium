@@ -1,10 +1,24 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { pageMeta, sitePaths } from "../site/lib/seo.ts"
+import { pageMeta, sitePaths, structuredData } from "../site/lib/seo.ts"
 import { registry, FRAMEWORKS, resourcesFor } from "../site/lib/catalog.ts"
 import { gzipSync } from "node:zlib"
 import { createHash } from "node:crypto"
 import { readSnapshot, compareSnapshots } from "../scripts/snapshots.ts"
+
+test("the homepage and catalogs identify Sodium UI and its agent tools", () => {
+  for (const path of ["/", "/components", "/blocks", "/templates", "/primitives", "/recipes"]) {
+    const meta = pageMeta(path)!
+    assert.match(meta.title, /Sodium UI/)
+    assert.match(meta.description, /Sodium UI/)
+    assert.match(meta.description, /Sodium MCP/)
+    const [page] = JSON.parse(structuredData(meta))["@graph"]
+    const site = path === "/" ? page : page.isPartOf
+    assert.equal(site.name, "Sodium")
+    assert.ok(site.alternateName.includes("Sodium UI"))
+    assert.ok(site.alternateName.includes("Sodium MCP"))
+  }
+})
 
 test("every advertised resource has a canonical page or explicitly absent link", () => {
   const paths = new Set(sitePaths())

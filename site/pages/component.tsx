@@ -47,6 +47,8 @@ import {
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
+import { DesktopPreview } from "../lib/desktop-preview"
+import { ExpandIcon, FullPageStage } from "../lib/full-page-stage"
 import "./showcase.css"
 import "./component-docs.css"
 
@@ -160,11 +162,17 @@ function ComponentDocs(props: { item: RegistryItem }) {
   ])
 
   return (
-    <article class={["doc", "component-doc", { "doc-block": !!props.item.showcase }]}>
+    <article
+      data-viewport={props.item.viewport}
+      class={["doc", "component-doc", { "doc-block": !!props.item.showcase }]}
+    >
       <header class="doc-head" data-agent-hidden>
         <div class="component-links">
           <p class="eyebrow">
             <a href={collection().href}>{collection().title}</a>{" "}
+            <Show when={props.item.viewport === "desktop"}>
+              <span class="desktop-badge">Desktop</span>
+            </Show>
             <Show when={!isTemplate()}>
               <span aria-hidden="true">/</span>{" "}
               <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
@@ -505,6 +513,30 @@ function PlaygroundView(props: {
       : []),
   ])
 
+  const [expanded, setExpanded] = createSignal(false)
+  let expandButton: HTMLButtonElement | undefined
+  const closeExpanded = () => {
+    setExpanded(false)
+    expandButton?.focus()
+  }
+  const isTemplate = () => props.item.layer === "template"
+
+  const ExpandButton = () => (
+    <Show when={isTemplate()}>
+      <button
+        ref={expandButton}
+        type="button"
+        class="stage-pill-btn stage-pill-ghost demo-preview-link"
+        aria-label={`Expand ${props.item.title} full page`}
+        aria-expanded={expanded() ? "true" : "false"}
+        onClick={() => setExpanded(true)}
+      >
+        <ExpandIcon />
+        <span>Full page</span>
+      </button>
+    </Show>
+  )
+
   const ResetButton = () => (
     <button
       type="button"
@@ -561,9 +593,18 @@ function PlaygroundView(props: {
               <For each={[revision()]}>
                 {() => (
                   <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
-                    <Loading fallback={<StageSkeleton item={props.item} />}>
-                      <Dynamic component={props.pg.Demo} v={values} />
-                    </Loading>
+                    <FullPageStage
+                      expanded={expanded()}
+                      item={props.item}
+                      settings={settings()}
+                      onClose={closeExpanded}
+                    >
+                      <DesktopPreview viewport={props.item.viewport}>
+                        <Loading fallback={<StageSkeleton item={props.item} />}>
+                          <Dynamic component={props.pg.Demo} v={values} />
+                        </Loading>
+                      </DesktopPreview>
+                    </FullPageStage>
                   </Errored>
                 )}
               </For>
@@ -575,6 +616,7 @@ function PlaygroundView(props: {
           fallback={
             <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
               <ResetButton />
+              <ExpandButton />
               <PreviewLink id={props.item.name} settings={settings()} />
             </div>
           }
@@ -586,6 +628,7 @@ function PlaygroundView(props: {
                 Customize
               </CollapsibleTrigger>
               <ResetButton />
+              <ExpandButton />
               <PreviewLink id={props.item.name} settings={settings()} />
             </div>
             <CollapsiblePanel keepMounted class="customize-panel">

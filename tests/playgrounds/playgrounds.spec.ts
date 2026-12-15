@@ -19,9 +19,25 @@ const screenshots = process.env.SODIUM_SCREENSHOTS === "1"
 
 const stage = (page: Page) => page.locator(".stage-demo")
 
-async function checkBlockLayout(page: Page, name: string) {
-  for (const [width, theme] of blockLayouts(name)) {
-    await page.setViewportSize({ width, height: 900 })
+const desktopViewport = (name: string) =>
+  name === "agent-studio" || name === "execution-inspector"
+    ? { width: 1920, height: 1080 }
+    : { width: 1440, height: 810 }
+
+async function checkBlockLayout(page: Page, item: (typeof components)[number]) {
+  const { name, viewport } = item
+  const desktop = viewport === "desktop"
+  const wide = desktopViewport(name)
+  const layouts = desktop
+    ? ([
+        [wide.width, "light"],
+        [wide.width, "dark"],
+        [1280, "light"],
+        [1280, "dark"],
+      ] as const)
+    : blockLayouts(name)
+  for (const [width, theme] of layouts) {
+    await page.setViewportSize({ width, height: desktop ? (width === wide.width ? wide.height : 800) : 900 })
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme
     }, theme)
@@ -128,7 +144,7 @@ async function checkBlockLayout(page: Page, name: string) {
     restingExpanded,
   )
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.setViewportSize({ width: 1280, height: desktop ? 800 : 900 })
   await page.evaluate(() => window.scrollTo(0, 0))
 }
 
@@ -139,7 +155,191 @@ async function choose(page: Page, framework: Framework) {
   await panel.getByRole("button", { ...button, pressed: true }).waitFor()
 }
 
-const usesClipboard = (name: string) => name === "copy-button" || name === "code-block"
+const usesClipboard = (name: string) => ["copy-button", "code-block", "git-history", "design-preview"].includes(name)
+
+async function checkDesignPreview(page: Page) {
+  const preview = stage(page).locator('[data-slot="design-preview"]')
+  const canvas = preview.getByRole("group", { name: "Page preview" })
+  const inspector = preview.getByRole("complementary", { name: "Element inspector" })
+  const mode = preview.getByRole("button", { name: "Design mode" })
+  const subscribe = canvas.getByRole("button", { name: "Pin Start subscription" })
+  const title = canvas.getByRole("button", { name: "Pin Checkout" })
+  const note = inspector.getByRole("textbox", { name: "Fix note" })
+  await expect(mode).toHaveAttribute("aria-pressed", "true")
+  await expect(subscribe).toHaveAttribute("aria-pressed", "true")
+  await expect(inspector).toContainText("Increase the touch target from 40 to 44px.")
+  await expect(inspector.locator("dd")).toHaveText(["500 14px Geist", "0 16px", "12px", "16.8:1"])
+  await title.hover()
+  await expect(title.locator("[data-sd-preview-bounds]")).toHaveCSS("opacity", "1")
+  await expect(subscribe).toHaveAttribute("aria-pressed", "true")
+  await title.click()
+  await expect(inspector.locator("code")).toHaveText("#checkout h1")
+  await expect(inspector.locator("[data-sd-preview-issue]")).toHaveCount(0)
+  await note.fill("Align the heading.")
+  await mode.click()
+  await expect(mode).toHaveAttribute("aria-pressed", "false")
+  await expect(inspector).toHaveCount(0)
+  await expect(canvas.getByRole("button", { name: "Checkout", exact: true })).toBeDisabled()
+  await mode.press("Space")
+  await expect(note).toHaveValue("Align the heading.")
+  await subscribe.press("Enter")
+  await expect(note).toHaveValue("")
+  const desktop = await canvas.evaluate((node) => node.clientWidth)
+  await preview.getByRole("radio", { name: "Desktop" }).press("ArrowRight")
+  await expect(preview).toHaveAttribute("data-viewport", "mobile")
+  assert.ok((await canvas.evaluate((node) => node.clientWidth)) < desktop)
+  const width = await subscribe.evaluate((node) => (node as HTMLElement).offsetWidth)
+  await expect(inspector).toContainText(`${width} × 40 px`)
+  const hostTheme = await page.locator("html").getAttribute("data-theme")
+  const theme = (await canvas.getAttribute("data-theme")) === "light" ? "dark" : "light"
+  await preview.getByRole("radio", { name: theme === "dark" ? "Dark" : "Light" }).click()
+  await expect(canvas).toHaveAttribute("data-theme", theme)
+  assert.equal(await page.locator("html").getAttribute("data-theme"), hostTheme)
+  const fix = "Tighten padding to 16px on mobile."
+  await note.fill(fix)
+  const copy = inspector.getByRole("button", { name: "Copy context" })
+  await copy.click()
+  await expect(copy).toHaveAttribute("data-state", "copied")
+  const context = await page.evaluate(() => navigator.clipboard.readText())
+  assert.ok(context.includes("http://localhost:5173/checkout"))
+  assert.ok(context.includes(`(mobile, ${theme})`))
+  assert.ok(context.includes('#checkout button[type="submit"]'))
+  assert.ok(context.includes(`${width} × 40 px`))
+  assert.ok(context.endsWith(fix))
+  await inspector.getByRole("button", { name: "Send to agent" }).click()
+  await expect(inspector.getByRole("button", { name: "Sent to agent" })).toBeVisible()
+  await expect(stage(page).locator("output")).toHaveText(`Sent button · mobile · ${theme} — ${fix}`)
+  await note.clear()
+  await expect(stage(page).locator("output")).toHaveCount(0)
+  await expect(inspector.getByRole("button", { name: "Send to agent" })).toBeVisible()
+  await inspector.getByRole("button", { name: "Clear pin" }).click()
+  await expect(subscribe).toBeFocused()
+  await expect(inspector).toContainText("Select an element")
+  await expect(copy).toHaveCount(0)
+}
+
+async function checkGitHistory(page: Page) {
+  const history = stage(page).getByRole("region", { name: "Git history" })
+  const rows = history.getByRole("option")
+  const selected = history.getByRole("option", { selected: true })
+  const search = history.getByRole("searchbox", { name: "Search commits" })
+  await expect(rows).toHaveCount(9)
+  await expect(selected).toContainText("a011782")
+  await history.getByRole("button", { name: "search.test.ts" }).click()
+  const patch = history.getByRole("group", { name: "Changes in search.test.ts" })
+  await expect(patch).toContainText("restores the previous query")
+  await expect(patch.locator('[data-type="add"]')).toHaveCount(8)
+  await selected.press("End")
+  await expect(rows.last()).toBeFocused()
+  await expect(selected).toContainText("646d625")
+  await selected.press("ArrowUp")
+  await expect(selected).toContainText("v0.4.0")
+  await selected.press("Home")
+  await expect(rows.first()).toBeFocused()
+  await selected.press("ArrowDown")
+  await expect(selected).toContainText("29d0cfc")
+  await expect(history.getByRole("button", { name: /Inspect parent/ })).toHaveCount(2)
+  await history.getByRole("radio", { name: "Worktrees" }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(selected).toContainText("wt/agent-studio")
+  await history.getByRole("radio", { name: "Feature" }).click()
+  await expect(rows).toHaveCount(2)
+  await search.fill("no matching revision")
+  await expect(rows).toHaveCount(0)
+  await history.getByRole("button", { name: "Reset filters" }).click()
+  await expect(rows).toHaveCount(9)
+  await expect(selected).toBeFocused()
+  await expect(search).toHaveValue("")
+  await search.fill("feat/theme-studio")
+  await expect(rows).toHaveCount(1)
+  await history.getByRole("button", { name: "Inspect parent 81161b2" }).click()
+  await expect(selected).toContainText("81161b2")
+  await expect(selected).toBeFocused()
+  await expect(search).toHaveValue("")
+  await history.getByRole("button", { name: "Copy commit SHA" }).click()
+  await history.locator('[data-slot="copy-button"][data-state="copied"]').waitFor()
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "81161b2199d2dec3b7a0ff78830f8cb1a38dab09")
+}
+
+async function checkFleetBoard(page: Page) {
+  const board = stage(page).getByRole("region", { name: "Agent tasks" })
+  const summary = board.locator('[data-slot="fleet-board-summary"] dd')
+  const search = board.getByRole("searchbox", { name: "Search tasks" })
+  const cards = board.locator('[data-slot="fleet-board-card"]')
+  const button = (name: string) => board.getByRole("button", { name, exact: true })
+  const lane = (column: string) => board.locator(`[data-slot="fleet-board-lane"][data-column="${column}"]`)
+  await expect(summary).toHaveText(["2", "2", "1", "2", "88.9k"])
+  await expect(cards).toHaveCount(7)
+  const lanes = board.locator('[data-slot="fleet-board-lane"]')
+  await expect(lanes).toHaveCount(4)
+  assert.ok(
+    await lanes.evaluateAll((nodes) =>
+      nodes.every((node, index) => {
+        const rect = node.getBoundingClientRect()
+        const first = nodes[0].getBoundingClientRect()
+        return (
+          rect.top === first.top &&
+          Math.abs(rect.width - first.width) < 1 &&
+          (!index || rect.left >= nodes[index - 1].getBoundingClientRect().right)
+        )
+      }),
+    ),
+  )
+  await search.fill("REMOTE/vps")
+  await expect(cards).toHaveAttribute("data-id", "build")
+  await board.getByRole("radio", { name: "Local" }).click()
+  await expect(board.getByText("No matching tasks.")).toBeVisible()
+  await button("Reset filters").press("Enter")
+  await expect(search).toBeFocused()
+  await expect(search).toHaveValue("")
+  await expect(cards).toHaveCount(7)
+  await board.getByRole("radio", { name: "All", exact: true }).press("ArrowRight")
+  await expect(cards).toHaveCount(4)
+  await search.fill(" OPUS  .worktrees ")
+  await expect(cards).toHaveAttribute("data-id", "history")
+  const open = button("Open thread for Index Git history")
+  await open.press("Space")
+  await expect(open).toHaveAttribute("aria-expanded", "true")
+  await expect(cards.locator('[data-slot="fleet-board-thread"] code')).toHaveText("studio/.worktrees/git-history")
+  const approve = button("Approve Index Git history")
+  await expect(approve).toHaveAttribute("data-agent-confirm", "Apply the index migration?")
+  await expect(button('Move "Index Git history" to Done')).toHaveAttribute(
+    "data-agent-confirm",
+    "Apply the index migration?",
+  )
+  await approve.press("Enter")
+  await expect(lane("done")).toContainText("Index Git history")
+  await expect(button("Reopen Index Git history")).toBeFocused()
+  await expect(summary).toHaveText(["2", "2", "0", "3", "88.9k"])
+  await expect(board.getByText("Apply the index migration?")).toHaveCount(0)
+  await button("Reopen Index Git history").press("Space")
+  await expect(lane("queued")).toContainText("Index Git history")
+  await button('Move "Index Git history" to Running').press("Enter")
+  await expect(button("Review Index Git history")).toBeFocused()
+  await button("Review Index Git history").click()
+  await expect(lane("review")).toContainText("Index Git history")
+  await button('Move "Index Git history" to Running').press("Enter")
+  await lane("running").getByText("Index Git history").dragTo(lane("done"))
+  await expect(lane("done")).toContainText("Index Git history")
+  await expect(board.locator("[data-drop]")).toHaveCount(0)
+  await button("New task").press("Enter")
+  const title = board.getByRole("textbox", { name: "Task title" })
+  await expect(title).toBeFocused()
+  await title.fill("   ")
+  await expect(button("Create task")).toBeDisabled()
+  await title.press("Escape")
+  await expect(button("New task")).toBeFocused()
+  await button("New task").click()
+  await title.fill("  Retry failed checks  ")
+  await title.press("Enter")
+  await expect(lane("queued").getByText("Retry failed checks", { exact: true })).toBeVisible()
+  await expect(search).toHaveValue("")
+  await expect(board.getByRole("radio", { name: "All", exact: true })).toBeChecked()
+  await expect(cards).toHaveCount(8)
+  await button("Start Retry failed checks").click()
+  await expect(lane("running")).toContainText("Retry failed checks")
+  assert.ok(await cards.evaluateAll((rows) => rows.every((row) => !row.getAnimations().length)))
+}
 
 async function checkFeedbackRoadmap(page: Page) {
   const roadmap = stage(page).locator('[data-slot="feedback-roadmap"]')
@@ -171,6 +371,736 @@ async function checkFeedbackRoadmap(page: Page) {
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label")))
   assert.equal(new Set(names).size, names.length, "Vote labels are unique")
   await original?.dispose()
+}
+
+async function checkAgentStudio(page: Page) {
+  const studio = stage(page).locator('[data-slot="agent-studio"]')
+  const button = (name: string) => studio.getByRole("button", { name, exact: true })
+  const radio = (name: string) => studio.getByRole("radio", { name, exact: true })
+  const toggle = (name: string) => studio.getByRole("switch", { name, exact: true })
+  const picker = (name: string) => studio.getByRole("combobox", { name, exact: true })
+  const pick = async (name: string, choice: string) => {
+    await picker(name).click()
+    await page.getByRole("option", { name: choice, exact: true }).click()
+  }
+  const prompt = studio.getByRole("textbox", { name: "Prompt" })
+  const diff = button("Toggle workbench")
+  const tab = (name: string) => studio.getByRole("tab", { name, exact: true })
+  const totals = (target: ReturnType<typeof button>) =>
+    target.locator("[data-sd-agent-totals] [data-sd-number-readable]")
+
+  const sidebar = button("Toggle sidebar")
+  const review = studio.getByRole("complementary", { name: "Workbench" })
+  const tokens = async () => Number(await studio.getByRole("meter", { name: "Context" }).getAttribute("aria-valuenow"))
+  const before = await tokens()
+  const box = studio.locator("[data-sd-composer-box]")
+  const rail = studio.locator("[data-sd-agent-composer-rail]")
+  await expect(studio.locator('[data-slot="agent-studio-header"] [data-slot="context-usage-meter"]')).toHaveCount(0)
+  await expect(rail.getByRole("meter", { name: "Context" })).toBeVisible()
+  const track = await rail.locator('[data-slot="meter-track"]').boundingBox()
+  assert.ok(track && track.height <= 4 && track.width < 100, "Keep the context meter compact in the utility rail")
+  await expect(review.getByRole("tab")).toHaveText(["Diff", "Preview", "Git", "Trace"])
+  const tools = await box.getByRole("combobox").evaluateAll((triggers) =>
+    triggers.map((trigger) => {
+      const { y, height } = trigger.getBoundingClientRect()
+      return { name: trigger.ariaLabel, y, height }
+    }),
+  )
+  assert.deepEqual(
+    tools.map((tool) => tool.name),
+    ["Model", "Effort", "Mode"],
+  )
+  assert.ok(
+    tools.every((tool) => tool.y === tools[0].y && tool.height === tools[0].height),
+    "Align the composer pickers",
+  )
+  await expect(rail.getByRole("combobox")).toHaveText(["Worktree", "Approval"])
+  await expect(rail.locator("[data-sd-agent-branch]")).toHaveText("fix/search-spacing")
+  await expect(picker("Effort")).toHaveText("Medium")
+  await pick("Effort", "Low")
+  await expect(picker("Effort")).toHaveText("Low")
+  await pick("Effort", "Medium")
+  await expect(sidebar).toHaveAttribute("aria-pressed", "true")
+  await expect(diff).toHaveAttribute("aria-pressed", "true")
+  await expect(totals(diff)).toHaveText(["+6", "−1"])
+  const divider = studio.getByRole("separator", { name: "Resize workbench" })
+  const width = async () => (await review.boundingBox())!.width
+  const initial = await width()
+  await divider.press("ArrowLeft")
+  await expect.poll(width).toBeGreaterThan(initial)
+  await divider.press("ArrowRight")
+  await divider.hover()
+  const handle = (await divider.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(handle.x - 36, handle.y + handle.height / 2, { steps: 4 })
+  await page.mouse.up()
+  await expect.poll(width).toBeGreaterThan(initial + 20)
+  await button("Subagent: Normalize input").press("Enter")
+  await expect(studio.getByText(/Mapped the index/)).toBeVisible()
+  await button("Subagent: Normalize input").press("Space")
+  await tab("Trace").click()
+  await expect(studio.locator("[data-execution-lane]")).toHaveCount(3)
+  await tab("Preview").click()
+  await radio("Mobile").click()
+  await button("Pin Start subscription").click()
+  await button("Send to agent").click()
+  const pin = button("Remove attachment: Pin · button · mobile")
+  await expect(pin).toBeAttached()
+  await tab("Git").click()
+  await expect(studio.locator("[data-sd-git-repo]")).toContainText("fix/search-spacing")
+  const worktrees = studio.locator('[data-sd-git-log] [data-sd-git-ref="worktree"]')
+  await expect(worktrees).toHaveCount(2)
+  await pick("Execution scope", "Local")
+  await expect(worktrees).toHaveCount(1)
+  await expect(worktrees).toContainText("feat/recent-files")
+  await pick("Execution scope", "Worktree")
+  await expect(worktrees).toHaveCount(2)
+  await button("Docs & MCP").click()
+  await expect(studio.locator("[data-sd-git-repo]")).toContainText("sodium-mcp")
+  await expect(pin).toHaveCount(0)
+  await button("Sodium Core").click()
+  await tab("Diff").click()
+  await pin.press("Enter")
+  await expect(pin).toHaveCount(0)
+  const note = studio.getByRole("textbox", { name: "Review comment" })
+  await note.fill("Check Unicode whitespace")
+  await button("Queue comment").click()
+  await expect(note).toHaveValue("")
+  await expect(studio.getByRole("list", { name: "Attachments" })).toContainText("Review · Check Unicode whitespace")
+  await expect(button("Commit")).toBeDisabled()
+  await expect(studio.locator("[data-sd-agent-rail]")).toBeVisible()
+  await expect(button("Sodium Core")).toHaveAttribute("aria-pressed", "true")
+  await button("Terminal").press("Space")
+  const terminal = studio.getByRole("region", { name: "Integrated terminal" })
+  await expect(terminal).toContainText("$ pnpm test search")
+  await tab("dev").click()
+  await expect(terminal).toContainText("pnpm dev")
+  await tab("agent").click()
+  await expect(terminal).toContainText("wt/search-spec")
+  await tab("tests").click()
+  await button("Docs & MCP").click()
+  await expect(button("Fix search spacing")).toBeHidden()
+  await expect(terminal).toContainText("16 tools checked")
+  await expect(review).toContainText("src/tools.ts")
+  await button("Audit guide navigation").click()
+  await button("Labs").click()
+  await expect(button("Audit guide navigation")).toBeHidden()
+  await expect(terminal).toContainText("pnpm bench spring")
+  await expect(picker("Execution scope")).toHaveText("Remote")
+  await button("Docs & MCP").click()
+  await expect(studio.getByRole("heading", { name: "Audit guide navigation" })).toBeVisible()
+  await button("Sodium Core").click()
+  await button("Close terminal").press("Enter")
+  await expect(button("Terminal")).toBeFocused()
+  await expect(button("Terminal")).toHaveAttribute("aria-pressed", "false")
+  await sidebar.press("Space")
+  await expect(button("New thread")).toBeHidden()
+  await sidebar.press("Enter")
+  await button("Reasoning").press("Enter")
+  await expect(studio.getByText(/The index and the search box share/)).toBeVisible()
+  await button("Reasoning").press("Enter")
+  await button("Ran details").press("Space")
+  await expect(studio.getByText(/Expected "salt lake"/)).toBeVisible()
+  await button("Ran details").press("Space")
+
+  const discard = button("Discard: src/search.test.ts #1")
+  await discard.press("Space")
+  await expect(discard).toBeFocused()
+  await expect(totals(diff)).toHaveText(["+2", "−1"])
+  await expect(totals(button("Fix search spacing"))).toHaveText(["+2", "−1"])
+  await expect(review).toContainText("1 pending")
+  await button("Approve: Apply search updates").press("Enter")
+  await expect(studio.locator("[data-sd-agent-request]")).toBeFocused()
+  await expect(studio.locator("[data-sd-plan-footer]")).toHaveText("3 of 4 complete")
+  await expect(button("Keep: src/search.ts #1")).toHaveAttribute("aria-pressed", "true")
+  await expect(discard).toHaveAttribute("aria-pressed", "true")
+  await discard.press("Space")
+  await button("Approve: Apply search updates").press("Space")
+  await expect(studio.locator("[data-sd-plan-footer]")).toHaveText("4 of 4 complete")
+  await expect(review).toContainText("Complete")
+  await expect(studio.locator('[data-slot="thinking-indicator"][data-state="active"]')).toHaveCount(0)
+  await expect(button("Fix search spacing").locator('[data-slot="status-glyph"]')).toHaveAttribute(
+    "data-status",
+    "complete",
+  )
+
+  const segment = studio.locator("[data-sd-context-segment]").last()
+  const original = await segment.elementHandle()
+  await prompt.fill('Test "North   Star"')
+  await prompt.press("Enter")
+  await expect(prompt).toHaveValue("")
+  await expect(studio.locator('[data-slot="message"][data-from="user"]')).toHaveCount(2)
+  await expect(button("Approve: Add search test 2")).toBeVisible()
+  await expect(studio.locator("[data-sd-agent-sent]")).toHaveText("Review · Check Unicode whitespace")
+  await expect(studio.getByRole("list", { name: "Attachments" })).toHaveCount(0)
+  assert.ok((await tokens()) > before)
+  assert.ok(await segment.evaluate((node, previous) => node === previous, original), "Preserve meter segments")
+  await original?.dispose()
+  const patch = studio.getByRole("group", { name: "src/search.test.ts #2" })
+  await expect(patch).toContainText('toBe("north star")')
+  assert.ok(await patch.evaluate((node) => node.scrollWidth <= node.clientWidth))
+  await radio("All changes").press("ArrowLeft")
+  await expect(review.locator('[data-slot="diff-review-hunk"]')).toHaveCount(1)
+  await button("Keep all").press("Enter")
+  await expect(studio.locator("[data-sd-plan-footer]").last()).toHaveText("2 of 2 complete")
+  await radio("All changes").click()
+  await expect(review.locator('[data-decision="kept"]')).toHaveCount(3)
+
+  await prompt.fill("Draft for search")
+  await button("Update install guide").click()
+  await expect(studio.getByRole("heading", { name: "Update install guide" })).toBeVisible()
+  await expect(studio.locator("[data-sd-agent-branch]")).toContainText("docs/quickstart")
+  await expect(picker("Execution scope")).toHaveText("Local")
+  await expect(prompt).toHaveValue("")
+  await expect(review).toContainText("docs/start.md")
+  assert.equal(await tokens(), 5100)
+  await button("Fix search spacing").click()
+  await expect(prompt).toHaveValue("Draft for search")
+  await expect(picker("Execution scope")).toHaveText("Worktree")
+  await expect(review.locator('[data-decision="kept"]')).toHaveCount(3)
+
+  await button("Commit").click()
+  await expect(review).toContainText("Kept changes committed.")
+  await expect(button("Fix search spacing")).toHaveAttribute("aria-description", /Committed/)
+  await expect(button("Fix search spacing")).not.toContainText("+")
+  await expect(diff).not.toContainText("+")
+  await button("Open PR").click()
+  await expect(button("PR #418")).toBeDisabled()
+  await tab("Git").click()
+  await expect(studio.getByRole("option").first()).toContainText("Fix search spacing")
+  await tab("Diff").click()
+  await button("Terminal").click()
+  await expect(terminal).toContainText("3 committed")
+  await button("Close terminal").click()
+
+  await button("Settings").click()
+  await toggle("Prevent sleep while agents run").click()
+  await radio("Detailed").click()
+  await toggle("Desktop notifications").press("Space")
+  await toggle("Double sidebar layout").press("Space")
+  await expect(studio.locator("[data-sd-agent-rail]")).toBeHidden()
+  await expect(picker("Space")).toHaveText("Sodium Core")
+  await pick("Space", "Labs")
+  await expect(button("Tune spring curves")).toBeVisible()
+  await pick("Space", "Sodium Core")
+  await expect(prompt).toHaveValue("Draft for search")
+  await button("Settings").click()
+  await expect(radio("Detailed")).toBeChecked()
+  await expect(toggle("Desktop notifications")).not.toBeChecked()
+  await expect(toggle("Prevent sleep while agents run")).not.toBeChecked()
+  await toggle("Double sidebar layout").click()
+  await expect(studio.locator("[data-sd-agent-rail]")).toBeVisible()
+  await button("Git").click()
+  await studio.getByRole("textbox", { name: "Default base branch" }).fill("dev")
+  await toggle("Auto-review before commit").click()
+  await toggle("Create branch from detached worktree").click()
+  await button("Worktrees").click()
+  await toggle("Isolate parallel threads in worktrees").click()
+  await button("Handoff to local: Pin recent files").click()
+  await button("Clean up: Fix sidebar links").click()
+  await expect(studio.locator("[data-sd-agent-page]")).not.toContainText("fix/guide-links")
+  await button("MCP").click()
+  await toggle("postgres").click()
+  await expect(toggle("postgres")).toBeChecked()
+  await expect(studio.locator("[data-sd-agent-page]")).toContainText("stdio")
+  await button("Environments").click()
+  await radio("Remote").click()
+  await expect(studio.locator("[data-sd-agent-page]")).toContainText(".codex/environment.toml")
+  await button("Skills").click()
+  await button("Global").click()
+  await expect(toggle("extract-taste")).toBeHidden()
+  await toggle("sodium-cli").click()
+  await button("Settings").click()
+  await button("Skills settings").click()
+  await expect(toggle("sodium-cli")).toBeChecked()
+  await toggle("Auto-route project skills").click()
+  await toggle("improve-ui").click()
+  await button("Skills").click()
+  await expect(toggle("improve-ui")).not.toBeChecked()
+  await button("Automations").click()
+  await button("Paused").click()
+  await expect(studio.locator("[data-sd-agent-job]")).toHaveCount(1)
+  await button("Run now: Dependency & token audit").click()
+  await expect(studio.getByText("Paused · Passed just now")).toBeVisible()
+  await toggle("Dependency & token audit").click()
+  await expect(studio.locator("[data-sd-agent-job]")).toHaveCount(0)
+  await button("Active").click()
+  await expect(studio.locator("[data-sd-agent-job]")).toHaveCount(3)
+  await button("New automation").click()
+  await expect(studio.getByRole("textbox", { name: "Automation name" })).toBeFocused()
+  await expect(button("Create automation")).toBeDisabled()
+  await studio.getByRole("textbox", { name: "Automation name" }).fill("Check new guides")
+  await studio.getByRole("textbox", { name: "Instructions" }).fill("Test the guide samples.")
+  await pick("Target project", "guides")
+  await studio.getByRole("textbox", { name: "Schedule" }).fill("Friday at 09:00")
+  await button("Create automation").click()
+  await expect(toggle("Check new guides")).toBeChecked()
+  await button("Run now: Check new guides").click()
+  await expect(studio.locator("[data-sd-agent-job]").first()).toContainText("Passed just now")
+  await button("Threads").click()
+
+  await button("Fleet").click()
+  const lane = (column: string) => studio.locator(`[data-slot="fleet-board-lane"][data-column="${column}"]`)
+  await expect(lane("queued")).toContainText("Check code samples")
+  await expect(lane("running")).toContainText("Pin recent files")
+  await expect(lane("review")).toContainText("Fix sidebar links")
+  await expect(lane("done")).toContainText("Audit focus rings")
+  const lanes = await studio
+    .locator('[data-slot="fleet-board-lane"]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()))
+  assert.equal(lanes.length, 4)
+  assert.ok(lanes.every((lane, index) => lane.y === lanes[0].y && (!index || lane.x >= lanes[index - 1].right)))
+  await sidebar.click()
+  await button("New task").press("Enter")
+  await studio.getByRole("textbox", { name: "Task title" }).fill("Verify redirects")
+  await button("Create task").click()
+  const created = button("Verify redirects")
+  await expect(lane("queued")).toContainText("Verify redirects")
+  await expect(created).toHaveAttribute("aria-description", /Queued, remote/)
+  await button("Start Verify redirects").press("Enter")
+  await expect(created).toHaveAttribute("data-status", "running")
+  await lane("running").getByText("Verify redirects").dragTo(lane("review"))
+  await expect(created).toHaveAttribute("data-status", "waiting")
+  await button("Approve Verify redirects").click()
+  await expect(created).toHaveAttribute("data-status", "complete")
+  await expect(lane("done")).toContainText("Verify redirects")
+  await button("Reopen Verify redirects").click()
+  await expect(created).toHaveAttribute("data-status", "pending")
+  await expect(lane("queued")).toContainText("Verify redirects")
+  await button("Open thread for Verify redirects").click()
+  await expect(studio.getByRole("heading", { name: "Verify redirects" })).toBeVisible()
+  await expect(prompt).toBeFocused()
+  await button("Fleet").click()
+  await button("Approve Fix sidebar links").click()
+  await expect(lane("done")).toContainText("Fix sidebar links")
+  await expect(lane("review")).not.toContainText("Fix sidebar links")
+  await button("Open thread for Fix sidebar links").click()
+  await expect(studio.getByRole("heading", { name: "Fix sidebar links" })).toBeVisible()
+  await expect(button("Commit")).toBeEnabled()
+  await button("New thread").click()
+  await expect(prompt).toBeFocused()
+  await expect(box).toHaveCSS("outline-style", "none")
+  await expect(prompt).toHaveValue("")
+  await expect(studio.locator('[data-slot="message"]')).toHaveCount(0)
+  await expect(studio.getByRole("heading", { name: "What should we build?" })).toBeVisible()
+  await expect(studio.locator('[data-slot="context-usage-meter"]')).toHaveCount(0)
+  await expect(review).toBeHidden()
+  await diff.click()
+  await expect(review).toContainText("No changes proposed.")
+  await button("Close workbench").press("Space")
+  await expect(diff).toBeFocused()
+  await expect(picker("Execution scope")).toHaveText("Remote")
+  await expect(studio.locator("[data-sd-agent-branch]")).toContainText("dev")
+  await pick("Execution scope", "Worktree")
+  await prompt.fill("Plan the migration")
+  await prompt.press("Enter")
+  await expect(studio.getByRole("heading", { name: "Plan the migration" })).toBeVisible()
+  await expect(studio.locator('[data-slot="tool-call"]')).toHaveCount(1)
+  await expect(studio.locator('[data-slot="approval-request"]')).toBeVisible()
+  await expect(review).toContainText("NOTES.md")
+  await expect(review).toContainText("Plan the migration")
+  assert.ok(await studio.evaluate((node) => node.scrollWidth <= node.clientWidth))
+  await button("New thread").click()
+  await button("Test search edge cases").click()
+  await expect(review).toContainText("src/search.test.ts")
+  await expect(review).toContainText("expect(normalize")
+  await expect(picker("Mode")).toHaveText("Goal")
+  await button("Fix search spacing").click()
+  await expect(prompt).toHaveValue("Draft for search")
+  await pick("Mode", "Plan")
+  await prompt.press("Enter")
+  await expect(picker("Mode")).toHaveText("Goal")
+  await expect(studio.getByText("Proposed plan", { exact: true })).toBeVisible()
+  await expect(review.locator('[data-slot="diff-review-hunk"]')).toHaveCount(0)
+  await pick("Permissions", "Auto")
+  await prompt.fill("Apply the plan")
+  await prompt.press("Enter")
+  await expect(review.locator('[data-decision="kept"]')).toHaveCount(1)
+  await expect(button("Commit")).toBeEnabled()
+  await button("Commit").press("Space")
+  await expect(review).toContainText("Kept changes committed.")
+
+  await page.setViewportSize(desktopViewport("agent-studio"))
+  await expect(studio).toBeVisible()
+}
+
+async function checkDesktopNotice(page: Page, root: ReturnType<Page["locator"]> | Page = page) {
+  const notice = root.getByText("Designed for desktop (1024px+)", { exact: true })
+  const app = root.locator('[data-slot="agent-studio"]')
+  const peek = root.getByRole("button", { name: "Preview anyway" })
+  await expect(notice).toBeVisible()
+  await expect(app).toBeHidden()
+  await expect(peek).toHaveAttribute("aria-expanded", "false")
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await peek.press("Enter")
+  const hide = root.getByRole("button", { name: "Hide preview" })
+  await expect(hide).toHaveAttribute("aria-expanded", "true")
+  await expect(app).toBeVisible()
+  const scroll = root.getByRole("region", { name: /Desktop preview, scroll/ })
+  await hide.press("Tab")
+  await expect(scroll).toBeFocused()
+  await scroll.press("ArrowRight")
+  await expect.poll(() => scroll.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
+  assert.ok(await app.evaluate((node) => node.clientWidth >= 1024))
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await hide.press("Space")
+  await expect(peek).toBeFocused()
+  await expect(app).toBeHidden()
+}
+
+async function checkDesktopPreview(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/templates/agent-studio")
+  await expect(page.locator(".component-doc .desktop-badge")).toHaveText("Desktop")
+  await expect(page.getByRole("button", { name: "Preview anyway" })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const copy = await page.getByRole("button", { name: "Copy code", exact: true }).boundingBox()
+  const dock = await page.locator(".site-dock").boundingBox()
+  assert.ok(copy && dock && copy.y + copy.height <= dock.y, "The dock covers the desktop demo's copy controls")
+  assert.ok(
+    await page
+      .locator(".footer-inner a")
+      .evaluateAll((links) => links.every((link) => link.getBoundingClientRect().height >= 24)),
+  )
+  await page.goto("/preview?example=agent-studio")
+  await checkDesktopNotice(page)
+  await page.setViewportSize({ width: 1024, height: 800 })
+  const studio = page.locator('[data-slot="agent-studio"]')
+  await expect(studio).toBeVisible()
+  await expect(page.locator(".desktop-notice")).toHaveCount(0)
+  await page.setViewportSize({ width: 1023, height: 800 })
+  await expect(page.getByRole("button", { name: "Preview anyway" })).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto("/templates")
+  const templateTabs = page.getByRole("tablist", { name: "Templates" })
+  await expect(templateTabs.getByRole("tab")).toHaveCount(7)
+  await templateTabs.getByRole("tab", { name: "Agent Studio", exact: true }).click()
+  const studioCard = page.locator("#panel-agent-studio")
+  await checkDesktopNotice(page, studioCard)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await expect(studio).toBeVisible()
+  await expect(studioCard.locator(".desktop-badge")).toHaveText("Desktop")
+  const expand = studioCard.getByRole("button", { name: "Expand Agent Studio full page" })
+  await expand.click()
+  const region = page.getByRole("region", { name: "Agent Studio full page" })
+  await expect(region).toBeVisible()
+  const box = await region.boundingBox()
+  assert.ok(box && box.width === 1280 && box.height === 800, "Expanded template fills the viewport")
+  await page.keyboard.press("Escape")
+  await expect(region).toHaveCount(0)
+  await expect(expand).toBeFocused()
+  await page.getByRole("tab", { name: "Portfolio", exact: true }).click()
+  await expect(page.locator("#panel-portfolio")).toBeVisible()
+  await page.goto("/templates/agent-studio")
+  const docExpand = page.getByRole("button", { name: "Expand Agent Studio full page" })
+  await docExpand.click()
+  await expect(region).toBeVisible()
+  await page.getByRole("button", { name: "Exit full page" }).click()
+  await expect(region).toHaveCount(0)
+  await expect(docExpand).toBeFocused()
+}
+
+async function checkStudioActivity(page: Page) {
+  await page.setViewportSize(desktopViewport("agent-studio"))
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto("/preview?example=agent-studio")
+  const studio = page.locator('[data-slot="agent-studio"]')
+  const button = (name: string) => studio.getByRole("button", { name, exact: true })
+  const indicator = studio.locator('[data-sd-conversation-content] > [data-slot="thinking-indicator"]:last-child')
+  const live = indicator.locator("[data-sd-thinking-orb]")
+  const elapsed = indicator.locator("[data-sd-number-readable]")
+  await expect(studio.locator('[data-slot="thinking-indicator"][data-state="active"]')).toHaveCount(1)
+  await expect(indicator).toHaveAttribute("data-variant", "mutation")
+  await expect(indicator).toHaveAttribute("data-phase", "verifying")
+  await expect(indicator.locator("[data-sd-thinking-readable]")).toHaveText("Verifying search edge cases")
+  await expect(live).toBeInViewport()
+  await expect(studio.locator('[data-sd-agent-status] [data-slot="status-glyph"]')).toBeVisible()
+  await expect(studio.locator('[data-sd-agent-thread]:not(:has([data-slot="status-glyph"]))')).toHaveCount(0)
+  const delegates = studio.locator('[data-sd-agent-delegate] [data-slot="status-glyph"]')
+  assert.deepEqual(await delegates.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-status"))), [
+    "complete",
+    "running",
+  ])
+  await expect(delegates.first()).toHaveCSS("stroke-width", "1.5px")
+  assert.ok(
+    await studio.evaluate((node) => {
+      const arcs = [...node.querySelectorAll('[data-slot="status-glyph"][data-status="running"] [data-sd-glyph-arc]')]
+      return (
+        arcs.length > 0 &&
+        arcs.every((arc) =>
+          arc
+            .getAnimations()
+            .some(
+              (animation) =>
+                animation.playState === "running" && (animation as CSSAnimation).animationName === "sd-spin",
+            ),
+        )
+      )
+    }),
+    "Running status glyphs should spin when motion is enabled",
+  )
+  const frame = () => live.evaluate((node: HTMLCanvasElement) => node.toDataURL())
+  const initial = await frame()
+  await expect.poll(async () => (await frame()) !== initial).toBe(true)
+  const seconds = await elapsed.textContent()
+  await expect(elapsed).not.toHaveText(seconds!)
+  const advanced = parseInt((await elapsed.textContent())!)
+  await button("Pin recent files").click()
+  await expect(indicator).toHaveAttribute("data-phase", "thinking")
+  await expect(indicator.locator("[data-sd-thinking-readable]")).toHaveText("Inspect the file picker")
+  await button("Fix search spacing").click()
+  await expect(indicator).toHaveAttribute("data-phase", "verifying")
+  assert.ok(parseInt((await elapsed.textContent())!) >= advanced)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect.poll(() => studio.evaluate(runningAnimations)).toBe(0)
+  const still = await frame()
+  await live.evaluate(async () => {
+    for (let i = 0; i < 8; i++) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  })
+  assert.ok((await frame()) === still, "Reduced motion must freeze the activity orb")
+  assert.equal(await studio.evaluate(runningAnimations), 0)
+}
+
+async function checkStudioTrace(page: Page) {
+  await page.setViewportSize(desktopViewport("agent-studio"))
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/preview?example=agent-studio")
+  const studio = page.locator('[data-slot="agent-studio"]')
+  const trace = studio.getByRole("region", { name: "Execution inspector" })
+  const button = (name: string) => studio.getByRole("button", { name, exact: true })
+  const tab = (name: string) => studio.getByRole("tab", { name, exact: true })
+  const radio = (name: string) => trace.getByRole("radio", { name, exact: true })
+  const queue = button("Needs you: Fix search spacing — Apply search updates")
+  const detail = trace.locator("[data-block-inspector]")
+  const code = detail.locator("code")
+  await tab("Trace").click()
+  await expect(trace).toHaveCSS("border-top-width", "0px")
+  await expect(trace).toHaveCSS("border-radius", "0px")
+  await expect(trace.locator("[data-execution-stats] dd")).toHaveText(["48 s", "13", "18.6K", "3"])
+  await expect(radio("Lanes")).toBeChecked()
+  await expect(trace.locator("[data-execution-axis] > span")).toHaveText(["0 ms", "12 s", "24 s", "36 s", "48 s"])
+  await expect(detail.locator("h3")).toHaveText("Apply search updates")
+  await expect(button("Approve run")).toBeInViewport()
+  const arc = trace.locator('[data-status="running"] [data-sd-glyph-arc]').first()
+  await expect(arc).toHaveCSS("animation-name", "none")
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await expect(arc).toHaveCSS("animation-name", "sd-spin")
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect.poll(() => trace.evaluate(runningAnimations)).toBe(0)
+  await radio("Model").click()
+  await expect(trace.locator("[data-execution-span]")).toHaveCount(1)
+  await expect(detail).toContainText("3.4K in · 410 out")
+  await radio("Agent").click()
+  await expect(trace.locator("[data-execution-span]")).toHaveCount(3)
+  await button("Test mixed case (Pi · DeepSeek V4.1)").press("Space")
+  await expect(detail).toContainText("4.9K")
+  await radio("All").click()
+  await radio("Waterfall").click()
+  const tree = trace.getByRole("treegrid", { name: "Execution trace" })
+  const parent = tree.getByRole("row").filter({ hasText: "Test mixed case" })
+  await expect(parent).toHaveAttribute("aria-selected", "true")
+  await parent.locator('[data-slot="waterfall-indicator"]').click()
+  await expect(tree.getByText("Write edge cases")).toBeHidden()
+  await parent.press("ArrowRight")
+  await expect(tree.getByText("Write edge cases")).toBeVisible()
+  await radio("Tool").click()
+  await expect(tree.getByRole("rowheader")).toHaveCount(8)
+  await tree.getByText("Ran pnpm test search").click()
+  const payloads = ["$ pnpm test search", "8 passed (1.2s) · normalize collapses spaces"]
+  await expect(code).toHaveText(payloads)
+  for (const [index, label] of ["Copy input", "Copy output"].entries()) {
+    await button(label).press("Enter")
+    await expect(button(label)).toHaveAttribute("data-state", "copied")
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), payloads[index])
+  }
+  await radio("Gate").click()
+  await expect(code.first()).toContainText("2 files (+6 −1)")
+  await button("Approve run").press("Enter")
+  await expect(code.last()).toHaveText("2 kept")
+  await expect(queue).toHaveCount(0)
+  await expect(studio.locator("[data-sd-plan-footer]")).toHaveText("4 of 4 complete")
+  await expect(studio.locator("[data-sd-agent-request]")).toHaveText("2 kept")
+  await expect(button("Approve run")).toHaveCount(0)
+  await tab("Diff").click()
+  await expect(button("Keep: src/search.ts #1")).toHaveAttribute("aria-pressed", "true")
+  await button("Keep: src/search.test.ts #1").press("Enter")
+  await expect(queue).toBeVisible()
+  await tab("Trace").click()
+  await expect(code.first()).toHaveText("1 file (+4 −0)\nsrc/search.test.ts")
+  await button("Reject run").click()
+  await expect(queue).toHaveCount(0)
+  await expect(code.last()).toHaveText("1 kept · 1 discarded")
+  await expect(studio.locator("[data-sd-plan-footer]")).toHaveText("3 of 4 complete")
+  await tab("Diff").click()
+  await expect(button("Keep: src/search.ts #1")).toHaveAttribute("aria-pressed", "true")
+  await expect(button("Discard: src/search.test.ts #1")).toHaveAttribute("aria-pressed", "true")
+  await button("Fleet").click()
+  await expect(studio.locator('[data-slot="fleet-board-lane"][data-column="done"]')).toContainText("Fix search spacing")
+}
+
+async function checkStudioQueue(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await page.goto("/preview?example=agent-studio")
+  const studio = page.locator('[data-slot="agent-studio"]')
+  const button = (name: string) => studio.getByRole("button", { name, exact: true })
+  const queue = studio.getByRole("region", { name: "Needs you" })
+  const count = queue.locator("[data-sd-number-readable]")
+  const badge = button("Threads").locator("[data-sd-agent-badge]")
+  const search = button("Needs you: Fix search spacing — Apply search updates")
+  const links = button("Needs you: Fix sidebar links — Update the theme link")
+  await expect(count).toHaveText("2")
+  await expect(badge).toHaveText("2")
+  await expect(queue.getByRole("button")).toHaveCount(2)
+  await expect(search).toContainText("sodium")
+  await expect(links).toContainText("docs-site")
+  await button("Labs").click()
+  await expect(queue).toBeHidden()
+  await expect(badge).toHaveCount(0)
+  await button("Sodium Core").click()
+  await button("Fix sidebar links").click()
+  await button("Fleet").click()
+  await button("Toggle sidebar").press("Enter")
+  await search.press("Enter")
+  await expect(button("Threads")).toHaveAttribute("aria-current", "page")
+  await expect(button("Fix search spacing")).toHaveAttribute("aria-current", "page")
+  const request = studio.locator("[data-sd-agent-request]")
+  await expect(request).toBeFocused()
+  await expect(request).toBeInViewport()
+  await button("Approve: Apply search updates").press("Enter")
+  await expect(search).toBeHidden()
+  await expect(count).toHaveText("1")
+  await expect(badge).toHaveText("1")
+  await expect(links).toBeVisible()
+  await button("Keep: src/search.ts #1").press("Space")
+  await expect(count).toHaveText("2")
+  await button("Deny: Apply search updates").click()
+  await expect(count).toHaveText("1")
+  await button("Fleet").click()
+  await button("Toggle sidebar").press("Space")
+  await expect(links).toBeVisible()
+  await button("Approve Fix sidebar links").click()
+  await expect(queue).toBeHidden()
+  await expect(badge).toHaveCount(0)
+  await expect(studio.locator("[data-sd-flip-exit]")).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await button("Threads").click()
+  const prompt = studio.getByRole("textbox", { name: "Prompt" })
+  for (const text of ["Test tabs", "Test newlines", "Test mixed whitespace"]) {
+    await prompt.fill(text)
+    await prompt.press("Enter")
+  }
+  await expect(count).toHaveText("1")
+  await expect(request).toHaveCount(4)
+  await studio.getByRole("log", { name: "Conversation" }).press("End")
+  await expect(request.nth(1)).not.toBeInViewport()
+  await button("Pin recent files").click()
+  await button("Needs you: Fix search spacing — Add search test 2").press("Space")
+  await expect(request.nth(1)).toBeFocused()
+  await expect(request.nth(1)).toBeInViewport({ ratio: 1 })
+  await button("Deny: Add search test 2").click()
+  await expect(count).toHaveText("1")
+  await expect(queue).toContainText("Add search test 3")
+  assert.equal(await studio.evaluate(runningAnimations), 0)
+}
+
+async function checkStudioPanes(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto("/preview?example=agent-studio")
+  const studio = page.locator('[data-slot="agent-studio"]')
+  const handle = studio.getByRole("separator", { name: "Resize workbench" })
+  const panes = [
+    ["Toggle sidebar", "[data-sd-agent-sidebar]", true],
+    ["Toggle workbench", "[data-sd-agent-review]", true],
+    ["Terminal", "[data-sd-agent-terminal]", false],
+  ] as const
+  const transitions = await studio.evaluateHandle(
+    (node, selectors) => {
+      const properties: string[] = []
+      node.addEventListener("transitionrun", (event) => {
+        if (event instanceof TransitionEvent && event.target instanceof Element && event.target.matches(selectors))
+          properties.push(event.propertyName)
+      })
+      return properties
+    },
+    panes.map(([, selector]) => selector).join(","),
+  )
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion })
+    for (const [name, selector, initial] of panes) {
+      const toggle = studio.getByRole("button", { name, exact: true })
+      for (const open of [!initial, initial]) {
+        await toggle.press("Enter")
+        await expect(toggle).toHaveAttribute("aria-pressed", String(open))
+        if (reducedMotion === "reduce") assert.equal(await studio.evaluate(runningAnimations), 0)
+        await expect(studio.locator(selector)).toBeVisible({ visible: open })
+        if (name === "Toggle workbench") await expect(handle).toBeVisible({ visible: open })
+        await studio.evaluate(async (node) => {
+          await Promise.allSettled(
+            node
+              .getAnimations({ subtree: true })
+              .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+              .map((animation) => animation.finished),
+          )
+        })
+        assert.deepEqual(
+          await transitions.evaluate((properties) => properties.splice(0).sort()),
+          reducedMotion === "reduce" ? [] : ["opacity", "transform"],
+          `${name} ${open ? "enter" : "exit"} with ${reducedMotion}`,
+        )
+        await expect(studio.locator('[data-slot="conversation"]')).toHaveAttribute("data-pinned", "")
+      }
+    }
+  }
+  await transitions.dispose()
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  const dock = studio.locator("[data-sd-agent-dock]")
+  await studio.getByRole("button", { name: "Toggle workbench" }).press("Enter")
+  await dock.evaluate((node) => {
+    const [motion] = node.getAnimations()
+    motion.pause()
+  })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect.poll(() => dock.evaluate((node) => node.getAnimations().length)).toBe(0)
+  await expect(studio.locator("[data-sd-agent-review]")).toBeHidden()
+}
+
+function runningAnimations(node: Element) {
+  return node.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length
+}
+
+async function checkStudioStarters(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto("/preview?example=agent-studio")
+  const studio = page.locator('[data-slot="agent-studio"]')
+  await expect(studio).toBeVisible()
+  await expect(page.locator(".desktop-notice")).toHaveCount(0)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await studio.getByRole("button", { name: "New thread" }).click()
+  assert.equal(await studio.evaluate(runningAnimations), 0)
+  const hero = studio.locator("[data-sd-agent-welcome]")
+  const heading = hero.getByRole("heading", { name: "What should we build?" })
+  await expect(heading).toBeVisible()
+  await expect(heading).toHaveCSS("font-size", "32px")
+  await expect(heading).toHaveCSS("font-weight", "600")
+  await expect(hero.getByRole("button")).toHaveText([
+    "Test search edge cases",
+    "Audit checkout mobile",
+    "Trace parity failures",
+  ])
+  await expect(studio.locator('[data-slot="thinking-indicator"], [data-slot="context-usage-meter"]')).toHaveCount(0)
+  const composer = studio.locator("[data-sd-agent-dock]")
+  await expect(composer).toHaveCSS("width", "672px")
+  await expect(composer.getByRole("combobox")).toHaveText([/gpt-6.3-astra/, "Medium", "Goal", "Worktree", "Approval"])
+  await studio.getByRole("button", { name: "Audit checkout mobile" }).click()
+  await expect(studio.locator('[data-slot="diff-review"]')).toContainText("min-height: 44px")
+  await expect(composer.getByRole("meter", { name: "Context" })).toBeVisible()
+  await studio.getByRole("button", { name: "New thread" }).click()
+  await studio.getByRole("button", { name: "Trace parity failures" }).click()
+  await expect(studio.locator("[data-sd-agent-plan]")).toContainText("Compare DOM and agent snapshots")
+  await studio.getByRole("button", { name: "Needs you: Trace parity failures — Review proposed plan" }).click()
+  await expect(studio.getByRole("textbox", { name: "Prompt" })).toBeFocused()
 }
 
 async function checkPromptLibrary(page: Page) {
@@ -416,13 +1346,30 @@ async function checkParallelExecution(page: Page) {
   assert.equal(await detail.getByText("Wait", { exact: true }).count(), 1)
   assert.equal(await detail.getByText("1 s", { exact: true }).count(), 1)
 
-  const viewport = page.viewportSize()!
-  await checkVariantMobileFit(page, "#variant-parallel-agents", 390)
+  const ticks = timeline.locator("[data-execution-axis] > span")
+  await expect(ticks).toHaveText(["0 ms", "1.05 s", "2.1 s", "3.15 s", "4.2 s"])
+  const positions = await ticks.evaluateAll((entries) => entries.map((entry) => entry.getBoundingClientRect().x))
+  for (const [index, position] of positions.entries()) {
+    const expected = positions[0] + ((positions[4] - positions[0]) * index) / 4
+    assert.ok(Math.abs(position - expected) <= 1)
+  }
+  await variant.getByRole("radio", { name: "Waterfall" }).click()
+  const waterfall = variant.getByRole("treegrid", { name: "Execution trace" })
+  await expect(waterfall.getByRole("row", { selected: true })).toContainText("Wait for agents")
+  await waterfall.getByRole("rowheader", { name: "Analyze metrics" }).click()
+  await variant.getByRole("radio", { name: "Lanes" }).click()
+  await expect(timeline.getByRole("button", { name: "Analyze metrics (Analysis agent)" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  )
   assert.ok(
     await timeline.evaluate((el) => el.scrollWidth <= el.parentElement!.clientWidth + 1),
-    "At 390px the shared axis fits",
+    "The shared axis fits the desktop work area",
   )
-  await checkVariantMobileFit(page, "#variant-parallel-agents", 320)
+  const scroll = variant.locator("[data-execution-lanes-scroll]")
+  await scroll.evaluate((node) => {
+    node.style.width = "12rem"
+  })
   const last = timeline.getByRole("button", { name: "Assemble report (Coordinator)", exact: true })
   await last.press("Enter")
   assert.equal(await detail.locator("h3").innerText(), "Assemble report")
@@ -439,8 +1386,8 @@ async function checkParallelExecution(page: Page) {
       )
     )
   })
-  assert.ok(accessible, "At 320px the timeline scrolls locally, keeping lane headings and hit targets readable")
-  await page.setViewportSize(viewport)
+  assert.ok(accessible, "A constrained pane scrolls locally, keeping lane headings and hit targets readable")
+  await scroll.evaluate((node) => node.style.removeProperty("width"))
   await variant.locator(".variant-preview-toggle").click()
 }
 
@@ -516,6 +1463,7 @@ type PreviewPage = { page: Page; errors: string[] }
 
 async function checkPreview({ page, errors }: PreviewPage, item: (typeof components)[number]) {
   if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  if (item.viewport === "desktop") await page.setViewportSize(desktopViewport(item.name))
   await page.goto(itemHref(item), { waitUntil: "domcontentloaded" })
   const demoPart = stage(page).locator("[data-slot]").first()
   await demoPart.waitFor({ state: "attached" })
@@ -603,7 +1551,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
       assert.equal(await icon.evaluate((el) => getComputedStyle(el).opacity), "1", "Copy glyph must be visible")
     }
   }
-  if (item.showcase) await checkBlockLayout(page, item.name)
+  if (item.showcase) await checkBlockLayout(page, item)
   const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
   assert.deepEqual(steps, contract?.demo.steps ?? [], `${item.name}: published demo steps differ`)
   if (steps.length) {
@@ -795,7 +1743,11 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
   }
   if (item.name === "mosaic-reveal") await checkMosaicReveal(page)
+  if (item.name === "git-history") await checkGitHistory(page)
+  if (item.name === "design-preview") await checkDesignPreview(page)
   if (item.name === "feedback-roadmap") await checkFeedbackRoadmap(page)
+  if (item.name === "fleet-board") await checkFleetBoard(page)
+  if (item.name === "agent-studio") await checkAgentStudio(page)
   if (item.name === "prompt-library") await checkPromptLibrary(page)
   if (item.name === "avatar") await checkCollaboratorAvatars(page)
   if (item.name === "execution-inspector") await checkParallelExecution(page)
@@ -1119,6 +2071,48 @@ async function checkHoverCard(page: Page) {
   assert.equal((await timeTrigger.boundingBox())!.width, restingWidth)
 }
 
+async function checkRecipes(page: Page) {
+  const demo = page.locator(".recipe-page .recipe-stage")
+  const checkWidth = async () => {
+    await page.evaluate(() => document.fonts.ready)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), page.url())
+  }
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto("/recipes")
+    await page.locator(".recipe-grid").waitFor()
+    await checkWidth()
+    for (const slug of ["multi-select-summary", "email-validation", "async-button-feedback"]) {
+      await page.locator(`.recipe-cover[href="/recipes/${slug}"]`).click()
+      await page.locator(".recipe-source pre").first().waitFor()
+      await checkWidth()
+      if (slug === "multi-select-summary") {
+        const trigger = demo.getByRole("combobox", { name: "Languages" })
+        await trigger.click()
+        await page.getByRole("option", { name: "Spanish" }).click()
+        await page.keyboard.press("Escape")
+        await expect(trigger).toHaveText("English, Japanese")
+      } else if (slug === "email-validation") {
+        await demo.getByRole("button", { name: "Send invite" }).click()
+        await demo.getByText("Enter your work email.").waitFor()
+        const input = demo.getByRole("textbox", { name: "Work email" })
+        await input.fill("person")
+        await demo.getByText("Enter an email like ada@company.com.").waitFor()
+        await input.fill("person@example.com")
+        await expect(input).not.toHaveAttribute("aria-invalid", "true")
+      } else {
+        const run = demo.getByRole("button", { name: "Run checks" })
+        await run.click()
+        await expect(run).toBeDisabled()
+        await expect(demo.getByRole("status")).toHaveText("2 of 12 checks failed")
+        await expect(run).toBeEnabled()
+      }
+      await page.locator(".recipe-header").getByRole("link", { name: "Recipes" }).click()
+      await page.locator(".recipe-grid").waitFor()
+    }
+  }
+}
+
 async function checkGitHub(page: Page) {
   const repo = "https://github.com/hluaguo/sodium"
   await page.setViewportSize({ width: 390, height: 844 })
@@ -1196,6 +2190,8 @@ const withoutErrors =
 
 it.describe("shared", () => {
   it("catalogs", withoutErrors(checkCatalogs))
+  it("desktop preview", withoutErrors(checkDesktopPreview))
+  it("recipes", withoutErrors(checkRecipes))
   it(
     "foundations",
     withoutErrors((page) => checkFoundations(page, siteUrl)),
@@ -1204,6 +2200,13 @@ it.describe("shared", () => {
 })
 
 const pageChecks: Record<string, Record<string, (page: Page) => Promise<void>>> = {
+  "agent-studio": {
+    "desktop starters": checkStudioStarters,
+    "inline activity": checkStudioActivity,
+    "trace decisions": checkStudioTrace,
+    "needs you": checkStudioQueue,
+    "pane motion": checkStudioPanes,
+  },
   input: { input: checkInput, "demo dependencies": checkDemoDependencies },
   select: { select: checkSelect },
   "hover-card": { "hover-card": checkHoverCard },
