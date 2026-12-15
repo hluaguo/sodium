@@ -18,6 +18,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "table-view",
       "column-summary",
       "distribution",
+      "git-graph",
       "plot-series",
       "time-buckets",
       "schedule",
@@ -209,6 +210,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "question-card",
       "plan",
       "parallel-run",
+      "fleet-board",
       "approval-request",
       "approval-inbox",
       "outcome-summary",
@@ -216,7 +218,9 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
     "AI & developer tools": [
       "research-workbench",
       "artifact-review",
+      "git-history",
       "diff-review",
+      "design-preview",
       "agent-workspace",
       "execution-inspector",
       "terminal",
@@ -260,6 +264,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
   template: {
     "Sites & content": ["portfolio"],
     "Design tools": ["motion-studio"],
+    "AI & developer tools": ["agent-studio"],
     "Data & reporting": ["site-analytics", "data-explorer", "benchmark-report"],
     Scheduling: ["conference-schedule"],
   },

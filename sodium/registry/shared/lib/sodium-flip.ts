@@ -159,7 +159,7 @@ export function flipKeyed(
       const cancelForMotionPreference = () => {
         if (reduced()) animation.cancel()
       }
-      if (options?.scale) motionPreference.addEventListener("change", cancelForMotionPreference)
+      motionPreference.addEventListener("change", cancelForMotionPreference)
       const clear = () => {
         motionPreference.removeEventListener("change", cancelForMotionPreference)
         if (running.get(el) === animation) running.delete(el)

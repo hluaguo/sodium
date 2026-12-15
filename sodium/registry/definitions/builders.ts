@@ -57,11 +57,12 @@ type ShowcaseDefinition = Omit<
   category?: "Motion"
 }
 export const showcase = (definition: ShowcaseDefinition): RegistryItem => {
-  const { registryDependencies, helpers, styles, category, layer, ...item } = definition
+  const { registryDependencies, helpers, styles, category, layer, viewport, ...item } = definition
   return {
     ...item,
     ...ui(item.name, helpers, styles),
     layer,
+    ...(viewport && { viewport }),
     showcase: true,
     type: "registry:ui",
     category: category ?? (layer === "component" ? "Display" : layer === "template" ? "Templates" : "Blocks"),

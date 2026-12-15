@@ -163,6 +163,32 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
   const steps = getItem(name)?.steps
+  if (name === "agent-studio") {
+    await section.getByRole("tab", { name: "Trace", exact: true }).click()
+    const trace = section.getByRole("region", { name: "Execution inspector" })
+    const radio = (name: string) => trace.getByRole("radio", { name, exact: true })
+    const details = trace.locator("[data-block-inspector]")
+    assert.ok(await radio("Lanes").isChecked())
+    assert.equal(await trace.locator("[data-execution-axis] > span").count(), 5)
+    assert.deepEqual(await details.locator("code").allTextContents(), [
+      "2 files (+6 −1)\nsrc/search.ts\nsrc/search.test.ts",
+      "Awaiting human approval",
+    ])
+    await trace.getByRole("button", { name: "Normalize input (Claude · Opus 5.5)" }).press("Enter")
+    await details.getByText("+8.0 s → +42.0 s · 34 s").waitFor()
+    await radio("Waterfall").click()
+    const rows = trace.getByRole("row")
+    await rows.filter({ hasText: "Edit normalize()" }).click()
+    await details.getByText("Edit normalize()", { exact: true }).waitFor()
+    assert.match((await details.locator("code").last().textContent())!, /\+  const q = text.replace/)
+    await radio("Tool").click()
+    assert.equal(await trace.getByRole("rowheader").count(), 8)
+    await radio("Lanes").click()
+    assert.equal(await trace.locator("[data-execution-span]").count(), 8)
+    assert.equal(await details.locator("h3").textContent(), "Edit normalize()")
+    await radio("All").click()
+    await section.getByRole("tab", { name: "Diff", exact: true }).click()
+  }
   if (name === "textured-progress") {
     const slider = section.getByRole("slider", { name: "Progress amount" })
     const bars = section.getByRole("progressbar")
@@ -202,8 +228,225 @@ async function open(page: Page, name: string) {
       return agent.act({ steps })
     }, steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
+    if (name === "agent-studio") {
+      const button = (name: string) => section.getByRole("button", { name, exact: true })
+      const hunks = section.locator('[data-slot="diff-review-hunk"]')
+      const decisions = () => hunks.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-decision")))
+      assert.equal(await section.locator('[data-slot="message"][data-from="user"]').count(), 2)
+      assert.equal(await section.getByRole("combobox", { name: "Execution scope" }).textContent(), "Local")
+      assert.equal(await section.getByRole("combobox", { name: "Effort" }).textContent(), "High")
+      assert.match(await section.getByRole("combobox", { name: "Model" }).innerText(), /gpt-6.2-sol/)
+      const tab = (name: string) => section.getByRole("tab", { name, exact: true })
+      const tabs = section.getByRole("tablist", { name: "Workbench tabs" })
+      assert.deepEqual(await tabs.getByRole("tab").allTextContents(), ["Diff", "Preview", "Git", "Trace"])
+      const rail = section.locator("[data-sd-agent-composer-rail]")
+      const pickers = (selector: string) =>
+        section
+          .locator(selector)
+          .getByRole("combobox")
+          .evaluateAll((nodes) => nodes.map((node) => node.ariaLabel))
+      assert.deepEqual(await pickers("[data-sd-composer-box]"), ["Model", "Effort", "Mode"])
+      assert.deepEqual(await pickers("[data-sd-agent-composer-rail]"), ["Execution scope", "Permissions"])
+      assert.equal(await rail.locator("[data-sd-agent-branch]").textContent(), "fix/search-spacing")
+      assert.equal(await rail.getByRole("meter", { name: "Context" }).count(), 1)
+      assert.equal(
+        await section.locator('[data-slot="agent-studio-header"] [data-slot="context-usage-meter"]').count(),
+        0,
+      )
+      const indicator = section.locator('[data-sd-conversation-content] > [data-slot="thinking-indicator"]:last-child')
+      assert.equal(await indicator.getAttribute("data-variant"), "mutation")
+      assert.equal(await indicator.getAttribute("data-phase"), "verifying")
+      assert.equal(await indicator.locator("[data-sd-thinking-readable]").textContent(), "Verifying search edge cases")
+      assert.equal(await indicator.locator("[data-sd-number-readable]").textContent(), "26s")
+      assert.equal(await section.locator('[data-sd-agent-delegate] [data-slot="status-glyph"]').count(), 2)
+      assert.equal(
+        await section.locator("[data-sd-agent-sent]").textContent(),
+        "Review · Check tabs as well as spaces.",
+      )
+      await button("Terminal").press("Space")
+      await section.getByText(/8 tests passed/).waitFor()
+      await tab("agent").click()
+      await section.locator("pre").filter({ hasText: "wt/normalize" }).waitFor()
+      await tab("dev").click()
+      await section.locator("pre").filter({ hasText: "pnpm dev" }).waitFor()
+      await button("Close terminal").press("Enter")
+      await tab("Preview").click()
+      await section.getByRole("radio", { name: "Mobile" }).click()
+      await button("Pin Start subscription").click()
+      await button("Send to agent").click()
+      await button("Remove attachment: Pin · button · mobile").press("Enter")
+      await tab("Git").click()
+      await section.getByRole("listbox", { name: "Commits" }).waitFor()
+      await tab("Trace").click()
+      await section.getByRole("region", { name: "Parallel agent timeline" }).waitFor()
+      await button("Approve run").press("Enter")
+      await section.locator("[data-sd-agent-request]").getByText("1 kept", { exact: true }).waitFor()
+      await section.locator("[data-block-inspector] h3").getByText("Apply search updates").waitFor()
+      await tab("Diff").click()
+      await hunks.last().waitFor()
+      assert.deepEqual(await decisions(), ["pending", "pending", "kept"])
+      await button("Keep: src/search.test.ts #2").press("Enter")
+      assert.deepEqual(await decisions(), ["pending", "pending", "pending"])
+      await button("Keep: src/search.ts #1").press("Space")
+      await section.getByRole("radio", { name: "Last turn" }).click()
+      assert.deepEqual(await decisions(), ["pending"])
+      await section.locator("[data-sd-agent-toolbar]").getByText("1 pending").waitFor()
+      assert.equal(await hunks.last().locator('[data-type="add"]').filter({ hasText: "expect(normalize" }).count(), 4)
+      await button("Keep all").press("Enter")
+      await section.getByRole("radio", { name: "All changes" }).click()
+      assert.deepEqual(await decisions(), ["kept", "pending", "kept"])
+      await button("Close workbench").press("Enter")
+      await button("Deny: Apply search updates").press("Space")
+      await section.getByText("1 kept · 1 discarded", { exact: true }).waitFor()
+      await button("Update install guide").click()
+      await section.getByRole("heading", { name: "Update install guide" }).waitFor()
+      await button("Fix search spacing").click()
+      assert.deepEqual(await decisions(), ["kept", "discarded", "kept"])
+      await button("Commit").press("Enter")
+      await section.locator("[data-sd-agent-toolbar]").getByText("Committed").waitFor()
+      assert.equal(await indicator.count(), 0)
+      assert.equal(
+        await section.locator('[data-sd-agent-status] [data-slot="status-glyph"]').getAttribute("data-status"),
+        "complete",
+      )
+      assert.deepEqual(await decisions(), ["discarded"])
+      await button("Open PR").click()
+      assert.ok(await button("PR #418").isDisabled())
+      await button("Fleet").click()
+      const lane = (column: string) => section.locator(`[data-slot="fleet-board-lane"][data-column="${column}"]`)
+      await lane("queued").getByText("Check code samples").waitFor()
+      await lane("running").getByText("Pin recent files").waitFor()
+      await button("Approve Fix sidebar links").click()
+      await lane("done").getByText("Fix sidebar links").waitFor()
+      await button("Open thread for Fix sidebar links").click()
+      assert.ok(await button("Commit").isEnabled())
+      assert.deepEqual(await decisions(), ["kept"])
+      await button("Fleet").click()
+      await button("New task").press("Enter")
+      const title = section.getByRole("textbox", { name: "Task title" })
+      await title.fill("Check redirects")
+      await title.press("Enter")
+      await lane("queued").getByText("Check redirects").waitFor()
+      await button("Toggle sidebar").click()
+      const thread = button("Check redirects")
+      assert.match((await thread.getAttribute("aria-description"))!, /Queued/)
+      await button("Start Check redirects").press("Space")
+      await lane("running").getByText("Check redirects").waitFor()
+      assert.equal(await thread.getAttribute("data-status"), "running")
+      await button("Review Check redirects").click()
+      await lane("review").getByText("Check redirects").waitFor()
+      assert.equal(await thread.getAttribute("data-status"), "waiting")
+      await button("Approve Check redirects").click()
+      await lane("done").getByText("Check redirects").waitFor()
+      assert.equal(await thread.getAttribute("data-status"), "complete")
+      await button("Open thread for Check redirects").click()
+      await section.getByRole("heading", { name: "Check redirects" }).waitFor()
+      await button("New thread").click()
+      const hero = section.locator("[data-sd-agent-welcome]")
+      await hero.getByRole("heading", { name: "What should we build?" }).waitFor()
+      assert.deepEqual(await hero.getByRole("button").allTextContents(), [
+        "Test search edge cases",
+        "Audit checkout mobile",
+        "Trace parity failures",
+      ])
+      assert.equal(await section.locator('[data-slot="context-usage-meter"]').count(), 0)
+      assert.equal(await section.locator('[data-slot="thinking-indicator"]').count(), 0)
+      await button("Audit checkout mobile").click()
+      await section
+        .locator('[data-slot="diff-review"]')
+        .getByText(/min-height: 44px/)
+        .waitFor()
+      assert.equal(await rail.getByRole("meter", { name: "Context" }).count(), 1)
+      await button("New thread").click()
+      await button("Trace parity failures").press("Enter")
+      await section.locator("[data-sd-agent-plan]").getByText("Compare DOM and agent snapshots").waitFor()
+      await button("New thread").click()
+      await button("Test search edge cases").click()
+      await section
+        .locator('[data-slot="diff-review"]')
+        .getByText("src/search.test.ts", { exact: true })
+        .first()
+        .waitFor()
+      assert.deepEqual(await decisions(), ["pending"])
+      await button("Docs & MCP").click()
+      await section.getByRole("heading", { name: "Trim tool descriptions" }).waitFor()
+      await button("Labs").click()
+      await section.getByRole("heading", { name: "Tune spring curves" }).waitFor()
+      await button("Settings").click()
+      await section.getByRole("switch", { name: "Double sidebar layout" }).press("Space")
+      await section.getByRole("combobox", { name: "Space", exact: true }).waitFor()
+      await button("Git").click()
+      await section.getByRole("textbox", { name: "Default base branch" }).fill("dev")
+      await button("Automations").click()
+      await button("Run now: PR visual diff check").click()
+      await section.getByText("Passed just now").waitFor()
+      await button("Skills").click()
+      const skill = section.getByRole("switch", { name: "sodium-cli" })
+      await skill.press("Space")
+      await button("Settings").click()
+      await button("Skills settings").click()
+      assert.ok(await skill.isChecked())
+      await button("General").click()
+      await section.getByRole("switch", { name: "Double sidebar layout" }).click()
+      await section.locator("[data-sd-agent-rail]").waitFor()
+    }
     if (name === "agent-composer") {
       await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()
+    }
+    if (name === "fleet-board") {
+      const button = (name: string) => section.getByRole("button", { name, exact: true })
+      const lane = (column: string) => section.locator(`[data-slot="fleet-board-lane"][data-column="${column}"]`)
+      const cards = section.locator('[data-slot="fleet-board-card"]')
+      assert.equal(await cards.count(), 4)
+      const drafts = lane("running").locator('[data-id="drafts"]')
+      assert.equal(
+        await drafts.locator('[data-slot="fleet-board-thread"] code').textContent(),
+        "studio/.worktrees/drafts",
+      )
+      await button('Move "Restore draft prompts" to Queued').press("Enter")
+      await lane("queued").getByText("Restore draft prompts").waitFor()
+      await section.getByRole("radio", { name: "All", exact: true }).press("Space")
+      const search = section.getByRole("searchbox", { name: "Search tasks" })
+      await search.fill("opus git")
+      assert.equal(await cards.count(), 1)
+      await button("Approve Index Git history").press("Enter")
+      await lane("done").getByText("Index Git history").waitFor()
+      assert.equal(await cards.locator('[data-slot="fleet-board-note"]').textContent(), "The index now tracks renames.")
+      await button("Reopen Index Git history").press("Space")
+      await lane("queued").getByText("Index Git history").waitFor()
+      await search.fill("")
+      await button("New task").click()
+      await section.getByRole("textbox", { name: "Task title" }).fill("Add keyboard tests")
+      await button("Create task").click()
+      const task = lane("queued").getByText("Add keyboard tests")
+      await task.dragTo(lane("running"))
+      await lane("running").getByText("Add keyboard tests").waitFor()
+      await button("Review Add keyboard tests").press("Enter")
+      await lane("review").getByText("Add keyboard tests").waitFor()
+      await button('Move "Add keyboard tests" to Done').press("Enter")
+      await lane("done").getByText("Add keyboard tests").waitFor()
+      assert.equal(await cards.count(), 8)
+      assert.equal(await section.locator("[data-drop]").count(), 0)
+    }
+    if (name === "design-preview") {
+      const preview = section.locator('[data-slot="design-preview"]')
+      assert.equal(await preview.getAttribute("data-viewport"), "mobile")
+      await preview.getByRole("button", { name: "Sent to agent" }).waitFor()
+      assert.match(
+        await section.locator("output").innerText(),
+        /Sent button · mobile · (light|dark) — Increase the touch target to 44px\./,
+      )
+      const pin = preview.getByRole("button", { name: "Pin Start subscription" })
+      const width = await pin.evaluate((element) => (element as HTMLElement).offsetWidth)
+      assert.ok(width < 384)
+      assert.equal(await preview.locator("[data-sd-preview-target] span").innerText(), `${width} × 40 px`)
+      await preview.getByRole("button", { name: "Clear pin" }).press("Enter")
+      assert.equal(await pin.getAttribute("aria-pressed"), "false")
+      assert.equal(await section.locator("output").count(), 0)
+      assert.ok(await pin.evaluate((element) => element === document.activeElement))
+      await preview.getByRole("button", { name: "Pin Checkout" }).press("Space")
+      assert.equal(await preview.locator("[data-sd-preview-target] code").innerText(), "#checkout h1")
+      assert.equal(await preview.getByRole("textbox", { name: "Fix note" }).inputValue(), "")
     }
     if (name === "mosaic-reveal") {
       await section.locator('[data-slot="mosaic-reveal"][data-state="ready"]').waitFor()
@@ -213,6 +456,23 @@ async function open(page: Page, name: string) {
         await section.getByRole("textbox", { name: "Draft message" }).inputValue(),
         "Review the proposed change. Flag correctness, edge cases and regressions. Suggest concise fixes with examples.",
       )
+    }
+    if (name === "git-history") {
+      const selected = section.getByRole("option", { selected: true })
+      assert.equal(await section.getByRole("option").count(), 5)
+      assert.match(await selected.innerText(), /Merge theme studio/)
+      await section
+        .getByRole("group", { name: "Changes in theme/preview.ts" })
+        .getByText("showContrast", { exact: false })
+        .waitFor()
+      await section.getByRole("button", { name: "Inspect parent 037466a" }).click()
+      await section.locator('[role="option"][aria-selected="true"]:focus').waitFor()
+      assert.equal(await section.getByRole("option").count(), 9)
+      assert.match(await selected.innerText(), /Export presets/)
+      await selected.press("ArrowDown")
+      await section.getByRole("heading", { name: "Keep drafts between runs" }).waitFor()
+      await section.getByRole("button", { name: "agent/run.ts" }).click()
+      await section.getByRole("group", { name: "Changes in agent/run.ts" }).waitFor()
     }
     if (name === "feedback-roadmap") {
       await section.locator('[data-id="csv"][data-votes="24"][data-voted]').waitFor()
@@ -247,6 +507,10 @@ async function open(page: Page, name: string) {
       await span.press("Enter")
       assert.equal(await span.getAttribute("aria-pressed"), "true")
       assert.equal(await section.locator("[data-block-inspector] h3").textContent(), "Read source files")
+      await section.getByRole("radio", { name: "Waterfall" }).click()
+      await section.getByRole("row", { selected: true }).getByText("Read source files").waitFor()
+      await section.getByRole("radio", { name: "Lanes" }).click()
+      assert.equal(await span.getAttribute("aria-pressed"), "true")
       return true
     }
     case "context-usage-meter/compaction": {
@@ -800,7 +1064,15 @@ async function open(page: Page, name: string) {
       return true
     case "prompt-composer": {
       const field = section.getByRole("textbox", { name: "Message" })
+      const send = section.getByRole("button", { name: "Send message" })
+      assert.ok(await send.isDisabled())
+      assert.equal(await send.evaluate((node) => getComputedStyle(node).opacity), "1")
       await field.fill("Add a test for the idle timeout")
+      assert.ok(await send.isEnabled())
+      assert.equal(
+        await section.locator("[data-sd-composer-box]").evaluate((node) => getComputedStyle(node).outlineStyle),
+        "none",
+      )
       await field.press("Enter")
       assert.equal(await field.inputValue(), "")
       const stop = section.getByRole("button", { name: "Stop" })
@@ -923,8 +1195,15 @@ async function checkUpdates(page: Page, fw: Framework, name: string) {
 }
 
 async function run(browser: Browser, fw: Framework, name: string) {
+  const item = getItem(name === "execution-inspector/parallel-agents" ? "execution-inspector" : name)
+  const desktop =
+    name === "agent-studio" || name === "execution-inspector"
+      ? { width: 1920, height: 1080 }
+      : name === "execution-inspector/parallel-agents"
+        ? { width: 1280, height: 800 }
+        : { width: 1440, height: 810 }
   const context = await browser.newContext({
-    viewport: { width: 900, height: 700 },
+    viewport: item?.viewport === "desktop" ? desktop : { width: 900, height: 700 },
     reducedMotion: "reduce",
     deviceScaleFactor: 1,
   })
@@ -945,6 +1224,10 @@ async function run(browser: Browser, fw: Framework, name: string) {
   await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "load" })
   if (name === "progress") await page.clock.runFor(100)
   await page.locator(`[data-example="${name}"]`).waitFor({ state: "attached" })
+  if (item?.viewport === "desktop")
+    await page.locator("[data-example]").evaluate((node) => {
+      node.style.width = "100%"
+    })
   const closed = await capture(page, "main", errors, name !== "progress")
   const opened = (await open(page, name)) ? await capture(page, "body", errors, name !== "progress") : null
   if (name === "navbar") {

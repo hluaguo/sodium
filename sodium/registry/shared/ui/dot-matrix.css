@@ -62,6 +62,7 @@
   [data-slot="dot-matrix"][data-status="loading"]:is(
       [data-pattern="ripple"],
       [data-pattern="sweep"],
+      [data-pattern="wave"],
       [data-pattern="scan"]
     )
     [data-sd-dot]:not([data-still]) {

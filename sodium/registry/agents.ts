@@ -1,5 +1,7 @@
 import { demoSteps } from "./scenarios.ts"
 import type { RegistryItem } from "./contracts.ts"
+const fleetControls = { button: ["press"], input: ["setValue", "clear"], "segmented-control": ["setValue"] }
+
 const bindings: Record<string, Record<string, string[]>> = {
   "data-table": {
     checkbox: ["setChecked"],
@@ -71,6 +73,12 @@ const bindings: Record<string, Record<string, string[]>> = {
   "meeting-planner": { button: ["press"] },
   "feedback-roadmap": { "segmented-control": ["setValue"], toggle: ["setPressed"] },
   "project-board": { button: ["press"], checkbox: ["setChecked"], input: ["setValue", "clear"] },
+  "git-history": {
+    input: ["setValue", "clear"],
+    "segmented-control": ["setValue"],
+    button: ["press"],
+    "copy-button": ["copy"],
+  },
   "inbox-triage": {
     button: ["press"],
     input: ["setValue", "clear"],
@@ -134,6 +142,19 @@ const bindings: Record<string, Record<string, string[]>> = {
     input: ["setValue", "clear"],
     "segmented-control": ["setValue"],
   },
+  "agent-studio": {
+    ...fleetControls,
+    "animated-number": [],
+    resizable: ["setLayout", "collapse", "expand"],
+    tabs: ["setValue"],
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+    meter: [],
+    collapsible: ["setOpen", "press"],
+    "tool-call": [],
+    plan: ["moveStep", "removeStep", "restoreSteps"],
+    textarea: ["setValue", "clear"],
+    "diff-review": ["keepHunk", "discardHunk", "resetHunk", "keepAll"],
+  },
   "site-analytics": {
     dialog: ["setOpen", "press"],
     button: ["press"],
@@ -191,9 +212,18 @@ const bindings: Record<string, Record<string, string[]>> = {
   },
   "prompt-library": { button: ["press"], input: ["setValue", "clear"], select: ["setOpen", "setQuery"] },
   "parallel-run": { "status-indicator": [], collapsible: ["setOpen", "press"], button: ["press"] },
+  "fleet-board": fleetControls,
   "execution-inspector": {
+    "segmented-control": ["setValue"],
+    "copy-button": ["copy"],
     waterfall: ["setValue", "setExpanded", "expand", "collapse", "expandAll", "collapseAll"],
     button: ["press"],
+  },
+  "design-preview": {
+    "segmented-control": ["setValue"],
+    button: ["press"],
+    input: ["setValue", "clear"],
+    "copy-button": ["copy"],
   },
   "agent-workspace": {
     resizable: ["setLayout", "collapse", "expand"],

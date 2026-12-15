@@ -1,8 +1,8 @@
-export type DotMatrixPattern = "spiral" | "orbit" | "columns" | "ripple" | "sweep" | "scan"
+export type DotMatrixPattern = "spiral" | "orbit" | "columns" | "ripple" | "sweep" | "scan" | "wave"
 export type DotMatrixStatus = "loading" | "success" | "error"
 export type DotMatrixSize = "sm" | "md" | "lg"
 
-export const dotMatrixPatterns: DotMatrixPattern[] = ["spiral", "orbit", "columns", "ripple", "sweep", "scan"]
+export const dotMatrixPatterns: DotMatrixPattern[] = ["spiral", "orbit", "columns", "ripple", "sweep", "scan", "wave"]
 
 export const dotMatrixMotion: Record<DotMatrixPattern, "trail" | "wave"> = {
   spiral: "trail",
@@ -11,6 +11,7 @@ export const dotMatrixMotion: Record<DotMatrixPattern, "trail" | "wave"> = {
   ripple: "wave",
   sweep: "wave",
   scan: "wave",
+  wave: "wave",
 }
 
 export type DotMatrixCell = {
@@ -44,6 +45,7 @@ function phases(pattern: DotMatrixPattern, n: number) {
       if (pattern === "columns") grid[r][c] = (c % 2 === 0 ? n - 1 - r : r) / n
       else if (pattern === "ripple") grid[r][c] = (Math.abs(r - mid) + Math.abs(c - mid)) / (2 * mid + 1)
       else if (pattern === "sweep") grid[r][c] = (r + c) / (2 * n - 1)
+      else if (pattern === "wave") grid[r][c] = (c + Math.abs(r - mid)) / (n + mid)
       else grid[r][c] = r / n
     }
   }

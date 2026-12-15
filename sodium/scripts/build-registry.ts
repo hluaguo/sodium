@@ -61,7 +61,7 @@ for (const framework of FRAMEWORKS) {
       type: item.type,
       title: item.title,
       description: item.description,
-      meta: { layer: item.meta.layer },
+      meta: { layer: item.meta.layer, viewport: item.meta.viewport },
     }
     catalogItems.push({ ...summary, files: item.files.map(({ path, type, target }) => ({ path, type, target })) })
     const keywords = [...aliasesFor(item.name), ...(item.meta.features ?? [])]
