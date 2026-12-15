@@ -20,8 +20,7 @@ import { defineTool } from "./define.ts"
 export const snapshot = defineTool({
   name: "sodium_snapshot",
   title: "Read components",
-  description:
-    "Read live ui-sdk components, or ariaSnapshot on plain pages. Use its roles and names for capture targets.",
+  description: "Read ui-sdk refs or the accessibility tree.",
   input: z.object({}),
   annotations: { readOnlyHint: true, openWorldHint: false },
   async run(_, { session }) {
@@ -32,11 +31,7 @@ export const snapshot = defineTool({
 export const query = defineTool({
   name: "sodium_query",
   title: "Find controls",
-  description:
-    "Search by ARIA role and/or accessible name. Name matches a case-insensitive substring unless exact is true.\n" +
-    "Scope to one container with an optional CSS selector. Unique matches include a capture target.\n" +
-    "Use nextOffset for the next page. On ui-sdk pages, text, kind,\n" +
-    "within and closed query the bridge; on plain pages text and kind are aliases for name and role.",
+  description: "Find by role/name substring in CSS scope or by ui-sdk text/kind.",
   input: z.object({
     text: z.string().optional(),
     within: z.string().optional(),
@@ -92,10 +87,7 @@ export const query = defineTool({
 export const act = defineTool({
   name: "sodium_act",
   title: "Run bridge steps",
-  description:
-    "Run ui-sdk bridge steps without recording, e.g. to open a dialog or pick a tab before sodium_inspect.\n" +
-    "Steps are {ref, action, args}; ref is a live ref, label, row text or kind. Returns the bridge result\n" +
-    "and stateDiff. settle_motion waits up to 2s for the resulting animations. Use sodium_capture to see motion.",
+  description: "Prepare ui-sdk state by ref or label without recording.",
   input: z.object({
     steps: z.array(Step).min(1).max(30),
     settle_motion: z.boolean().default(true),

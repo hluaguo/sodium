@@ -12,60 +12,26 @@ export const components = defineTool({
   name: "sodium_components",
   title: "Sodium components",
   description:
-    "Find Sodium UI by query or layer. Use parts_of to explore an item’s building blocks or uses to find its consumers. Request name for docs, primitive usage, actions, files and install details. " +
-    "With name, pass source to read one file, example or variant. " +
-    "Use recipe=true to search walkthroughs, or pass a recipe slug for steps, source arguments and required dependencies. " +
-    "check=true compares the open page's live ui-sdk bridge with the registry and reports components missing actions. " +
-    "Use composition and scope with check to verify delegated actions. Match framework to the project.",
+    "Search UI, its parts (parts_of) or consumers (uses). Get docs by name. check verifies the open page's bridge.",
   input: z.object({
-    query: z.string().optional().describe("Search names, descriptions, groups, features, aliases and variants."),
+    query: z.string().optional(),
     recipe: z
       .union([z.boolean(), z.string().trim().min(1).max(120)])
       .optional()
-      .describe(
-        'Search recipes with true and optional query or uses. Pass a slug such as "export-table-csv" for a walkthrough.',
-      ),
+      .describe("True to search, slug for steps."),
     layer: z.enum(["primitive", "component", "block", "template"]).optional(),
-    uses: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("Find items that depend on this name, directly or through another item."),
-    direct: z.boolean().optional().describe("With uses, return direct consumers only. Defaults to false."),
-    parts_of: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("List the named item's direct parts. Excludes themes and example-only imports."),
+    uses: z.string().min(1).optional(),
+    direct: z.boolean().optional(),
+    parts_of: z.string().min(1).optional(),
     limit: z.number().int().min(1).max(LIST_LIMIT).default(LIST_LIMIT),
-    tokens: z.enum(["css", "tailwind"]).optional().describe("Recipe token system. Defaults to CSS."),
-    name: z.string().optional().describe('One registry item name, e.g. "dialog".'),
-    source: z
-      .string()
-      .min(1)
-      .max(250)
-      .optional()
-      .describe('With name: a listed file path or basename, "example", or "variant/with-icon".'),
-    start_line: z
-      .number()
-      .int()
-      .min(1)
-      .optional()
-      .describe("First source line, starting at 1. Continue with nextLine."),
-    lines: z
-      .number()
-      .int()
-      .min(1)
-      .max(240)
-      .optional()
-      .describe("Source lines to read, default 80. Up to 12,000 characters per response."),
+    tokens: z.enum(["css", "tailwind"]).optional(),
+    name: z.string().optional(),
+    source: z.string().min(1).max(250).optional().describe("With name, a file, example or variant/slug."),
+    start_line: z.number().int().min(1).optional(),
+    lines: z.number().int().min(1).max(240).optional(),
     check: z.boolean().default(false),
-    composition: z.string().min(1).optional().describe("With check, verify a named composite item inside scope."),
-    scope: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("CSS selector for one composition root. Requires window.sodiumElementOf."),
+    composition: z.string().min(1).optional(),
+    scope: z.string().min(1).optional(),
     framework: z.enum(FRAMEWORKS).default("solid"),
     offset: z.number().int().min(0).default(0),
   }),

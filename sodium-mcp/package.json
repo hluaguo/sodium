@@ -1,7 +1,7 @@
 {
   "name": "sodium-mcp",
   "version": "0.3.1",
-  "description": "Record UI interactions frame by frame in Chromium. An MCP server for coding agents to inspect layout, compare motion, and find Sodium components.",
+  "description": "Record UI interactions in Chromium, inspect layout, compare motion and find Sodium components.",
   "keywords": [
     "animation",
     "chromium",
@@ -22,11 +22,13 @@
     "directory": "sodium-mcp"
   },
   "bin": {
+    "sodium": "dist/cli.js",
     "sodium-mcp": "dist/cli.js"
   },
   "files": [
     "dist",
     ".claude-plugin",
+    "server.json",
     "README.md",
     "LICENSE"
   ],
@@ -59,5 +61,6 @@
   },
   "engines": {
     "node": ">=22.18"
-  }
+  },
+  "mcpName": "io.github.hluaguo/sodium-mcp"
 }

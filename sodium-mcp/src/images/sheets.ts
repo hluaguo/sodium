@@ -1,4 +1,4 @@
-import { createCanvas, loadImage, type Image, type SKRSContext2D } from "@napi-rs/canvas"
+import { createCanvas, loadImage, type Canvas, type Image, type SKRSContext2D } from "@napi-rs/canvas"
 import type { Frame } from "../capture/store.ts"
 import { nearestIndex } from "../util/json.ts"
 
@@ -85,6 +85,21 @@ export async function filmstrip(frames: Frame[], pointerTrace: readonly PointerP
 const CHANNEL_THRESHOLD = 12
 const MINIMUM_PIXELS = 4
 
+function readPixels(image: Image) {
+  const { ctx } = context(image.width, image.height)
+  ctx.imageSmoothingEnabled = false
+  ctx.drawImage(image, 0, 0)
+  return ctx.getImageData(0, 0, image.width, image.height)
+}
+
+function pixelChanged(a: Uint8ClampedArray, b: Uint8ClampedArray, i: number) {
+  return (
+    Math.abs(a[i] - b[i]) > CHANNEL_THRESHOLD ||
+    Math.abs(a[i + 1] - b[i + 1]) > CHANNEL_THRESHOLD ||
+    Math.abs(a[i + 2] - b[i + 2]) > CHANNEL_THRESHOLD
+  )
+}
+
 export type VisualChange = { frameIndex: number; ms: number; changedPixels: number }
 
 export async function visualMotion(recording: Frame[]) {
@@ -92,20 +107,10 @@ export async function visualMotion(recording: Frame[]) {
   const changes: VisualChange[] = []
   for (const [index, { ms, data }] of recording.entries()) {
     const image = await loadImage(data)
-    const { ctx } = context(image.width, image.height)
-    ctx.imageSmoothingEnabled = false
-    ctx.drawImage(image, 0, 0)
-    const pixels = ctx.getImageData(0, 0, image.width, image.height).data
+    const pixels = readPixels(image).data
     if (previous && previous.width === image.width && previous.height === image.height) {
       let changed = 0
-      for (let i = 0; i < pixels.length; i += 4) {
-        const difference = Math.max(
-          Math.abs(pixels[i] - previous.pixels[i]),
-          Math.abs(pixels[i + 1] - previous.pixels[i + 1]),
-          Math.abs(pixels[i + 2] - previous.pixels[i + 2]),
-        )
-        if (difference > CHANNEL_THRESHOLD) changed++
-      }
+      for (let i = 0; i < pixels.length; i += 4) if (pixelChanged(pixels, previous.pixels, i)) changed++
       if (changed >= MINIMUM_PIXELS) changes.push({ frameIndex: index, ms, changedPixels: changed })
     }
     previous = { width: image.width, height: image.height, pixels }
@@ -121,11 +126,106 @@ export async function visualMotion(recording: Frame[]) {
 
 export type ComparedCapture = { recording: Frame[]; actionStartedMs: number | null | undefined }
 
+type Size = { width: number; height: number }
+type PixelDiff =
+  | { sizeMismatch: true; baselineSize: Size; candidateSize: Size }
+  | {
+      changedPixels: number
+      changedPercent: number
+      identical: boolean
+      diffBounds: (Size & { x: number; y: number }) | null
+    }
+
+function comparePixels(baseline: Image, candidate: Image, showDiff: boolean): { pixelDiff: PixelDiff; tile?: Canvas } {
+  const { width, height } = baseline
+  if (width !== candidate.width || height !== candidate.height) {
+    return {
+      pixelDiff: {
+        sizeMismatch: true,
+        baselineSize: { width, height },
+        candidateSize: { width: candidate.width, height: candidate.height },
+      },
+    }
+  }
+  const before = readPixels(baseline).data
+  const pixels = readPixels(candidate)
+  const after = pixels.data
+  let changedPixels = 0
+  let left = width
+  let top = height
+  let right = 0
+  let bottom = 0
+  for (let i = 0; i < after.length; i += 4) {
+    const changed = pixelChanged(before, after, i)
+    if (changed) {
+      const x = (i / 4) % width
+      const y = Math.floor(i / 4 / width)
+      changedPixels++
+      left = Math.min(left, x)
+      top = Math.min(top, y)
+      right = Math.max(right, x)
+      bottom = y
+    }
+    if (showDiff) {
+      const dim = 0.3 * (0.2126 * after[i] + 0.7152 * after[i + 1] + 0.0722 * after[i + 2])
+      after[i] = changed ? 255 : dim
+      after[i + 1] = changed ? 46 : dim
+      after[i + 2] = changed ? 99 : dim
+      after[i + 3] = 255
+    }
+  }
+  const identical = changedPixels < MINIMUM_PIXELS
+  const pixelDiff = {
+    changedPixels,
+    changedPercent: Math.round((changedPixels / (width * height)) * 10000) / 100,
+    identical,
+    diffBounds: identical ? null : { x: left, y: top, width: right - left + 1, height: bottom - top + 1 },
+  }
+  if (!showDiff) return { pixelDiff }
+  const { canvas, ctx } = context(width, height)
+  ctx.putImageData(pixels, 0, 0)
+  return { pixelDiff, tile: canvas }
+}
+
 function signed(value: number) {
   return (value >= 0 ? "+" : "") + value.toFixed(1)
 }
 
-export async function comparisonSheet(captures: [ComparedCapture, ComparedCapture], count: number, atMs?: number[]) {
+function comparisonCanvas(tiles: Image[], rows: number, showDiff: boolean) {
+  const width = 384
+  const height = Math.min(420, Math.max(...tiles.map((tile) => Math.round((width * tile.height) / tile.width))))
+  const rowHeight = height + 24
+  const { canvas, ctx } = context(width * (showDiff ? 3 : 2), 24 + rowHeight * rows)
+  ctx.fillStyle = BACKGROUND
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  label(ctx, "Baseline", 8, 6)
+  label(ctx, "Candidate", width + 8, 6)
+  if (showDiff) label(ctx, "Diff", width * 2 + 8, 6)
+  function drawTile(tile: Image | Canvas | undefined, column: number, row: number, caption: string) {
+    const y = 24 + row * rowHeight
+    label(ctx, caption, column * width + 8, y + height + 4)
+    if (!tile) return
+    const scale = Math.min(1, width / tile.width, height / tile.height)
+    const tileWidth = Math.round(tile.width * scale)
+    const tileHeight = Math.round(tile.height * scale)
+    ctx.drawImage(
+      tile,
+      column * width + Math.floor((width - tileWidth) / 2),
+      y + Math.floor((height - tileHeight) / 2),
+      tileWidth,
+      tileHeight,
+    )
+  }
+  return { canvas, drawTile }
+}
+
+export async function comparisonSheet(
+  captures: [ComparedCapture, ComparedCapture],
+  count: number,
+  atMs?: number[],
+  showDiff = false,
+  includeImage = true,
+) {
   const times = captures.map(({ recording, actionStartedMs }) => {
     const start = actionStartedMs ?? recording[0].ms
     return recording.map((frame) => frame.ms - start)
@@ -136,46 +236,46 @@ export async function comparisonSheet(captures: [ComparedCapture, ComparedCaptur
     ...Array.from({ length: count - 1 }, (_, i) => (end * i) / (count - 2)),
   ]
   if (!atMs && times.every((values) => values.length === 1)) requested = [0]
-  const width = 384
-  const sizes = await Promise.all(captures.map(({ recording }) => imageSize(recording[0].data)))
-  const height = Math.min(420, Math.max(...sizes.map((size) => Math.round((width * size.height) / size.width))))
-  const rowHeight = height + 24
-  const { canvas, ctx } = context(width * 2, 24 + rowHeight * requested.length)
-  ctx.fillStyle = BACKGROUND
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  label(ctx, "Baseline", 8, 6)
-  label(ctx, "Candidate", width + 8, 6)
-  const pairs: Record<string, unknown>[] = []
+  const tiles = await Promise.all(captures.map(({ recording }) => loadImage(recording[0].data)))
+  const indices = [0, 0]
+  const sheet = includeImage ? comparisonCanvas(tiles, requested.length, showDiff) : undefined
+  const pairs = []
   for (const [row, requestedMs] of requested.entries()) {
-    const pair: Record<string, unknown> = { requestedMs: Math.round(requestedMs * 1000) / 1000 }
-    for (const [column, side] of (["baseline", "candidate"] as const).entries()) {
+    const frames = []
+    for (const column of [0, 1]) {
       const values = times[column]
       const index = nearestIndex(values, requestedMs)
       const outsideRange = !(values[0] <= requestedMs && requestedMs <= values[values.length - 1])
-      pair[side] = { frameIndex: index, elapsedMs: Math.round(values[index] * 1000) / 1000, outsideRange }
-      const tile: Image = await loadImage(captures[column].recording[index].data)
-      const scale = Math.min(1, width / tile.width, height / tile.height)
-      const tileWidth = Math.round(tile.width * scale)
-      const tileHeight = Math.round(tile.height * scale)
-      const x = column * width
-      const y = 24 + row * rowHeight
-      ctx.drawImage(
-        tile,
-        x + Math.floor((width - tileWidth) / 2),
-        y + Math.floor((height - tileHeight) / 2),
-        tileWidth,
-        tileHeight,
-      )
-      label(
-        ctx,
+      frames.push({ frameIndex: index, elapsedMs: Math.round(values[index] * 1000) / 1000, outsideRange })
+      if (indices[column] !== index) {
+        tiles[column] = await loadImage(captures[column].recording[index].data)
+        indices[column] = index
+      }
+      sheet?.drawTile(
+        tiles[column],
+        column,
+        row,
         `Frame ${index}   ${signed(values[index])} ms${outsideRange ? " (nearest boundary)" : ""}`,
-        x + 8,
-        y + height + 4,
       )
     }
-    pairs.push(pair)
+    const { pixelDiff, tile } = comparePixels(tiles[0], tiles[1], showDiff && includeImage)
+    if (showDiff && sheet) {
+      const summary =
+        "sizeMismatch" in pixelDiff
+          ? "Size mismatch"
+          : pixelDiff.identical
+            ? "Identical"
+            : `${pixelDiff.changedPercent}% changed (${pixelDiff.changedPixels} px)`
+      sheet.drawTile(tile, 2, row, summary)
+    }
+    pairs.push({
+      requestedMs: Math.round(requestedMs * 1000) / 1000,
+      baseline: frames[0],
+      candidate: frames[1],
+      pixelDiff,
+    })
   }
-  return { image: await canvas.encode("jpeg", 85), pairs }
+  return { image: await sheet?.canvas.encode("jpeg", 85), pairs }
 }
 
 export type ViewportPanel = {

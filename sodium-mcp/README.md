@@ -10,9 +10,45 @@
 
 It runs in local Chromium and works across web frameworks. On pages with the UI SDK agent bridge, your agent can also find controls by accessible name, read their state changes, and look up the matching Sodium component.
 
+## Run from the terminal
+
+Use Node.js 22.18 or later. Each command prints one compact JSON report and exits without loading MCP tool definitions into your agent’s context. After `npm install -g sodium-mcp`, you can use `sodium` in place of `npx sodium-mcp`. Run `npx sodium-mcp --help` for all options.
+
+```sh
+npx sodium-mcp components "copy to clipboard" --framework react --limit 5
+npx sodium-mcp components --name copy-button --source example --framework react
+npx sodium-mcp components "spreadsheet" --recipe
+
+url=http://localhost:5173
+npx sodium-mcp inspect "$url" --viewports 360,768,1280 --a11y --fail-on-findings
+npx sodium-mcp capture "$url" --click '#save' --region target --out save.jpg
+npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate --diff --out motion.jpg
+```
+
+- `components` (alias `find`) reads the registry without Chromium. Set `SODIUM_REGISTRY_URL` to a local mirror to work offline. Pass `--recipe SLUG` to read a recipe.
+- `inspect` skips screenshots unless you pass `--out page.jpg`. Add `--a11y` for accessibility checks. With `--fail-on-findings`, a positive layout or accessibility total at any width returns exit code 2 and keeps the JSON report. Command errors exit 1.
+- `capture` records a click, hover, focus, keypress or idle motion. Replace `#save` with a unique CSS selector. Use `--out` to save the filmstrip JPEG.
+- `compare` repeats the input in fresh browser contexts and reports `visualDiff`, `measurements` and `framePairs`. Use two positional URLs for different builds, or the single-URL form above for reduced motion. Add `--diff` to highlight changes on the JPEG sheet saved by `--out`.
+
+Browser commands need local Chrome or Chromium. Running `sodium-mcp` without a command or with `serve` starts the stdio server.
+
 ## Connect
 
-Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP client that supports stdio:
+Use Node.js 22.18 or later. Browser tools also need Chrome or Chromium. Run the command for your client or copy the JSON into its stdio configuration.
+
+**Claude Code**
+
+```sh
+claude mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
+```
+
+**Codex**
+
+```sh
+codex mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
+```
+
+**Stdio JSON**
 
 ```json
 {
@@ -25,6 +61,8 @@ Use Node.js 22.18 or later and Chrome or Chromium. Add this server to an MCP cli
 }
 ```
 
+By default, `--tools=all` exposes all 11 tools. To reduce the context sent to your agent, append `--tools=browser` for the 10 browser tools or `--tools=registry` for `sodium_components` alone. In JSON, add the flag as the last entry in `args`. The flag overrides `SODIUM_MCP_TOOLS`. Live registry checks need `all` so you can open a page first.
+
 **Try a first recording.** Give your agent this prompt:
 
 > Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Show me nine timestamped frames, from before the click through the final image. Include the middle of the transition so I can see how the slats turn.
@@ -33,7 +71,7 @@ To try it on your own app, use your local development URL. To find an installabl
 
 ### Agent skills
 
-Install the browser workflow in your project with `npx skills add hluaguo/sodium --skill sodium-mcp`. Connect the server separately using the configuration above. The [skills guide](https://sodium-ui.dev/docs/skills) also covers extracting a design language from a reference and improving an existing interface.
+Install the terminal workflow with `npx skills add hluaguo/sodium --skill sodium-cli`. For a connected MCP client, use `npx skills add hluaguo/sodium --skill sodium-mcp` and configure the server above. The [skills guide](https://sodium-ui.dev/docs/skills) includes example prompts.
 
 ### Run from source
 
@@ -46,11 +84,12 @@ pnpm install
 pnpm build
 ```
 
-Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and loads the three bundled skills.
+Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and loads the bundled skills.
 
 | Environment variable  | Effect                                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `CHROME_PATH`         | The browser executable. Without it the server looks for Chrome, Chromium or Edge in their usual locations and on `PATH`.      |
+| `SODIUM_MCP_TOOLS`    | Select `all` (default), `browser` or `registry` at startup.                                                                   |
 | `SODIUM_REGISTRY_URL` | The site serving Sodium's registry for `sodium_components`, default `https://sodium-ui.dev`. Point it at a local docs server. |
 
 The server launches a headless browser with a temporary profile on the first open and releases it when the client disconnects. It uses a fine mouse pointer with hover support at every viewport width, including on hosts without a pointing device. The local session requires no model API key. Each successful `sodium_open` starts a fresh context and waits for the page to render: until the network is idle (at most three seconds), then until the DOM has been quiet for 100 ms (at most one second), so lazily mounted content is in the snapshot. Each open parks the pointer outside the viewport, including reloads with `fresh: false`. Subsequent calls share the page, pointer position and focus until the next open. Pass `fresh: false` to keep the current context instead, see [Simulate failures and read page state](#simulate-failures-and-read-page-state).
@@ -67,7 +106,7 @@ Use `sodium_components` without opening a browser for a search, a `name` lookup 
 
 ### Search by task or dependency
 
-Combine filters or leave them out to browse the registry in order.
+Combine filters or leave them out to browse the registry in order. Component and recipe searches recognize word forms, common UI synonyms and typos. Try `modals` for Dialog or `snackbar` for Toast. When no result covers every meaningful word, `matchMode: "partial"` marks the closest matches. An empty search result can include `didYouMean` suggestions.
 
 - `query` matches words in names, titles, descriptions, layers, categories, groups, features, aliases and variants. Exact names rank first. Matching variant IDs appear in `variants`. Try `login` for Sign In or `button with icon` for a specific example.
 - `layer` selects `primitive`, `component`, `block` or `template`. Primitives supply unstyled interaction, layout and data mechanics. Components provide styled UI elements. Blocks coordinate several components in a section. Templates connect sections across a complete workflow. Themes have a null layer.
@@ -150,6 +189,8 @@ The result includes the required `targets`, scoped component count and findings.
 
 Call `sodium_open` with a URL, then `sodium_inspect` with no arguments. It returns one full-resolution JPEG, viewport dimensions, scroll position and audit findings. For a cropped image and an audit of one subtree, pass a CSS, role or live-ref target as `region`. Padding defaults to 24 CSS pixels. Use `scroll_y` for an absolute offset or `scroll_to` to center a target before inspection. A region alone scrolls into view as needed. Use `audit: false` for just the image and metadata.
 
+For JSON alone, try `{"image":false,"accessibility":true,"viewports":[360,1280]}`. With `image: false`, all requested checks still run, but the server skips screenshots and leaves `latest` unchanged. Omit `save_as`. There is no `captureId` or `frameIndex` to retrieve.
+
 ```json
 { "region": { "by": "css", "value": ".stage-demo" }, "padding": 8, "save_as": "demo-dark" }
 ```
@@ -168,6 +209,25 @@ Controls made inert by an open modal are left out of the overlap check, since th
 To open a collapsed preview, pass `{"scroll_to":"#variant-expand","expand":true}` to `sodium_inspect`. A scoped role target can open its disclosure before looking up a control inside it. Expansion opens enclosing native details and activates a collapsed ARIA button when the target or scope is that button or contains it as its only direct disclosure button.
 
 Pass `style_property` with a `region` or `scroll_to` target to inspect a CSS property, for example `{"region":"#variant-expand [data-slot=navbar-brand]","style_property":"color"}`. When both targets are supplied, the style check uses `region`. The response echoes the inspected target in `style.target` and its argument name in `style.targetFrom`. Nested selectors include their parent rules, using `:is()` to preserve selector lists. For an expansion longer than 4,096 characters the report supplies the authored selector and its nesting chain. The `style` report includes the computed value and the winning directly matched declaration’s selector, value, importance, origin, layer and available source location. A null layer denotes unlayered CSS. Inherited or initial values can have no direct declaration. During motion, the computed value can differ from the underlying declaration.
+
+### Check accessibility
+
+Set `accessibility: true` on `sodium_inspect` to check the rendered page or the selected `region`, including the region element itself. This works independently of the layout `audit`. With `viewports`, each successful size has its own `accessibility` report.
+
+```json
+{ "region": "main", "viewports": [360, 1280], "accessibility": true, "audit": false }
+```
+
+The report includes `audited: true`, `total`, counts in `byIssue` and up to five `findings` per issue. Each example has a CSS selector. `omitted` counts additional matches. Use the findings for review. These checks cover common issues and cannot establish WCAG conformance.
+
+- `low-contrast` reports direct text, effective foreground and background colors, font size, contrast ratio and the required WCAG 2.1 AA ratio. The minimum is 4.5 for normal text and 3 for text at least 24 CSS pixels or at least 18.66 pixels with weight 700 or higher. The check composites translucent colors over ancestor backgrounds, using white or Chromium’s dark canvas according to the root color scheme. It skips background images, gradients, nonstandard blending and unresolved colors.
+- `missing-accessible-name` identifies a control by tag and role when the DOM provides no name through ARIA, labels, title, text, an image alternative, an SVG title or a button value. Check Chromium’s computed name with `sodium_query`.
+- `small-target` lists width, height and label when either dimension is below the WCAG 2.2 AA minimum of 24 CSS pixels. Inline links are skipped. Check spacing and other exceptions before changing the layout.
+- `missing-image-alt` identifies images without an `alt` attribute. Empty alternatives, presentation roles and images hidden from assistive technology are allowed.
+- `broken-aria-ref` lists the `aria-labelledby` or `aria-describedby` attribute and IDs missing from the document. References can point outside the selected region.
+- `heading-skip` reports the heading text and levels when a visible heading jumps more than one level deeper than the preceding heading in scope.
+
+Disabled controls are excluded from contrast, name and size checks. To track how focus and accessible state change during an interaction, use [accessibility sampling on a recording](#track-multiple-elements-and-accessibility-state).
 
 ### Compare served HTML and page weight
 
@@ -425,10 +485,17 @@ Set `accessibility: true` to collect `accessibilityTimeline` from Chromium's com
 Set `save_as` on both captures, using the same URL, viewport, input sequence and watches. Saved captures survive `sodium_open`, so you can reload after a source edit or repeat with a different reduced-motion preference.
 
 ```json
-{ "baseline": "dialog-before", "candidate": "dialog-after", "frames": 6 }
+{ "baseline": "dialog-before", "candidate": "dialog-after", "frames": 6, "diff": true }
 ```
 
-Call `sodium_compare` with those names. The tool returns measurements and deltas, configuration differences, per-watch geometry/property summaries, observed dialog names and focus changes when accessibility sampling is enabled, and paired images aligned by elapsed time from input dispatch. Each pair identifies the actual recording frame indices and timestamps, including when the requested time is outside a recording's range. Supply `at_ms: [0, 80, 160, 240, 400]` to compare specific elapsed times. Visual pixel changes may include other activity in the captured area. Interpretation depends on the intended interaction.
+Call `sodium_compare` with those names. The tool returns measurements and deltas, configuration differences, per-watch geometry/property summaries, observed dialog names and focus changes when accessibility sampling is enabled, and paired images aligned by elapsed time from input dispatch. Each pair identifies the actual recording frame indices and timestamps, including when the requested time is outside a recording's range. Supply `at_ms: [0, 80, 160, 240, 400]` to compare specific elapsed times.
+
+The sheet shows baseline and candidate by default. Add `diff: true` for a third column that highlights changed pixels in pink over a dimmed candidate. For JSON alone, set `image: false` and omit `diff`. The server skips the sheet and still computes all measurements, `visualDiff` and each frame pair’s `pixelDiff` at full resolution. The report includes `baselineElements` and `candidateElements` only for captures with named watches.
+
+- Each entry in `framePairs` includes `pixelDiff`. A pixel counts when any RGB channel differs by more than 12. The result gives `changedPixels`, `changedPercent` rounded to two decimals and `diffBounds` in image pixels (`x`, `y`, `width`, `height`). Fewer than four changed pixels gives `identical: true` and null bounds. Different dimensions yield `sizeMismatch: true`, `baselineSize` and `candidateSize` instead of pixel counts.
+- `visualDiff` gives the total `pairsCompared`, split into `identicalPairs`, `changedPairs` and `sizeMismatchPairs`. `maxChangedPercent` is the largest measured percentage, or zero when no pair has matching dimensions.
+
+JPEG compression and unrelated activity inside the crop can affect the counts. Inspect the original frames to confirm what changed.
 
 Retrieve an original image from either capture using `sodium_frame` with `{"capture_id":"dialog-before","source":"recording","index":-1}`. Negative indices count back from the end of either the filmstrip or recording. The server retains the 12 most recent named inspections and recordings in memory. A thirteenth name evicts the oldest and reports `evictedCapture`. Reusing a name replaces it. Captures are released when the MCP server exits.
 

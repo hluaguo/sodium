@@ -1,6 +1,7 @@
 import type { ElementHandle, Page } from "playwright-core"
 import type { Viewport } from "../browser/viewport.ts"
 import { viewportSheet, type ViewportPanel } from "../images/sheets.ts"
+import { inspectAccessibility } from "../page/accessibility.ts"
 import { pageSnapshot, type SnapshotMode } from "../page/bridge.ts"
 import { auditLayout, nextFrames, pageMedia, scrollPage, settle } from "../page/scripts.ts"
 import { inspectProperty } from "../page/styles.ts"
@@ -19,6 +20,8 @@ type Inspection = {
   expand: boolean
   style_property?: string
   audit: boolean
+  accessibility: boolean
+  image: boolean
   save_as?: string
   snapshot: SnapshotMode
 }
@@ -51,36 +54,32 @@ async function inspectViewport(page: Page, args: Inspection) {
     }
     if (args.audit) Object.assign(report, await auditLayout(page, component))
     else Object.assign(report, { auditSummary: { audited: false }, findings: [] })
-    const cdp = await page.context().newCDPSession(page)
-    let shot: { data: string }
-    try {
-      if (args.style_property)
-        report.style = {
-          targetFrom: component ? "region" : "scroll_to",
-          target: args.region ?? args.scroll_to,
-          ...(await inspectProperty(cdp, (component ?? destination)!, args.style_property)),
+    if (args.accessibility) report.accessibility = await inspectAccessibility(page, component)
+    let image: Buffer | undefined
+    if (args.image || args.style_property) {
+      const cdp = await page.context().newCDPSession(page)
+      try {
+        if (args.style_property)
+          report.style = {
+            targetFrom: component ? "region" : "scroll_to",
+            target: args.region ?? args.scroll_to,
+            ...(await inspectProperty(cdp, (component ?? destination)!, args.style_property)),
+          }
+        if (args.image) {
+          const shot = await cdp.send("Page.captureScreenshot", {
+            format: "jpeg",
+            quality: 95,
+            captureBeyondViewport: args.full_region,
+            clip: { x: left + scroll.x, y: top + scroll.y, width: right - left, height: bottom - top, scale: 1 },
+          })
+          image = Buffer.from(shot.data, "base64")
         }
-      shot = (await cdp.send("Page.captureScreenshot", {
-        format: "jpeg",
-        quality: 95,
-        captureBeyondViewport: args.full_region,
-        clip: { x: left + scroll.x, y: top + scroll.y, width: right - left, height: bottom - top, scale: 1 },
-      })) as { data: string }
-    } finally {
-      await cdp.detach().catch(() => {})
+      } finally {
+        await cdp.detach().catch(() => {})
+      }
     }
-    const image = Buffer.from(shot.data, "base64")
     if (args.region !== undefined) report.captureRegion = { x: left, y: top, width: right - left, height: bottom - top }
-    const config = {
-      url: page.url(),
-      viewport,
-      scroll,
-      region: args.region ?? null,
-      ...(args.full_region ? { fullRegion: true } : {}),
-      captureRegion: report.captureRegion ?? null,
-      ...(await pageMedia(page)),
-    }
-    return { report, image, config }
+    return { report, image }
   } finally {
     await destination?.dispose().catch(() => {})
     await component?.dispose().catch(() => {})
@@ -103,7 +102,17 @@ async function rememberPosition(page: Page, nested: boolean) {
 
 export async function inspectLayout(page: Page, captures: CaptureStore, args: Inspection) {
   if (!args.viewports) {
-    const { report, image, config } = await inspectViewport(page, args)
+    const { report, image } = await inspectViewport(page, args)
+    if (!image) return { report, image }
+    const config = {
+      url: page.url(),
+      viewport: report.viewport,
+      scroll: report.scroll,
+      region: args.region ?? null,
+      ...(args.full_region ? { fullRegion: true } : {}),
+      captureRegion: report.captureRegion ?? null,
+      ...(await pageMedia(page)),
+    }
     const still = [{ ms: 0, data: image }]
     captures.retain(args.save_as, { report, recording: still, frames: still, config })
     return { report, image }
@@ -117,6 +126,7 @@ export async function inspectLayout(page: Page, captures: CaptureStore, args: In
   const panels: ViewportPanel[] = []
   const frames: Frame[] = []
   const viewports: Record<string, unknown>[] = []
+  let unavailable = 0
   const url = page.url()
   try {
     for (const viewport of sizes) {
@@ -127,13 +137,16 @@ export async function inspectLayout(page: Page, captures: CaptureStore, args: In
         if (args.scroll_y === undefined && !args.scroll_to && !args.region)
           await position.evaluate(({ left, top }) => scrollTo({ left, top, behavior: "instant" }))
         const { report, image } = await inspectViewport(page, args)
-        const frameIndex = frames.length
+        const frameIndex = image ? frames.length : undefined
         const findings = (report.auditSummary as { total?: number }).total
-        frames.push({ ms: 0, data: image })
+        if (image) frames.push({ ms: 0, data: image })
         panels.push({ viewport, image, frameIndex, findings })
         if (report.url === url) delete report.url
-        viewports.push({ ...report, frameIndex, ...(!settled ? { motionPending: true } : {}) })
+        if (image) report.frameIndex = frameIndex
+        if (!settled) report.motionPending = true
+        viewports.push(report)
       } catch (error) {
+        unavailable++
         panels.push({ viewport })
         viewports.push({ viewport, error: conciseError(error).split("\n    at ")[0] })
       }
@@ -153,14 +166,15 @@ export async function inspectLayout(page: Page, captures: CaptureStore, args: In
       await position.dispose().catch(() => {})
     }
   }
-  if (!frames.length) throw new ToolError("No viewport could be inspected.", { url, viewports })
-  const image = await viewportSheet(panels)
+  if (unavailable === sizes.length) throw new ToolError("No viewport could be inspected.", { url, viewports })
   const report = {
     url,
     viewports,
     ...(args.audit ? { totalFindings: panels.reduce((sum, panel) => sum + (panel.findings ?? 0), 0) } : {}),
-    ...(frames.length !== sizes.length ? { unavailable: sizes.length - frames.length } : {}),
+    ...(unavailable ? { unavailable } : {}),
   }
+  if (!args.image) return { report, image: undefined }
+  const image = await viewportSheet(panels)
   const config = {
     url,
     viewports: sizes,

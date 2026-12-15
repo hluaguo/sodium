@@ -23,8 +23,10 @@ public/.well-known/agent-skills/
 !/skills/registry.ts
 !/skills/extract-taste/
 !/skills/improve-ui/
+!/skills/sodium-cli/
 !/skills/sodium-mcp/
 /skills/*/*
 !/skills/*/SKILL.md
 
 .turbo/
+info/*

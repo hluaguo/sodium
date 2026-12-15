@@ -16,6 +16,13 @@ export const publicSkills = [
       "Check the keyboard flow in our filter menu. Fix any focus traps and verify where focus lands after I press Escape.",
   },
   {
+    name: "sodium-cli",
+    title: "Run UI checks from the terminal",
+    summary: "Search components, audit a page in CI or save a filmstrip without connecting an MCP server.",
+    prompt:
+      "Use the Sodium CLI to check our checkout page at 360 and 1280 pixels. Report layout and accessibility findings by width and save a JPEG of both views.",
+  },
+  {
     name: "sodium-mcp",
     title: "Record a browser interaction",
     summary: "Use Sodium MCP to compare motion, inspect layout or find components.",

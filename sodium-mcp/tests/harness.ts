@@ -22,10 +22,10 @@ export type Connection = {
 
 const SERVER = new URL("../src/cli.ts", import.meta.url).pathname
 
-export async function connect(env: Record<string, string> = {}): Promise<Connection> {
+export async function connect(env: Record<string, string> = {}, args: string[] = []): Promise<Connection> {
   const transport = new StdioClientTransport({
     command: process.execPath,
-    args: [process.env.SODIUM_MCP_SERVER ?? SERVER],
+    args: [process.env.SODIUM_MCP_SERVER ?? SERVER, ...args],
     env: { ...(process.env as Record<string, string>), ...env },
     stderr: "inherit",
   })

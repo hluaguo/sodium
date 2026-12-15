@@ -3,7 +3,6 @@ import { CaptureStore } from "../capture/store.ts"
 import { trackDocument } from "../page/document.ts"
 import { ToolError } from "../util/errors.ts"
 import { ConsoleLog } from "./console.ts"
-import { launchBrowser } from "./launch.ts"
 
 export type PageOptions = {
   width: number
@@ -43,6 +42,7 @@ export class Session {
   async #connect(): Promise<Browser> {
     if (this.#browser?.isConnected()) return this.#browser
     await this.close()
+    const { launchBrowser } = await import("./launch.ts")
     this.#browser = await launchBrowser()
     return this.#browser
   }
