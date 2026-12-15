@@ -1,6 +1,9 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
+import { DotMatrix } from "@/components/ui/dot-matrix"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { parseBezier } from "@/lib/sodium-cubic-bezier"
 import { motionLink } from "@/lib/sodium-motion-studio"
 import type { SodiumToken } from "../../sodium/registry/tokens.ts"
@@ -12,13 +15,15 @@ import {
   motionCss,
   panelClasses,
   themeModeExample,
+  themePrompt,
+  themeTailwind,
   tokenExample,
   tokenGroups,
   tokensFor,
   tokenValue,
 } from "../lib/foundations"
-import { Mode, previewPalette, ThemeKnobs } from "../lib/theme-controls"
-import { defaultTheme, readAppearance, themeCss, themeVars } from "../lib/theme-settings"
+import { Mode, previewPalette, ThemeKnobs, ThemePresets } from "../lib/theme-controls"
+import { defaultTheme, readAppearance, themeCss, themeUrl, themeVars, type ThemeSettings } from "../lib/theme-settings"
 import { GUIDE_META } from "../lib/guide-list"
 import { ResetIcon } from "../lib/icons"
 import { notifyCopy } from "../lib/notify"
@@ -157,63 +162,117 @@ export function DesignTokens() {
   )
 }
 
+const typography = Object.fromEntries(tokensFor("Typography").map((token) => [token.cssVar, token.value]))
+
+function ThemeSample(props: { dark: boolean; settings: ThemeSettings }) {
+  const initial = { name: "Atlas", sync: true }
+  const [project, setProject] = createSignal(initial)
+  const [draft, setDraft] = createSignal(initial)
+  const changed = () => draft().name !== project().name || draft().sync !== project().sync
+  return (
+    <form
+      class="theme-sample"
+      aria-label="Project settings preview"
+      data-theme={props.dark ? "dark" : "light"}
+      style={{ ...typography, ...previewPalette(props.dark), ...themeVars(props.settings) }}
+      onSubmit={(event) => {
+        event.preventDefault()
+        const name = draft().name.trim()
+        if (!name) return
+        const next = { ...draft(), name }
+        setProject(next)
+        setDraft(next)
+      }}
+    >
+      <div class="theme-project">
+        <DotMatrix pattern="ripple" decorative />
+        <strong>{project().name}</strong>
+        <span role="status" data-synced={!changed() && project().sync ? "" : undefined}>
+          {changed() ? "Unsaved" : project().sync ? "Synced" : "Local only"}
+        </span>
+      </div>
+      <label class="theme-name">
+        Project name
+        <Input value={draft().name} onValueChange={(name) => setDraft((prev) => ({ ...prev, name }))} />
+      </label>
+      <label class="theme-sync">
+        Sync project
+        <Switch checked={draft().sync} onCheckedChange={(sync) => setDraft((prev) => ({ ...prev, sync }))} />
+      </label>
+      <div class="theme-actions">
+        <Button type="button" variant="ghost" onClick={() => setDraft(project())}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={!draft().name.trim()}>
+          Save changes
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 export function Theming() {
   const [mode, setMode] = createSignal<boolean>()
   const dark = () => mode() ?? theme() === "dark"
-  const [settings, setSettings] = createSignal(
-    () => readAppearance(new URLSearchParams(location.search)) ?? defaultTheme,
-  )
-  const [project, setProject] = createSignal("Studio")
-  const [draft, setDraft] = createSignal("Studio")
+  const readSettings = () => readAppearance(new URLSearchParams(location.search)) ?? defaultTheme
+  const [settings, setSettings] = createSignal<ThemeSettings>(readSettings)
+  const commit = (next: ThemeSettings) => {
+    setSettings(next)
+    const url = themeUrl(next, location.href)
+    if (url !== location.href) history.replaceState(history.state, "", url)
+  }
+  onSettled(() => {
+    const sync = () => setSettings(readSettings())
+    window.addEventListener("popstate", sync)
+    window.addEventListener("collectionnavigation", sync)
+    return () => {
+      window.removeEventListener("popstate", sync)
+      window.removeEventListener("collectionnavigation", sync)
+    }
+  })
   return (
     <article class="doc guide foundations" data-agent-hidden>
       <Header path="/docs/theming" />
+      <ThemePresets settings={settings()} onChange={commit} />
       <div class="foundation-bar">
         <Mode dark={dark()} change={setMode} />
-        <Button variant="ghost" size="sm" onClick={() => setSettings(defaultTheme)}>
-          <ResetIcon />
-          Reset theme
-        </Button>
+        <div class="theme-tools">
+          <Button variant="ghost" size="sm" aria-label="Reset theme" onClick={() => commit(defaultTheme)}>
+            <ResetIcon />
+            Reset
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => notifyCopy(themeUrl(settings()), "Copied theme link")}>
+            <CopyIcon />
+            Copy theme link
+          </Button>
+        </div>
       </div>
       <div class="theme-editor">
-        <form
-          class="theme-sample"
-          style={{ ...previewPalette(dark()), ...themeVars(settings()), "color-scheme": dark() ? "dark" : "light" }}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (draft().trim()) setProject(draft().trim())
-          }}
-        >
-          <strong aria-live="polite">{project()}</strong>
-          <label>
-            Project name
-            <Input value={draft()} onValueChange={setDraft} />
-          </label>
-          <div>
-            <Button type="button" variant="secondary" onClick={() => setDraft(project())}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!draft().trim()}>
-              Save changes
-            </Button>
-          </div>
-        </form>
-        <ThemeKnobs settings={settings()} onChange={setSettings} onPreview={setMode} />
+        <ThemeSample dark={dark()} settings={settings()} />
+        <ThemeKnobs settings={settings()} onChange={setSettings} onCommit={commit} onPreview={setMode} />
       </div>
       <h2 id="theme-css">Use your theme</h2>
-      <p>
-        Copy these overrides into your app stylesheet. The first color in <code>light-dark()</code> applies in light
-        mode and the second in dark mode. Sodium sets the color scheme on the document root.
-      </p>
-      <TextBlock text={themeCss(settings())} title="app.css" />
+      <p>Paste the CSS after your Sodium theme import or copy the prompt for your agent.</p>
+      <Tabs defaultValue="css" class="theme-exports">
+        <TabsList variant="underline" aria-label="Theme export">
+          <TabsTab value="css">CSS</TabsTab>
+          <TabsTab value="tailwind">Tailwind v4</TabsTab>
+          <TabsTab value="prompt">Agent Prompt</TabsTab>
+        </TabsList>
+        <TabsPanel value="css">
+          <TextBlock text={themeCss(settings())} />
+        </TabsPanel>
+        <TabsPanel value="tailwind">
+          <TextBlock text={themeTailwind(settings())} />
+        </TabsPanel>
+        <TabsPanel value="prompt">
+          <TextBlock text={themePrompt(settings())} />
+        </TabsPanel>
+      </Tabs>
 
       <h2 id="theme-mode">Switch color schemes</h2>
       <p>Pass the user’s choice to this function from a theme switcher in React or Solid.</p>
       <TextBlock title="theme.ts" text={themeModeExample} />
-      <TextBlock
-        title="Agent prompt"
-        text={`${GUIDE_META.find((item) => item.href === "/docs/theming")!.prompt}\n\n${themeCss(settings())}`}
-      />
     </article>
   )
 }

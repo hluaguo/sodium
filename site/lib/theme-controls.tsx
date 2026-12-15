@@ -1,7 +1,8 @@
 import { For } from "solid-js"
 import { Slider } from "@/components/ui/slider"
 import { tokensFor, tokenValue } from "./foundations"
-import { themeControls, type ThemeSettings } from "./theme-settings"
+import { useSegmentedIndicator } from "./motion"
+import { themeControls, themePresets, type ThemeSettings } from "./theme-settings"
 import "./theme-controls.css"
 
 export function Mode(props: { dark: boolean; change: (dark: boolean) => void }) {
@@ -23,6 +24,44 @@ const palettes = [false, true].map((dark) =>
 
 export function previewPalette(dark: boolean) {
   return palettes[dark ? 1 : 0]!
+}
+
+export function ThemePresets(props: { settings: ThemeSettings; onChange: (settings: ThemeSettings) => void }) {
+  let group: HTMLDivElement | undefined
+  let indicator: HTMLSpanElement | undefined
+  useSegmentedIndicator(
+    () => group,
+    () => indicator,
+    () => props.settings.preset,
+  )
+  return (
+    <div class="theme-presets" role="group" aria-label="Theme presets" ref={group}>
+      <span class="nav-indicator" aria-hidden="true" ref={indicator} />
+      <For each={themePresets}>
+        {(preset, index) => (
+          <button
+            type="button"
+            aria-pressed={preset.settings.preset === props.settings.preset ? "true" : "false"}
+            onClick={() => props.onChange(preset.settings)}
+            onKeyDown={(event) => {
+              const count = themePresets.length
+              let next = index()
+              if (event.key === "ArrowRight") next = (next + 1) % count
+              else if (event.key === "ArrowLeft") next = (next + count - 1) % count
+              else if (event.key === "Home") next = 0
+              else if (event.key === "End") next = count - 1
+              else return
+              event.preventDefault()
+              group?.querySelectorAll("button")[next]?.focus()
+              props.onChange(themePresets[next]!.settings)
+            }}
+          >
+            {preset.name}
+          </button>
+        )}
+      </For>
+    </div>
+  )
 }
 
 export function ThemeKnobs(props: {

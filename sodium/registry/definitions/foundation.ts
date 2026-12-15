@@ -5,68 +5,77 @@ export const foundation: RegistryItem[] = [
   primitive(
     "copy-control",
     "Copy Control",
-    "Copy text from a button, report success or failure and clear feedback when its value changes.",
+    "Copy text from a button, report success or failure and clear feedback when its value changes. Use it to build a custom copy button.",
     { source: "copy-button", dependencies: deps, registryDependencies: ["clipboard"] },
   ),
   primitive(
     "action-control",
     "Action Control",
-    "Run an async action once per press. Expose loading, success and error states to a custom button.",
+    "Run an async action once per press and expose loading, success and error states to a custom button. Use it to prevent duplicate submissions.",
     { source: "stateful-button", dependencies: deps, registryDependencies: ["pending-action"] },
   ),
   primitive(
     "undo-control",
     "Undo Control",
-    "Delay an action so it can be undone. Coordinate the countdown, keyboard shortcuts and focus between two buttons.",
+    "Delay an action so it can be undone while coordinating the countdown, keyboard shortcuts and focus between two buttons.",
     { source: "fuse-undo-button", dependencies: deps },
   ),
   primitive(
     "hold-control",
     "Hold Control",
-    "Recognize a sustained press, cancel on release or Escape, and accept two virtual activations.",
+    "Recognize a sustained press, cancel on release or Escape, and accept two virtual activations. Use it for hold-to-confirm buttons.",
     { source: "hold-to-confirm", dependencies: deps },
   ),
   primitive(
     "slide-control",
     "Slide Control",
-    "Track a confirmation gesture along a rail. Commit at a threshold or with a keyboard command.",
+    "Track a confirmation gesture along a rail and commit at a threshold or with a keyboard command. Use it for slide-to-confirm controls.",
     { source: "slide-to-confirm", dependencies: deps },
   ),
   primitive(
     "angle-control",
     "Angle Control",
-    "Map pointer position and keyboard steps to an angle. Values wrap at 360 degrees.",
+    "Map pointer position and keyboard steps to an angle that wraps at 360 degrees. Use it to build dials and rotation controls.",
     { source: "rotation-dial", dependencies: deps },
   ),
   primitive(
     "drawing-grid",
     "Drawing Grid",
-    "Handle pointer strokes, mirrored drawing and keyboard focus on a square grid. Commit once per stroke.",
+    "Handle pointer strokes, mirrored drawing and keyboard focus on a square grid, committing once per stroke. Use it for glyph editors.",
     { source: "glyph-editor", dependencies: deps, registryDependencies: ["glyph-matrix"] },
   ),
   primitive(
     "glyph-matrix",
     "Glyph Matrix",
-    "Draw on square grids with glyphLine(rows, from, to, filled), rotate or mirror a glyph and export a currentColor SVG with glyphSvg(rows).",
+    "Draw on square grids with glyphLine(rows, from, to, filled), rotate or mirror a glyph, and export a currentColor SVG with glyphSvg(rows).",
   ),
   primitive(
     "cubic-bezier",
     "Cubic Bézier",
-    "Read CSS easing functions with parseBezier(css), write them with bezierCss(curve) and sample progress at a time fraction with bezierProgress(curve, time).",
+    "Read CSS easing functions with parseBezier(css), write them with bezierCss(curve), and sample progress with bezierProgress(curve, time).",
   ),
   primitive(
     "reorder",
     "Reorder",
     "Move an entry to a new index without mutating the original array. Use moveAt(items, from, to) for keyboard, pointer and programmatic reordering.",
   ),
-  primitive("bento", "Bento Packing", "Pack tiles into rows for a given track count with packBento(items, tracks)."),
-  primitive("bento-layout", "Bento Layout", "Observe intrinsic tile sizes and animate a responsive bento layout.", {
-    registryDependencies: ["bento", "flip"],
-  }),
+  primitive(
+    "bento",
+    "Bento Packing",
+    "Pack tiles into rows for a given track count with packBento(items, tracks). Use it to lay out bento grids without gaps.",
+  ),
+  primitive(
+    "bento-layout",
+    "Bento Layout",
+    "Observe intrinsic tile sizes and animate a responsive bento layout. Use it with Bento Grid to reflow tiles smoothly.",
+    {
+      registryDependencies: ["bento", "flip"],
+    },
+  ),
   primitive(
     "pending-action",
     "Pending Action",
-    "Run one asynchronous action at a time and report pending state and errors to the caller.",
+    "Run one asynchronous action at a time and report pending state and errors to the caller. Use it to guard async button actions.",
   ),
   primitive(
     "hover-collection",
@@ -89,6 +98,11 @@ export const foundation: RegistryItem[] = [
     "Group dated rows into consecutive UTC days, months or years with timeBuckets(rows, dayOf). Empty intervals stay in the series.",
   ),
   primitive(
+    "git-graph",
+    "Git Graph",
+    "Lay out a Git commit DAG in stable lanes with layoutGitGraph. Filter by branch, worktree or text with filterCommits and reconnect visible ancestors.",
+  ),
+  primitive(
     "plot-series",
     "Plot Series",
     "Map samples to lines and areas with plotSeries or zero-based columns with plotBars. Keep gaps and share a scale with seriesExtent.",
@@ -101,7 +115,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "schedule",
     "Schedule",
-    "Group timed entries by local start date with scheduleDays(items, options). Use scheduleSummary(items, savedIds) for overlaps and booked time without double counting.",
+    "Group timed entries by local start date with scheduleDays(items, options). Use scheduleSummary(items, savedIds) for overlaps and booked time.",
     { registryDependencies: ["clock"] },
   ),
   primitive(
@@ -112,7 +126,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "column-summary",
     "Column Summary",
-    "Summarize missing values, frequent categories or a numeric distribution with summarizeColumn(values). Filter rows by category, range or empty cell with matchesColumn.",
+    "Summarize missing values, frequent categories or numeric distributions with summarizeColumn(values), and filter rows with matchesColumn.",
     { registryDependencies: ["distribution"] },
   ),
   primitive(
@@ -145,7 +159,7 @@ export const foundation: RegistryItem[] = [
   primitive(
     "stick-to-bottom",
     "Stick to Bottom",
-    "Keep a growing log pinned until the reader scrolls away. stickToBottom exposes scrollToBottom to resume following and destroy to remove its observers.",
+    "Keep a growing log pinned until the reader scrolls away. stickToBottom exposes scrollToBottom to resume following and destroy to stop observing.",
   ),
   primitive(
     "clock",
@@ -155,12 +169,12 @@ export const foundation: RegistryItem[] = [
   primitive(
     "color-scheme",
     "Color Scheme",
-    "Keep a light, dark or system preference with createColorScheme(options). It persists the choice, follows the OS while set to system and syncs across tabs.",
+    "Keep a light, dark or system preference with createColorScheme(options). It persists the choice, follows the OS and syncs across tabs.",
   ),
   primitive(
     "scroll-spy",
     "Scroll Spy",
-    "Track the active section and reading progress with scrollSpy(ids, onChange) in a window or scroll container. Jump to a section with scrollToSection(id).",
+    "Track the active section and reading progress with scrollSpy(ids, onChange) in a window or scroll container. Jump with scrollToSection(id).",
   ),
   {
     name: "theme",
@@ -169,7 +183,7 @@ export const foundation: RegistryItem[] = [
     layer: null,
     category: "Foundation",
     description:
-      "Design tokens (color, type, radius, motion) and cascade layers every component reads. Light and dark.",
+      "Design tokens for color, type, radius and motion, plus cascade layers every component reads. Includes light and dark themes.",
     props: [
       {
         name: "--sd-border-control",
@@ -192,7 +206,8 @@ export const foundation: RegistryItem[] = [
     type: "registry:style",
     layer: null,
     category: "Foundation",
-    description: "Sodium tokens, state variants and utilities for Tailwind v4.",
+    description:
+      "Sodium design tokens, state variants and utilities for Tailwind v4. Use it instead of the base Theme when your project uses Tailwind.",
     props: [
       {
         name: "--sd-border-control",

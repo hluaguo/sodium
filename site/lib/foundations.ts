@@ -1,5 +1,5 @@
-import { defaultTheme, themeCss } from "./theme-settings.ts"
-import { TOKEN_GROUPS, type SodiumToken } from "../../sodium/registry/tokens.ts"
+import { defaultTheme, themeCss, themePreset, themeVars, type ThemeSettings } from "./theme-settings.ts"
+import { SODIUM_TOKENS, TOKEN_GROUPS, type SodiumToken } from "../../sodium/registry/tokens.ts"
 
 const summaries: Record<string, string> = {
   Color:
@@ -30,6 +30,20 @@ export const tokenExample = `.panel {
   border-radius: var(--sd-radius-lg);
 }`
 export const panelClasses = "bg-sd-surface text-sd-fg p-sd-block rounded-sd-lg"
+
+export function themeTailwind(settings: ThemeSettings) {
+  const vars = themeVars(settings)
+  const mappings = SODIUM_TOKENS.filter((token) => Object.hasOwn(vars, token.cssVar)).map(
+    ({ themeVar, cssVar }) => `  ${themeVar}: var(${cssVar});`,
+  )
+  return ["@theme inline {", ...mappings, "}", "", themeCss(settings)].join("\n")
+}
+
+export function themePrompt(settings: ThemeSettings) {
+  return `Apply this Sodium theme preset (${themePreset(settings.preset).name}) using the exact overrides below. Place them after the Sodium theme import in the app stylesheet. Keep unrelated styles intact. Verify buttons, inputs, switches and keyboard focus in light and dark modes, then check that system mode follows the device.
+
+${themeCss(settings)}`
+}
 
 export const themeModeExample = `function setTheme(mode: "light" | "dark" | "system") {
   const root = document.documentElement
