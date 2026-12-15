@@ -1,7 +1,5 @@
 # Sodium Design & Motion Spec
 
-## Less label, more
-
 Let the interface show what it does. Keep the words people need to act, understand the result and recover from mistakes.
 
 - **Start with the affordance.** Use familiar icons, placement and grouping. A play button on a motion preview starts it. Give every icon button an accessible name and a clear focus ring.
