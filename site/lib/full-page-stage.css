@@ -1,5 +1,6 @@
 html[data-template-expanded] {
   overflow: hidden;
+  scrollbar-gutter: auto;
 }
 html[data-template-expanded] .site-dock {
   display: none;

@@ -784,8 +784,12 @@ async function checkDesktopPreview(page: Page) {
   await expand.click()
   const region = page.getByRole("region", { name: "Agent Studio full page" })
   await expect(region).toBeVisible()
-  const box = await region.boundingBox()
-  assert.ok(box && box.width === 1280 && box.height === 800, "Expanded template fills the viewport")
+  await expect
+    .poll(async () => {
+      const box = await region.boundingBox()
+      return box && [Math.round(box.width), Math.round(box.height)]
+    })
+    .toEqual([1280, 800])
   await page.keyboard.press("Escape")
   await expect(region).toHaveCount(0)
   await expect(expand).toBeFocused()
