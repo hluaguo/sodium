@@ -232,17 +232,19 @@
     [data-slot="comparison-table"] tbody th,
     [data-sd-comparison-value] {
       transition:
-        rotate var(--sd-duration-scene) var(--sd-ease) var(--sd-comparison-delay),
+        opacity var(--sd-duration-scene) var(--sd-ease) var(--sd-comparison-delay),
+        scale var(--sd-duration-scene) var(--sd-ease) var(--sd-comparison-delay),
         transform var(--sd-duration-spring) var(--sd-spring-soft);
       @starting-style {
-        rotate: x -48deg;
+        opacity: 0;
+        scale: 0.92;
       }
     }
     [data-sd-comparison-cell]:is([data-sd-comparison-active], [data-pressed]) [data-sd-comparison-value] {
-      transform: perspective(32rem) translateZ(clamp(0rem, var(--sd-comparison-depth, 1.75rem), 2rem)) rotateX(-6deg);
+      transform: perspective(32rem) translateZ(clamp(0rem, var(--sd-comparison-depth, 1.75rem), 2rem));
     }
     [data-sd-comparison-cell]:active [data-sd-comparison-value] {
-      transform: perspective(32rem) translateZ(-0.75rem) rotateX(4deg);
+      transform: perspective(32rem) translateZ(-0.75rem);
       transition-duration: var(--sd-duration-fast);
     }
   }
