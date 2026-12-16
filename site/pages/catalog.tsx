@@ -9,8 +9,8 @@ import {
   CATALOG_COMPONENTS,
   itemHref,
   matchesCollection,
-  searchTerms,
 } from "../lib/discovery"
+import { searchTerms } from "../lib/search-terms"
 import { prefetchComponent } from "../lib/prefetch"
 import { ArrowIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
@@ -45,7 +45,7 @@ function LiveCard(props: {
   item: RegistryItem
   shape: BentoShape
   placement?: JSX.CSSProperties
-  mounted: boolean
+  mounted: () => boolean
   register: (name: string, el: HTMLElement) => void
 }) {
   let stage: HTMLDivElement | undefined
@@ -80,7 +80,7 @@ function LiveCard(props: {
       <div class="cat-card-stage">
         <div class="cat-card-fit fit-preview-frame" ref={stage}>
           <div class="cat-card-stage-inner fit-preview-content" ref={fit}>
-            <Show when={props.mounted}>
+            <Show when={props.mounted()}>
               <Loading
                 fallback={
                   <span class="preview-loading" data-preview-loading data-agent-hidden>
@@ -112,7 +112,7 @@ function LiveCard(props: {
 
 function CatalogGrid(props: {
   items: RegistryItem[]
-  mounted: ReadonlySet<string>
+  isMounted: (name: string) => boolean
   register: (name: string, el: HTMLElement) => void
 }) {
   const shape = previewShape
@@ -135,7 +135,7 @@ function CatalogGrid(props: {
             item={item}
             shape={shape(item)}
             placement={placements()[index()]}
-            mounted={props.mounted.has(item.name)}
+            mounted={() => props.isMounted(item.name)}
             register={props.register}
           />
         )}
@@ -165,17 +165,35 @@ function Catalog() {
   const warm = (group: string) => {
     for (const item of leading(group)) void preloadPreview(item.name)
   }
-  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
-    () => new Set(leading(filter()).map((item) => item.name)),
+  const leadingSet = createMemo(
+    () =>
+      new Set(
+        visible()
+          .slice(0, 8)
+          .map((item) => item.name),
+      ),
   )
+  const mountSignals = new Map<string, ReturnType<typeof createSignal<boolean>>>()
+  const mountSignal = (name: string) => {
+    let pair = mountSignals.get(name)
+    if (!pair) {
+      pair = createSignal(false)
+      mountSignals.set(name, pair)
+    }
+    return pair
+  }
+  const isMounted = (name: string) => mountSignal(name)[0]() || leadingSet().has(name)
+  const markMounted = (items: Iterable<string>) => {
+    for (const name of items) mountSignal(name)[1](true)
+  }
   const selectFamily = (family: string) => {
-    setMounted((previous) => new Set([...previous, ...leading(family).map((item) => item.name)]))
+    markMounted(leading(family).map((item) => item.name))
     setFilter(family)
   }
   createEffect(
     () => visible().slice(0, 8),
     (items) => {
-      setMounted((previous) => new Set([...previous, ...items.map((item) => item.name)]))
+      markMounted(items.map((item) => item.name))
       for (const item of items) void preloadPreview(item.name)
     },
   )
@@ -200,7 +218,7 @@ function Catalog() {
       (entries) => {
         const add = entries.filter((e) => e.isIntersecting).map((e) => names.get(e.target)!)
         if (!add.length) return
-        setMounted((prev) => new Set([...prev, ...add]))
+        markMounted(add)
         for (const e of entries) if (e.isIntersecting) mountIO?.unobserve(e.target)
       },
       { rootMargin: "320px 0px" },
@@ -247,7 +265,7 @@ function Catalog() {
                     </h2>
                   </Show>
                   <Show when={view() === "live"} fallback={<CatalogIndex items={itemsFor(family)} />}>
-                    <CatalogGrid items={itemsFor(family)} mounted={mounted()} register={register} />
+                    <CatalogGrid items={itemsFor(family)} isMounted={isMounted} register={register} />
                   </Show>
                 </section>
               )}

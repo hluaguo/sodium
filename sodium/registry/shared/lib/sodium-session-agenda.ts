@@ -1,5 +1,5 @@
-import type { ScheduleItem, ScheduleOptions } from "./sodium-schedule"
-import { scheduleDays } from "./sodium-schedule"
+import { flipKeyed } from "./sodium-flip"
+import { scheduleDays, type ScheduleItem, type ScheduleOptions } from "./sodium-schedule"
 
 export type AgendaSession = ScheduleItem & {
   title: string
@@ -50,6 +50,13 @@ export function agendaSelection(selected: ReadonlySet<string>, id: string, press
   if (pressed) next.add(id)
   else next.delete(id)
   return [...next]
+}
+
+export function reflowAgenda(root: HTMLElement | null, update: () => void) {
+  flipKeyed(root, "[data-sd-agenda-key]", "data-sd-agenda-key", () => {
+    update()
+    return true
+  })
 }
 
 export function keepBookmarkFocus(list: HTMLElement | null) {

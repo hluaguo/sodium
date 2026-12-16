@@ -38,12 +38,12 @@
   }
 
   [data-sd-configurator-art] {
+    position: relative;
     display: grid;
     place-items: center;
     width: 100%;
     height: 100%;
     min-width: 0;
-    transform-origin: 50% 80%;
 
     & > svg {
       width: 100%;
@@ -635,6 +635,97 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
+    [data-slot="product-configurator-stage"] {
+      --_tilt: clamp(0deg, var(--sd-configurator-tilt, 14deg), 24deg);
+      --_depth: clamp(0rem, var(--sd-configurator-depth, 2rem), 4rem);
+      --_pitch: calc(var(--_configurator-y, 0) * var(--_tilt) * -0.75);
+      --_yaw: calc(var(--_configurator-x, 0) * var(--_tilt));
+      --_response: var(--sd-duration-scene);
+      overflow: clip;
+      perspective: 60rem;
+
+      &[data-inspecting] {
+        --_response: var(--sd-duration-fast);
+        --_lift: var(--_depth);
+      }
+      &[data-pulse="a"] {
+        --_settle: sd-configurator-pivot;
+      }
+      &[data-pulse="b"] {
+        --_settle: sd-configurator-return;
+      }
+    }
+    [data-sd-configurator-art]:not(
+      :has([data-tessel-door], button, a, input, select, textarea, [tabindex], [role="button"])
+    ) {
+      pointer-events: none;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--_pitch)) rotateY(var(--_yaw)) translateZ(var(--_lift, 0rem));
+      transition: transform var(--_response) var(--sd-ease);
+      animation: var(--_settle, none) var(--sd-duration-scene) var(--sd-spring-soft);
+
+      & > svg {
+        transform-style: preserve-3d;
+      }
+      & [data-sd-piece] {
+        --_plane: 0.5;
+        --_offset: calc(var(--_lift, 0rem) * var(--sd-configurator-plane, var(--_plane)));
+        translate: calc(var(--_offset) * sin(var(--_yaw))) calc(var(--_offset) * sin(var(--_pitch)) * -1) var(--_offset);
+        transition-duration: var(--_response), var(--_response), var(--sd-duration-slow), var(--sd-duration);
+
+        &:nth-child(3n + 1) {
+          --_plane: -0.5;
+        }
+        &:nth-child(3n + 2) {
+          --_plane: 0;
+        }
+      }
+    }
+    [data-sd-configurator-art]:has([data-tessel-door])::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      aspect-ratio: 2;
+      border: 1px solid color-mix(in oklch, var(--sd-fg) 32%, transparent);
+      background: color-mix(in oklch, var(--sd-fg) 5%, transparent);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0;
+      transform: perspective(60rem) translateY(-8%) rotateY(var(--_yaw)) rotateZ(7deg)
+        rotateX(calc(70deg + var(--_pitch) * 0.5)) translateZ(calc(var(--_lift, 0rem) * -0.25));
+      transition:
+        transform var(--_response) var(--sd-ease),
+        opacity var(--sd-duration-slow) var(--sd-ease);
+      animation: var(--_settle, none) var(--sd-duration-scene) var(--sd-ease);
+    }
+    [data-sd-configurator-stage][data-inspecting] [data-sd-configurator-art]::before {
+      opacity: 1;
+    }
+    @keyframes sd-configurator-pivot {
+      from {
+        rotate: y calc(var(--_tilt) * -0.75);
+        translate: 0 0 calc(-1 * var(--_depth));
+        opacity: 1;
+      }
+    }
+    @keyframes sd-configurator-return {
+      from {
+        rotate: y calc(var(--_tilt) * 0.75);
+        translate: 0 0 calc(-1 * var(--_depth));
+        opacity: 1;
+      }
+    }
+    [data-sd-configurator-swatch],
+    [data-sd-configurator-box] {
+      pointer-events: none;
+      transition: transform var(--sd-duration-spring) var(--sd-spring);
+    }
+    [data-sd-configurator-choice]:active:not([data-unavailable]) > [data-sd-configurator-swatch],
+    [data-sd-configurator-addon]:active > [data-sd-configurator-box] {
+      transform: perspective(12rem) rotateX(24deg) translateZ(-1.5rem);
+      transition-duration: var(--sd-duration-exit);
+    }
     [data-sd-configurator-lines] > div {
       @starting-style {
         opacity: 0;

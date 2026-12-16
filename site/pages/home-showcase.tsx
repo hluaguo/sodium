@@ -7,13 +7,32 @@ import { Dynamic } from "@solidjs/web"
 import { getItem, type RegistryItem } from "../lib/catalog.ts"
 import { COMPONENT_FAMILIES, familyItems, familyOf, CATALOG_COMPONENTS } from "../lib/discovery"
 import { prefetchComponent } from "../lib/prefetch"
-import { previewDemos as examples } from "../lib/examples"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { framework } from "../lib/framework"
 import { usePageCommands } from "../lib/commands"
 
+type ExamplesModule = typeof import("../lib/examples")
+let examplesModule: Promise<ExamplesModule> | undefined
+const loadExamples = () => (examplesModule ??= import("../lib/examples"))
+const lazyExamples = new Map<string, ReturnType<typeof lazy>>()
+
+function exampleComponent(name: string) {
+  let component = lazyExamples.get(name)
+  if (!component) {
+    component = lazy(async () => {
+      const { loadPreviewDemo } = await loadExamples()
+      const Demo = await loadPreviewDemo(name)
+      if (!Demo) throw new Error(`Missing example ${name}`)
+      return { default: Demo }
+    })
+    lazyExamples.set(name, component)
+  }
+  return component
+}
+
 export async function preloadExample(item: RegistryItem): Promise<void> {
-  await examples[item.name]?.preload()
+  const { previewDemos } = await loadExamples()
+  await previewDemos[item.name]?.preload()
 }
 
 export function LiveExample(props: { item: RegistryItem; block?: boolean }) {
@@ -29,18 +48,7 @@ export function LiveExample(props: { item: RegistryItem; block?: boolean }) {
       )}
     >
       <Loading fallback={<DemoSkeleton block={props.block} />}>
-        <Show
-          when={examples[props.item.name]}
-          fallback={
-            <div class="home-demo-unavailable">
-              <a href={itemHref(props.item)}>
-                Open docs <ArrowIcon />
-              </a>
-            </div>
-          }
-        >
-          <Dynamic component={examples[props.item.name]} />
-        </Show>
+        <Dynamic component={exampleComponent(props.item.name)} />
       </Loading>
     </Errored>
   )
@@ -164,7 +172,7 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
         approaching = entries.at(-1)!.isIntersecting
         sync()
       },
-      { rootMargin: "400px" },
+      { rootMargin: "120px" },
     )
     const observe = new IntersectionObserver(
       (entries) => {

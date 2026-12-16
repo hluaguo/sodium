@@ -3,6 +3,8 @@
     box-sizing: border-box;
     container-type: inline-size;
     --_deal-move-duration: var(--sd-deal-pipeline-move-duration, var(--sd-duration-slow));
+    --_deal-tilt: clamp(0deg, var(--sd-deal-pipeline-tilt, 14deg), 24deg);
+    --_deal-depth: clamp(0rem, var(--sd-deal-pipeline-depth, 2rem), 4rem);
     display: grid;
     gap: 1.5rem;
     width: 100%;
@@ -82,6 +84,7 @@
       overflow-wrap: anywhere;
     }
     & [data-slot="deal-pipeline-board"] {
+      position: relative;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 1.25rem;
@@ -158,7 +161,6 @@
       align-content: start;
     }
     & [data-slot="deal-pipeline-card"] {
-      --sd-duration-slow: var(--_deal-move-duration);
       display: grid;
       gap: 0.75rem;
       padding: 0.75rem 0.5rem;
@@ -168,6 +170,20 @@
     }
     & [data-slot="deal-pipeline-card"]:last-child {
       border-bottom: 0;
+    }
+    & [data-sd-deal-visual] {
+      --sd-duration-slow: var(--_deal-move-duration);
+      min-width: 0;
+      pointer-events: none;
+      transform-origin: top left;
+    }
+    & [data-sd-deal-summary] {
+      display: grid;
+      gap: 0.75rem;
+    }
+    & [data-slot="deal-pipeline-card"]:focus-within [data-sd-deal-visual] {
+      position: relative;
+      z-index: 1;
     }
     & [data-slot="deal-pipeline-card-name"] {
       display: grid;
@@ -187,7 +203,8 @@
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
-    & [data-slot="deal-pipeline-card-foot"] {
+    & [data-slot="deal-pipeline-card-foot"],
+    & [data-sd-deal-owner] {
       display: flex;
       align-items: center;
       gap: 0.5rem;
@@ -216,6 +233,9 @@
       flex: none;
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
       --_hover: var(--sd-muted);
+    }
+    & [data-sd-deal-action]:active:not([data-disabled], [data-pending]) {
+      scale: none;
     }
     & [data-slot="deal-pipeline-empty"] {
       margin: 0;
@@ -261,12 +281,12 @@
       padding-inline: 0;
     }
     [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card"] {
+      gap: 0.5rem;
+    }
+    [data-slot="deal-pipeline"] [data-sd-deal-summary] {
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: start;
       gap: 0.5rem;
-    }
-    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-card-foot"] {
-      grid-column: 1 / -1;
     }
   }
   @container (max-width: 18rem) {
@@ -299,6 +319,52 @@
   @media (max-width: 480px) {
     [data-slot="deal-pipeline"] {
       padding: 1rem;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="deal-pipeline-board"] > [data-sd-flip-exit] {
+      transform: perspective(44rem) rotateY(calc(-1 * var(--_deal-tilt))) translateZ(calc(-1 * var(--_deal-depth)));
+      transition: transform var(--sd-duration-fast) var(--sd-ease-in);
+      @starting-style {
+        transform: none;
+      }
+    }
+    [data-slot="deal-pipeline-stage"][data-stage="qualified"] {
+      --_deal-direction: -1;
+    }
+    [data-slot="deal-pipeline-card"] {
+      & [data-sd-deal-visual] {
+        perspective: 44rem;
+      }
+      &:has(:focus-visible) {
+        --_deal-active: 1;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          --_deal-active: 1;
+        }
+      }
+      & [data-slot="deal-pipeline-card-value"] {
+        transform-origin: left center;
+        transform: rotateY(calc(var(--_deal-active, 0) * var(--_deal-tilt) * -0.5))
+          translateZ(calc(var(--_deal-active, 0) * var(--_deal-depth) * 0.6));
+      }
+      & [data-sd-deal-avatar] {
+        transform: rotateY(calc(var(--_deal-active, 0) * var(--_deal-tilt)))
+          translateZ(calc(var(--_deal-active, 0) * var(--_deal-depth)));
+      }
+      & [data-slot="deal-pipeline-card-name"],
+      & [data-slot="deal-pipeline-card-value"],
+      & [data-sd-deal-avatar] {
+        transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+        @starting-style {
+          transform: rotateY(calc(var(--_deal-direction, 1) * var(--_deal-tilt)))
+            translateZ(calc(-1 * var(--_deal-depth)));
+        }
+      }
+      & [data-sd-deal-avatar] {
+        transition-delay: var(--sd-stagger);
+      }
     }
   }
   @media (prefers-reduced-motion: reduce) {

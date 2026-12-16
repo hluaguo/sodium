@@ -1,3 +1,4 @@
+import { flipKeyed } from "@/lib/sodium-flip"
 import { pageRows } from "@/lib/sodium-table-view"
 import type { SeriesValue } from "@/lib/sodium-plot-series"
 
@@ -80,5 +81,44 @@ export function breakdownPage(data: ReturnType<typeof rankBreakdown>, query: str
     count: matches.length,
     ids: current.rows.map((row) => row.id),
     searchable: data.rows.length > current.pageSize,
+  }
+}
+
+export function observeBreakdownRows(list: HTMLOListElement) {
+  const selector = "[data-sd-breakdown-id]"
+  const motion = list.ownerDocument.defaultView!.matchMedia("(prefers-reduced-motion: reduce)")
+  const offsets = () => new Map(Array.from(list.querySelectorAll<HTMLElement>(selector), (row) => [row, row.offsetTop]))
+  let previous = offsets()
+  const resize = new ResizeObserver(() => {
+    previous = offsets()
+  })
+  const reorder = new MutationObserver(() => {
+    const before = previous
+    previous = offsets()
+    if (motion.matches) return
+    const moved: HTMLElement[] = []
+    for (const [row, top] of previous) {
+      const start = before.get(row)
+      if (start === undefined || start === top) continue
+      row.style.transform = `translateY(${start - top}px)`
+      moved.push(row)
+    }
+    if (!moved.length) return
+    flipKeyed(
+      list,
+      selector,
+      "data-sd-breakdown-id",
+      () => {
+        for (const row of moved) row.style.removeProperty("transform")
+        return true
+      },
+      { attributes: ["style"] },
+    )
+  })
+  resize.observe(list)
+  reorder.observe(list, { childList: true })
+  return () => {
+    resize.disconnect()
+    reorder.disconnect()
   }
 }

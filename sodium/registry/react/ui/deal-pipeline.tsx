@@ -1,7 +1,6 @@
 "use client"
 import { useState, useRef, useLayoutEffect, type CSSProperties } from "react"
 import { Button } from "./button"
-import { flipKeyed } from "@/lib/sodium-flip"
 import { Input, InputClear, InputGroup } from "./input"
 import {
   dealStages,
@@ -9,6 +8,7 @@ import {
   dealTotal,
   dealMoney,
   dealInitials,
+  reflowDeals,
   type Deal,
   type DealPipelineProps,
 } from "@/lib/sodium-crm-deals"
@@ -38,10 +38,7 @@ export function DealPipeline(props: DealPipelineProps) {
   function move(deal: Deal, next: Deal["stage"]) {
     const active = root.current?.ownerDocument.activeElement
     if (active instanceof HTMLElement && active.dataset.sdDealAction === deal.id) focusId.current = deal.id
-    flipKeyed(root.current, "[data-sd-deal-id]", "data-sd-deal-id", () => {
-      props.onMove?.(deal.id, next)
-      return true
-    })
+    reflowDeals(root.current, () => props.onMove?.(deal.id, next), "move")
     setAnnouncement(`${deal.name} move requested to ${dealStages.find((stage) => stage.id === next)?.label}.`)
   }
 
@@ -68,7 +65,7 @@ export function DealPipeline(props: DealPipelineProps) {
               type="search"
               placeholder="Search deals"
               value={query}
-              onValueChange={setQuery}
+              onValueChange={(value) => reflowDeals(root.current, () => setQuery(value))}
             />
             <InputClear aria-label="Clear deal search" />
           </InputGroup>
@@ -78,7 +75,7 @@ export function DealPipeline(props: DealPipelineProps) {
                 variant={mine ? "ghost" : "secondary"}
                 size="sm"
                 aria-pressed={mine ? "false" : "true"}
-                onClick={() => setMine(false)}
+                onClick={() => reflowDeals(root.current, () => setMine(false))}
               >
                 All deals
               </Button>
@@ -86,7 +83,7 @@ export function DealPipeline(props: DealPipelineProps) {
                 variant={mine ? "secondary" : "ghost"}
                 size="sm"
                 aria-pressed={mine ? "true" : "false"}
-                onClick={() => setMine(true)}
+                onClick={() => reflowDeals(root.current, () => setMine(true))}
               >
                 My deals
               </Button>
@@ -141,16 +138,20 @@ export function DealPipeline(props: DealPipelineProps) {
                       data-sd-deal-id={deal.id}
                       aria-label={deal.name}
                     >
-                      <div data-slot="deal-pipeline-card-name">
-                        <strong>{deal.name}</strong>
-                        <span>{deal.company}</span>
+                      <div data-sd-deal-visual={`summary:${deal.id}`} data-sd-deal-summary="">
+                        <div data-slot="deal-pipeline-card-name">
+                          <strong>{deal.name}</strong>
+                          <span>{deal.company}</span>
+                        </div>
+                        <strong data-slot="deal-pipeline-card-value">{money(deal.value)}</strong>
                       </div>
-                      <strong data-slot="deal-pipeline-card-value">{money(deal.value)}</strong>
                       <div data-slot="deal-pipeline-card-foot">
-                        <span data-sd-deal-avatar="" aria-label={deal.owner} role="img">
-                          {dealInitials(deal.owner)}
-                        </span>
-                        <span data-sd-deal-due="">{deal.due}</span>
+                        <div data-sd-deal-visual={`owner:${deal.id}`} data-sd-deal-owner="">
+                          <span data-sd-deal-avatar="" aria-label={deal.owner} role="img">
+                            {dealInitials(deal.owner)}
+                          </span>
+                          <span data-sd-deal-due="">{deal.due}</span>
+                        </div>
                         {props.onMove && (
                           <Button
                             data-sd-deal-action={deal.id}

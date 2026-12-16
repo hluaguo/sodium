@@ -555,14 +555,24 @@ h3:not([data-sodium-block] *) {
   gap: 2.5rem;
 }
 
+.shell:has(> .layout) {
+  padding-bottom: 0;
+}
+
+.layout > .footer {
+  grid-column: 2;
+  padding-inline: 0;
+  padding-bottom: calc(2.5rem + var(--dock-clearance));
+}
+
 .sidebar-wrap {
   position: sticky;
   top: var(--chrome-top);
   display: flex;
   flex-direction: column;
   align-self: start;
-  max-height: min(calc(100dvh - var(--chrome-top) - var(--dock-clearance)), var(--layout-remaining, 100dvh));
-  padding-top: min(1.5rem, var(--layout-remaining, 1.5rem));
+  max-height: calc(100dvh - var(--chrome-top) - var(--corner-inset));
+  padding-top: 1.5rem;
   overflow: clip;
 }
 
@@ -685,8 +695,8 @@ h3:not([data-sodium-block] *) {
   position: sticky;
   top: var(--chrome-top);
   align-self: start;
-  max-height: min(calc(100dvh - var(--chrome-top) - var(--dock-clearance)), var(--layout-remaining, 100dvh));
-  padding-top: min(3.75rem, var(--layout-remaining, 3.75rem));
+  max-height: calc(100dvh - var(--chrome-top) - var(--corner-inset));
+  padding-top: 3.75rem;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -1895,6 +1905,9 @@ table.keys td:first-child {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: 1rem;
   }
+  .layout > .footer {
+    grid-column: 1;
+  }
   .sidebar-wrap {
     display: none;
   }
@@ -2227,6 +2240,10 @@ table.keys td:first-child {
     font-size: 1.25rem;
   }
 }
+.route-loading {
+  min-height: 100svh;
+}
+
 .guide .steps {
   counter-reset: installation;
   list-style: none;

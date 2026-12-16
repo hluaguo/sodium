@@ -1,0 +1,46 @@
+.template-viewport {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: inherit;
+  background: var(--sd-bg);
+}
+
+.template-viewport-canvas {
+  position: absolute;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: 1920px;
+  height: 1080px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--sd-bg);
+  transform-origin: 0 0;
+  transform: scale(var(--template-scale, 1));
+  --sd-block-radius: 0px;
+  --sd-agent-height: 1080px;
+}
+
+.template-viewport-canvas [data-sd-agent-shell] {
+  border: 0;
+}
+
+.template-viewport[data-expanded] {
+  aspect-ratio: auto;
+  height: 100%;
+  overflow: visible;
+  border-radius: 0;
+}
+
+.template-viewport[data-expanded] > .template-viewport-canvas {
+  position: static;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  transform: none;
+  --sd-agent-height: calc(100dvh - 2.5rem);
+}

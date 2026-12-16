@@ -96,6 +96,13 @@
       box-sizing: border-box;
       padding: 0;
       width: var(--sd-control-md);
+      transition: none;
+      &:active:not([data-disabled]) {
+        scale: none;
+      }
+      & svg {
+        pointer-events: none;
+      }
     }
     & [data-sd-bookmark][data-pressed] {
       background: transparent;
@@ -112,6 +119,37 @@
       padding-block: 2rem;
       color: var(--sd-muted-fg);
       text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="session-agenda"] {
+      --_agenda-depth: clamp(0, var(--sd-schedule-depth, 1), 2);
+
+      & [data-sd-agenda-entry] {
+        transform-origin: center top;
+        transition: transform var(--sd-duration-scene) var(--sd-spring-soft);
+        transition-delay: calc(min(sibling-index() - 1, 5) * var(--sd-stagger));
+
+        @starting-style {
+          transform: perspective(clamp(32rem, 100cqi, 56rem))
+            translate3d(0, calc(0.75rem * var(--_agenda-depth)), calc(-2rem * var(--_agenda-depth)))
+            rotateX(calc(-12deg * var(--_agenda-depth)));
+        }
+      }
+      & [data-sd-bookmark] svg {
+        transform: perspective(5rem) rotateY(0deg) scale(1);
+        transition:
+          transform var(--sd-duration-spring) var(--sd-spring),
+          scale var(--sd-duration-spring) var(--sd-spring);
+      }
+      & [data-sd-bookmark][data-pressed] svg {
+        transform: perspective(5rem) rotateY(180deg) scale(var(--sd-bookmark-scale, 1.16));
+      }
+      & [data-sd-bookmark]:active:not([data-disabled]) svg {
+        scale: 0.76;
+        transition-duration: var(--sd-duration-fast);
+      }
     }
   }
 

@@ -1051,6 +1051,7 @@ async function checkTheater(page: Page, width: number, height: number) {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width, height })
   await page.goto("/")
+  await page.locator(".home-title").waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
   const headings = await page
     .locator(".home-title, .home-heading > h2, .footer-inner")

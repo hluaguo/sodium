@@ -284,6 +284,40 @@ export function hasCents(...amounts: number[]): boolean {
 
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"] as const
 
+function previewKey({ selections, addOns }: ProductConfiguration) {
+  return JSON.stringify([
+    Object.keys(selections)
+      .sort()
+      .map((key) => [key, selections[key]]),
+    addOns,
+  ])
+}
+
+function inspectProduct(stage: HTMLElement) {
+  const events = new AbortController()
+  const { signal } = events
+  const motion = stage.ownerDocument.defaultView!.matchMedia("(prefers-reduced-motion: reduce)")
+  const reset = () => {
+    stage.style.removeProperty("--_configurator-x")
+    stage.style.removeProperty("--_configurator-y")
+    delete stage.dataset.inspecting
+  }
+  const inspect = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || motion.matches) return
+    const box = stage.getBoundingClientRect()
+    const axis = (offset: number, length: number) =>
+      String(Math.max(-1, Math.min(1, (2 * offset) / Math.max(length, 1) - 1)))
+    stage.style.setProperty("--_configurator-x", axis(event.clientX - box.left, box.width))
+    stage.style.setProperty("--_configurator-y", axis(event.clientY - box.top, box.height))
+    stage.dataset.inspecting = ""
+  }
+  stage.addEventListener("pointermove", inspect, { signal })
+  stage.addEventListener("pointerleave", reset, { signal })
+  stage.addEventListener("pointercancel", reset, { signal })
+  motion.addEventListener("change", reset, { signal })
+  return () => events.abort()
+}
+
 export const productConfiguratorPrimitive = definePrimitive({
   name: "product-configurator",
   options: {
@@ -529,13 +563,18 @@ export const productConfiguratorPrimitive = definePrimitive({
     stage: slot({
       attrs: () => ({}),
       bind: (el, part) => {
-        let last = JSON.stringify(part.store.get().value)
-        return part.store.subscribe(() => {
-          const next = JSON.stringify(part.store.get().value)
+        const stopInspecting = inspectProduct(el)
+        let last = previewKey(part.store.get().value)
+        const unsubscribe = part.store.subscribe(() => {
+          const next = previewKey(part.store.get().value)
           if (next === last) return
           last = next
           el.dataset.pulse = el.dataset.pulse === "a" ? "b" : "a"
         })
+        return () => {
+          stopInspecting()
+          unsubscribe()
+        }
       },
     }),
     optionGroup: slot<{ option: string }>({

@@ -50,6 +50,28 @@ export const BRAND_SURFACE_HEX: Record<BrandSurface, string> = {
   dark: "#181818",
 }
 
+export function inspectBrandMark(
+  event: Pick<PointerEvent, "clientX" | "clientY" | "pointerType" | "type"> & { currentTarget: HTMLElement },
+) {
+  const stage = event.currentTarget
+  if (
+    event.type !== "pointermove" ||
+    event.pointerType === "touch" ||
+    stage.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    stage.style.removeProperty("--_brand-x")
+    stage.style.removeProperty("--_brand-y")
+    delete stage.dataset.inspecting
+    return
+  }
+  const box = stage.getBoundingClientRect()
+  const axis = (offset: number, length: number) =>
+    String(Math.max(-1, Math.min(1, (2 * offset) / Math.max(length, 1) - 1)))
+  stage.style.setProperty("--_brand-x", axis(event.clientX - box.left, box.width))
+  stage.style.setProperty("--_brand-y", axis(event.clientY - box.top, box.height))
+  stage.dataset.inspecting = ""
+}
+
 const WEIGHT_LABELS: Record<number, string> = {
   300: "Light",
   400: "Regular",

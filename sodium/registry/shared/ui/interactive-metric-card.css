@@ -1,10 +1,12 @@
 @layer sodium {
   [data-slot="interactive-metric-card"] {
     box-sizing: border-box;
+    container-type: inline-size;
     display: grid;
     gap: 1rem;
     width: 100%;
     min-width: 0;
+    overflow: clip;
     padding: 1.25rem;
     border: 1px solid var(--sd-border);
     border-radius: var(--sd-radius-lg);
@@ -53,5 +55,46 @@
     --sd-sparkline-width: 100%;
     --sd-sparkline-height: 3.5rem;
     padding-inline: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="interactive-metric-card"] {
+      --_metric-tilt: clamp(0deg, var(--sd-metric-card-tilt, 14deg), 24deg);
+      --_metric-depth: clamp(0rem, var(--sd-metric-card-depth, 1.5rem), 2rem);
+
+      &:has(:focus-visible) {
+        --_metric-active: 1;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          --_metric-active: 1;
+        }
+      }
+      & [data-slot="sparkline"] {
+        perspective: max(40rem, 180cqi);
+      }
+      & [data-slot="sparkline-bars"] {
+        --_lift: calc(var(--_metric-depth) * var(--_metric-active, 0));
+        --_pitch: calc(var(--_metric-tilt) * var(--_metric-active, 0));
+        transform-origin: center bottom;
+        transform-style: preserve-3d;
+        transform: rotateX(var(--_pitch)) rotateY(calc(-0.2 * var(--_pitch))) translateZ(var(--_lift));
+        transition: transform var(--sd-duration-scene) var(--sd-spring-soft);
+      }
+      & [data-slot="sparkline-bar"] {
+        transform-origin: center bottom;
+        transition:
+          transform var(--sd-duration-scene) var(--sd-spring-soft),
+          opacity var(--sd-duration-fast) var(--sd-ease);
+        transition-delay: calc(min(sibling-index() - 1, 12) * var(--sd-stagger) * 0.5), 0s;
+        @starting-style {
+          transform: scaleY(0.1) rotateX(calc(-2 * var(--_metric-tilt)));
+        }
+      }
+      & [data-slot="sparkline-bar"][data-end] {
+        transform: translateZ(calc(var(--_lift) * 0.5));
+        transition-delay: 0s;
+      }
+    }
   }
 }

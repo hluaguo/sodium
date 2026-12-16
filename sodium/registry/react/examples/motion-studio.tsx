@@ -6,6 +6,10 @@ export function Example(props: { headingLevel?: 1 | 2 | 3; shareBase?: string } 
   const settings = page && readMotionHash(page.hash)
   if (page) page.search = page.searchParams.get("example") === "motion-studio" ? "?example=motion-studio" : ""
   return (
-    <MotionStudio headingLevel={props.headingLevel} defaultValue={settings} shareBase={props.shareBase ?? page?.href} />
+    <MotionStudio
+      headingLevel={props.headingLevel}
+      defaultValue={settings ?? { scene: "fan" }}
+      shareBase={props.shareBase ?? page?.href}
+    />
   )
 }

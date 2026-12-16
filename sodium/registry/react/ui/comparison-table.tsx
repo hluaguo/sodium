@@ -70,8 +70,8 @@ export function ComparisonTable(props: ComparisonTableProps) {
         >
           {frame && (
             <>
-              <span data-slot="comparison-table-row-band" aria-hidden="true" style={{ transform: frame.row }} />
-              <span data-slot="comparison-table-column-band" aria-hidden="true" style={{ transform: frame.column }} />
+              <span data-slot="comparison-table-row-band" aria-hidden="true" style={frame.row} />
+              <span data-slot="comparison-table-column-band" aria-hidden="true" style={frame.column} />
             </>
           )}
           <table

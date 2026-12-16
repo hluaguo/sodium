@@ -1,20 +1,48 @@
 import { Dynamic } from "@solidjs/web"
-import { createMemo, createSignal, Show } from "solid-js"
-import { conferenceCalendar, conferenceDuration, type ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
+import { createMemo, createSignal, For, Show } from "solid-js"
+import {
+  conferenceCalendar,
+  conferenceDuration,
+  conferenceGuide,
+  conferenceItinerary,
+  conferenceKeynote,
+  conferenceSelection,
+  keepItineraryFocus,
+  tiltItinerary,
+  type ConferenceScheduleProps,
+} from "@/lib/sodium-conference-schedule"
 import { downloadText } from "@/lib/sodium-download-text"
-import { scheduleSummary } from "@/lib/sodium-schedule"
+import { reflowAgenda } from "@/lib/sodium-session-agenda"
+import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
-import { SessionAgenda } from "./session-agenda"
+import { Progress } from "./progress"
 import { ScheduleNavigator, scheduleProgram } from "./schedule-navigator"
+import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
+import { SessionAgenda } from "./session-agenda"
 import "./conference-schedule.css"
 
 export type { ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 export type { AgendaSession } from "./session-agenda"
 export type { TimeZoneOption } from "./schedule-navigator"
 
+function ProgramStat(props: { label: string; value: number; locale?: string; fractionDigits?: number }) {
+  return (
+    <div>
+      <dt>{props.label}</dt>
+      <dd>
+        <AnimatedNumber {...props} />
+      </dd>
+    </div>
+  )
+}
+
 export function ConferenceSchedule(props: ConferenceScheduleProps) {
+  let page!: HTMLDivElement
+  let panel!: HTMLElement
+  const level = () => (props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2)
   const [localZone, setZone] = createSignal(() => props.defaultTimeZone)
   const [selected, setSelected] = createSignal<{ date: string; zone: string }>()
+  const [filter, setFilter] = createSignal("")
   const [localSaved, setSaved] = createSignal<readonly string[]>(() => props.defaultSaved ?? [])
   const program = createMemo(() =>
     scheduleProgram(props.sessions, {
@@ -28,14 +56,23 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
   const day = createMemo(() =>
     selected()?.zone === zone() ? program().days.find((day) => day.date === selected()?.date) : undefined,
   )
-  const summary = createMemo(() => scheduleSummary(props.sessions, props.saved ?? localSaved()))
-  const ids = createMemo(() => summary().entries.map((entry) => entry.id))
+  const guide = createMemo(() => conferenceGuide(props.sessions))
+  const track = createMemo(() => (guide().tracks.some((item) => item.name === filter()) ? filter() : ""))
+  const agenda = createMemo(() => (track() ? props.sessions.filter((item) => item.track === track()) : props.sessions))
+  const keynote = createMemo(() => conferenceKeynote(props.sessions, program(), day()?.date))
+  const itinerary = createMemo(() => conferenceItinerary(props.sessions, props.saved ?? localSaved(), program()))
+  const ids = () => itinerary().ids
+  const editable = () => props.saved === undefined || !!props.onSavedChange
   const save = (next: string[]) => {
     if (props.saved === undefined) setSaved(next)
     props.onSavedChange?.(next)
   }
+  const remove = (id: string) => {
+    keepItineraryFocus(panel)
+    reflowAgenda(page, () => save(ids().filter((saved) => saved !== id)))
+  }
   const download = () => {
-    const entries = summary().entries
+    const entries = itinerary().entries
     if (!entries.length) return
     const file = conferenceCalendar(props.id, entries, props.venue)
     if (props.onExport) props.onExport(file, entries)
@@ -44,26 +81,44 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
 
   return (
     <div data-slot="conference-schedule">
-      <div data-sd-conference-page="">
+      <div ref={page} data-sd-conference-page="">
         <header data-slot="conference-schedule-header">
           <div data-sd-conference-name="">
-            <Dynamic component={`h${props.headingLevel ?? 1}` as const} data-slot="conference-schedule-title">
-              {props.title}
-            </Dynamic>
-            <Show when={props.venue || program().range}>
-              <p>{[program().range, props.venue].filter(Boolean).join(" · ")}</p>
-            </Show>
+            <span data-sd-conference-mark="" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+            <div>
+              <Dynamic component={`h${props.headingLevel ?? 1}` as const} data-slot="conference-schedule-title">
+                {props.title}
+              </Dynamic>
+              <Show when={props.venue || program().range}>
+                <p>{[program().range, props.venue].filter(Boolean).join(" · ")}</p>
+              </Show>
+            </div>
           </div>
+          <dl data-sd-conference-stats="">
+            <ProgramStat label="Sessions" value={program().count} locale={props.locale} />
+            <ProgramStat label="Tracks" value={guide().tracks.length} locale={props.locale} />
+            <ProgramStat label="Days" value={program().days.length} locale={props.locale} />
+            <ProgramStat
+              label="Saved hours"
+              value={itinerary().duration / 3600000}
+              fractionDigits={2}
+              locale={props.locale}
+            />
+          </dl>
           <div data-sd-conference-actions="">
             <div role="status" data-sd-conference-total="">
               <span>
-                {ids().length} saved{ids().length ? " · " + conferenceDuration(summary().duration) : ""}
+                {ids().length} saved · {conferenceDuration(itinerary().duration)}
               </span>
-              <Show when={summary().overlaps.size}>
-                <span data-sd-session-conflict="">{summary().overlaps.size} sessions overlap</span>
-              </Show>
+              <span data-sd-session-conflict={itinerary().overlaps.size ? "" : undefined}>
+                {itinerary().overlaps.size ? itinerary().overlaps.size + " sessions overlap" : "No overlaps"}
+              </span>
             </div>
-            <Button variant="outline" onClick={download} disabled={!ids().length}>
+            <Button onClick={download} disabled={!ids().length}>
               <svg
                 viewBox="0 0 16 16"
                 fill="none"
@@ -73,37 +128,180 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <rect x="2" y="3.5" width="12" height="10.5" rx="2" />
-                <path d="M5 2v3m6-3v3M2 7h12m-8 3.5h4" />
+                <path d="M8 2v8m-3-3 3 3 3-3M2 10v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" />
               </svg>
               Download .ics
             </Button>
           </div>
         </header>
-        <ScheduleNavigator
-          program={program()}
-          date={day()?.date}
-          saved={ids()}
-          headingLevel={props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2}
-          onDateChange={(date) => setSelected(date ? { date, zone: zone() } : undefined)}
-          onTimeZoneChange={
-            props.timeZone !== undefined && !props.onTimeZoneChange
-              ? undefined
-              : (timeZone) => {
-                  if (props.timeZone === undefined) setZone(timeZone)
-                  props.onTimeZoneChange?.(timeZone)
-                }
-          }
-        />
+        <div data-sd-conference-guide="">
+          <ScheduleNavigator
+            program={program()}
+            date={day()?.date}
+            saved={ids()}
+            headingLevel={level()}
+            onDateChange={(date) => reflowAgenda(page, () => setSelected(date ? { date, zone: zone() } : undefined))}
+            onTimeZoneChange={
+              props.timeZone !== undefined && !props.onTimeZoneChange
+                ? undefined
+                : (timeZone) => {
+                    if (props.timeZone === undefined) setZone(timeZone)
+                    props.onTimeZoneChange?.(timeZone)
+                  }
+            }
+          />
+          <Show when={guide().tracks.length}>
+            <section data-sd-conference-tracks="">
+              <Dynamic component={`h${level()}` as const} data-slot="conference-tracks-title">
+                Tracks
+              </Dynamic>
+              <SegmentedControl
+                aria-label="Filter by track"
+                orientation="vertical"
+                value={track() || guide().all}
+                onValueChange={(next) => reflowAgenda(page, () => setFilter(next === guide().all ? "" : (next ?? "")))}
+              >
+                <SegmentedControlItem value={guide().all} aria-label="All tracks">
+                  All <span>{program().count}</span>
+                </SegmentedControlItem>
+                <For each={guide().tracks} keyed={(item) => item.name}>
+                  {(item) => (
+                    <SegmentedControlItem value={item().name} aria-label={item().name}>
+                      {item().name} <span>{item().count}</span>
+                    </SegmentedControlItem>
+                  )}
+                </For>
+              </SegmentedControl>
+            </section>
+          </Show>
+          <Show when={guide().rooms.length}>
+            <section data-sd-conference-rooms="">
+              <Dynamic component={`h${level()}` as const} data-slot="conference-rooms-title">
+                Halls &amp; stages
+              </Dynamic>
+              <ul>
+                <For each={guide().rooms} keyed={(room) => room.name}>
+                  {(room) => (
+                    <li style={{ "--_room-share": room().count / program().count }}>
+                      {room().name}
+                      <span aria-hidden="true" />
+                      <span>{room().count}</span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </section>
+          </Show>
+        </div>
         <SessionAgenda
-          sessions={props.sessions}
+          sessions={agenda()}
           timeZone={zone()}
           date={day()?.date}
           locale={props.locale}
           hour12={props.hour12}
           saved={ids()}
-          onSavedChange={props.saved !== undefined && !props.onSavedChange ? undefined : save}
+          onSavedChange={
+            editable()
+              ? (next) => reflowAgenda(panel, () => save(conferenceSelection(itinerary().entries, track(), next)))
+              : undefined
+          }
         />
+        <aside data-sd-conference-personal="" aria-label="Personal program">
+          <section
+            ref={panel}
+            data-sd-conference-itinerary=""
+            onPointerMove={tiltItinerary}
+            onPointerLeave={tiltItinerary}
+            onPointerCancel={tiltItinerary}
+          >
+            <span data-sd-conference-pass="" aria-hidden="true" />
+            <Dynamic component={`h${level()}` as const} data-slot="conference-itinerary-title" tabindex={-1}>
+              My saved itinerary
+            </Dynamic>
+            <div data-sd-conference-coverage="">
+              <span>
+                <AnimatedNumber value={ids().length} label="Saved sessions" locale={props.locale} />
+                <span> / {program().count} sessions</span>
+              </span>
+              <span>
+                <Show when={itinerary().hours > 0}>
+                  <AnimatedNumber value={itinerary().hours} label="Hours" locale={props.locale} suffix="h" />
+                </Show>
+                <Show when={itinerary().minutes > 0 || !itinerary().hours}>
+                  <AnimatedNumber value={itinerary().minutes} label="Minutes" locale={props.locale} suffix="m" />
+                </Show>
+              </span>
+            </div>
+            <Progress aria-label="Program coverage" value={ids().length} max={program().count || 1} />
+            <Show when={itinerary().rows.length} fallback={<p>Bookmark a session to add it to your itinerary.</p>}>
+              <ol>
+                <For each={itinerary().rows} keyed={(row) => row.item.id}>
+                  {(row) => (
+                    <li data-sd-agenda-key={"saved:" + row().item.id}>
+                      <time datetime={row().datetime}>{row().time}</time>
+                      <strong>{row().item.title}</strong>
+                      <Show when={row().item.room || row().item.track}>
+                        <span>{[row().item.room, row().item.track].filter(Boolean).join(" · ")}</span>
+                      </Show>
+                      <Show when={itinerary().overlaps.has(row().item.id)}>
+                        <span data-sd-session-conflict="">Overlaps a saved session</span>
+                      </Show>
+                      <Show when={editable()}>
+                        <Button
+                          data-sd-conference-remove=""
+                          size="icon"
+                          variant="ghost"
+                          aria-label={"Remove " + row().item.title}
+                          onClick={() => remove(row().item.id)}
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                          >
+                            <path d="m4 4 8 8m0-8-8 8" />
+                          </svg>
+                        </Button>
+                      </Show>
+                    </li>
+                  )}
+                </For>
+              </ol>
+            </Show>
+          </section>
+          <Show when={keynote()}>
+            {(featured) => (
+              <section data-sd-conference-keynote="">
+                <span>
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="5.5" y="1.5" width="5" height="8" rx="2.5" />
+                    <path d="M3 7a5 5 0 0 0 10 0M8 12v2.5" />
+                  </svg>
+                  Featured keynote
+                </span>
+                <Dynamic component={`h${level()}` as const} data-slot="conference-keynote-title">
+                  {featured().item.title}
+                </Dynamic>
+                <time datetime={featured().datetime}>{featured().time}</time>
+                <Show when={featured().item.speaker || featured().item.room}>
+                  <strong>{[featured().item.speaker, featured().item.room].filter(Boolean).join(" · ")}</strong>
+                </Show>
+                <Show when={featured().item.description}>
+                  <p>{featured().item.description}</p>
+                </Show>
+              </section>
+            )}
+          </Show>
+        </aside>
       </div>
     </div>
   )

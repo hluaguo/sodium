@@ -127,16 +127,22 @@
 
   [data-sd-brand-mark-stage] {
     position: relative;
-    display: grid;
-    place-items: center;
     aspect-ratio: 16 / 9;
-    padding: 1.5rem;
+    min-width: 0;
     border: 1px solid var(--_preview-border);
     border-radius: var(--sd-radius-lg);
     background: var(--_preview-bg);
     color: var(--_preview-fg);
-    overflow: hidden;
-    transition: none;
+    overflow: clip;
+  }
+
+  [data-sd-brand-mark-plane] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    pointer-events: none;
   }
 
   [data-sd-brand-mark-art] {
@@ -146,6 +152,8 @@
     place-items: center;
     width: 100%;
     height: 100%;
+    min-width: 0;
+    min-height: 0;
 
     & > svg {
       max-width: 100%;
@@ -214,7 +222,6 @@
     border-radius: var(--sd-radius-lg);
     background: var(--_preview-bg);
     color: var(--_preview-fg);
-    transition: none;
   }
 
   [data-sd-brand-specimen-top] {
@@ -340,9 +347,64 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="brand-kit"] {
+      --_brand-tilt: clamp(0deg, var(--sd-brand-kit-tilt, 18deg), 30deg);
+      --_brand-depth: clamp(0rem, var(--sd-brand-kit-depth, 2.5rem), 4rem);
+      --_brand-settle: sd-brand-light;
+
+      &[data-surface="dark"] {
+        --_brand-settle: sd-brand-dark;
+      }
+    }
     [data-sd-brand-mark-stage],
-    [data-sd-brand-specimen],
+    [data-sd-brand-specimen] {
+      perspective: 44rem;
+    }
+    [data-sd-brand-mark-stage][data-inspecting] {
+      --_brand-response: var(--sd-duration-fast);
+      --_brand-lift: var(--_brand-depth);
+    }
+    [data-sd-brand-mark-plane],
+    [data-sd-brand-specimen-top] {
+      animation: var(--_brand-settle) var(--sd-duration-scene) var(--sd-spring-soft);
+    }
+    [data-sd-brand-mark]:nth-child(even) {
+      --_brand-delay: var(--sd-stagger);
+    }
+    [data-sd-brand-mark-plane] {
+      animation-delay: var(--_brand-delay, 0s);
+      animation-fill-mode: backwards;
+      transform-style: preserve-3d;
+      transform: rotateX(calc(var(--_brand-y, 0) * var(--_brand-tilt) * -1))
+        rotateY(calc(var(--_brand-x, 0) * var(--_brand-tilt)));
+      transition: transform var(--_brand-response, var(--sd-duration-scene)) var(--sd-ease);
+    }
+    [data-sd-brand-grid] {
+      transform: translateZ(calc(var(--_brand-lift, 0rem) * -0.4));
+      transition:
+        opacity var(--sd-duration) var(--sd-ease),
+        transform var(--sd-duration-slow) var(--sd-ease);
+    }
+    [data-sd-brand-mark-art] {
+      transform: translateZ(var(--_brand-lift, 0rem));
+      transition: transform var(--sd-duration-slow) var(--sd-spring-soft);
+    }
+    @keyframes sd-brand-light {
+      from {
+        rotate: x var(--_brand-tilt);
+        translate: 0 0 calc(-1 * var(--_brand-depth));
+      }
+    }
+    @keyframes sd-brand-dark {
+      from {
+        rotate: x calc(-1 * var(--_brand-tilt));
+        translate: 0 0 calc(-1 * var(--_brand-depth));
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
     [data-sd-brand-grid],
     :is([data-sd-brand-mark-foot], [data-sd-brand-scale-row]) [data-slot="copy-button"] {
       transition-duration: var(--sd-duration-fast);

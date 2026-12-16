@@ -19,10 +19,14 @@
       width: 100%;
     }
     & [data-sd-program-days] {
+      --_day-fill: var(--sd-schedule-day-fill, color-mix(in oklch, var(--sd-muted) 94%, var(--sd-fg)));
       display: grid;
+      position: relative;
+      isolation: isolate;
       gap: 0.25rem;
     }
     & [data-sd-program-days] [data-slot="button"] {
+      --_hover: color-mix(in oklch, var(--sd-fg) 4%, transparent);
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       padding: 0.75rem;
@@ -31,9 +35,14 @@
       line-height: 1.5;
       min-width: 0;
       height: auto;
+      transition: none;
+      &:active {
+        scale: none;
+      }
     }
     & [data-sd-program-days] [aria-pressed="true"] {
-      --_bg: var(--sd-muted);
+      --_bg: var(--_day-fill);
+      --_hover: var(--_bg);
       font-weight: 600;
     }
     & [data-sd-program-count] {
@@ -45,6 +54,7 @@
       grid-template-columns: minmax(0, 1fr);
       grid-column: 1 / -1;
       gap: 0.25rem;
+      pointer-events: none;
     }
     & [data-sd-day-track] span {
       grid-column: 1;
@@ -54,6 +64,41 @@
     }
     & [data-sd-day-track] [data-saved] {
       background: var(--sd-fg);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="schedule-navigator"] {
+      & [data-sd-day-indicator] [aria-pressed="true"] {
+        --_bg: transparent;
+      }
+      & [data-sd-day-indicator]::before {
+        content: "";
+        position: absolute;
+        grid-area: 1 / 1 / 2 / 2;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: var(--sd-radius) / calc(var(--sd-radius) / var(--_day-height));
+        background: var(--_day-fill);
+        transform-origin: left top;
+        transform: var(--_day-transform);
+      }
+      & [data-sd-day-indicator="glide"]::before {
+        transition: transform var(--sd-duration-slow) var(--sd-ease);
+      }
+      & [data-sd-day-track] span {
+        transform-origin: left center;
+        transition: transform var(--sd-duration-scene) var(--sd-spring-soft);
+        transition-delay: calc(min(sibling-index() - 1, 6) * var(--sd-stagger));
+
+        &:dir(rtl) {
+          transform-origin: right center;
+        }
+        @starting-style {
+          transform: scaleX(0.08);
+        }
+      }
     }
   }
 }

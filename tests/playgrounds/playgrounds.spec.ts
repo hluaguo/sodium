@@ -19,6 +19,22 @@ const screenshots = process.env.SODIUM_SCREENSHOTS === "1"
 
 const stage = (page: Page) => page.locator(".stage-demo")
 
+function readStageText() {
+  const root = document.querySelector<HTMLElement>(".stage-demo")
+  if (!root) return ""
+  if (!root.querySelector("[data-sd-local-time-value]")) return root.innerText
+  const parts: string[] = []
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement
+    if (!parent || parent.closest("[data-sd-local-time-value]")) continue
+    if (!parent.checkVisibility({ visibilityProperty: true })) continue
+    const value = node.nodeValue?.trim()
+    if (value) parts.push(value)
+  }
+  return parts.join("\n")
+}
+
 const desktopViewport = (name: string) =>
   name === "agent-studio" || name === "execution-inspector"
     ? { width: 1920, height: 1080 }
@@ -1559,7 +1575,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
   const steps = JSON.parse(await page.locator("#agent-steps").inputValue())
   assert.deepEqual(steps, contract?.demo.steps ?? [], `${item.name}: published demo steps differ`)
   if (steps.length) {
-    const before = item.showcase ? await stage(page).innerText() : undefined
+    const before = item.showcase ? await page.evaluate(readStageText) : undefined
     const beforeState = item.showcase
       ? await page.evaluate(() =>
           JSON.stringify(
@@ -1583,7 +1599,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
         ),
       )
       assert.ok(
-        (await stage(page).innerText()) !== before ||
+        (await page.evaluate(readStageText)) !== before ||
           afterState !== beforeState ||
           (item.category === "Motion" && (await stage(page).innerHTML()) !== beforeMarkup),
         `${item.name}: agent steps should visibly change the demo`,
@@ -1597,10 +1613,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
         assert.equal(await stage(page).getByRole("button", { name: "End call" }).count(), 1)
       }
       await page.getByRole("button", { name: "Reset demo", exact: true }).click()
-      await page.waitForFunction(
-        (text) => document.querySelector<HTMLElement>(".stage-demo")?.innerText === text,
-        before,
-      )
+      await expect.poll(() => page.evaluate(readStageText), { timeout: 10_000 }).toBe(before)
     }
   }
   if (item.name === "copy-button") {

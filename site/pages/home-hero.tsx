@@ -1,4 +1,4 @@
-import { createSignal, For, onSettled, Show } from "solid-js"
+import { createSignal, For, lazy, Loading, onSettled, Show } from "solid-js"
 import { FRAMEWORK_INFO, getItem } from "../lib/catalog.ts"
 import { itemHref } from "../lib/discovery"
 import { StarLink } from "../lib/github"
@@ -10,8 +10,10 @@ import { copyText } from "../lib/clipboard"
 import { notify, notifyUndoable } from "../lib/notify"
 import { ArrowRightIcon } from "../lib/icons"
 import { CopyIcon } from "../lib/copy"
-import { HeroDemoComponent, heroComponents, type HeroDemo } from "./home-hero-components"
+import { heroComponents, type HeroDemo } from "./home-hero-list"
 import "./home-hero.css"
+
+const HeroDemoComponent = lazy(() => import("./home-hero-components").then((m) => ({ default: m.HeroDemoComponent })))
 
 const spots = [
   [1100, 200],
@@ -227,6 +229,9 @@ export function HomeHero() {
     }
     if (!point) return
     index++
+    void import("./home-hero-components").then((m) =>
+      m.preloadHeroComponent(heroComponents[index % heroComponents.length]!),
+    )
     position(item, point)
     live.push(item)
     all.push(item)
@@ -391,9 +396,12 @@ export function HomeHero() {
       if (!reduced && running) field?.pointer(event, time)
     }
     const clear = () => field?.clearPointer()
-    const reposition = () => field?.position()
+    const reposition = () => {
+      if (running) field?.position()
+    }
     rebuild()
     if (reduced) onMotion()
+    void import("./home-hero-components").then((m) => m.preloadHeroComponent(heroComponents[0]!))
     const resize = new ResizeObserver(rebuild)
     resize.observe(root)
     resize.observe(stage)
@@ -495,7 +503,9 @@ export function HomeHero() {
                 }}
                 onClick={(event) => nextFrom(event, item)}
               >
-                <HeroDemoComponent demo={item} />
+                <Loading>
+                  <HeroDemoComponent demo={item} />
+                </Loading>
                 <Show when={!compact()}>{caption(item)}</Show>
               </div>
             )}

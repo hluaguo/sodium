@@ -1,3 +1,9 @@
+@property --sd-comparison-delay {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 0s;
+}
+
 @layer sodium {
   [data-slot="comparison-table"] {
     --sd-comparison-band: color-mix(in srgb, var(--sd-fg) 7%, transparent);
@@ -19,6 +25,7 @@
     --_metric-width: clamp(5.5rem, 32cqi, 11rem);
     position: relative;
     isolation: isolate;
+    overflow: clip;
     min-width: calc(var(--_metric-width) + var(--sd-comparison-columns) * 3.75rem);
   }
   [data-slot="comparison-table"] table {
@@ -34,10 +41,6 @@
     height: var(--sd-control-sm);
     color: var(--sd-muted-fg);
     border-radius: var(--sd-radius-sm);
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
-    @starting-style {
-      opacity: 0;
-    }
     &:focus-visible {
       outline-offset: -2px;
     }
@@ -99,6 +102,9 @@
     font-variant-numeric: tabular-nums;
     scale: none;
     transition: none;
+    &:active:not([data-disabled]) {
+      scale: none;
+    }
   }
   [data-sd-comparison-value] {
     display: grid;
@@ -111,6 +117,7 @@
     border-radius: var(--sd-radius-sm);
     text-align: center;
     overflow-wrap: anywhere;
+    pointer-events: none;
   }
   [data-sd-comparison-cell][data-sd-comparison-active] [data-sd-comparison-value] {
     background: var(--sd-comparison-band);
@@ -126,17 +133,33 @@
   [data-slot="comparison-table-column-band"] {
     position: absolute;
     z-index: -1;
-    inset: 0 auto auto 0;
-    width: 1px;
-    height: 1px;
+    left: 0;
     transform-origin: 0 0;
     pointer-events: none;
-    background: var(--sd-muted-fg);
-    transition: transform var(--sd-comparison-travel) var(--sd-ease);
+    background: color-mix(in srgb, var(--sd-comparison-band) 50%, transparent);
+    &::before {
+      content: "";
+      position: absolute;
+      background: var(--sd-fg);
+    }
+  }
+  [data-slot="comparison-table-row-band"] {
+    top: 0;
+    width: 100%;
+    height: 1px;
+    &::before {
+      inset-block: 0;
+      inset-inline-start: 0;
+      width: 2px;
+    }
   }
   [data-slot="comparison-table-column-band"] {
-    z-index: 1;
-    background: var(--sd-fg);
+    bottom: 0;
+    width: 1px;
+    &::before {
+      inset: -2px 0 auto;
+      height: 2px;
+    }
   }
   [data-sd-comparison-detail] {
     color: var(--sd-muted-fg);
@@ -198,10 +221,31 @@
       padding: var(--sd-block-padding-compact);
     }
   }
-  @media (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: no-preference) {
     [data-slot="comparison-table-row-band"],
     [data-slot="comparison-table-column-band"] {
-      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      transition: transform var(--sd-comparison-travel) var(--sd-spring-soft);
+    }
+    [data-slot="comparison-table"] tbody tr {
+      --sd-comparison-delay: calc(var(--sd-comparison-start, 0s) + (min(sibling-index(), 8) - 1) * var(--sd-stagger));
+    }
+    [data-slot="comparison-table"] tbody th,
+    [data-sd-comparison-value] {
+      transition:
+        opacity var(--sd-duration-scene) var(--sd-ease) var(--sd-comparison-delay),
+        scale var(--sd-duration-scene) var(--sd-ease) var(--sd-comparison-delay),
+        transform var(--sd-duration-spring) var(--sd-spring-soft);
+      @starting-style {
+        opacity: 0;
+        scale: 0.92;
+      }
+    }
+    [data-sd-comparison-cell]:is([data-sd-comparison-active], [data-pressed]) [data-sd-comparison-value] {
+      transform: perspective(32rem) translateZ(clamp(0rem, var(--sd-comparison-depth, 1.75rem), 2rem));
+    }
+    [data-sd-comparison-cell]:active [data-sd-comparison-value] {
+      transform: perspective(32rem) translateZ(-0.75rem);
+      transition-duration: var(--sd-duration-fast);
     }
   }
 }

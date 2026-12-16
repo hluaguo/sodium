@@ -27,6 +27,34 @@ export type ApiDocs = Pick<
   sources: Record<Framework, FrameworkDocs>
 }
 
+const resolvedCache = new WeakMap<Loader<unknown>, unknown>()
+const pendingCache = new WeakMap<Loader<unknown>, Promise<unknown>>()
+
+function loadCached<T>(load: Loader<T>): Promise<T> {
+  if (resolvedCache.has(load)) return Promise.resolve(resolvedCache.get(load) as T)
+  let pending = pendingCache.get(load) as Promise<T> | undefined
+  if (!pending) {
+    pending = load().then(
+      ({ default: data }) => {
+        resolvedCache.set(load, data)
+        pendingCache.delete(load)
+        return data
+      },
+      (error) => {
+        pendingCache.delete(load)
+        throw error
+      },
+    )
+    pendingCache.set(load, pending)
+  }
+  return pending
+}
+
+export function prefetchApi(name: string) {
+  const load = docsIndex[name]
+  if (load && !resolvedCache.has(load)) void loadCached(load).catch(() => {})
+}
+
 function useModule<T>(loader: () => Loader<T> | undefined | null) {
   const [result, setResult] = createSignal<{ load: Loader<T>; data?: T }>()
   const [attempt, setAttempt] = createSignal(0)
@@ -34,9 +62,13 @@ function useModule<T>(loader: () => Loader<T> | undefined | null) {
     () => [loader(), attempt()] as const,
     ([load]) => {
       if (!load) return
+      if (resolvedCache.has(load)) {
+        setResult({ load, data: resolvedCache.get(load) as T })
+        return
+      }
       let stale = false
-      load().then(
-        ({ default: data }) => {
+      loadCached(load).then(
+        (data) => {
           if (!stale) setResult({ load, data })
         },
         () => {
@@ -48,10 +80,14 @@ function useModule<T>(loader: () => Loader<T> | undefined | null) {
       }
     },
   )
+  const cached = () => {
+    const load = loader()
+    return load && resolvedCache.has(load) ? (resolvedCache.get(load) as T) : undefined
+  }
   const current = () => (result()?.load === loader() ? result() : undefined)
   return {
-    data: () => current()?.data,
-    failed: () => Boolean(current() && !current()?.data),
+    data: () => cached() ?? current()?.data,
+    failed: () => Boolean(!cached() && current() && !current()?.data),
     retry: () => {
       setResult(undefined)
       setAttempt((n) => n + 1)

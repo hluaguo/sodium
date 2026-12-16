@@ -49,6 +49,7 @@ import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import { DesktopPreview } from "../lib/desktop-preview"
 import { ExpandIcon, FullPageStage } from "../lib/full-page-stage"
+import { TemplateViewport } from "../lib/template-viewport"
 import "./showcase.css"
 import "./component-docs.css"
 
@@ -164,6 +165,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
   return (
     <article
       data-viewport={props.item.viewport}
+      data-layer={props.item.layer ?? undefined}
       class={["doc", "component-doc", { "doc-block": !!props.item.showcase }]}
     >
       <header class="doc-head" data-agent-hidden>
@@ -600,9 +602,20 @@ function PlaygroundView(props: {
                       onClose={closeExpanded}
                     >
                       <DesktopPreview viewport={props.item.viewport}>
-                        <Loading fallback={<StageSkeleton item={props.item} />}>
-                          <Dynamic component={props.pg.Demo} v={values} />
-                        </Loading>
+                        <Show
+                          when={isTemplate()}
+                          fallback={
+                            <Loading fallback={<StageSkeleton item={props.item} />}>
+                              <Dynamic component={props.pg.Demo} v={values} />
+                            </Loading>
+                          }
+                        >
+                          <TemplateViewport expanded={expanded()}>
+                            <Loading fallback={<StageSkeleton item={props.item} />}>
+                              <Dynamic component={props.pg.Demo} v={values} />
+                            </Loading>
+                          </TemplateViewport>
+                        </Show>
                       </DesktopPreview>
                     </FullPageStage>
                   </Errored>

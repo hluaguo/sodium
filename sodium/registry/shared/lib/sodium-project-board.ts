@@ -1,3 +1,5 @@
+import { flipKeyed, flipPresence } from "./sodium-flip"
+
 export type ProjectTaskStatus = "todo" | "in-progress" | "complete"
 export type ProjectTaskPriority = "high" | "normal" | "low"
 export type ProjectTask = {
@@ -15,6 +17,18 @@ export type ProjectBoardProps = {
   tasks: readonly ProjectTask[]
   onStatusChange: (id: string, status: ProjectTaskStatus) => void
   onAdd?: (title: string) => void
+}
+export function reflowTasks(
+  list: HTMLElement | null | undefined,
+  update: () => void,
+  reason: "move" | "filter" = "move",
+) {
+  const commit = () => {
+    update()
+    return true
+  }
+  if (reason === "filter") return flipPresence(list, "[data-pb-visual]", "data-pb-visual", commit)
+  return flipKeyed(list, "[data-pb-visual]", "data-pb-visual", commit, { scale: true })
 }
 export const projectFilters = [
   { value: "all", label: "All tasks" },

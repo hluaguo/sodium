@@ -58,6 +58,12 @@
 .component-doc .frame-block .stage {
   padding: var(--block-stage-inset) var(--block-stage-inset) var(--block-toolbar-inset);
 }
+.component-doc .frame-block .template-viewport {
+  border-radius: var(--sd-block-radius);
+}
+.component-doc .frame-block .template-viewport[data-expanded] {
+  border-radius: 0;
+}
 .component-doc .stage-demo {
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
@@ -739,7 +745,7 @@
   }
 }
 
-.layout:has(.component-doc[data-viewport="desktop"]) {
+.layout:has(.component-doc:is([data-viewport="desktop"], [data-layer="template"])) {
   grid-template-columns: 13.5rem minmax(0, 1fr);
   max-width: 108rem;
 
@@ -756,6 +762,9 @@
     grid-template-columns: minmax(0, 1fr);
     & .sidebar-wrap {
       display: none;
+    }
+    & > .footer {
+      grid-column: 1;
     }
   }
 }

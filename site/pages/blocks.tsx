@@ -1,15 +1,8 @@
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
-import {
-  BLOCK_GROUPS,
-  familyOf,
-  itemHref,
-  orderedBlocks,
-  blockItems,
-  matchesCollection,
-  searchTerms,
-} from "../lib/discovery"
+import { BLOCK_GROUPS, familyOf, itemHref, orderedBlocks, blockItems, matchesCollection } from "../lib/discovery"
+import { searchTerms } from "../lib/search-terms"
 import { prefetchComponent } from "../lib/prefetch"
 import { previewDemos } from "../lib/examples"
 import { ArrowIcon, ResetIcon } from "../lib/icons"
@@ -21,9 +14,18 @@ import "./showcase.css"
 import "./blocks.css"
 
 const GROUPS = ["All", ...BLOCK_GROUPS]
-const previewHeight = (item: RegistryItem) => (item.name === "dynamic-island" ? 344 : 256)
+const leadingBlockHeights: Record<string, number> = {
+  "deal-pipeline": 573,
+  "customer-directory": 583,
+  "dynamic-island": 344,
+}
+const previewHeight = (item: RegistryItem) => leadingBlockHeights[item.name] ?? 256
 
-function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name: string, el: HTMLElement) => void }) {
+function Exhibit(props: {
+  item: RegistryItem
+  mounted: () => boolean
+  register: (name: string, el: HTMLElement) => void
+}) {
   const [reset, setReset] = createSignal(0)
   const href = () => itemHref(props.item)
   let frame: HTMLDivElement | undefined
@@ -53,7 +55,7 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
             type="button"
             class="exhibit-action exhibit-reset"
             title="Reset"
-            disabled={!props.mounted}
+            disabled={!props.mounted()}
             aria-label={`Reset ${props.item.title}`}
             onClick={() => setReset((n) => n + 1)}
           >
@@ -79,7 +81,7 @@ function Exhibit(props: { item: RegistryItem; mounted: boolean; register: (name:
           style={{ "--fit-reserved-height": `${previewHeight(props.item)}px` }}
         >
           <div class="fit-preview-content" ref={fit}>
-            <Show when={props.mounted}>
+            <Show when={props.mounted()}>
               <For each={[reset()]}>
                 {() => (
                   <Loading
@@ -139,13 +141,31 @@ function Blocks() {
   const leading = (category: string) =>
     (category === "All" ? orderedBlocks : blockItems(category)).filter((item) => matching().includes(item)).slice(0, 2)
   const warm = (category: string) => Promise.all(leading(category).map((item) => preloadPreview(item.name)))
-  const [mounted, setMounted] = createSignal<ReadonlySet<string>>(
-    () => new Set(leading(group()).map((item) => item.name)),
+  const leadingSet = createMemo(
+    () =>
+      new Set(
+        filtered()
+          .slice(0, 2)
+          .map((item) => item.name),
+      ),
   )
+  const mountSignals = new Map<string, ReturnType<typeof createSignal<boolean>>>()
+  const mountSignal = (name: string) => {
+    let pair = mountSignals.get(name)
+    if (!pair) {
+      pair = createSignal(false)
+      mountSignals.set(name, pair)
+    }
+    return pair
+  }
+  const isMounted = (name: string) => mountSignal(name)[0]() || leadingSet().has(name)
+  const markMounted = (items: Iterable<string>) => {
+    for (const name of items) mountSignal(name)[1](true)
+  }
   createEffect(
     () => filtered().slice(0, 2),
     (items) => {
-      setMounted((previous) => new Set([...previous, ...items.map((item) => item.name)]))
+      markMounted(items.map((item) => item.name))
       for (const item of items) void preloadPreview(item.name)
     },
   )
@@ -166,7 +186,7 @@ function Blocks() {
     const ticket = ++selection
     const commit = () => {
       if (ticket !== selection) return
-      setMounted((previous) => new Set([...previous, ...leading(category).map((item) => item.name)]))
+      markMounted(leading(category).map((item) => item.name))
       setGroup(category)
     }
     if (view() === "index" || leading(category).every((item) => previewReady(item.name))) commit()
@@ -185,7 +205,7 @@ function Blocks() {
       (entries) => {
         const add = entries.filter((e) => e.isIntersecting).map((e) => names.get(e.target)!)
         if (!add.length) return
-        setMounted((prev) => new Set([...prev, ...add]))
+        markMounted(add)
         for (const e of entries) if (e.isIntersecting) mountIO?.unobserve(e.target)
       },
       { rootMargin: "320px 0px" },
@@ -241,7 +261,9 @@ function Blocks() {
                       </Show>
                       <div class="exhibits">
                         <For each={filtered().filter((block) => familyOf(block) === category)}>
-                          {(block) => <Exhibit item={block} mounted={mounted().has(block.name)} register={register} />}
+                          {(block) => (
+                            <Exhibit item={block} mounted={() => isMounted(block.name)} register={register} />
+                          )}
                         </For>
                       </div>
                     </section>

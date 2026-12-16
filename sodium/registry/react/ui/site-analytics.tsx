@@ -5,6 +5,7 @@ import {
   csvHeader,
   importTraffic,
   metrics,
+  trackMetric,
   trafficCalendar,
   trafficReport,
   trafficSeries,
@@ -12,6 +13,7 @@ import {
   type TrafficRow,
   type TrafficView,
 } from "@/lib/sodium-site-analytics"
+import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { ChartBrush } from "./chart-brush"
 import { CopyButton } from "./copy-button"
@@ -20,6 +22,8 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./dialog"
 import { LineChart } from "./line-chart"
 import { RankedBreakdown } from "./ranked-breakdown"
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control"
+import { Sparkline } from "./sparkline"
+import { StatusIndicator } from "./status-indicator"
 import { Toggle, ToggleGroup } from "./toggle"
 import "./site-analytics.css"
 
@@ -80,49 +84,16 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
     <div data-slot="site-analytics">
       <div data-sd-analytics-page="">
         <header data-slot="site-analytics-header">
-          <Heading data-slot="site-analytics-title">{opened?.name ?? props.title ?? "Site analytics"}</Heading>
-          <div data-sd-analytics-actions="">
-            {opened && (
-              <Button variant="ghost" size="sm" onClick={() => replace()}>
-                Close file
-              </Button>
+          <div data-sd-analytics-heading="">
+            <Heading data-slot="site-analytics-title">{opened?.name ?? props.title ?? "Site analytics"}</Heading>
+            {report && (
+              <StatusIndicator
+                status={opened ? "idle" : "running"}
+                label={(opened ? "File" : "Live window") + " · " + calendar.window}
+              />
             )}
-            <Dialog open={dialog} onOpenChange={setDialog}>
-              <DialogTrigger size="sm">Open CSV</DialogTrigger>
-              <DialogContent data-sd-analytics-dialog="">
-                <DialogTitle>Import traffic</DialogTitle>
-                <div data-sd-analytics-columns="">
-                  <code>{csvHeader}</code>
-                  <CopyButton size="sm" label="Copy CSV header" text={csvHeader} />
-                </div>
-                <CsvImport onImport={replace} />
-              </DialogContent>
-            </Dialog>
-            <Button size="sm" onClick={save} disabled={!report?.count}>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M8 2v8m-3-3 3 3 3-3M2 10v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3" />
-              </svg>
-              Export CSV
-            </Button>
           </div>
-        </header>
-        {error && (
-          <p data-sd-analytics-error="" role="alert">
-            {error}
-          </p>
-        )}
-        {report ? (
-          <>
+          {report && (
             <div data-sd-analytics-toolbar="">
               <span data-sd-analytics-dates="">{report.span}</span>
               {view.page && (
@@ -155,42 +126,177 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
                 </SegmentedControl>
               )}
             </div>
-            <ToggleGroup
-              data-sd-analytics-metrics=""
-              variant="ghost"
-              aria-label="Chart metric"
-              value={[view.metric]}
-              deselectable={false}
-              onValueChange={chooseMetric}
-            >
-              {report.summary.map((metric) => (
-                <Toggle
-                  key={metric.id}
-                  value={metric.id}
-                  aria-label={metric.label}
-                  aria-description={
-                    metric.amount + (metric.delta ? ", " + metric.delta + " compared with " + report.previousSpan : "")
-                  }
-                >
-                  <span data-sd-analytics-name="">{metric.label}</span>
-                  <span data-sd-analytics-stat="">
-                    <strong>{metric.amount}</strong>
-                    {metric.delta && <span title={"Compared with " + report.previousSpan}>{metric.delta}</span>}
+          )}
+          <div data-sd-analytics-actions="">
+            {opened && (
+              <Button variant="ghost" onClick={() => replace()}>
+                Close file
+              </Button>
+            )}
+            <Dialog open={dialog} onOpenChange={setDialog}>
+              <DialogTrigger>Open CSV</DialogTrigger>
+              <DialogContent data-sd-analytics-dialog="">
+                <DialogTitle>Import traffic</DialogTitle>
+                <div data-sd-analytics-columns="">
+                  <code>{csvHeader}</code>
+                  <CopyButton size="sm" label="Copy CSV header" text={csvHeader} />
+                </div>
+                <CsvImport onImport={replace} />
+              </DialogContent>
+            </Dialog>
+            <Button onClick={save} disabled={!report?.count}>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 2v8m-3-3 3 3 3-3M2 10v3a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-3" />
+              </svg>
+              Export CSV
+            </Button>
+          </div>
+        </header>
+        {error && (
+          <p data-sd-analytics-error="" role="alert">
+            {error}
+          </p>
+        )}
+        {report ? (
+          <>
+            <div data-sd-analytics-deck="">
+              <ToggleGroup
+                data-sd-analytics-metrics=""
+                variant="ghost"
+                aria-label="Chart metric"
+                value={[view.metric]}
+                deselectable={false}
+                onValueChange={chooseMetric}
+              >
+                {report.summary.map((metric) => (
+                  <Toggle
+                    key={metric.id}
+                    value={metric.id}
+                    aria-label={metric.label}
+                    title={metric.delta ? "Compared with " + report.previousSpan : undefined}
+                    onPointerMove={trackMetric}
+                    aria-description={
+                      metric.amount +
+                      (metric.delta ? ", " + metric.delta + " compared with " + report.previousSpan : "")
+                    }
+                  >
+                    <span data-sd-analytics-plane="">
+                      <span data-sd-analytics-caption="">
+                        <span data-sd-analytics-name="">{metric.label}</span>
+                        {metric.delta && <span data-sd-analytics-delta={metric.direction}>{metric.delta}</span>}
+                      </span>
+                      <span data-sd-analytics-stat="">
+                        <strong>
+                          <AnimatedNumber label={metric.label + " total"} value={metric.value} />
+                        </strong>
+                        <Sparkline values={metric.history} area showEnd />
+                      </span>
+                    </span>
+                  </Toggle>
+                ))}
+              </ToggleGroup>
+              <div data-sd-analytics-plane="" data-sd-analytics-rate="">
+                <span data-sd-analytics-caption="">
+                  <span data-sd-analytics-name="">Conversion rate</span>
+                  <span data-sd-analytics-depth="">{report.depth} pages/visit</span>
+                </span>
+                <span data-sd-analytics-stat="">
+                  <strong>
+                    {report.conversionRate === undefined ? (
+                      "—"
+                    ) : (
+                      <AnimatedNumber
+                        label="Conversion rate"
+                        value={report.conversionRate}
+                        fractionDigits={2}
+                        suffix="%"
+                      />
+                    )}
+                  </strong>
+                  <span data-sd-analytics-meter="">
+                    <span data-sd-analytics-track="" aria-hidden="true">
+                      <span style={{ transform: "scaleX(" + report.rateWeight + ")" }} />
+                    </span>
+                    <span>Peak {report.peakRate}</span>
                   </span>
-                </Toggle>
-              ))}
-            </ToggleGroup>
-            <div data-slot="site-analytics-trend">
-              <LineChart label={report.title + " by " + calendar.interval} points={report.chart} area zeroBased />
-              {calendar.buckets.length > 2 && (
-                <ChartBrush
-                  label="Visible period"
-                  points={report.timeline}
-                  value={[report.start, report.end]}
-                  onValueChange={(range) => update({ range })}
-                  showLabels={false}
-                />
-              )}
+                </span>
+              </div>
+            </div>
+            <div data-sd-analytics-stage="">
+              <div data-slot="site-analytics-trend">
+                <LineChart label={report.title + " by " + calendar.interval} points={report.chart} area zeroBased />
+                {calendar.buckets.length > 2 && (
+                  <ChartBrush
+                    label="Visible period"
+                    points={report.timeline}
+                    value={[report.start, report.end]}
+                    onValueChange={(range) => update({ range })}
+                    showLabels={false}
+                  />
+                )}
+                <dl data-sd-analytics-facts="" aria-label={report.title + " statistics"}>
+                  <div>
+                    <dt>Peak day</dt>
+                    <dd>{report.peak}</dd>
+                  </div>
+                  <div>
+                    <dt>Daily average</dt>
+                    <dd>{report.average}</dd>
+                  </div>
+                  <div title={report.previousSpan}>
+                    <dt>Previous period</dt>
+                    <dd>{report.previous}</dd>
+                  </div>
+                </dl>
+              </div>
+              <div data-sd-analytics-insights="">
+                <section data-slot="site-analytics-funnel">
+                  <h2 data-slot="site-analytics-subtitle">Conversion funnel</h2>
+                  <ol>
+                    {report.summary.map((metric) => (
+                      <li key={metric.id} data-current={metric.id === view.metric ? "" : undefined}>
+                        <span data-sd-analytics-step="">
+                          <span>{metric.label}</span>
+                          <span data-sd-analytics-ratio="">{metric.ratio}</span>
+                          <AnimatedNumber label={metric.label + " in funnel"} value={metric.value} />
+                        </span>
+                        <span data-sd-analytics-track="" aria-hidden="true">
+                          <span style={{ transform: "scaleX(" + metric.weight + ")" }} />
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+                <section data-slot="site-analytics-rhythm">
+                  <header>
+                    <h2 data-slot="site-analytics-subtitle">Weekly rhythm</h2>
+                    <span>Average {report.title.toLowerCase()} by weekday</span>
+                  </header>
+                  <ul>
+                    {report.cadence.map((day) => (
+                      <li key={day.label} data-peak={day.weight === 1 ? "" : undefined}>
+                        <span data-sd-analytics-column="" aria-hidden="true">
+                          <span style={{ transform: "scaleY(" + day.weight + ")" }} />
+                        </span>
+                        <span>{day.label}</span>
+                        <span data-sd-analytics-reading="" title={day.amount}>
+                          {day.reading}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
             </div>
             <div data-slot="site-analytics-breakdowns">
               <RankedBreakdown
@@ -198,14 +304,14 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
                 items={report.pages}
                 value={view.page ?? null}
                 onValueChange={(id) => update({ page: id ?? undefined })}
-                pageSize={6}
+                pageSize={8}
               />
               <RankedBreakdown
                 title="Sources"
                 items={report.sources}
                 value={view.source ?? null}
                 onValueChange={(id) => update({ source: id ?? undefined })}
-                pageSize={6}
+                pageSize={8}
               />
             </div>
           </>
