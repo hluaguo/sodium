@@ -1,10 +1,9 @@
 import type { JSX } from "@solidjs/web"
-import { createSignal, Errored, lazy, Loading, onSettled, Show } from "solid-js"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { createSignal, lazy, Loading, onSettled, Show } from "solid-js"
 import { runPageShortcut } from "./commands"
 import { isMac, isSiteShortcut } from "./keys"
 
-const SearchCommands = lazy(() => import("./search-commands"))
+const SearchDialog = lazy(() => import("./search-dialog"))
 const [requested, setRequested] = createSignal(false)
 const [open, setOpen] = createSignal(false)
 const [searchText, setSearchText] = createSignal("")
@@ -20,7 +19,7 @@ function closeSearch() {
 }
 
 function warmSearch() {
-  void SearchCommands.preload().catch(() => {})
+  void SearchDialog.preload().catch(() => {})
 }
 
 function SearchPalette() {
@@ -44,46 +43,20 @@ function SearchPalette() {
   })
 
   return (
-    <Dialog
-      open={open()}
-      onOpenChange={(next) => {
-        if (next) setOpen(true)
-        else closeSearch()
-      }}
-    >
-      <DialogContent class="site-search" showClose={false} data-agent-hidden>
-        <DialogTitle class="sr-only">Search Sodium</DialogTitle>
-        <Show when={requested()}>
-          <Errored
-            fallback={(_, reset) => (
-              <div class="site-search-field" role="alert">
-                Search couldn’t load.
-                <button type="button" class="link-button" onClick={() => reset()}>
-                  Try again
-                </button>
-              </div>
-            )}
-          >
-            <Loading
-              fallback={
-                <div class="site-search-field" aria-busy="true">
-                  <input
-                    class="search-pending"
-                    aria-label="Search Sodium"
-                    placeholder="Search or run a command…"
-                    value={searchText()}
-                    onInput={(event) => setSearchText(event.currentTarget.value)}
-                  />
-                  <kbd class="site-search-esc">esc</kbd>
-                </div>
-              }
-            >
-              <SearchCommands query={searchText()} onSearch={setSearchText} close={closeSearch} />
-            </Loading>
-          </Errored>
-        </Show>
-      </DialogContent>
-    </Dialog>
+    <Show when={requested()}>
+      <Loading>
+        <SearchDialog
+          open={open()}
+          query={searchText()}
+          onSearch={setSearchText}
+          onOpenChange={(next) => {
+            if (next) setOpen(true)
+            else closeSearch()
+          }}
+          close={closeSearch}
+        />
+      </Loading>
+    </Show>
   )
 }
 

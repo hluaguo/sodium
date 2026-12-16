@@ -1,0 +1,235 @@
+import { itemHref, resourcesFor, getItem, type RegistryItem } from "./catalog.ts"
+import { currentPath } from "./redirects.ts"
+import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
+import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
+import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/registry/recipes.ts"
+
+export const SITE_ORIGIN = "https://sodium-ui.dev"
+export const SITE_NAME = "Sodium"
+export const ALTERNATE_NAMES = ["Sodium UI", "Sodium MCP"]
+export const SITE_TITLE = "Sodium UI · React and Solid components for humans & agents"
+export const SITE_DESCRIPTION =
+  "Sodium UI provides MIT-licensed React 19 and Solid 2 components, blocks and templates. Copy the source or use Sodium MCP to find and test components with an agent."
+export const NOT_FOUND_TITLE = "Page not found · Sodium"
+export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
+
+export type Crumb = { name: string; path: string }
+export type Alternate = { href: string; title: string }
+export type PageMeta = {
+  kind:
+    | "home"
+    | "guide"
+    | "components"
+    | "blocks"
+    | "templates"
+    | "recipes"
+    | "recipe"
+    | "primitives"
+    | "component"
+    | "block"
+    | "template"
+    | "brand"
+  path: string
+  title: string
+  description: string
+  crumbs: Crumb[]
+  markdown: Alternate[]
+  item?: RegistryItem
+  guide?: GuideMeta
+  recipe?: Recipe
+}
+
+const HOME: Crumb = { name: SITE_NAME, path: "/" }
+const COMPONENTS: Crumb = { name: "Components", path: "/components" }
+const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
+const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
+const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
+const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
+const DOCS: Crumb = { name: "Docs", path: "/docs" }
+const LLMS: Alternate = { href: "/llms.txt", title: "Sodium for agents (llms.txt)" }
+
+function itemMeta(item: RegistryItem): PageMeta {
+  const markdown = (["react", "solid"] as const).map((framework) => ({
+    href: resourcesFor(item, framework).docs!,
+    title: `${item.title} for ${framework === "react" ? "React" : "Solid"} (Markdown)`,
+  }))
+  if (item.layer === "component") {
+    return {
+      kind: "component",
+      path: itemHref(item),
+      title: `${item.title} · React and Solid component · Sodium`,
+      description: `${item.description} Copy-in React and Solid source on UI SDK.`,
+      crumbs: [HOME, COMPONENTS, { name: item.title, path: itemHref(item) }],
+      markdown,
+      item,
+    }
+  }
+  if (item.layer === "template") {
+    return {
+      kind: "template",
+      path: itemHref(item),
+      title: `${item.title} · React and Solid page template · Sodium`,
+      description: `${item.description} A free, MIT-licensed page template for React and Solid, composed from Sodium blocks.`,
+      crumbs: [HOME, TEMPLATES_CRUMB, { name: item.title, path: itemHref(item) }],
+      markdown,
+      item,
+    }
+  }
+  return {
+    kind: "block",
+    path: itemHref(item),
+    title: `${item.title} · React and Solid block · Sodium`,
+    description: `${item.description} A free, MIT-licensed block for React and Solid.`,
+    crumbs: [HOME, BLOCKS, { name: item.title, path: itemHref(item) }],
+    markdown,
+    item,
+  }
+}
+
+function guideMeta(guide: GuideMeta): PageMeta {
+  return {
+    kind: "guide",
+    path: guide.href,
+    title: guide.pageTitle.includes(SITE_NAME) ? guide.pageTitle : `${guide.pageTitle} · Sodium`,
+    description: guide.description,
+    crumbs: guide.href === DOCS.path ? [HOME, DOCS] : [HOME, DOCS, { name: guide.title, path: guide.href }],
+    markdown: [{ href: guide.markdown, title: `${guide.title} for agents` }],
+    guide,
+  }
+}
+
+export function pageMeta(pathname: string): PageMeta | undefined {
+  const path = currentPath(pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname)
+  if (path === "/") {
+    return {
+      kind: "home",
+      path,
+      title: SITE_TITLE,
+      description: SITE_DESCRIPTION,
+      crumbs: [],
+      markdown: [LLMS],
+    }
+  }
+  if (path === COMPONENTS.path) {
+    return {
+      kind: "components",
+      path,
+      title: `${CATALOG_COMPONENTS.length} React and Solid components · Sodium UI`,
+      description: `Browse ${CATALOG_COMPONENTS.length} accessible React and Solid components in Sodium UI. Copy the source with CSS tokens or Tailwind v4, or find examples with Sodium MCP.`,
+      crumbs: [HOME, COMPONENTS],
+      markdown: [LLMS],
+    }
+  }
+  if (path === BLOCKS.path) {
+    return {
+      kind: "blocks",
+      path,
+      title: "Application blocks for React and Solid · Sodium UI",
+      description: `Explore ${orderedBlocks.length} free Sodium UI blocks for React and Solid, from sign-in forms to dashboards and agent workflows. Find and preview examples with Sodium MCP.`,
+      crumbs: [HOME, BLOCKS],
+      markdown: [LLMS],
+    }
+  }
+  if (path === TEMPLATES_CRUMB.path) {
+    return {
+      kind: "templates",
+      path,
+      title: "Page templates for React and Solid · Sodium UI",
+      description: `Explore ${TEMPLATES.length === 1 ? "a complete page" : `${TEMPLATES.length} complete pages`} for React and Solid built with Sodium UI blocks. Copy layouts and shared state or inspect the pages with Sodium MCP.`,
+      crumbs: [HOME, TEMPLATES_CRUMB],
+      markdown: [LLMS],
+    }
+  }
+  if (path === PRIMITIVES_CRUMB.path) {
+    return {
+      kind: "primitives",
+      path,
+      title: "Headless primitives for React and Solid · Sodium UI",
+      description: `Browse ${PRIMITIVES.length} unstyled TypeScript primitives in Sodium UI for controls, layout, motion and data. Download the source or look up usage with Sodium MCP.`,
+      crumbs: [HOME, PRIMITIVES_CRUMB],
+      markdown: [LLMS],
+    }
+  }
+  if (path === RECIPES.path) {
+    return {
+      kind: "recipes",
+      path,
+      title: "Practical recipes for React and Solid · Sodium UI",
+      description:
+        "Try Sodium UI recipes for React and Solid, from form validation and multi-select to CSV exports and async buttons. Copy the source or find recipes with Sodium MCP.",
+      crumbs: [HOME, RECIPES],
+      markdown: [{ href: "/docs/recipes.md", title: "UI recipes (Markdown)" }],
+    }
+  }
+  if (path.startsWith("/recipes/")) {
+    const recipe = recipes.find((entry) => recipeHref(entry) === path)
+    if (!recipe) return
+    return {
+      kind: "recipe",
+      recipe,
+      path,
+      title: recipe.title + " in React and Solid · Sodium",
+      description: recipe.summary,
+      crumbs: [HOME, RECIPES, { name: recipe.title, path }],
+      markdown: [{ href: recipeDocs(recipe), title: recipe.title + " (Markdown)" }],
+    }
+  }
+  if (path === "/brand") {
+    return {
+      kind: "brand",
+      path,
+      title: "Brand kit · Sodium",
+      description:
+        "The Sodium brand kit: the Spectral Doublet mark, lockups, typography and warm mineral surfaces. Copy clean SVGs or CSS tokens.",
+      crumbs: [HOME, { name: "Brand kit", path }],
+      markdown: [],
+    }
+  }
+  const guide = GUIDE_META.find((g) => g.href === path)
+  if (guide) return guideMeta(guide)
+  const match = path.match(/^\/(components|blocks|templates)\/([\w-]+)$/)
+  const item = match && getItem(match[2])
+  if (item && item.type === "registry:ui" && itemHref(item) === path) return itemMeta(item)
+  return undefined
+}
+
+export function sitePaths(): string[] {
+  return [
+    "/",
+    ...GUIDE_META.map((g) => g.href),
+    COMPONENTS.path,
+    ...CATALOG_COMPONENTS.map(itemHref),
+    BLOCKS.path,
+    ...orderedBlocks.map(itemHref),
+    TEMPLATES_CRUMB.path,
+    ...TEMPLATES.map(itemHref),
+    RECIPES.path,
+    ...recipes.map(recipeHref),
+    PRIMITIVES_CRUMB.path,
+    "/brand",
+  ]
+}
+
+export const absoluteUrl = (path: string) => SITE_ORIGIN + (path === "/" ? "/" : path)
+
+export const itemKind = (item: RegistryItem) =>
+  item.layer === "template"
+    ? "page template"
+    : item.layer === "block"
+      ? "application block"
+      : item.category === "Motion"
+        ? "motion component"
+        : "component"
+
+export function socialTitle(meta: PageMeta) {
+  return meta.item?.title ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME
+}
+
+export function socialImage(meta?: PageMeta) {
+  const home = !meta || meta.kind === "home"
+  const path = home ? "/og.png" : `/og${meta.path}.png`
+  const alt = home
+    ? "Sodium UI components for humans and agents"
+    : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
+  return { path, url: absoluteUrl(path), alt }
+}

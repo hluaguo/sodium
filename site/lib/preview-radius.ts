@@ -30,6 +30,7 @@ export function previewCorners(content: HTMLElement) {
   const stage = content.closest<HTMLElement>(".exhibit-stage, .frame-block, .cat-card-stage")
   if (!stage) return () => {}
   let previous: HTMLElement | undefined
+  let cachedOuter: number | undefined
   return (scale = 1) => {
     if (previous) {
       previous.style.removeProperty("border-radius")
@@ -46,7 +47,8 @@ export function previewCorners(content: HTMLElement) {
     const shortest = Math.min(box.width, box.height)
     const standalone = parseFloat(base) * scale
     if (standalone >= shortest / 2) return
-    const outer = parseFloat(getComputedStyle(stage).borderTopLeftRadius)
+    cachedOuter ??= parseFloat(getComputedStyle(stage).borderTopLeftRadius)
+    const outer = cachedOuter
     const left = box.left - parent.left
     const right = parent.right - box.right
     const top = box.top - parent.top

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
-import { readFile, realpath } from "node:fs/promises"
-import { extname, resolve, sep } from "node:path"
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises"
+import { extname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
 import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
@@ -72,9 +72,11 @@ function sodiumDocs(): Plugin {
   }
 
   let highlight: (code: string, lang: "tsx" | "css", slot: string) => Promise<string> = renderHighlight
+  let cacheDir = root("./node_modules/.vite")
   return {
     name: "sodium:docs",
     async configResolved(config) {
+      cacheDir = config.cacheDir
       if (config.command !== "build") return
       const version = createHash("sha256").update(process.version)
       for (const file of ["./vite.config.ts", "./pnpm-lock.yaml"]) version.update(await readFile(root(file)))
@@ -83,6 +85,37 @@ function sodiumDocs(): Plugin {
         version.digest("hex"),
         renderHighlight,
       )
+    },
+    async generateBundle(_options, bundle) {
+      const repoRoot = root(".")
+      const chunks: Record<string, { file: string; imports: string[]; css: string[] }> = {}
+      const byFile: Record<string, { imports: string[]; css: string[] }> = {}
+      const fonts: Record<string, string> = {}
+      for (const output of Object.values(bundle)) {
+        if (output.type === "asset") {
+          if (output.fileName.endsWith(".woff2")) {
+            const base = output.fileName.split("/").pop()!
+            if (base.startsWith("archivo-latin-wght-normal-")) fonts.archivo = "/" + output.fileName
+            else if (base.startsWith("inter-latin-wght-normal-")) fonts.inter = "/" + output.fileName
+            else if (base.startsWith("geist-latin-wght-normal-")) fonts.geist = "/" + output.fileName
+          }
+          continue
+        }
+        const css = [...(output.viteMetadata?.importedCss ?? [])].map((file) => "/" + file)
+        const imports = output.imports.map((file) => "/" + file)
+        byFile["/" + output.fileName] = { imports, css }
+        const facade = output.facadeModuleId
+        if (!facade) continue
+        let key: string | undefined
+        if (facade.startsWith(`\0${PREFIX}api/`)) key = `api/${facade.slice(`\0${PREFIX}api/`.length)}`
+        else {
+          const rel = relative(repoRoot, facade).replaceAll("\\", "/")
+          if (rel.startsWith("site/pages/") || rel === "site/lib/sidebar.tsx" || rel === "site/lib/toc.tsx") key = rel
+        }
+        if (key) chunks[key] = { file: "/" + output.fileName, imports, css }
+      }
+      await mkdir(cacheDir, { recursive: true })
+      await writeFile(resolve(cacheDir, "route-manifest.json"), JSON.stringify({ chunks, byFile, fonts }))
     },
     configureServer(server) {
       dev = server
@@ -245,6 +278,57 @@ export default defineConfig({
   server: { allowedHosts: [".ts.net"], fs: { deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**"] } },
   build: {
     target: "es2023",
-    rolldownOptions: { input: { index: root("./index.html"), preview: root("./preview.html") } },
+    rolldownOptions: {
+      input: { index: root("./index.html"), preview: root("./preview.html") },
+      output: {
+        codeSplitting: {
+          includeDependenciesRecursively: false,
+          groups: [
+            {
+              name: "solid-runtime",
+              test: /[\\/]node_modules[\\/](?:solid-js|@solidjs[\\/]web)[\\/]/,
+              priority: 50,
+            },
+            {
+              name: "ui-sdk-shell",
+              test: /[\\/]node_modules[\\/]@ui-sdk[\\/]/,
+              tags: ["$initial"],
+              priority: 40,
+            },
+            {
+              name: "shell",
+              tags: ["$initial"],
+              test(id) {
+                if (id.includes("virtual:sodium-docs")) return false
+                if (id.includes("/site/preview") || id.includes("/site/lib/desktop-preview")) return false
+                if (id.includes("/site/lib/theme-settings") || id.includes("/site/lib/playground-settings"))
+                  return false
+                return (
+                  id.includes("/site/lib/") ||
+                  id.includes("/site/router") ||
+                  id.includes("/site/agent") ||
+                  id.includes("/skills/registry") ||
+                  id.includes("/sodium/registry/solid/") ||
+                  id.includes("/sodium/registry/shared/") ||
+                  id.includes("/sodium/registry/groups") ||
+                  id.includes("/sodium/registry/graph") ||
+                  id.includes("/sodium/registry/contracts") ||
+                  id.includes("/sodium/registry/recipes")
+                )
+              },
+              priority: 30,
+            },
+            {
+              name: "ui-sdk-shared",
+              test: /[\\/]node_modules[\\/]@ui-sdk[\\/]/,
+              minShareCount: 2,
+              entriesAware: true,
+              entriesAwareMergeThreshold: 0,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
   },
 })

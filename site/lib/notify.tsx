@@ -1,16 +1,42 @@
-import { onSettled } from "solid-js"
-import { createToaster, Toaster } from "@/components/ui/toast"
+import { createSignal, lazy, Loading, onSettled, Show } from "solid-js"
 import { REPOSITORY } from "./repository"
 import { copyText } from "./clipboard"
 import { isSiteShortcut, modLabel } from "./keys"
 
-const toaster = createToaster({ duration: 5000 })
+type ToasterModule = typeof import("./toaster-host")
+type ToasterApi = ToasterModule["siteToaster"]
+
+const ToasterHost = lazy(() => import("./toaster-host"))
+const [mounted, setMounted] = createSignal(false)
+let modulePromise: Promise<ToasterModule> | undefined
+let resolvedToaster: ToasterApi | undefined
+let tokenCounter = 0
+const idMap = new Map<string, string>()
+
+function loadToaster(): Promise<ToasterApi> {
+  setMounted(true)
+  if (resolvedToaster) return Promise.resolve(resolvedToaster)
+  modulePromise ??= import("./toaster-host").then((mod) => {
+    resolvedToaster = mod.siteToaster
+    return mod
+  })
+  return modulePromise.then((mod) => mod.siteToaster)
+}
+
+function enqueue(run: (toaster: ToasterApi) => void) {
+  if (resolvedToaster) run(resolvedToaster)
+  else void loadToaster().then(run)
+}
 
 let latest: { id: string; undo: () => void } | null = null
 
 function notify(title: string, options: { description?: string; error?: boolean } = {}) {
-  const show = options.error ? toaster.error : toaster
-  return show(title, { description: options.description })
+  const token = `toast-${++tokenCounter}`
+  enqueue((toaster) => {
+    const show = options.error ? toaster.error : toaster
+    idMap.set(token, show(title, { description: options.description }))
+  })
+  return token
 }
 
 const starInviteKey = "sodium:star-invite"
@@ -29,45 +55,64 @@ export function inviteStar(id?: string) {
     return
   }
   const action = { label: "Star on GitHub", onAction: () => window.open(REPOSITORY, "_blank", "noopener") }
-  if (id) toaster.update(id, { action })
-  else toaster("Help others discover Sodium", { action })
+  enqueue((toaster) => {
+    const target = id ? (idMap.get(id) ?? id) : undefined
+    if (target) toaster.update(target, { action })
+    else toaster("Help others discover Sodium", { action })
+  })
 }
 
 function notifyCopy(text: string, title: string, onCopied?: (id: string) => void) {
-  const id = toaster(title)
+  const token = `toast-${++tokenCounter}`
+  enqueue((toaster) => {
+    idMap.set(token, toaster(title))
+  })
   void copyText(text).then((ok) => {
-    if (ok) onCopied?.(id)
+    if (ok) onCopied?.(token)
     else
-      toaster.update(id, {
-        title: "Couldn't copy",
-        description: "The browser blocked the clipboard. Try again, or copy from the code panel.",
-        type: "error",
+      enqueue((toaster) => {
+        const target = idMap.get(token)
+        if (target)
+          toaster.update(target, {
+            title: "Couldn't copy",
+            description: "The browser blocked the clipboard. Try again, or copy from the code panel.",
+            type: "error",
+          })
       })
   })
-  return id
+  return token
 }
 
 function notifyUndoable(title: string, undo: () => void, options: { description?: string } = {}) {
+  const token = `toast-${++tokenCounter}`
   const run = () => {
-    if (latest?.id === id) latest = null
+    if (latest?.id === token) latest = null
     undo()
   }
-  const id = toaster(title, {
-    description: options.description,
-    action: { label: `Undo  ${modLabel}Z`, onAction: run },
-    onDismiss: () => {
-      if (latest?.id === id) latest = null
-    },
+  latest = { id: token, undo: run }
+  enqueue((toaster) => {
+    idMap.set(
+      token,
+      toaster(title, {
+        description: options.description,
+        action: { label: `Undo  ${modLabel}Z`, onAction: run },
+        onDismiss: () => {
+          if (latest?.id === token) latest = null
+        },
+      }),
+    )
   })
-  latest = { id, undo: run }
-  return id
+  return token
 }
 
 function undoLatest() {
   if (!latest) return false
   const { id, undo } = latest
   undo()
-  toaster.dismiss(id)
+  enqueue((toaster) => {
+    const target = idMap.get(id)
+    if (target) toaster.dismiss(target)
+  })
   return true
 }
 
@@ -82,10 +127,15 @@ function SiteToaster() {
     addEventListener("keydown", onKey)
     return () => {
       removeEventListener("keydown", onKey)
-      toaster.dismiss()
     }
   })
-  return <Toaster toaster={toaster} side="top" aria-label="Site notifications" data-agent-hidden class="site-toaster" />
+  return (
+    <Show when={mounted()}>
+      <Loading>
+        <ToasterHost />
+      </Loading>
+    </Show>
+  )
 }
 
 export { notify, notifyCopy, notifyUndoable, SiteToaster, undoLatest }

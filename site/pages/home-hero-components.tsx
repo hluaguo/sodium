@@ -1,37 +1,68 @@
-import { createSignal, For, Match, onSettled, Switch } from "solid-js"
+import { createSignal, For, lazy, Loading, Match, onSettled, Switch } from "solid-js"
 import { getItem } from "../lib/catalog.ts"
 import { Button } from "@/components/ui/button"
-import { DynamicIsland, type DynamicIslandMode } from "@/components/ui/dynamic-island"
-import { SplitFlap } from "@/components/ui/split-flap"
-import { FlipCard } from "@/components/ui/flip-card"
-import { DotMatrix, type DotMatrixStatus } from "@/components/ui/dot-matrix"
-import { TextMorph } from "@/components/ui/text-morph"
-import { OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot } from "@/components/ui/otp-input"
-import { AnimatedNumber } from "@/components/ui/animated-number"
-import { ThinkingIndicator } from "@/components/ui/thinking-indicator"
-import { ToolCall, type ToolCallStatus } from "@/components/ui/tool-call"
-import { RunStatus, type BackgroundRun } from "@/components/ui/run-status"
+import type { DynamicIslandMode } from "@/components/ui/dynamic-island"
+import type { DotMatrixStatus } from "@/components/ui/dot-matrix"
+import type { ToolCallStatus } from "@/components/ui/tool-call"
+import type { BackgroundRun } from "@/components/ui/run-status"
+import { heroComponents, type HeroComponentName, type HeroDemo } from "./home-hero-list"
 
-export const heroComponents = [
-  "dynamic-island",
-  "split-flap",
-  "flip-card",
-  "dot-matrix",
-  "text-morph",
-  "otp-input",
-  "animated-number",
-  "thinking-indicator",
-  "tool-call",
-  "run-status",
-] as const
-export type HeroComponentName = (typeof heroComponents)[number]
+export { heroComponents, type HeroComponentName, type HeroDemo }
 
-export type HeroDemo = {
-  name: HeroComponentName
-  after: (ms: number, fn: () => void) => void
-  reduced: () => boolean
-  fieldEffect: (effect: "gather" | "ripple") => void
-  play?: () => void
+const DynamicIsland = lazy(() => import("@/components/ui/dynamic-island").then((m) => ({ default: m.DynamicIsland })))
+const SplitFlap = lazy(() => import("@/components/ui/split-flap").then((m) => ({ default: m.SplitFlap })))
+const FlipCard = lazy(() => import("@/components/ui/flip-card").then((m) => ({ default: m.FlipCard })))
+const DotMatrix = lazy(() => import("@/components/ui/dot-matrix").then((m) => ({ default: m.DotMatrix })))
+const TextMorph = lazy(() => import("@/components/ui/text-morph").then((m) => ({ default: m.TextMorph })))
+const AnimatedNumber = lazy(() =>
+  import("@/components/ui/animated-number").then((m) => ({ default: m.AnimatedNumber })),
+)
+const ThinkingIndicator = lazy(() =>
+  import("@/components/ui/thinking-indicator").then((m) => ({ default: m.ThinkingIndicator })),
+)
+const ToolCall = lazy(() => import("@/components/ui/tool-call").then((m) => ({ default: m.ToolCall })))
+const RunStatus = lazy(() => import("@/components/ui/run-status").then((m) => ({ default: m.RunStatus })))
+const HeroOtpDemo = lazy(() =>
+  import("@/components/ui/otp-input").then(({ OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot }) => ({
+    default: (props: { value: string; onValueChange: (value: string) => void }) => (
+      <OTPInput
+        aria-label="Verification code"
+        maxLength={6}
+        pattern="digits"
+        value={props.value}
+        onValueChange={props.onValueChange}
+      >
+        <OTPInputGroup>
+          <OTPInputSlot index={0} />
+          <OTPInputSlot index={1} />
+          <OTPInputSlot index={2} />
+        </OTPInputGroup>
+        <OTPInputSeparator>−</OTPInputSeparator>
+        <OTPInputGroup>
+          <OTPInputSlot index={3} />
+          <OTPInputSlot index={4} />
+          <OTPInputSlot index={5} />
+        </OTPInputGroup>
+      </OTPInput>
+    ),
+  })),
+)
+
+const preloaders: Record<HeroComponentName, () => Promise<unknown>> = {
+  "dynamic-island": () => DynamicIsland.preload(),
+  "split-flap": () => SplitFlap.preload(),
+  "flip-card": () => FlipCard.preload(),
+  "dot-matrix": () => DotMatrix.preload(),
+  "text-morph": () => TextMorph.preload(),
+  "otp-input": () => HeroOtpDemo.preload(),
+  "animated-number": () => AnimatedNumber.preload(),
+  "thinking-indicator": () => ThinkingIndicator.preload(),
+  "tool-call": () => ToolCall.preload(),
+  "run-status": () => RunStatus.preload(),
+}
+
+export function preloadHeroComponent(name: HeroComponentName) {
+  void preloaders[name]().catch(() => {})
 }
 
 const modes: DynamicIslandMode[] = ["idle", "activity", "timer", "expanded"]
@@ -222,151 +253,143 @@ export function HeroDemoComponent(props: { demo: HeroDemo }) {
         } else if (!["otp-input", "dot-matrix", "thinking-indicator"].includes(props.demo.name)) version++
       }}
     >
-      <Switch>
-        <Match when={props.demo.name === "dynamic-island"}>
-          <div class="hero-island">
-            <DynamicIsland
-              mode={mode()}
-              onModeChange={(value) => {
-                version++
-                setMode(value)
-              }}
-              seconds={seconds()}
-              paused={paused()}
-              onPausedChange={setPaused}
-              activityLabel="Building 2/3"
-              showModes={false}
+      <Loading>
+        <Switch>
+          <Match when={props.demo.name === "dynamic-island"}>
+            <div class="hero-island">
+              <DynamicIsland
+                mode={mode()}
+                onModeChange={(value) => {
+                  version++
+                  setMode(value)
+                }}
+                seconds={seconds()}
+                paused={paused()}
+                onPausedChange={setPaused}
+                activityLabel="Building 2/3"
+                showModes={false}
+              />
+              <Button
+                class="hero-island-cycle"
+                variant="ghost"
+                aria-label="Cycle live status"
+                onClick={advanceIsland}
+              />
+            </div>
+          </Match>
+          <Match when={props.demo.name === "split-flap"}>
+            <div class="hero-flap-control">
+              <SplitFlap
+                columns={6}
+                rows={1}
+                messages={messages}
+                value={word()}
+                onValueChange={setWord}
+                showControls={false}
+              />
+              <Button class="hero-flap-cycle" variant="ghost" aria-label="Cycle split flap message" onClick={flip} />
+            </div>
+          </Match>
+          <Match when={props.demo.name === "flip-card"}>
+            <FlipCard
+              label="Sodium specimen"
+              front={() => (
+                <>
+                  <div class="hero-specimen-index">
+                    <span>11</span>
+                    <span>Na</span>
+                  </div>
+                  <span class="hero-specimen-symbol">NA</span>
+                  <div class="hero-specimen-index">
+                    <strong>Sodium</strong>
+                    <span>22.990</span>
+                  </div>
+                </>
+              )}
+              back={() => <span class="hero-specimen-back">SODIUM</span>}
             />
-            <Button class="hero-island-cycle" variant="ghost" aria-label="Cycle live status" onClick={advanceIsland} />
-          </div>
-        </Match>
-        <Match when={props.demo.name === "split-flap"}>
-          <div class="hero-flap-control">
-            <SplitFlap
-              columns={6}
-              rows={1}
-              messages={messages}
-              value={word()}
-              onValueChange={setWord}
-              showControls={false}
-            />
-            <Button class="hero-flap-cycle" variant="ghost" aria-label="Cycle split flap message" onClick={flip} />
-          </div>
-        </Match>
-        <Match when={props.demo.name === "flip-card"}>
-          <FlipCard
-            label="Sodium specimen"
-            front={() => (
-              <>
-                <div class="hero-specimen-index">
-                  <span>11</span>
-                  <span>Na</span>
-                </div>
-                <span class="hero-specimen-symbol">NA</span>
-                <div class="hero-specimen-index">
-                  <strong>Sodium</strong>
-                  <span>22.990</span>
-                </div>
-              </>
-            )}
-            back={() => <span class="hero-specimen-back">SODIUM</span>}
-          />
-        </Match>
-        <Match when={props.demo.name === "dot-matrix"}>
-          <Button variant="ghost" class="hero-matrix-control" aria-label="Run dot matrix" onClick={runMatrix}>
-            <DotMatrix pattern="spiral" status={status()} size="lg" />
-          </Button>
-        </Match>
-        <Match when={props.demo.name === "text-morph"}>
-          <TextMorph phrases={phrases} label="Cycle text morph" />
-        </Match>
-        <Match when={props.demo.name === "otp-input"}>
-          <div class="hero-otp" onFocusIn={() => version++}>
-            <OTPInput
-              aria-label="Verification code"
-              maxLength={6}
-              pattern="digits"
-              value={code()}
-              onValueChange={(value) => {
-                version++
-                setCode(value)
-              }}
+          </Match>
+          <Match when={props.demo.name === "dot-matrix"}>
+            <Button variant="ghost" class="hero-matrix-control" aria-label="Run dot matrix" onClick={runMatrix}>
+              <DotMatrix pattern="spiral" status={status()} size="lg" />
+            </Button>
+          </Match>
+          <Match when={props.demo.name === "text-morph"}>
+            <TextMorph phrases={phrases} label="Cycle text morph" />
+          </Match>
+          <Match when={props.demo.name === "otp-input"}>
+            <div class="hero-otp" onFocusIn={() => version++}>
+              <HeroOtpDemo
+                value={code()}
+                onValueChange={(value) => {
+                  version++
+                  setCode(value)
+                }}
+              />
+            </div>
+            <output aria-live="polite">{code().length === 6 ? "✓ Verified" : "Enter code"}</output>
+          </Match>
+          <Match when={props.demo.name === "animated-number"}>
+            <Button
+              variant="ghost"
+              class="hero-number-control"
+              aria-label="Count clicks"
+              onClick={() => setCount((n) => (n + 1) % 10000)}
             >
-              <OTPInputGroup>
-                <OTPInputSlot index={0} />
-                <OTPInputSlot index={1} />
-                <OTPInputSlot index={2} />
-              </OTPInputGroup>
-              <OTPInputSeparator>−</OTPInputSeparator>
-              <OTPInputGroup>
-                <OTPInputSlot index={3} />
-                <OTPInputSlot index={4} />
-                <OTPInputSlot index={5} />
-              </OTPInputGroup>
-            </OTPInput>
-          </div>
-          <output aria-live="polite">{code().length === 6 ? "✓ Verified" : "Enter code"}</output>
-        </Match>
-        <Match when={props.demo.name === "animated-number"}>
-          <Button
-            variant="ghost"
-            class="hero-number-control"
-            aria-label="Count clicks"
-            onClick={() => setCount((n) => (n + 1) % 10000)}
-          >
-            <span class="hero-number-well">
-              <For each={[1000, 100, 10, 1]}>
-                {(place) => (
-                  <AnimatedNumber label={`Clicks, place ${place}`} value={Math.floor(count() / place) % 10} />
-                )}
-              </For>
-            </span>
-            <span>clicks</span>
-          </Button>
-        </Match>
-        <Match when={props.demo.name === "thinking-indicator"}>
-          <Button variant="ghost" class="hero-thinking-control" aria-label="Replay agent thinking" onClick={think}>
-            <ThinkingIndicator label="Reading the field…" done={thought()} doneLabel="Field read" />
-          </Button>
-        </Match>
-        <Match when={props.demo.name === "tool-call"}>
-          <div class="hero-tool-trace">
-            <div class="hero-tool-lookup">
-              <ToolCall
-                name="read_sodium_registry"
-                status={toolStatus()}
-                output={registryResult() || "Reading the catalog…"}
-              />
+              <span class="hero-number-well">
+                <For each={[1000, 100, 10, 1]}>
+                  {(place) => (
+                    <AnimatedNumber label={`Clicks, place ${place}`} value={Math.floor(count() / place) % 10} />
+                  )}
+                </For>
+              </span>
+              <span>clicks</span>
+            </Button>
+          </Match>
+          <Match when={props.demo.name === "thinking-indicator"}>
+            <Button variant="ghost" class="hero-thinking-control" aria-label="Replay agent thinking" onClick={think}>
+              <ThinkingIndicator label="Reading the field…" done={thought()} doneLabel="Field read" />
+            </Button>
+          </Match>
+          <Match when={props.demo.name === "tool-call"}>
+            <div class="hero-tool-trace">
+              <div class="hero-tool-lookup">
+                <ToolCall
+                  name="read_sodium_registry"
+                  status={toolStatus()}
+                  output={registryResult() || "Reading the catalog…"}
+                />
+              </div>
+              <div class="hero-tool-proposal">
+                <ToolCall
+                  name="suggest_pattern"
+                  status={proposalStatus()}
+                  output={proposal() || "Waiting for your choice"}
+                />
+              </div>
+              <div class="hero-tool-choices" role="group" aria-label="UI priority">
+                <For each={uxPriorities}>
+                  {(choice) => (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={choice === priority() ? "true" : "false"}
+                      onClick={() => recommend(choice)}
+                    >
+                      {choice.label}
+                    </Button>
+                  )}
+                </For>
+              </div>
             </div>
-            <div class="hero-tool-proposal">
-              <ToolCall
-                name="suggest_pattern"
-                status={proposalStatus()}
-                output={proposal() || "Waiting for your choice"}
-              />
+          </Match>
+          <Match when={props.demo.name === "run-status"}>
+            <div class="hero-run-stage">
+              <RunStatus runs={runs()} label="Field runs" onOpenRun={runField} />
             </div>
-            <div class="hero-tool-choices" role="group" aria-label="UI priority">
-              <For each={uxPriorities}>
-                {(choice) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-pressed={choice === priority() ? "true" : "false"}
-                    onClick={() => recommend(choice)}
-                  >
-                    {choice.label}
-                  </Button>
-                )}
-              </For>
-            </div>
-          </div>
-        </Match>
-        <Match when={props.demo.name === "run-status"}>
-          <div class="hero-run-stage">
-            <RunStatus runs={runs()} label="Field runs" onOpenRun={runField} />
-          </div>
-        </Match>
-      </Switch>
+          </Match>
+        </Switch>
+      </Loading>
     </div>
   )
 }

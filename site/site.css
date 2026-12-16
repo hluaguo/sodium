@@ -2227,6 +2227,10 @@ table.keys td:first-child {
     font-size: 1.25rem;
   }
 }
+.route-loading {
+  min-height: 100svh;
+}
+
 .guide .steps {
   counter-reset: installation;
   list-style: none;

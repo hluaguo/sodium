@@ -322,6 +322,8 @@
   flex-direction: column;
   min-width: 0;
   padding: 1px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 17rem;
 }
 .cat-card-stage {
   position: relative;

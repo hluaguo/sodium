@@ -489,10 +489,86 @@ function head(template: string, tags: string[]) {
   return html.replace(/\s*<\/head>/, `\n    ${tags.join("\n    ")}\n  </head>`)
 }
 
+type RouteManifest = {
+  chunks: Record<string, { file: string; imports: string[]; css: string[] }>
+  byFile: Record<string, { imports: string[]; css: string[] }>
+  fonts: Record<string, string>
+}
+
+let routeManifest: RouteManifest = { chunks: {}, byFile: {}, fonts: {} }
+try {
+  routeManifest = JSON.parse(
+    readFileSync(new URL("../node_modules/.vite/route-manifest.json", import.meta.url), "utf8"),
+  )
+} catch {}
+
+function routeEntryKeys(meta: PageMeta): string[] {
+  switch (meta.kind) {
+    case "home":
+      return ["site/pages/home.tsx"]
+    case "components":
+      return ["site/pages/catalog.tsx"]
+    case "blocks":
+      return ["site/pages/blocks.tsx"]
+    case "templates":
+      return ["site/pages/templates.tsx"]
+    case "primitives":
+      return ["site/pages/primitives.tsx"]
+    case "recipes":
+    case "recipe":
+      return ["site/pages/recipes.tsx"]
+    case "brand":
+      return ["site/pages/brand.tsx"]
+    case "guide":
+      return ["site/pages/guides.tsx", "site/lib/sidebar.tsx", "site/lib/toc.tsx"]
+    case "component":
+    case "block":
+    case "template":
+      return [
+        "site/pages/component.tsx",
+        "site/lib/sidebar.tsx",
+        "site/lib/toc.tsx",
+        ...(meta.item ? [`api/${meta.item.name}`] : []),
+      ]
+  }
+}
+
+function routeAssetTags(template: string, meta: PageMeta) {
+  const seenJs = new Set<string>()
+  const seenCss = new Set<string>()
+  const visit = (file: string) => {
+    if (seenJs.has(file)) return
+    seenJs.add(file)
+    const entry = routeManifest.byFile[file]
+    if (!entry) return
+    for (const css of entry.css) seenCss.add(css)
+    for (const dep of entry.imports) visit(dep)
+  }
+  for (const key of routeEntryKeys(meta)) {
+    const chunk = routeManifest.chunks[key]
+    if (!chunk) continue
+    for (const css of chunk.css) seenCss.add(css)
+    visit(chunk.file)
+  }
+  const tags: string[] = []
+  for (const font of [routeManifest.fonts.archivo, routeManifest.fonts.inter]) {
+    if (font && !template.includes(font))
+      tags.push(`<link rel="preload" as="font" type="font/woff2" href="${font}" crossorigin />`)
+  }
+  for (const css of seenCss) {
+    if (!template.includes(css)) tags.push(`<link rel="stylesheet" crossorigin href="${css}" />`)
+  }
+  for (const js of seenJs) {
+    if (!template.includes(js)) tags.push(`<link rel="modulepreload" crossorigin href="${js}" />`)
+  }
+  return tags
+}
+
 function render(template: string, meta: PageMeta) {
   const url = absoluteUrl(meta.path)
   const image = socialImage(meta)
   const tags = [
+    ...routeAssetTags(template, meta),
     `<title>${esc(meta.title)}</title>`,
     `<meta name="description" content="${esc(meta.description)}" />`,
     `<meta name="robots" content="${ROBOTS}" />`,

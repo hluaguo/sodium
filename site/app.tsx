@@ -1,4 +1,3 @@
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import {
   lazy,
   Loading,
@@ -6,45 +5,26 @@ import {
   createEffect,
   createMemo,
   createSignal,
-  For,
   Match,
   onSettled,
   Show,
   Switch,
 } from "solid-js"
-import { itemHref, type RegistryItem } from "./lib/catalog.ts"
-import { recipes } from "@registry/recipes"
-import {
-  BLOCK_GROUPS,
-  COMPONENT_FAMILIES,
-  CATALOG_COMPONENTS,
-  orderedBlocks,
-  blockItems,
-  familyItems,
-  PRIMITIVES,
-  TEMPLATES,
-} from "./lib/discovery"
-import { DialogTrigger } from "@ui-sdk/solid/dialog"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path, RouteAnchor } from "./router"
-
-import { GUIDE_GROUPS, GUIDE_META } from "./lib/guide-list"
-
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
-import { ArrowLeftIcon, ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
-import { prefersReducedMotion, slideIndicator, useGlide } from "./lib/motion"
+import { ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
+import { prefersReducedMotion } from "./lib/motion"
+import { SECTIONS } from "./lib/nav-sections"
 import { prefetchComponent } from "./lib/prefetch"
-import { openSearch, SearchPalette, SearchTrigger } from "./lib/search"
+import { SearchPalette, SearchTrigger } from "./lib/search"
 import { DockGlyph } from "./lib/site-dock"
 import { theme, toggleSiteTheme } from "./lib/theme"
 import { dismissStarInvite, SiteToaster } from "./lib/notify"
 import { trackRecentPages } from "./lib/recent"
-import { suggestPages } from "./lib/suggest"
-import { Toc } from "./lib/toc"
-import { applyHead, pageMeta } from "./lib/seo"
+import { applyHead, pageMeta, warmStructuredData } from "./lib/head"
 import "./pages/navigation.css"
 
 const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
@@ -57,6 +37,41 @@ const Templates = lazy(() => import("./pages/templates").then((m) => ({ default:
 const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
 const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
+const Sidebar = lazy(() => import("./lib/sidebar"))
+const Toc = lazy(() => import("./lib/toc").then((m) => ({ default: m.Toc })))
+const MobileMenu = lazy(() => import("./lib/mobile-menu"))
+const NotFound = lazy(() => import("./lib/not-found"))
+
+const prefetchedRoutes = new Set<string>()
+
+function preloadRoute(href: string): Promise<unknown> {
+  const clean = href.split(/[?#]/, 1)[0]!.replace(/\/+$/, "") || "/"
+  if (clean === "/") return Home.preload()
+  if (clean === "/components") return Catalog.preload()
+  if (clean === "/blocks") return Blocks.preload()
+  if (clean === "/templates") return Templates.preload()
+  if (clean === "/primitives") return Primitives.preload()
+  if (clean === "/recipes" || clean.startsWith("/recipes/")) return Recipes.preload()
+  if (clean === "/brand") return BrandPage.preload()
+  if (clean === "/docs" || clean.startsWith("/docs/"))
+    return Promise.all([GuidePage.preload(), Sidebar.preload(), Toc.preload()])
+  const itemMatch = clean.match(/^\/(?:components|blocks|templates)\/([\w-]+)$/)
+  if (itemMatch) {
+    prefetchComponent(itemMatch[1]!)
+    return Promise.all([ComponentPage.preload(), Sidebar.preload(), Toc.preload()])
+  }
+  return Promise.all([NotFound.preload(), Sidebar.preload(), Toc.preload()])
+}
+
+function prefetchRoute(href: string) {
+  warmStructuredData()
+  const clean = href.split(/[?#]/, 1)[0]!.replace(/\/+$/, "") || "/"
+  if (prefetchedRoutes.has(clean)) return
+  prefetchedRoutes.add(clean)
+  void preloadRoute(clean).catch(() => {
+    prefetchedRoutes.delete(clean)
+  })
+}
 
 function ThemeToggle() {
   function revealTheme(button: HTMLButtonElement) {
@@ -120,155 +135,9 @@ function Logo() {
   )
 }
 
-const SECTIONS = [
-  {
-    href: "/primitives",
-    label: "Primitives",
-    shortLabel: "Prims",
-    icon: "primitives",
-    match: (p: string) => p.startsWith("/primitives"),
-  },
-  {
-    href: "/components",
-    label: "Components",
-    shortLabel: "Comps",
-    icon: "components",
-    match: (p: string) => p.startsWith("/components"),
-  },
-  {
-    href: "/blocks",
-    label: "Blocks",
-    shortLabel: "Blocks",
-    icon: "blocks",
-    match: (p: string) => p.startsWith("/blocks"),
-  },
-  {
-    href: "/templates",
-    label: "Templates",
-    shortLabel: "Pages",
-    icon: "templates",
-    match: (p: string) => p.startsWith("/templates"),
-  },
-  {
-    href: "/docs",
-    label: "Docs",
-    shortLabel: "Docs",
-    icon: "docs",
-    match: (p: string) => p === "/docs" || p.startsWith("/docs/") || p === "/recipes" || p.startsWith("/recipes/"),
-  },
-] as const
-
-function GuideLinkGroups() {
-  return (
-    <For each={GUIDE_GROUPS}>
-      {(group) => (
-        <div class="guide-link-group" role="group" aria-label={group}>
-          <div class="nav-title">{group}</div>
-          <For each={GUIDE_META.filter((guide) => guide.group === group)}>
-            {(guide) => (
-              <a href={guide.href} aria-current={path().replace(/\/$/, "") === guide.href ? "page" : undefined}>
-                {guide.title}
-              </a>
-            )}
-          </For>
-        </div>
-      )}
-    </For>
-  )
-}
-
-function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLElement | undefined) {
-  onSettled(() => {
-    const el = nav()!
-    const pill = indicator()!
-    const onResize = () => slideIndicator(el, pill, el.querySelector("[data-glide]") ? "[data-glide]" : undefined)(true)
-    const ro = new ResizeObserver(onResize)
-    ro.observe(el)
-    const content = el.querySelector(".sidebar-content")
-    if (content) ro.observe(content)
-    let live = true
-    void document.fonts.ready.then(() => live && onResize())
-    const frame = requestAnimationFrame(onResize)
-    addEventListener("resize", onResize)
-    el.addEventListener("transitionend", onResize)
-    return () => {
-      live = false
-      cancelAnimationFrame(frame)
-      ro.disconnect()
-      removeEventListener("resize", onResize)
-      el.removeEventListener("transitionend", onResize)
-    }
-  })
-  createEffect(
-    () => path(),
-    () => {
-      const n = nav()
-      const i = indicator()
-      if (!n || !i) return
-      const frame = requestAnimationFrame(() => {
-        if (!n.querySelector("[data-glide]")) slideIndicator(n, i)()
-      })
-      return () => cancelAnimationFrame(frame)
-    },
-  )
-}
-
-function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const collection = createMemo(() => {
-    const match = path().match(/^\/(components|blocks|templates)\/[^/]+/)
-    return match?.[1] as "components" | "blocks" | "templates" | undefined
-  })
-  let local: HTMLDivElement | undefined
-  createEffect(
-    () => props.open,
-    (open) => {
-      if (open)
-        requestAnimationFrame(() => {
-          local?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", behavior: "instant" })
-        })
-    },
-  )
-  return (
-    <DialogContent class="mobile-menu chrome-glass" data-agent-hidden>
-      <DialogTitle class="mobile-menu-title">Navigation</DialogTitle>
-      <nav
-        class="mobile-menu-nav"
-        aria-label="Sections"
-        onClick={(event) => (event.target as Element).closest("a") && props.onOpenChange(false)}
-      >
-        <div class="mobile-menu-sections" role="group" aria-label="Main sections">
-          <For each={SECTIONS}>
-            {(section) => (
-              <a href={section.href} aria-current={section.match(path()) ? "page" : undefined}>
-                {section.label}
-              </a>
-            )}
-          </For>
-        </div>
-        <Show
-          when={collection()}
-          fallback={
-            <div class="mobile-menu-guides" role="group" aria-label="Docs guides">
-              <GuideLinkGroups />
-            </div>
-          }
-        >
-          <div class="mobile-collection-nav sidebar" ref={local} role="group" aria-label="Collection navigation">
-            <CollectionLinks mode={collection()!} />
-          </div>
-        </Show>
-        <div class="mobile-menu-meta">
-          <a href="/brand" class="chip-link">
-            Brand kit
-          </a>
-        </div>
-      </nav>
-    </DialogContent>
-  )
-}
-
 function SiteChrome() {
   const [menu, setMenu] = createSignal(false)
+  const [menuRequested, setMenuRequested] = createSignal(false)
   const [tucked, setTucked] = createSignal(() => {
     path()
     menu()
@@ -276,6 +145,13 @@ function SiteChrome() {
   })
   let chrome!: HTMLElement
   const reveal = () => setTucked(false)
+  const warmMenu = () => {
+    void MobileMenu.preload().catch(() => {})
+  }
+  const openMenu = () => {
+    setMenuRequested(true)
+    setMenu(true)
+  }
   createEffect(
     () => [path(), menu()] as const,
     ([pathname, open]) => {
@@ -327,212 +203,49 @@ function SiteChrome() {
         <GitHubLink />
         <ThemeToggle />
       </div>
-      <Dialog open={menu()} onOpenChange={setMenu}>
-        <Show when={tucked()}>
-          <button
-            type="button"
-            class="dock-handle"
-            aria-label="Show navigation"
-            title="Show navigation"
-            onClick={(event) => {
-              reveal()
-              if (event.detail === 0) chrome.querySelector<HTMLElement>(".site-dock a")?.focus({ preventScroll: true })
-            }}
-          />
-        </Show>
-        <FloatingDock
-          mode="navigation"
-          class="site-dock chrome-glass"
-          label="Main"
-          items={destinations}
-          value={SECTIONS.find((section) => section.match(path()))?.href}
-        >
-          <span class="dock-divider" aria-hidden="true" />
-          <SearchTrigger>
-            <FloatingDockContent icon={<DockGlyph icon="search" />} label="Search" shortLabel="Search" />
-          </SearchTrigger>
-          <DialogTrigger data-sd-dock-item="" class="dock-menu-trigger" aria-label="Open menu">
-            <FloatingDockContent icon={<DockGlyph icon="menu" />} label="Menu" shortLabel="Menu" />
-          </DialogTrigger>
-        </FloatingDock>
-        <MobileMenu open={menu()} onOpenChange={setMenu} />
-      </Dialog>
-    </header>
-  )
-}
-
-function SidebarGroup(props: { title: string; items: RegistryItem[] }) {
-  const href = itemHref
-  const active = () => props.items.some((item) => path().replace(/\/$/, "") === href(item))
-  const [expanded, setExpanded] = createSignal(() => active())
-  createEffect(
-    () => [path(), active()] as const,
-    ([, isActive]) => {
-      setExpanded(isActive)
-    },
-  )
-  return (
-    <Collapsible class="sidebar-group" open={expanded()} onOpenChange={setExpanded}>
-      <CollapsibleTrigger class="sidebar-group-toggle">
-        <span>{props.title}</span>
-        <span class="nav-count" aria-hidden="true">
-          {props.items.length}
-        </span>
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m6 4 4 4-4 4" />
-        </svg>
-      </CollapsibleTrigger>
-      <CollapsiblePanel class="sidebar-disclosure">
-        <div class="sidebar-group-links">
-          <For each={props.items}>
-            {(item) => (
-              <a
-                href={href(item)}
-                aria-current={path().replace(/\/$/, "") === href(item) ? "page" : undefined}
-                onPointerEnter={() => prefetchComponent(item.name)}
-                onFocus={() => prefetchComponent(item.name)}
-              >
-                {item.title}
-              </a>
-            )}
-          </For>
-        </div>
-      </CollapsiblePanel>
-    </Collapsible>
-  )
-}
-
-function GuideSidebarLinks() {
-  return (
-    <>
-      <GuideLinkGroups />
-      <div class="sidebar-collections" role="group" aria-label="Collections">
-        <a href="/primitives">
-          Primitives <span class="nav-count">{PRIMITIVES.length}</span>
-        </a>
-        <a href="/components">
-          Components <span class="nav-count">{CATALOG_COMPONENTS.length}</span>
-        </a>
-        <a href="/blocks">
-          Blocks <span class="nav-count">{orderedBlocks.length}</span>
-        </a>
-        <a href="/templates">
-          Templates <span class="nav-count">{TEMPLATES.length}</span>
-        </a>
-        <a href="/recipes">
-          Recipes <span class="nav-count">{recipes.length}</span>
-        </a>
-      </div>
-    </>
-  )
-}
-
-function CollectionLinks(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
-  return (
-    <Switch fallback={<GuideSidebarLinks />}>
-      <Match when={props.mode === "components"}>
-        <a class="sidebar-back-link" href="/components">
-          <ArrowLeftIcon />
-          <span>All components</span>
-        </a>
-        <For each={COMPONENT_FAMILIES}>{(family) => <SidebarGroup title={family} items={familyItems(family)} />}</For>
-      </Match>
-      <Match when={props.mode === "blocks"}>
-        <a class="sidebar-back-link" href="/blocks">
-          <ArrowLeftIcon />
-          <span>All blocks</span>
-        </a>
-        <For each={BLOCK_GROUPS}>{(group) => <SidebarGroup title={group} items={blockItems(group)} />}</For>
-      </Match>
-      <Match when={props.mode === "templates"}>
-        <a class="sidebar-back-link" href="/templates">
-          <ArrowLeftIcon />
-          <span>All templates</span>
-        </a>
-        <SidebarGroup title="Pages" items={TEMPLATES} />
-      </Match>
-    </Switch>
-  )
-}
-
-function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
-  let nav: HTMLElement | undefined
-  let pill: HTMLSpanElement | undefined
-  useIndicator(
-    () => nav,
-    () => pill,
-  )
-  useGlide(
-    () => nav,
-    () => pill,
-  )
-  const scrollActiveIntoView = () => {
-    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!current || !nav) return
-    const top = current.getBoundingClientRect().top - nav.getBoundingClientRect().top + nav.scrollTop
-    if (top < nav.scrollTop + 40 || top > nav.scrollTop + nav.clientHeight - 80) {
-      nav.scrollTop = Math.max(0, top - nav.clientHeight / 3)
-    }
-  }
-  onSettled(() => {
-    scrollActiveIntoView()
-    const wrap = nav?.parentElement
-    const layout = wrap?.parentElement
-    if (!wrap || !layout) return
-    let available = ""
-    const updateClearance = () => {
-      const top = Number.parseFloat(getComputedStyle(wrap).top)
-      const next = `${Math.max(0, layout.getBoundingClientRect().bottom - top)}px`
-      if (next === available) return
-      available = next
-      layout.style.setProperty("--layout-remaining", next)
-    }
-    updateClearance()
-    const observer = new ResizeObserver(updateClearance)
-    observer.observe(layout)
-    addEventListener("scroll", updateClearance, { passive: true })
-    addEventListener("resize", updateClearance, { passive: true })
-    return () => {
-      observer.disconnect()
-      removeEventListener("scroll", updateClearance)
-      removeEventListener("resize", updateClearance)
-    }
-  })
-  createEffect(
-    () => [path(), props.mode] as const,
-    () => {
-      requestAnimationFrame(scrollActiveIntoView)
-    },
-  )
-  return (
-    <div class="sidebar-wrap" data-agent-hidden>
-      <nav
-        class="sidebar"
-        aria-label={
-          props.mode === "blocks"
-            ? "Blocks"
-            : props.mode === "templates"
-              ? "Templates"
-              : props.mode === "components"
-                ? "Components"
-                : "Docs"
-        }
-        ref={nav}
+      <Show when={tucked()}>
+        <button
+          type="button"
+          class="dock-handle"
+          aria-label="Show navigation"
+          title="Show navigation"
+          onClick={(event) => {
+            reveal()
+            if (event.detail === 0) chrome.querySelector<HTMLElement>(".site-dock a")?.focus({ preventScroll: true })
+          }}
+        />
+      </Show>
+      <FloatingDock
+        mode="navigation"
+        class="site-dock chrome-glass"
+        label="Main"
+        items={destinations}
+        value={SECTIONS.find((section) => section.match(path()))?.href}
       >
-        <span class="nav-indicator sidebar-glide" aria-hidden="true" ref={pill} />
-        <div class="sidebar-content">
-          <CollectionLinks mode={props.mode} />
-        </div>
-      </nav>
-    </div>
+        <span class="dock-divider" aria-hidden="true" />
+        <SearchTrigger>
+          <FloatingDockContent icon={<DockGlyph icon="search" />} label="Search" shortLabel="Search" />
+        </SearchTrigger>
+        <button
+          type="button"
+          data-sd-dock-item=""
+          class="dock-menu-trigger"
+          aria-label="Open menu"
+          aria-expanded={menu() ? "true" : "false"}
+          onPointerEnter={warmMenu}
+          onFocus={warmMenu}
+          onPointerDown={warmMenu}
+          onClick={openMenu}
+        >
+          <FloatingDockContent icon={<DockGlyph icon="menu" />} label="Menu" shortLabel="Menu" />
+        </button>
+      </FloatingDock>
+      <Show when={menuRequested()}>
+        <Loading>
+          <MobileMenu open={menu()} onOpenChange={setMenu} />
+        </Loading>
+      </Show>
+    </header>
   )
 }
 
@@ -581,6 +294,25 @@ function App() {
   const meta = createMemo(() => pageMeta(path()))
   trackRecentPages((href) => href !== "/" && meta()?.path === href)
   createEffect(meta, applyHead)
+  onSettled(() => {
+    const warm = (target: EventTarget | null) => {
+      const link = (target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null
+      if (!link || link.target || link.hasAttribute("download")) return
+      const href = link.getAttribute("href")
+      if (!href || !href.startsWith("/") || /\.(json|md|txt|svg)$/.test(href)) return
+      prefetchRoute(href)
+    }
+    const onPointer = (event: PointerEvent) => warm(event.target)
+    const onFocus = (event: FocusEvent) => warm(event.target)
+    document.addEventListener("pointerover", onPointer, { passive: true })
+    document.addEventListener("focusin", onFocus, { passive: true })
+    const idle = typeof requestIdleCallback === "function" ? requestIdleCallback(() => warmStructuredData()) : undefined
+    return () => {
+      if (idle !== undefined && typeof cancelIdleCallback === "function") cancelIdleCallback(idle)
+      document.removeEventListener("pointerover", onPointer)
+      document.removeEventListener("focusin", onFocus)
+    }
+  })
   const section = () => {
     switch (meta()?.kind) {
       case "component":
@@ -624,7 +356,7 @@ function App() {
           </main>
         )}
       >
-        <Loading fallback={<main aria-busy="true" />}>
+        <Loading fallback={<main class="route-loading" aria-busy="true" />}>
           <Show
             when={!isFullWidth()}
             fallback={
@@ -673,40 +405,6 @@ function App() {
       </Errored>
       <Footer />
     </div>
-  )
-}
-
-function NotFound() {
-  const matches = createMemo(() => suggestPages(path().replace(/\/$/, "").split("/").pop() ?? ""))
-  return (
-    <article class="doc not-found">
-      <h1>Page not found</h1>
-      <Show
-        when={matches().length}
-        fallback={
-          <p class="lede">
-            <button type="button" class="link-button" onClick={() => openSearch()}>
-              Search Sodium
-            </button>
-            , <a href="/components">browse components</a> or <a href="/">go home</a>.
-          </p>
-        }
-      >
-        <p class="lede">Did you mean:</p>
-        <ul class="not-found-suggestions">
-          <For each={matches()}>
-            {(match) => (
-              <li>
-                <a href={match.href}>
-                  <strong>{match.title}</strong>
-                  <span>{match.detail}</span>
-                </a>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-    </article>
   )
 }
 
