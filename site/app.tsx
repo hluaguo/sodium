@@ -360,31 +360,34 @@ function App() {
           <Show
             when={!isFullWidth()}
             fallback={
-              <main class={["main-home", { "main-home-landing": isHome() }]}>
-                <Switch fallback={<Home />}>
-                  <Match when={isCatalog()}>
-                    <Catalog />
-                  </Match>
-                  <Match when={isBlocksIndex()}>
-                    <Blocks />
-                  </Match>
-                  <Match when={isBrand()}>
-                    <BrandPage />
-                  </Match>
-                  <Match when={isPrimitives()}>
-                    <Primitives />
-                  </Match>
-                  <Match when={isTemplatesIndex()}>
-                    <Templates />
-                  </Match>
-                  <Match when={meta()?.kind === "recipes"}>
-                    <Recipes />
-                  </Match>
-                  <Match when={meta()?.recipe} keyed>
-                    {(recipe) => <RecipePage recipe={recipe} />}
-                  </Match>
-                </Switch>
-              </main>
+              <>
+                <main class={["main-home", { "main-home-landing": isHome() }]}>
+                  <Switch fallback={<Home />}>
+                    <Match when={isCatalog()}>
+                      <Catalog />
+                    </Match>
+                    <Match when={isBlocksIndex()}>
+                      <Blocks />
+                    </Match>
+                    <Match when={isBrand()}>
+                      <BrandPage />
+                    </Match>
+                    <Match when={isPrimitives()}>
+                      <Primitives />
+                    </Match>
+                    <Match when={isTemplatesIndex()}>
+                      <Templates />
+                    </Match>
+                    <Match when={meta()?.kind === "recipes"}>
+                      <Recipes />
+                    </Match>
+                    <Match when={meta()?.recipe} keyed>
+                      {(recipe) => <RecipePage recipe={recipe} />}
+                    </Match>
+                  </Switch>
+                </main>
+                <Footer />
+              </>
             }
           >
             <div class={["layout", { "layout-block": Boolean(meta()?.item?.showcase) }]}>
@@ -398,12 +401,12 @@ function App() {
                 </Switch>
               </main>
               <Toc />
+              <Footer />
             </div>
           </Show>
           <RouteAnchor />
         </Loading>
       </Errored>
-      <Footer />
     </div>
   )
 }

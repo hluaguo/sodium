@@ -150,7 +150,7 @@ export function MotionComparison(props: MotionComparisonProps) {
                           key={i}
                           data-sd-compare-move=""
                           data-sd-compare-leaf=""
-                          style={{ "--angle": leaf * 18 + "deg" } as CSSProperties}
+                          style={{ "--leaf": leaf } as CSSProperties}
                         />
                       ))}
                     </div>

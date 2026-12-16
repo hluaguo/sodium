@@ -1,3 +1,9 @@
+@property --sd-distribution-bin {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 1;
+}
+
 @layer sodium {
   [data-slot="distribution-explorer"] {
     box-sizing: border-box;
@@ -73,6 +79,51 @@
     & [data-slot="histogram-readout"] {
       order: 1;
       padding-top: 0.5rem;
+    }
+    & [data-slot="histogram-marker"]::before {
+      outline: 4px solid color-mix(in srgb, var(--sd-fg) 6%, transparent);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      & [data-slot="distribution-explorer-title"],
+      & [data-slot="distribution-explorer-summary"] {
+        transform-origin: left center;
+        transition: transform var(--sd-duration-scene) var(--sd-ease) var(--sd-distribution-start, 0s);
+        @starting-style {
+          transform: perspective(48rem) translateZ(calc(-1 * var(--sd-distribution-depth, 2rem))) rotateX(-24deg);
+        }
+      }
+      & [data-slot="distribution-explorer-summary"] {
+        transition-delay: calc(var(--sd-distribution-start, 0s) + var(--sd-stagger));
+      }
+      & [data-slot="histogram-bin"] {
+        --sd-distribution-bin: sibling-index();
+        perspective: 40rem;
+        perspective-origin: center bottom;
+        & > span {
+          --_wave: calc((var(--sd-distribution-bin) - 1) / var(--sd-bin-count) * var(--sd-stagger) * 4);
+          transition:
+            transform var(--sd-duration-slow) var(--sd-ease) var(--_wave),
+            rotate var(--sd-duration-scene) var(--sd-ease) calc(var(--sd-distribution-start, 0s) + var(--_wave)),
+            translate var(--sd-duration-scene) var(--sd-ease) calc(var(--sd-distribution-start, 0s) + var(--_wave));
+          @starting-style {
+            rotate: x -72deg;
+            translate: 0 0 calc(-1 * var(--sd-distribution-depth, 2rem));
+          }
+        }
+      }
+      & [data-slot="histogram-marker"] {
+        transform-origin: bottom;
+        transition:
+          transform var(--sd-distribution-travel, var(--sd-duration-scene)) var(--sd-spring-soft),
+          scale var(--sd-duration-slow) var(--sd-ease) calc(var(--sd-distribution-start, 0s) + var(--sd-stagger) * 3);
+        @starting-style {
+          scale: 1 0;
+        }
+      }
+      & [data-sd-digit-track] {
+        transition: translate var(--sd-distribution-travel, var(--sd-duration-scene)) var(--sd-ease);
+      }
     }
   }
   @media (max-width: 640px) {

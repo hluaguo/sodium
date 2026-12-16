@@ -12,6 +12,7 @@ import {
   formatBrandColor,
   formatBrandTokensCss,
   formatTypeScaleCss,
+  inspectBrandMark,
   weightLabel,
   type BrandColor,
   type BrandColorFormat,
@@ -195,9 +196,16 @@ export function BrandKit(props: BrandKitProps) {
             <For each={props.marks}>
               {(mark) => (
                 <div data-sd-brand-mark="" data-grid={showGrid() ? "" : undefined}>
-                  <div data-sd-brand-mark-stage="">
-                    <ConstructionGrid />
-                    <div data-sd-brand-mark-art="">{mark.preview()}</div>
+                  <div
+                    data-sd-brand-mark-stage=""
+                    onPointerMove={inspectBrandMark}
+                    onPointerLeave={inspectBrandMark}
+                    onPointerCancel={inspectBrandMark}
+                  >
+                    <div data-sd-brand-mark-plane="">
+                      <ConstructionGrid />
+                      <div data-sd-brand-mark-art="">{mark.preview()}</div>
+                    </div>
                   </div>
                   <div data-sd-brand-mark-foot="">
                     <div data-sd-brand-mark-meta="">

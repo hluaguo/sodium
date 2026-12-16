@@ -159,12 +159,18 @@
 }
 
 .template-stage > [data-slot],
-.template-stage .full-page-body > [data-slot] {
+.template-stage .full-page-body > [data-slot],
+.template-stage .template-viewport {
   border-radius: calc(var(--sd-radius-2xl) - 0.75rem);
 }
 
+.template-stage .template-viewport[data-expanded] {
+  border-radius: 0;
+}
+
 .template-stage .template-pending {
-  min-height: clamp(32rem, 78svh, 52rem);
+  width: 100%;
+  height: 100%;
   border-radius: inherit;
 }
 
@@ -299,5 +305,8 @@
   .template-stage {
     padding: 0.5rem;
     border-radius: calc(var(--sd-radius-xl) + 0.5rem);
+  }
+  .template-stage .template-viewport {
+    border-radius: var(--sd-radius-xl);
   }
 }

@@ -58,3 +58,32 @@ export function dayDescription(day: ScheduleProgram["days"][number], saved: Read
   const selected = day.bars.filter((bar) => saved.has(bar.id)).length
   return count + (count === 1 ? " session" : " sessions") + (selected ? ", " + selected + " saved" : "")
 }
+
+export function dayTrackKey(day: ScheduleProgram["days"][number], zone: string, saved: ReadonlySet<string>) {
+  return zone + ":" + day.bars.map(({ id }) => (saved.has(id) ? "1" : "0")).join("")
+}
+
+export function trackProgramDay(list: HTMLElement | null) {
+  if (!list) return
+  const buttons = list.querySelectorAll<HTMLElement>("[aria-pressed]")
+  const first = buttons[0]
+  const active = list.querySelector<HTMLElement>('[aria-pressed="true"]')
+  if (!first || !active) return
+  const place = (glide: boolean) => {
+    if (!first.offsetWidth || !first.offsetHeight) return
+    const x = active.offsetLeft - first.offsetLeft
+    const y = active.offsetTop - first.offsetTop
+    const width = active.offsetWidth / first.offsetWidth
+    const height = active.offsetHeight / first.offsetHeight
+    const transform = `translate3d(${x}px, ${y}px, 0) scale(${width}, ${height})`
+    if (list.style.getPropertyValue("--_day-transform") === transform) return
+    list.style.setProperty("--_day-transform", transform)
+    list.style.setProperty("--_day-height", String(height))
+    list.dataset.sdDayIndicator = glide ? "glide" : "fixed"
+  }
+  const resize = new ResizeObserver(() => place(false))
+  resize.observe(list)
+  for (const button of buttons) resize.observe(button)
+  place(true)
+  return () => resize.disconnect()
+}

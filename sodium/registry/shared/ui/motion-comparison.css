@@ -55,7 +55,7 @@
     align-items: center;
     height: 7rem;
     border-radius: var(--sd-radius);
-    overflow: hidden;
+    overflow: clip;
     background: var(--sd-muted);
   }
   [data-sd-compare-move] {
@@ -66,7 +66,7 @@
   }
   [data-sd-compare-trace] {
     position: relative;
-    margin-inline: max(2rem, 16%);
+    margin-inline: max(2rem, 16%, 50% - 20rem);
     display: grid;
     align-items: center;
     height: 2.25rem;
@@ -81,6 +81,7 @@
     inset: 0;
   }
   [data-sd-trace-sample]::before,
+  [data-sd-trace-head]::before,
   [data-sd-trace-head] > span {
     display: grid;
     place-items: center;
@@ -92,7 +93,7 @@
   }
   [data-sd-trace-sample]::before {
     content: "";
-    border: 1px solid color-mix(in oklch, var(--sd-fg) 30%, transparent);
+    border: 1px solid color-mix(in oklch, var(--sd-fg) 42%, transparent);
   }
   [data-sd-trace-head] {
     animation-name: sd-compare-travel;
@@ -107,7 +108,7 @@
     width: 6.5rem;
     height: 3.5rem;
     border-radius: 2rem;
-    background: color-mix(in oklch, var(--sd-fg) 28%, transparent);
+    background: color-mix(in oklch, var(--sd-fg) 28%, var(--sd-surface));
   }
   [data-sd-switch-fill] {
     position: absolute;
@@ -131,15 +132,15 @@
     width: 2.75rem;
     height: 4.75rem;
     justify-self: center;
-    margin-top: 0.5rem;
   }
   [data-sd-compare-leaf] {
+    --angle: calc(var(--leaf) * var(--sd-motion-comparison-spread, 18deg));
     position: absolute;
     inset: 0;
     transform-origin: 50% calc(100% - 0.75rem);
     border-radius: var(--sd-radius-sm);
-    border: 1.5px solid var(--sd-fg);
-    background: var(--sd-surface);
+    border: 1px solid var(--sd-fg);
+    background: color-mix(in oklch, var(--sd-fg) calc((var(--leaf) + 3) * 9%), var(--sd-surface));
     animation-name: sd-compare-open;
     &::before {
       content: "";
@@ -159,6 +160,77 @@
     &:last-child {
       background: var(--sd-primary);
       color: var(--sd-primary-fg);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sd-compare-stage] {
+      --_depth: clamp(0, var(--sd-motion-comparison-depth, 1), 1.5);
+      perspective: var(--sd-motion-comparison-perspective, 28rem);
+    }
+    :is(
+      [data-sd-compare-trace],
+      [data-sd-trace-head],
+      [data-sd-compare-switch],
+      [data-sd-switch-dot],
+      [data-sd-compare-fan]
+    ) {
+      transform-style: preserve-3d;
+    }
+    [data-sd-compare-trace] {
+      --_rail: translateY(1.5rem);
+      transform: rotateX(calc(26deg * var(--_depth))) rotateY(calc(-10deg * var(--_depth)));
+      &::before {
+        transform: var(--_rail);
+      }
+    }
+    [data-sd-trace-sample] {
+      &::before {
+        transform: rotateY(calc(-40deg * var(--_depth)));
+      }
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        width: 0.25rem;
+        height: 0.25rem;
+        border-radius: 50%;
+        background: var(--sd-fg);
+        transform: var(--_rail) translate(-50%, -50%);
+      }
+    }
+    [data-sd-trace-head]::before {
+      content: "";
+      position: absolute;
+      background: var(--sd-border-control);
+      transform: translateZ(calc(-0.5rem * var(--_depth)));
+    }
+    [data-sd-compare-switch] {
+      transform: rotateX(calc(34deg * var(--_depth))) rotateY(calc(-20deg * var(--_depth)));
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--sd-border-control);
+        transform: translateZ(calc(-0.5rem * var(--_depth)));
+      }
+    }
+    [data-sd-switch-dot] {
+      background: color-mix(in oklch, var(--sd-primary-fg) 70%, var(--sd-primary));
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--sd-primary-fg);
+        transform: translateZ(calc(0.75rem * var(--_depth)));
+      }
+    }
+    [data-sd-compare-fan] {
+      transform: rotateX(calc(24deg * var(--_depth))) rotateY(calc(26deg * var(--_depth)));
+    }
+    [data-sd-compare-leaf] {
+      --_layer: calc(var(--leaf) * var(--_depth));
     }
   }
   [data-sd-compare-foot] {
@@ -205,10 +277,11 @@
   }
   @keyframes sd-compare-open {
     from {
-      transform: rotate(0deg);
+      transform: translateZ(calc(var(--_layer) * 0.125rem)) rotateZ(0deg) rotateY(0deg) rotateX(0deg);
     }
     to {
-      transform: rotate(var(--angle));
+      transform: translateZ(calc(var(--_layer) * 0.25rem)) rotateZ(var(--angle)) rotateY(calc(var(--_layer) * -5deg))
+        rotateX(calc(var(--_layer) * -3deg));
     }
   }
   @keyframes sd-compare-fade {
@@ -239,6 +312,14 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
+    @keyframes sd-compare-open {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(var(--angle));
+      }
+    }
     [data-slot="motion-comparison"][data-playing] [data-sd-compare-move] {
       animation-name: sd-compare-fade;
       animation-timing-function: ease;

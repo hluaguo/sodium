@@ -1,7 +1,14 @@
-import { cellNumber, isNumericColumn, matchesColumn, type ColumnFilter } from "@/lib/sodium-column-summary"
+import {
+  cellNumber,
+  isNumericColumn,
+  matchesColumn,
+  summarizeColumn,
+  type ColumnFilter,
+} from "@/lib/sodium-column-summary"
+import { profileBins, profileNumber } from "@/lib/sodium-column-profile"
 import { toCsv } from "@/lib/sodium-csv"
 import type { CsvDataset } from "@/lib/sodium-csv-import"
-import { sortRows, type TableColumn, type TableSort } from "@/lib/sodium-table-view"
+import { pageRows, sortRows, type TableColumn, type TableSort } from "@/lib/sodium-table-view"
 
 export type DatasetExport = { name: string; csv: string; count: number }
 export type DataExplorerProps = {
@@ -36,7 +43,8 @@ export function indexSheet(data: CsvDataset, preferred?: string) {
     columns.find((column) => column.label === preferred) ??
     columns.find((column) => column.align === "end") ??
     columns[0]
-  return { rows, columns, items, initial: Number(initial?.id ?? 0) }
+  const numeric = columns.filter((column) => column.align === "end").length
+  return { rows, columns, items, numeric, initial: Number(initial?.id ?? 0) }
 }
 
 export function searchSheet(sheet: Sheet, query: string) {
@@ -46,6 +54,83 @@ export function searchSheet(sheet: Sheet, query: string) {
 
 export function matchSheet(rows: RecordRow[], column: number, filter: ColumnFilter | null) {
   return filter ? rows.filter((row) => matchesColumn(row.fields[column], filter)) : rows
+}
+
+export function sheetCoverage(rows: RecordRow[], columnCount: number, total: number) {
+  const filled = Array<number>(columnCount).fill(0)
+  const groups = Math.min(total, 49)
+  const density = Array<number>(groups).fill(0)
+  let populated = 0
+  for (const row of rows) {
+    density[Math.floor(((Number(row.id) - 1) * groups) / total)]++
+    for (let i = 0; i < columnCount; i++) {
+      if (row.fields[i]?.trim()) {
+        filled[i]++
+        populated++
+      }
+    }
+  }
+  const cells = rows.length * columnCount
+  return {
+    cells,
+    populated,
+    density: density.map(
+      (count, i) => count / (Math.ceil(((i + 1) * total) / groups) - Math.ceil((i * total) / groups)),
+    ),
+    percent: cells ? (100 * populated) / cells : undefined,
+    ratios: filled.map((count) => (rows.length ? count / rows.length : 0)),
+  }
+}
+
+export function statValue(value?: number) {
+  return value === undefined ? "—" : profileNumber(value)
+}
+
+export function fieldStats(rows: RecordRow[], column: number, numeric: boolean) {
+  const values = rows.map((row) => row.fields[column])
+  const { distinct, missing, populated, numbers, frequent } = summarizeColumn(values, { categorical: !numeric })
+  const mean = numbers ? values.reduce((sum, value) => sum + (cellNumber(value) ?? 0), 0) / populated : undefined
+  const counts = numbers ? numbers.bins(profileBins).map((bin) => bin.count) : frequent.map((item) => item.count)
+  const peak = Math.max(1, ...counts)
+  return {
+    distinct,
+    missing,
+    min: numbers?.min,
+    median: numbers?.percentile(50),
+    max: numbers?.max,
+    mean: mean && Math.abs(mean) < 0.01 ? profileNumber(mean) : mean,
+    top: frequent[0]?.value,
+    share: populated && frequent.length ? (100 * frequent[0].count) / populated : undefined,
+    bars: counts.map((count) => count / peak),
+  }
+}
+
+export function spotlightRow(
+  rows: RecordRow[],
+  columns: Sheet["columns"],
+  sort: TableSort | null,
+  page: number,
+  pageSize: number,
+  selected: readonly string[],
+) {
+  const last = selected.at(-1)
+  if (last) return rows.find((row) => row.id === last)
+  return pageRows(sortRows(rows, columns, sort), page, pageSize).rows[0]
+}
+
+export function trackExplorerMetric(
+  event: Pick<PointerEvent, "pointerType" | "clientX" | "clientY"> & { currentTarget: HTMLElement },
+) {
+  const card = event.currentTarget
+  if (
+    event.pointerType === "touch" ||
+    card.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return
+  const rect = card.getBoundingClientRect()
+  const axis = (offset: number, size: number) => String(Math.max(-1, Math.min(1, (offset * 2) / Math.max(1, size) - 1)))
+  card.style.setProperty("--_explorer-x", axis(event.clientX - rect.left, rect.width))
+  card.style.setProperty("--_explorer-y", axis(event.clientY - rect.top, rect.height))
 }
 
 export function exportSheet(

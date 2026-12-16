@@ -143,11 +143,7 @@ export function MotionComparison(props: MotionComparisonProps) {
                       <div data-sd-compare-fan="">
                         <For each={[-3, -2, -1, 0, 1, 2, 3]}>
                           {(leaf) => (
-                            <span
-                              data-sd-compare-move=""
-                              data-sd-compare-leaf=""
-                              style={{ "--angle": leaf * 18 + "deg" }}
-                            />
+                            <span data-sd-compare-move="" data-sd-compare-leaf="" style={{ "--leaf": leaf }} />
                           )}
                         </For>
                       </div>

@@ -12,6 +12,7 @@ import { prefersReducedMotion, useGlide } from "../lib/motion"
 import { ShowcaseHead } from "./showcase-head"
 import { DesktopPreview } from "../lib/desktop-preview"
 import { ExpandIcon, FullPageStage } from "../lib/full-page-stage"
+import { TemplateViewport } from "../lib/template-viewport"
 import "./showcase.css"
 import "./templates.css"
 
@@ -101,7 +102,8 @@ function TemplatePanel(props: { item: RegistryItem }) {
       const view = area.getBoundingClientRect()
       const rect = first.getBoundingClientRect()
       if (rect.top >= view.top && rect.bottom <= view.bottom) return
-      const top = area.scrollTop + rect.top - view.top - Math.min(128, view.height / 4)
+      const scale = view.height / Math.max(1, area.clientHeight)
+      const top = area.scrollTop + (rect.top - view.top) / scale - Math.min(128, area.clientHeight / 4)
       area.scrollTo({
         top: Math.max(0, top),
         behavior: prefersReducedMotion() ? "instant" : "smooth",
@@ -216,11 +218,13 @@ function TemplatePanel(props: { item: RegistryItem }) {
               >
                 <FullPageStage expanded={expanded()} item={current} onClose={closeExpanded}>
                   <DesktopPreview viewport={current.viewport}>
-                    <Loading
-                      fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}
-                    >
-                      <Dynamic component={previewDemos[current.name]} headingLevel={3} />
-                    </Loading>
+                    <TemplateViewport expanded={expanded()}>
+                      <Loading
+                        fallback={<div class="template-pending skeleton" data-agent-hidden data-preview-loading />}
+                      >
+                        <Dynamic component={previewDemos[current.name]} headingLevel={3} />
+                      </Loading>
+                    </TemplateViewport>
                   </DesktopPreview>
                 </FullPageStage>
               </Errored>

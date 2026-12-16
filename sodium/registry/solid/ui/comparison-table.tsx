@@ -73,8 +73,8 @@ export function ComparisonTable(props: ComparisonTableProps) {
           <Show when={frame()}>
             {(box) => (
               <>
-                <span data-slot="comparison-table-row-band" aria-hidden="true" style={{ transform: box().row }} />
-                <span data-slot="comparison-table-column-band" aria-hidden="true" style={{ transform: box().column }} />
+                <span data-slot="comparison-table-row-band" aria-hidden="true" style={box().row} />
+                <span data-slot="comparison-table-column-band" aria-hidden="true" style={box().column} />
               </>
             )}
           </Show>

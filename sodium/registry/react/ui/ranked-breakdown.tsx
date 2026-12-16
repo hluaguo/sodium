@@ -1,8 +1,8 @@
 "use client"
-import { useEffect, useMemo, useRef, useState } from "react"
-import { observeFilterFlip } from "@/lib/sodium-flip"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   breakdownPage,
+  observeBreakdownRows,
   rankBreakdown,
   type BreakdownSort,
   type RankedBreakdownProps,
@@ -28,10 +28,7 @@ export function RankedBreakdown(props: RankedBreakdownProps) {
   const page = breakdownPage(data, query, number, props.pageSize)
   const pinned = selected !== null && !page.ids.includes(selected) ? data.byId.get(selected)?.item.label : undefined
   const list = useRef<HTMLOListElement>(null)
-  useEffect(
-    () => (list.current ? observeFilterFlip(list.current, '[data-slot="ranked-breakdown-item"]') : undefined),
-    [],
-  )
+  useLayoutEffect(() => (list.current ? observeBreakdownRows(list.current) : undefined), [])
   const choose = (next: string | null) => {
     if (props.value === undefined) setLocal(next)
     props.onValueChange?.(next)
@@ -87,7 +84,7 @@ export function RankedBreakdown(props: RankedBreakdownProps) {
         aria-label={props.title}
       >
         {page.rows.map((row) => (
-          <li key={row.id} data-slot="ranked-breakdown-item">
+          <li key={row.id} data-slot="ranked-breakdown-item" data-sd-breakdown-id={row.id}>
             <Toggle
               aria-label={props.title + " " + row.item.label}
               aria-description={row.summary}

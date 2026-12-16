@@ -71,16 +71,16 @@ export function measureComparisonFocus(stage: HTMLElement, target: HTMLElement) 
   const cell = target.closest("td")
   if (!table || !row || !cell) return
   const base = stage.getBoundingClientRect()
-  const t = table.getBoundingClientRect()
   const header = table.querySelector("thead tr")?.getBoundingClientRect()
   const r = row.getBoundingClientRect()
   const c = cell.getBoundingClientRect()
   const sx = base.width / stage.offsetWidth || 1
   const sy = base.height / stage.offsetHeight || 1
-  const transform = (x: number, y: number, w: number, h: number) =>
-    `translate3d(${(x - base.left) / sx}px, ${(y - base.top) / sy}px, 0) scale(${w / sx}, ${h / sy})`
   return {
-    row: transform(getComputedStyle(table).direction === "rtl" ? t.right - 2 * sx : t.left, r.top, 2 * sx, r.height),
-    column: transform(c.left, (header?.bottom ?? c.top) - 2 * sy, c.width, 2 * sy),
+    row: { transform: `translateY(${(r.top - base.top) / sy}px) scaleY(${r.height / sy})` },
+    column: {
+      top: `${((header?.bottom ?? c.top) - base.top) / sy}px`,
+      transform: `translateX(${(c.left - base.left) / sx}px) scaleX(${c.width / sx})`,
+    },
   }
 }

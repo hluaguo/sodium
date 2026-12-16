@@ -1,6 +1,12 @@
 "use client"
 import { useEffect, useRef } from "react"
-import { playWhenVisible, type MediaLinkProps, type MediaLinkSource } from "@/lib/sodium-media-link"
+import {
+  playWhenVisible,
+  resetMediaTilt,
+  tiltMedia,
+  type MediaLinkProps,
+  type MediaLinkSource,
+} from "@/lib/sodium-media-link"
 import "./media-link.css"
 
 export type { MediaLinkProps, MediaLinkSource }
@@ -25,13 +31,21 @@ function Clip(props: { media: Extract<MediaLinkSource, { kind: "video" }> }) {
 
 export function MediaLink(props: MediaLinkProps) {
   return (
-    <a data-slot="media-link" href={props.href}>
+    <a
+      data-slot="media-link"
+      href={props.href}
+      onPointerMove={tiltMedia}
+      onPointerLeave={resetMediaTilt}
+      onPointerCancel={resetMediaTilt}
+    >
       <span data-slot="media-link-artwork">
-        {props.media.kind === "video" ? (
-          <Clip media={props.media} />
-        ) : (
-          <img src={props.media.src} alt={props.media.alt} loading="lazy" />
-        )}
+        <span data-sd-media-plane="">
+          {props.media.kind === "video" ? (
+            <Clip media={props.media} />
+          ) : (
+            <img src={props.media.src} alt={props.media.alt} loading="lazy" />
+          )}
+        </span>
       </span>
       <span data-slot="media-link-caption">
         <span data-sd-media-title="">{props.title}</span>

@@ -196,37 +196,6 @@ export default function Sidebar(props: { mode: "docs" | "components" | "blocks" 
   }
   onSettled(() => {
     scrollActiveIntoView()
-    const wrap = nav?.parentElement
-    const layout = wrap?.parentElement
-    if (!wrap || !layout) return
-    let available = ""
-    let wrapTop = Number.parseFloat(getComputedStyle(wrap).top) || 0
-    let frame = 0
-    const updateClearance = () => {
-      frame = 0
-      const next = `${Math.max(0, layout.getBoundingClientRect().bottom - wrapTop)}px`
-      if (next === available) return
-      available = next
-      layout.style.setProperty("--layout-remaining", next)
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(updateClearance)
-    }
-    const onResize = () => {
-      wrapTop = Number.parseFloat(getComputedStyle(wrap).top) || 0
-      schedule()
-    }
-    updateClearance()
-    const observer = new ResizeObserver(onResize)
-    observer.observe(layout)
-    addEventListener("scroll", schedule, { passive: true })
-    addEventListener("resize", onResize, { passive: true })
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      removeEventListener("scroll", schedule)
-      removeEventListener("resize", onResize)
-    }
   })
   createEffect(
     () => [path(), props.mode] as const,

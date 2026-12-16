@@ -1,7 +1,12 @@
 import { createMemo, createSignal, For, Show } from "solid-js"
-import { flipKeyed } from "@/lib/sodium-flip"
 import { scheduleDays, scheduleSummary } from "@/lib/sodium-schedule"
-import { agendaRows, agendaSelection, keepBookmarkFocus, type SessionAgendaProps } from "@/lib/sodium-session-agenda"
+import {
+  agendaRows,
+  agendaSelection,
+  keepBookmarkFocus,
+  reflowAgenda,
+  type SessionAgendaProps,
+} from "@/lib/sodium-session-agenda"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible"
 import { Input, InputClear, InputGroup } from "./input"
 import { Toggle } from "./toggle"
@@ -68,21 +73,13 @@ export function SessionAgenda(props: SessionAgendaProps) {
   const rows = createMemo(() => agendaRows(days(), saved(), query(), onlySaved(), props.date))
   let list!: HTMLDivElement
 
-  const filter = (update: () => void) =>
-    flipKeyed(list, "[data-sd-session]", "data-sd-session", () => {
-      update()
-      return true
-    })
   const save = (id: string, pressed: boolean) => {
     const next = agendaSelection(saved(), id, pressed)
-    const update = () => {
+    if (onlySaved()) keepBookmarkFocus(list)
+    reflowAgenda(list, () => {
       if (props.saved === undefined) setLocal(next)
       props.onSavedChange?.(next)
-    }
-    if (onlySaved()) {
-      keepBookmarkFocus(list)
-      filter(update)
-    } else update()
+    })
   }
 
   return (
@@ -94,7 +91,7 @@ export function SessionAgenda(props: SessionAgendaProps) {
           data-sd-only-saved=""
           aria-label="Saved sessions only"
           pressed={onlySaved()}
-          onPressedChange={(next) => filter(() => setOnlySaved(next))}
+          onPressedChange={(next) => reflowAgenda(list, () => setOnlySaved(next))}
         >
           <Bookmark />
           Saved {saved().size}
@@ -106,7 +103,7 @@ export function SessionAgenda(props: SessionAgendaProps) {
           placeholder="Search sessions"
           aria-label="Search sessions"
           value={query()}
-          onValueChange={(next) => filter(() => setQuery(next))}
+          onValueChange={(next) => reflowAgenda(list, () => setQuery(next))}
         />
         <InputClear aria-label="Clear session search" />
       </InputGroup>
@@ -123,11 +120,15 @@ export function SessionAgenda(props: SessionAgendaProps) {
           {(row) => (
             <div data-sd-agenda-entry="">
               <Show when={row().first}>
-                <h3 data-slot="session-agenda-day">
+                <h3 data-slot="session-agenda-day" data-sd-agenda-key={"day:" + row().start.date}>
                   <time datetime={row().start.date}>{row().start.label}</time>
                 </h3>
               </Show>
-              <article data-sd-session={row().item.id} aria-label={row().label}>
+              <article
+                data-sd-session={row().item.id}
+                data-sd-agenda-key={"session:" + row().item.id}
+                aria-label={row().label}
+              >
                 <div data-sd-session-time="">
                   <time datetime={row().start.datetime}>{row().start.time}</time>
                   <time datetime={row().end.datetime}>

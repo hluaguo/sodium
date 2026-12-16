@@ -40,7 +40,26 @@ const percent = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
   signDisplay: "exceptZero",
 })
+const rate = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 2 })
+const depth = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const dateLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })
+
+export function trackMetric(
+  event: Pick<PointerEvent, "pointerType" | "clientX" | "clientY"> & { currentTarget: HTMLElement },
+) {
+  const tile = event.currentTarget
+  if (
+    event.pointerType === "touch" ||
+    tile.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return
+  const { left, top, width, height } = tile.getBoundingClientRect()
+  const axis = (offset: number, size: number) => String(Math.max(-1, Math.min(1, (2 * offset) / Math.max(1, size) - 1)))
+  tile.style.setProperty("--_metric-x", axis(event.clientX - left, width))
+  tile.style.setProperty("--_metric-y", axis(event.clientY - top, height))
+}
 
 export function importTraffic(data: CsvDataset): TrafficRow[] {
   const header = data.columns.map((column) => column.trim().toLowerCase())
@@ -85,7 +104,7 @@ export function trafficCalendar(rows: readonly TrafficRow[]) {
     }
     return start === end ? buckets[start].label : buckets[start].label + " – " + buckets[end].label
   }
-  return { buckets, initial, presets, span, interval }
+  return { buckets, initial, presets, span, interval, window: count + suffix.toLowerCase() }
 }
 
 type TrafficCalendar = ReturnType<typeof trafficCalendar>
@@ -104,15 +123,58 @@ export function trafficSeries(calendar: TrafficCalendar, page?: string, source?:
   const filter = { page, source }
   return calendar.buckets.map(({ rows }) => {
     if (!rows.length) return null
-    const sum = empty()
+    const days = new Map<string, Totals>()
     let count = 0
     for (const row of rows) {
+      let day = days.get(row.date)
+      if (!day) {
+        day = empty()
+        days.set(row.date, day)
+      }
       if (!matches(row, filter)) continue
-      add(sum, row)
+      add(day, row)
       count++
     }
-    return { ...sum, count }
+    const sum = empty()
+    for (const day of days.values()) add(sum, day)
+    return { ...sum, count, days }
   })
+}
+
+function dailyStats(current: ReturnType<typeof trafficSeries>, metric: TrafficMetric) {
+  const week = weekdays.map((label) => ({ label, sum: 0, count: 0 }))
+  let peak: { date: Date; value: number } | undefined
+  let peakRate = 0
+  let days = 0
+  for (const bucket of current) {
+    if (!bucket) continue
+    for (const [key, values] of bucket.days) {
+      const date = new Date(key + "T00:00:00Z")
+      const day = week[(date.getUTCDay() + 6) % 7]
+      day.sum += values[metric]
+      day.count++
+      days++
+      if (!peak || values[metric] > peak.value) peak = { date, value: values[metric] }
+      if (values.visits) peakRate = Math.max(peakRate, values.conversions / values.visits)
+    }
+  }
+  const averages = week.map((day) => (day.count ? day.sum / day.count : 0))
+  const high = Math.max(...averages)
+  return {
+    days,
+    peakRate,
+    peak: peak ? number.format(peak.value) + " · " + dateLabel.format(peak.date) : "—",
+    cadence: week.map(({ label, count }, index) => {
+      const average = Math.round(averages[index])
+      const amount = count ? number.format(average) : "—"
+      return {
+        label,
+        amount,
+        reading: average >= 10000 ? compact.format(average) : amount,
+        weight: high ? averages[index] / high : 0,
+      }
+    }),
+  }
 }
 
 function ranked(
@@ -169,9 +231,30 @@ export function trafficReport(calendar: TrafficCalendar, series: ReturnType<type
   const baseline = empty()
   for (const values of current) if (values) add(total, values)
   for (const values of previous) if (values) add(baseline, values)
+  const daily = dailyStats(current, view.metric)
+  const conversionRate = total.visits ? total.conversions / total.visits : undefined
+  const largest = Math.max(1, total.views, total.visits, total.conversions)
   const summary = metrics.map(({ id, label }) => {
-    const delta = compare && baseline[id] > 0 ? percent.format((total[id] - baseline[id]) / baseline[id]) : undefined
-    return { id, label, amount: number.format(total[id]), delta }
+    const value = total[id]
+    const change = value - baseline[id]
+    const delta = compare && baseline[id] > 0 ? percent.format(change / baseline[id]) : undefined
+    const ratio =
+      id === "views" && total.visits
+        ? depth.format(value / total.visits) + "× visits"
+        : id === "conversions" && total.views
+          ? rate.format(value / total.views) + " of views"
+          : undefined
+    return {
+      id,
+      label,
+      value,
+      amount: number.format(value),
+      delta,
+      direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
+      history: current.map((bucket) => bucket?.[id]),
+      weight: value / largest,
+      ratio,
+    }
   })
   const title = metrics.find((item) => item.id === view.metric)!.label
   const timeline = buckets.map(({ label }, i) => ({ label, value: series[i]?.[view.metric] }))
@@ -186,6 +269,14 @@ export function trafficReport(calendar: TrafficCalendar, series: ReturnType<type
     timeline,
     chart,
     summary,
+    conversionRate: conversionRate === undefined ? undefined : conversionRate * 100,
+    peakRate: conversionRate === undefined ? "—" : rate.format(daily.peakRate),
+    rateWeight: daily.peakRate && conversionRate ? Math.min(1, conversionRate / daily.peakRate) : 0,
+    depth: total.visits ? depth.format(total.views / total.visits) : "—",
+    peak: daily.peak,
+    average: daily.days ? number.format(Math.round(total[view.metric] / daily.days)) : "—",
+    previous: compare ? number.format(baseline[view.metric]) : "—",
+    cadence: daily.cadence,
     pages,
     sources,
     compare,

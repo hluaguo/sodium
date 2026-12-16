@@ -1,3 +1,9 @@
+@property --sd-breakdown-delay {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 0s;
+}
+
 @layer sodium {
   [data-slot="ranked-breakdown"] {
     container: ranked-breakdown / inline-size;
@@ -28,6 +34,7 @@
       letter-spacing: -0.025em;
     }
     & [data-slot="ranked-breakdown-list"] {
+      position: relative;
       display: grid;
       gap: 0.25rem;
       margin: 0;
@@ -41,6 +48,9 @@
     }
     & [data-slot="ranked-breakdown-item"] {
       min-width: 0;
+      @media (prefers-reduced-motion: no-preference) {
+        --sd-breakdown-delay: calc(var(--sd-breakdown-start, 0s) + (min(sibling-index(), 8) - 1) * var(--sd-stagger));
+      }
     }
     & [data-slot="toggle"] {
       display: grid;
@@ -62,20 +72,26 @@
       font-weight: 500;
       scale: none;
       background: transparent;
+      transition: none;
 
       &:is(:hover, :focus-visible):not([data-disabled], [data-pressed]) {
         background: color-mix(in oklab, var(--sd-fg) 4%, transparent);
+        --_bar-depth: 0.5;
+        --_bar-contrast: 0.11;
       }
       &[data-pressed] {
         background: var(--sd-fg);
         color: var(--sd-bg);
+        --_bar-depth: 1;
+        --_bar-contrast: 0.18;
         & [data-sd-breakdown-share],
         & [data-sd-breakdown-trend] {
           color: inherit;
         }
-        & [data-sd-breakdown-fill] {
-          opacity: 0.12;
-        }
+      }
+      &:active:not([data-disabled]) {
+        scale: none;
+        --_bar-depth: -0.4;
       }
       &[data-disabled] {
         opacity: 1;
@@ -91,6 +107,12 @@
       isolation: isolate;
       border-radius: var(--sd-radius-sm);
       overflow: hidden;
+      pointer-events: none;
+      @media (prefers-reduced-motion: no-preference) {
+        transform: perspective(40rem) translateZ(calc(var(--_bar-depth, 0) * var(--sd-breakdown-depth, 1.25rem)))
+          rotateX(calc(var(--_bar-depth, 0) * var(--sd-breakdown-tilt, -8deg)));
+        transition: transform var(--sd-duration-spring) var(--sd-spring-soft);
+      }
     }
     & [data-sd-breakdown-fill] {
       position: absolute;
@@ -98,8 +120,17 @@
       z-index: -1;
       transform-origin: left;
       background: currentColor;
-      opacity: 0.07;
-      transition: transform var(--sd-duration-slow) var(--sd-ease);
+      opacity: var(--_bar-contrast, 0.07);
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          transform var(--sd-duration-slow) var(--sd-ease),
+          opacity var(--sd-duration-fast) var(--sd-ease),
+          scale var(--sd-duration-scene) var(--sd-ease) var(--sd-breakdown-delay);
+        @starting-style {
+          scale: 0 1;
+        }
+      }
       &:dir(rtl) {
         transform-origin: right;
       }
@@ -184,11 +215,6 @@
       & [data-sd-breakdown-share] {
         grid-column: 2;
       }
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-slot="ranked-breakdown"] [data-sd-breakdown-fill] {
-      transition: none;
     }
   }
 }

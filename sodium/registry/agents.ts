@@ -133,6 +133,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "card-stack": { button: ["press"] },
   "morph-tray": { button: ["press"] },
   "motion-studio": {
+    "animated-number": [],
     button: ["press"],
     "copy-button": ["copy"],
     dialog: ["setOpen", "press"],
@@ -156,6 +157,8 @@ const bindings: Record<string, Record<string, string[]>> = {
     "diff-review": ["keepHunk", "discardHunk", "resetHunk", "keepAll"],
   },
   "site-analytics": {
+    "animated-number": [],
+    "status-indicator": [],
     dialog: ["setOpen", "press"],
     button: ["press"],
     "segmented-control": ["setValue"],
@@ -163,6 +166,7 @@ const bindings: Record<string, Record<string, string[]>> = {
     slider: ["setValue"],
   },
   "data-explorer": {
+    "animated-number": [],
     dialog: ["setOpen", "press"],
     button: ["press"],
     input: ["setValue", "clear"],
@@ -276,8 +280,11 @@ const bindings: Record<string, Record<string, string[]>> = {
   navbar: { "navigation-menu": ["setValue", "close"] },
   "schedule-navigator": { button: ["press"], combobox: ["setOpen", "setValue", "clear", "setQuery"] },
   "conference-schedule": {
+    "animated-number": [],
     button: ["press"],
     combobox: ["setOpen", "setValue", "clear", "setQuery"],
+    progress: [],
+    "segmented-control": ["setValue"],
     toggle: ["setPressed"],
     input: ["setValue", "clear"],
     collapsible: ["setOpen", "press"],
@@ -285,13 +292,20 @@ const bindings: Record<string, Record<string, string[]>> = {
   "benchmark-report": {
     "copy-button": ["copy"],
     select: ["setOpen", "setValue", "clear", "setQuery"],
+    "status-indicator": [],
     button: ["press"],
     "segmented-control": ["setValue"],
     "animated-number": [],
     slider: ["setValue"],
     toggle: ["setPressed"],
   },
-  portfolio: { "segmented-control": ["setValue"], "copy-button": ["copy"] },
+  portfolio: {
+    "animated-number": [],
+    button: ["press"],
+    "segmented-control": ["setValue"],
+    "status-indicator": [],
+    "copy-button": ["copy"],
+  },
 }
 
 const exampleControls: Record<string, Record<string, string[]>> = {

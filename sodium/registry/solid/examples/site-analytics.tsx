@@ -1,22 +1,45 @@
 import { SiteAnalytics, type TrafficRow } from "@/components/ui/site-analytics"
 
-const pages = ["/", "/docs", "/studio", "/pricing", "/blog", "/about"]
-const sources = ["Search", "Direct", "Newsletter", "Community", "Referrals", "Social"]
+const pages = [
+  ["/", 84, 2.6, 0.021],
+  ["/docs", 65, 3.7, 0.017],
+  ["/studio", 42, 2.8, 0.054],
+  ["/templates", 36, 3.1, 0.039],
+  ["/pricing", 27, 1.9, 0.094],
+  ["/blocks", 23, 2.7, 0.032],
+  ["/blog", 19, 1.5, 0.009],
+  ["/changelog", 11, 1.8, 0.014],
+] as const
+const sources = [
+  ["Search", 1.24, 0.9],
+  ["Direct", 0.95, 1.05],
+  ["Newsletter", 0.65, 1.55],
+  ["GitHub", 0.52, 1.18],
+  ["Community", 0.38, 1.12],
+  ["Referrals", 0.28, 0.95],
+  ["Social", 0.21, 0.68],
+] as const
+
 const rows: TrafficRow[] = []
 for (let day = 0; day < 84; day++) {
   const date = new Date(Date.UTC(2026, 8, 8 + day)).toISOString().slice(0, 10)
-  const weekday = [1.06, 1.15, 1.23, 1.08, 0.72, 0.63, 0.95][day % 7]
-  for (const [p, page] of pages.entries()) {
-    for (const [s, source] of sources.entries()) {
-      const weight = [82, 64, 39, 28, 16, 9][p] * [1.2, 0.94, 0.72, 0.46, 0.26, 0.18][s]
-      const launch = day === 67 || day === 68 || day === 79 ? 1.55 : 1
-      const campaign = s === 2 && day % 7 === 2 ? 2.7 : s === 3 && day > 58 ? 1.8 : 1
+  const weekday = [1.12, 1.2, 1.08, 0.96, 0.68, 0.52, 1.07][day % 7]
+  const growth = (1 + day / 125) * (1 + 0.1 * Math.cos(day * 0.62))
+  const launch = day === 65 || day === 79 ? 1.48 : day === 66 || day === 80 ? 1.25 : 1
+  for (const [p, [page, audience, depth, rate]] of pages.entries()) {
+    for (const [s, [source, reach, intent]] of sources.entries()) {
+      const campaign =
+        source === "Newsletter"
+          ? (day % 7 === 2 ? 2.8 : 1) * (page === "/templates" || page === "/studio" ? 2 : 1)
+          : source === "GitHub" && (page === "/docs" || page === "/blocks")
+            ? 2.5
+            : source === "Social" && page === "/blog"
+              ? 3
+              : 1
       const noise = 1 + 0.22 * Math.sin(day * 1.7 + p * 3 + s) + 0.1 * Math.cos(day * 0.85 + s)
-      const visits = Math.round(weight * weekday * (1 + day / 125) * noise * campaign * launch)
-      const views = Math.round(visits * (2.1 + 0.22 * p + 0.24 * Math.cos(day / 3)))
-      const conversions = Math.round(
-        visits * (0.012 + 0.005 * s + (p === 3 ? 0.064 : 0.006) + 0.006 * Math.cos(day / 2 + s)),
-      )
+      const visits = Math.round(audience * reach * weekday * growth * noise * campaign * launch)
+      const views = Math.round(visits * depth * (1 + 0.14 * Math.cos(day / 2)))
+      const conversions = Math.round(visits * rate * intent * (1 + 0.24 * Math.sin(day / 2 + s)))
       rows.push({ date, page, source, visits, views, conversions })
     }
   }

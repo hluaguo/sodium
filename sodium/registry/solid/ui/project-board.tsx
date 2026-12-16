@@ -2,7 +2,6 @@ import { createMemo, createSignal, For, Show } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { flipKeyed } from "@/lib/sodium-flip"
 import {
   projectFilters,
   projectGroups,
@@ -10,6 +9,7 @@ import {
   projectPriorityLabel,
   projectStatusLabel,
   projectTaskVisible,
+  reflowTasks,
   type ProjectBoardProps,
   type ProjectFilter,
   type ProjectTask,
@@ -129,13 +129,9 @@ export function ProjectBoard(props: ProjectBoardProps) {
   const selected = createMemo(() => visible().find((task) => task.id === selectedId()) ?? visible()[0])
   const complete = createMemo(() => props.tasks.filter((task) => task.status === "complete").length)
   const progress = createMemo(() => (props.tasks.length ? complete() / props.tasks.length : 0))
-  const flipTasks = (fn: () => void) =>
-    flipKeyed(taskList, "[data-pb-row]", "data-task-id", () => {
-      fn()
-      return true
-    })
-  const changeStatus = (id: string, status: ProjectTaskStatus) => flipTasks(() => props.onStatusChange(id, status))
-  const changeFilter = (next: ProjectFilter) => flipTasks(() => setFilter(next))
+  const changeStatus = (id: string, status: ProjectTaskStatus) =>
+    reflowTasks(taskList, () => props.onStatusChange(id, status))
+  const changeFilter = (next: ProjectFilter) => reflowTasks(taskList, () => setFilter(next), "filter")
   const changeFromRow = (id: string, status: ProjectTaskStatus) => {
     const active = document.activeElement
     const hadFocus =
@@ -156,7 +152,7 @@ export function ProjectBoard(props: ProjectBoardProps) {
   const add = () => {
     const title = draft().trim()
     if (title && props.onAdd) {
-      flipTasks(() => {
+      reflowTasks(taskList, () => {
         props.onAdd!(title)
         setDraft("")
         setFilter("all")
@@ -265,11 +261,16 @@ export function ProjectBoard(props: ProjectBoardProps) {
                               aria-label={`View ${task().title}`}
                               onClick={() => setSelectedId(task().id)}
                             >
-                              <span data-pb-row-text="">
-                                <span data-pb-task-label="">{task().title}</span>
-                                <span data-pb-task-id="">{task().id}</span>
+                              <span
+                                data-pb-visual={task().id}
+                                data-complete={task().status === "complete" ? "" : undefined}
+                              >
+                                <span data-pb-row-text="">
+                                  <span data-pb-task-label="">{task().title}</span>
+                                  <span data-pb-task-id="">{task().id}</span>
+                                </span>
+                                <span data-pb-row-due="">{task().due}</span>
                               </span>
-                              <span data-pb-row-due="">{task().due}</span>
                               <span data-pb-avatar="" title={task().assignee} aria-hidden="true">
                                 {projectInitials(task().assignee)}
                               </span>

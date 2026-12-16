@@ -1,5 +1,7 @@
 @layer sodium {
   [data-slot="media-link"] {
+    --_media-lift: 0;
+
     display: grid;
     gap: 0.75rem;
     color: var(--sd-fg);
@@ -8,35 +10,88 @@
     border-radius: var(--sd-radius-lg);
 
     &:focus-visible {
+      --_media-lift: 1;
       outline: 2px solid var(--sd-ring);
       outline-offset: 4px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        --_media-lift: 1;
+      }
+    }
+
+    &:active {
+      --_media-lift: 0.5;
     }
   }
 
   [data-slot="media-link-artwork"] {
+    container-type: inline-size;
+    position: relative;
     display: block;
     min-width: 0;
-    overflow: hidden;
+    overflow: clip;
     aspect-ratio: var(--sd-media-ratio, 4 / 3);
     border-radius: var(--sd-radius-lg);
     background: var(--sd-muted);
+    pointer-events: none;
+  }
 
-    & :is(img, video) {
+  [data-sd-media-plane] {
+    position: absolute;
+    inset: 0;
+
+    & > :is(img, video) {
       display: block;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transition: scale var(--sd-duration-scene) var(--sd-ease);
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: max(1rem, 4cqi);
+      border: 1px solid oklch(1 0 0 / 0.6);
+      outline: 1px solid oklch(0 0 0 / 0.16);
+      border-radius: var(--sd-radius-sm);
+      opacity: var(--_media-lift);
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
   }
 
-  @media (hover: hover) {
-    [data-slot="media-link"]:hover [data-slot="media-link-artwork"] :is(img, video) {
-      scale: var(--sd-media-zoom, 1.04);
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sd-media-plane] {
+      --_tilt: calc(var(--sd-media-tilt, 10deg) * var(--_media-lift));
+      --_depth: calc(var(--sd-media-depth, 1.5rem) * var(--_media-lift));
+
+      transform-style: preserve-3d;
+      transform: perspective(var(--sd-media-perspective, max(48rem, 280cqi)))
+        rotateX(calc(var(--_media-y, -0.5) * var(--_tilt) * -0.8)) rotateY(calc(var(--_media-x, 0.4) * var(--_tilt)));
+      transition: transform var(--sd-duration-slow) var(--sd-ease);
+
+      & > :is(img, video) {
+        --_shift: calc(2% * var(--_media-lift));
+        translate: calc(var(--_media-x, 0.4) * var(--_shift)) calc(var(--_media-y, -0.5) * var(--_shift))
+          calc(var(--_depth) / 2);
+        scale: calc(1 + (var(--sd-media-zoom, 1.04) - 1) * var(--_media-lift));
+        transition:
+          translate var(--sd-duration-fast) var(--sd-ease),
+          scale var(--sd-duration-scene) var(--sd-ease);
+      }
+
+      &::after {
+        transform: translateZ(var(--_depth));
+        transition:
+          transform var(--sd-duration-scene) var(--sd-ease),
+          opacity var(--sd-duration) var(--sd-ease);
+      }
     }
-  }
-  [data-slot="media-link"]:focus-visible [data-slot="media-link-artwork"] :is(img, video) {
-    scale: var(--sd-media-zoom, 1.04);
+
+    [data-slot="media-link"]:hover [data-sd-media-plane] {
+      transition-duration: var(--sd-duration-fast);
+    }
   }
 
   [data-slot="media-link-caption"] {
@@ -60,12 +115,6 @@
     & > [aria-hidden] {
       margin-inline-end: 0.25rem;
       color: var(--sd-border-control);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    [data-slot="media-link-artwork"] :is(img, video) {
-      scale: none !important;
     }
   }
 }

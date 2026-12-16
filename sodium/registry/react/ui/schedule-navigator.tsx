@@ -1,5 +1,11 @@
 "use client"
-import { dayDescription, type ScheduleNavigatorProps } from "@/lib/sodium-schedule-navigator"
+import { useLayoutEffect, useRef } from "react"
+import {
+  dayDescription,
+  dayTrackKey,
+  trackProgramDay,
+  type ScheduleNavigatorProps,
+} from "@/lib/sodium-schedule-navigator"
 import { Button } from "./button"
 import { TimeZonePicker } from "./time-zone-picker"
 import "./schedule-navigator.css"
@@ -13,6 +19,8 @@ export function ScheduleNavigator(props: ScheduleNavigatorProps) {
   const SectionHeading = `h${props.headingLevel ?? 2}` as const
   const saved = new Set(props.saved)
   const day = program.days.find((day) => day.date === props.date)
+  const list = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => trackProgramDay(list.current), [program.days, day])
   return (
     <aside data-slot="schedule-navigator" aria-label="Program settings">
       <div>
@@ -36,7 +44,7 @@ export function ScheduleNavigator(props: ScheduleNavigatorProps) {
         )}
       </div>
       {program.days.length > 1 && (
-        <div data-sd-program-days="" role="group" aria-label="Program dates">
+        <div ref={list} data-sd-program-days="" role="group" aria-label="Program dates">
           <Button variant="ghost" aria-label="All dates" aria-pressed={!day} onClick={() => props.onDateChange()}>
             All dates
             <span data-sd-program-count="">{program.count}</span>
@@ -52,7 +60,7 @@ export function ScheduleNavigator(props: ScheduleNavigatorProps) {
             >
               {item.label}
               <span data-sd-program-count="">{item.bars.length}</span>
-              <span data-sd-day-track="" aria-hidden="true">
+              <span key={dayTrackKey(item, program.timeZone, saved)} data-sd-day-track="" aria-hidden="true">
                 {item.bars.map((bar) => (
                   <span
                     key={bar.id}

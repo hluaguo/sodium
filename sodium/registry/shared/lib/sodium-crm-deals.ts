@@ -1,3 +1,5 @@
+import { flipKeyed, flipPresence } from "./sodium-flip"
+
 export const dealStages = [
   { id: "qualified", label: "Qualified", next: "proposal" },
   { id: "proposal", label: "Proposal", next: "won" },
@@ -18,6 +20,20 @@ export type DealPipelineProps = {
   currentOwner?: string
   currency?: string
   onMove?: (id: string, stage: DealStage) => void
+}
+export function reflowDeals(
+  root: HTMLElement | null | undefined,
+  update: () => void,
+  reason: "move" | "filter" = "filter",
+) {
+  const board = root?.querySelector<HTMLElement>('[data-slot="deal-pipeline-board"]')
+  const commit = () => {
+    update()
+    return true
+  }
+  if (reason === "move")
+    return flipKeyed(board, "[data-sd-deal-visual]", "data-sd-deal-visual", commit, { scale: true })
+  return flipPresence(board, "[data-sd-deal-visual]", "data-sd-deal-visual", commit)
 }
 export function dealSearch(deals: readonly Deal[], query: string, owner?: string) {
   const q = query.trim().toLowerCase()

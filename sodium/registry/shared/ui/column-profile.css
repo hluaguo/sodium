@@ -1,3 +1,9 @@
+@property --sd-profile-index {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 1;
+}
+
 @layer sodium {
   [data-slot="column-profile"] {
     display: grid;
@@ -86,11 +92,19 @@
       background: transparent;
       font: inherit;
       color: var(--sd-fg);
+      transition: none;
+      &:active:not([data-disabled]) {
+        scale: none;
+      }
       &[data-pressed] {
         border-color: var(--sd-fg);
       }
-      &:is([data-slot]):hover {
+      &[data-slot]:hover:not([data-pressed]) {
+        background: transparent;
         border-color: var(--sd-border-control);
+      }
+      &[data-slot]:is(:hover, :focus-visible, [data-pressed]) [data-sd-column-fill] {
+        background: color-mix(in oklch, var(--sd-fg) 16%, transparent);
       }
     }
     & [data-sd-column-value] {
@@ -118,6 +132,55 @@
   @media (max-width: 640px) {
     [data-slot="column-profile"] {
       padding: var(--sd-block-padding-compact);
+    }
+  }
+  @keyframes sd-profile-grow {
+    from {
+      scale: var(--_profile-from);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-slot="column-profile"] {
+      --_profile-depth: clamp(0, var(--sd-profile-depth, 1), 2);
+      --_profile-axis: calc(1 - var(--_profile-depth) / 16);
+
+      & [data-slot="column-profile-values"] > li,
+      & [data-slot="histogram-bin"] {
+        --sd-profile-index: sibling-index();
+      }
+      & [data-sd-column-bar] {
+        --_profile-from: 0 1;
+        perspective: 16rem;
+        perspective-origin: left center;
+        &:dir(rtl) {
+          perspective-origin: right center;
+        }
+      }
+      & [data-slot="histogram-bin"] {
+        --_profile-from: 1 0;
+        perspective: 16rem;
+        perspective-origin: center bottom;
+      }
+      & [data-sd-column-fill],
+      & [data-slot="histogram-bin"] > span {
+        animation: sd-profile-grow var(--sd-duration-scene) var(--sd-spring-soft) backwards;
+        animation-delay: calc(min(var(--sd-profile-index) - 1, 8) * var(--sd-stagger) * 0.75);
+        transition:
+          transform var(--sd-duration-slow) var(--sd-ease),
+          translate var(--sd-duration-spring) var(--sd-spring),
+          rotate var(--sd-duration-spring) var(--sd-spring),
+          scale var(--sd-duration-spring) var(--sd-spring);
+      }
+      & [data-sd-column-bar][data-slot]:is(:hover, :focus-visible, [data-pressed]) [data-sd-column-fill] {
+        translate: 0 0 calc(1rem * var(--_profile-depth));
+        rotate: x calc(14deg * var(--_profile-depth));
+        scale: var(--_profile-axis) 1;
+      }
+      & [data-slot="histogram-bin"][data-active] > span {
+        translate: 0 0 calc(1rem * var(--_profile-depth));
+        rotate: y calc(-14deg * var(--_profile-depth));
+        scale: 1 var(--_profile-axis);
+      }
     }
   }
   @media (prefers-reduced-motion: reduce) {

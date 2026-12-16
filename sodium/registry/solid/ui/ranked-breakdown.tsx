@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
-import { observeFilterFlip } from "@/lib/sodium-flip"
 import {
   breakdownPage,
+  observeBreakdownRows,
   rankBreakdown,
   type BreakdownSort,
   type RankedBreakdownProps,
@@ -28,7 +28,7 @@ export function RankedBreakdown(props: RankedBreakdownProps) {
     return id !== null && !page().ids.includes(id) ? data().byId.get(id)?.item.label : undefined
   })
   let list!: HTMLOListElement
-  onSettled(() => observeFilterFlip(list, '[data-slot="ranked-breakdown-item"]'))
+  onSettled(() => observeBreakdownRows(list))
   const choose = (next: string | null) => {
     if (props.value === undefined) setLocal(next)
     props.onValueChange?.(next)
@@ -85,7 +85,7 @@ export function RankedBreakdown(props: RankedBreakdownProps) {
       >
         <For each={page().rows} keyed={(row) => row.id}>
           {(row) => (
-            <li data-slot="ranked-breakdown-item">
+            <li data-slot="ranked-breakdown-item" data-sd-breakdown-id={row().id}>
               <Toggle
                 aria-label={props.title + " " + row().item.label}
                 aria-description={row().summary}

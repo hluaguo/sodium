@@ -1,7 +1,16 @@
+@property --sd-work-grid-index {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
 @layer sodium {
   [data-slot="work-grid"] {
     --sd-media-ratio: var(--sd-work-grid-ratio, 4 / 3);
     --sd-media-zoom: var(--sd-work-grid-zoom, 1.04);
+    --sd-media-tilt: var(--sd-work-grid-tilt, 10deg);
+    --sd-media-depth: var(--sd-work-grid-depth, 1.5rem);
+    --sd-media-perspective: var(--sd-work-grid-perspective, max(48rem, 280cqi));
 
     container-type: inline-size;
     display: grid;
@@ -67,5 +76,27 @@
 
   [data-sd-work-card] {
     min-width: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sd-work-card] {
+      --sd-work-grid-index: min(sibling-index() - 1, 5);
+      --_turn: 1;
+
+      &:nth-child(even) {
+        --_turn: -1;
+      }
+
+      & [data-slot="media-link-artwork"] {
+        transform-origin: center 75%;
+        transition: transform var(--sd-duration-scene) var(--sd-ease);
+        transition-delay: calc(var(--sd-work-grid-index) * var(--sd-stagger));
+
+        @starting-style {
+          transform: perspective(var(--sd-media-perspective)) translate3d(0, 1rem, calc(-2 * var(--sd-media-depth)))
+            rotateX(calc(-1.5 * var(--sd-media-tilt))) rotateY(calc(var(--_turn) * var(--sd-media-tilt)));
+        }
+      }
+    }
   }
 }

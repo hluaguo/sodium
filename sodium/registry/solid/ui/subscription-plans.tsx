@@ -290,11 +290,11 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
           </Show>
 
           <dl data-slot="subscription-plans-lines">
-            <For each={quote().lines}>
+            <For each={quote().lines} keyed={(line) => line.id}>
               {(line) => (
                 <div data-sd-plans-line="">
-                  <dt>{line.label}</dt>
-                  <dd>{money(line.amount)}</dd>
+                  <dt>{line().label}</dt>
+                  <dd>{money(line().amount)}</dd>
                 </div>
               )}
             </For>

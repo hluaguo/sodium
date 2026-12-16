@@ -1,6 +1,5 @@
 import { createMemo, createSignal, For, Show, onSettled } from "solid-js"
 import { Button } from "./button"
-import { flipKeyed } from "@/lib/sodium-flip"
 import { Input, InputClear, InputGroup } from "./input"
 import {
   dealStages,
@@ -8,6 +7,7 @@ import {
   dealTotal,
   dealMoney,
   dealInitials,
+  reflowDeals,
   type Deal,
   type DealPipelineProps,
 } from "@/lib/sodium-crm-deals"
@@ -29,10 +29,7 @@ export function DealPipeline(props: DealPipelineProps) {
   function move(deal: Deal, next: Deal["stage"]) {
     const active = root?.ownerDocument.activeElement
     const restoreFocus = active instanceof HTMLElement && active.dataset.sdDealAction === deal.id
-    flipKeyed(root, "[data-sd-deal-id]", "data-sd-deal-id", () => {
-      props.onMove?.(deal.id, next)
-      return true
-    })
+    reflowDeals(root, () => props.onMove?.(deal.id, next), "move")
     setAnnouncement(`${deal.name} move requested to ${dealStages.find((stage) => stage.id === next)?.label}.`)
     if (restoreFocus)
       onSettled(() => {
@@ -65,7 +62,7 @@ export function DealPipeline(props: DealPipelineProps) {
               type="search"
               placeholder="Search deals"
               value={query()}
-              onValueChange={setQuery}
+              onValueChange={(value) => reflowDeals(root, () => setQuery(value))}
             />
             <InputClear aria-label="Clear deal search" />
           </InputGroup>
@@ -75,7 +72,7 @@ export function DealPipeline(props: DealPipelineProps) {
                 variant={mine() ? "ghost" : "secondary"}
                 size="sm"
                 aria-pressed={mine() ? "false" : "true"}
-                onClick={() => setMine(false)}
+                onClick={() => reflowDeals(root, () => setMine(false))}
               >
                 All deals
               </Button>
@@ -83,7 +80,7 @@ export function DealPipeline(props: DealPipelineProps) {
                 variant={mine() ? "secondary" : "ghost"}
                 size="sm"
                 aria-pressed={mine() ? "true" : "false"}
-                onClick={() => setMine(true)}
+                onClick={() => reflowDeals(root, () => setMine(true))}
               >
                 My deals
               </Button>
@@ -128,16 +125,20 @@ export function DealPipeline(props: DealPipelineProps) {
                   <For each={items()} fallback={<p data-slot="deal-pipeline-empty">No deals</p>}>
                     {(deal) => (
                       <article data-slot="deal-pipeline-card" data-sd-deal-id={deal.id} aria-label={deal.name}>
-                        <div data-slot="deal-pipeline-card-name">
-                          <strong>{deal.name}</strong>
-                          <span>{deal.company}</span>
+                        <div data-sd-deal-visual={`summary:${deal.id}`} data-sd-deal-summary="">
+                          <div data-slot="deal-pipeline-card-name">
+                            <strong>{deal.name}</strong>
+                            <span>{deal.company}</span>
+                          </div>
+                          <strong data-slot="deal-pipeline-card-value">{money(deal.value)}</strong>
                         </div>
-                        <strong data-slot="deal-pipeline-card-value">{money(deal.value)}</strong>
                         <div data-slot="deal-pipeline-card-foot">
-                          <span data-sd-deal-avatar="" aria-label={deal.owner} role="img">
-                            {dealInitials(deal.owner)}
-                          </span>
-                          <span data-sd-deal-due="">{deal.due}</span>
+                          <div data-sd-deal-visual={`owner:${deal.id}`} data-sd-deal-owner="">
+                            <span data-sd-deal-avatar="" aria-label={deal.owner} role="img">
+                              {dealInitials(deal.owner)}
+                            </span>
+                            <span data-sd-deal-due="">{deal.due}</span>
+                          </div>
                           <Show when={props.onMove}>
                             <Button
                               data-sd-deal-action={deal.id}

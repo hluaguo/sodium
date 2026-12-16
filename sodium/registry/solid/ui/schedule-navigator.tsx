@@ -1,6 +1,11 @@
 import { Dynamic } from "@solidjs/web"
-import { createMemo, For, Show } from "solid-js"
-import { dayDescription, type ScheduleNavigatorProps } from "@/lib/sodium-schedule-navigator"
+import { createEffect, createMemo, For, Show } from "solid-js"
+import {
+  dayDescription,
+  dayTrackKey,
+  trackProgramDay,
+  type ScheduleNavigatorProps,
+} from "@/lib/sodium-schedule-navigator"
 import { Button } from "./button"
 import { TimeZonePicker } from "./time-zone-picker"
 import "./schedule-navigator.css"
@@ -12,6 +17,11 @@ export type { TimeZoneOption } from "./time-zone-picker"
 export function ScheduleNavigator(props: ScheduleNavigatorProps) {
   const saved = createMemo(() => new Set(props.saved))
   const day = createMemo(() => props.program.days.find((day) => day.date === props.date))
+  let list!: HTMLDivElement
+  createEffect(
+    () => [props.program.days, day()] as const,
+    ([days]) => (days.length > 1 ? trackProgramDay(list) : undefined),
+  )
   return (
     <aside data-slot="schedule-navigator" aria-label="Program settings">
       <div>
@@ -38,7 +48,7 @@ export function ScheduleNavigator(props: ScheduleNavigatorProps) {
         </Show>
       </div>
       <Show when={props.program.days.length > 1}>
-        <div data-sd-program-days="" role="group" aria-label="Program dates">
+        <div ref={list} data-sd-program-days="" role="group" aria-label="Program dates">
           <Button
             variant="ghost"
             aria-label="All dates"
@@ -59,16 +69,20 @@ export function ScheduleNavigator(props: ScheduleNavigatorProps) {
               >
                 {item().label}
                 <span data-sd-program-count="">{item().bars.length}</span>
-                <span data-sd-day-track="" aria-hidden="true">
-                  <For each={item().bars} keyed={(entry) => entry.id}>
-                    {(bar) => (
-                      <span
-                        data-saved={saved().has(bar().id) ? "" : undefined}
-                        style={{ "grid-row": bar().lane, "margin-inline-start": bar().start, width: bar().width }}
-                      />
-                    )}
-                  </For>
-                </span>
+                <Show when={dayTrackKey(item(), props.program.timeZone, saved())} keyed>
+                  {(_key) => (
+                    <span data-sd-day-track="" aria-hidden="true">
+                      <For each={item().bars} keyed={(entry) => entry.id}>
+                        {(bar) => (
+                          <span
+                            data-saved={saved().has(bar().id) ? "" : undefined}
+                            style={{ "grid-row": bar().lane, "margin-inline-start": bar().start, width: bar().width }}
+                          />
+                        )}
+                      </For>
+                    </span>
+                  )}
+                </Show>
               </Button>
             )}
           </For>
