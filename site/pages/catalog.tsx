@@ -1,5 +1,6 @@
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
+import { DogEarBookmark } from "@/components/ui/dog-ear-bookmark"
 import { type RegistryItem } from "../lib/catalog.ts"
 import { packBento, type BentoShape } from "@/lib/sodium-bento"
 import {
@@ -14,13 +15,15 @@ import { searchTerms } from "../lib/search-terms"
 import { prefetchComponent } from "../lib/prefetch"
 import { ArrowIcon } from "../lib/icons"
 import { useCollectionState } from "../lib/collection-state"
+import { useComponentBookmarks } from "../lib/component-bookmarks"
 import { fitPreview, preloadPreview } from "../lib/fit-preview"
 import { flipVisibleCollection, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import { ShowcaseHead, CollectionToolbar, EmptyResult, CatalogIndex } from "./showcase-head"
 import "./showcase.css"
 
-const FILTERS = ["All", ...COMPONENT_FAMILIES]
+const FILTERS = ["All", "Saved", ...COMPONENT_FAMILIES]
+type Bookmarks = ReturnType<typeof useComponentBookmarks>
 
 const matches = (item: RegistryItem, term: string) =>
   matchesCollection([item.title, item.description, familyOf(item), ...searchTerms(item)].join(" "), term)
@@ -43,6 +46,7 @@ const previewShape = (item: RegistryItem) =>
 
 function LiveCard(props: {
   item: RegistryItem
+  bookmarks: Bookmarks
   shape: BentoShape
   placement?: JSX.CSSProperties
   mounted: () => boolean
@@ -51,6 +55,7 @@ function LiveCard(props: {
   let stage: HTMLDivElement | undefined
   let fit: HTMLDivElement | undefined
   const href = () => itemHref(props.item)
+  const saved = () => props.bookmarks.pressed(props.item.name)
   const defaults = () => Object.fromEntries((props.item.controls ?? []).map((c) => [c.name, c.default]))
 
   onSettled(() => {
@@ -61,6 +66,7 @@ function LiveCard(props: {
       layoutWidth: width,
       maxLayoutWidth: props.item.showcase ? 52 * 16 : width,
       bounded: () => matchMedia("(min-width: 680px)").matches,
+      cornerInset: 32,
       reserveHeight: bento,
       measurementKey: props.item.name,
       initialHeight: props.shape === "tall" || props.shape === "broad-tall" ? 320 : 128,
@@ -77,23 +83,32 @@ function LiveCard(props: {
       style={props.placement}
       ref={(el) => props.register(props.item.name, el)}
     >
-      <div class="cat-card-stage">
-        <div class="cat-card-fit fit-preview-frame" ref={stage}>
-          <div class="cat-card-stage-inner fit-preview-content" ref={fit}>
-            <Show when={props.mounted()}>
-              <Loading
-                fallback={
-                  <span class="preview-loading" data-preview-loading data-agent-hidden>
-                    Loading preview…
-                  </span>
-                }
-              >
-                <Dynamic component={playgrounds[props.item.name].Demo} v={defaults()} />
-              </Loading>
-            </Show>
+      <DogEarBookmark
+        data-agent-hidden
+        data-catalog-bookmark
+        aria-label={`Save ${props.item.title}`}
+        title={saved() ? "Remove bookmark" : "Save component"}
+        pressed={saved()}
+        onPressedChange={(pressed, details) => props.bookmarks.toggle(props.item.name, pressed, details.event?.target)}
+      >
+        <div class="cat-card-stage">
+          <div class="cat-card-fit fit-preview-frame" ref={stage}>
+            <div class="cat-card-stage-inner fit-preview-content" ref={fit}>
+              <Show when={props.mounted()}>
+                <Loading
+                  fallback={
+                    <span class="preview-loading" data-preview-loading data-agent-hidden>
+                      Loading preview…
+                    </span>
+                  }
+                >
+                  <Dynamic component={playgrounds[props.item.name].Demo} v={defaults()} />
+                </Loading>
+              </Show>
+            </div>
           </div>
         </div>
-      </div>
+      </DogEarBookmark>
       <a
         data-agent-hidden
         class="cat-card-meta"
@@ -112,6 +127,7 @@ function LiveCard(props: {
 
 function CatalogGrid(props: {
   items: RegistryItem[]
+  bookmarks: Bookmarks
   isMounted: (name: string) => boolean
   register: (name: string, el: HTMLElement) => void
 }) {
@@ -133,6 +149,7 @@ function CatalogGrid(props: {
         {(item, index) => (
           <LiveCard
             item={item}
+            bookmarks={props.bookmarks}
             shape={shape(item)}
             placement={placements()[index()]}
             mounted={() => props.isMounted(item.name)}
@@ -152,16 +169,16 @@ function Catalog() {
     onFilterChange: (mutate) => flipVisibleCollection(stage, mutate),
   })
   const { group: filter, setGroup: setFilter, query, setQuery, view } = collection
+  const bookmarks = useComponentBookmarks(() => filter() === "Saved")
+  const itemsFor = (group: string) => {
+    const items = group === "All" || group === "Saved" ? CATALOG_COMPONENTS : familyItems(group)
+    return items.filter((item) => (group !== "Saved" || bookmarks.includes(item.name)) && matches(item, query()))
+  }
+  const visible = createMemo(() => itemsFor(filter()))
   const visibleFamilies = createMemo(() =>
-    COMPONENT_FAMILIES.filter(
-      (family) =>
-        (filter() === "All" || family === filter()) && familyItems(family).some((item) => matches(item, query())),
-    ),
+    filter() === "All" ? COMPONENT_FAMILIES.filter((family) => itemsFor(family).length) : [filter()],
   )
-  const itemsFor = (family: string) => familyItems(family).filter((item) => matches(item, query()))
-  const visible = createMemo(() => visibleFamilies().flatMap(itemsFor))
-  const leading = (group: string) =>
-    (group === "All" ? CATALOG_COMPONENTS : familyItems(group)).filter((item) => matches(item, query())).slice(0, 8)
+  const leading = (group: string) => itemsFor(group).slice(0, 8)
   const warm = (group: string) => {
     for (const item of leading(group)) void preloadPreview(item.name)
   }
@@ -197,9 +214,7 @@ function Catalog() {
       for (const item of items) void preloadPreview(item.name)
     },
   )
-  const elsewhere = createMemo(() =>
-    filter() === "All" ? 0 : COMPONENT_FAMILIES.flatMap(itemsFor).length - visible().length,
-  )
+  const elsewhere = createMemo(() => (filter() === "All" ? 0 : itemsFor("All").length - visible().length))
 
   useSpotlight(() => stage)
   const cards = new Map<string, HTMLElement>()
@@ -245,14 +260,34 @@ function Catalog() {
         <Show
           when={visible().length}
           fallback={
-            <EmptyResult
-              query={query()}
-              group={filter()}
-              noun="components"
-              elsewhere={elsewhere()}
-              showAll={() => setFilter("All")}
-              clear={() => setQuery("")}
-            />
+            <Show
+              when={filter() === "Saved" && !query().trim()}
+              fallback={
+                <EmptyResult
+                  query={query()}
+                  group={filter()}
+                  noun="components"
+                  elsewhere={elsewhere()}
+                  showAll={() => setFilter("All")}
+                  clear={() => setQuery("")}
+                />
+              }
+            >
+              <div class="showcase-empty" role="status" data-agent-hidden>
+                <p>Use the bookmark in a preview’s top right corner to save a component here.</p>
+                <p class="showcase-empty-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      collection.setView("live")
+                      setFilter("All")
+                    }}
+                  >
+                    Browse demos
+                  </button>
+                </p>
+              </div>
+            </Show>
           }
         >
           <div class="catalog-families">
@@ -265,7 +300,12 @@ function Catalog() {
                     </h2>
                   </Show>
                   <Show when={view() === "live"} fallback={<CatalogIndex items={itemsFor(family)} />}>
-                    <CatalogGrid items={itemsFor(family)} isMounted={isMounted} register={register} />
+                    <CatalogGrid
+                      items={itemsFor(family)}
+                      bookmarks={bookmarks}
+                      isMounted={isMounted}
+                      register={register}
+                    />
                   </Show>
                 </section>
               )}

@@ -1,0 +1,238 @@
+@layer sodium {
+  [data-slot="saas-landing"] {
+    & > [data-slot="navbar"],
+    & [data-slot="saas-landing-hero"] {
+      --sd-bg: #090909;
+      --sd-fg: #fafafa;
+      --sd-muted: #292929;
+      --sd-muted-fg: #b8b8b8;
+      --sd-border: #303030;
+      --sd-primary: var(--sd-fg);
+      --sd-primary-fg: var(--sd-bg);
+      --sd-ring: #aaa;
+      background: var(--sd-bg);
+      color: var(--sd-fg);
+    }
+    & > section[data-sd-landing-inner] {
+      padding-block: 4rem;
+      --sd-block-radius: var(--sd-radius-xl);
+    }
+    & [data-slot="metric-explorer"],
+    & [data-slot="subscription-plans"] {
+      background: transparent;
+      border: 0;
+      padding: 0;
+    }
+    & [data-slot="subscription-plans"] {
+      --sd-block-padding: 0rem;
+      --sd-block-padding-compact: 0rem;
+    }
+    & [data-slot="subscription-plans-summary"] {
+      padding: 1.25rem;
+    }
+    & [data-slot="subscription-plans-header"] {
+      padding-bottom: 2rem;
+    }
+    & [data-slot="subscription-plans-body"] {
+      padding-top: 2rem;
+    }
+    & :is([data-slot="subscription-plans-title"], [data-me-header] h2) {
+      font-size: clamp(1.5rem, 3.5cqi, 2.5rem);
+      letter-spacing: -0.045em;
+      line-height: 1.1;
+    }
+  }
+
+  [data-slot="saas-landing-hero"] {
+    overflow: clip;
+    & > [data-sd-landing-inner] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      position: relative;
+      isolation: isolate;
+    }
+    & [data-sd-saas-art] {
+      position: absolute;
+      grid-area: 1 / 1 / 2 / 2;
+      inset: 0 -10% 0 42%;
+      display: grid;
+      place-items: center;
+      z-index: -1;
+      & > :is(svg, img) {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+    }
+    & [data-sd-landing-playback] {
+      grid-area: 1 / 1 / 2 / 2;
+      place-self: end;
+      margin-bottom: 2rem;
+    }
+    & [data-sd-saas-intro] {
+      display: grid;
+      grid-area: 1 / 1 / 2 / 2;
+      justify-items: start;
+      align-content: center;
+      gap: 1.5rem;
+      max-width: 55%;
+      padding-block: clamp(3rem, min(8.5cqi, 14cqb), 9rem);
+      min-height: min(45cqi, 71cqb, 44rem);
+    }
+    & [data-sd-landing-title] {
+      font-size: clamp(2.5rem, 6.4cqi, 5.75rem);
+      font-weight: 500;
+      line-height: 1.02;
+      letter-spacing: -0.072em;
+    }
+    & [data-sd-landing-copy] {
+      max-width: min(38ch, 84%);
+      line-height: 1.55;
+    }
+    & [data-sd-saas-intro] [data-slot="button"] {
+      margin-top: 0.5rem;
+    }
+  }
+
+  [data-sd-trace-field] {
+    position: absolute;
+    width: 100%;
+    aspect-ratio: 1;
+    transform: rotate(-25deg) scaleY(0.75);
+    & > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    & [data-plane="1"] {
+      rotate: 16deg;
+    }
+    & [data-plane="2"] {
+      rotate: -38deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sd-trace-field] {
+      --_turn: var(--sd-trace-period, calc(52 * var(--sd-duration-scene)));
+      animation: sd-trace-arrive calc(var(--_enter) * 1.6) var(--sd-ease) both;
+      & > canvas {
+        animation: sd-trace-rotate var(--_turn) linear infinite;
+      }
+      & [data-plane="0"] {
+        animation-duration: calc(var(--_turn) * 2.4);
+      }
+      & [data-plane="2"] {
+        animation-duration: calc(var(--_turn) * 0.56);
+        animation-direction: reverse;
+      }
+    }
+    [data-sd-saas-samples] [data-slot="sparkline"] {
+      transform-origin: left center;
+      animation: sd-trace-chart var(--_enter) var(--sd-ease) both;
+      transition: scale var(--sd-duration-slow) var(--sd-ease);
+    }
+    [data-sd-saas-samples] [data-slot="button"]:is(:hover, :focus-visible) [data-slot="sparkline"] {
+      scale: 1 1.25;
+    }
+  }
+  @keyframes sd-trace-chart {
+    from {
+      transform: scaleY(0.05);
+    }
+  }
+  @keyframes sd-trace-arrive {
+    from {
+      opacity: 0.25;
+      transform: rotate(-52deg) scale(0.6, 0.2);
+    }
+  }
+  @keyframes sd-trace-rotate {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  [data-sd-saas-samples] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1.5rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--sd-border);
+
+    & [data-slot="button"] {
+      min-width: 0;
+      height: auto;
+      justify-content: space-between;
+      padding: 0.75rem;
+      white-space: normal;
+      text-align: start;
+      font: 400 var(--sd-text-sm)/1.5 var(--sd-font);
+      color: var(--sd-muted-fg);
+    }
+    & strong {
+      display: block;
+      color: var(--sd-fg);
+      font: 500 clamp(1.25rem, 2.25cqi, 2rem)/1.25 var(--sd-font-mono);
+      letter-spacing: -0.05em;
+    }
+    & [data-slot="sparkline"] {
+      --sd-sparkline-width: min(44%, 8rem);
+      --sd-sparkline-height: 2.5rem;
+      color: var(--sd-fg);
+    }
+  }
+
+  @container sd-landing (max-width: 48rem) {
+    [data-slot="saas-landing-hero"] {
+      & [data-sd-saas-intro] {
+        min-height: 0;
+        max-width: 100%;
+        gap: 1rem;
+        padding-block: 3rem 0;
+      }
+      & [data-sd-landing-title] {
+        max-width: 14ch;
+        font-size: clamp(2.5rem, 11.5cqi, 4.5rem);
+      }
+      & [data-sd-landing-copy] {
+        max-width: 36ch;
+      }
+      & [data-sd-saas-art] {
+        position: relative;
+        grid-area: 2 / 1;
+        inset: auto;
+        width: 100%;
+        height: min(78cqi, 23rem);
+      }
+      & [data-sd-trace-field] {
+        width: min(123%, 36rem);
+      }
+      & [data-sd-landing-playback] {
+        grid-area: 2 / 1;
+        margin-bottom: 0.75rem;
+      }
+    }
+    [data-sd-saas-samples] {
+      gap: 0;
+      padding-block: 0.75rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+
+      & [data-slot="button"] {
+        display: grid;
+        justify-content: stretch;
+        align-content: start;
+        font-size: var(--sd-text-xs);
+        padding: 0.5rem 0.25rem;
+      }
+      & [data-slot="sparkline"] {
+        --sd-sparkline-width: 90%;
+        --sd-sparkline-height: 2rem;
+      }
+    }
+    [data-slot="saas-landing"] > section[data-sd-landing-inner] {
+      padding-block: 2rem;
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { redirects } from "../site/lib/redirects.ts"
+import { routeEntryKeys } from "./route-entries.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
 import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
@@ -40,6 +41,7 @@ import {
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
 import { previewHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
+import { works, workHref, workSource } from "../site/playground/works.ts"
 import {
   foundationExample,
   groupId,
@@ -128,6 +130,12 @@ function modified(meta: PageMeta): string | undefined {
       break
     case "templates":
       date = newest(TEMPLATES.map(itemModified))
+      break
+    case "playground":
+      date = newest([
+        lastCommit(["site/pages/playground.tsx", "site/pages/playground.css", "site/playground/"]),
+        ...(meta.work ? [meta.work] : works).map((work) => itemModified(getItem(work.component)!)),
+      ])
       break
     case "recipe":
     case "recipes":
@@ -256,6 +264,8 @@ function itemBody(item: RegistryItem) {
       list(consumers.map((consumer) => link(itemPath(consumer), consumer.title))),
     )
   const guides = recipesFor(item.name)
+  const scenes = works.filter((work) => work.component === item.name)
+  if (scenes.length) out.push("<h2>Playground</h2>", list(scenes.map((work) => link(workHref(work), work.title))))
   if (guides.length) out.push("<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title))))
 
   out.push(
@@ -403,6 +413,8 @@ function body(meta: PageMeta) {
         `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
+        `<h2>${link("/playground", "Playground")}</h2>`,
+        list(works.map((work) => link(workHref(work), work.title))),
         `<h2>${link("/recipes", "Recipes")}</h2>`,
         list(recipes.map((entry) => link(recipeHref(entry), entry.title))),
         "<h2>Components</h2>",
@@ -418,6 +430,16 @@ function body(meta: PageMeta) {
       return [`<h1>Blocks</h1>`, `<p>${esc(meta.description)}</p>`, blockIndex(2)].join("\n")
     case "templates":
       return [`<h1>Templates</h1>`, `<p>${esc(meta.description)}</p>`, list(TEMPLATES.map(itemLink))].join("\n")
+    case "playground": {
+      const work = meta.work
+      return [
+        `<h1>${esc(work?.title ?? "Playground")}</h1>`,
+        `<p>${esc(meta.description)}</p>`,
+        work
+          ? `<p>${itemLink(getItem(work.component)!)}</p><p>${link(workSource(work), "Download Solid 2 source")}</p>`
+          : list(works.map((entry) => link(workHref(entry), entry.title) + " · " + esc(entry.summary))),
+      ].join("\n")
+    }
     case "recipes":
       return [
         "<h1>Recipes</h1>",
@@ -501,37 +523,6 @@ try {
     readFileSync(new URL("../node_modules/.vite/route-manifest.json", import.meta.url), "utf8"),
   )
 } catch {}
-
-function routeEntryKeys(meta: PageMeta): string[] {
-  switch (meta.kind) {
-    case "home":
-      return ["site/pages/home.tsx"]
-    case "components":
-      return ["site/pages/catalog.tsx"]
-    case "blocks":
-      return ["site/pages/blocks.tsx"]
-    case "templates":
-      return ["site/pages/templates.tsx"]
-    case "primitives":
-      return ["site/pages/primitives.tsx"]
-    case "recipes":
-    case "recipe":
-      return ["site/pages/recipes.tsx"]
-    case "brand":
-      return ["site/pages/brand.tsx"]
-    case "guide":
-      return ["site/pages/guides.tsx", "site/lib/sidebar.tsx", "site/lib/toc.tsx"]
-    case "component":
-    case "block":
-    case "template":
-      return [
-        "site/pages/component.tsx",
-        "site/lib/sidebar.tsx",
-        "site/lib/toc.tsx",
-        ...(meta.item ? [`api/${meta.item.name}`] : []),
-      ]
-  }
-}
 
 function routeAssetTags(template: string, meta: PageMeta) {
   const seenJs = new Set<string>()

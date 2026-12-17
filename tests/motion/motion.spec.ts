@@ -151,6 +151,39 @@ async function checkProductConfigurator(page: Page) {
   await page.emulateMedia({ reducedMotion: "no-preference" })
 }
 
+async function checkDogEarBookmark(page: Page) {
+  await page.goto("/components/dog-ear-bookmark")
+  const toggle = scope(page).getByRole("button", { name: "Bookmark Harmonics" })
+  const front = toggle.locator("[data-sd-ear-front]")
+  const back = toggle.locator("[data-sd-ear-back]")
+  await toggle.focus()
+  const bounds = await toggle.boundingBox()
+  const frames = await sample(page, ".stage-demo [data-sd-ear-back]", () => page.keyboard.press("Space"))
+  assert.ok(frames > 5, "The corner should turn through intermediate angles")
+  assert.equal(await toggle.getAttribute("aria-pressed"), "true")
+  const folded = await back.evaluate((el) => getComputedStyle(el).transform)
+  assert.deepEqual(await toggle.boundingBox(), bounds)
+  await page.keyboard.press("Enter")
+  await front.evaluate(async (face) => {
+    const turn = face.getAnimations().find((a) => a instanceof CSSTransition && a.transitionProperty === "transform")
+    if (!turn) throw new Error("The corner did not start unfolding")
+    await turn.ready
+    turn.currentTime = Number(turn.effect!.getTiming().duration) / 2
+  })
+  await page.keyboard.press("Space")
+  await toggle.evaluate((button) => Promise.allSettled(button.getAnimations({ subtree: true }).map((a) => a.finished)))
+  assert.equal(await toggle.getAttribute("aria-pressed"), "true")
+  assert.equal(await back.evaluate((el) => getComputedStyle(el).transform), folded)
+  assert.ok(await toggle.evaluate((el) => document.activeElement === el))
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.keyboard.press("Enter")
+  assert.equal(await toggle.getAttribute("aria-pressed"), "false")
+  assert.equal(await front.evaluate((el) => getComputedStyle(el).transform), "none")
+  assert.equal(await back.evaluate((el) => getComputedStyle(el).transform), "none")
+  await back.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)))
+  assert.equal(await back.evaluate((el) => getComputedStyle(el).opacity), "0")
+}
+
 async function checkFolioTurn(page: Page) {
   await page.goto("/components/folio-turn")
   const sheets = scope(page).locator('[data-slot="folio-turn-spread"]')
@@ -1163,6 +1196,7 @@ async function checkConnectionBeam(page: Page) {
 }
 
 const specializedCases = {
+  "dog-ear-bookmark": checkDogEarBookmark,
   "connection-beam": checkConnectionBeam,
   "product-configurator": checkProductConfigurator,
   "folio-turn": checkFolioTurn,

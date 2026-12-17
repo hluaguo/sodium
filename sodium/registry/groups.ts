@@ -169,6 +169,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "tilt-card",
       "morph-card",
       "flip-card",
+      "dog-ear-bookmark",
       "stories",
       "tactile-carousel",
       "card-stack",
@@ -263,6 +264,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
   },
   template: {
     "Sites & content": ["portfolio"],
+    "Landing pages": ["saas-landing", "product-landing", "event-landing"],
     "Design tools": ["motion-studio"],
     "AI & developer tools": ["agent-studio"],
     "Data & reporting": ["site-analytics", "data-explorer", "benchmark-report"],

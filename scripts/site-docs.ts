@@ -1,3 +1,4 @@
+import { buildPlaygroundAssets } from "./playground-assets.ts"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { publicSkills, skillDirectory } from "../skills/registry.ts"
 import { publishSkills } from "./skills.ts"
@@ -23,6 +24,7 @@ import {
 } from "../sodium/registry/registry.ts"
 import { demosFor } from "../sodium/scripts/demos.ts"
 
+await buildPlaygroundAssets()
 await publishSkills(new URL("../skills/", import.meta.url), new URL("../public/", import.meta.url))
 
 const readme = await readFile(new URL("../sodium-mcp/README.md", import.meta.url), "utf8")

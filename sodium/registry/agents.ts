@@ -123,6 +123,7 @@ const bindings: Record<string, Record<string, string[]>> = {
   "tilt-card": { button: ["press"] },
   "morph-card": { button: ["press"] },
   "flip-card": { button: ["press"] },
+  "dog-ear-bookmark": { toggle: ["setPressed"] },
   stories: { carousel: ["setPage", "next", "previous", "setPlaying", "play", "pause"] },
   "tactile-carousel": {
     carousel: ["setPage", "next", "previous", "setPlaying", "play", "pause"],
@@ -304,6 +305,27 @@ const bindings: Record<string, Record<string, string[]>> = {
     button: ["press"],
     "segmented-control": ["setValue"],
     "status-indicator": [],
+    "copy-button": ["copy"],
+  },
+  "saas-landing": {
+    button: ["press"],
+    tabs: ["setValue"],
+    switch: ["setChecked"],
+    toggle: ["setValue", "toggle", "setPressed"],
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+    collapsible: ["setOpen", "press"],
+    radio: ["setValue"],
+  },
+  "product-landing": {
+    "segmented-control": ["setValue"],
+    "product-configurator": ["choose", "setAddOn", "setQuantity", "increment", "decrement", "reset", "submit"],
+    button: ["press"],
+  },
+  "event-landing": {
+    button: ["press"],
+    toggle: ["setPressed"],
+    input: ["setValue", "clear"],
+    collapsible: ["setOpen", "press"],
     "copy-button": ["copy"],
   },
 }

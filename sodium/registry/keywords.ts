@@ -156,6 +156,7 @@ const aliases: Record<string, string[]> = {
     "JSON export",
     "form extraction",
   ],
+  "dog-ear-bookmark": ["dog ear", "dogear", "folded corner", "save for later", "favorite", "paper fold"],
   "dot-matrix": ["pixel display", "dot loader", "loading dots", "dot grid", "spinner", "success check"],
   "download-text": ["save file", "download blob", "download file", "export text", "save to file"],
   drawer: ["sheet", "side panel", "off canvas", "bottom sheet", "slide over", "edge panel"],
@@ -172,6 +173,7 @@ const aliases: Record<string, string[]> = {
   "effort-selector": ["reasoning effort", "thinking level", "model depth", "effort selector", "reasoning level"],
   "elastic-slider": ["range slider", "graduated slider", "ticks", "value slider", "elastic control", "numeric slider"],
   "evaluation-dashboard": ["eval results", "benchmark compare", "score delta", "test cases", "model evaluation"],
+  "event-landing": ["landing page", "festival website", "conference site", "program", "event website"],
   "execution-inspector": [
     "agent trace",
     "execution trace",
@@ -444,6 +446,7 @@ const aliases: Record<string, string[]> = {
   "plot-series": ["SVG", "time series", "sparkline", "line chart", "downsample", "area", "plot points"],
   popover: ["floating panel", "popover menu", "anchored panel", "light dismiss", "context popup", "popover"],
   portfolio: ["personal site", "case studies", "portfolio site", "personal website", "work showcase", "about page"],
+  "product-landing": ["landing page", "product page", "ecommerce", "storefront", "product launch", "shop"],
   "product-configurator": [
     "product builder",
     "options configurator",
@@ -545,6 +548,7 @@ const aliases: Record<string, string[]> = {
   "rolling-text": ["text roll", "odometer text", "rolling letters", "text transition", "replay text", "phrase roller"],
   "rotation-dial": ["angle dial", "rotation input", "degrees", "dial control", "angle picker", "rotate control"],
   "run-status": ["agent runs", "background tasks", "task status", "status pill", "run list", "active runs"],
+  "saas-landing": ["landing page", "software website", "marketing site", "product demo", "pricing page"],
   schedule: [
     "schedule days",
     "group by date",

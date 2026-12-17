@@ -228,6 +228,21 @@ async function open(page: Page, name: string) {
       return agent.act({ steps })
     }, steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
+    if (name === "saas-landing") {
+      await section.getByRole("button", { name: "Confirm plan" }).click()
+      await section.getByText(/Team selected for annual billing/).waitFor()
+      assert.ok(await section.getByRole("radio", { name: "Team" }).isChecked())
+      assert.equal(await section.getByRole("button", { name: "Annual" }).getAttribute("aria-pressed"), "true")
+    }
+    if (name === "product-landing") {
+      await section.getByRole("button", { name: "Configure · $848" }).waitFor()
+      await section.getByRole("button", { name: "Download quote" }).click()
+      const message = section.getByText("Quote downloaded")
+      await message.waitFor()
+      await section.getByRole("radio", { name: "Silver", exact: true }).first().click()
+      await message.waitFor({ state: "hidden" })
+      await section.getByRole("button", { name: "Configure · $788" }).waitFor()
+    }
     if (name === "agent-studio") {
       const button = (name: string) => section.getByRole("button", { name, exact: true })
       const hunks = section.locator('[data-slot="diff-review-hunk"]')

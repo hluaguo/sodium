@@ -1,4 +1,5 @@
 import { checkFoundations } from "./foundations.ts"
+import { checkEventLanding, checkProductLanding, checkSaasLanding } from "./landing-pages.ts"
 import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
 import { expect, test, type Page } from "@playwright/test"
@@ -7,6 +8,7 @@ import {
   uiItems,
   components,
   blocks,
+  templates,
   groupOf,
   FRAMEWORK_INFO,
   type Framework,
@@ -126,7 +128,9 @@ async function checkBlockLayout(page: Page, item: (typeof components)[number]) {
   const restingExpanded = await page.evaluate(
     () => document.querySelectorAll('.stage-demo [aria-expanded="true"]').length,
   )
-  const enabled = stage(page).locator('button:not([disabled]):not([aria-disabled="true"]):not([inert]):not([inert] *)')
+  const enabled = stage(page).locator(
+    'button:visible:not([disabled]):not([aria-disabled="true"]):not([inert]):not([inert] *)',
+  )
   const controls = kineticTypography.has(name) ? await enabled.all() : (await enabled.count()) ? [enabled.first()] : []
   for (const control of controls) {
     await control.scrollIntoViewIfNeeded()
@@ -789,7 +793,7 @@ async function checkDesktopPreview(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/templates")
   const templateTabs = page.getByRole("tablist", { name: "Templates" })
-  await expect(templateTabs.getByRole("tab")).toHaveCount(7)
+  await expect(templateTabs.getByRole("tab")).toHaveCount(templates.length)
   await templateTabs.getByRole("tab", { name: "Agent Studio", exact: true }).click()
   const studioCard = page.locator("#panel-agent-studio")
   await checkDesktopNotice(page, studioCard)
@@ -811,6 +815,12 @@ async function checkDesktopPreview(page: Page) {
   await expect(expand).toBeFocused()
   await page.getByRole("tab", { name: "Portfolio", exact: true }).click()
   await expect(page.locator("#panel-portfolio")).toBeVisible()
+  await page.goto("/templates#saas-landing")
+  await expect(page.locator("#panel-saas-landing")).toBeVisible()
+  await page.goto("/templates#product-landing")
+  await expect(templateTabs.getByRole("tab", { name: "Product Landing" })).toHaveAttribute("aria-selected", "true")
+  await page.getByRole("link", { name: "Morrow", exact: true }).click()
+  await expect(page.locator("#panel-product-landing")).toBeVisible()
   await page.goto("/templates/agent-studio")
   const docExpand = page.getByRole("button", { name: "Expand Agent Studio full page" })
   await docExpand.click()
@@ -1931,6 +1941,41 @@ async function checkThemeToggle(page: Page) {
   assert.equal(await page.evaluate(() => localStorage.getItem("sodium-theme")), "light")
 }
 
+async function checkCatalogBookmarks(page: Page) {
+  await page.setViewportSize({ width: 320, height: 760 })
+  await page.goto("/components?q=dog+ear")
+  const button = (name: string) => page.getByRole("button", { name, exact: true })
+  const save = button("Save Dog-Ear Bookmark")
+  const demo = button("Bookmark Harmonics")
+  await expect(demo).toBeVisible()
+  await expect
+    .poll(async () => {
+      const corner = await save.boundingBox()
+      const preview = await demo.boundingBox()
+      return !!corner && !!preview && corner.y + corner.height <= preview.y
+    })
+    .toBe(true)
+  await save.click()
+  await expect(save).toHaveAttribute("aria-pressed", "true")
+  await expect(demo).toHaveAttribute("aria-pressed", "false")
+  await button("Saved").click()
+  await expect(page).toHaveURL(/group=Saved/)
+  await page.reload()
+  await expect(save).toHaveAttribute("aria-pressed", "true")
+  await button("Clear filter").click()
+  await expect(page.locator(".cat-card")).toHaveCount(1)
+  await button("List").click()
+  await expect(page.locator(".catalog-index-row")).toHaveAttribute("href", "/components/dog-ear-bookmark")
+  await button("Demos").click()
+  await save.press("Space")
+  await expect(button("Browse demos")).toBeVisible()
+  await expect(button("Saved")).toBeFocused()
+  await page.reload()
+  await expect(page.locator(".cat-card")).toHaveCount(0)
+  await button("Browse demos").click()
+  await expect(button("Save Button")).toHaveAttribute("aria-pressed", "false")
+}
+
 async function checkCatalogs(page: Page) {
   await page.goto("/blocks/portfolio")
   const suggestion = page.locator('.not-found a[href="/templates/portfolio"]')
@@ -2207,6 +2252,7 @@ const withoutErrors =
 
 it.describe("shared", () => {
   it("catalogs", withoutErrors(checkCatalogs))
+  it("catalog bookmarks", withoutErrors(checkCatalogBookmarks))
   it("desktop preview", withoutErrors(checkDesktopPreview))
   it("recipes", withoutErrors(checkRecipes))
   it(
@@ -2217,6 +2263,9 @@ it.describe("shared", () => {
 })
 
 const pageChecks: Record<string, Record<string, (page: Page) => Promise<void>>> = {
+  "saas-landing": { "metric selection and billing": checkSaasLanding },
+  "product-landing": { "shared finish and quote": checkProductLanding },
+  "event-landing": { "program navigation and calendar": checkEventLanding },
   "agent-studio": {
     "desktop starters": checkStudioStarters,
     "inline activity": checkStudioActivity,

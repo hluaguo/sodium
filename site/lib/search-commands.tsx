@@ -2,6 +2,7 @@ import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { aliasesFor } from "@registry/keywords"
 import { variantsFor } from "@registry/variants"
 import { recipeHref, recipes } from "@registry/recipes"
+import { workHref, works } from "../playground/works"
 import { installPrompt, uiItems } from "./catalog.ts"
 import { FRAMEWORK_INFO } from "./catalog.ts"
 import {
@@ -93,6 +94,20 @@ const RECIPE_ENTRIES: Entry[] = recipes.map((recipe) => ({
 }))
 
 const RESOURCES: Entry[] = [
+  {
+    href: "/playground",
+    title: "Playground",
+    detail: "Interactive scenes with prompts and source",
+    kind: "Catalog",
+    keywords: ["playground", "interactive", "examples", "motion", "remix"],
+  },
+  ...works.map((work) => ({
+    href: workHref(work),
+    title: work.title,
+    detail: "Playground",
+    kind: "Playground",
+    keywords: ["playground", work.slug, work.component, work.summary],
+  })),
   {
     href: "/brand",
     title: "Brand kit",

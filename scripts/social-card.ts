@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url"
-import { createCanvas, GlobalFonts, Path2D, type SKRSContext2D } from "@napi-rs/canvas"
+import { createCanvas, GlobalFonts, loadImage, Path2D, type SKRSContext2D } from "@napi-rs/canvas"
 import { DOUBLET_LOWER_PATH, DOUBLET_UPPER_PATH } from "../site/lib/brand-mark.ts"
 import { DOT } from "../site/lib/dock-glyphs.ts"
 import { familyOf } from "../site/lib/discovery.ts"
@@ -65,6 +65,7 @@ function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
     if (meta.kind === "recipes") return patterns.layers
+    if (meta.kind === "playground") return meta.work ? patterns.letter : patterns.play
     if (meta.recipe) {
       if (meta.recipe.group === "Actions") return patterns.check
       if (meta.recipe.group === "Data")
@@ -128,7 +129,7 @@ for (const [name, alias] of [
   if (!GlobalFonts.registerFromPath(fileURLToPath(path), alias)) throw new Error("Missing font: " + name)
 }
 
-export function socialCard(meta: PageMeta) {
+export async function socialCard(meta: PageMeta) {
   const canvas = createCanvas(1200, 630)
   const ctx = canvas.getContext("2d")
   const palette = meta.item?.category === "Motion" || meta.path === "/docs/mcp" ? night : ink
@@ -150,18 +151,29 @@ export function socialCard(meta: PageMeta) {
   ctx.font = '600 44px "Sodium Archivo"'
   ctx.letterSpacing = "-1.4px"
   ctx.fillText("Sodium", 144, 108)
-  dotField(ctx, glyph(meta), palette.text)
+  if (meta.work && meta.work.slug !== "split-flap") {
+    const cover = await loadImage(
+      fileURLToPath(new URL(`../public/playground-assets/${meta.work.slug}.png`, import.meta.url)),
+    )
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(728, 104, 416, 416, 32)
+    ctx.clip()
+    ctx.imageSmoothingEnabled = meta.work.slug === "paper-shredder"
+    ctx.drawImage(cover, 728, 104, 416, 416)
+    ctx.restore()
+  } else dotField(ctx, glyph(meta), palette.text)
   const title = heading(ctx, socialTitle(meta))
   const top = 340 - (title.size * title.lines.length) / 2
   for (const [i, line] of title.lines.entries()) ctx.fillText(line, 72, top + title.size * (i + 0.84))
   ctx.fillStyle = palette.muted
   ctx.font = '450 23px "Sodium Mono"'
   ctx.letterSpacing = "0px"
-  const kind = meta.item ? itemKind(meta.item) : (meta.guide?.group ?? "Library")
+  const kind = meta.work ? "Playground" : meta.item ? itemKind(meta.item) : (meta.guide?.group ?? "Library")
   ctx.fillText(kind.toUpperCase(), 76, top - 20)
   ctx.font = '400 24px "Sodium Mono"'
   ctx.letterSpacing = "-0.8px"
-  ctx.fillText("React 19  ·  Solid 2  ·  MIT", 76, 556)
+  ctx.fillText(meta.kind === "playground" ? "Interactive demo  ·  Solid 2" : "React 19  ·  Solid 2  ·  MIT", 76, 556)
   ctx.fillStyle = palette.text
   ctx.textAlign = "right"
   ctx.fillText("sodium-ui.dev", 1124, 556)

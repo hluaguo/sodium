@@ -35,6 +35,8 @@ const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blo
 const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
 const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
 const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
+const Playground = lazy(() => import("./pages/playground").then((m) => ({ default: m.Playground })))
+const WorkPage = lazy(() => import("./pages/playground").then((m) => ({ default: m.WorkPage })))
 const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 const Sidebar = lazy(() => import("./lib/sidebar"))
@@ -52,6 +54,8 @@ function preloadRoute(href: string): Promise<unknown> {
   if (clean === "/templates") return Templates.preload()
   if (clean === "/primitives") return Primitives.preload()
   if (clean === "/recipes" || clean.startsWith("/recipes/")) return Recipes.preload()
+  if (clean === "/playground") return Playground.preload()
+  if (clean.startsWith("/playground/")) return WorkPage.preload()
   if (clean === "/brand") return BrandPage.preload()
   if (clean === "/docs" || clean.startsWith("/docs/"))
     return Promise.all([GuidePage.preload(), Sidebar.preload(), Toc.preload()])
@@ -280,6 +284,7 @@ function Footer() {
             GitHub
           </a>
           <a href="/recipes">Recipes</a>
+          <a href="/playground">Playground</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -338,6 +343,7 @@ function App() {
     isCatalog() ||
     isPrimitives() ||
     isTemplatesIndex() ||
+    meta()?.kind === "playground" ||
     meta()?.kind === "recipes" ||
     meta()?.kind === "recipe"
 
@@ -377,6 +383,12 @@ function App() {
                     </Match>
                     <Match when={isTemplatesIndex()}>
                       <Templates />
+                    </Match>
+                    <Match when={meta()?.work} keyed>
+                      {(work) => <WorkPage work={work} />}
+                    </Match>
+                    <Match when={meta()?.kind === "playground"}>
+                      <Playground />
                     </Match>
                     <Match when={meta()?.kind === "recipes"}>
                       <Recipes />

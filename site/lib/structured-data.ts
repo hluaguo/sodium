@@ -3,6 +3,7 @@ import { REPOSITORY } from "./repository.ts"
 import { FAQ } from "./faq.ts"
 import { familyOf, orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { recipeHref, recipes } from "../../sodium/registry/recipes.ts"
+import { works, workHref } from "../playground/works.ts"
 import {
   absoluteUrl,
   ALTERNATE_NAMES,
@@ -106,6 +107,26 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
       break
     case "templates":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(TEMPLATES) }))
+      break
+    case "playground":
+      if (meta.work) {
+        graph.push(webPage("WebPage", { isAccessibleForFree: true }))
+        break
+      }
+      graph.push(
+        webPage("CollectionPage", {
+          mainEntity: {
+            "@type": "ItemList",
+            numberOfItems: works.length,
+            itemListElement: works.map((work, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: work.title,
+              url: absoluteUrl(workHref(work)),
+            })),
+          },
+        }),
+      )
       break
     case "recipes":
       graph.push(

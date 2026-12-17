@@ -2,6 +2,12 @@
 
 A template is a full-page or multi-page application blueprint. It assembles blocks, components and primitives into an end-to-end experience. It owns page layout and shared state while each section remains usable on another page.
 
+[SaaS Landing](https://sodium-ui.dev/templates/saas-landing) opens a metric from the hero in Metric Explorer. Try **Requests**, then compare monthly and annual prices. The [example](../sodium/registry/solid/examples/saas-landing.tsx) uses sample data and confirms the selected plan locally. Connect `pricing.onConfirm` to your checkout.
+
+[Product Landing](https://sodium-ui.dev/templates/product-landing) puts the first product option beside the main preview. Change the finish there or in the configurator and both images update. The button shows the total including add-ons and quantity. The [example](../sodium/registry/solid/examples/product-landing.tsx) uses `product.onAction` to download an itemized quote.
+
+[Event Landing](https://sodium-ui.dev/templates/event-landing) pairs an illustrated poster with a searchable program and directions. The [example](../sodium/registry/solid/examples/event-landing.tsx) downloads an iCalendar file. The `onCalendar` callback receives every bookmarked screening, including those hidden by a search. With no bookmarks it receives the full program.
+
 [Data Explorer](https://sodium-ui.dev/templates/data-explorer) pairs CSV Import and Column Profile with Data Table. Open a file, choose a column, then select a category, a histogram range or the empty cells. Search words match across columns. A new search resets the column filter. Changing search or filters clears the selection. Sorting and paging preserve it. Open a row from the first column to see every field and copy the row into a spreadsheet.
 
 The [standalone example](https://sodium-ui.dev/preview?example=data-explorer) works in memory. Export saves the selected rows across pages, or every matching row when none are selected. The CSV follows the table sort order. Copy and export prefix formula-like text with an apostrophe and keep signed decimals. [React source](../sodium/registry/react/ui/data-explorer.tsx) · [Solid source](../sodium/registry/solid/ui/data-explorer.tsx)

@@ -13,6 +13,7 @@ import {
 } from "../lib/catalog.ts"
 import { variantsFor, type Variant } from "@registry/variants"
 import { recipeHref, recipesFor } from "@registry/recipes"
+import { workHref, works } from "../playground/works"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
@@ -104,6 +105,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const docs = () => api()?.sources[framework()]
   const variants = createMemo(() => variantsFor(props.item.name))
   const recipes = createMemo(() => recipesFor(props.item.name))
+  const scenes = createMemo(() => works.filter((work) => work.component === props.item.name))
 
   const isTemplate = () => props.item.layer === "template"
   const siblings = createMemo(() =>
@@ -225,6 +227,20 @@ function ComponentDocs(props: { item: RegistryItem }) {
         </section>
       </Show>
 
+      <Show when={scenes().length}>
+        <section id="playground" data-agent-hidden>
+          <h2>Playground</h2>
+          <For each={scenes()}>
+            {(work) => (
+              <a class="component-recipe" href={workHref(work)}>
+                <strong>{work.title}</strong>
+                <ArrowRightIcon />
+                <span>{work.summary}</span>
+              </a>
+            )}
+          </For>
+        </section>
+      </Show>
       <Show when={recipes().length}>
         <section id="recipes" data-agent-hidden>
           <h2>Recipes</h2>

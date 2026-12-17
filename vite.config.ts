@@ -8,6 +8,7 @@ import { defineConfig, type Plugin, type ViteDevServer } from "vite"
 import { demoDependencies, sdkControls } from "./sodium/scripts/demos.ts"
 import { demoSteps } from "./sodium/registry/scenarios.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
+import { routeFiles } from "./scripts/route-entries.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -110,7 +111,7 @@ function sodiumDocs(): Plugin {
         if (facade.startsWith(`\0${PREFIX}api/`)) key = `api/${facade.slice(`\0${PREFIX}api/`.length)}`
         else {
           const rel = relative(repoRoot, facade).replaceAll("\\", "/")
-          if (rel.startsWith("site/pages/") || rel === "site/lib/sidebar.tsx" || rel === "site/lib/toc.tsx") key = rel
+          if (routeFiles.has(rel)) key = rel
         }
         if (key) chunks[key] = { file: "/" + output.fileName, imports, css }
       }
