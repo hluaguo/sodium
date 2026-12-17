@@ -32,6 +32,6 @@ export const SECTIONS = [
     label: "Docs",
     shortLabel: "Docs",
     icon: "docs",
-    match: (p: string) => p === "/docs" || p.startsWith("/docs/") || p === "/recipes" || p.startsWith("/recipes/"),
+    match: (p: string) => /^\/(docs|recipes|playground)(\/|$)/.test(p),
   },
 ] as const

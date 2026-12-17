@@ -1,0 +1,83 @@
+.sunset-player {
+  aspect-ratio: 4 / 5;
+}
+.sunset-track {
+  position: absolute;
+  inset: 17.7778% 12.5% auto;
+  height: 42.2222%;
+}
+.sunset-track [data-slot="slider-thumb"] {
+  top: var(--sun-y) !important;
+}
+.sunset-tip {
+  position: absolute;
+  top: var(--sun-y);
+  left: var(--progress);
+  translate: -50% calc(-100% - 8.2cqw);
+  white-space: nowrap;
+  font: 520 3.6cqw var(--sd-font-mono);
+  padding: 0.75cqw 2cqw;
+  color: white;
+  border-radius: 2cqw;
+  background: #101326c9;
+  opacity: 0;
+  transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  pointer-events: none;
+}
+.sunset-track:has(:focus-visible, [data-dragging], [data-slot="slider-thumb"]:hover) .sunset-tip {
+  opacity: 1;
+}
+.sunset-controls {
+  position: absolute;
+  inset: 77% 6% 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sunset-song {
+  display: grid;
+  gap: 1cqw;
+}
+.sunset-song strong {
+  font:
+    650 6.66cqw/1.1 "Archivo Variable",
+    var(--sd-font);
+  letter-spacing: -0.035em;
+}
+.sunset-song span {
+  font: 500 3.6cqw/1.4 var(--sd-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+}
+.sunset-transport {
+  display: flex;
+  gap: 1.5cqw;
+  align-items: center;
+}
+.sunset-transport button[data-slot="button"] {
+  color: inherit;
+  width: 12cqw;
+  height: 12cqw;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  border: 0;
+  scale: 1;
+  touch-action: manipulation;
+}
+.sunset-transport button[data-slot="button"]:hover {
+  background: #ffffff12;
+}
+.sunset-transport button[data-slot="button"] svg {
+  width: 7.5cqw;
+  height: 7.5cqw;
+}
+.sunset-transport button[data-variant="primary"] {
+  color: #101326;
+  background: #fff9e8;
+  width: 14.25cqw;
+  height: 14.25cqw;
+}
+.sunset-transport button[data-variant="primary"]:hover {
+  background: #ffe2b0;
+}

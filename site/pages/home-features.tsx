@@ -245,6 +245,9 @@ export function HomeFeatures() {
         <header class="home-heading" data-agent-hidden>
           <h2 id="home-features-title">Frameworks and tools</h2>
           <div class="home-feature-links">
+            <a class="home-link" href="/playground">
+              Playground <ArrowRightIcon />
+            </a>
             <a class="home-link" href="/recipes">
               Recipes <ArrowRightIcon />
             </a>

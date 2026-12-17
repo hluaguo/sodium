@@ -1,0 +1,195 @@
+.play-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(21rem, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 5rem);
+  font-family: var(--sd-font);
+  color: var(--sd-fg);
+}
+.play-art {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  user-select: none;
+  border-radius: var(--sd-radius-xl);
+  color: #fff9e8;
+  background: #171622;
+  --sd-ring: #fff9e8;
+}
+.play-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.play-title {
+  position: absolute;
+  top: 0;
+  inset-inline: 6%;
+  height: 12%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.play-title h1 {
+  display: flex;
+  align-items: center;
+  gap: 1.5cqw;
+  margin: 0;
+  font:
+    680 6cqw/1 "Archivo Variable",
+    var(--sd-font);
+  letter-spacing: -0.04em;
+}
+.play-title img {
+  width: 7cqw;
+  height: 7cqw;
+}
+.play-title span {
+  font: 500 3.25cqw/1 var(--sd-font-mono);
+  letter-spacing: -0.04em;
+}
+.play-art :is([data-slot="slider"], [data-slot="slider-control"], [data-slot="slider-track"]) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+.play-art [data-slot="slider-thumb"] {
+  width: 12.8cqw;
+  height: 12.8cqw;
+  border: none;
+  background: none;
+  cursor: grab;
+  scale: 1;
+}
+.play-art [data-slot="slider-thumb"][data-dragging] {
+  cursor: grabbing;
+}
+.play-art [data-slot="slider-thumb"]:has(:focus-visible) {
+  outline: 2px dashed var(--sd-ring);
+  outline-offset: 4px;
+}
+.play-art [data-slot="slider-indicator"] {
+  display: none;
+}
+.play-panel {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  font-size: var(--sd-text-sm);
+  line-height: 1.55;
+}
+@media (min-width: 761px) {
+  .play-panel {
+    padding-block-start: clamp(0.5rem, 2svh, 1.5rem);
+  }
+}
+.play-intro,
+.play-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.play-intro h2:not([data-slot]) {
+  margin: 0;
+  font:
+    650 clamp(1.5rem, 2.6vw, 2.25rem)/1.1 "Archivo Variable",
+    var(--sd-font);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.play-panel p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.play-panel p,
+.play-intro button[data-slot="button"] {
+  color: var(--site-subtle, var(--sd-muted-fg));
+}
+.play-intro button[data-slot="button"] {
+  min-height: 2.5rem;
+  font-size: var(--sd-text-sm);
+}
+.play-status {
+  font-weight: 500;
+}
+.play-status output {
+  font-family: var(--sd-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.play-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.play-paths button[data-slot] {
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.play-paths button[aria-pressed="true"] {
+  border-color: var(--sd-fg);
+}
+.play-setting {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding-block: 1.25rem 0.5rem;
+  border-top: 1px solid var(--sd-border);
+}
+.play-setting strong {
+  font-weight: 550;
+}
+.play-setting p {
+  grid-column: 1 / -1;
+}
+.play-setting [data-sd-segmented] {
+  justify-self: end;
+  --sd-selected: light-dark(var(--sd-surface), oklch(0.4 0 0));
+  background: var(--site-well, var(--sd-muted));
+}
+.play-setting [data-slot="segmented-control-item"] {
+  padding-inline: 0.5rem;
+}
+@media (max-width: 760px) {
+  .play-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+    margin-inline: auto;
+    max-width: 27rem;
+  }
+  .play-art {
+    width: min(100%, max(16rem, 42svh));
+    margin-inline: auto;
+    border-radius: var(--sd-radius-lg);
+  }
+  .play-panel {
+    gap: 0.5rem;
+  }
+  .play-intro h2:not([data-slot]) {
+    font-size: 1.375rem;
+  }
+  .play-setting {
+    padding-top: 1rem;
+  }
+}
+@media (max-width: 420px) {
+  .play-setting {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .play-setting [data-sd-segmented] {
+    justify-self: stretch;
+  }
+}

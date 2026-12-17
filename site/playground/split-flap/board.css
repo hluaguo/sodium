@@ -1,0 +1,65 @@
+.departure-scene {
+  aspect-ratio: 4 / 5;
+  display: grid;
+  align-items: center;
+  padding-top: 12cqw;
+  background: #151515;
+  color: #fafafa;
+}
+.departure-board {
+  display: grid;
+  gap: 10cqw;
+  padding-inline: 6cqw;
+  width: 100%;
+  min-width: 0;
+  color: #fafafa;
+}
+.departure-heading {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font: 600 7cqw/1 var(--sd-font);
+  letter-spacing: -0.04em;
+}
+.departure-heading svg {
+  width: 8cqw;
+  height: 8cqw;
+}
+.departure-board [data-slot="split-flap"] {
+  --sd-bg: #fafafa;
+  --sd-fg: #242424;
+  --sd-radius-sm: 1.25cqw;
+}
+.departure-board [data-slot="split-flap-board"] {
+  gap: 10cqw;
+}
+.departure-board [data-sd-flap-row] {
+  position: relative;
+  gap: 1cqw;
+}
+.departure-board [data-sd-flap-row]::before,
+.departure-board [data-sd-flap-row]:nth-child(2)::after {
+  position: absolute;
+  bottom: calc(100% + 1.5cqw);
+  color: #b9b9b9;
+  font: 500 3cqw/1 var(--sd-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.departure-board [data-sd-flap-row]:first-child::before {
+  content: "Destination";
+}
+.departure-board [data-sd-flap-row]:nth-child(2)::before {
+  content: "Time";
+}
+.departure-board [data-sd-flap-row]:nth-child(2)::after {
+  content: "Platform";
+  right: 0;
+}
+.departure-board [data-sd-flap-row]:last-child::before {
+  content: "Status";
+}
+.departure-board [data-sd-flap-tile] {
+  font-size: 8cqw;
+  aspect-ratio: 0.68;
+}

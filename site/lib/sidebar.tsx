@@ -1,6 +1,7 @@
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
 import { createEffect, createSignal, For, Match, onSettled, Switch } from "solid-js"
 import { recipes } from "@registry/recipes"
+import { works } from "../playground/works"
 import { itemHref, type RegistryItem } from "./catalog.ts"
 import {
   BLOCK_GROUPS,
@@ -141,6 +142,9 @@ function GuideSidebarLinks() {
         </a>
         <a href="/recipes">
           Recipes <span class="nav-count">{recipes.length}</span>
+        </a>
+        <a href="/playground">
+          Playground <span class="nav-count">{works.length}</span>
         </a>
       </div>
     </>

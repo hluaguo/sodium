@@ -52,7 +52,13 @@
         "!sodium-mcp/tests/**"
       ],
       "env": ["SODIUM_SITE_HISTORY"],
-      "outputs": ["dist/**", "public/docs/*.md", "public/sodium-mcp.md", "public/.well-known/agent-skills/**"]
+      "outputs": [
+        "dist/**",
+        "public/docs/*.md",
+        "public/playground-assets/**",
+        "public/sodium-mcp.md",
+        "public/.well-known/agent-skills/**"
+      ]
     },
     "//#test:browser": {
       "dependsOn": ["//#build:site", "sodium#parity:build", "sodium-mcp#build"],

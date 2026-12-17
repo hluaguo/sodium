@@ -50,6 +50,9 @@ export default function MobileMenu(props: { open: boolean; onOpenChange: (open: 
             </div>
           </Show>
           <div class="mobile-menu-meta">
+            <a href="/playground" class="chip-link">
+              Playground
+            </a>
             <a href="/brand" class="chip-link">
               Brand kit
             </a>

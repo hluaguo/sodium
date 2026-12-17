@@ -3,6 +3,7 @@ import { currentPath } from "./redirects.ts"
 import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/registry/recipes.ts"
+import { works, workHref, type Work } from "../playground/works.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
 export const SITE_NAME = "Sodium"
@@ -24,6 +25,7 @@ export type PageMeta = {
     | "templates"
     | "recipes"
     | "recipe"
+    | "playground"
     | "primitives"
     | "component"
     | "block"
@@ -37,6 +39,7 @@ export type PageMeta = {
   item?: RegistryItem
   guide?: GuideMeta
   recipe?: Recipe
+  work?: Work
 }
 
 const HOME: Crumb = { name: SITE_NAME, path: "/" }
@@ -45,6 +48,7 @@ const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
 const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
 const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
 const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
+const PLAYGROUND: Crumb = { name: "Playground", path: "/playground" }
 const DOCS: Crumb = { name: "Docs", path: "/docs" }
 const LLMS: Alternate = { href: "/llms.txt", title: "Sodium for agents (llms.txt)" }
 
@@ -150,6 +154,21 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [LLMS],
     }
   }
+  if (path === PLAYGROUND.path || path.startsWith(PLAYGROUND.path + "/")) {
+    const work = works.find((entry) => workHref(entry) === path)
+    if (!work && path !== PLAYGROUND.path) return
+    return {
+      kind: "playground",
+      path,
+      work,
+      title: work ? work.title + " · Sodium Playground" : "Playground · Sodium UI",
+      description:
+        work?.summary ??
+        "Play with Sodium UI components in interactive scenes. Tune the motion, share a moment, copy a prompt for Sodium MCP or download the source.",
+      crumbs: work ? [HOME, PLAYGROUND, { name: work.title, path }] : [HOME, PLAYGROUND],
+      markdown: [],
+    }
+  }
   if (path === RECIPES.path) {
     return {
       kind: "recipes",
@@ -203,6 +222,8 @@ export function sitePaths(): string[] {
     ...orderedBlocks.map(itemHref),
     TEMPLATES_CRUMB.path,
     ...TEMPLATES.map(itemHref),
+    PLAYGROUND.path,
+    ...works.map(workHref),
     RECIPES.path,
     ...recipes.map(recipeHref),
     PRIMITIVES_CRUMB.path,
@@ -230,6 +251,8 @@ export function socialImage(meta?: PageMeta) {
   const path = home ? "/og.png" : `/og${meta.path}.png`
   const alt = home
     ? "Sodium UI components for humans and agents"
-    : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
+    : meta.kind === "playground"
+      ? meta.title
+      : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
   return { path, url: absoluteUrl(path), alt }
 }
