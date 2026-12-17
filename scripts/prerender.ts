@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { redirects } from "../site/lib/redirects.ts"
+import { routeEntryKeys } from "./route-entries.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
 import { primitiveNote } from "../sodium/registry/primitive-notes.ts"
@@ -522,37 +523,6 @@ try {
     readFileSync(new URL("../node_modules/.vite/route-manifest.json", import.meta.url), "utf8"),
   )
 } catch {}
-
-function routeEntryKeys(meta: PageMeta): string[] {
-  switch (meta.kind) {
-    case "home":
-      return ["site/pages/home.tsx"]
-    case "components":
-      return ["site/pages/catalog.tsx"]
-    case "blocks":
-      return ["site/pages/blocks.tsx"]
-    case "templates":
-      return ["site/pages/templates.tsx"]
-    case "primitives":
-      return ["site/pages/primitives.tsx"]
-    case "recipes":
-    case "recipe":
-      return ["site/pages/recipes.tsx"]
-    case "brand":
-      return ["site/pages/brand.tsx"]
-    case "guide":
-      return ["site/pages/guides.tsx", "site/lib/sidebar.tsx", "site/lib/toc.tsx"]
-    case "component":
-    case "block":
-    case "template":
-      return [
-        "site/pages/component.tsx",
-        "site/lib/sidebar.tsx",
-        "site/lib/toc.tsx",
-        ...(meta.item ? [`api/${meta.item.name}`] : []),
-      ]
-  }
-}
 
 function routeAssetTags(template: string, meta: PageMeta) {
   const seenJs = new Set<string>()

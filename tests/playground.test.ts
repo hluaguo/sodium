@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { routeEntryKeys, routeFiles } from "../scripts/route-entries.ts"
 import { pageMeta, sitePaths, structuredData } from "../site/lib/seo.ts"
 import { works, workHref } from "../site/playground/works.ts"
 import { limits, readWindow, shareWindow, sleepModes, windowState } from "../site/playground/rain-window/state.ts"
@@ -15,6 +16,16 @@ test("Playground links point to canonical, prerendered scenes", () => {
     assert.equal(pageMeta(url + "/")?.work, work)
   }
   assert.equal(pageMeta("/playground/unknown"), undefined)
+})
+
+test("Playground prerendering preloads the gallery and only the requested scene", () => {
+  const gallery = "site/pages/playground.tsx"
+  assert.deepEqual(routeEntryKeys(pageMeta("/playground")!), [gallery])
+  for (const work of works) {
+    const keys = routeEntryKeys(pageMeta(workHref(work))!)
+    assert.deepEqual(keys, [gallery, `site/playground/${work.slug}/index.tsx`])
+    for (const key of keys) assert.ok(routeFiles.has(key), key)
+  }
 })
 
 test("Rain Window preserves the cat between thresholds, including across shares", () => {
