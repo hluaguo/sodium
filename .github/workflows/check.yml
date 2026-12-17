@@ -16,10 +16,8 @@ permissions:
 jobs:
   check:
     name: Check
-    # A dev push already checks this update. Forks can also have a branch named dev.
     if: >-
       github.event_name != 'pull_request' ||
-      github.event.action != 'synchronize' ||
       github.event.pull_request.head.repo.id != github.event.repository.id ||
       github.head_ref != 'dev' || github.base_ref != 'main'
     runs-on: ubuntu-latest
@@ -58,13 +56,10 @@ jobs:
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
-      - if: failure()
-        uses: actions/upload-artifact@v4
+      - if: failure() && hashFiles('tests/results/blob/*.zip') != ''
+        uses: ./.github/actions/report
         with:
-          name: blob-inline
-          path: tests/results/blob
-          if-no-files-found: ignore
-          retention-days: 7
+          name: browser-report
 
   static:
     name: Static
@@ -78,19 +73,19 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          role: static
+          role: workspace
       - run: node --run check:ci -- --static
         env:
           CHECK_PLAN: ${{ needs.check.outputs.plan }}
 
   browser:
     name: Browser (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: check
+    needs: [check, static]
     if: needs.check.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         shard: ${{ fromJSON(needs.check.outputs.shards) }}
     steps:
@@ -105,39 +100,7 @@ jobs:
           name: browser
       - run: tar --zstd -xf browser.tar.zst
       - run: node node_modules/@playwright/test/cli.js test --test-list tests/results/shards/${{ matrix.shard }}.txt
-        env:
-          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
-      - if: failure()
-        uses: actions/upload-artifact@v4
+      - if: failure() && hashFiles('tests/results/blob/*.zip') != ''
+        uses: ./.github/actions/report
         with:
-          name: blob-${{ matrix.shard }}
-          path: tests/results/blob
-          if-no-files-found: ignore
-          retention-days: 7
-
-  report:
-    name: Browser report
-    needs: [check, browser]
-    if: failure() && (needs.check.result == 'failure' || needs.browser.result == 'failure')
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: blob-*
-          path: blobs
-          merge-multiple: true
-      - uses: ./.github/actions/setup
-        if: hashFiles('blobs/*.zip') != ''
-        with:
-          role: browser
-      - run: node node_modules/@playwright/test/cli.js merge-reports --reporter html blobs
-        if: hashFiles('blobs/*.zip') != ''
-      - uses: actions/upload-artifact@v4
-        if: hashFiles('blobs/*.zip') != ''
-        with:
-          name: browser-report
-          path: playwright-report
-          retention-days: 7
+          name: browser-report-${{ matrix.shard }}

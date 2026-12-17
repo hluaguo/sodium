@@ -94,8 +94,8 @@ export function listBrowserTests(plan: CheckPlan) {
 
 export function shardCount(cases: BrowserCase[]) {
   const seconds = cases.reduce((sum, item) => sum + item.seconds, 0)
-  const targetWorkerSeconds = 75
-  return Math.min(cases.length, 12, Math.max(1, Math.round(seconds / targetWorkerSeconds)))
+  const targetWorkerSeconds = 180
+  return Math.min(cases.length, 4, Math.max(1, Math.round(seconds / targetWorkerSeconds)))
 }
 
 export function splitTests(cases: BrowserCase[], count: number) {

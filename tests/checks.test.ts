@@ -10,6 +10,7 @@ import { changeSet, formatWorkspaces } from "../scripts/changes.ts"
 import { affectedPlan, fullPlan, taskNames } from "../scripts/checks.ts"
 import { browserCases, parseShard, shardCount, splitTests } from "../scripts/browser-tests.ts"
 import { registryChanges, sitePreviewFiles } from "../scripts/component-checks.ts"
+import { runtimeKey } from "../scripts/runtime.ts"
 
 test("changed checks include consumers and fall back to the full gate for shared or unknown inputs", () => {
   const affectedChecks = (files: string[]) => affectedPlan(files).checks
@@ -94,7 +95,7 @@ test(
   (t) => {
     const { cwd, git, write, commit } = checkout(t)
     const copy = (path: string) => cpSync(path, join(cwd, path), { recursive: true, verbatimSymlinks: true })
-    for (const file of [".gitignore", "scripts/ci.ts", "scripts/changes.ts"]) copy(file)
+    for (const file of [".gitignore", "scripts/ci.ts", "scripts/changes.ts", "scripts/runtime.ts"]) copy(file)
     for (const dir of formatWorkspaces) {
       copy(join(dir, "package.json"))
       copy(join(dir, ".oxfmtrc.json"))
@@ -113,7 +114,14 @@ test(
     write("README.md", "# Docs\n")
     assert.match(run("scripts/ci.ts", "--setup"), /mode=format/)
     const setup = parse(readFileSync(".github/actions/setup/action.yml", "utf8"))
-    const format = setup.runs.steps.find((step: { id: string }) => step.id === "format")
+    const step = (id: string) => setup.runs.steps.find((item: { id: string }) => item.id === id)
+    const output = join(cwd, ".git", "cache-keys")
+    execFileSync("bash", ["-e", "-c", step("key").run], {
+      cwd,
+      env: { ...env, GITHUB_OUTPUT: output, MANIFEST_HASH: "frozen" },
+    })
+    assert.equal(readFileSync(output, "utf8"), `runtime=${runtimeKey()}\ndeps=${runtimeKey()}-frozen\n`)
+    const format = step("format")
     for (const cached of globSync(format.with.path.trim().split("\n"))) copy(cached)
     assert.match(run("--run", "check:ci"), /shards=\[\]/)
     write("sodium-mcp/AGENTS.md", "#    Unformatted\n")
@@ -292,6 +300,36 @@ test("the task graph shares one registry and omits unneeded builds", () => {
   }
 })
 
+test("CI runners share caches within a Node major", () => {
+  assert.equal(runtimeKey("26.13.1"), runtimeKey("26.15.0"))
+  assert.notEqual(runtimeKey("26.15.0"), runtimeKey("27.0.0"))
+})
+
+test("deployment uses only the history-aware production builds", { skip: process.platform !== "linux" }, (t) => {
+  const { cwd, git } = checkout(t)
+  git("commit", "--allow-empty", "-m", "base")
+  writeFileSync(
+    join(cwd, "turbo"),
+    `#!/usr/bin/env node
+console.log(JSON.stringify({ args: process.argv.slice(2), history: process.env.SODIUM_SITE_HISTORY, runtime: process.env.SODIUM_RUNTIME }))
+`,
+    { mode: 0o755 },
+  )
+  const result = execFileSync(process.execPath, [join(process.cwd(), "scripts/ci.ts"), "--deploy"], {
+    cwd,
+    env: { PATH: cwd + delimiter + process.env.PATH, GITHUB_EVENT_NAME: "push" },
+    encoding: "utf8",
+  })
+  const { args, history, runtime } = JSON.parse(result)
+  assert.deepEqual(
+    args.filter((arg: string) => arg.includes("#")),
+    ["//#build:registry", "//#build:site"],
+  )
+  assert.match(history, /^[0-9a-f]{64}$/)
+  assert.equal(runtime, runtimeKey())
+  assert.ok(!args.includes("--force"))
+})
+
 const suite = (projectName: string, groups: string[], file = projectName + ".spec.ts") => ({
   file,
   title: file,
@@ -340,9 +378,10 @@ test("weighted shards bound fan-out, split expensive tests and cover every case 
   const cases = browserCases(files, fullPlan)
   assert.equal(shardCount([]), 0)
   assert.equal(shardCount(cases), 1)
-  assert.equal(shardCount(Array(9).fill({ seconds: 10 })), 1)
-  assert.equal(shardCount(Array(15).fill({ seconds: 10 })), 2)
-  assert.equal(shardCount(Array(200).fill({ seconds: 12 })), 12)
+  assert.equal(shardCount(Array(327).fill({ seconds: 0.7 })), 1)
+  assert.equal(shardCount(Array(43).fill({ seconds: 10 })), 2)
+  assert.equal(shardCount(Array(72).fill({ seconds: 10 })), 4)
+  assert.equal(shardCount(Array(200).fill({ seconds: 12 })), 4)
   const shards = splitTests(cases, 2)
   assert.deepEqual(shards.flat().sort(), cases.map((item) => item.title).sort())
   for (const shard of shards) assert.equal(shard.filter((name) => name.startsWith("[mcp]")).length, 1)

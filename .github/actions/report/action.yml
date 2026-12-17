@@ -1,0 +1,17 @@
+name: Upload Playwright report
+description: Convert failure traces to HTML on the runner that collected them
+inputs:
+  name:
+    description: Report artifact name
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: node node_modules/@playwright/test/cli.js merge-reports --reporter html tests/results/blob
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: playwright-report
+        if-no-files-found: error
+        retention-days: 7

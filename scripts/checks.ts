@@ -7,6 +7,7 @@ import { hasBrowserTests, parseShard, type BrowserSelection } from "./browser-te
 import { uiItems as catalog } from "../sodium/registry/registry.ts"
 import { changeSet, formatWorkspaces, isFormatPath } from "./changes.ts"
 import { affectedComponents, registryChanges, sitePreviewFiles } from "./component-checks.ts"
+import { runtimeKey } from "./runtime.ts"
 import { entryName, isKeyed } from "../sodium/scripts/definition-inputs.ts"
 
 const fullSuite = [
@@ -168,7 +169,7 @@ export function runTasks(tasks: string[], selection: BrowserSelection, force = f
   if (!tasks.length) return
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    SODIUM_RUNTIME: `${process.platform}-${process.arch}-${process.version}`,
+    SODIUM_RUNTIME: runtimeKey(),
     SODIUM_REGISTRY_DIR: "../public",
     SODIUM_COMPONENTS: JSON.stringify(selection.plan.components),
     SODIUM_BROWSER_PLAN: JSON.stringify(selection),

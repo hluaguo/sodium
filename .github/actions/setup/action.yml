@@ -2,13 +2,12 @@ name: Set up Sodium
 description: Restore only the tools needed by this job
 inputs:
   role:
-    description: Check changes, run static checks or use a prepared browser build
+    description: Select tools for changed files (check), static checks and deployment (workspace) or a prepared build (browser)
     required: true
 runs:
   using: composite
   steps:
     - uses: actions/setup-node@v6
-      id: node
       with:
         node-version: 26
         package-manager-cache: false
@@ -20,7 +19,12 @@ runs:
     - id: key
       if: steps.setup.outputs.mode != 'skip'
       shell: bash
-      run: echo "deps=${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'sodium/package.json', 'sodium-mcp/package.json', '.npmrc') }}" >> "$GITHUB_OUTPUT"
+      env:
+        MANIFEST_HASH: ${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'sodium/package.json', 'sodium-mcp/package.json', '.npmrc') }}
+      run: |
+        runtime=$(node scripts/runtime.ts)
+        echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+        echo "deps=$runtime-$MANIFEST_HASH" >> "$GITHUB_OUTPUT"
     # Seed the formatter from the frozen workspace on a miss. Only docs jobs download it.
     - uses: actions/cache@v5
       id: format
@@ -48,10 +52,10 @@ runs:
     - uses: actions/cache@v5
       id: pnpm
       if: >-
-        inputs.role == 'static' || steps.setup.outputs.mode == 'workspace' ||
+        inputs.role == 'workspace' || steps.setup.outputs.mode == 'workspace' ||
         (steps.deps.outcome == 'success' && steps.deps.outputs.cache-hit != 'true')
       with:
-        key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package.json') }}
+        key: pnpm-${{ steps.key.outputs.runtime }}-${{ hashFiles('package.json') }}
         path: ~/setup-pnpm/node_modules
     - if: steps.pnpm.outputs.cache-hit == 'true'
       shell: bash
@@ -64,12 +68,12 @@ runs:
       shell: bash
       run: pnpm install --frozen-lockfile
     - uses: actions/cache@v5
-      if: inputs.role == 'static' || steps.setup.outputs.mode == 'workspace'
+      if: inputs.role == 'workspace' || steps.setup.outputs.mode == 'workspace'
       with:
         path: |
           .turbo/cache
           node_modules/.vite/sodium-highlights
-        key: checks-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-${{ github.job }}
+        key: checks-${{ steps.key.outputs.runtime }}-${{ github.sha }}-${{ github.job }}
         restore-keys: |
-          checks-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}-
-          checks-${{ runner.os }}-${{ runner.arch }}-
+          checks-${{ steps.key.outputs.runtime }}-${{ github.sha }}-
+          checks-${{ steps.key.outputs.runtime }}-

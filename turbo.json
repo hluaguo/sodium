@@ -2,7 +2,7 @@
   "$schema": "./node_modules/turbo/schema.json",
   "ui": "stream",
   "noUpdateNotifier": true,
-  "cacheMaxSize": "96MB",
+  "cacheMaxSize": "192MB",
   "globalDependencies": ["pnpm-lock.yaml", "pnpm-workspace.yaml", "tsconfig.base.json", "turbo.json"],
   "globalEnv": ["SODIUM_RUNTIME", "CI"],
   "tasks": {
