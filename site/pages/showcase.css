@@ -59,6 +59,10 @@
   }
 }
 @media (hover: hover) and (pointer: fine) {
+  [data-catalog-bookmark] [data-sd-ear-front] svg {
+    transition: opacity var(--sd-duration-fast) var(--sd-ease);
+  }
+  .cat-card:not(:hover, :focus-within) [data-catalog-bookmark] [data-sd-ear-front] svg,
   .recipe-demo:not(:hover, :focus-within) .recipe-demo-actions :is(button, a),
   .exhibit:not(:hover, :focus-within) .exhibit-reset {
     opacity: 0;
@@ -325,23 +329,29 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 17rem;
 }
+.cat-card > [data-slot="dog-ear-bookmark"] {
+  --sd-dog-ear-paper: var(--stage);
+  --sd-dog-ear-line: var(--site-line);
+  --sd-dog-ear-size: 3rem;
+  flex: 1 1 0;
+  min-height: 0;
+}
 .cat-card-stage {
   position: relative;
   display: grid;
-  flex: 1 1 0;
   min-height: 0;
   place-items: center;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   padding: 1rem;
   overflow: clip;
   border-radius: var(--sd-radius-xl);
-  background: var(--stage);
-  box-shadow: inset 0 0 0 1px var(--site-line);
 }
 @media (width < 680px) {
-  .cat-card-stage {
+  .cat-card > [data-slot="dog-ear-bookmark"] {
     flex: auto;
     min-height: 8rem;
+  }
+  .cat-card-stage {
     grid-template-rows: auto;
     align-content: center;
   }

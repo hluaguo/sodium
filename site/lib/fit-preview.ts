@@ -10,6 +10,7 @@ type FitOptions = {
   maxLayoutWidth?: number
   onMeasure?: (content: HTMLElement) => void
   reserveHeight?: boolean
+  cornerInset?: number
   measurementKey?: string
   initialHeight?: number
 }
@@ -75,6 +76,7 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
   let center = 0
   let leftEdge = 0
   let scrolling = false
+  let offsetY = 0
 
   let available = 0
   let mobile = false
@@ -161,19 +163,25 @@ export function fitPreview(frame: HTMLElement, content: HTMLElement, options: Fi
         scrolling = mobile && widthScale < MOBILE_MIN_SCALE
         if (scrolling) widthScale = 1
         scale = Math.min(widthScale, heightScale)
+        const inset = options.cornerInset ?? 0
+        offsetY = naturalWidth * scale > available - inset * 2 ? inset : 0
+        if (boundedHeight && offsetY) {
+          scale = Math.min(scale, Math.max(1, boundedHeight - 8 - offsetY) / naturalHeight)
+          offsetY = Math.max(0, offsetY + 4 - (boundedHeight - naturalHeight * scale) / 2)
+        }
       }
       frame.toggleAttribute("data-fit-scroll", scrolling)
       if (scrolling) frame.style.setProperty("--fit-scroll-end", `${Math.ceil(naturalWidth) + 4}px`)
       else frame.style.removeProperty("--fit-scroll-end")
       const pinned = !boundedHeight
-      content.style.top = pinned ? "4px" : ""
+      content.style.top = pinned ? `${4 + offsetY}px` : offsetY ? `calc(50% + ${offsetY}px)` : ""
       content.style.left = scrolling ? "0" : ""
       content.style.transformOrigin = scrolling ? "0 0" : pinned ? "50% 0" : ""
       content.style.transform = scrolling
         ? `translateX(${4 - leftEdge}px)`
         : `translate(-50%, ${pinned ? "0" : "-50%"}) translateX(${(width / 2 - center) * scale}px) scale(${scale})`
       const scrollbarHeight = scrolling ? frame.offsetHeight - frame.clientHeight : 0
-      const fittedHeight = Math.ceil(naturalHeight * widthScale) + 8 + scrollbarHeight
+      const fittedHeight = Math.ceil(naturalHeight * widthScale) + 8 + scrollbarHeight + (pinned ? offsetY : 0)
       frame.style.setProperty("--fit-height", `${fittedHeight}px`)
       if (key && !boundedHeight) previewHeights.set(key, fittedHeight)
       if (remeasure) options.onMeasure?.(content)

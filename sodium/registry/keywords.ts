@@ -156,6 +156,7 @@ const aliases: Record<string, string[]> = {
     "JSON export",
     "form extraction",
   ],
+  "dog-ear-bookmark": ["dog ear", "dogear", "folded corner", "save for later", "favorite", "paper fold"],
   "dot-matrix": ["pixel display", "dot loader", "loading dots", "dot grid", "spinner", "success check"],
   "download-text": ["save file", "download blob", "download file", "export text", "save to file"],
   drawer: ["sheet", "side panel", "off canvas", "bottom sheet", "slide over", "edge panel"],

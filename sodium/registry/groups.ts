@@ -169,6 +169,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "tilt-card",
       "morph-card",
       "flip-card",
+      "dog-ear-bookmark",
       "stories",
       "tactile-carousel",
       "card-stack",
