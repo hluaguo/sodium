@@ -59,7 +59,11 @@ async function prepare(base: string | undefined, force: boolean) {
 
 if (import.meta.main) {
   const force = process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
-  if (process.argv[2] === "--static") {
+  if (process.argv[2] === "--deploy") {
+    const { runTasks, taskNames } = await import("./checks.ts")
+    const plan: CheckPlan = { checks: ["build"] }
+    runTasks(taskNames(plan, ["browser"]), { plan }, force)
+  } else if (process.argv[2] === "--static") {
     const { runTasks, taskNames } = await import("./checks.ts")
     const plan = JSON.parse(process.env.CHECK_PLAN!) as CheckPlan
     runTasks(taskNames(plan, ["static"]), { plan }, force)
