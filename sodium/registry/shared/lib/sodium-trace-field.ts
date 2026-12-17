@@ -3,7 +3,7 @@ export function drawTraceField(canvas: HTMLCanvasElement | null) {
   if (!canvas || !ctx) return
   const plane = Number(canvas.dataset.plane)
   let seed = 137 + plane
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const turn = Math.PI * 2
   const scatter = () => random() + random() + random() - 1.5
   ctx.setTransform(canvas.width / 1200, 0, 0, canvas.height / 1200, canvas.width / 2, canvas.height / 2)

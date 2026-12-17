@@ -146,7 +146,13 @@
       }
     }
     @supports (animation-timeline: view()) {
-      [data-sd-landing] :is([data-sd-landing-heading], [data-slot="product-landing-specs"] dl, [data-me-header], [data-slot="subscription-plans-header"]) {
+      [data-sd-landing]
+        :is(
+          [data-sd-landing-heading],
+          [data-slot="product-landing-specs"] dl,
+          [data-me-header],
+          [data-slot="subscription-plans-header"]
+        ) {
         animation: sd-landing-enter linear both;
         animation-timeline: view();
         animation-range: entry 0% entry 85%;

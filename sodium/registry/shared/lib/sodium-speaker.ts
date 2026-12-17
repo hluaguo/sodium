@@ -110,7 +110,7 @@ export function drawSpeaker(canvas: HTMLCanvasElement | null) {
   disk(244, 185, "#050505")
 
   for (let column = -113; column <= 113; column++) {
-    const a = column * Math.PI / 227
+    const a = (column * Math.PI) / 227
     const x = cx + 254 * Math.sin(a)
     const width = Math.cos(a) * 2.45
     const top = 253 + 254 * ratio * Math.cos(a) + (column % 2 === 0 ? 0 : 3)

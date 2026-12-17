@@ -54,16 +54,29 @@ export function SaasLanding(props: SaasLandingProps) {
         href={`#${id("overview")}`}
         items={[
           { id: id("overview"), label: "Overview", href: `#${id("overview")}` },
-          { id: id("metrics"), label: "Live demo", links: props.metrics.map((entry) => ({
-          id: id(`metric-${entry.id}`), label: entry.label, href: `#${id("demo")}`,
-        })) },
+          {
+            id: id("metrics"),
+            label: "Live demo",
+            links: props.metrics.map((entry) => ({
+              id: id(`metric-${entry.id}`),
+              label: entry.label,
+              href: `#${id("demo")}`,
+            })),
+          },
           { id: id("pricing"), label: "Pricing", href: `#${id("pricing")}` },
         ]}
         onNavigate={navigate}
       />
       <section id={id("overview")} data-slot="saas-landing-hero" aria-labelledby={id("title")}>
         <div data-sd-landing-inner="">
-          <div data-sd-saas-art="" ref={art} data-sd-landing-art="" data-offscreen="" data-paused={paused() ? "" : undefined} aria-hidden="true">
+          <div
+            data-sd-saas-art=""
+            ref={art}
+            data-sd-landing-art=""
+            data-offscreen=""
+            data-paused={paused() ? "" : undefined}
+            aria-hidden="true"
+          >
             {props.artwork}
           </div>
           <div data-sd-saas-intro="">
@@ -74,14 +87,19 @@ export function SaasLanding(props: SaasLandingProps) {
               data-sd-landing-title=""
             >
               <For each={props.headline.split("\n")}>
-     {(line) => <span data-sd-landing-line=""><span>{line}</span></span>}
-   </For>
+                {(line) => (
+                  <span data-sd-landing-line="">
+                    <span>{line}</span>
+                  </span>
+                )}
+              </For>
             </Dynamic>
             <p data-sd-landing-copy="">{props.description}</p>
             <Button size="lg" onClick={() => explore()}>
               Explore the demo
               <svg
-                data-sd-button-arrow="" viewBox="0 0 16 16"
+                data-sd-button-arrow=""
+                viewBox="0 0 16 16"
                 fill="none"
                 stroke="currentColor"
                 stroke-width="1.5"
@@ -89,21 +107,24 @@ export function SaasLanding(props: SaasLandingProps) {
                 stroke-linejoin="round"
                 aria-hidden="true"
               >
-                <path data-sd-arrow-stem="" d="M3.5 8h8" /><path data-sd-arrow-head="" d="M8 4.5 11.5 8 8 11.5" />
+                <path data-sd-arrow-stem="" d="M3.5 8h8" />
+                <path data-sd-arrow-head="" d="M8 4.5 11.5 8 8 11.5" />
               </svg>
             </Button>
           </div>
-          <Show when={props.animated}><Button
-          data-sd-landing-playback=""
-          size="icon"
-          variant="ghost"
-          aria-label={paused() ? "Play animation" : "Pause animation"}
-          onClick={() => setPaused((value) => !value)}
-        >
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d={paused() ? "M4 2.5 13 8 4 13.5Z" : "M4 3h2.5v10H4zM9.5 3H12v10H9.5z"} />
-          </svg>
-        </Button></Show>
+          <Show when={props.animated}>
+            <Button
+              data-sd-landing-playback=""
+              size="icon"
+              variant="ghost"
+              aria-label={paused() ? "Play animation" : "Pause animation"}
+              onClick={() => setPaused((value) => !value)}
+            >
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d={paused() ? "M4 2.5 13 8 4 13.5Z" : "M4 3h2.5v10H4zM9.5 3H12v10H9.5z"} />
+              </svg>
+            </Button>
+          </Show>
           <div data-sd-saas-samples="">
             <For each={props.metrics.filter((item) => item.points.length)}>
               {(item) => (
@@ -131,7 +152,14 @@ export function SaasLanding(props: SaasLandingProps) {
           metricId={metric()}
           onMetricChange={setMetric}
         />
-        <Show when={!!props.routes?.length}><RankedBreakdown title="Requests by route" items={props.routes!} value={selected()?.id ?? null} onValueChange={setRoute} /></Show>
+        <Show when={!!props.routes?.length}>
+          <RankedBreakdown
+            title="Requests by route"
+            items={props.routes!}
+            value={selected()?.id ?? null}
+            onValueChange={setRoute}
+          />
+        </Show>
       </section>
       <section id={id("pricing")} data-sd-landing-inner="">
         <SubscriptionPlans {...props.pricing} />

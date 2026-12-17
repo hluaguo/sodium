@@ -37,7 +37,14 @@ export function EventLanding(props: EventLandingProps) {
   const id = (section: string) => `${props.idPrefix ?? "event"}-${section}`
   const sectionHeading = () => `h${(props.headingLevel ?? 1) + 1}` as "h2" | "h3" | "h4"
   const [date, setDate] = createSignal<string>()
-  const program = createMemo(() => scheduleProgram(props.program.sessions, { zones: [props.program.timeZone], timeZone: props.program.timeZone, locale: props.program.locale, hour12: props.program.hour12 }))
+  const program = createMemo(() =>
+    scheduleProgram(props.program.sessions, {
+      zones: [props.program.timeZone],
+      timeZone: props.program.timeZone,
+      locale: props.program.locale,
+      hour12: props.program.hour12,
+    }),
+  )
   const [saved, setSaved] = createSignal<readonly string[]>(() => props.program.defaultSaved ?? [])
   const picks = createMemo(() => props.program.sessions.filter((session) => saved().includes(session.id)))
   const calendar = () => (picks().length ? picks() : props.program.sessions)
@@ -56,20 +63,29 @@ export function EventLanding(props: EventLandingProps) {
         onNavigate={scrollToSection}
       />
       <section id={id("overview")} data-slot="event-landing-hero" aria-labelledby={id("title")}>
-        <div data-sd-event-poster="" ref={art} data-sd-landing-art="" data-offscreen="" data-paused={paused() ? "" : undefined} aria-hidden="true">
+        <div
+          data-sd-event-poster=""
+          ref={art}
+          data-sd-landing-art=""
+          data-offscreen=""
+          data-paused={paused() ? "" : undefined}
+          aria-hidden="true"
+        >
           {props.artwork}
         </div>
-        <Show when={props.animated}><Button
-          data-sd-landing-playback=""
-          size="icon"
-          variant="ghost"
-          aria-label={paused() ? "Play animation" : "Pause animation"}
-          onClick={() => setPaused((value) => !value)}
-        >
-          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d={paused() ? "M4 2.5 13 8 4 13.5Z" : "M4 3h2.5v10H4zM9.5 3H12v10H9.5z"} />
-          </svg>
-        </Button></Show>
+        <Show when={props.animated}>
+          <Button
+            data-sd-landing-playback=""
+            size="icon"
+            variant="ghost"
+            aria-label={paused() ? "Play animation" : "Pause animation"}
+            onClick={() => setPaused((value) => !value)}
+          >
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d={paused() ? "M4 2.5 13 8 4 13.5Z" : "M4 3h2.5v10H4zM9.5 3H12v10H9.5z"} />
+            </svg>
+          </Button>
+        </Show>
         <div data-sd-event-name="" data-sd-landing-inner="">
           <Dynamic
             component={`h${props.headingLevel ?? 1}` as const}
@@ -89,7 +105,8 @@ export function EventLanding(props: EventLandingProps) {
           <Button size="lg" onClick={() => scrollToSection(id("program"))}>
             View program
             <svg
-              data-sd-button-arrow="" viewBox="0 0 16 16"
+              data-sd-button-arrow=""
+              viewBox="0 0 16 16"
               fill="none"
               stroke="currentColor"
               stroke-width="1.5"
@@ -97,7 +114,8 @@ export function EventLanding(props: EventLandingProps) {
               stroke-linejoin="round"
               aria-hidden="true"
             >
-              <path data-sd-arrow-stem="" d="M3.5 8h8" /><path data-sd-arrow-head="" d="M8 4.5 11.5 8 8 11.5" />
+              <path data-sd-arrow-stem="" d="M3.5 8h8" />
+              <path data-sd-arrow-head="" d="M8 4.5 11.5 8 8 11.5" />
             </svg>
           </Button>
         </div>
@@ -121,7 +139,13 @@ export function EventLanding(props: EventLandingProps) {
           <Button variant="outline" disabled={!calendar().length} onClick={() => props.onCalendar(calendar())}>
             {picks().length ? `Download saved calendar (${picks().length})` : "Download full calendar"}
           </Button>
-          <ScheduleNavigator program={program()} date={date()} saved={saved()} onDateChange={setDate} headingLevel={props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2} />
+          <ScheduleNavigator
+            program={program()}
+            date={date()}
+            saved={saved()}
+            onDateChange={setDate}
+            headingLevel={props.headingLevel === 3 ? 4 : props.headingLevel === 2 ? 3 : 2}
+          />
         </div>
         <SessionAgenda {...props.program} date={date()} saved={saved()} onSavedChange={setSaved} />
       </section>

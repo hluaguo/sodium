@@ -38,15 +38,20 @@ export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
         addOns: [{ id: "stand", label: "Desk stand", detail: "Tilts the speaker up by 12°", price: 45 }],
         maxQuantity: 8,
         preview: (state) => (
-          <span data-sd-speaker="" data-finish={state.selections.finish} role="img" aria-label={`Studio One in ${state.choices.finish.label}`}>
-              <canvas data-speaker-part="shadow" width={560} height={560} ref={drawSpeaker} />
-              <span data-sd-speaker-shell="">
-                <canvas data-speaker-part="silver" width={1080} height={1080} ref={drawSpeaker} />
-                <canvas data-speaker-part="graphite" width={1080} height={1080} ref={drawSpeaker} />
-                <canvas data-speaker-part="chalk" width={1080} height={1080} ref={drawSpeaker} />
-              </span>
-              <canvas data-speaker-part="driver" width={840} height={840} ref={drawSpeaker} />
-              <canvas data-speaker-part="cap" width={1080} height={1080} ref={drawSpeaker} />
+          <span
+            data-sd-speaker=""
+            data-finish={state.selections.finish}
+            role="img"
+            aria-label={`Studio One in ${state.choices.finish.label}`}
+          >
+            <canvas data-speaker-part="shadow" width={560} height={560} ref={drawSpeaker} />
+            <span data-sd-speaker-shell="">
+              <canvas data-speaker-part="silver" width={1080} height={1080} ref={drawSpeaker} />
+              <canvas data-speaker-part="graphite" width={1080} height={1080} ref={drawSpeaker} />
+              <canvas data-speaker-part="chalk" width={1080} height={1080} ref={drawSpeaker} />
+            </span>
+            <canvas data-speaker-part="driver" width={840} height={840} ref={drawSpeaker} />
+            <canvas data-speaker-part="cap" width={1080} height={1080} ref={drawSpeaker} />
           </span>
         ),
         actionLabel: "Download quote",
@@ -67,9 +72,20 @@ export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
       }}
       headline="Stereo on a single shelf."
       questions={[
-        { question: "Can I use Studio One without Wi-Fi?", answer: "Yes. Hold the dial for three seconds to pair over Bluetooth, or use the 3.5 mm input on the back." },
-        { question: "Where should I place the speaker?", answer: "Leave a hand’s width between the speaker and the wall. On a low desk, the optional stand angles the drivers toward your ears." },
-        { question: "What comes in the box?", answer: "Each speaker comes with a braided power cable and a quick start guide. The desk stand is sold separately." },
+        {
+          question: "Can I use Studio One without Wi-Fi?",
+          answer: "Yes. Hold the dial for three seconds to pair over Bluetooth, or use the 3.5 mm input on the back.",
+        },
+        {
+          question: "Where should I place the speaker?",
+          answer:
+            "Leave a hand’s width between the speaker and the wall. On a low desk, the optional stand angles the drivers toward your ears.",
+        },
+        {
+          question: "What comes in the box?",
+          answer:
+            "Each speaker comes with a braided power cable and a quick start guide. The desk stand is sold separately.",
+        },
       ]}
       specs={[
         { label: "Stereo output", value: "2 × 30 W" },

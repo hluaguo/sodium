@@ -12,7 +12,7 @@ const series = (values: number[]) =>
     baseline: Math.round((values[i - 1] ?? value) * (0.94 + 0.1 * Math.sin(i))),
   }))
 
-const metrics: MetricSeries[] = [
+const metrics = [
   {
     id: "latency",
     label: "P95 latency",
@@ -42,14 +42,17 @@ const metrics: MetricSeries[] = [
       15, 18,
     ]),
   },
-]
+] satisfies MetricSeries[]
 
 const routes = ["POST /payments", "GET /products", "GET /cart", "POST /orders"].map((label, index) => {
   const share = [0.4, 0.3, 0.2, 0.1][index]
   const samples = metrics.map((metric) => ({
     ...metric,
     points: metric.points.map((point, day) => {
-      const factor = metric.id === "latency" ? 1.4 - 0.25 * index : share + (index % 2 ? 1 : -1) * 0.05 * Math.sin(day + Math.floor(index / 2))
+      const factor =
+        metric.id === "latency"
+          ? 1.4 - 0.25 * index
+          : share + (index % 2 ? 1 : -1) * 0.05 * Math.sin(day + Math.floor(index / 2))
       return { ...point, value: Math.round(point.value * factor), baseline: Math.round(point.baseline * factor) }
     }),
   }))
@@ -88,11 +91,11 @@ export function Example(props: { headingLevel?: 1 | 2 | 3 } = {}) {
       description="Trace slow requests, compare releases and catch errors across your API."
       animated
       artwork={
-          <div data-sd-trace-field="">
-            <canvas data-plane="0" width={1200} height={1200} ref={drawTraceField} />
-            <canvas data-plane="1" width={1440} height={1440} ref={drawTraceField} />
-            <canvas data-plane="2" width={1200} height={1200} ref={drawTraceField} />
-          </div>
+        <div data-sd-trace-field="">
+          <canvas data-plane="0" width={1200} height={1200} ref={drawTraceField} />
+          <canvas data-plane="1" width={1440} height={1440} ref={drawTraceField} />
+          <canvas data-plane="2" width={1200} height={1200} ref={drawTraceField} />
+        </div>
       }
       demoTitle="Checkout API"
       routes={routes}

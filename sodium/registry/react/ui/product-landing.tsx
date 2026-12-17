@@ -17,7 +17,7 @@ export type ProductLandingProps = {
   product: Omit<ProductConfiguratorProps, "value" | "onValueChange"> &
     Required<Pick<ProductConfiguratorProps, "onAction">>
   inside?: string
-  questions?: { question: string, answer: string }[]
+  questions?: { question: string; answer: string }[]
   headline: string
   specs: { label: string; value: string }[]
   onChange?: (value: ProductConfiguration) => void
@@ -51,44 +51,72 @@ export function ProductLanding(props: ProductLandingProps) {
         ]}
         onNavigate={scrollToSection}
       />
-      <section id={id("overview")} data-slot="product-landing-hero" data-inside={inside && props.inside ? "" : undefined} aria-labelledby={id("title")}>
+      <section
+        id={id("overview")}
+        data-slot="product-landing-hero"
+        data-inside={inside && props.inside ? "" : undefined}
+        aria-labelledby={id("title")}
+      >
         <Heading id={id("title")} data-slot="product-landing-title" data-sd-landing-title="">
-          <span data-sd-landing-line=""><span>{props.product.name}</span></span>
+          <span data-sd-landing-line="">
+            <span>{props.product.name}</span>
+          </span>
         </Heading>
         <div data-sd-product-figure="">
-       <div data-sd-product-image="">{props.product.preview(overview.preview)}</div>
-       {props.inside && (<Button size="sm" variant="ghost" data-sd-product-inside="" aria-label={`Inside ${props.product.name}`} aria-pressed={inside} onClick={() => setInside((current) => !current)}>
-           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-             <path d="M2 8h12M8 2v12" />
-           </svg>
-           Inside
-         </Button>)}
-       </div>
-       <div data-sd-product-buy="" data-sd-landing-inner="">
-       <p data-sd-landing-copy="">
-         <span aria-hidden={inside && !!props.inside}>{props.product.description}</span>
-         <span aria-hidden={!inside}>{props.inside}</span>
-       </p>
-<div data-sd-product-actions="">
-          {option && (
-            <SegmentedControl
-              aria-label={`Preview ${option.label}`}
-              value={option.selected}
-              onValueChange={(choice) => {
-                if (choice) update(overview.choose(choice))
-              }}
+          <div data-sd-product-image="">{props.product.preview(overview.preview)}</div>
+          {props.inside && (
+            <Button
+              size="sm"
+              variant="ghost"
+              data-sd-product-inside=""
+              aria-label={`Inside ${props.product.name}`}
+              aria-pressed={inside}
+              onClick={() => setInside((current) => !current)}
             >
-              {option.choices.map((choice) => (
-                <SegmentedControlItem key={choice.value} value={choice.value} disabled={choice.disabled}>
-                  <span data-sd-choice-name="">{choice.swatch && (<span aria-hidden="true" style={{background:choice.swatch}} />)}{choice.label}</span>
-                </SegmentedControlItem>
-              ))}
-            </SegmentedControl>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M2 8h12M8 2v12" />
+              </svg>
+              Inside
+            </Button>
           )}
-          <Button size="lg" aria-label={`Configure · ${overview.price}`} onClick={() => scrollToSection(id("configure"))}>
-            Configure · <AnimatedNumber label="Configuration total" value={overview.total} prefix={overview.money.prefix} suffix={overview.money.suffix} locale={props.product.locale} fractionDigits={overview.digits} />
-          </Button>
         </div>
+        <div data-sd-product-buy="" data-sd-landing-inner="">
+          <p data-sd-landing-copy="">{inside && props.inside ? props.inside : props.product.description}</p>
+          <div data-sd-product-actions="">
+            {option && (
+              <SegmentedControl
+                aria-label={`Preview ${option.label}`}
+                value={option.selected}
+                onValueChange={(choice) => {
+                  if (choice) update(overview.choose(choice))
+                }}
+              >
+                {option.choices.map((choice) => (
+                  <SegmentedControlItem key={choice.value} value={choice.value} disabled={choice.disabled}>
+                    <span data-sd-choice-name="">
+                      {choice.swatch && <span aria-hidden="true" style={{ background: choice.swatch }} />}
+                      {choice.label}
+                    </span>
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            )}
+            <Button
+              size="lg"
+              aria-label={`Configure · ${overview.price}`}
+              onClick={() => scrollToSection(id("configure"))}
+            >
+              Configure ·{" "}
+              <AnimatedNumber
+                label="Configuration total"
+                value={overview.total}
+                prefix={overview.money.prefix}
+                suffix={overview.money.suffix}
+                locale={props.product.locale}
+                fractionDigits={overview.digits}
+              />
+            </Button>
+          </div>
         </div>
       </section>
       <section
@@ -112,15 +140,21 @@ export function ProductLanding(props: ProductLandingProps) {
       <section id={id("configure")} data-sd-landing-inner="" aria-label="Configure">
         <ProductConfigurator {...props.product} value={overview.value} onValueChange={update} />
       </section>
-      {!!props.questions?.length && (<section data-slot="product-landing-questions" data-sd-landing-inner="" aria-labelledby={id("questions")}>
-     <SectionHeading id={id("questions")} data-slot="product-landing-heading" data-sd-landing-heading="">Before you order</SectionHeading>
-     <Accordion aria-label="Product questions" multiple>
-       {props.questions?.map(item=>(<AccordionItem value={item.question} key={item.question}>
-      <AccordionTrigger>{item.question}</AccordionTrigger>
-      <AccordionPanel>{item.answer}</AccordionPanel>
-     </AccordionItem>))}
-     </Accordion>
-    </section>)}
+      {!!props.questions?.length && (
+        <section data-slot="product-landing-questions" data-sd-landing-inner="" aria-labelledby={id("questions")}>
+          <SectionHeading id={id("questions")} data-slot="product-landing-heading" data-sd-landing-heading="">
+            Before you order
+          </SectionHeading>
+          <Accordion aria-label="Product questions" multiple>
+            {props.questions?.map((item) => (
+              <AccordionItem value={item.question} key={item.question}>
+                <AccordionTrigger>{item.question}</AccordionTrigger>
+                <AccordionPanel>{item.answer}</AccordionPanel>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </section>
+      )}
       <footer data-sd-landing-footer="" data-sd-landing-inner="">
         {props.brand}
         <Button variant="ghost" onClick={() => scrollToSection(id("overview"))}>
