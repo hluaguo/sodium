@@ -307,6 +307,27 @@ const bindings: Record<string, Record<string, string[]>> = {
     "status-indicator": [],
     "copy-button": ["copy"],
   },
+  "saas-landing": {
+    button: ["press"],
+    tabs: ["setValue"],
+    switch: ["setChecked"],
+    toggle: ["setValue", "toggle", "setPressed"],
+    select: ["setOpen", "setValue", "clear", "setQuery"],
+    collapsible: ["setOpen", "press"],
+    radio: ["setValue"],
+  },
+  "product-landing": {
+    "segmented-control": ["setValue"],
+    "product-configurator": ["choose", "setAddOn", "setQuantity", "increment", "decrement", "reset", "submit"],
+    button: ["press"],
+  },
+  "event-landing": {
+    button: ["press"],
+    toggle: ["setPressed"],
+    input: ["setValue", "clear"],
+    collapsible: ["setOpen", "press"],
+    "copy-button": ["copy"],
+  },
 }
 
 const exampleControls: Record<string, Record<string, string[]>> = {

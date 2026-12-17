@@ -29,6 +29,10 @@
   border: 0;
 }
 
+.template-viewport:not([data-expanded]) > .template-viewport-canvas:has(> [data-sd-landing]) {
+  container-type: size;
+}
+
 .template-viewport[data-expanded] {
   aspect-ratio: auto;
   height: 100%;

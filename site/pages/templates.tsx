@@ -31,10 +31,10 @@ function scrollerOf(el: HTMLElement, stage: HTMLElement) {
   return null
 }
 
-function initialTemplate(): string {
-  if (typeof location === "undefined") return TEMPLATES[0]!.name
+function templateFromHash() {
+  if (typeof location === "undefined" || !location.hash) return TEMPLATES[0]!.name
   const raw = location.hash.replace(/^#(?:template-)?/, "")
-  return TEMPLATES.some((item) => item.name === raw) ? raw : TEMPLATES[0]!.name
+  return TEMPLATES.find((item) => item.name === raw)?.name
 }
 
 function TemplatePanel(props: { item: RegistryItem }) {
@@ -293,9 +293,18 @@ function TemplatePanel(props: { item: RegistryItem }) {
 }
 
 function Templates() {
-  const [selected, setSelected] = createSignal(initialTemplate())
+  const [selected, setSelected] = createSignal(templateFromHash() ?? TEMPLATES[0]!.name)
   const active = createMemo(() => TEMPLATES.find((item) => item.name === selected()) ?? TEMPLATES[0]!)
   let tablist: HTMLDivElement | undefined
+
+  onSettled(() => {
+    const sync = () => {
+      const name = templateFromHash()
+      if (name) setSelected(name)
+    }
+    window.addEventListener("hashchange", sync)
+    return () => window.removeEventListener("hashchange", sync)
+  })
 
   const choose = (name: string) => {
     setSelected(name)

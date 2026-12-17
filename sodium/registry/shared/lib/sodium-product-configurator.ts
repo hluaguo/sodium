@@ -357,6 +357,15 @@ export const productConfiguratorPrimitive = definePrimitive({
     const max = () => context.options().maxQuantity ?? DEFAULT_MAX
     const value = () => context.store.get().value
     let run = 0
+    let submitted = ""
+    context.onDestroy(
+      context.store.subscribe(() => {
+        const state = context.store.get()
+        if ((state.status === "done" || state.status === "error") && JSON.stringify(state.value) !== submitted) {
+          context.store.set({ status: "idle", message: "" })
+        }
+      }),
+    )
 
     const resolveOption = (ref: string | number) => {
       const all = productOptions()
@@ -398,12 +407,7 @@ export const productConfiguratorPrimitive = definePrimitive({
       if (JSON.stringify(normalized) === JSON.stringify(value())) return false
       const notice = adjusted.join(" ")
       const done = change("value", normalized, { reason, event, adjusted })
-      if (done || context.options().value !== undefined) {
-        context.store.set({
-          notice,
-          ...(context.store.get().status === "pending" ? {} : { status: "idle", message: "" }),
-        })
-      }
+      if (done || context.options().value !== undefined) context.store.set({ notice })
       return done
     }
     const setQuantity = (quantity: number, event?: Event) => {
@@ -486,6 +490,7 @@ export const productConfiguratorPrimitive = definePrimitive({
         if (context.store.get().status === "pending") return false
         const handler = context.options().onAction
         const id = ++run
+        submitted = JSON.stringify(value())
         const settle = (status: ProductActionStatus, message: string) => {
           if (id === run) context.store.set({ status, message })
         }

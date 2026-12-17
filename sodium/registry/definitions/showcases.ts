@@ -8,6 +8,17 @@ const templateHeading = {
   description: "Heading level of the page title. Use 2 or 3 to embed this template under another heading.",
 }
 
+const landingProps = [
+  templateHeading,
+  { name: "brand / logo", type: "string / JSX", description: "Name and optional mark in the header." },
+  {
+    name: "idPrefix",
+    type: "string",
+    description: "Use a unique prefix for section links when embedding multiple pages.",
+  },
+  { name: "--sd-landing-gutter", type: "CSS length", description: "Override the responsive side padding." },
+]
+
 export const showcases: RegistryItem[] = [
   showcase({
     name: "motion-editor",
@@ -5373,6 +5384,144 @@ export const showcases: RegistryItem[] = [
     agent: { actions: ["setValue", "copy", "press", "setOpen"], reads: ["label", "value", "open"] },
     features: ["Header follows the section being read", "Work, experience and contact", "First page template"],
     steps: [{ ref: "Filter work", action: "setValue", args: ["Experiments"] }],
+  }),
+  showcase({
+    name: "saas-landing",
+    layer: "template",
+    title: "SaaS Landing",
+    description: "A software landing page with live metric previews, an interactive dashboard and a plan comparison.",
+    registryDependencies: ["navbar", "button", "sparkline", "metric-explorer", "ranked-breakdown", "subscription-plans", "scroll-spy", "ambient-motion"],
+    helpers: ["trace-field"],
+    styles: ["landing-page"],
+    parts: ["SaasLanding"],
+    usage:
+      '<SaasLanding brand="Traceform" headline={headline} description={description} artwork={<Signal />} metrics={metrics} demoTitle="Checkout API" pricing={pricing} />',
+    props: [
+      ...landingProps,
+      { name: "headline / description", type: "string", description: "Title and introduction above the demo link." },
+      {
+        name: "artwork",
+        type: "JSX",
+        description: "Decorative hero illustration. Supply an SVG with a viewBox or an image.",
+      },
+      {
+        name: "metrics",
+        type: "MetricSeries[]",
+        description: "Each series with data gets a sparkline that opens it in Metric Explorer.",
+      },
+      { name: "demoTitle", type: "string", description: "Heading for the interactive dashboard." },
+      {
+        name: "pricing",
+        type: "SubscriptionPlansProps",
+        description: "Plans, comparison rows, billing options and the confirmation handler.",
+      },
+    ],
+    features: ["Live metric previews", "Interactive product demo", "Monthly and annual pricing"],
+    agent: {
+      actions: ["press", "setValue", "setChecked", "toggle", "setPressed", "setOpen", "clear", "setQuery"],
+      reads: ["label", "value", "items", "pressed", "open", "checked", "disabled"],
+    },
+    steps: [
+      { ref: "Explore Requests", action: "press" },
+      { ref: "Chart mode", action: "setValue", args: [["bar"]] },
+      { ref: "Plan", action: "setValue", args: ["team"] },
+      { ref: "Billing cycle", action: "setValue", args: [["annual"]] },
+    ],
+  }),
+  showcase({
+    name: "product-landing",
+    layer: "template",
+    title: "Product Landing",
+    description:
+      "A product launch page with a live preview, specifications and a configurator that shares the chosen finish and price.",
+    registryDependencies: ["navbar", "button", "segmented-control", "product-configurator", "animated-number", "accordion", "scroll-spy"],
+    helpers: ["product-landing", "speaker"],
+    styles: ["landing-page"],
+    parts: ["ProductLanding"],
+    usage: '<ProductLanding brand="Morrow" product={product} headline="Stereo on a single shelf." specs={specs} />',
+    props: [
+      ...landingProps,
+      {
+        name: "product",
+        type: "ProductConfiguratorProps",
+        description:
+          "Supply the name, base price, choices, preview and onAction. The page manages the value and exposes the first option in the hero.",
+      },
+      { name: "headline", type: "string", description: "Heading for the specifications." },
+      {
+        name: "specs",
+        type: "{ label: string; value: string }[]",
+        description: "Product measurements or capabilities.",
+      },
+      {
+        name: "onChange",
+        type: "(value: ProductConfiguration) => void",
+        description: "Receives changes from the preview and configurator.",
+      },
+    ],
+    features: ["Two synchronized product views", "Specifications", "Itemized price and quantity"],
+    agent: {
+      actions: ["setValue", "choose", "setAddOn", "setQuantity", "increment", "decrement", "reset", "submit", "press"],
+      reads: ["label", "value", "items"],
+    },
+    steps: [
+      { ref: "Preview Finish", action: "setValue", args: ["graphite"] },
+      { ref: "Studio One", action: "setAddOn", args: ["stand", true] },
+      { ref: "Studio One", action: "setQuantity", args: [2] },
+    ],
+  }),
+  showcase({
+    name: "event-landing",
+    layer: "template",
+    title: "Event Landing",
+    description:
+      "An event landing page with a full-width poster, searchable program, personal calendar and venue details.",
+    registryDependencies: ["navbar", "button", "copy-button", "session-agenda", "schedule-navigator", "scroll-spy", "ambient-motion"],
+    helpers: ["ridgeline"],
+    styles: ["landing-page"],
+    parts: ["EventLanding"],
+    usage: "<EventLanding {...event} program={program} onCalendar={downloadSchedule} />",
+    props: [
+      ...landingProps,
+      {
+        name: "title / subtitle / dates / city",
+        type: "string",
+        description: "Event name, format, date line and location on the poster.",
+      },
+      {
+        name: "artwork",
+        type: "JSX",
+        description: "Wide poster artwork with a light sky and a dark lower edge for the date and venue.",
+      },
+      { name: "introduction / description", type: "string", description: "Heading and details alongside the agenda." },
+      {
+        name: "program",
+        type: "SessionAgendaProps",
+        description:
+          "Sessions, time zone, formatting and optional defaultSaved IDs. The page manages bookmarks across dates.",
+      },
+      {
+        name: "onCalendar",
+        type: "(sessions: readonly AgendaSession[]) => void",
+        description:
+          "Export bookmarked sessions or the entire schedule when none are saved. Search does not change the selection.",
+      },
+      {
+        name: "venue / address / directions",
+        type: "string",
+        description: "Venue name, copyable street address and arrival instructions.",
+      },
+    ],
+    features: ["Full-width event poster", "Bookmarks and calendar export", "Directions with copyable address"],
+    agent: {
+      actions: ["press", "setPressed", "setValue", "clear", "setOpen", "copy"],
+      reads: ["label", "value", "pressed", "open", "disabled"],
+    },
+    steps: [
+      { ref: "View program", action: "press" },
+      { ref: "Save Night ferry, Fri 8 Oct, 20:00", action: "setPressed", args: [true] },
+      { ref: "Saved sessions only", action: "setPressed", args: [true] },
+    ],
   }),
   showcase({
     name: "motion-studio",
