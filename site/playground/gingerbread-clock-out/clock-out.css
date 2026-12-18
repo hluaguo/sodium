@@ -1,0 +1,92 @@
+.gingerbread {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3/4;
+  background: #b21020;
+  color: #fff6de;
+  -webkit-tap-highlight-color: transparent;
+}
+.gingerbread button {
+  touch-action: manipulation;
+}
+.gingerbread .gingerbread-field[data-slot] {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  border-radius: 0;
+  transition: none;
+  scale: 1;
+  cursor: default;
+}
+.play-art .gingerbread canvas {
+  display: block;
+  image-rendering: auto;
+}
+.gingerbread .gingerbread-field:focus-visible {
+  outline: 3px solid #fff9cc;
+  outline-offset: -6px;
+}
+.gingerbread:is([data-pointing], [data-phase="done"]) .gingerbread-field[data-slot] {
+  cursor: pointer;
+}
+.gingerbread .play-title {
+  inset-inline: 0;
+  top: 3.7%;
+  justify-content: center;
+  pointer-events: none;
+}
+.gingerbread .play-title h1 {
+  font-size: 7.25cqw;
+  font-weight: 860;
+  text-shadow: 0 0.6cqw 0.25cqw #6c0918a1;
+}
+.gingerbread-sound[data-slot] {
+  position: absolute;
+  right: 3.3%;
+  top: 82%;
+  width: max(2.75rem, 11cqw);
+  height: max(2.75rem, 11cqw);
+  pointer-events: auto;
+  background: #6d041bbb;
+  border: 1px solid #ffdfaa63;
+  border-radius: 50%;
+  color: #fffce0;
+}
+.gingerbread-sound[data-slot]:hover {
+  background: #63051b;
+}
+.gingerbread-sound svg {
+  width: 5.7cqw;
+  height: 5.7cqw;
+}
+.gingerbread-hint {
+  position: absolute;
+  bottom: 3.2%;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 4.3cqw;
+  line-height: 1.24;
+  font-weight: 670;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  pointer-events: none;
+  color: #fff6d9;
+  text-shadow: 0 1px 3px #7b0a15;
+  padding: 1.6cqw 3.1cqw;
+  border-radius: 10cqw;
+  background: #870c1cca;
+}
+.gingerbread-hint:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gingerbread button {
+    scale: 1;
+    transition: none;
+  }
+}

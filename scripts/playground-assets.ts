@@ -1,10 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
-import { createCanvas, GlobalFonts, Path2D as CanvasPath } from "@napi-rs/canvas"
+import { type Canvas, createCanvas, GlobalFonts, Path2D as CanvasPath } from "@napi-rs/canvas"
 import { strToU8, zipSync } from "fflate"
 import manifest from "../package.json" with { type: "json" }
 import { filesFor, installItems } from "../sodium/registry/registry.ts"
 import { viteConfig } from "../site/lib/vite-config.ts"
+import * as cookie from "../site/playground/gingerbread-clock-out/draw.ts"
+import { Chase } from "../site/playground/gingerbread-clock-out/motion.ts"
+import { studio as gingerbread } from "../site/playground/gingerbread-clock-out/scene.ts"
 import * as paper from "../site/playground/paper-shredder/paint.ts"
 import { scene } from "../site/playground/paper-shredder/scene.ts"
 import { studio } from "../site/playground/rain-window/room.ts"
@@ -27,7 +30,7 @@ async function cover(slug: "rain-window" | "sunset-slider") {
   await writeFile(new URL(slug + ".png", output), await square.encode("png"))
 }
 
-async function shredderCover() {
+function registerFonts() {
   for (const [name, alias] of [
     ["archivo", "Archivo Variable"],
     ["geist", "Geist Variable"],
@@ -36,21 +39,33 @@ async function shredderCover() {
     const path = import.meta.resolve(`@fontsource-variable/${name}/files/${name}-latin-wght-normal.woff2`)
     if (!GlobalFonts.registerFromPath(fileURLToPath(path), alias)) throw new Error("Missing font: " + name)
   }
+}
+
+const makeCanvas = (w: number, h: number) => createCanvas(w, h) as unknown as HTMLCanvasElement
+const makePath = (data?: string) => new CanvasPath(data) as unknown as Path2D
+
+async function squareCover(slug: Work["slug"], canvas: Canvas, top: number) {
+  const square = createCanvas(648, 648)
+  square.getContext("2d").drawImage(canvas, 0, top, canvas.width, canvas.width, 0, 0, square.width, square.height)
+  await writeFile(new URL(slug + ".png", output), await square.encode("png"))
+}
+
+async function gingerbreadCover() {
+  const canvas = createCanvas(cookie.W * 2, cookie.H * 2)
+  const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D
+  gingerbread(ctx, 2, makeCanvas, makePath, true)(new Chase(false), 0.6)
+  await squareCover("gingerbread-clock-out", canvas, 196)
+}
+
+async function shredderCover() {
   const canvas = createCanvas(paper.W * 2, paper.H * 2)
   const ctx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D
-  const draw = scene(
-    ctx,
-    2,
-    (w, h) => createCanvas(w, h) as unknown as HTMLCanvasElement,
-    (data) => new CanvasPath(data) as unknown as Path2D,
-  )
+  const draw = scene(ctx, 2, makeCanvas, makePath)
   draw(0.22, 1.1, 0.5, 0, 1, "drag")
   paper.rect(ctx, 282, 318, 90, 40, 8, "#aa290c")
   paper.rect(ctx, 282, 317, 90, 38, 8, paper.ver(ctx, 317, 355, "#ff743a", "#fc4c15"), "#852607")
   paper.type(ctx, "Shred", 327, 342, "760 18px " + paper.sans, "#27180e", "center", -0.6)
-  const square = createCanvas(648, 648)
-  square.getContext("2d").drawImage(canvas, 0, 108, canvas.width, canvas.width, 0, 0, square.width, square.height)
-  await writeFile(new URL("paper-shredder.png", output), await square.encode("png"))
+  await squareCover("paper-shredder", canvas, 108)
 }
 
 const sources = {
@@ -58,6 +73,17 @@ const sources = {
   "sunset-slider": ["coast.ts", "last-light.mp3", "player.css"],
   "split-flap": ["board.tsx", "board.css"],
   "paper-shredder": ["machine.ts", "paint.ts", "paper.ts", "ribbons.ts", "scene.ts", "sound.ts", "shredder.css"],
+  "gingerbread-clock-out": [
+    "actor.ts",
+    "bake.ts",
+    "draw.ts",
+    "icing.ts",
+    "motion.ts",
+    "scene.ts",
+    "sound.ts",
+    "table.ts",
+    "clock-out.css",
+  ],
 }
 
 const json = (value: unknown) => strToU8(JSON.stringify(value, null, 2) + "\n")
@@ -148,7 +174,7 @@ render(() => <Scene />, document.querySelector("main")!)
     "public/brand/sodium-mark-dark.svg": await read("public/brand/sodium-mark-dark.svg"),
   }
   const extra = ["button", "segmented-control"]
-  if (work.slug === "rain-window") extra.push("ambient-motion")
+  if (work.slug === "rain-window" || work.slug === "gingerbread-clock-out") extra.push("ambient-motion")
   for (const item of installItems(work.component, "css", extra)) {
     for (const file of filesFor(item, "solid")) files[file.target] = await read("sodium/registry/" + file.path)
   }
@@ -168,8 +194,10 @@ render(() => <Scene />, document.querySelector("main")!)
 
 export async function buildPlaygroundAssets() {
   await mkdir(output, { recursive: true })
+  registerFonts()
   for (const work of works) {
     if (work.slug === "paper-shredder") await shredderCover()
+    else if (work.slug === "gingerbread-clock-out") await gingerbreadCover()
     else if (work.slug !== "split-flap") await cover(work.slug)
     await archive(work)
   }
