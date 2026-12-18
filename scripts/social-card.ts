@@ -159,7 +159,7 @@ export async function socialCard(meta: PageMeta) {
     ctx.beginPath()
     ctx.roundRect(728, 104, 416, 416, 32)
     ctx.clip()
-    ctx.imageSmoothingEnabled = meta.work.slug === "paper-shredder"
+    ctx.imageSmoothingEnabled = meta.work.slug !== "rain-window" && meta.work.slug !== "sunset-slider"
     ctx.drawImage(cover, 728, 104, 416, 416)
     ctx.restore()
   } else dotField(ctx, glyph(meta), palette.text)

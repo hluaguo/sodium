@@ -23,6 +23,12 @@ export const works = [
     summary: "Shred a Monday meeting invite to get an hour back. How long do you need to change your mind?",
     component: "fuse-undo-button",
   },
+  {
+    slug: "gingerbread-clock-out",
+    title: "Gingerbread Clock Out",
+    summary: "Catch the gingerbread man carrying your Clock out button before Santa asks for one quick change.",
+    component: "button",
+  },
 ] as const
 
 export type Work = (typeof works)[number]

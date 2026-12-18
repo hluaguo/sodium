@@ -15,6 +15,7 @@ const demos = {
   "sunset-slider": lazy(() => import("../playground/sunset-slider")),
   "split-flap": lazy(() => import("../playground/split-flap")),
   "paper-shredder": lazy(() => import("../playground/paper-shredder")),
+  "gingerbread-clock-out": lazy(() => import("../playground/gingerbread-clock-out")),
 }
 
 export function Playground() {
