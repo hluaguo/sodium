@@ -39,13 +39,13 @@ Use Node.js 22.18 or later. Browser tools also need Chrome or Chromium. Run the 
 **Claude Code**
 
 ```sh
-claude mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
+claude mcp add sodium-mcp -- npx -y sodium-mcp@0.4.0
 ```
 
 **Codex**
 
 ```sh
-codex mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
+codex mcp add sodium-mcp -- npx -y sodium-mcp@0.4.0
 ```
 
 **Stdio JSON**
@@ -55,7 +55,7 @@ codex mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
   "mcpServers": {
     "sodium-mcp": {
       "command": "npx",
-      "args": ["-y", "sodium-mcp@0.3.1"]
+      "args": ["-y", "sodium-mcp@0.4.0"]
     }
   }
 }

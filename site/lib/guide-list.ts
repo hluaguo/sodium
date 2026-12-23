@@ -335,7 +335,7 @@ export const GUIDE_META: GuideMeta[] = [
   },
 ]
 
-export const mcpConfig = { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.1"] } } }
+export const mcpConfig = { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.4.0"] } } }
 const { command, args } = mcpConfig.mcpServers["sodium-mcp"]
 const addServer = `mcp add sodium-mcp -- ${command} ${args.join(" ")}`
 export const mcpSetup =

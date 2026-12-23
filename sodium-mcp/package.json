@@ -1,6 +1,6 @@
 {
   "name": "sodium-mcp",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Record UI interactions in Chromium, inspect layout, compare motion and find Sodium components.",
   "keywords": [
     "animation",
