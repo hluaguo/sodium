@@ -301,7 +301,7 @@ export const GUIDE_META: GuideMeta[] = [
     href: "/docs/skills",
     title: "Agent Skills",
     pageTitle: "Agent skills for UI motion, design and browser testing",
-    detail: "Install skills for motion fixes, visual references, UI reviews and browser recordings",
+    detail: "Install skills for motion fixes, visual references, UI reviews, browser recordings and product videos",
     description:
       "Install skills that teach Claude Code, Codex or Cursor to fix janky motion, improve an interface or record a browser interaction. Run a command, then try the prompt.",
     keywords: [
@@ -311,6 +311,9 @@ export const GUIDE_META: GuideMeta[] = [
       "audit",
       "reference",
       "recording",
+      "video",
+      "launch film",
+      "mp4",
       ...publicSkills.map((skill) => skill.name),
     ],
     markdown: "/docs/skills.md",
@@ -319,7 +322,7 @@ export const GUIDE_META: GuideMeta[] = [
         id: "connect-mcp",
         question: "Which skills need Sodium MCP?",
         answer:
-          "The sodium-mcp skill needs a connected server. Installing a skill adds instructions to your agent. It doesn’t start the server. The design skills and review-motion also work from source, though a browser is needed to confirm how a change feels.",
+          "Only sodium-mcp requires a connected server. The sodium-cli skill runs from a terminal. For product videos, sodium-motion can use the CLI, a connected server or footage you supply. The design skills and review-motion also work from source, though a browser is needed to confirm how a change feels.",
       },
       {
         id: "combine-skills",

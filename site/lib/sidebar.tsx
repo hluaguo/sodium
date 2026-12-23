@@ -146,6 +146,7 @@ function GuideSidebarLinks() {
         <a href="/playground">
           Playground <span class="nav-count">{works.length}</span>
         </a>
+        <a href="/frames/">Sodium Frames</a>
       </div>
     </>
   )

@@ -1,4 +1,5 @@
 import { useSegmentedIndicator, useGlide } from "../lib/motion"
+import { MotionTitle, type TitlePicture } from "../lib/motion-title"
 import { openSearch } from "../lib/search"
 import { itemHref, type RegistryItem } from "../lib/catalog"
 import { prefetchComponent } from "../lib/prefetch"
@@ -6,10 +7,10 @@ import { Show, For } from "solid-js"
 import { ClearIcon, FilterIcon, ArrowIcon } from "../lib/icons"
 import type { useCollectionState } from "../lib/collection-state"
 
-export function ShowcaseHead(props: { title: string; count: number }) {
+export function ShowcaseHead(props: { title: string; count: number; pictures?: TitlePicture[] }) {
   return (
     <header class="showcase-head" data-agent-hidden>
-      <h1 class="showcase-title">{props.title}</h1>
+      <MotionTitle title={props.title} pictures={props.pictures} />
       <span class="showcase-total" aria-hidden="true">
         {String(props.count).padStart(2, "0")}
       </span>
@@ -49,6 +50,7 @@ export function CollectionToolbar(props: {
   count: number
   total: number
   label: string
+  asked?: boolean
   warm?: (group: string) => void
   select?: (group: string) => void
 }) {
@@ -98,7 +100,9 @@ export function CollectionToolbar(props: {
         </For>
       </div>
       <div class="showcase-subbar">
-        <CollectionFilter {...search} />
+        <Show when={!props.asked}>
+          <CollectionFilter {...search} />
+        </Show>
         <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
           <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />
           <button

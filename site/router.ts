@@ -1,6 +1,5 @@
 import { createEffect, createSignal } from "solid-js"
 import { prefersReducedMotion } from "./lib/motion"
-
 import { currentLocation } from "./lib/redirects"
 
 function readPath() {
@@ -51,7 +50,7 @@ function navigate(to: string) {
       window.dispatchEvent(new Event("collectionnavigation"))
       if (!url.hash) window.scrollTo({ top: 0, left: 0, behavior: "instant" })
     }
-    if (url.hash) {
+    if (url.hash || (oldURL !== url.href && new URL(oldURL).hash)) {
       window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL, newURL: url.href }))
       scrollToHash(url.hash, prefersReducedMotion() ? "instant" : "smooth")
     }

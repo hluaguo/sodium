@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sodium Frames</title>
+    <style>
+      {{FONTS}}
+      * { box-sizing:border-box }
+      :root { color-scheme:dark; accent-color:#fff }
+      body { margin:0; min-height:100dvh; display:grid; align-content:center; justify-items:center; padding:24px; background:#121212; color:white; font:500 15px 'Geist Variable',sans-serif; letter-spacing:-.02em }
+      main { max-width:100%; width:min(1400px,calc((100dvh - 175px) * var(--ratio, 1.77778))); min-width:min(360px,100%) }
+      header,nav,button { display:flex; align-items:center; gap:12px }
+      header { padding-bottom:20px; justify-content:space-between }
+      header span { font-weight:640; font-size:1.25rem; letter-spacing:-.045em }
+      header strong { font-size:1rem; color:#a9a9a9; font-weight:500 }
+      canvas { display:block; width:100%; max-height:calc(100dvh - 175px); object-fit:contain; border-radius:16px; cursor:pointer }
+      nav { margin-top:18px }
+      button { border:0; color:inherit; font:inherit; letter-spacing:inherit; cursor:pointer; background:#303030; padding:10px 16px; border-radius:999px; justify-content:center }
+      button:first-child { background:#f9f9f9; color:#161616; min-width:78px }
+      button[aria-pressed=true] { background:#fafafa; color:#161616 }
+      input { min-width:0; width:100%; padding:0; margin:0; cursor:pointer }
+      time { font:430 13px/1 'Geist Mono Variable',monospace; min-width:5.3em; text-align:center }
+      :fullscreen { border-radius:0; object-fit:contain; background:black }
+      @media(max-width:600px){ body{padding:12px} header span{font-size:1rem} header strong{font-size:.875rem} nav{gap:8px} time{display:none} button{padding:9px 10px;font-size:.875rem} button:first-child{min-width:64px} }
+    </style>
+    <script type="importmap">{{IMPORTS}}</script>
+  </head>
+  <body>
+    <main>
+      <header><span>Sodium Frames</span><strong></strong></header>
+      <canvas width="1600" height="900"></canvas>
+      <nav>
+        <button id="play">Play</button>
+        <input type="range" max="10000" step="1" aria-label="Playback position">
+        <time></time>
+        <button id="sound" aria-pressed="false">Sound</button>
+        <button id="full">Expand</button>
+      </nav>
+    </main>
+    <script type="module">
+      import original from {{ENTRY}}
+      import { present, dimensions } from "kit/shared/framing.ts"
+      {{MUSIC}}
+      import { playback } from "kit/shared/playback.ts"
+      import { contactSheet } from "kit/shared/board.ts"
+      import { openMedia, seekMedia } from "kit/shared/footage.ts"
+      import { paint } from "kit/shared/frame.ts"
+      import { loadFonts } from "kit/shared/fonts.ts"
+      import { loadObjects } from "kit/shared/objects.ts"
+      import { score, waveFile } from "kit/shared/sound.ts"
+      const motion = present(original,{{VIEW}})
+      const values = {{PROPS}}
+      const mix = { ...{{MIX}}, rules }
+      const find = selector => document.querySelector(selector)
+      const canvas = find("canvas")
+      const {width,height}=dimensions(motion.ratio,motion.ratio==="16:9"?1600:1080)
+      Object.assign(canvas,{width,height})
+      find("main").style.setProperty("--ratio",String(width/height))
+      const slider = find("input")
+      const toggle = find("#play")
+      const sound = find("#sound")
+      find("strong").textContent=motion.name+(rules.length ? " × "+rules.map(r=>r.name).join(" + ") : "")
+      document.title=motion.name+" · Sodium Frames"
+      canvas.setAttribute("aria-label",motion.description)
+      await loadFonts()
+      try {
+        await motion.prepare?.()
+        if(values.objects){
+          await loadObjects(motion,values.objects)
+          delete values.objects
+        }
+        if(values.images)values.images=await openMedia(motion,values.images)
+      }catch(error){
+        window.framesError=error.message
+        find("strong").textContent=error.message
+        throw error
+      }
+      let touched = false
+      const player = playback(canvas, motion, {
+        props:values, mix,
+        onFrame({playing,progress}){
+          toggle.textContent=playing?"Pause":"Play"
+          slider.value=Math.round(progress*10000)
+          find("time").textContent=(progress*motion.duration).toFixed(2)+"s"
+        }
+      })
+      function run() {
+        if (!touched && motion.music && !player.state.audible) {
+          player.enableSound(true)
+          sound.setAttribute("aria-pressed","true")
+        }
+        if (!touched) player.seek(0)
+        touched=true
+        if (player.state.playing) player.pause()
+        else player.play()
+      }
+      canvas.onclick=toggle.onclick=run
+      slider.oninput=()=>{
+        touched=true
+        player.pause()
+        player.seek(+slider.value/10000)
+      }
+      sound.onclick=()=>{
+        player.enableSound(!player.state.audible)
+        sound.setAttribute("aria-pressed",String(player.state.audible))
+        if (player.state.audible && !player.state.playing) run()
+      }
+      find("#full").hidden = !document.fullscreenEnabled
+      find("#full").onclick=()=>canvas.requestFullscreen()
+      document.addEventListener("keydown",e=>{
+        if(e.key===" "&&!e.target.closest("button,input")){
+          e.preventDefault()
+          run()
+        }
+      })
+      document.addEventListener("visibilitychange",()=>{if (document.hidden) player.pause()})
+      window.framesPiece = { canvas, contactSheet, motion, player, paint, score, seekMedia, waveFile }
+    </script>
+  </body>
+</html>

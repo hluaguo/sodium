@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url"
 import { publishSkills } from "../scripts/skills.ts"
 import { publicSkills } from "../skills/registry.ts"
 
-const names = ["extract-taste", "improve-ui", "review-motion", "sodium-cli", "sodium-mcp"]
+const names = ["extract-taste", "improve-ui", "review-motion", "sodium-cli", "sodium-mcp", "sodium-motion"]
 
 async function fixture(t: TestContext) {
   const root = pathToFileURL((await mkdtemp(join(tmpdir(), "sodium-skills-"))) + "/")

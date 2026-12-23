@@ -64,6 +64,8 @@ const families: Record<string, keyof typeof patterns> = {
 function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
+    if (meta.kind === "frames") return patterns.frames
+    if (meta.kind === "library") return patterns.layers
     if (meta.kind === "recipes") return patterns.layers
     if (meta.kind === "playground") return meta.work ? patterns.letter : patterns.play
     if (meta.recipe) {
@@ -173,7 +175,15 @@ export async function socialCard(meta: PageMeta) {
   ctx.fillText(kind.toUpperCase(), 76, top - 20)
   ctx.font = '400 24px "Sodium Mono"'
   ctx.letterSpacing = "-0.8px"
-  ctx.fillText(meta.kind === "playground" ? "Interactive demo  ·  Solid 2" : "React 19  ·  Solid 2  ·  MIT", 76, 556)
+  ctx.fillText(
+    meta.kind === "frames" || meta.kind === "library"
+      ? "UI  ·  Motion  ·  Source"
+      : meta.kind === "playground"
+        ? "Interactive demo  ·  Solid 2"
+        : "React 19  ·  Solid 2  ·  MIT",
+    76,
+    556,
+  )
   ctx.fillStyle = palette.text
   ctx.textAlign = "right"
   ctx.fillText("sodium-ui.dev", 1124, 556)

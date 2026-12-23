@@ -1,0 +1,64 @@
+@font-face {
+  font-family: "Archivo Flex";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2") format("woff2-variations");
+}
+.motion-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 1.05em;
+  overflow: clip;
+  contain: layout paint;
+  color: var(--sd-fg);
+  font:
+    720 clamp(3rem, 10.5vw, 10rem) / 1.05 "Archivo Flex",
+    var(--site-font-display);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  cursor: default;
+}
+.title-letters {
+  display: flex;
+  flex: none;
+}
+.title-letters > span {
+  display: block;
+}
+.title-window {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 0;
+  height: 0.76em;
+  margin-inline: 0.09em 0.06em;
+  overflow: clip;
+  border-radius: 0.13em;
+  background: var(--site-panel);
+}
+.title-window:focus-visible {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 0.25rem;
+}
+.title-window > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.title-window > img[data-place="next"] {
+  translate: 0 100%;
+}
+.title-window > img[data-place="gone"] {
+  translate: 0 -100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .title-window > img:not([data-place="next"]) {
+    transition: translate calc(var(--sd-duration-scene) * 1.4) var(--sd-ease);
+  }
+}

@@ -1,3 +1,4 @@
+import library from "virtual:sodium-library"
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { aliasesFor } from "@registry/keywords"
 import { variantsFor } from "@registry/variants"
@@ -93,7 +94,55 @@ const RECIPE_ENTRIES: Entry[] = recipes.map((recipe) => ({
   keywords: ["recipe", "example", recipe.group, ...recipe.parts, ...recipe.keywords],
 }))
 
+const FRAME_ENTRIES: Entry[] = library.items
+  .filter((item) => item.group === "Frames")
+  .map((item) => ({
+    title: item.title,
+    href: item.href,
+    detail:
+      item.duration && item.type !== "Music rule"
+        ? item.type + " · " + Number(item.duration.toFixed(2)) + "s"
+        : item.type,
+    kind: "Frame",
+    keywords: [...item.keywords, item.description],
+  }))
+
 const RESOURCES: Entry[] = [
+  {
+    href: "/library",
+    title: "Library",
+    detail: "All UI and motion pieces",
+    kind: "Catalog",
+    keywords: ["all", "library", "UI", "motion", "frames"],
+  },
+  {
+    href: "/frames/#/agents",
+    title: "Direct a film",
+    detail: "Inspect and edit campaigns",
+    kind: "Guide",
+    keywords: ["frames", "film", "agent", "direct"],
+  },
+  {
+    href: "/frames/#/styles",
+    title: "Frame styles",
+    detail: "Art direction and examples",
+    kind: "Catalog",
+    keywords: ["style", "art direction", "frames"],
+  },
+  {
+    href: "/frames/",
+    title: "Sodium Frames",
+    detail: "Editable motion and sound for product videos",
+    kind: "Catalog",
+    keywords: ["frames", "motion", "video", "animation", "film", "transitions", "music", "cli"],
+  },
+  {
+    href: "/frames/#/guide",
+    title: "Frames quick start",
+    detail: "Make a product video with the Sodium CLI",
+    kind: "Guide",
+    keywords: ["sodium frames", "cli", "video", "recording", "init", "render", "mp4"],
+  },
   {
     href: "/playground",
     title: "Playground",
@@ -204,6 +253,8 @@ const STATIC_ENTRIES = [
   ...PRIMITIVE_ENTRIES,
   ...TEMPLATE_ENTRIES,
   ...VARIANT_ENTRIES,
+  ...FRAME_ENTRIES,
+  ...library.films,
 ]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
 const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
@@ -298,6 +349,8 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
       ...BLOCK_ENTRIES.map((g) => ({ type: "group" as const, label: g.group, items: g.entries.map(toItem) })),
       { type: "group" as const, label: "Templates", items: TEMPLATE_ENTRIES.map(toItem) },
       { type: "group" as const, label: "Variants", items: VARIANT_ENTRIES.map(toItem) },
+      { type: "group" as const, label: "Frames", items: FRAME_ENTRIES.map(toItem) },
+      { type: "group" as const, label: "Films", items: library.films.map(toItem) },
     ].filter((group) => group.items.length),
   )
 
@@ -307,10 +360,9 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
       .filter((href) => href !== current && META.has(href))
       .slice(0, 4)
       .map((href) => toItem(META.get(href)!))
-    const goTo = GUIDES.filter((g) => g.href !== current && !recent().includes(g.href)).slice(
-      0,
-      recentItems.length ? 3 : 5,
-    )
+    const goTo = [...RESOURCES.slice(0, 1), ...GUIDES]
+      .filter((g) => g.href !== current && !recent().includes(g.href))
+      .slice(0, recentItems.length ? 3 : 5)
     return [
       { type: "group" as const, label: "This page", items: strip(commandItems()) },
       { type: "group" as const, label: "Recent", items: recentItems },
@@ -327,6 +379,10 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
     props.close()
     const item = value.match(ITEM_HREF)
     const mod = event instanceof KeyboardEvent || event instanceof MouseEvent ? event.metaKey || event.ctrlKey : false
+    if (mod && META.get(value)?.kind === "Frame") {
+      notifyCopy("sodium frames add " + value.split("#/")[1] + " --to ./src", "Copied Frames CLI command")
+      return
+    }
     if (item && mod) {
       const title = META.get(value)?.title ?? item[1]
       notifyCopy(promptFor(item[1]), `Copied install prompt for ${title}`)
@@ -369,6 +425,7 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
     }
     const value = highlighted() ?? (props.query.trim() ? null : firstSuggestion())
     if (!value) return null
+    if (META.get(value)?.kind === "Frame") return "frame"
     if (ITEM_HREF.test(value)) return "item"
     if (value.startsWith("action:") || value.startsWith("page:")) return "action"
     return "page"
@@ -404,8 +461,8 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
         </svg>
         <CommandInput
           ref={input}
-          aria-label="Search pages, primitives, components, blocks, templates and actions"
-          placeholder="Search or run a command…"
+          aria-label="Search pages, primitives, components, blocks, templates, frames and actions"
+          placeholder="Search UI, Frames and commands…"
         />
         <kbd class="site-search-esc">esc</kbd>
       </div>
@@ -428,6 +485,11 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
         <span>
           <kbd>↵</kbd> {highlightKind() === "action" ? "Run" : "Open"}
         </span>
+        <Show when={highlightKind() === "frame"}>
+          <span>
+            <kbd>{modLabel.trim()}↵</kbd> Copy CLI command
+          </span>
+        </Show>
         <Show when={highlightKind() === "item"}>
           <span>
             <kbd>{modLabel.trim()}↵</kbd> Copy install prompt

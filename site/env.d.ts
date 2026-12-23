@@ -15,3 +15,8 @@ declare module "virtual:sodium-docs/examples" {
   const examples: Record<string, Example>
   export default examples
 }
+
+declare module "virtual:sodium-library" {
+  const index: import("./lib/library-index").LibraryIndex
+  export default index
+}

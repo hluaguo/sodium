@@ -37,6 +37,13 @@ export const publicSkills = [
     prompt:
       "Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Repeat with reduced motion and show both recordings at the same timestamps.",
   },
+  {
+    name: "sodium-motion",
+    title: "Make a product video",
+    summary: "Turn a real interaction into an editable launch film, an MP4 and a six-frame review strip.",
+    prompt:
+      "Make a 12-second product film for https://sodium-ui.dev/blocks/product-configurator. Rake light across the oak, open the middle door and let a tiny walnut jump out and become the finish swatch. Make it work on mute. Export the MP4, six review frames and editable source.",
+  },
 ].map((skill) => ({
   ...skill,
   path: `${skillDirectory}/${skill.name}/SKILL.md`,

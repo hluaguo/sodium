@@ -5,7 +5,7 @@ export const FAQ: FaqEntry[] = [
     id: "what",
     question: "What is Sodium?",
     answer:
-      "Sodium provides unstyled primitives, styled components, UI blocks and page templates for React and Solid. You can copy the source into your app and use typed actions with AI agents.",
+      "Sodium brings React and Solid interfaces and editable product films into one library. Try a component, inspect the motion in Frames and give your agent the source to adapt both.",
   },
   {
     id: "free",
@@ -18,6 +18,18 @@ export const FAQ: FaqEntry[] = [
     question: "How do I install Sodium?",
     answer:
       "Install the UI SDK packages for your framework, then copy the theme, TypeScript and CSS into your app. React projects can also use the shadcn CLI.",
+  },
+  {
+    id: "frames",
+    question: "How do I turn an interaction into a film?",
+    answer:
+      "Choose a motion example in Frames and select Add with CLI. The command copies editable TypeScript and artwork into your project. Some UI pages include a Related Frame link so you can start from the same gesture.",
+  },
+  {
+    id: "frames-agents",
+    question: "Can my agent change the timing?",
+    answer:
+      "Yes. The library index at /library.json pairs interfaces with films. For pieces with named timing marks, the Frames CLI lets your agent move a cut, replace a shot or compare two edits while keeping the rest of the sequence in sync.",
   },
   {
     id: "shadcn",

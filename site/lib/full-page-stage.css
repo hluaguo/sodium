@@ -2,7 +2,7 @@ html[data-template-expanded] {
   overflow: hidden;
   scrollbar-gutter: auto;
 }
-html[data-template-expanded] .site-dock {
+html[data-template-expanded] .site-chrome {
   display: none;
 }
 

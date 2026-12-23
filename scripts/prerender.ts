@@ -1,8 +1,9 @@
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { redirects } from "../site/lib/redirects.ts"
+import { SECTIONS } from "../site/lib/nav-sections.ts"
 import { routeEntryKeys } from "./route-entries.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
@@ -44,6 +45,7 @@ import { FAQ } from "../site/lib/faq.ts"
 import { works, workHref, workSource } from "../site/playground/works.ts"
 import {
   foundationExample,
+  framesCommand,
   groupId,
   referenceColumns,
   referenceRow,
@@ -123,6 +125,10 @@ function modified(meta: PageMeta): string | undefined {
   if (modifiedCache.has(meta.path)) return modifiedCache.get(meta.path)
   let date: string | undefined
   switch (meta.kind) {
+    case "frames":
+    case "library":
+      date = lastCommit(["frames/kit/", "site/pages/library.tsx", "site/pages/frames.tsx", "sodium/registry/"])
+      break
     case "component":
     case "block":
     case "template":
@@ -298,6 +304,13 @@ function guideBody(meta: PageMeta) {
     out.push(code(example, "css"))
     if (guide.href === "/docs/theming")
       out.push('<h2 id="theme-mode">Switch color schemes</h2>', code(themeModeExample, "ts"))
+    if (guide.href === "/docs/motion")
+      out.push(
+        '<h2 id="product-video">Make a product video</h2>',
+        `<p>Preview ${link("/frames/#/canary-rollout", "Canary Rollout")} in ${link("/frames/", "Sodium Frames")}. Run this command from the Sodium repository with Node 24.3 or later.</p>`,
+        code(framesCommand, "bash"),
+        `<p>Open <code>release-day/index.html</code> to play the film. Follow the ${link("/frames/#/guide", "Frames quick start")} to edit it.</p>`,
+      )
     if (guide.href === "/docs/design-tokens") {
       out.push(
         "<p>A dash means the default applies. Touch or narrow means a coarse pointer or a viewport no wider than 640px.</p>",
@@ -406,11 +419,32 @@ function primitiveIndex() {
 
 function body(meta: PageMeta) {
   switch (meta.kind) {
+    case "library":
+      return [
+        "<h1>Library</h1>",
+        `<p>${esc(SITE_DESCRIPTION)}</p>`,
+        list(
+          SECTIONS.filter((section) => section.href !== meta.path).map((section) => link(section.href, section.label)),
+        ),
+        link("/library.json", "Library index for agents"),
+      ].join("\n")
+    case "frames":
+      return [
+        "<h1>Frames</h1>",
+        `<p>${esc(meta.description)}</p>`,
+        list([
+          link("/frames/#/guide", "Quick start"),
+          link("/frames/#/agents", "Direct a film"),
+          link("/frames/#/styles", "Styles"),
+          link("/frames/registry.json", "Frames registry"),
+        ]),
+        code(framesCommand, "bash"),
+      ].join("\n")
     case "home":
       return [
-        "<h1>UI components for humans &amp; agents</h1>",
+        "<h1>Feel the motion of agents</h1>",
         `<p>${esc(SITE_DESCRIPTION)}</p>`,
-        `<p>${link(REPOSITORY, "Star on GitHub")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks`)} · ${link("/llms.txt", "llms.txt")}</p>`,
+        `<p>${link("/library", "Explore the library")} · ${link("/docs", "Get started")} · ${link("/components", `${CATALOG_COMPONENTS.length} components`)} · ${link("/blocks", `${orderedBlocks.length} blocks`)} · ${link("/llms.txt", "llms.txt")}</p>`,
         "<h2>Docs</h2>",
         guideLinks(),
         `<h2>${link("/playground", "Playground")}</h2>`,
@@ -488,12 +522,12 @@ function page(meta: PageMeta) {
     ? `<nav aria-label="Breadcrumb"><ol>${meta.crumbs.map((c) => `<li>${link(c.path, c.name)}</li>`).join("")}</ol></nav>`
     : ""
   return `<div data-prerender>
-<header>${link("/", SITE_NAME)} <nav aria-label="Main">${link("/primitives", "Primitives")} ${link("/components", "Components")} ${link("/blocks", "Blocks")} ${link("/templates", "Templates")} ${link("/docs", "Docs")} ${link(REPOSITORY, "Star on GitHub")}</nav></header>
+<header>${link("/", SITE_NAME)} <nav aria-label="Main">${SECTIONS.map(({ href, label }) => link(href, label)).join(" ")} ${link(REPOSITORY, "Star on GitHub")}</nav></header>
 ${crumbs}
 <main><article>
 ${body(meta)}
 </article></main>
-<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/recipes", "Recipes")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
+<footer><p>MIT components and blocks on UI SDK, for React and Solid. ${link("/llms.txt", "llms.txt")} · ${link("/recipes", "Recipes")} · ${link("/frames/", "Sodium Frames")} · ${link("/brand", "Brand kit")} · ${link(REPOSITORY, "GitHub")}</p></footer>
 </div>`
 }
 
@@ -524,6 +558,10 @@ try {
   )
 } catch {}
 
+const emittedModules = new Set(
+  Object.keys(routeManifest.byFile).filter((file) => existsSync(new URL(file.slice(1), dist))),
+)
+
 function routeAssetTags(template: string, meta: PageMeta) {
   const seenJs = new Set<string>()
   const seenCss = new Set<string>()
@@ -550,7 +588,8 @@ function routeAssetTags(template: string, meta: PageMeta) {
     if (!template.includes(css)) tags.push(`<link rel="stylesheet" crossorigin href="${css}" />`)
   }
   for (const js of seenJs) {
-    if (!template.includes(js)) tags.push(`<link rel="modulepreload" crossorigin href="${js}" />`)
+    if (emittedModules.has(js) && !template.includes(js))
+      tags.push(`<link rel="modulepreload" crossorigin href="${js}" />`)
   }
   return tags
 }
@@ -628,7 +667,7 @@ await write("_redirects", routeRules.join(""))
 async function writePage(path: string) {
   const meta = pageMeta(path)
   if (!meta || meta.path !== path) throw new Error(`${path} is not a canonical page`)
-  await write(path === "/" ? "index.html" : `${path.slice(1)}.html`, render(template, meta))
+  await write(path.endsWith("/") ? path.slice(1) + "index.html" : `${path.slice(1)}.html`, render(template, meta))
   if (meta.kind !== "home") await write(socialImage(meta).path.slice(1), await socialCard(meta))
 }
 for (let index = 0; index < paths.length; index += 4) await Promise.all(paths.slice(index, index + 4).map(writePage))

@@ -1,0 +1,51 @@
+.request-view {
+  position: relative;
+  height: 100svh;
+  min-height: 20rem;
+  overflow: clip;
+  font-family: var(--site-font-sans);
+  scroll-margin-top: var(--chrome-top);
+}
+.request-view > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.home .request-view h2:not([data-slot]) {
+  position: absolute;
+  left: var(--home-gutter);
+  top: 24%;
+  margin: 0;
+  color: var(--sd-fg);
+  font: var(--site-title-weight) clamp(3.25rem, min(13vw, 24svh), 13rem) / 0.9 var(--site-font-display);
+  letter-spacing: var(--site-title-tracking);
+}
+.request-view .film-credit {
+  bottom: calc(max(1.75rem, 6svh) + 1.75rem);
+}
+@media (max-width: 759px) {
+  .home .request-view h2:not([data-slot]) {
+    top: calc(var(--chrome-top) + 1.5rem);
+    font-size: var(--home-heading-size);
+    line-height: 0.98;
+  }
+  .request-view .film-credit {
+    top: calc(var(--chrome-top) + 0.75rem);
+    bottom: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-request {
+    height: 480svh;
+  }
+  .request-view {
+    position: sticky;
+    top: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (orientation: landscape) {
+  .home .request-view h2:not([data-slot]) {
+    font-size: min(7.6vw, 24svh);
+  }
+}

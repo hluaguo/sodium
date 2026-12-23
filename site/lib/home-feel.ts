@@ -92,38 +92,6 @@ export function useScrollReveal(container: () => HTMLElement | undefined, select
   })
 }
 
-export function useVisibleMotion(container: () => HTMLElement | undefined, apply: (active: boolean) => void): void {
-  onSettled(() => {
-    const root = container()
-    if (!root) return
-    const motion = matchMedia("(prefers-reduced-motion: reduce)")
-    let visible = false
-    let active = false
-    const sync = () => {
-      const next = visible && !document.hidden && !motion.matches
-      root.dataset.homeMotion = next ? "running" : "paused"
-      if (next !== active) {
-        active = next
-        apply(next)
-      }
-    }
-    const observer = new IntersectionObserver((entries) => {
-      visible = entries.at(-1)!.isIntersecting
-      sync()
-    })
-    observer.observe(root)
-    document.addEventListener("visibilitychange", sync)
-    motion.addEventListener("change", sync)
-    sync()
-    return () => {
-      observer.disconnect()
-      document.removeEventListener("visibilitychange", sync)
-      motion.removeEventListener("change", sync)
-      if (active) apply(false)
-    }
-  })
-}
-
 export function homeMotionDuration(el: HTMLElement, keyboard = false): number {
   if (prefersReducedMotion()) return 150
   const token = getComputedStyle(el)

@@ -25,6 +25,7 @@ function warmSearch() {
 function SearchPalette() {
   onSettled(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector(".frames-kit dialog[open]")) return
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
         event.preventDefault()
         if (open()) closeSearch()
@@ -64,7 +65,7 @@ function SearchTrigger(props: { children: JSX.Element }) {
   return (
     <button
       type="button"
-      data-sd-dock-item=""
+      class="search-trigger"
       onPointerEnter={warmSearch}
       onFocus={warmSearch}
       onPointerDown={warmSearch}

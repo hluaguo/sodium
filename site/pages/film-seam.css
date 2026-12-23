@@ -1,0 +1,87 @@
+.component-doc .frame:not(.frame-block) .stage:has(> .film-seam) {
+  min-height: clamp(12rem, 40cqi, 22rem);
+}
+.stage:has(> .film-seam) {
+  position: relative;
+  overflow: clip;
+}
+.stage:has(> .film-seam) > .stage-demo {
+  isolation: isolate;
+}
+.film-seam {
+  position: absolute;
+  inset: 0 -1rem;
+  z-index: 2;
+  pointer-events: none;
+}
+.film-seam-window,
+.film-seam-picture,
+.film-seam-edge {
+  position: absolute;
+  inset: 0;
+  transition: translate var(--sd-duration-hold) var(--sd-ease-in-out);
+}
+.film-seam-window {
+  overflow: clip;
+  translate: 100% 0;
+}
+.film-seam-picture {
+  translate: -100% 0;
+}
+.film-seam-edge {
+  translate: 100% 0;
+}
+.film-seam.is-open > .film-seam-window,
+.film-seam.is-open > .film-seam-edge,
+.film-seam.is-open .film-seam-picture {
+  translate: 0 0;
+}
+.film-seam-edge::before,
+.film-seam-edge::after {
+  content: "";
+  position: absolute;
+  background: var(--site-signal);
+}
+.film-seam-edge::before {
+  inset-block: 0;
+  left: -1px;
+  width: 2px;
+}
+.film-seam-edge::after {
+  top: calc(50% - 0.5rem);
+  left: -0.5rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+}
+.film-reel {
+  position: absolute;
+  inset: 0 1rem;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  overflow: clip;
+}
+.film-reel > :is(img, canvas) {
+  position: sticky;
+  inset-block: 5rem;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+.film-reel > .is-loading {
+  opacity: 0;
+}
+.component-doc .demo-toolbar .film-switch {
+  flex: none;
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .film-seam-window,
+  .film-seam-picture,
+  .film-seam-edge {
+    transition: none;
+  }
+}

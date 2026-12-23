@@ -1,0 +1,33 @@
+@scope (.frames-kit) {
+.pair,.choose-rule,.choose-rule label,.levels,.levels-grid,.selected-rules,.selected-rules span{display:flex;align-items:center}
+.rule-info{font:440 .81rem/1.45 var(--mono);color:var(--sub);letter-spacing:-.045em;margin:-.5rem 0 1rem}
+.framework .tester h2{font:600 1.125rem var(--font);letter-spacing:-.04em}
+.framework .tester ul,.framework .tester p,.music-controls p{font-size:.92rem;line-height:1.55;color:var(--sub);letter-spacing:-.015em;margin:.5rem 0 1.25rem}
+.framework .tester ul{padding-left:1.1rem}
+.music-controls{font-size:.92rem;font-weight:510;letter-spacing:-.025em;min-width:0;margin:1.85rem 0 0;padding-top:1.4rem;border-top:1px solid var(--edge)}
+.cinema+.music-controls{margin:0 0 1.6rem;padding:.5rem 0 1.25rem;border-bottom:1px solid var(--edge)}
+.music-controls select{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.6rem .9rem;border:0;background:var(--mute);border-radius:.625rem;font-size:.9rem;color:inherit}
+.choose-rule,.pair{gap:1rem}
+.choose-rule .control{background:var(--mute)}
+.choose-rule label{gap:.6rem}
+.choose-rule .icon{width:1.1rem}
+.levels-grid{gap:2.4rem;margin-top:.7rem}
+.levels{gap:.875rem;flex:1;min-width:0;font-size:.875rem}
+.levels input{width:60%;min-width:2rem;flex:1;accent-color:var(--ink);margin:0;height:2rem;cursor:pointer}
+.levels output{color:var(--sub);font:440 .79rem var(--mono);letter-spacing:-.045em;min-width:3.5ch;text-align:right}
+.selected-rules{gap:.45rem;flex-wrap:wrap;margin-top:.975rem;font-size:.85rem}
+.selected-rules:empty{display:none}
+.selected-rules span{gap:.125rem;background:var(--mute);border-radius:50px;padding:0 .2rem 0 .875rem}
+.selected-rules a:hover{text-decoration:underline;text-underline-offset:3px}
+.selected-rules .control{width:2rem;height:2rem}
+.selected-rules svg,.pair .icon{width:.9375rem}
+.pair .pill{padding:.5rem 1rem;min-height:2.4rem}
+@media(max-width:660px){
+  .music-controls{margin-top:1.4rem;padding-top:1rem}
+  .choose-rule,.pair{gap:.5rem;font-size:.8125rem}
+  .levels-grid{display:grid;gap:.125rem}
+  .levels span{width:3rem}
+  .music-controls select{font-size:.85rem;padding:.55rem .65rem}
+  .pair .pill{padding:.5rem .75rem;font-size:.83rem}
+}
+}

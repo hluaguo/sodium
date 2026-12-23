@@ -1,4 +1,6 @@
+import { lstatSync } from "node:fs"
 import { writeFile } from "node:fs/promises"
+import { extname, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { createContext } from "./context.ts"
 import { components } from "./tools/components.ts"
@@ -135,6 +137,7 @@ export function parseCommand([command, ...args]: string[]) {
       frames: value,
       "playback-rate": value,
       "show-cursor": flag,
+      video: value,
       url: value,
       "reduced-motion-candidate": flag,
       diff: flag,
@@ -150,8 +153,14 @@ export function parseCommand([command, ...args]: string[]) {
     if (positionals.length !== 1) throw new ToolError("Expected capture <url>.")
     if (values.url !== undefined || reduced || values.diff)
       throw new ToolError("--url, --reduced-motion-candidate and --diff require compare.")
+    if (values.video !== undefined) {
+      if (extname(values.video).toLowerCase() !== ".mp4") throw new ToolError("Expected --video FILE.mp4.")
+      if (values.out !== undefined && resolve(values.video) === resolve(values.out))
+        throw new ToolError("--video and --out require different paths.")
+    }
   } else {
     if (values["show-cursor"]) throw new ToolError("--show-cursor requires capture.")
+    if (values.video !== undefined) throw new ToolError("--video requires capture.")
     if (values.url !== undefined ? positionals.length !== 0 || !reduced : positionals.length !== 2)
       throw new ToolError("Expected compare <urlA> <urlB> or compare --url <url> --reduced-motion-candidate.")
     if (reduced && values["reduced-motion"])
@@ -161,6 +170,7 @@ export function parseCommand([command, ...args]: string[]) {
     command,
     page: pageOptions(values.url ?? positionals[0], values),
     out: values.out,
+    video: values.video,
     candidate: values.url ?? positionals[1],
     reduced,
     diff: values.diff,
@@ -229,12 +239,23 @@ export async function runCommand(args: string[]) {
   const context = createContext()
   try {
     const command = parseCommand(args)
+    const video = command.command === "capture" ? command.video : undefined
+    if (video) {
+      for (const file of [video, command.out]) {
+        if (file !== undefined && lstatSync(file, { throwIfNoEntry: false }))
+          throw new ToolError(`File already exists: ${file}. Choose a new path for this capture.`)
+      }
+    }
     const { value, image, failed } = await execute(command, context)
     if (failed) {
       console.error(JSON.stringify(value))
       return 1
     }
-    if (command.out !== undefined && image) await writeFile(command.out, image)
+    if (video) {
+      const { writeVideo } = await import("./cli-video.ts")
+      await writeVideo(video, context.session.captures.get("latest"))
+    }
+    if (command.out !== undefined && image) await writeFile(command.out, image, { flag: video ? "wx" : "w" })
     console.log(JSON.stringify(value))
     return command.command === "inspect" && command.failOnFindings && hasFindings(value) ? 2 : 0
   } catch (error) {

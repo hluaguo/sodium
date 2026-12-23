@@ -1,0 +1,90 @@
+import { frameFor } from "./library-pairs.ts"
+import { CATALOG_COMPONENTS, PRIMITIVES, orderedBlocks, TEMPLATES, itemHref, familyOf } from "./discovery.ts"
+import { searchTerms } from "./search-terms.ts"
+import type { RegistryItem } from "./catalog.ts"
+import type { Entry } from "../../frames/kit/registry.ts"
+
+export type Collection = "Primitives" | "Components" | "Blocks" | "Templates" | "Frames"
+export type LibraryItem = {
+  id: string
+  name: string
+  group: Collection
+  type: string
+  title: string
+  description: string
+  href: string
+  keywords: string[]
+  duration?: number
+  pairedWith?: string
+}
+
+const asUI = (group: Collection, items: RegistryItem[]) =>
+  items.map<LibraryItem>((item) => ({
+    id: item.layer + ":" + item.name,
+    name: item.name,
+    group,
+    type: group.slice(0, -1),
+    title: item.title,
+    description: item.description,
+    href: itemHref(item),
+    keywords: [...new Set([group, familyOf(item), ...searchTerms(item)].filter(Boolean))],
+  }))
+
+export function libraryIndex(pieces: Entry[], campaigns: { id: string; name: string; description: string }[]) {
+  const frames = pieces.map<LibraryItem>((piece) => ({
+    id: "frame:" + piece.id,
+    name: piece.id,
+    group: "Frames",
+    type:
+      piece.layer === "BGM"
+        ? "Music rule"
+        : piece.layer === "Primitives"
+          ? "Motion primitive"
+          : piece.layer.slice(0, -1),
+    title: piece.name,
+    description: piece.description,
+    href: "/frames/#/" + piece.id,
+    keywords: [
+      ...new Set([
+        "frames",
+        "video",
+        piece.layer,
+        piece.id,
+        ...piece.tags,
+        ...(piece.media ?? []),
+        ...(piece.model ? ["3D", "GLB", "Three.js"] : []),
+        ...Object.keys(piece.backbone?.marks ?? {}),
+      ]),
+    ],
+    duration: piece.duration,
+  }))
+  const interfaces = [
+    ...asUI("Primitives", PRIMITIVES),
+    ...asUI("Components", CATALOG_COMPONENTS),
+    ...asUI("Blocks", orderedBlocks),
+    ...asUI("Templates", TEMPLATES),
+  ]
+  const byUI = new Map(interfaces.map((item) => [item.name, item]))
+  const byFrame = new Map(frames.map((item) => [item.name, item]))
+  for (const [name, slug] of frameFor) {
+    const ui = byUI.get(name),
+      film = byFrame.get(slug)
+    if (!ui || !film || film.pairedWith)
+      throw new Error("Check the UI and Frame pair in site/lib/library-pairs.ts for " + name + " and " + slug)
+    ui.pairedWith = film.id
+    film.pairedWith = ui.id
+    ui.keywords.push(film.title)
+    film.keywords.push(ui.title)
+  }
+  return {
+    items: [...interfaces, ...frames],
+    films: campaigns.map(({ id, name, description }) => ({
+      title: name,
+      detail: description,
+      href: "/frames/#/agents?film=" + id,
+      kind: "Film",
+      keywords: ["frames", "film", "campaign", id],
+    })),
+  }
+}
+export type LibraryIndex = ReturnType<typeof libraryIndex>

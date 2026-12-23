@@ -300,24 +300,51 @@
   font-size: var(--sd-text-sm);
 }
 .motion-rail {
+  position: relative;
   height: 0.25rem;
   display: grid;
   align-content: center;
   margin-inline: 0.75rem;
   background: var(--sd-muted);
 }
+.motion-tracks > :first-child .motion-rail {
+  --marker: 3rem;
+  height: 8rem;
+  margin-inline: 1.5rem 2.25rem;
+  background: none;
+}
+.motion-exposure {
+  position: absolute;
+  inset: 0;
+}
+.motion-exposure > i {
+  position: absolute;
+  top: calc(50% - var(--marker) / 2);
+  width: var(--marker);
+  height: var(--marker);
+  margin-left: calc(var(--marker) / -2);
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--sd-fg) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sd-fg) 24%, transparent);
+}
+.motion-caption {
+  margin-top: 1rem;
+  color: var(--sd-muted-fg);
+  font-size: var(--sd-text-sm);
+}
 .motion-marker {
+  position: relative;
   width: 100%;
   display: flex;
   justify-content: end;
 }
 .motion-marker::after {
   content: "";
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-right: -0.75rem;
+  width: var(--marker, 1.5rem);
+  height: var(--marker, 1.5rem);
+  margin-right: calc(var(--marker, 1.5rem) / -2);
   border-radius: 100%;
-  background: var(--sd-fg);
+  background: var(--site-signal);
 }
 .motion-marker.playing {
   animation: sd-fade-in calc(var(--fade-time) * var(--speed)) var(--sd-ease) both;
@@ -330,7 +357,15 @@
     transform: translateX(0);
   }
 }
+@keyframes foundation-expose {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .motion-exposure.playing > i {
+    animation: foundation-expose var(--sd-duration-exit) linear calc(var(--time) * var(--speed) * var(--step)) both;
+  }
   .motion-tracks > :first-child .motion-marker.playing {
     animation: foundation-run calc(var(--time) * var(--speed)) var(--curve) both;
   }

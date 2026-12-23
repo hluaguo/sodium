@@ -342,8 +342,11 @@ export function checkDemo({ file, text }: Source): Violation[] {
 export const markdownAllowed = [
   /^(?:sodium\/|sodium-mcp\/)?(?:AGENTS|README)\.md$/,
   /^sodium\/DESIGN\.md$/,
+  /^frames\/(?:README|ARCHITECTURE|kit\/(?:(?:films|vendor)\/)?README)\.md$/,
+  /^frames\/kit\/assets\/[a-z0-9-]+\/ART\.md$/,
+  /^frames\/skills\/sodium-frames\/SKILL\.md$/,
   /^docs\/[a-z-]+\.md$/,
-  /^skills\/(?:extract-taste|improve-ui|review-motion|sodium-cli|sodium-mcp)\/SKILL\.md$/,
+  /^skills\/(?:extract-taste|improve-ui|review-motion|sodium-cli|sodium-mcp|sodium-motion)\/SKILL\.md$/,
 ]
 
 export function checkMarkdown(files: string[]): Violation[] {

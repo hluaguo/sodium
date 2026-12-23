@@ -18,6 +18,71 @@
     }
   }
 
+  [data-sd-speaker] {
+    display: block;
+    position: relative;
+    width: min(100%, 36rem);
+    aspect-ratio: 1;
+    isolation: isolate;
+    pointer-events: none;
+
+    & [data-speaker-part],
+    & [data-sd-speaker-shell] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: auto;
+    }
+    & [data-speaker-part="shadow"] {
+      translate: 0 -4.5%;
+    }
+    & [data-speaker-part="driver"],
+    & [data-sd-speaker-shell] > canvas {
+      opacity: 0;
+    }
+    &[data-finish="silver"] [data-speaker-part="silver"],
+    &[data-finish="graphite"] [data-speaker-part="graphite"],
+    &[data-finish="chalk"] [data-speaker-part="chalk"] {
+      opacity: 1;
+    }
+  }
+
+  [data-slot="product-landing-hero"][data-inside] {
+    & [data-sd-speaker] {
+      scale: 0.93;
+    }
+    & [data-speaker-part="cap"] {
+      translate: 0 -19.5%;
+    }
+    & [data-speaker-part="driver"] {
+      opacity: 1;
+      translate: 0 -4.5%;
+    }
+    & [data-sd-speaker-shell] {
+      translate: 0 10.5%;
+    }
+    & [data-speaker-part="shadow"] {
+      translate: 0 6%;
+    }
+    & [data-sd-product-inside] svg {
+      rotate: 45deg;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sd-speaker] {
+      transition: scale var(--sd-duration-slow) var(--sd-ease);
+    }
+    [data-sd-speaker] :is([data-speaker-part], [data-sd-speaker-shell]) {
+      transition:
+        translate var(--sd-duration-slow) var(--sd-ease),
+        opacity var(--sd-duration) var(--sd-ease);
+    }
+    [data-sd-product-inside] svg {
+      transition: rotate var(--sd-duration) var(--sd-ease);
+    }
+  }
+
   [data-slot="product-landing-hero"] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -32,13 +97,21 @@
       letter-spacing: -0.065em;
     }
     & [data-sd-landing-copy] {
-      margin-top: 1rem;
+      margin: 0 auto 1rem;
       max-width: 48ch;
       text-wrap: balance;
     }
+    & [data-sd-product-figure] {
+      position: relative;
+      width: min(80%, 36rem, 65cqb);
+      margin-block: 0.5rem;
+    }
+    & [data-sd-product-inside] {
+      position: absolute;
+      right: 0;
+      bottom: 0.5rem;
+    }
     & [data-sd-product-image] {
-      width: min(76%, 42rem, 81cqb);
-      margin-block: 1rem;
       & :is(img, svg, canvas) {
         display: block;
         width: 100%;
@@ -118,9 +191,9 @@
     [data-slot="product-landing-hero"] {
       padding-block: 2rem 2.5rem;
 
-      & [data-sd-product-image] {
+      & [data-sd-product-figure] {
         width: min(100%, 64cqb);
-        margin-block: 1.5rem;
+        margin-block: 0.75rem 1.5rem;
       }
       & [data-sd-product-actions] {
         flex-direction: column;

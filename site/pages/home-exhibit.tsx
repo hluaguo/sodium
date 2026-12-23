@@ -4,7 +4,9 @@ import { createSignal, createEffect, For, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { getItem } from "../lib/catalog.ts"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon } from "../lib/icons"
+import { joinJourney } from "../lib/journey"
 import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
+import { clamp } from "../lib/scene"
 import { LiveExample, DemoSkeleton, FitPreview, preloadExample, usePreviewVisibility } from "./home-showcase"
 
 const BLOCKS = [
@@ -61,7 +63,11 @@ function HomeExhibit() {
   let progress!: HTMLSpanElement
   let demoStep = 0
   let automaticFocusUntil = 0
-  const [active, setActive] = createSignal(0)
+  const [active, setActive] = createSignal(
+    BLOCKS.findIndex(
+      (item) => item.name === (matchMedia("(max-width: 700px)").matches ? "morph-card" : "execution-inspector"),
+    ),
+  )
   const [ready, setReady] = createSignal(new Set<number>())
   let selection = 0
   const [drag, setDrag] = createSignal(0)
@@ -72,6 +78,7 @@ function HomeExhibit() {
   const [hovered, setHovered] = createSignal(false)
   const [focused, setFocused] = createSignal(false)
   let elapsed = 0
+  let journey: ReturnType<typeof joinJourney> | undefined
   let programmatic = false
   let scrollTimer: ReturnType<typeof setTimeout> | undefined
   let dragState: { id: number; start: number; startY: number; last: number; time: number; velocity: number } | undefined
@@ -97,6 +104,14 @@ function HomeExhibit() {
       programmatic = false
     }, 600)
   }
+  const showTab = (index: number) => {
+    const button = tabs.querySelectorAll("button")[index]
+    if (!button) return
+    const rail = tabs.getBoundingClientRect()
+    const target = button.getBoundingClientRect()
+    if (target.left >= rail.left && target.right <= rail.right) return
+    tabs.scrollTo({ left: button.offsetLeft - (tabs.clientWidth - button.offsetWidth) / 2, behavior: "instant" })
+  }
   const requests = new Map<number, Promise<void>>()
   const warm = (index: number) => {
     const cached = requests.get(index)
@@ -118,20 +133,7 @@ function HomeExhibit() {
       if (progress) progress.style.transform = "scaleX(0)"
       setActive(next)
       if (scroll) scrollTo(next)
-      if (mobile()) {
-        requestAnimationFrame(() => {
-          const button = tabs.querySelectorAll("button")[next]
-          if (!button) return
-          const rail = tabs.getBoundingClientRect()
-          const target = button.getBoundingClientRect()
-          if (target.left < rail.left || target.right > rail.right) {
-            tabs.scrollTo({
-              left: button.offsetLeft - (tabs.clientWidth - button.offsetWidth) / 2,
-              behavior: "instant",
-            })
-          }
-        })
-      }
+      if (mobile()) requestAnimationFrame(() => showTab(next))
     }
     if (ready().has(next)) commit()
     else void warm(next).then(commit, commit)
@@ -171,6 +173,7 @@ function HomeExhibit() {
         }
         if (elapsed >= 9500) select(active() + 1, false)
         progress.style.transform = `scaleX(${Math.min(1, elapsed / 9500)})`
+        journey?.nudge()
         frame = requestAnimationFrame(paint)
       }
       frame = requestAnimationFrame(paint)
@@ -178,22 +181,42 @@ function HomeExhibit() {
     },
   )
   onSettled(() => {
+    journey = joinJourney(root, {
+      plumb: "out",
+      locate() {
+        const bar = progress.parentElement!.getBoundingClientRect()
+        if (!bar.width) {
+          const tab = tabs.querySelector('[aria-pressed="true"]')?.getBoundingClientRect()
+          const rail = tabs.getBoundingClientRect()
+          return (
+            tab && { x: clamp(tab.left + 15, rail.left + 8, rail.right - 8), y: tab.top + tab.height / 2, width: 8 }
+          )
+        }
+        return { x: bar.left + bar.width * Math.min(1, elapsed / 9500), y: bar.top + bar.height / 2, width: 14 }
+      },
+    })
     const media = matchMedia("(max-width: 700px)")
     const measure = () => {
       setMobile(media.matches)
-      if (media.matches) scrollTo(active(), true)
+      if (!media.matches) return
+      scrollTo(active(), true)
+      showTab(active())
     }
     const resize = new ResizeObserver(measure)
     resize.observe(track)
     media.addEventListener("change", measure)
     measure()
+    const follow = () => journey?.nudge()
+    tabs.addEventListener("scroll", follow, { passive: true })
     root.addEventListener("pointerdown", stop, true)
     root.addEventListener("keydown", stop, true)
     return () => {
+      journey?.leave()
       selection++
       clearTimeout(scrollTimer)
       resize.disconnect()
       media.removeEventListener("change", measure)
+      tabs.removeEventListener("scroll", follow)
       root.removeEventListener("pointerdown", stop, true)
       root.removeEventListener("keydown", stop, true)
     }
@@ -309,7 +332,7 @@ function HomeExhibit() {
       onFocusOut={(event) => setFocused(root.contains(event.relatedTarget as Node | null))}
     >
       <div class="home-heading home-band-inner" data-agent-hidden>
-        <h2 id="exhibit-title">Blocks &amp; Motion</h2>
+        <h2 id="exhibit-title">Blocks in action</h2>
         <a class="home-link" href="/blocks">
           Browse blocks <ArrowIcon />
         </a>

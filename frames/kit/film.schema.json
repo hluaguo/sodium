@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sodium Frames film brief",
+  "type": "object",
+  "required": ["version", "id", "name", "duration", "shots"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "type": "string" },
+    "description": { "type": "string" },
+    "duration": { "$ref": "#/$defs/time" },
+    "fps": { "type": "integer", "minimum": 1, "maximum": 120, "default": 30 },
+    "bpm": { "type": "number", "minimum": 20, "maximum": 360, "default": 120 },
+    "defaults": { "$ref": "#/$defs/art" },
+    "marks": { "type": "object", "additionalProperties": { "$ref": "#/$defs/time" } },
+    "media": { "$ref": "#/$defs/slots" },
+    "formats": {
+      "type": "object", "propertyNames": { "enum": ["16:9","1:1","4:5","9:16"] },
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "properties": {
+          "fit": { "enum": ["poster","cover","matte"] }, "type": { "enum": ["sans","display","mono","serif","quiet","swiss","book","geometric","fell","slab","condensed","typewriter","teletext","pixel","times","hand"] },
+          "italic": { "type": "boolean" }, "weight": { "type": "integer", "minimum": 100, "maximum": 900 }, "size": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.3 },
+          "title": { "type": "string" }, "subtitle": { "type": "string" }, "eyebrow": { "type": "string" },
+          "ink": { "type": "string" }, "paper": { "type": "string" },
+          "captions": { "type": "boolean" }, "camera": { "type":"array", "items": { "$ref": "#/$defs/formatCamera" } }
+        }
+      }
+    },
+    "captions": {
+      "type": "array", "items": {
+        "type": "object", "required": ["at","text"], "additionalProperties": false,
+        "properties": {
+          "at": { "$ref": "#/$defs/time" }, "until": { "$ref": "#/$defs/time" }, "text": { "type": "string" },
+          "style": { "enum": ["speech","type","label","pulse"] }, "position": { "enum": ["top","center","bottom"] },
+          "color": { "type": "string" }, "background": { "type": "string" }, "accent": { "type": "string" },
+          "words": { "type": "array", "items": { "$ref": "#/$defs/time" } },
+          "x": { "$ref": "#/$defs/unit" }, "y": { "$ref": "#/$defs/unit" }, "size": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "takes": {
+      "type": "object", "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "description": "Retiming for a named media input. Input time is in recording seconds.",
+        "properties": {
+          "at": { "$ref": "#/$defs/time" }, "until": { "$ref": "#/$defs/time" },
+          "from": { "type": "number", "minimum": 0 }, "to": { "type": "number", "minimum": 0 },
+          "pins": { "type": "array", "items": {
+            "type": "object", "required": ["on", "second"], "additionalProperties": false,
+            "properties": { "on": { "$ref": "#/$defs/time" }, "second": { "type": "number", "minimum": 0 } }
+          }}
+        }
+      }
+    },
+    "plates": { "type": "object", "additionalProperties": { "$ref": "#/$defs/plate" } },
+    "shots": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/shot" } },
+    "layers": { "type": "array", "items": { "$ref": "#/$defs/layer" } },
+    "poster": { "$ref": "#/$defs/time" },
+    "samples": {
+      "type": "array", "minItems": 6, "maxItems": 6,
+      "items": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "$ref": "#/$defs/time" }, { "type": "string" }] }
+    },
+    "sounds": {
+      "type": "array", "items": {
+        "type": "object", "required": ["at","sound"], "additionalProperties": false,
+        "properties": {
+          "at": { "$ref": "#/$defs/time" }, "sound": { "type": "string" },
+          "gain": { "type": "number", "minimum": 0, "maximum": 2 },
+          "pan": { "type": "number", "minimum": -1, "maximum": 1 },
+          "endPan": { "type": "number", "minimum": -1, "maximum": 1 },
+          "pitch": { "type": "number" }, "length": { "type": "number", "exclusiveMinimum": 0 },
+          "room": { "$ref": "#/$defs/unit" }, "bend": { "type": "number" }, "reverse": { "type": "boolean" },
+          "note": { "type": "number", "minimum": 0, "maximum": 127 },
+          "stem": { "enum": ["drums","bass","harmony","melody","texture"] }
+        }
+      }
+    },
+    "effects": { "$ref": "#/$defs/unit" },
+    "musicGain": { "$ref": "#/$defs/unit" },
+    "music": {
+      "type": "object", "required": ["rules"], "additionalProperties": false,
+      "properties": {
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/id" }, "uniqueItems": true },
+        "cuts": { "type": "array", "items": { "$ref": "#/$defs/time" } },
+        "level": { "$ref": "#/$defs/unit" },
+        "root": { "type": "integer", "minimum": 24, "maximum": 96 },
+        "scale": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0, "maximum": 11 } },
+        "motif": { "type": "array", "items": { "type": "integer" } },
+        "progression": { "type": "array", "items": { "type": "integer" } },
+        "density": { "$ref": "#/$defs/unit" },
+        "seed": { "type": "integer" },
+        "swing": { "type": "number", "minimum": 0.5, "maximum": 0.75 },
+        "pulses": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "meter": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "voices": { "type": "object", "propertyNames": { "enum": ["drums","bass","harmony","melody","texture"] }, "additionalProperties": { "type": "string" } }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "time": { "description": "Seconds, beats (3b), frame numbers (36f), or named moments with an optional offset (click+2b).", "oneOf": [{ "type": "number", "minimum": 0 }, { "type": "string", "minLength": 1 }] },
+    "frame": { "description": "A named source sample, start, poster, end or normalized progress.", "oneOf": [{ "$ref": "#/$defs/unit" }, { "type": "string", "minLength": 1 }] },
+    "pair": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "slots": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "art": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "target": { "type": "string", "description": "Screen region as normalized left,top,width,height. Use sodium frames focus to convert source pixels." },
+        "title": { "type": "string" }, "subtitle": { "type": "string" },
+        "ink": { "type": "string" }, "paper": { "type": "string" }, "accent": { "type": "string" }
+      }
+    },
+    "plate": { "oneOf": [
+      { "$ref": "#/$defs/sourcePlate" },
+      {
+        "type": "object", "additionalProperties": false, "required": ["capture"],
+        "properties": {
+          "capture": { "$ref": "#/$defs/id", "description": "Framed shot to capture, before transitions and layers." },
+          "at": { "$ref": "#/$defs/time", "description": "Film time, defaulting to the end of the captured shot." }
+        }
+      }
+    ] },
+    "sourcePlate": {
+      "not": { "required": ["frame","play"] },
+      "type": "object", "required": ["use"], "additionalProperties": false,
+      "properties": {
+        "use": { "$ref": "#/$defs/id" }, "frame": { "$ref": "#/$defs/frame" },
+        "play": {
+          "type": "object", "required": ["at", "until"], "additionalProperties": false,
+          "properties": {
+            "at": { "$ref": "#/$defs/time" }, "until": { "$ref": "#/$defs/time" },
+            "from": { "$ref": "#/$defs/frame" }, "to": { "$ref": "#/$defs/frame" },
+            "gain": { "type": "number", "minimum": 0, "maximum": 2 },
+            "pins": { "$ref": "#/$defs/common/properties/pins" }
+          }
+        },
+        "props": { "$ref": "#/$defs/art" }, "images": { "$ref": "#/$defs/slots" }
+      }
+    },
+    "formatCamera": {
+      "type": "object", "required": ["at", "zoom"], "additionalProperties": false,
+      "properties": {
+        "at": { "$ref": "#/$defs/time" }, "zoom": { "type": "number", "minimum": 1 },
+        "focus": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/unit" } },
+        "fill": { "$ref": "#/$defs/unit", "description": "Zero shows the full widescreen image. One fills the delivery frame." },
+        "ease": { "enum": ["linear","smooth"] }
+      }
+    },
+    "camera": {
+      "type": "object", "required": ["at", "zoom"], "additionalProperties": false,
+      "properties": {
+        "at": { "$ref": "#/$defs/time" }, "zoom": { "type": "number", "minimum": 1 },
+        "focus": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/unit" } },
+        "ease": { "enum": ["linear","smooth"] }
+      }
+    },
+    "common": {
+      "type": "object", "required": ["id","use","at"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" }, "use": { "type": "string", "pattern": "^([a-z0-9-]+|@.+)$", "description": "Piece ID or @ followed by a plate or media name." }, "name": { "type": "string" },
+        "object": {
+          "type": "object", "required": ["use"], "additionalProperties": false,
+          "description": "Fit another Three.js sculpture to the shot's product holder. One pose stays fixed unless to is supplied.",
+          "properties": {
+            "use": { "$ref": "#/$defs/id" }, "frame": { "$ref": "#/$defs/frame" }, "to": { "$ref": "#/$defs/frame" },
+            "turn": { "type": "number" }, "scale": { "type": "number", "exclusiveMinimum": 0 },
+            "props": { "$ref": "#/$defs/art" }
+          }
+        },
+        "at": { "$ref": "#/$defs/time" }, "from": { "$ref": "#/$defs/frame" }, "to": { "$ref": "#/$defs/frame" },
+        "props": { "$ref": "#/$defs/art" }, "images": { "$ref": "#/$defs/slots" },
+        "gain": { "type": "number", "minimum": 0, "maximum": 2 },
+        "pins": {
+          "type": "array",
+          "items": { "type": "object", "required": ["frame", "on"], "additionalProperties": false,
+            "properties": { "frame": { "$ref": "#/$defs/frame" }, "on": { "$ref": "#/$defs/time" } } }
+        }
+      }
+    },
+    "shot": {
+      "allOf": [{ "$ref": "#/$defs/common" }],
+      "unevaluatedProperties": false,
+      "properties": {
+        "cursor": {
+          "type": "object", "required": ["keys"], "additionalProperties": false,
+          "properties": {
+            "style": { "enum": ["arrow","dot","ring"] }, "color": { "type": "string" },
+            "size": { "type": "number", "exclusiveMinimum": 0 }, "gain": { "type":"number", "minimum": 0, "maximum": 2 },
+            "keys": {
+              "type": "array", "minItems": 1, "items": {
+                "type": "object", "required": ["at","x","y"], "additionalProperties": false,
+                "properties": {
+                  "at": { "$ref": "#/$defs/time" }, "x": { "type": "number" }, "y": { "type": "number" },
+                  "down": { "type": "boolean" }, "incoming": { "$ref": "#/$defs/pair" }, "outgoing": { "$ref": "#/$defs/pair" }
+                }
+              }
+            }
+          }
+        },
+        "camera": { "type": "array", "items": { "$ref": "#/$defs/camera" } },
+        "enter": {
+          "type": "object", "required": ["use","length"], "additionalProperties": false,
+          "properties": {
+            "use": { "$ref": "#/$defs/id" }, "length": { "$ref": "#/$defs/time" },
+            "props": { "$ref": "#/$defs/art" }, "gain": { "type": "number", "minimum": 0, "maximum": 2 }
+          }
+        }
+      }
+    },
+    "layer": {
+      "allOf": [{ "$ref": "#/$defs/common" }],
+      "unevaluatedProperties": false,
+      "required": ["until","poses"],
+      "properties": {
+        "until": { "$ref": "#/$defs/time" }, "mask": { "enum": ["rect","oval"] },
+        "blend": { "enum": ["source-over","multiply","screen","overlay","difference","lighter"] },
+        "poses": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pose" } }
+      }
+    },
+    "pose": {
+      "type": "object", "required": ["at","x","y","width"], "additionalProperties": false,
+      "properties": {
+        "at": { "$ref": "#/$defs/time" }, "x": { "type": "number" }, "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 }, "height": { "type": "number", "minimum": 0 },
+        "rotate": { "type": "number" }, "opacity": { "$ref": "#/$defs/unit" }, "radius": { "type": "number", "minimum": 0, "maximum": 0.5 }
+      }
+    }
+  }
+}

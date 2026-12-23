@@ -6,6 +6,8 @@ const component = ["site/pages/component.tsx", ...sidebar] as const
 const recipes = ["site/pages/recipes.tsx"] as const
 const entries = {
   home: ["site/pages/home.tsx"],
+  library: ["site/pages/library.tsx"],
+  frames: ["site/pages/frames.tsx"],
   components: ["site/pages/catalog.tsx"],
   blocks: ["site/pages/blocks.tsx"],
   templates: ["site/pages/templates.tsx"],

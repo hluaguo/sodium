@@ -11,6 +11,7 @@ import { TextBlock } from "../lib/text-block"
 import { CopyIcon } from "../lib/copy"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import {
+  framesCommand,
   groupId,
   motionCss,
   panelClasses,
@@ -46,14 +47,17 @@ function Header(props: { path: string; tokens?: boolean }) {
   )
 }
 
-function curvePath(easing: string) {
-  const animation = new Animation(new KeyframeEffect(null, [], { duration: 100, easing, fill: "both" }))
-  return Array.from({ length: 101 }, (_, x) => {
-    animation.currentTime = x
-    const progress = animation.effect!.getComputedTiming().progress!
-    return `${x ? "L" : "M"}${x} ${(40 - 40 * progress).toFixed(2)}`
-  }).join(" ")
+function curvePoints(easing: string, steps: number) {
+  const animation = new Animation(new KeyframeEffect(null, [], { duration: steps, easing, fill: "both" }))
+  return Array.from({ length: steps + 1 }, (_, step) => {
+    animation.currentTime = step
+    return animation.effect!.getComputedTiming().progress!
+  })
 }
+const curvePath = (easing: string) =>
+  curvePoints(easing, 100)
+    .map((progress, x) => `${x ? "L" : "M"}${x} ${(40 - 40 * progress).toFixed(2)}`)
+    .join(" ")
 
 function Curve(props: { easing: string }) {
   return (
@@ -67,6 +71,18 @@ function Curve(props: { easing: string }) {
         vector-effect="non-scaling-stroke"
       />
     </svg>
+  )
+}
+
+const exposures = 28
+
+function Exposure(props: { easing: string; playing: boolean }) {
+  return (
+    <span class={["motion-exposure", { playing: props.playing }]}>
+      <For each={curvePoints(props.easing, exposures)}>
+        {(progress, step) => <i style={{ left: `${progress * 100}%`, "--step": step() / exposures }} />}
+      </For>
+    </span>
   )
 }
 
@@ -372,14 +388,25 @@ export function Motion() {
               <div>
                 <span>{label}</span>
                 <div class="motion-rail" aria-hidden="true">
-                  <Show when={run()} keyed fallback={<span class="motion-marker" />}>
-                    {(_run) => <span class="motion-marker playing" />}
-                  </Show>
+                  <For each={[run()]}>
+                    {(count) => (
+                      <>
+                        <Show when={label === "Standard"}>
+                          <Exposure easing={curve().value} playing={count > 0} />
+                        </Show>
+                        <span class={["motion-marker", { playing: count > 0 }]} />
+                      </>
+                    )}
+                  </For>
                 </div>
               </div>
             )}
           </For>
         </div>
+        <p class="motion-caption">
+          The trail marks where the dot was at {exposures} equal steps in time. Tight marks are slow. Wide gaps are
+          fast.
+        </p>
         <p class="system-motion">Your device requests reduced motion. Both examples use a fade.</p>
       </div>
       <Show when={studio()}>
@@ -395,6 +422,17 @@ export function Motion() {
         and touch timings in that order. Slow playback only affects the preview.
       </p>
       <TextBlock title="app.css" text={sample()} />
+      <h2 id="product-video">Make a product video</h2>
+      <p>
+        Preview <a href="/frames/#/canary-rollout">Canary Rollout</a> in <a href="/frames/">Sodium Frames</a> to see a
+        release reach a thousand servers. To try the full sequence, run this command from the Sodium repository with
+        Node 24.3 or later.
+      </p>
+      <TextBlock text={framesCommand} />
+      <p>
+        Open <code>release-day/index.html</code> to play the film. The <a href="/frames/#/guide">Frames quick start</a>{" "}
+        shows how to change the timing or use your own recording.
+      </p>
     </article>
   )
 }

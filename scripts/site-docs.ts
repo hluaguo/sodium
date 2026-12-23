@@ -4,6 +4,7 @@ import { publicSkills, skillDirectory } from "../skills/registry.ts"
 import { publishSkills } from "./skills.ts"
 import {
   foundationExample,
+  framesCommand,
   referenceColumns,
   referenceRow,
   themeModeExample,
@@ -109,6 +110,14 @@ for (const guide of GUIDE_META) {
       : []),
     ...guide.answers.map((item) => `## ${item.question}\n\n${item.answer}`),
   ]
+  if (guide.href === "/docs/motion") {
+    parts.push(
+      "## Make a product video",
+      `Preview [Canary Rollout](${absoluteUrl("/frames/#/canary-rollout")}) in [Sodium Frames](${absoluteUrl("/frames/")}). Run this command from the Sodium repository with Node 24.3 or later.`,
+      "```sh\n" + framesCommand + "\n```",
+      `Open \`release-day/index.html\` to play the film. Follow the [Frames quick start](${absoluteUrl("/frames/#/guide")}) to edit it.`,
+    )
+  }
   if (guide.href === "/docs/design-tokens") {
     parts.push(
       "A dash means the default applies. Touch or narrow means a coarse pointer or a viewport no wider than 640px.",

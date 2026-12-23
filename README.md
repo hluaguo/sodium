@@ -1,15 +1,12 @@
 <h1>
   <a href="https://sodium-ui.dev/components/flicker-grid">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/sodium-flicker-grid.png">
-      <img src="docs/images/sodium-flicker-grid.gif" alt="Sodium" width="1024">
-    </picture>
+    <img src="docs/images/sodium-flicker-grid.png" alt="Sodium" width="1024">
   </a>
 </h1>
 
-**Free React 19 and Solid 2 components, blocks and templates you copy into your app, with the tools to check how they move.**
+**Free React 19 and Solid 2 components, blocks and templates you copy into your app, with the tools to check how they move.** Sodium also includes [Frames](https://sodium-ui.dev/frames/), a kit for turning an interaction into an editable product film.
 
-[Components](https://sodium-ui.dev/components) · [Blocks](https://sodium-ui.dev/blocks) · [Templates](https://sodium-ui.dev/templates) · [Primitives](https://sodium-ui.dev/primitives) · [Setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
+[Browse the library](https://sodium-ui.dev/library) · [Components](https://sodium-ui.dev/components) · [Blocks](https://sodium-ui.dev/blocks) · [Templates](https://sodium-ui.dev/templates) · [Primitives](https://sodium-ui.dev/primitives) · [Setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
 
 ## Fix janky motion in your own app
 
@@ -25,6 +22,8 @@ This is one test menu 200 ms after the click. On the left, its height animates f
 
 ## Use an example
 
+Try [Easing Editor](https://sodium-ui.dev/components/easing-editor) and follow **Related Frame** to [Curve Editor](https://sodium-ui.dev/frames/#/curve-editor). Your agent can follow the same connection through `pairedWith` in the [library index](https://sodium-ui.dev/library.json).
+
 Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Open an item's **Install** panel to copy its source and dependencies. Open **Parts** to see what an item uses and where it appears. Try following [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) down to [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts). The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
@@ -32,6 +31,16 @@ Every example also has a [standalone preview](https://sodium-ui.dev/preview?exam
 On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local.
 
 For a single behavior, open **Code** on the [primitives page](https://sodium-ui.dev/primitives#distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
+
+## Direct a product film
+
+[Sodium Frames](https://sodium-ui.dev/frames/) is a [copy-in motion kit](frames/README.md) for product videos. Pick a gesture, change a named cut or put a real screen recording inside the shot. With Node 24.3 or later and the workspace dependencies installed, run this from the repository root.
+
+```sh
+node sodium-mcp/src/cli.ts frames backbone verb-director --fill Trace=curve-editor --mark revolve=36f --to ./wheel
+```
+
+Open `wheel/index.html` for the offline preview. The project includes the TypeScript, editable timing and [agent skill](frames/skills/sodium-frames/SKILL.md).
 
 ## Try Sodium with your favourite agent
 
@@ -62,6 +71,7 @@ Choose a skill by the result you want. [Browse example prompts and install comma
 | [review-motion](skills/review-motion/SKILL.md) | Find slow, janky or inaccessible transitions in any project and fix them.         |
 | [sodium-cli](skills/sodium-cli/SKILL.md)       | Run a browser check or capture an interaction from the terminal.                  |
 | [sodium-mcp](skills/sodium-mcp/SKILL.md)       | Record interactions, compare motion frame by frame or look up a Sodium component. |
+| [sodium-motion](skills/sodium-motion/SKILL.md) | Make an editable product video from an interaction, a brief or a reference clip.  |
 
 Run this from your app directory and select the skills you want.
 
@@ -96,15 +106,12 @@ Use `sodium_components` to find related examples and read their source without o
 ![Nine frames of Slat Reveal, from before the click to 1039 ms afterward. Horizontal strips turn in sequence until the wave fills the image.](docs/images/slat-reveal-frames.webp)
 
 <details>
-<summary>Watch the replay alongside reduced motion</summary>
+<summary>Compare the same click with reduced motion</summary>
 
 With reduced motion enabled, the same click reveals the wave in a single 150 ms fade.
 
 <a href="https://sodium-ui.dev/components/slat-reveal">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/slat-reveal-comparison.png">
-    <img src="docs/images/slat-reveal-comparison.gif" alt="Two recordings of the same click. On the left, strips of a wave appear over an orbital drawing. On the right, the whole wave fades in together." width="1000">
-  </picture>
+  <img src="docs/images/slat-reveal-comparison.png" alt="Slat Reveal during the same click. On the left the wave appears in strips. On the right the whole wave fades in together." width="1000">
 </a>
 
 </details>

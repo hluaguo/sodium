@@ -1,3 +1,4 @@
+import { itemPictures } from "../lib/stills"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { type RegistryItem } from "../lib/catalog.ts"
@@ -124,6 +125,14 @@ function BlockIndex(props: { items: RegistryItem[]; grouped: boolean }) {
   )
 }
 
+const covers = itemPictures(orderedBlocks, [
+  "image-compare",
+  "product-configurator",
+  "execution-inspector",
+  "place-explorer",
+  "activity-heatmap",
+])
+
 function Blocks() {
   let stage: HTMLDivElement | undefined
   const collection = useCollectionState({
@@ -222,7 +231,7 @@ function Blocks() {
 
   return (
     <article class="showcase blocks-showcase">
-      <ShowcaseHead title="Blocks" count={filtered().length} />
+      <ShowcaseHead title="Blocks" count={filtered().length} pictures={covers} />
 
       <CollectionToolbar
         state={collection}

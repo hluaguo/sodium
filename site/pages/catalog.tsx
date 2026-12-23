@@ -1,3 +1,4 @@
+import { itemPictures } from "../lib/stills"
 import { createEffect, createMemo, createSignal, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import { DogEarBookmark } from "@/components/ui/dog-ear-bookmark"
@@ -125,6 +126,8 @@ function LiveCard(props: {
   )
 }
 
+const covers = itemPictures(CATALOG_COMPONENTS, ["line-chart", "color-picker", "split-flap", "orbit", "calendar"])
+
 function CatalogGrid(props: {
   items: RegistryItem[]
   bookmarks: Bookmarks
@@ -244,7 +247,7 @@ function Catalog() {
 
   return (
     <article class="showcase catalog">
-      <ShowcaseHead title="Components" count={visible().length} />
+      <ShowcaseHead title="Components" count={visible().length} pictures={covers} />
 
       <CollectionToolbar
         state={collection}

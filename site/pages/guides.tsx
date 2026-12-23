@@ -391,6 +391,12 @@ npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate -
         comparison sheet as a JPEG. In CI, <code>inspect --fail-on-findings</code> exits with code 2 if any viewport has
         layout or accessibility findings.
       </p>
+      <p>
+        If <code>npx sodium-mcp --help</code> lists <code>--video</code>, add <code>--video save.mp4</code> to the
+        capture command to save a silent clip alongside the filmstrip. This requires FFmpeg with libx264. The{" "}
+        <a href="/docs/skills#sodium-motion">sodium-motion skill</a> guides your agent through editing the clip into a
+        product video.
+      </p>
       <h2 id="connect">Connect your agent</h2>
       <p>{mcpSetup}</p>
       <For each={mcpConnections}>{(client) => <TextBlock title={client.title} text={client.text} />}</For>
