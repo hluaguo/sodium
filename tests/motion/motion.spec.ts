@@ -983,6 +983,7 @@ async function checkJourney(page: Page) {
     [320, 568],
     [390, 844],
     [844, 390],
+    [1024, 768],
     [1280, 720],
   ] as const) {
     await page.setViewportSize({ width, height })
@@ -1002,31 +1003,42 @@ async function checkJourney(page: Page) {
       )
       .toBe(true)
     if (width < 760) await visit(".home-exhibit-section", '.exhibit-tabs [aria-pressed="true"]', 80)
-    const nearest = await page.evaluate(async () => {
-      const edge = (selector: string, side: "top" | "bottom") =>
-        scrollY + document.querySelector(selector)!.getBoundingClientRect()[side]
-      const from = edge(".home-features", "bottom") - innerHeight * 0.78
-      const to = edge(".home-faq", "top") - innerHeight * 0.22
-      const frame = () => new Promise(requestAnimationFrame)
-      const text = document.createRange()
-      text.selectNodeContents(document.querySelector("#home-faq-title")!)
-      let nearest = Infinity
-      let seen = 0
-      for (let i = 0; i <= 90; i++) {
-        scrollTo({ top: from + ((to - from) * i) / 90, behavior: "instant" })
-        await frame()
-        await frame()
-        const dot = document.querySelector(".journey-dot")!.getBoundingClientRect()
-        if (dot.bottom > 0 && dot.top < innerHeight) seen++
-        for (const line of text.getClientRects())
-          nearest = Math.min(
-            nearest,
-            Math.max(line.left - dot.right, dot.left - line.right, line.top - dot.bottom, dot.top - line.bottom),
-          )
-      }
-      return seen > 45 ? nearest : -Infinity
-    })
-    assert(nearest >= -1, `The dot should stay on the screen and pass beside the text at ${width}px (${nearest})`)
+    for (const [leaving, entering] of [
+      [".home-direct", ".home-features"],
+      [".home-features", ".home-faq"],
+    ] as const) {
+      const nearest = await page.evaluate(
+        async ([leaving, entering]) => {
+          const edge = (selector: string, side: "top" | "bottom") =>
+            scrollY + document.querySelector(selector)!.getBoundingClientRect()[side]
+          const from = edge(leaving, "bottom") - innerHeight * 0.78
+          const to = edge(entering, "top") - innerHeight * 0.22
+          const frame = () => new Promise(requestAnimationFrame)
+          const text = document.createRange()
+          text.selectNodeContents(document.querySelector(`${entering} h2`)!)
+          let nearest = Infinity
+          let seen = 0
+          for (let i = 0; i <= 45; i++) {
+            scrollTo({ top: from + ((to - from) * i) / 45, behavior: "instant" })
+            await frame()
+            await frame()
+            const dot = document.querySelector(".journey-dot")!.getBoundingClientRect()
+            if (dot.bottom > 0 && dot.top < innerHeight) seen++
+            for (const line of text.getClientRects())
+              nearest = Math.min(
+                nearest,
+                Math.max(line.left - dot.right, dot.left - line.right, line.top - dot.bottom, dot.top - line.bottom),
+              )
+          }
+          return seen > 22 ? nearest : -Infinity
+        },
+        [leaving, entering] as const,
+      )
+      assert(
+        nearest >= -1,
+        `The dot should stay on the screen and pass beside the ${entering} text at ${width}px (${nearest})`,
+      )
+    }
     if (width > 760) continue
     await visit(".home-finale", ".home-finale", 400)
     const spare = await page.evaluate(

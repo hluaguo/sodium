@@ -47,6 +47,14 @@ const slide = (from: number, to: number, start: number, length: number, at: numb
 type Lane = "straight" | "left" | "right"
 const grain = 160
 
+const titled = (root: HTMLElement, x: number) => {
+  const title = root.querySelector("h2")
+  if (!title) return false
+  const text = document.createRange()
+  text.selectNodeContents(title)
+  return [...text.getClientRects()].some((line) => x > line.left - 24 && x < line.right + 24)
+}
+
 export function startJourney(dot: HTMLElement, thread: SVGPathElement) {
   const events = new AbortController()
   const { signal } = events
@@ -164,7 +172,7 @@ export function startJourney(dot: HTMLElement, thread: SVGPathElement) {
       const out = stop.exit ?? (drops(stop.plumb, "out") && inner(start.x) ? "straight" : near(start.x))
       const back = !inner(finish.x)
         ? near(finish.x)
-        : drops(next!.plumb, "in")
+        : drops(next!.plumb, "in") && !titled(next!.root, finish.x)
           ? "straight"
           : out === "straight"
             ? near(finish.x)
@@ -173,10 +181,10 @@ export function startJourney(dot: HTMLElement, thread: SVGPathElement) {
     }
     if (next && drop > 0) {
       const turn = Math.min(clamp(page / 12, 48, 112), drop / 4)
-      const land = Math.min(clamp(page / 24, 44, 56), drop / 4)
+      const land = Math.min(clamp(page / 24, 32, 56), drop / 4)
       const cross = Math.min(clamp(page / 10, 72, 180), drop / 3)
       const gap = clamp(
-        (stop.area.getBoundingClientRect().bottom + next.area.getBoundingClientRect().top - cross) / 2,
+        (stop.area.getBoundingClientRect().bottom + next.area.getBoundingClientRect().top) / 2 - cross * 0.8,
         start.y + turn,
         Math.max(start.y + turn, finish.y - land - cross),
       )
