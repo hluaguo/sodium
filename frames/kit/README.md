@@ -22,6 +22,9 @@ sodium frames backbone before-after --media "Before=raw.jpg" --media "After=grad
 | `question-field` | `answer` | The box opens by one line and answers in place |
 | `curve-editor` | `bend` | The handle moves and the ball picks up the new curve |
 | `button-to-player` | `open` | A round button opens into a player |
+| `every-window` | `terminal` | The same line keeps typing in the third app |
+| `out-of-office` | `slide` | The switch turns on and lays down the missing word |
+| `through-button` | `enter` | The camera goes in through the button |
 | `verb-director` | `revolve` | A drawn profile starts to turn into a solid |
 | `canary-rollout` | `half` | Half the servers run the new version |
 | `two-cursors` | `select` | The second cursor takes a word from the first |

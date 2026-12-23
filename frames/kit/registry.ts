@@ -22,6 +22,7 @@ export const featured = [
   "home-by-six", "swiss-numeral", "same-curve",
   "sea-chart", "wall-switch", "question-field",
   "painted-credits", "full-stop", "label-to-sleeve",
+  "out-of-office", "every-window", "through-button",
   "fillmore", "instant-sole", "playbill",
   "waterline", "last-word", "receipt",
   "film-title",

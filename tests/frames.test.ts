@@ -56,6 +56,16 @@ test("no two pieces share a display name", () => {
   }
 })
 
+test("every poster has a still for the site", () => {
+  const list = (path: string) => readdirSync(new URL(path, import.meta.url)).filter((name) => name.endsWith(".webp"))
+  const stills = new Set(list("../site/stills/frames/"))
+  assert.deepEqual(
+    list("../frames/kit/library/posters/").filter((name) => !stills.has(name)),
+    [],
+    "Run scripts/stills.mjs to make the small copies the library and component pages show.",
+  )
+})
+
 test("every artwork folder is loaded by a piece, a film or shared code", () => {
   const read = (folder: string) =>
     readdirSync(new URL(folder, kit))

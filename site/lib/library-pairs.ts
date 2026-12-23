@@ -9,5 +9,6 @@ export const frameFor = new Map([
   ["split-flap", "split-flap"],
   ["order-tracker", "receipt"],
   ["place-explorer", "sea-chart"],
+  ["switch", "out-of-office"],
 ])
 export const interfaceFor = new Map(Array.from(frameFor, ([ui, frame]) => [frame, ui]))
