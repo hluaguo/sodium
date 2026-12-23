@@ -250,7 +250,7 @@ export function HomeSeam() {
         <a class="film-credit" href={itemHref(getItem(chosen().ui)!)}>
           {getItem(chosen().ui)!.title} <ArrowIcon />
         </a>
-        <a class="film-credit" href={"/frames/#/" + chosen().film.id}>
+        <a class="film-credit" href={"/frames/" + chosen().film.id}>
           {chosen().film.name} <ArrowIcon />
         </a>
       </div>

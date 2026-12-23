@@ -3,16 +3,18 @@ import { dirname, resolve } from "node:path"
 import { parseArgs } from "node:util"
 import { recipe } from "../shared/recipes.ts"
 import { screenBounds } from "../shared/focus.ts"
+import { cli } from "../shared/command.ts"
 import { draft } from "../shared/draft.ts"
 import { present } from "../shared/framing.ts"
 import { subtitles } from "../shared/captions.ts"
 import { loadFilm } from "./direct.mjs"
-import { pageFor, readProps, read, root, typefaces, graph, filmFile, optionValues } from "./portable.mjs"
+import { pageFor, readProps, read, root, typefaces, graph, stock, filmFile, optionValues } from "./portable.mjs"
 
 const json=data=>JSON.stringify(data,null,2)+"\n"
 export const skill="skills/sodium-frames/SKILL.md"
 export const scripts=["shoot.mjs","project.mjs","direct.mjs","frames.mjs","portable.mjs","preview.html","render.mjs"].map(name=>"kit/scripts/"+name)
 
+export const node="node --disable-warning=ExperimentalWarning "
 export const assets=()=>({
   ...typefaces().assets,
   ...Object.fromEntries(scripts.map(path=>[path,read(path)])),
@@ -20,7 +22,7 @@ export const assets=()=>({
   [skill]:read(skill),
   "kit/film.schema.json":read("kit/film.schema.json"),
   "package.json":json({name:"sodium-frames-kit",private:true,type:"module",
-    scripts:{frames:"node kit/scripts/frames.mjs",render:"node kit/scripts/render.mjs"}}),
+    scripts:{frames:node+"kit/scripts/frames.mjs",render:node+"kit/scripts/render.mjs"}}),
 })
 
 export function manifest(items,extra={}){
@@ -30,12 +32,12 @@ export function manifest(items,extra={}){
     name:"Sodium Frames",version:2,
     timebase:"Normalized progress from 0 to 1. Duration in seconds.",
     size:[1600,900],sampleRate:48000,
-    direction:{version:1,schema:"kit/film.schema.json",skill,cli:"sodium frames",local:"node kit/scripts/frames.mjs",
+    direction:{version:1,schema:"kit/film.schema.json",skill,cli,local:"node kit/scripts/frames.mjs",
       time:"Seconds, named marks, beats (3b), frames (24f), or offsets (hit+6f).",
       sourceFrame:"Normalized 0..1 or a label from samples. Pins bind source frames to marks."},
     layers:[...counts].map(([name,count])=>({name,count})),
     ...extra,
-    pieces:items.map(({draw,...piece})=>({...piece,add:"sodium frames add "+piece.id+" --to ./src",init:"sodium frames init "+piece.id})),
+    pieces:items.map(({draw,...piece})=>({...piece,add:cli+" add "+piece.id+" --to ./src",init:cli+" init "+piece.id})),
   })
 }
 
@@ -49,7 +51,7 @@ function guide(film,file,media,options,parts){
     "# "+film.name,"",film.description,"",
     "Open [index.html](./index.html) to watch the cut offline. Click the picture to play it. Press Sound to hear the cues.","",
     "## Make a new cut","",
-    "Edit the [film brief](./"+file+") to move a mark, change the text or redirect a shot. Use Node 24.3 or newer. Run npm run preview from this folder to rebuild index.html, or render a separate copy below.","",
+    "Edit the [film brief](./"+file+") to move a mark, change the text or redirect a shot. Use Node 22.18 or newer. Run npm run preview from this folder to rebuild index.html, or render a separate copy below.","",
     "~~~sh",cli+"inspect "+file+" --at "+JSON.stringify(landmark),
     render+"remix.html"+options,cli+"init "+file+" --to ../next-edition"+options,"~~~","",
     ...(film.media?.length?[
@@ -91,7 +93,10 @@ export function casting(values){
 export async function project(input,catalog,values={}){
   const source=catalog.find(item=>item.id===input)
   if(!source&&typeof input==="string"&&!input.endsWith(".json"))throw new Error("Choose a piece ID or an editable film.json.")
-  if(source?.music)return musicProject(source)
+  if(source?.music){
+    await stock(musicFiles(source))
+    return musicProject(source)
+  }
   const rules=values.bgm?.map(id=>{
     const rule=catalog.find(item=>item.id===id&&item.music)
     if(!rule)throw new Error("Choose a BGM framework. Run sodium frames list bgm.")
@@ -112,7 +117,8 @@ export async function project(input,catalog,values={}){
     if(!source?.defaults.target)throw new Error("Choose a screen move with sodium frames focus to use --target.")
     overrides={target:screenBounds(values.target).join(",")}
   }
-  const {film,entry,bundle,plan}=await loadFilm(source?draft([source],{mix,object,props:overrides}):input)
+  const {film,entry,bundle,plan,files:shots}=await loadFilm(source?draft([source],{mix,object,props:overrides}):input)
+  await stock([...shots,...source?[source.path]:[]])
   const files=bundle(["kit/index.ts",...source?[source.path]:[]])
   const parts=catalog.filter(item=>files.has(item.path))
   const media=new Map()
@@ -129,7 +135,7 @@ export async function project(input,catalog,values={}){
   const file="kit/films/"+film.id+".json"
   const config=assets()
   const pkg=JSON.parse(config["package.json"])
-  const run="node kit/scripts/frames.mjs render "+file+" "
+  const run=node+"kit/scripts/frames.mjs render "+file+" "
   pkg.scripts.preview=run+"index.html"+options
   pkg.scripts.movie=run+"film.mp4"+options
   return {
@@ -148,8 +154,10 @@ export async function project(input,catalog,values={}){
   }
 }
 
+const musicFiles=piece=>[piece.path,"kit/index.ts","kit/shared/playback.ts","kit/shared/board.ts","kit/shared/framing.ts"]
+
 function musicProject(piece){
-  const files=graph([piece.path,"kit/index.ts","kit/shared/playback.ts","kit/shared/board.ts","kit/shared/framing.ts"])
+  const files=graph(musicFiles(piece))
   return {
     ...assets(),
     ...Object.fromEntries([...files].map(([path,value])=>[path,value.source])),

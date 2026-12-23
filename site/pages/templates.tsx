@@ -10,6 +10,7 @@ import { framework } from "../lib/framework"
 import { tokenSystem } from "../lib/token-system"
 import { ArrowIcon } from "../lib/icons"
 import { prefersReducedMotion, useGlide } from "../lib/motion"
+import { LibraryTypes } from "../lib/library-types"
 import { ShowcaseHead } from "./showcase-head"
 import { DesktopPreview } from "../lib/desktop-preview"
 import { ExpandIcon, FullPageStage } from "../lib/full-page-stage"
@@ -331,6 +332,7 @@ function Templates() {
 
   return (
     <article class="showcase templates-showcase">
+      <LibraryTypes />
       <ShowcaseHead title="Templates" count={TEMPLATES.length} pictures={covers} />
       <div class="template-tabs" role="tablist" aria-label="Templates" data-agent-hidden ref={tablist}>
         <For each={TEMPLATES}>

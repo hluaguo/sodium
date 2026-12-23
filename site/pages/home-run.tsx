@@ -158,7 +158,7 @@ function FilmCell(props: { film: Film; lit: boolean; bind: (play: () => void) =>
     }
   })
   return (
-    <a class="run-film" data-lit={props.lit ? "" : undefined} href={"/frames/#/" + props.film.id}>
+    <a class="run-film" data-lit={props.lit ? "" : undefined} href={"/frames/" + props.film.id}>
       <img src={props.film.poster} alt="" loading="lazy" />
       <canvas ref={canvas} width="560" height="315" hidden />
       <span class="sr-only">{props.film.name}</span>

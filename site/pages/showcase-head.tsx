@@ -51,6 +51,7 @@ export function CollectionToolbar(props: {
   total: number
   label: string
   asked?: boolean
+  more?: { href: string; label: string }
   warm?: (group: string) => void
   select?: (group: string) => void
 }) {
@@ -102,6 +103,13 @@ export function CollectionToolbar(props: {
       <div class="showcase-subbar">
         <Show when={!props.asked}>
           <CollectionFilter {...search} />
+        </Show>
+        <Show when={props.more}>
+          {(more) => (
+            <a class="showcase-more" href={more().href}>
+              {more().label} <ArrowIcon />
+            </a>
+          )}
         </Show>
         <div ref={viewGroup} class="showcase-view" role="group" aria-label="View">
           <span class="nav-indicator showcase-view-indicator" ref={viewIndicator} aria-hidden="true" />

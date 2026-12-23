@@ -1,7 +1,7 @@
 import { createEffect, createMemo, For, Show } from "solid-js"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { path } from "../router"
-import { SECTIONS } from "./nav-sections"
+import { LIBRARY_TYPES, SECTIONS } from "./nav-sections"
 import { CollectionLinks, GuideLinkGroups } from "./sidebar"
 
 export default function MobileMenu(props: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -37,6 +37,15 @@ export default function MobileMenu(props: { open: boolean; onOpenChange: (open: 
               )}
             </For>
           </div>
+          <div class="mobile-menu-sections" role="group" aria-label="Library">
+            <For each={LIBRARY_TYPES}>
+              {(type) => (
+                <a href={type.href} aria-current={path().startsWith(type.href) ? "page" : undefined}>
+                  {type.label}
+                </a>
+              )}
+            </For>
+          </div>
           <Show
             when={collection()}
             fallback={
@@ -50,8 +59,8 @@ export default function MobileMenu(props: { open: boolean; onOpenChange: (open: 
             </div>
           </Show>
           <div class="mobile-menu-meta">
-            <a href="/playground" class="chip-link">
-              Playground
+            <a href="/recipes" class="chip-link">
+              Recipes
             </a>
             <a href="/brand" class="chip-link">
               Brand kit

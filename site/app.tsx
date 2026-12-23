@@ -286,10 +286,11 @@ function App() {
   const isCatalog = () => path() === "/components" || path() === "/components/"
   const isPrimitives = () => path() === "/primitives" || path() === "/primitives/"
   const isTemplatesIndex = () => path() === "/templates" || path() === "/templates/"
+  const isFramesPage = () => meta()?.kind === "frames" || meta()?.kind === "frame"
   const isFullWidth = () =>
     isHome() ||
     meta()?.kind === "library" ||
-    meta()?.kind === "frames" ||
+    isFramesPage() ||
     isBlocksIndex() ||
     isBrand() ||
     isCatalog() ||
@@ -324,7 +325,7 @@ function App() {
                     <Match when={meta()?.kind === "library"}>
                       <Library />
                     </Match>
-                    <Match when={meta()?.kind === "frames"}>
+                    <Match when={isFramesPage()}>
                       <Frames />
                     </Match>
                     <Match when={isCatalog()}>

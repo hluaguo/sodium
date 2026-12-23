@@ -7,6 +7,7 @@ import { savePiece } from "../../frames/kit/library/ui"
 import { getItem } from "../lib/catalog"
 import { useCollectionState } from "../lib/collection-state"
 import { useComponentBookmarks } from "../lib/component-bookmarks"
+import { LIBRARY_TYPES } from "../lib/nav-sections"
 import { matchesAsk } from "../lib/movements"
 import type { LibraryItem } from "../lib/library-index"
 import { previewDemos } from "../lib/examples"
@@ -183,6 +184,10 @@ export default function Library() {
       return group === "All" || item.group === group
     }),
   )
+  const more = () => {
+    const type = LIBRARY_TYPES.find(({ label }) => label === state.group())
+    return type && { href: type.href, label: type.more }
+  }
   const targets = new WeakMap<Element, (next: boolean) => void>()
   const observer = new IntersectionObserver(
     (records) => {
@@ -212,6 +217,7 @@ export default function Library() {
         groups={filters}
         label="Filter the library"
         asked
+        more={more()}
         count={items().length}
         total={library.length}
       />

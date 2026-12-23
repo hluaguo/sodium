@@ -20,9 +20,9 @@
 }
 .frames-site .frames-sections a:is(:hover, :focus-visible),
 .frames-site:is([data-page="piece"], [data-page="gallery"]) .frames-sections a:first-child,
-.frames-site[data-page="guide"] .frames-sections a[href="#/guide"],
-.frames-site[data-page="agents"] .frames-sections a[href="#/agents"],
-.frames-site[data-page="styles"] .frames-sections a[href="#/styles"] {
+.frames-site[data-page="guide"] .frames-sections a[href="/frames/guide"],
+.frames-site[data-page="films"] .frames-sections a[href="/frames/films"],
+.frames-site[data-page="styles"] .frames-sections a[href="/frames/styles"] {
   color: var(--ink);
 }
 .frames-site .frames-sections .pill {
@@ -30,6 +30,14 @@
   min-height: 2.25rem;
   padding-inline: 1rem;
   font-size: 0.875rem;
+}
+.frames-site .library-types {
+  max-width: var(--site-wide);
+  margin: 0 auto;
+  padding: 0.875rem 1.5rem;
+}
+.frames-site:not([data-page="gallery"]) .library-types {
+  display: none;
 }
 .frames-site .library-head {
   margin-top: 2rem;
@@ -44,6 +52,9 @@
 @media (max-width: 680px) {
   .frames-site .frames-wrap {
     padding: 1rem 1rem 3rem;
+  }
+  .frames-site .library-types {
+    padding-inline: 1rem;
   }
   .frames-site .frames-sections {
     gap: 1rem;

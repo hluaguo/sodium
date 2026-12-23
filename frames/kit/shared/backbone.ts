@@ -1,4 +1,5 @@
 import { takeClock, timebase, type FilmPlan, type Time, type RecordedTake } from "./direct.ts"
+import { cli } from "./command.ts"
 import { fields, settings } from "./recipes.ts"
 import { mix, type FrameProps, type Motion } from "./frame.ts"
 
@@ -33,7 +34,7 @@ export function backboneInfo(piece: Source) {
     marks,
     media: piece.media ?? [],
     takes,
-    command: "sodium frames backbone " + piece.id,
+    command: cli + " backbone " + piece.id,
   }
 }
 

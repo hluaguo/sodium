@@ -10,6 +10,7 @@ import { ArrowIcon, ResetIcon } from "../lib/icons"
 import { flipVisibleCollection } from "../lib/motion"
 import { useCollectionState } from "../lib/collection-state"
 import { fitPreview, preloadPreview, previewReady } from "../lib/fit-preview"
+import { LibraryTypes } from "../lib/library-types"
 import { ShowcaseHead, CollectionToolbar, EmptyResult, CatalogIndex } from "./showcase-head"
 import "./showcase.css"
 import "./blocks.css"
@@ -231,6 +232,7 @@ function Blocks() {
 
   return (
     <article class="showcase blocks-showcase">
+      <LibraryTypes />
       <ShowcaseHead title="Blocks" count={filtered().length} pictures={covers} />
 
       <CollectionToolbar

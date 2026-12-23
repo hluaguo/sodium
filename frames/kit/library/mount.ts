@@ -3,9 +3,11 @@ import { byId, typography } from "./catalog.ts"
 import { gallery } from "./gallery.ts"
 import { readBrowse } from "./filter.ts"
 import { savePiece } from "./ui.ts"
+import { place, servedAt } from "./route.ts"
 
 /** Shared by the Sodium site and the standalone, offline kit. */
-export function mountLibrary(main: HTMLElement, host: HTMLElement, uiFor?: (id: string) => { title: string; href: string } | undefined) {
+export function mountLibrary(main: HTMLElement, host: HTMLElement, { base, uiFor }: { base?: string; uiFor?: (id: string) => { title: string; href: string } | undefined } = {}) {
+  servedAt(base)
   const lifetime = new AbortController()
   wireCLI(host, lifetime.signal)
   host.addEventListener("click", (e) => {
@@ -15,24 +17,23 @@ export function mountLibrary(main: HTMLElement, host: HTMLElement, uiFor?: (id: 
   const restore=history.scrollRestoration
   history.scrollRestoration = "manual"
   let active: AbortController | undefined
-  let previous = ""
+  let previous: string | undefined
   async function openPage() {
-    const [slug, search] = location.hash.replace(/^#\/?/, "").split("?")
-    const query = new URLSearchParams(search)
+    const { slug, query } = place()
     const piece = byId.get(slug)
     active?.abort()
     active = new AbortController()
     const signal = active.signal
-    const back = !!previous
+    const back = previous !== undefined
     previous = slug
-    document.title = (piece?.name ?? (slug === "guide" ? "Quick start" : slug==="agents"?"Direct with code":slug==="styles"?"Style index":"Motion library")) + " · Sodium Frames"
+    if (base === undefined) document.title = (piece?.name ?? (slug === "guide" ? "Quick start" : slug==="films"?"Direct with code":slug==="styles"?"Style index":"Motion library")) + " · Sodium Frames"
     main.replaceChildren()
     host.dataset.page=piece?"piece":slug||"gallery"
     if (piece) {
       const { detail } = await import("./piece.ts")
       await Promise.all([typography,piece.prepare?.()])
       if (!signal.aborted) detail(main, piece, signal, query, uiFor?.(piece.id))
-    } else if (slug === "agents") {
+    } else if (slug === "films") {
       const { director } = await import("./director.ts")
       if (!signal.aborted) await director(main,signal,query)
     } else if (slug === "styles") {
@@ -50,13 +51,16 @@ export function mountLibrary(main: HTMLElement, host: HTMLElement, uiFor?: (id: 
     window.scrollTo({top:0,behavior:"instant"})
     main.focus({preventScroll:true})
   }
-  window.addEventListener("hashchange", () => void openPage(), {signal:lifetime.signal})
-  void openPage()
-  return () => {
+  if (base === undefined) {
+    window.addEventListener("hashchange", () => void openPage(), {signal:lifetime.signal})
+    void openPage()
+  }
+  const close = () => {
     lifetime.abort()
     active?.abort()
     history.scrollRestoration = restore
     for (const dialog of host.querySelectorAll("dialog[open]")) (dialog as HTMLDialogElement).close()
     main.replaceChildren()
   }
+  return { open: () => void openPage(), close }
 }

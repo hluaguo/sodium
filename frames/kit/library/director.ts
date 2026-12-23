@@ -12,20 +12,21 @@ import { campaigns } from "./campaigns.ts"
 import type { Entry } from "../registry.ts"
 import { byId, catalog, seconds, typography } from "./catalog.ts"
 import { makePlayer } from "./player.ts"
+import { to } from "./route.ts"
+import { cli } from "../shared/command.ts"
 import { movie } from "./download.ts"
 import { tryProps } from "./use.ts"
 import { copy, el, esc, icon, saveFile } from "./ui.ts"
 
 const covers=import.meta.glob<string>("./covers/*.webp",{eager:true,query:"?url",import:"default"})
-const cli="sodium frames "
-const command=(lines:string[])=>'<div class="example"><pre tabindex="0">'+esc(lines.map(line=>cli+line).join("\n"))+
+const command=(lines:string[])=>'<div class="example"><pre tabindex="0">'+esc(lines.map(line=>cli+" "+line).join("\n"))+
   '</pre><button class="pill">'+icon("copy")+'<span>Copy</span></button></div>'
 const compile=(plan:FilmPlan)=>direct(plan,sources(plan).map(id=>byId.get(id)!))
 const source=(id:string,at:number,time:string,kind="")=>{
   const piece=byId.get(id)
   const label=esc(piece?.name??id.replace(/^@/,""))
   const content='<span>'+label+'</span><small>'+esc(time)+'</small>'
-  return piece?'<a class="'+kind+'" href="#/'+piece.id+'?t='+at.toFixed(5)+'">'+content+'</a>':
+  return piece?'<a class="'+kind+'" href="'+to(piece.id,"t="+at.toFixed(5))+'">'+content+'</a>':
     '<div class="media-source">'+content+'</div>'
 }
 
@@ -55,20 +56,20 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
   const actor=product?" --cast "+product.use+" --pose "+JSON.stringify(product.frame??"poster")+" --turn "+(product.turn??0)+" --scale "+(product.scale??1):""
   const slot=film.media?.[0]
   const prompt=[
-    "Direct a product film with Sodium Frames. Run sodium frames init "+film.id+". Inside that folder read skills/sodium-frames/SKILL.md and "+input+".",
+    "Direct a product film with Sodium Frames. Run "+cli+" init "+film.id+". Inside that folder read skills/sodium-frames/SKILL.md and "+input+".",
     "Use "+film.name+" as an editable example. "+handoff,
-    "Make one product change legible with the sound off. Use sodium frames find, then sodium frames show to pick named moments. Tie one gesture to the cut. Preserve that action when adapting the camera for portrait.",
+    "Make one product change legible with the sound off. Use "+cli+" find, then "+cli+" show to pick named moments. Tie one gesture to the cut. Preserve that action when adapting the camera for portrait.",
     "Replace the example brand, words and media with my product. Keep its sounds. If music helps, give a BGM rule my own motif or cuts to generate one part.",
     "Inspect the turning point, render a six-frame board and a clean MP4, and keep the source and media with the editable brief.",
   ].join("\n")
   root.innerHTML=
-    '<article class="guide direction"><div class="above"><a href="#/" class="back">'+icon("back")+'All Frames</a>'+
+    '<article class="guide direction"><div class="above"><a href="'+to()+'" class="back">'+icon("back")+'All Frames</a>'+
     '<a href="./registry.json" download>JSON registry '+icon("download")+'</a></div>'+
     '<header><div><h1>Direct with code</h1><p>Choose a gesture. See how the camera, sound and next shot follow it through a film.</p></div>'+
     '<div class="actions">'+cliButton(film.id,"Start with CLI")+
     '<button class="pill" data-prompt>'+icon("copy")+'<span>Copy agent prompt</span></button></div></header>'+
     '<nav class="campaigns" aria-label="Example films">'+campaigns.map(({plan:other,tag})=>
-      '<a href="#/agents?film='+other.id+'" '+(other===plan?'aria-current="page"':'')+'>'+
+      '<a href="'+to("films","film="+other.id)+'" '+(other===plan?'aria-current="page"':'')+'>'+
       '<img width="240" height="135" src="'+covers["./covers/"+other.id+".webp"]+'" alt=""><span><strong>'+esc(other.name)+'</strong><small>'+tag+'</small></span></a>').join("")+'</nav>'+
     '<div class="live-example"><div class="view-film"><div class="stage" data-stage></div>'+
     '<div class="delivery"><nav aria-label="Frame shape">'+ratios.map(r=>'<button data-ratio-choice="'+r+'">'+r+'</button>').join("")+'</nav>'+
@@ -82,7 +83,7 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
     '<details class="campaign-options"><summary>Try your own artwork '+icon("next")+'</summary><div class="tester"></div></details>'+
     '</aside></div>'+
     '<section class="steps"><h2>From a brief to a film</h2>'+
-    '<p>Start with '+esc(film.name)+' using the Sodium CLI and Node 24.3 or newer. Open <code>'+film.id+'/index.html</code> offline, then run these examples from the new folder.</p>'+
+    '<p>Start with '+esc(film.name)+' using the Sodium CLI and Node 22.18 or newer. Open <code>'+film.id+'/index.html</code> offline, then run these examples from the new folder.</p>'+
     command(["init "+film.id])+
     '<div class="step"><span>01</span><div><h3>Name the gesture</h3>'+
     '<p>Find a starting piece by purpose, duration or number of media inputs. Read its six named moments. Use one to pin down the instant when the product changes.</p>'+
@@ -98,23 +99,23 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
     (film.objects?command(["render "+input+" my-product.html --object product.glb --turn 12"]):
       slot?command(['render '+input+' my-product.html --media "'+slot+'='+'photo.jpg"']):'')+
     '<p>Layer a second subject over a cut with its own mask, motion and blend mode. To use a real interface action, start from a Sodium capture report. Add the screen recording when rendering.</p>'+
-    '<p>Already have the app on video? Choose a <a href="#/?media=region">screen move</a> and give the target as left, top, width and height in source pixels.</p>'+
+    '<p>Already have the app on video? Choose a <a href="'+to("","media=region")+'">screen move</a> and give the target as left, top, width and height in source pixels.</p>'+
     command(["focus --json","focus detail-lift --screen app.mp4 --viewport 1440x900 --target 86,310,660,168 --to ./detail"])+
     command(['shoot http://localhost:5173 --click "#save" --name "First save" --to ./proof'])+
     '<p>Already have a report from <code>sodium capture</code>? Reuse its input timing and video.</p>'+
     command(["take report.json --viewport 1600x900 --follow > demo.json","render demo.json demo.html --media screen=recording.mp4"])+'</div></div>'+
     '<div class="step"><span>04</span><div><h3>Write sound to the picture</h3>'+
-    '<p>Keep the product sounds or give a <a href="#/?layer=BGM">BGM framework</a> your own motif, chords and cut times. Export editable note tracks as MIDI. WAV keeps the original instruments and room.</p>'+
+    '<p>Keep the product sounds or give a <a href="'+to("","layer=BGM")+'">BGM framework</a> your own motif, chords and cut times. Export editable note tracks as MIDI. WAV keeps the original instruments and room.</p>'+
     (plan.music?command(["render "+input+" hits.mid","render "+input+" hits.wav --stem drums"]):
     '<p>This example uses the sounds of the objects. To add percussion with the full kit, try a rule that listens to the cut times.</p>'+command(["render "+input+" rhythm.mid --bgm cut-accents"]))+
     '</div></div>'+
     '<div class="step"><span>05</span><div><h3>Hand off the edit</h3>'+
-    '<p>Use Playwright Core and Chromium for PNG and MP4. Install FFmpeg with H.264 and AAC for video. See <a href="#/guide">Quick start</a> for setup. Use init on your edited brief to create a new folder with its dependencies, captions and offline preview.</p>'+
+    '<p>Use Playwright Core and Chromium for PNG and MP4. Install FFmpeg with H.264 and AAC for video. See <a href="'+to("guide")+'">Quick start</a> for setup. Use init on your edited brief to create a new folder with its dependencies, captions and offline preview.</p>'+
     command(["render "+input+" board.png --board","render "+input+" vertical.mp4 --ratio 9:16 --no-captions","render "+input+" captions.srt","init "+input+" --to ../handoff --props inputs.json"])+'</div></div>'+
     '</section>'+
     '<section class="get"><h2>Start with any piece</h2>'+
     '<p>Use the Film JSON tab on a visual piece to keep your copy, palette, input names and music rules. These sequences also expose their full shot lists.</p>'+
-    '<div class="actions"><a class="pill black" href="#/">Browse '+catalog.length+' pieces '+icon("arrow")+'</a>'+
+    '<div class="actions"><a class="pill black" href="'+to()+'">Browse '+catalog.length+' pieces '+icon("arrow")+'</a>'+
     '<a class="pill" href="./skills/sodium-frames/SKILL.md" download>'+icon("download")+'Agent skill</a></div></section></article>'
 
   const stage=el("[data-stage]",root)
@@ -159,7 +160,7 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
     if(mark)params.set("at",mark)
     if(ratio!=="16:9")params.set("ratio",ratio)
     if(captions)params.set("cc","1")
-    history.replaceState(history.state,"","#/agents?"+params)
+    history.replaceState(history.state,"",to("films",params))
   }
   for(const chip of chips)chip.onclick=()=>{
     mark=chip.dataset.mark!

@@ -1,3 +1,4 @@
+import { LibraryTypes } from "../lib/library-types"
 import { createSignal, createEffect, createMemo, For, Show, lazy, Loading, Errored } from "solid-js"
 import { Button } from "@/components/ui/button"
 import { groups as registryGroups } from "@registry/groups"
@@ -210,6 +211,7 @@ function Primitives() {
 
   return (
     <article class="showcase primitives-showcase" data-agent-hidden>
+      <LibraryTypes />
       <ShowcaseHead title="Primitives" count={matching().size} />
       <div class="primitive-search">
         <CollectionFilter {...search} placeholder="Filter primitives" />

@@ -10,7 +10,10 @@ const usage = `Usage: sodium <command> [options]  |  npx sodium-mcp <command> [o
     --layer primitive|component|block|template  --uses NAME [--direct]  --parts-of NAME
     --name NAME [--source PATH|example|variant/SLUG] [--start-line N] [--lines N]
     --recipe [SLUG]  --tokens css|tailwind  --framework solid|react  --limit N  --offset N
-  frames [command]                        Direct product films with a local Sodium Frames kit
+  add NAME...                             Copy components, blocks and frames into your project
+    --to DIR (default ./src)  --framework react|solid  --tokens css|tailwind
+    --overwrite (replace files you edited)  --json
+  frames [command]                        Direct product films. See frames --help
   inspect URL                             Check layout without a screenshot unless --out is set
     --viewports 360,768,1280  --full-region  --padding PX  --scroll-y PX  --style PROPERTY
     --no-audit  --document  --performance  --fail-on-findings (exit 2 on layout or accessibility findings)
@@ -61,7 +64,10 @@ const args = process.argv.slice(2)
 try {
   if (args[0] === "frames") {
     const { frames } = await import("./cli-frames.ts")
-    process.exitCode = await frames(args.slice(1))
+    process.exitCode = (await frames(args.slice(1))).status
+  } else if (args[0] === "add" && !args.includes("--help") && !args.includes("-h")) {
+    const { add } = await import("./cli-add.ts")
+    process.exitCode = await add(args.slice(1))
   } else if (args[0] === "help" || args.includes("--help") || args.includes("-h")) console.log(usage)
   else if (args.includes("--version") || args.includes("-v")) console.log(version)
   else if (!args.length || args[0] === "serve" || args[0].startsWith("-")) await serve(args)

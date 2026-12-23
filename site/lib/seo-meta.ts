@@ -3,6 +3,7 @@ import { currentPath } from "./redirects.ts"
 import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/registry/recipes.ts"
+import { framePages } from "./frame-data.ts"
 import { works, workHref, type Work } from "../playground/works.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
@@ -16,11 +17,13 @@ export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, m
 
 export type Crumb = { name: string; path: string }
 export type Alternate = { href: string; title: string }
+export type FramePage = { id: string; name: string; description: string; layer: string }
 export type PageMeta = {
   kind:
     | "home"
     | "library"
     | "frames"
+    | "frame"
     | "guide"
     | "components"
     | "blocks"
@@ -42,6 +45,7 @@ export type PageMeta = {
   guide?: GuideMeta
   recipe?: Recipe
   work?: Work
+  frame?: FramePage
 }
 
 const HOME: Crumb = { name: SITE_NAME, path: "/" }
@@ -49,6 +53,7 @@ const COMPONENTS: Crumb = { name: "Components", path: "/components" }
 const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
 const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
 const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
+const FRAMES: Crumb = { name: "Frames", path: "/frames/" }
 const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
 const PLAYGROUND: Crumb = { name: "Playground", path: "/playground" }
 const DOCS: Crumb = { name: "Docs", path: "/docs" }
@@ -92,6 +97,61 @@ function itemMeta(item: RegistryItem): PageMeta {
   }
 }
 
+const FRAME_KINDS: Record<string, string> = {
+  Primitives: "motion primitive",
+  Sculptures: "3D sculpture",
+  Motions: "product film shot",
+  Transitions: "film transition",
+  Sequences: "film sequence",
+  BGM: "music rule",
+}
+export const frameKind = (frame: FramePage) => FRAME_KINDS[frame.layer] ?? "film piece"
+
+const FRAME_GUIDES = [
+  {
+    slug: "guide",
+    name: "Quick start",
+    description: "Make your first product shot with Sodium Frames. Install the command, start a film and render it.",
+  },
+  {
+    slug: "films",
+    name: "Films",
+    description:
+      "Play and edit complete product films made with Sodium Frames. Move a named mark and copy the brief for an agent.",
+  },
+  {
+    slug: "styles",
+    name: "Styles",
+    description:
+      "Find an art direction for a product film, from a 1499 book page to Swiss posters. Each style names a piece and an edit to try.",
+  },
+]
+
+function frameMeta(slug: string): PageMeta | undefined {
+  const path = FRAMES.path + slug
+  const frame = framePages.find((entry) => entry.id === slug)
+  if (frame)
+    return {
+      kind: "frame",
+      path,
+      title: `${frame.name} · Editable ${frameKind(frame)} · Sodium Frames`,
+      description: `${frame.description} Copy the TypeScript or render it with one command.`,
+      crumbs: [HOME, FRAMES, { name: frame.name, path }],
+      markdown: [LLMS],
+      frame,
+    }
+  const guide = FRAME_GUIDES.find((entry) => entry.slug === slug)
+  if (guide)
+    return {
+      kind: "frames",
+      path,
+      title: `${guide.name} · Sodium Frames`,
+      description: guide.description,
+      crumbs: [HOME, FRAMES, { name: guide.name, path }],
+      markdown: [LLMS],
+    }
+}
+
 function guideMeta(guide: GuideMeta): PageMeta {
   return {
     kind: "guide",
@@ -130,6 +190,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [LLMS],
     }
   }
+  if (path.startsWith(FRAMES.path)) return frameMeta(path.slice(FRAMES.path.length))
   if (path === COMPONENTS.path) {
     return {
       kind: "components",
@@ -232,7 +293,9 @@ export function sitePaths(): string[] {
   return [
     "/",
     "/library",
-    "/frames/",
+    FRAMES.path,
+    ...FRAME_GUIDES.map(({ slug }) => FRAMES.path + slug),
+    ...framePages.map(({ id }) => FRAMES.path + id),
     ...GUIDE_META.map((g) => g.href),
     COMPONENTS.path,
     ...CATALOG_COMPONENTS.map(itemHref),
@@ -261,16 +324,17 @@ export const itemKind = (item: RegistryItem) =>
         : "component"
 
 export function socialTitle(meta: PageMeta) {
-  return meta.item?.title ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME
+  return meta.item?.title ?? meta.frame?.name ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME
 }
 
 export function socialImage(meta?: PageMeta) {
   const home = !meta || meta.kind === "home"
-  const path = home ? "/og.png" : `/og${meta.path.replace(/\/$/, "")}.png`
+  const type = meta?.frame ? "jpeg" : "png"
+  const path = home ? "/og.png" : `/og${meta.path.replace(/\/$/, "")}.${type}`
   const alt = home
     ? "Sodium UI and Frames"
-    : meta.kind === "playground" || meta.kind === "frames" || meta.kind === "library"
+    : meta.kind === "playground" || meta.kind === "frames" || meta.kind === "frame" || meta.kind === "library"
       ? meta.title
       : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
-  return { path, url: absoluteUrl(path), alt }
+  return { path, url: absoluteUrl(path), type: "image/" + type, alt }
 }

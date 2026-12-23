@@ -20,6 +20,7 @@ import { useComponentBookmarks } from "../lib/component-bookmarks"
 import { fitPreview, preloadPreview } from "../lib/fit-preview"
 import { flipVisibleCollection, useSpotlight } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
+import { LibraryTypes } from "../lib/library-types"
 import { ShowcaseHead, CollectionToolbar, EmptyResult, CatalogIndex } from "./showcase-head"
 import "./showcase.css"
 
@@ -247,6 +248,7 @@ function Catalog() {
 
   return (
     <article class="showcase catalog">
+      <LibraryTypes />
       <ShowcaseHead title="Components" count={visible().length} pictures={covers} />
 
       <CollectionToolbar

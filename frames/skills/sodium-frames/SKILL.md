@@ -9,7 +9,7 @@ Name the action and its visible result before choosing artwork. Decide what the 
 
 ## Choose the command
 
-Use `sodium frames` with a local kit. From a Sodium checkout the equivalent is `node sodium-mcp/src/cli.ts frames`. Inside an initialized project use `node kit/scripts/frames.mjs` to work with the edited source. Use Node 24.3 or newer. Keep files local unless the user asks to publish.
+Use `npx sodium-mcp frames`, or `sodium frames` after `npm install -g sodium-mcp`. The first run downloads the kit. From a Sodium checkout the equivalent is `node sodium-mcp/src/cli.ts frames`. Inside an initialized project use `node kit/scripts/frames.mjs` to work with the edited source. Use Node 22.18 or newer. Keep files local unless the user asks to publish.
 
 ```sh
 sodium frames films --json

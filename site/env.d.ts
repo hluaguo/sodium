@@ -24,3 +24,11 @@ declare module "virtual:sodium-library" {
   const index: import("./lib/library-index").LibraryIndex
   export default index
 }
+
+declare module "*/frames/kit/scripts/frames.mjs" {
+  export function entries(): Promise<import("../frames/kit/registry").Entry[]>
+}
+
+declare module "*/frames/kit/scripts/release.mjs" {
+  export function download(): Map<string, Buffer>
+}

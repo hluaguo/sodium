@@ -12,6 +12,7 @@ import { demoSteps } from "./sodium/registry/scenarios.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
 import { routeFiles } from "./scripts/route-entries.ts"
 import { frameFor } from "./site/lib/library-pairs.ts"
+import type { FramePage } from "./site/lib/seo-meta.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -23,14 +24,20 @@ function sodiumFrames(): Plugin {
   }
   const assets = async () => {
     const { stdout } = await promisify(execFile)(process.execPath, [root("./scripts/frames-assets.mjs")], {
-      maxBuffer: 16 * 1024 * 1024,
+      maxBuffer: 64 * 1024 * 1024,
     })
-    return new Map<string, string>(JSON.parse(stdout))
+    return new Map(
+      (JSON.parse(stdout) as [string, string, BufferEncoding?][]).map(([path, source, encoding]) => [
+        path,
+        encoding ? Buffer.from(source, encoding) : source,
+      ]),
+    )
   }
   let files: ReturnType<typeof assets> | undefined
   const catalog = () => (files ??= assets())
   const moduleId = "virtual:sodium-library"
   const filmsId = "virtual:sodium-films"
+  const pagesId = root("./site/lib/frame-data.ts")
   return {
     name: "sodium:frames",
     resolveId(id) {
@@ -38,6 +45,11 @@ function sodiumFrames(): Plugin {
     },
     async load(id) {
       if (id === "\0" + moduleId) return "export default " + (await catalog()).get("library.json")
+      if (id === pagesId) {
+        const { pieces } = JSON.parse(String((await catalog()).get("frames/registry.json"))) as { pieces: FramePage[] }
+        const pages = pieces.map(({ id, name, description, layer }) => ({ id, name, description, layer }))
+        return `export const framePages=${JSON.stringify(pages)}`
+      }
       if (id === "\0" + filmsId) {
         const films = Array.from(new Set(frameFor.values()), (film) => {
           const path = JSON.stringify(`/frames/kit/motions/${film}.ts`)
@@ -68,14 +80,18 @@ function sodiumFrames(): Plugin {
           return next()
         }
         if (
-          (path !== "/library.json" && !/^\/frames\/(?:registry|kit\/films\/[a-z0-9-]+)\.json$/.test(path)) ||
+          (path !== "/library.json" &&
+            !/^\/frames\/(?:registry|kit\/films\/[a-z0-9-]+|cli\/[a-z0-9]+)\.(?:json|webp|png|woff2)$/.test(path)) ||
           new URLSearchParams(query).has("import")
         )
           return next()
         try {
           const source = (await catalog()).get(path.slice(1))
           if (!source) return next()
-          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" })
+          res.writeHead(200, {
+            "Content-Type": path.endsWith(".json") ? "application/json; charset=utf-8" : "application/octet-stream",
+            "Cache-Control": "no-cache",
+          })
           res.end(req.method === "HEAD" ? undefined : source)
         } catch (error) {
           files = undefined

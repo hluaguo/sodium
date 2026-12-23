@@ -1,6 +1,6 @@
 # Sodium Frames CLI
 
-Run `sodium frames` from a local Sodium installation configured with this kit. You can also run `node kit/scripts/frames.mjs` directly from the kit root. The latter works inside a project created with `init` and sees just its installed pieces. Use Node 24.3 or newer.
+Run `npm install -g sodium-mcp` for the `sodium` command, or write `npx sodium-mcp` in its place. `sodium frames` downloads the kit and each piece you use. You can also run `node kit/scripts/frames.mjs` directly from the kit root. The latter works inside a project created with `init` and sees just its installed pieces. Use Node 22.18 or newer.
 
 ## Direct a named moment
 
@@ -145,7 +145,7 @@ sodium frames shoot http://localhost:5173 --click "#save" --duration 3500 --name
 sodium frames shoot http://localhost:5173 --hover ".price" --open none --close none --cursor dot --to ./hover
 ```
 
-A local Sodium CLI with `capture --video` support is needed for `shoot`. Pick one action from `--click`, `--hover`, `--focus`, `--key` and `--idle`. Width and height default to 1600 × 900. Capture duration is in milliseconds, up to 4000. The camera and cursor are editable. Use `--still-camera` or `--cursor none` to leave them out. The default cut stays on the recorded interface. Choose optional opening, transition and closing modules with `--open`, `--bridge` and `--close`.
+`shoot` needs the Sodium CLI, Chromium and FFmpeg. Pick one action from `--click`, `--hover`, `--focus`, `--key` and `--idle`. Width and height default to 1600 × 900. Capture duration is in milliseconds, up to 4000. The camera and cursor are editable. Use `--still-camera` or `--cursor none` to leave them out. The default cut stays on the recorded interface. Choose optional opening, transition and closing modules with `--open`, `--bridge` and `--close`.
 
 With an existing recording, use its report directly.
 

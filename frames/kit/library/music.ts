@@ -1,5 +1,6 @@
 import "./music.css"
 import { byId, catalog, storage } from "./catalog.ts"
+import { to } from "./route.ts"
 import type { Entry } from "../registry.ts"
 import { clamp, type Motion } from "../shared/frame.ts"
 import { score, waveFile, type Mix } from "../shared/sound.ts"
@@ -58,7 +59,7 @@ export function soundtrackUI(stage:HTMLElement,piece:Entry,player:Player,listen:
         '<option value="'+shot.id+'"'+(shot===first?" selected":"")+'>'+esc(shot.name)+'</option>').join("")+
         '</select><a class="pill">Try it '+icon("arrow")+'</a></div>'
     const select=el<HTMLSelectElement>("#pair-film",node)
-    const point=()=>{el<HTMLAnchorElement>("a",node).href="#/"+select.value+"?bgm="+piece.id}
+    const point=()=>{el<HTMLAnchorElement>("a",node).href=to(select.value,"bgm="+piece.id)}
     select.onchange=point
     point()
     return
@@ -90,7 +91,7 @@ export function soundtrackUI(stage:HTMLElement,piece:Entry,player:Player,listen:
   function show() {
     const ids=new Set([...selected].map(r=>r.id))
     for(const option of select.options)option.disabled=ids.has(option.value)
-    selection.innerHTML=[...selected].map(item=>'<span><a href="#/'+item.id+'">'+esc(item.name)+'</a>'+
+    selection.innerHTML=[...selected].map(item=>'<span><a href="'+to(item.id)+'">'+esc(item.name)+'</a>'+
       action("close","Remove "+item.name,'data-remove="'+item.id+'"')+'</span>').join("")
     for(const button of selection.querySelectorAll<HTMLButtonElement>("[data-remove]")){
       button.onclick=()=>{

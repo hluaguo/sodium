@@ -4,6 +4,7 @@ import { intro, layerNames } from "../frames/kit/registry.ts"
 import { entries } from "../frames/kit/scripts/frames.mjs"
 import { films, text } from "../frames/kit/scripts/portable.mjs"
 import { manifest, skill } from "../frames/kit/scripts/project.mjs"
+import { download } from "../frames/kit/scripts/release.mjs"
 
 const catalog = await entries()
 const campaigns = films()
@@ -25,4 +26,5 @@ for (const { id, plan } of catalog) {
 }
 const output = [...files].map(([name, contents]) => ["frames/" + name, contents])
 output.push(["library.json", JSON.stringify(libraryIndex(catalog, campaigns))])
+for (const [url, bytes] of download()) output.push([url.slice(1), bytes.toString("base64"), "base64"])
 process.stdout.write(JSON.stringify(output))

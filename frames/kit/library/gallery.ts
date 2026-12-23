@@ -1,6 +1,7 @@
 import { paint } from "../shared/frame.ts"
 import { layerNames, setLabel, sets, setSlug, type Entry } from "../registry.ts"
 import { byId, categories, link, posterURL, saved, seconds, storage, typography, type Filter } from "./catalog.ts"
+import { here, to } from "./route.ts"
 import { browse, catalogUrl, filterMenu, filterShelf, results } from "./filter.ts"
 import { action, el, esc, icon, tagButton } from "./ui.ts"
 
@@ -154,8 +155,8 @@ export function gallery(root: HTMLElement, signal: AbortSignal, fromPiece: boole
     '<input type="search" placeholder="Search the kit" aria-label="Search the kit" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">'+
     '<kbd>/</kbd></label></div>'+
     '<nav class="software-links" aria-label="Featured collections">'+
-    sets.map(name=>'<a href="#/?set='+setSlug(name)+'">'+setLabel(name)+'</a>').join("")+
-    '<a class="launch-link" href="#/agents?film=release-day">'+icon("play")+' Release Day · 14s</a></nav>'+
+    sets.map(name=>'<a href="'+to("","set="+setSlug(name))+'">'+setLabel(name)+'</a>').join("")+
+    '<a class="launch-link" href="'+to("films","film=release-day")+'">'+icon("play")+' Release Day · 14s</a></nav>'+
     '<div class="shelf"><nav aria-label="Layers" class="layers">'+
     categories.map((name) => '<button type="button" data-layer="'+name+'">'+name+'</button>').join("")+
     '</nav><div class="view-options">'+
@@ -183,11 +184,11 @@ export function gallery(root: HTMLElement, signal: AbortSignal, fromPiece: boole
   const refresh = () => {
     const items = results()
     for(const link of root.querySelectorAll<HTMLAnchorElement>(".software-links a")){
-      if(link.hash===catalogUrl())link.setAttribute("aria-current","page")
+      if(link.getAttribute("href")===catalogUrl())link.setAttribute("aria-current","page")
       else link.removeAttribute("aria-current")
     }
     const path=catalogUrl()
-    if(location.hash!==path)history.replaceState(history.state,"",path)
+    if(here()!==path)history.replaceState(history.state,"",path)
     shelf(items)
     el("h1",root).firstChild!.textContent=browse.favorites?"Saved":browse.ids.length?"Selection":browse.layer==="BGM"?"BGM frameworks":"Motion library"
     favorites.setAttribute("aria-pressed",String(browse.favorites))
@@ -247,5 +248,5 @@ export function gallery(root: HTMLElement, signal: AbortSignal, fromPiece: boole
 }
 
 export function layerNavigation() {
-  return layerNames.map((layer) => '<a href="#/?layer='+layer+'">'+layer+'</a>').join("")
+  return layerNames.map((layer) => '<a href="'+to("","layer="+layer)+'">'+layer+'</a>').join("")
 }

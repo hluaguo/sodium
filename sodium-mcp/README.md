@@ -35,9 +35,19 @@ npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate -
 
 Browser commands need local Chrome or Chromium. Running `sodium-mcp` without a command or with `serve` starts the stdio server.
 
+### Add source to a project
+
+```sh
+npx sodium-mcp add copy-button curve-editor
+npx sodium-mcp add sign-in --framework react --tokens tailwind --to ./app
+npx sodium-mcp add frame:split-flap
+```
+
+`add` takes names from the [library](https://sodium-ui.dev/library), for components, blocks, templates, primitives and frames alike. It copies each item and its dependencies into `./src`, or the folder set by `--to`. It reads the framework and token system from your project when it can. Files you have edited stay as they are unless you pass `--overwrite`. It prints the npm packages to install and leaves installing them to you. Use the full ID, such as `component:split-flap`, when two items share a name. `--json` returns the same report for an agent.
+
 ### Direct a product film
 
-With a local Sodium Frames kit, the `frames` subcommand can find a shot, copy its TypeScript into an app, or turn a recorded click into an editable film. Use Node 24.3 or later and the CLI from this checkout. It finds the adjacent `frames/` directory automatically. Set `SODIUM_FRAMES_DIR` to use a different kit directory. The kit is distributed separately from the MCP server.
+The `frames` subcommand can find a shot, copy its TypeScript into an app, or turn a recorded click into an editable film. The first run downloads the Frames source (about 0.5 MB compressed) from sodium-ui.dev into your cache folder and checks its hash. Artwork and typefaces follow when a piece needs them. The CLI looks for a newer kit every ten minutes at most and works offline with the saved one. Set `SODIUM_FRAMES_DIR` to use your own kit directory.
 
 ```sh
 sodium frames find "paper" --limit 3 --json
@@ -105,11 +115,11 @@ pnpm build
 
 Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and loads the bundled skills.
 
-| Environment variable  | Effect                                                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `CHROME_PATH`         | The browser executable. Without it the server looks for Chrome, Chromium or Edge in their usual locations and on `PATH`.      |
-| `SODIUM_MCP_TOOLS`    | Select `all` (default), `browser` or `registry` at startup.                                                                   |
-| `SODIUM_REGISTRY_URL` | The site serving Sodium's registry for `sodium_components`, default `https://sodium-ui.dev`. Point it at a local docs server. |
+| Environment variable  | Effect                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `CHROME_PATH`         | The browser executable. Without it the server looks for Chrome, Chromium or Edge in their usual locations and on `PATH`. |
+| `SODIUM_MCP_TOOLS`    | Select `all` (default), `browser` or `registry` at startup.                                                              |
+| `SODIUM_REGISTRY_URL` | The site serving Sodium's registry and Frames kit, default `https://sodium-ui.dev`. Point it at a local docs server.     |
 
 The server launches a headless browser with a temporary profile on the first open and releases it when the client disconnects. It uses a fine mouse pointer with hover support at every viewport width, including on hosts without a pointing device. The local session requires no model API key. Each successful `sodium_open` starts a fresh context and waits for the page to render: until the network is idle (at most three seconds), then until the DOM has been quiet for 100 ms (at most one second), so lazily mounted content is in the snapshot. Each open parks the pointer outside the viewport, including reloads with `fresh: false`. Subsequent calls share the page, pointer position and focus until the next open. Pass `fresh: false` to keep the current context instead, see [Simulate failures and read page state](#simulate-failures-and-read-page-state).
 

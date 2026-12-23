@@ -309,7 +309,7 @@ export function HomeRequest() {
           “{request}” The agent bends the easing curve, the switch overshoots and settles, and the same movement becomes
           the film Wall Switch.
         </p>
-        <a class="film-credit" href="/frames/#/wall-switch" inert={!done()}>
+        <a class="film-credit" href="/frames/wall-switch" inert={!done()}>
           Wall Switch <ArrowRightIcon />
         </a>
       </div>

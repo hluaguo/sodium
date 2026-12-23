@@ -2081,23 +2081,25 @@ async function checkCatalogs(page: Page) {
   assert.equal(await page.locator(".catalog-index-row").count(), 14)
   const navigation = page.getByRole("navigation", { name: "Main", exact: true })
   const links = navigation.getByRole("link")
-  assert.deepEqual(await links.allTextContents(), [
-    "Library",
-    "Primitives",
+  assert.deepEqual(await links.allTextContents(), ["Library", "Playground", "Docs"])
+  const types = page.getByRole("navigation", { name: "Library", exact: true })
+  assert.deepEqual(await types.getByRole("link").allTextContents(), [
+    "All",
+    "Frames",
     "Components",
     "Blocks",
     "Templates",
-    "Frames",
-    "Docs",
+    "Primitives",
   ])
   assert.equal(await navigation.getByRole("link", { name: "Library" }).getAttribute("href"), "/library")
-  assert.equal(await navigation.getByRole("link", { name: "Frames" }).getAttribute("href"), "/frames/")
+  assert.equal(await types.getByRole("link", { name: "Frames" }).getAttribute("href"), "/frames/")
   const geometry = () => links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
   const positions = await geometry()
-  await expect(navigation.locator('[aria-current="page"]')).toHaveText("Components")
-  await navigation.getByRole("link", { name: "Blocks" }).hover()
+  await expect(navigation.locator('[aria-current="page"]')).toHaveText("Library")
+  await expect(types.locator('[aria-current="page"]')).toHaveText("Components")
+  await navigation.getByRole("link", { name: "Docs" }).hover()
   assert.deepEqual(await geometry(), positions)
-  await navigation.getByRole("link", { name: "Components" }).click()
+  await types.getByRole("link", { name: "Components" }).click()
   await liveButton.waitFor()
   assert.equal(new URL(page.url()).search, "")
   assert.equal(await page.locator(".cat-card").count(), componentCount)
@@ -2217,6 +2219,31 @@ async function checkGitHub(page: Page) {
   assert.equal(await invite.count(), 0, "A second copy must not ask for another star")
 }
 
+async function checkFramePages(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto("/frames/#/photo-essay")
+  await expect(page).toHaveURL("/frames/photo-essay")
+  const heading = page.getByRole("heading", { level: 1 })
+  await expect(heading).toHaveText("Photo Essay")
+  await page.reload()
+  await expect(heading).toHaveText("Photo Essay")
+  await page.getByRole("link", { name: "All Frames" }).click()
+  await expect(page).toHaveURL("/frames/")
+  const tile = page.locator('a[href="/frames/kiln-turn"]').first()
+  await tile.scrollIntoViewIfNeeded()
+  const top = await page.evaluate(() => scrollY)
+  assert.ok(top > 0, "Choose a piece further down so that Back has a place to return to")
+  await tile.click()
+  await expect(page).toHaveURL("/frames/kiln-turn")
+  await page.goBack()
+  await expect(page).toHaveURL("/frames/")
+  await expect
+    .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - top), {
+      message: "Back should return to the same place in the gallery",
+    })
+    .toBeLessThan(4)
+}
+
 async function watch(page: Page): Promise<PreviewPage> {
   const errors: string[] = []
   await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
@@ -2265,6 +2292,7 @@ it.describe("shared", () => {
     withoutErrors((page) => checkFoundations(page, siteUrl)),
   )
   it("github", withoutErrors(checkGitHub))
+  it("frame pages", withoutErrors(checkFramePages))
 })
 
 const pageChecks: Record<string, Record<string, (page: Page) => Promise<void>>> = {

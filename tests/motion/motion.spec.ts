@@ -869,6 +869,7 @@ async function checkHeroLayout(page: Page) {
     [667, 375],
     [640, 360],
     [390, 844],
+    [360, 740],
     [320, 568],
     [1280, 720],
     [1920, 1080],
@@ -891,6 +892,7 @@ async function checkHeroLayout(page: Page) {
             ]
             return [
               document.documentElement.scrollWidth > innerWidth && "the page scrolls sideways",
+              tools.right > innerWidth - 4 && "the header is cut off",
               !(apart(tools, box(".logo")) && apart(tools, box(".site-nav"))) && "the header overlaps",
               handle.top + 10 < box(".site-chrome").bottom && "the handle is under the header",
               !parts.every((part) => apart(part, handle)) && "the handle covers the copy",
@@ -938,7 +940,7 @@ async function checkHeroCurve(page: Page) {
     scrollTo({ top: track.offsetHeight - innerHeight, behavior: "instant" })
   })
   await expect(film).not.toHaveAttribute("inert", "")
-  await expect(film).toHaveAttribute("href", "/frames/#/through-letter")
+  await expect(film).toHaveAttribute("href", "/frames/through-letter")
   await expect(handle).toHaveAttribute("inert", "")
 }
 

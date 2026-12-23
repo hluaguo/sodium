@@ -51,7 +51,7 @@ export const themeModeExample = `function setTheme(mode: "light" | "dark" | "sys
   else root.dataset.theme = mode
 }`
 
-export const framesCommand = "node sodium-mcp/src/cli.ts frames init release-day"
+export const framesCommand = "npx sodium-mcp frames init release-day"
 
 export function motionCss(curve = "--sd-ease", duration = "--sd-duration") {
   return `.indicator {

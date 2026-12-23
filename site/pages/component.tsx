@@ -1,3 +1,4 @@
+import { addCommand } from "../lib/add-command"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
@@ -187,7 +188,7 @@ function ComponentDocs(props: { item: RegistryItem }) {
           <div class="component-sources">
             <Show when={frameFor.get(props.item.name)}>
               {(id) => (
-                <a class="component-source-link" href={"/frames/#/" + id()}>
+                <a class="component-source-link" href={"/frames/" + id()}>
                   Related Frame <ArrowIcon />
                 </a>
               )}
@@ -880,7 +881,7 @@ function CodeInstallPanel(props: {
       id: "show-install",
       label: shown("install") ? "Hide installation" : "Show installation",
       detail: "Required items and source files",
-      keywords: ["install", "files", "setup", "shadcn", "dependencies"],
+      keywords: ["install", "files", "setup", "cli", "dependencies"],
       run: () => {
         toggle("install")
         revealPanel()
@@ -1004,16 +1005,12 @@ function CodeInstallPanel(props: {
           <div class="component-install">
             <div class="component-install-intro">
               <p>
-                <a href="/docs">Set up Sodium</a> once, then copy the source files into your project.
+                <a href="/docs">Set up Sodium</a> once, then run this in your project or copy the files yourself.
               </p>
               <TokenSystemSwitch />
             </div>
             <PreviewLinks id={props.item.name} settings={props.settings} />
-            <Show when={framework() === "react" && tokenSystem() === "css"}>
-              <TextBlock
-                text={`npx shadcn@latest add ${[...extra(), props.item.name].map((name) => siteUrl() + "/r/react/" + name + ".json").join(" ")}`}
-              />
-            </Show>
+            <TextBlock text={addCommand([...extra(), props.item.name], framework(), tokenSystem())} />
             <InstallLinks label="Required" items={required()} />
             <InstallLinks label="Complete example only" items={exampleOnly()} />
             <Show when={docs()} fallback={<LoadFallback failed={props.failed} retry={props.retry} />}>

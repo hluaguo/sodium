@@ -13,7 +13,7 @@ import { backbone, backboneInfo } from "../shared/backbone.ts"
 import { direct, sources } from "../shared/direct.ts"
 import { blueprint, describe, loadFilm } from "./direct.mjs"
 import { casting, init, skill, writeFiles, project, saveProject } from "./project.mjs"
-import { graph, lookup, typefaces, root, read, filmFile, films, optionValues } from "./portable.mjs"
+import { graph, stock, lookup, typefaces, root, read, filmFile, films, optionValues } from "./portable.mjs"
 
 const [command="help",...args]=process.argv.slice(2)
 const help=`Sodium Frames · sodium frames <command>
@@ -77,22 +77,26 @@ async function artDirection(query){
 
 const seconds=value=>Number(value.toFixed(2))+"s"
 
-function add(){
+async function add(){
   const {values,positionals}=parseArgs({args,allowPositionals:true,options:{to:{type:"string"},json:{type:"boolean"}}})
   if(!positionals.length)throw new Error("Choose pieces, e.g. sodium frames add sea-chart --to ./src")
   const folder=resolve(values.to??"src")
   const virtual=new Map()
+  const shots=[]
   const paths=positionals.map(id=>{
     const plan=filmFile(id)
     if(plan){
-      const {entry,source}=blueprint(plan)
+      const {entry,source,files}=blueprint(plan)
+      shots.push(...files)
       virtual.set(entry,source)
       return entry
     }
     const file=/^[a-z0-9-]+$/.test(id) && lookup(id)
     if(!file) throw new Error("Unknown piece: "+id)
+    shots.push(file)
     return file
   })
+  await stock(shots)
   const bundle=graph([...paths,"kit/index.ts"],virtual)
   const files=new Map([...bundle].map(([path,{source}])=>[path,source]))
   for(const [path,asset] of bundle.assets)files.set(path,asset)

@@ -43,7 +43,7 @@ export function libraryIndex(pieces: Entry[], campaigns: { id: string; name: str
           : piece.layer.slice(0, -1),
     title: piece.name,
     description: piece.description,
-    href: "/frames/#/" + piece.id,
+    href: "/frames/" + piece.id,
     keywords: [
       ...new Set([
         "frames",
@@ -81,7 +81,7 @@ export function libraryIndex(pieces: Entry[], campaigns: { id: string; name: str
     films: campaigns.map(({ id, name, description }) => ({
       title: name,
       detail: description,
-      href: "/frames/#/agents?film=" + id,
+      href: "/frames/films?film=" + id,
       kind: "Film",
       keywords: ["frames", "film", "campaign", id],
     })),

@@ -8,7 +8,7 @@ import { tmpdir } from "node:os"
 import { join, extname } from "node:path"
 import { parseArgs } from "node:util"
 import { pathToFileURL } from "node:url"
-import { readProps, lookup, pageFor, root, filmFile, optionValues } from "./portable.mjs"
+import { readProps, lookup, stock, pageFor, root, filmFile, optionValues } from "./portable.mjs"
 import { score, waveFile, musicFor } from "../shared/sound.ts"
 import { loadFilm } from "./direct.mjs"
 import { backboneInfo } from "../shared/backbone.ts"
@@ -76,6 +76,7 @@ function numeric(name, value, min, max) {
 }
 
 async function openChromium() {
+  if(process.env.SODIUM_BROWSER)return (await import(process.env.SODIUM_BROWSER)).launchBrowser()
   const {chromium} = await import("playwright-core").catch(()=>{
     throw new Error("Install playwright-core in the kit folder, then point CHROME_PATH at your Chromium executable.")
   })
@@ -207,6 +208,7 @@ async function render() {
   if(type===".mp4"&&(width%2||height%2))throw new Error("H.264 requires even pixel dimensions. Try the default width for this ratio.")
   present(piece,framing)
   const rules=mix.rules?.map(rule=>lookup(rule.id))
+  await stock(authored?.files??[file])
   const html = pageFor(file,readProps(piece,values),authored?.bundle(rules),{...mix,rules},framing)
   if(type===".html") {
     await writeFile(output,html)
