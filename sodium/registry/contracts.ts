@@ -1,5 +1,3 @@
-import type { BentoShape } from "./shared/lib/sodium-bento"
-
 export const UI_SDK_VERSION = "0.1.0-beta.25"
 export const SOLID_VERSION = "^2.0.4"
 export const REACT_VERSION = "^19.0.0"
@@ -94,8 +92,6 @@ export type DemoStep = { ref: string; action: string; args?: unknown[] }
 export type Showcase = {
   category: Category
   viewport?: "desktop"
-  preview?: BentoShape
-  previewCompactTall?: boolean
   controls?: Control[]
   showcase?: boolean
   features?: string[]
@@ -136,8 +132,6 @@ export function projectItem({
   layer,
   category,
   viewport,
-  preview,
-  previewCompactTall,
   controls,
   showcase,
   features,
@@ -151,8 +145,6 @@ export function projectItem({
     layer,
     category,
     viewport,
-    preview,
-    previewCompactTall,
     controls,
     showcase,
     features,
@@ -161,7 +153,7 @@ export function projectItem({
 }
 
 export function itemHref(item: CatalogItem) {
-  if (item.layer === "primitive") return `/primitives#${item.name}`
+  if (item.layer === "primitive") return `/primitives/${item.name}`
   if (item.layer === "template") return `/templates/${item.name}`
   return `/${item.layer === "block" ? "blocks" : "components"}/${item.name}`
 }

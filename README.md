@@ -36,7 +36,7 @@ Every example also has a [standalone preview](https://sodium-ui.dev/preview?exam
 
 On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local.
 
-For a single behavior, open **Code** on the [primitives page](https://sodium-ui.dev/primitives#distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
+For a single behavior, open **Code** on a [primitive’s page](https://sodium-ui.dev/primitives/distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
 
 ## Direct a product film
 

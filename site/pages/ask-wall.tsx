@@ -1,12 +1,13 @@
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js"
-import type { useCollectionState } from "../lib/collection-state"
+import { createMemo, createSignal, For, lazy, Loading, onSettled, Show } from "solid-js"
+import type { FilterInput } from "../lib/filter-input"
 import { ClearIcon } from "../lib/icons"
 import type { LibraryItem } from "../lib/library-index"
 import { asks } from "../lib/movements"
 import { filmStill, uiStill } from "../lib/stills"
-import { posterURL } from "../../frames/kit/library/catalog"
-import { MotionPreview } from "./motion-preview"
+import { posterOf } from "../lib/posters"
 import "./ask-wall.css"
+
+const MotionPreview = lazy(() => import("./motion-preview"))
 
 const still = (item: LibraryItem) => (item.group === "Frames" ? filmStill(item.name) : uiStill(item.name))
 
@@ -34,12 +35,14 @@ function Tile(props: { item: LibraryItem; style: Record<string, string>; found: 
       <img src={still(props.item)} alt="" />
       <Show when={chosen() && film()}>
         <span class="ask-film">
-          <MotionPreview
-            name={props.item.name}
-            poster={posterURL(props.item.name)}
-            anchor={anchor}
-            playing={props.found < 2}
-          />
+          <Loading>
+            <MotionPreview
+              name={props.item.name}
+              poster={posterOf(props.item.name)}
+              anchor={anchor}
+              playing={props.found < 2}
+            />
+          </Loading>
         </span>
       </Show>
       <span class="ask-name">{props.item.title}</span>
@@ -47,11 +50,7 @@ function Tile(props: { item: LibraryItem; style: Record<string, string>; found: 
   )
 }
 
-export function AskWall(props: {
-  items: LibraryItem[]
-  found: LibraryItem[]
-  search: ReturnType<typeof useCollectionState>["search"]
-}) {
+export function AskWall(props: { items: LibraryItem[]; found: LibraryItem[]; search: FilterInput }) {
   let view!: HTMLDivElement
   const pool = spread(props.items)
   const [size, setSize] = createSignal({ width: 1440, height: 560 })

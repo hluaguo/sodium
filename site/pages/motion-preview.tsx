@@ -2,7 +2,12 @@ import { onSettled, Show } from "solid-js"
 import { byId, typography } from "../../frames/kit/library/catalog"
 import { playback, type Player } from "../../frames/kit/shared/playback"
 
-export function MotionPreview(props: { name: string; poster?: string; anchor: HTMLAnchorElement; playing?: boolean }) {
+export default function MotionPreview(props: {
+  name: string
+  poster?: string
+  anchor: HTMLAnchorElement
+  playing?: boolean
+}) {
   let canvas!: HTMLCanvasElement
   const motion = byId.get(props.name)!
   onSettled(() => {

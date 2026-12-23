@@ -1,5 +1,6 @@
 import "./music.css"
-import { byId, catalog, storage } from "./catalog.ts"
+import { byId, catalog } from "./catalog.ts"
+import { storage } from "./saved.ts"
 import { to } from "./route.ts"
 import type { Entry } from "../registry.ts"
 import { clamp, type Motion } from "../shared/frame.ts"

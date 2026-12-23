@@ -197,6 +197,7 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
         isAccessibleForFree: true,
       })
       break
+    case "primitive":
     case "component":
     case "block":
     case "template":

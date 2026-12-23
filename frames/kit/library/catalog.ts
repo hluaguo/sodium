@@ -14,15 +14,6 @@ export const catalog = registry(Object.fromEntries(Object.entries(modules).flatM
 export const byId = new Map(catalog.map((entry) => [entry.id, entry]))
 export type Filter = "All" | Layer
 export const categories: Filter[] = ["All", ...layerNames]
-export const storage = {
-  read(key: string, fallback = "") {
-    try { return localStorage.getItem("sodium-frames/" + key) ?? fallback } catch { return fallback }
-  },
-  write(key: string, value: string) {
-    try { localStorage.setItem("sodium-frames/" + key, value) } catch {}
-  },
-}
-export const saved = new Set(storage.read("favorites").split(",").filter((key) => byId.has(key)))
 export const link = (entry: Entry) => to(entry.id)
 export const seconds = (duration: number) => Number(duration.toFixed(2)) + "s"
 const byDirection = new Map(collections.flatMap(group=>group.directions.map(frame=>[frame.piece,frame.style+" "+group.name] as const)))

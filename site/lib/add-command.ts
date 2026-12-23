@@ -1,13 +1,16 @@
 import { getItem } from "./catalog.ts"
 import { framePages } from "./frame-data.ts"
 
-const addName = (name: string) =>
-  framePages.some((frame) => frame.id === name) ? `${getItem(name)!.layer}:${name}` : name
+function addName(id: string) {
+  const name = id.slice(id.indexOf(":") + 1)
+  return getItem(name)?.layer && framePages.some((frame) => frame.id === name) ? id : name
+}
 
-export const addCommand = (names: string[], framework?: string, tokens?: string) =>
+export const addCommand = (ids: string[], framework?: string, tokens?: string) =>
   [
     "npx sodium-mcp add",
-    ...names.map(addName),
+    ...ids.map(addName),
     ...(framework ? ["--framework", framework] : []),
     ...(tokens ? ["--tokens", tokens] : []),
   ].join(" ")
+export const itemId = (name: string) => `${getItem(name)?.layer ?? "theme"}:${name}`

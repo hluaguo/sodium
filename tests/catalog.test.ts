@@ -27,8 +27,9 @@ test("every advertised resource has a canonical page or explicitly absent link",
     for (const fw of FRAMEWORKS) {
       const { page, docs, preview } = resourcesFor(item, fw)
       if (item.layer === "primitive") {
-        assert.ok(paths.has("/primitives"))
-        assert.equal(page, `/primitives#${item.name}`)
+        assert.equal(page, `/primitives/${item.name}`)
+        assert.ok(paths.has(page))
+        assert.equal(pageMeta(page)?.path, page)
         assert.equal(docs, `/r/${fw}/${item.name}.md`)
         assert.equal(preview, null)
         continue

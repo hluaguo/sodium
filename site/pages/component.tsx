@@ -1,4 +1,5 @@
 import { addCommand } from "../lib/add-command"
+import { BenchHead } from "./bench-head"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
@@ -20,7 +21,6 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { agent } from "../agent"
-import { navigate } from "../router"
 import { usePageCommands } from "../lib/commands"
 import { sourceHref } from "../lib/repository"
 import { inviteStar, notifyCopy } from "../lib/notify"
@@ -39,16 +39,8 @@ import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { ItemLinks } from "./item-links"
 import { frameFor } from "../lib/library-pairs"
 import { FilmSeam, FilmSwitch } from "./film-seam"
-import {
-  COMPONENT_FAMILIES,
-  LAYER_LABELS,
-  familyItems,
-  familyOf,
-  itemHref,
-  orderedBlocks,
-  TEMPLATES,
-} from "../lib/discovery"
-import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
+import { LAYER_LABELS, itemHref } from "../lib/discovery"
+import { ArrowIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
 import { DesktopPreview } from "../lib/desktop-preview"
@@ -58,7 +50,6 @@ import "./showcase.css"
 import "./component-docs.css"
 
 const siteUrl = () => location.origin
-const orderedComponents = COMPONENT_FAMILIES.flatMap(familyItems)
 
 function SourceFilesTabs(props: { files: FrameworkDocs["files"] }) {
   const [activeIndex, setActiveIndex] = createSignal(0)
@@ -109,48 +100,10 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const variants = createMemo(() => variantsFor(props.item.name))
   const recipes = createMemo(() => recipesFor(props.item.name))
   const scenes = createMemo(() => works.filter((work) => work.component === props.item.name))
+  const play = usePlay(() => props.item)
+  const split = () => !props.item.showcase && props.item.viewport !== "desktop"
 
-  const isTemplate = () => props.item.layer === "template"
-  const siblings = createMemo(() =>
-    isTemplate() ? TEMPLATES : props.item.layer === "block" ? orderedBlocks : orderedComponents,
-  )
-  const index = createMemo(() => siblings().findIndex((c) => c.name === props.item.name))
-  const prev = createMemo(() => siblings()[index() - 1])
-  const next = createMemo(() => siblings()[index() + 1])
-  const group = () => familyOf(props.item)
-  const hrefOf = itemHref
-  const kind = () => props.item.layer
-  const collection = () =>
-    isTemplate()
-      ? { href: "/templates", title: "Templates" }
-      : props.item.layer === "block"
-        ? { href: "/blocks", title: "Blocks" }
-        : { href: "/components", title: "Components" }
   usePageCommands(() => [
-    ...(prev()
-      ? [
-          {
-            id: "previous",
-            label: `Previous: ${prev()!.title}`,
-            detail: `The ${kind()} before this one`,
-            key: "[",
-            keywords: ["previous", "back", "prev"],
-            run: () => navigate(hrefOf(prev()!)),
-          },
-        ]
-      : []),
-    ...(next()
-      ? [
-          {
-            id: "next",
-            label: `Next: ${next()!.title}`,
-            detail: `The ${kind()} after this one`,
-            key: "]",
-            keywords: ["next", "forward"],
-            run: () => navigate(hrefOf(next()!)),
-          },
-        ]
-      : []),
     {
       id: "preview",
       label: `Open ${props.item.title} preview`,
@@ -171,246 +124,208 @@ function ComponentDocs(props: { item: RegistryItem }) {
     <article
       data-viewport={props.item.viewport}
       data-layer={props.item.layer ?? undefined}
-      class={["doc", "component-doc", { "doc-block": !!props.item.showcase }]}
+      class={["doc", "component-doc", { "doc-block": !!props.item.showcase, "bench-split": split() }]}
     >
-      <header class="doc-head" data-agent-hidden>
-        <div class="component-links">
-          <p class="eyebrow">
-            <a href={collection().href}>{collection().title}</a>{" "}
-            <Show when={props.item.viewport === "desktop"}>
-              <span class="desktop-badge">Desktop</span>
-            </Show>
-            <Show when={!isTemplate()}>
-              <span aria-hidden="true">/</span>{" "}
-              <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
-            </Show>
-          </p>
-          <div class="component-sources">
-            <Show when={frameFor.get(props.item.name)}>
-              {(id) => (
-                <a class="component-source-link" href={"/frames/" + id()}>
-                  Related Frame <ArrowIcon />
+      <div class="bench-side">
+        <BenchHead item={props.item}>
+          <a
+            class="component-source-link"
+            href={sourceHref(props.item.name, framework())}
+            target="_blank"
+            rel="noopener"
+          >
+            Source <ArrowIcon />
+          </a>
+        </BenchHead>
+        <Show when={play.hasControls()}>
+          <Inspector item={props.item} play={play} />
+        </Show>
+      </div>
+      <div class="bench-work">
+        <Show
+          when={playgrounds[props.item.name]}
+          fallback={
+            <div class="playground">
+              <CodeInstallPanel item={props.item} api={api()} failed={failed()} retry={retry} />
+            </div>
+          }
+        >
+          {(pg) => (
+            <PlaygroundView item={props.item} pg={pg()} play={play} api={api()} failed={failed()} retry={retry} />
+          )}
+        </Show>
+
+        <Show when={variants().length}>
+          <section id="variants" class="reveal">
+            <h2 data-agent-hidden>Variants</h2>
+            <div class="variants">
+              <For each={variants()}>
+                {(variant) => (
+                  <VariantView
+                    layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
+                    reflow={!!props.item.showcase}
+                    item={props.item}
+                    variant={variant}
+                    load={docs()?.variants[variant.name]}
+                    failed={failed()}
+                    retry={retry}
+                  />
+                )}
+              </For>
+            </div>
+          </section>
+        </Show>
+
+        <Show when={scenes().length}>
+          <section id="playground" data-agent-hidden>
+            <h2>Playground</h2>
+            <For each={scenes()}>
+              {(work) => (
+                <a class="component-recipe" href={workHref(work)}>
+                  <strong>{work.title}</strong>
+                  <ArrowRightIcon />
+                  <span>{work.summary}</span>
                 </a>
-              )}
-            </Show>
-            <a
-              class="component-source-link"
-              href={sourceHref(props.item.name, framework())}
-              target="_blank"
-              rel="noopener"
-            >
-              View source on GitHub <ArrowIcon />
-            </a>
-          </div>
-        </div>
-        <h1>{props.item.title}</h1>
-        <p class="lede">{props.item.description}</p>
-      </header>
-
-      <Show
-        when={playgrounds[props.item.name]}
-        fallback={
-          <div class="playground">
-            <CodeInstallPanel item={props.item} api={api()} failed={failed()} retry={retry} />
-          </div>
-        }
-      >
-        {(pg) => <PlaygroundView item={props.item} pg={pg()} api={api()} failed={failed()} retry={retry} />}
-      </Show>
-
-      <Show when={variants().length}>
-        <section id="variants" class="reveal">
-          <h2 data-agent-hidden>Variants</h2>
-          <div class="variants">
-            <For each={variants()}>
-              {(variant) => (
-                <VariantView
-                  layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
-                  reflow={!!props.item.showcase}
-                  item={props.item}
-                  variant={variant}
-                  load={docs()?.variants[variant.name]}
-                  failed={failed()}
-                  retry={retry}
-                />
               )}
             </For>
-          </div>
-        </section>
-      </Show>
+          </section>
+        </Show>
+        <Show when={recipes().length}>
+          <section id="recipes" data-agent-hidden>
+            <h2>Recipes</h2>
+            <For each={recipes()}>
+              {(recipe) => (
+                <a class="component-recipe" href={recipeHref(recipe)}>
+                  <strong>{recipe.title}</strong>
+                  <ArrowRightIcon />
+                  <span>{recipe.summary}</span>
+                </a>
+              )}
+            </For>
+          </section>
+        </Show>
+        <Show when={failed() && !api()}>
+          <LoadFallback failed retry={retry} />
+        </Show>
+        <Show when={api()?.props?.length || api()?.attributes?.length || api()?.agent || api()?.keyboard?.length}>
+          <section id="api" class="component-api" data-agent-hidden>
+            <h2>API</h2>
 
-      <Show when={scenes().length}>
-        <section id="playground" data-agent-hidden>
-          <h2>Playground</h2>
-          <For each={scenes()}>
-            {(work) => (
-              <a class="component-recipe" href={workHref(work)}>
-                <strong>{work.title}</strong>
-                <ArrowRightIcon />
-                <span>{work.summary}</span>
-              </a>
-            )}
-          </For>
-        </section>
-      </Show>
-      <Show when={recipes().length}>
-        <section id="recipes" data-agent-hidden>
-          <h2>Recipes</h2>
-          <For each={recipes()}>
-            {(recipe) => (
-              <a class="component-recipe" href={recipeHref(recipe)}>
-                <strong>{recipe.title}</strong>
-                <ArrowRightIcon />
-                <span>{recipe.summary}</span>
-              </a>
-            )}
-          </For>
-        </section>
-      </Show>
-      <Show when={failed() && !api()}>
-        <LoadFallback failed retry={retry} />
-      </Show>
-      <Show when={api()?.props?.length || api()?.attributes?.length || api()?.agent || api()?.keyboard?.length}>
-        <section id="api" class="component-api" data-agent-hidden>
-          <h2>API</h2>
-
-          <Show when={api()?.props?.length}>
-            <section id="props" class="api-part">
-              <h3>Props</h3>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Prop</th>
-                      <th>Type</th>
-                      <th>Default</th>
-                      <th>Description</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <For each={api()?.props}>
-                      {(p) => (
-                        <tr>
-                          <td>
-                            <code class="prop-name">{p.name}</code>
-                            <Show when={p.part}>
-                              <div class="muted small">{p.part}</div>
-                            </Show>
-                          </td>
-                          <td>
-                            <code class="prop-type">{p.type}</code>
-                          </td>
-                          <td class="prop-default">
-                            {p.default ? <code>{p.default}</code> : <span class="muted">–</span>}
-                          </td>
-                          <td>{p.description}</td>
-                        </tr>
-                      )}
-                    </For>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </Show>
-
-          <Show when={api()?.attributes?.length}>
-            <section id="styling" class="api-part">
-              <h3>Styling</h3>
-              <p class="small muted">
-                <code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a>
-              </p>
-              <ul class="attr-list">
-                <For each={api()?.attributes}>
-                  {(a) => (
-                    <li>
-                      <code>[data-slot="{a.part}"]</code>
-                      <span>
-                        <For each={a.attrs}>{(attr) => <code class="attr">{attr}</code>}</For>
-                      </span>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </section>
-          </Show>
-
-          <Show when={api()?.agent}>
-            {(agentInfo) => (
-              <section id="agents" class="api-part">
-                <h3>Agent</h3>
-                <dl class="agent-api">
-                  <dt>Reads</dt>
-                  <dd>{agentInfo().reads.join(", ") || "—"}</dd>
-                  <dt>Actions</dt>
-                  <dd>
-                    <Show when={agentInfo().actions.length} fallback="Read-only">
-                      <For each={agentInfo().actions}>
-                        {(a, i) => (
-                          <>
-                            {i() > 0 ? ", " : ""}
-                            <code>{a}</code>
-                          </>
+            <Show when={api()?.props?.length}>
+              <section id="props" class="api-part">
+                <h3>Props</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Prop</th>
+                        <th>Type</th>
+                        <th>Default</th>
+                        <th>Description</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <For each={api()?.props}>
+                        {(p) => (
+                          <tr>
+                            <td>
+                              <code class="prop-name">{p.name}</code>
+                              <Show when={p.part}>
+                                <div class="muted small">{p.part}</div>
+                              </Show>
+                            </td>
+                            <td>
+                              <code class="prop-type">{p.type}</code>
+                            </td>
+                            <td class="prop-default">
+                              {p.default ? <code>{p.default}</code> : <span class="muted">–</span>}
+                            </td>
+                            <td>{p.description}</td>
+                          </tr>
                         )}
                       </For>
-                    </Show>
-                  </dd>
-                </dl>
-                <a class="small muted" href="/docs/agents">
-                  Agent bridge reference
-                </a>
-                <Show when={agentInfo().note}>
-                  <p class="note">{agentInfo().note}</p>
-                </Show>
+                    </tbody>
+                  </table>
+                </div>
               </section>
-            )}
-          </Show>
+            </Show>
 
-          <Show when={api()?.keyboard?.length}>
-            <section id="keyboard" class="api-part">
-              <h3>Keyboard</h3>
-              <div class="table-wrap">
-                <table class="keys">
-                  <tbody>
-                    <For each={api()?.keyboard}>
-                      {([keys, action]) => (
-                        <tr>
-                          <td>
-                            <kbd>{keys}</kbd>
-                          </td>
-                          <td>{action}</td>
-                        </tr>
-                      )}
-                    </For>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </Show>
-        </section>
-      </Show>
+            <Show when={api()?.attributes?.length}>
+              <section id="styling" class="api-part">
+                <h3>Styling</h3>
+                <p class="small muted">
+                  <code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a>
+                </p>
+                <ul class="attr-list">
+                  <For each={api()?.attributes}>
+                    {(a) => (
+                      <li>
+                        <code>[data-slot="{a.part}"]</code>
+                        <span>
+                          <For each={a.attrs}>{(attr) => <code class="attr">{attr}</code>}</For>
+                        </span>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </section>
+            </Show>
 
-      <nav class="pager reveal" aria-label={collection().title} data-agent-hidden>
-        <Show when={prev()} fallback={<span />}>
-          {(p) => (
-            <a href={itemHref(p())}>
-              <span class="pager-dir">
-                <ArrowLeftIcon /> Previous
-              </span>
-              <strong>{p().title}</strong>
-            </a>
-          )}
+            <Show when={api()?.agent}>
+              {(agentInfo) => (
+                <section id="agents" class="api-part">
+                  <h3>Agent</h3>
+                  <dl class="agent-api">
+                    <dt>Reads</dt>
+                    <dd>{agentInfo().reads.join(", ") || "—"}</dd>
+                    <dt>Actions</dt>
+                    <dd>
+                      <Show when={agentInfo().actions.length} fallback="Read-only">
+                        <For each={agentInfo().actions}>
+                          {(a, i) => (
+                            <>
+                              {i() > 0 ? ", " : ""}
+                              <code>{a}</code>
+                            </>
+                          )}
+                        </For>
+                      </Show>
+                    </dd>
+                  </dl>
+                  <a class="small muted" href="/docs/agents">
+                    Agent bridge reference
+                  </a>
+                  <Show when={agentInfo().note}>
+                    <p class="note">{agentInfo().note}</p>
+                  </Show>
+                </section>
+              )}
+            </Show>
+
+            <Show when={api()?.keyboard?.length}>
+              <section id="keyboard" class="api-part">
+                <h3>Keyboard</h3>
+                <div class="table-wrap">
+                  <table class="keys">
+                    <tbody>
+                      <For each={api()?.keyboard}>
+                        {([keys, action]) => (
+                          <tr>
+                            <td>
+                              <kbd>{keys}</kbd>
+                            </td>
+                            <td>{action}</td>
+                          </tr>
+                        )}
+                      </For>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </Show>
+          </section>
         </Show>
-        <Show when={next()}>
-          {(n) => (
-            <a href={itemHref(n())} class="next">
-              <span class="pager-dir">
-                Next <ArrowRightIcon />
-              </span>
-              <strong>{n().title}</strong>
-            </a>
-          )}
-        </Show>
-      </nav>
+      </div>
     </article>
   )
 }
@@ -429,97 +344,36 @@ function PreviewLink(props: { id: string; settings?: string }) {
   )
 }
 
-function PlaygroundView(props: {
-  item: RegistryItem
-  pg: (typeof playgrounds)[string]
-  api?: ApiDocs
-  failed: boolean
-  retry: () => void
-}) {
+function usePlay(item: () => RegistryItem) {
   const [values, setValues] = createStore<Record<string, any>>((draft: Record<string, any>) => {
-    Object.assign(draft, readControls(props.item.controls, location.hash))
+    Object.assign(draft, readControls(item().controls, location.hash))
   }, {})
-  const [customize, setCustomize] = createSignal(isCustomization(location.hash))
   const [changed, setChanged] = createSignal(false)
   const [film, setFilm] = createSignal(false)
-  const settings = createMemo(() => controlHash(props.item.controls, values))
-  const canReset = () => changed() || Boolean(settings())
-  const share = () => location.origin + itemHref(props.item) + (settings() || "#customize")
-  const set = (name: string, value: unknown) => {
-    setValues((draft) => {
-      draft[name] = value
-    })
-    setFilm(false)
-    setChanged(true)
-  }
   const [revision, setRevision] = createSignal(0)
-  let demo: HTMLDivElement | undefined
-  let fit: HTMLDivElement | undefined
-  const hasControls = () => Boolean(props.item.controls?.length)
-  const reflow = () => !!props.item.showcase
-
-  onSettled(() => {
-    const stage = fit
-    if (!stage || !demo) return
-    const matchCorners = reflow() ? previewCorners(stage) : undefined
-    const resize = matchCorners && new ResizeObserver(() => matchCorners())
-    resize?.observe(stage)
-    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: 34 * 16 })
-    let root = stage.firstElementChild
-    let ready = !!stage.querySelector("[data-slot]")
-    const observer = new MutationObserver(() => {
-      const nextRoot = stage.firstElementChild
-      if (root !== nextRoot) matchCorners?.()
-      const nextReady = !!stage.querySelector("[data-slot]")
-      if (ready && nextReady && root === nextRoot) setChanged(true)
-      root = nextRoot
-      ready = nextReady
-    })
-    observer.observe(stage, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: [
-        "aria-label",
-        "aria-pressed",
-        "aria-checked",
-        "aria-expanded",
-        "aria-selected",
-        "data-state",
-        "data-status",
-      ],
-    })
-    const unsubscribe = agent.subscribe(() => setChanged(true))
-    return () => {
-      observer.disconnect()
-      resize?.disconnect()
-      if (stopFit) stopFit()
-      unsubscribe()
-    }
-  })
-
+  const settings = createMemo(() => controlHash(item().controls, values))
+  const canReset = () => changed() || Boolean(settings())
+  const share = () => location.origin + itemHref(item()) + settings()
+  const hasControls = () => Boolean(item().controls?.length)
   const restore = (hash: string) => {
     setValues((draft) => {
-      Object.assign(draft, readControls(props.item.controls, hash))
+      Object.assign(draft, readControls(item().controls, hash))
     })
     setRevision((n) => n + 1)
     setFilm(false)
     setChanged(false)
   }
+  const reset = () => {
+    if (isCustomization(location.hash)) history.replaceState(history.state, "", location.pathname + location.search)
+    restore("")
+  }
   onSettled(() => {
     const sync = () => {
-      if (!isCustomization(location.hash)) return
-      restore(location.hash)
-      setCustomize(true)
+      if (isCustomization(location.hash)) restore(location.hash)
     }
     addEventListener("hashchange", sync)
     return () => removeEventListener("hashchange", sync)
   })
-  const resetDemo = () => {
-    if (isCustomization(location.hash)) history.replaceState(history.state, "", location.pathname + location.search)
-    restore("")
-  }
   usePageCommands(() => [
     ...(hasControls()
       ? [
@@ -540,11 +394,104 @@ function PlaygroundView(props: {
             detail: "Back to its starting state and default controls",
             key: "r",
             keywords: ["reset", "restart", "clear", "demo"],
-            run: resetDemo,
+            run: reset,
           },
         ]
       : []),
   ])
+  return {
+    values,
+    set(name: string, value: unknown) {
+      setValues((draft) => {
+        draft[name] = value
+      })
+      setFilm(false)
+      setChanged(true)
+    },
+    setChanged,
+    film,
+    setFilm,
+    revision,
+    settings,
+    canReset,
+    share,
+    hasControls,
+    reset,
+  }
+}
+type Play = ReturnType<typeof usePlay>
+
+function Inspector(props: { item: RegistryItem; play: Play }) {
+  return (
+    <section class="inspector" aria-label="Controls" data-agent-hidden>
+      <div class="inspector-controls">
+        <For each={props.item.controls ?? []}>
+          {(control) => (
+            <ControlField
+              control={control}
+              value={props.play.values[control.name]}
+              onChange={(value) => props.play.set(control.name, value)}
+            />
+          )}
+        </For>
+      </div>
+      <CopyButton label="Copy playground link" text={props.play.share} />
+    </section>
+  )
+}
+
+function PlaygroundView(props: {
+  item: RegistryItem
+  pg: (typeof playgrounds)[string]
+  play: Play
+  api?: ApiDocs
+  failed: boolean
+  retry: () => void
+}) {
+  let demo: HTMLDivElement | undefined
+  let fit: HTMLDivElement | undefined
+  const reflow = () => !!props.item.showcase
+
+  onSettled(() => {
+    const stage = fit
+    if (!stage || !demo) return
+    const matchCorners = reflow() ? previewCorners(stage) : undefined
+    const resize = matchCorners && new ResizeObserver(() => matchCorners())
+    resize?.observe(stage)
+    const stopFit = !reflow() && fitPreview(demo, stage, { layoutWidth: 34 * 16 })
+    let root = stage.firstElementChild
+    let ready = !!stage.querySelector("[data-slot]")
+    const observer = new MutationObserver(() => {
+      const nextRoot = stage.firstElementChild
+      if (root !== nextRoot) matchCorners?.()
+      const nextReady = !!stage.querySelector("[data-slot]")
+      if (ready && nextReady && root === nextRoot) props.play.setChanged(true)
+      root = nextRoot
+      ready = nextReady
+    })
+    observer.observe(stage, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: [
+        "aria-label",
+        "aria-pressed",
+        "aria-checked",
+        "aria-expanded",
+        "aria-selected",
+        "data-state",
+        "data-status",
+      ],
+    })
+    const unsubscribe = agent.subscribe(() => props.play.setChanged(true))
+    return () => {
+      observer.disconnect()
+      resize?.disconnect()
+      if (stopFit) stopFit()
+      unsubscribe()
+    }
+  })
 
   const [expanded, setExpanded] = createSignal(false)
   let expandButton: HTMLButtonElement | undefined
@@ -573,10 +520,10 @@ function PlaygroundView(props: {
   const ResetButton = () => (
     <button
       type="button"
-      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !canReset() }]}
-      disabled={!canReset()}
+      class={["stage-pill-btn", "stage-pill-ghost", "demo-reset", { "is-hidden": !props.play.canReset() }]}
+      disabled={!props.play.canReset()}
       aria-label="Reset demo"
-      onClick={resetDemo}
+      onClick={props.play.reset}
     >
       <ResetIcon />
       <span>Reset</span>
@@ -585,7 +532,7 @@ function PlaygroundView(props: {
 
   const FilmToggle = () => (
     <Show when={frameFor.has(props.item.name)}>
-      <FilmSwitch title={props.item.title} film={film()} onChange={setFilm} />
+      <FilmSwitch title={props.item.title} film={props.play.film()} onChange={props.play.setFilm} />
     </Show>
   )
 
@@ -597,16 +544,16 @@ function PlaygroundView(props: {
             class={["stage-demo", { "fit-preview-frame": !reflow() }]}
             data-sodium-block={props.item.showcase ? "" : undefined}
             ref={demo}
-            inert={film()}
+            inert={props.play.film()}
             onPointerDown={(event) => {
               if (
                 (event.target as Element).closest(
                   "button, input, textarea, select, [role=button], [role=slider], [role=option], [role=tab], [role=radio], [role=checkbox], [role=switch], [data-slot=resize-handle]",
                 )
               )
-                setChanged(true)
+                props.play.setChanged(true)
             }}
-            onInput={() => setChanged(true)}
+            onInput={() => props.play.setChanged(true)}
             onKeyDown={(event) => {
               if (
                 [
@@ -622,7 +569,7 @@ function PlaygroundView(props: {
                   "Backspace",
                 ].includes(event.key)
               )
-                setChanged(true)
+                props.play.setChanged(true)
             }}
           >
             <div
@@ -630,13 +577,13 @@ function PlaygroundView(props: {
               style={reflow() ? { position: "static", transform: "none", width: "100%", "min-width": "0" } : undefined}
               ref={fit}
             >
-              <For each={[revision()]}>
+              <For each={[props.play.revision()]}>
                 {() => (
-                  <Errored fallback={(error) => <DemoError error={error()} retry={resetDemo} />}>
+                  <Errored fallback={(error) => <DemoError error={error()} retry={props.play.reset} />}>
                     <FullPageStage
                       expanded={expanded()}
                       item={props.item}
-                      settings={settings()}
+                      settings={props.play.settings()}
                       onClose={closeExpanded}
                     >
                       <DesktopPreview viewport={props.item.viewport}>
@@ -644,13 +591,13 @@ function PlaygroundView(props: {
                           when={isTemplate()}
                           fallback={
                             <Loading fallback={<StageSkeleton item={props.item} />}>
-                              <Dynamic component={props.pg.Demo} v={values} />
+                              <Dynamic component={props.pg.Demo} v={props.play.values} />
                             </Loading>
                           }
                         >
                           <TemplateViewport expanded={expanded()}>
                             <Loading fallback={<StageSkeleton item={props.item} />}>
-                              <Dynamic component={props.pg.Demo} v={values} />
+                              <Dynamic component={props.pg.Demo} v={props.play.values} />
                             </Loading>
                           </TemplateViewport>
                         </Show>
@@ -661,59 +608,22 @@ function PlaygroundView(props: {
               </For>
             </div>
           </div>
-          <Show when={frameFor.get(props.item.name)}>{(id) => <FilmSeam film={id()} open={film()} />}</Show>
+          <Show when={frameFor.get(props.item.name)}>{(id) => <FilmSeam film={id()} open={props.play.film()} />}</Show>
         </div>
-        <Show
-          when={hasControls()}
-          fallback={
-            <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
-              <FilmToggle />
-              <ResetButton />
-              <ExpandButton />
-              <PreviewLink id={props.item.name} settings={settings()} />
-            </div>
-          }
-        >
-          <Collapsible open={customize()} onOpenChange={setCustomize} data-agent-hidden>
-            <div class="demo-toolbar" data-agent-hidden>
-              <FilmToggle />
-              <CollapsibleTrigger class="demo-customize-toggle doc-disclosure-toggle">
-                <Chevron />
-                Customize
-              </CollapsibleTrigger>
-              <ResetButton />
-              <ExpandButton />
-              <PreviewLink id={props.item.name} settings={settings()} />
-            </div>
-            <CollapsiblePanel keepMounted class="customize-panel">
-              <aside class="inspector" aria-label="Controls">
-                <div class="inspector-controls">
-                  <For each={props.item.controls ?? []}>
-                    {(control) => (
-                      <ControlField
-                        control={control}
-                        value={values[control.name]}
-                        onChange={(v) => set(control.name, v)}
-                      />
-                    )}
-                  </For>
-                </div>
-                <div class="inspector-share">
-                  <span>Only these control settings are shared.</span>
-                  <CopyButton label="Copy playground link" text={share} />
-                </div>
-              </aside>
-            </CollapsiblePanel>
-          </Collapsible>
-        </Show>
+        <div class="demo-toolbar" data-agent-hidden>
+          <FilmToggle />
+          <ResetButton />
+          <ExpandButton />
+          <PreviewLink id={props.item.name} settings={props.play.settings()} />
+        </div>
       </div>
       <CodeInstallPanel
         item={props.item}
         api={props.api}
         failed={props.failed}
         retry={props.retry}
-        settings={settings()}
-        snippet={(usage) => props.pg.snippet?.(values, framework(), usage) ?? usage}
+        settings={props.play.settings()}
+        snippet={(usage) => props.pg.snippet?.(props.play.values, framework(), usage) ?? usage}
       />
       <Show when={props.api}>
         {(api) => <input type="hidden" id="agent-steps" value={JSON.stringify(api().steps)} data-agent-hidden />}
@@ -988,7 +898,7 @@ function CodeInstallPanel(props: {
           <CopyButton
             disabled={loadingExample()}
             label="Copy prompt"
-            variant="primary"
+            variant="outline"
             icon={<SparkIcon />}
             text={prompt}
           />

@@ -1,7 +1,8 @@
 import { cliButton } from "./cli.ts"
 import { shareable, to } from "./route.ts"
 import { cli } from "../shared/command.ts"
-import { byId, catalog, categories, matches, saved, type Filter } from "./catalog.ts"
+import { byId, catalog, categories, matches, type Filter } from "./catalog.ts"
+import { saved } from "./saved.ts"
 import { intro, setLabel, sets, setSlug, type Entry } from "../registry.ts"
 import { copy, el, esc, icon, saveFile } from "./ui.ts"
 

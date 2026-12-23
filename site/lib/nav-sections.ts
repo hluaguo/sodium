@@ -1,11 +1,11 @@
 export const isFrames = (href: string) => /^\/frames(?:[/?#]|$)/.test(href)
 
 export const LIBRARY_TYPES = [
-  { href: "/frames/", label: "Frames", more: "Films, styles and guide" },
-  { href: "/components", label: "Components", more: "Browse by family" },
-  { href: "/blocks", label: "Blocks", more: "Browse by task" },
-  { href: "/templates", label: "Templates", more: "Open full pages" },
-  { href: "/primitives", label: "Primitives", more: "Read the source" },
+  { href: "/frames/", label: "Frames" },
+  { href: "/components", label: "Components" },
+  { href: "/blocks", label: "Blocks" },
+  { href: "/templates", label: "Templates" },
+  { href: "/primitives", label: "Primitives" },
 ] as const
 
 export const SECTIONS = [

@@ -8,7 +8,6 @@ import {
   uiItems,
   components,
   blocks,
-  templates,
   groupOf,
   FRAMEWORK_INFO,
   type Framework,
@@ -24,12 +23,13 @@ const stage = (page: Page) => page.locator(".stage-demo")
 function readStageText() {
   const root = document.querySelector<HTMLElement>(".stage-demo")
   if (!root) return ""
-  if (!root.querySelector("[data-sd-local-time-value]")) return root.innerText
+  const clocks = '[data-sd-local-time-value], [data-slot="world-clock"] time'
+  if (!root.querySelector(clocks)) return root.innerText
   const parts: string[] = []
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement
-    if (!parent || parent.closest("[data-sd-local-time-value]")) continue
+    if (!parent || parent.closest(clocks)) continue
     if (!parent.checkVisibility({ visibilityProperty: true })) continue
     const value = node.nodeValue?.trim()
     if (value) parts.push(value)
@@ -791,16 +791,11 @@ async function checkDesktopPreview(page: Page) {
   await page.setViewportSize({ width: 1023, height: 800 })
   await expect(page.getByRole("button", { name: "Preview anyway" })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/templates")
-  const templateTabs = page.getByRole("tablist", { name: "Templates" })
-  await expect(templateTabs.getByRole("tab")).toHaveCount(templates.length)
-  await templateTabs.getByRole("tab", { name: "Agent Studio", exact: true }).click()
-  const studioCard = page.locator("#panel-agent-studio")
-  await checkDesktopNotice(page, studioCard)
+  await page.goto("/templates/agent-studio")
+  await checkDesktopNotice(page, page.locator(".component-doc"))
   await page.setViewportSize({ width: 1280, height: 800 })
   await expect(studio).toBeVisible()
-  await expect(studioCard.locator(".desktop-badge")).toHaveText("Desktop")
-  const expand = studioCard.getByRole("button", { name: "Expand Agent Studio full page" })
+  const expand = page.getByRole("button", { name: "Expand Agent Studio full page" })
   await expand.click()
   const region = page.getByRole("region", { name: "Agent Studio full page" })
   await expect(region).toBeVisible()
@@ -813,21 +808,12 @@ async function checkDesktopPreview(page: Page) {
   await page.keyboard.press("Escape")
   await expect(region).toHaveCount(0)
   await expect(expand).toBeFocused()
-  await page.getByRole("tab", { name: "Portfolio", exact: true }).click()
-  await expect(page.locator("#panel-portfolio")).toBeVisible()
-  await page.goto("/templates#saas-landing")
-  await expect(page.locator("#panel-saas-landing")).toBeVisible()
-  await page.goto("/templates#product-landing")
-  await expect(templateTabs.getByRole("tab", { name: "Product Landing" })).toHaveAttribute("aria-selected", "true")
-  await page.getByRole("link", { name: "Morrow", exact: true }).click()
-  await expect(page.locator("#panel-product-landing")).toBeVisible()
-  await page.goto("/templates/agent-studio")
-  const docExpand = page.getByRole("button", { name: "Expand Agent Studio full page" })
-  await docExpand.click()
-  await expect(region).toBeVisible()
+  await expand.click()
   await page.getByRole("button", { name: "Exit full page" }).click()
   await expect(region).toHaveCount(0)
-  await expect(docExpand).toBeFocused()
+  await expect(expand).toBeFocused()
+  await page.goto("/templates#saas-landing")
+  await expect(page).toHaveURL("/templates/saas-landing")
 }
 
 async function checkStudioActivity(page: Page) {
@@ -1781,7 +1767,6 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
   if (item.name === "context-usage-meter") await checkContextCompaction(page)
   if (item.name === "progress" || item.name === "upload-progress-card") {
     const label = item.name === "progress" ? "value" : "progress"
-    await page.getByRole("button", { name: "Customize", exact: true }).click()
     for (const value of [0, 25, 60, 100]) {
       await page.locator(`.inspector [aria-label="${label}"]`).click()
       await page.getByRole("option", { name: String(value), exact: true }).click()
@@ -1802,7 +1787,6 @@ async function checkInput(page: Page) {
   await page.goto("/components/input")
   const input = stage(page).locator('[data-slot="input"]')
   await input.fill("Retained value")
-  await page.getByRole("button", { name: "Customize", exact: true }).click()
   await page.locator(".inspector").getByRole("textbox", { name: "placeholder" }).fill("Custom placeholder")
   const ref = await page.evaluate(
     () => window.sodiumAgent!.snapshot().find((entry) => entry.label === "Project name")?.ref,
@@ -1941,42 +1925,129 @@ async function checkThemeToggle(page: Page) {
   assert.equal(await page.evaluate(() => localStorage.getItem("sodium-theme")), "light")
 }
 
-async function checkCatalogBookmarks(page: Page) {
+const segment = (page: Page, group: string, name: string) =>
+  page.getByRole("group", { name: group, exact: true }).getByRole("button", { name, exact: true })
+const tiles = (page: Page) => page.locator("[data-shelf-link]")
+const tile = (page: Page, href: string) => page.locator(`[data-shelf-link][href="${href}"]`)
+
+async function checkBasket(page: Page) {
   await page.setViewportSize({ width: 320, height: 760 })
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/components?q=dog+ear")
-  const button = (name: string) => page.getByRole("button", { name, exact: true })
-  const save = button("Save Dog-Ear Bookmark")
-  const demo = button("Bookmark Harmonics")
-  await expect(demo).toBeVisible()
+  await page.evaluate(() => {
+    localStorage.setItem("sodium:component-bookmarks", '["split-flap","removed-item"]')
+    localStorage.setItem("sodium-frames/favorites", "split-flap")
+  })
+  await page.reload()
+  const basket = page.getByRole("region", { name: "Basket" })
+  await expect(basket).toContainText("2 pieces")
+  const add = page.getByRole("button", { name: "Add Dog-Ear Bookmark to basket" })
+  await add.click()
+  await expect(add).toHaveAttribute("aria-pressed", "true")
+  await expect(basket).toContainText("3 pieces")
+  const fits = async () => {
+    const box = (await basket.boundingBox())!
+    assert.ok(box.x >= 0 && box.x + box.width <= 320, "The basket must fit a 320px screen")
+  }
+  await fits()
+  await page.reload()
+  await expect(add).toHaveAttribute("aria-pressed", "true")
+  await basket.getByRole("button", { name: "Copy command" }).click()
   await expect
-    .poll(async () => {
-      const corner = await save.boundingBox()
-      const preview = await demo.boundingBox()
-      return !!corner && !!preview && corner.y + corner.height <= preview.y
-    })
-    .toBe(true)
-  await save.click()
-  await expect(save).toHaveAttribute("aria-pressed", "true")
-  await expect(demo).toHaveAttribute("aria-pressed", "false")
-  await button("Saved").click()
-  await expect(page).toHaveURL(/group=Saved/)
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("npx sodium-mcp add component:split-flap dog-ear-bookmark frame:split-flap --framework react --tokens css")
+  const toggle = basket.getByRole("button", { name: "3 pieces" })
+  await toggle.click()
+  await fits()
+  await basket.getByRole("button", { name: "Remove Dog-Ear Bookmark" }).click()
+  await expect(add).toHaveAttribute("aria-pressed", "false")
+  await expect(basket.getByRole("listitem")).toHaveCount(2)
+  await page.keyboard.press("Escape")
+  await expect(basket.getByRole("listitem")).toHaveCount(0)
+  await basket.getByRole("button", { name: "2 pieces" }).click()
+  await basket.getByRole("button", { name: "Empty basket" }).click()
+  await expect(basket).toBeHidden()
   await page.reload()
-  await expect(save).toHaveAttribute("aria-pressed", "true")
-  await button("Clear filter").click()
-  await expect(page.locator(".cat-card")).toHaveCount(1)
-  await button("List").click()
-  await expect(page.locator(".catalog-index-row")).toHaveAttribute("href", "/components/dog-ear-bookmark")
-  await button("Demos").click()
-  await save.press("Space")
-  await expect(button("Browse demos")).toBeVisible()
-  await expect(button("Saved")).toBeFocused()
-  await page.reload()
-  await expect(page.locator(".cat-card")).toHaveCount(0)
-  await button("Browse demos").click()
-  await expect(button("Save Button")).toHaveAttribute("aria-pressed", "false")
+  await expect(tiles(page)).toHaveCount(1)
+  await expect(basket).toBeHidden()
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto("/frames/kiln-turn")
+  await page.getByRole("button", { name: "Add to basket" }).click()
+  await expect(basket).toContainText("1 piece")
+  await expect(page.getByRole("button", { name: "In your basket" })).toHaveAttribute("aria-pressed", "true")
 }
 
-async function checkCatalogs(page: Page) {
+async function checkBench(page: Page) {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/components")
+  await page.getByRole("button", { name: /^Show \d+ more/ }).click()
+  const count = await tiles(page).count()
+  assert.ok(count > 48, "Show more must add to the list")
+  await expect(tiles(page).nth(48)).toBeFocused()
+  const link = tiles(page).nth(50)
+  const href = (await link.getAttribute("href"))!
+  await link.evaluate((node) => node.scrollIntoView({ block: "center" }))
+  const top = await page.evaluate(() => scrollY)
+  const returned = async () => {
+    await expect(tiles(page)).toHaveCount(count)
+    await expect
+      .poll(async () => Math.abs((await page.evaluate(() => scrollY)) - top), {
+        message: "Going back should return to the same place on the shelf",
+      })
+      .toBeLessThan(4)
+  }
+  await link.click()
+  await expect(page).toHaveURL(href)
+  const list = page.getByRole("navigation", { name: "Library items" })
+  await expect(list.locator('[aria-current="page"]')).toHaveAttribute("href", href)
+  await expect(list.locator(".bench-place")).toHaveText(`51 / ${components.length}`)
+  await page.goBack()
+  await returned()
+  await link.click()
+  await list.getByRole("link", { name: "Library", exact: true }).click()
+  await expect(page).toHaveURL("/components")
+  await returned()
+
+  await page.goto("/library?kind=interface")
+  await page.getByRole("searchbox", { name: "Filter items" }).fill("terminal")
+  const results = await tiles(page).evaluateAll((links) => links.map((node) => node.getAttribute("href")))
+  assert.ok(results.length > 1, "The filter needs a few results to step through")
+  await tiles(page).first().click()
+  await expect(list.locator(".bench-place")).toHaveText(`1 / ${results.length}`)
+  await list.getByRole("link", { name: /^Next: / }).click()
+  await expect(page).toHaveURL(results[1]!)
+  await list.getByRole("link", { name: "Results" }).click()
+  await expect(page).toHaveURL("/library?kind=interface&q=terminal")
+  await page.locator('.shelf-media [data-slot="agent-studio"]').waitFor()
+
+  await page.goto("/primitives/distribution")
+  await page.locator(".primitive-code .code-body").waitFor()
+  await page.keyboard.press("/")
+  const find = page.getByRole("searchbox", { name: "Find in the library" })
+  await expect(find).toBeFocused()
+  await find.fill("kiln turn")
+  await find.press("Enter")
+  await expect(page).toHaveURL("/frames/kiln-turn")
+}
+
+async function checkPrimitives(page: Page) {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto("/primitives#copy-control")
+    await expect(page).toHaveURL("/primitives/copy-control")
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Copy Control")
+    await expect(page.locator(".primitive-stage").getByRole("button", { name: "Copy link" })).toBeVisible()
+    await expect(page.locator(".primitive-code .code-body")).toContainText("export function attachCopy")
+    await page.getByRole("button", { name: "Source", exact: true }).click()
+    await expect(page.locator(".primitive-code .code-body")).toContainText("copyButtonPrimitive = ")
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  const consumer = page.locator(".item-relations").getByRole("link", { name: "Copy Button", exact: true })
+  await consumer.click()
+  await expect(page).toHaveURL("/components/copy-button")
+}
+
+async function checkShelf(page: Page) {
   await page.goto("/blocks/portfolio")
   const suggestion = page.locator('.not-found a[href="/templates/portfolio"]')
   await suggestion.waitFor()
@@ -1997,130 +2068,91 @@ async function checkCatalogs(page: Page) {
   assert.ok(await galleryPart.evaluate((node, previous) => node === previous, galleryNode))
   await galleryNode.dispose()
 
-  await page.goto("/blocks")
-  const exhibits = page.locator(".block-showcase-item")
-  const firstExhibitPreview = exhibits.first().locator(".exhibit-demo [data-slot]:visible").first()
-  await exhibits.first().scrollIntoViewIfNeeded()
-  await firstExhibitPreview.waitFor()
-  await checkPreviewTheme(page, ".exhibit-demo")
-  assert.equal(await exhibits.count(), blocks.length)
-  await page.getByRole("button", { name: "List", exact: true }).click()
-  await page.locator(".block-index-card").first().waitFor()
-  assert.equal(await page.locator(".block-index-card").count(), blocks.length)
-  await page.getByRole("searchbox", { name: "Filter blocks" }).fill("research workbench")
-  assert.equal(await page.locator(".block-index-card").count(), 1)
-  assert.equal(Number(await page.locator(".showcase-total").textContent()), 1)
-  assert.equal(await page.locator(".block-index-card").getAttribute("href"), "/blocks/research-workbench")
-  await page.getByRole("searchbox", { name: "Filter blocks" }).fill("")
-  await page.getByRole("button", { name: "Demos", exact: true }).click()
-  await firstExhibitPreview.waitFor()
-  assert.equal(await exhibits.count(), blocks.length)
-  for (const group of new Set(blocks.map((item) => groupOf(item)))) {
-    const filter = page.getByRole("button", { name: group, exact: true })
-    await filter.click()
-    await page.waitForFunction(
-      (group) =>
-        document.querySelector(".blocks-category-filters [aria-pressed='true']")?.textContent?.trim() === group,
-      group,
-    )
-    assert.equal(
-      await page.locator(".block-showcase-item").count(),
-      blocks.filter((item) => groupOf(item) === group).length,
-    )
+  const expectFit = async () =>
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), page.url())
+  for (const [path, items, noun] of [
+    ["/components", components, "components"],
+    ["/blocks", blocks, "blocks"],
+  ] as const) {
+    await page.setViewportSize({ width: 1280, height: 844 })
+    await page.goto(path)
+    const total = page.locator(".showcase-total")
+    await expect(total).toHaveText(String(items.length))
+    const media = page.locator(".shelf-media").first()
+    await media.locator("[data-slot]").first().waitFor()
+    await checkPreviewTheme(page, ".shelf-media")
+    for (const group of new Set(items.map(groupOf))) {
+      const topic = segment(page, "Topic", group)
+      await topic.click()
+      await expect(topic).toHaveAttribute("aria-pressed", "true")
+      await expect(total).toHaveText(String(items.filter((item) => groupOf(item) === group).length).padStart(2, "0"))
+      await topic.click()
+    }
+    await page.setViewportSize({ width: 320, height: 720 })
+    await expectFit()
+    await segment(page, "View", "List").click()
+    await expect(page.locator(".shelf-media")).toHaveCount(0)
+    await expectFit()
+    const target = items.find((item) => item.name === (noun === "blocks" ? "research-workbench" : "input"))!
+    await page.getByRole("searchbox", { name: "Filter " + noun }).fill(target.title)
+    await expect(tile(page, itemHref(target))).toBeVisible()
+    await page.getByRole("button", { name: "Clear filter" }).click()
+    await expect(total).toHaveText(String(items.length))
   }
-  await page.setViewportSize({ width: 320, height: 720 })
-  await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth)
-
-  await page.goto("/primitives")
-  await page.locator(".primitive").first().waitFor()
-  assert.ok(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    "Primitives overflow at 320px",
-  )
-
-  const componentCount = components.length
-  const buttonCard = page.locator('.cat-card[data-card="button"]')
-  const liveButton = buttonCard.locator('[data-slot="button"]').first()
-  for (const width of [1280, 320]) {
-    await page.setViewportSize({ width, height: 720 })
-    await page.goto("/components")
-    await buttonCard.scrollIntoViewIfNeeded()
-    await liveButton.waitFor()
-    await checkPreviewTheme(page, ".cat-card-stage")
-    assert.equal(await page.locator(".cat-card").count(), componentCount)
-    assert.ok(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `Live catalog overflows at ${width}px`,
-    )
-  }
-  await page.getByRole("button", { name: "List", exact: true }).click()
-  await page.locator(".catalog-index-row").first().waitFor()
-  assert.equal(await page.locator(".catalog-index-row").count(), componentCount)
-  assert.ok(
-    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    "Index catalog overflows at 320px",
-  )
-  await page
-    .getByRole("group", { name: "Filter by family" })
-    .getByRole("button", { name: "Actions & confirmation", exact: true })
-    .click()
-  assert.equal(
-    Number(await page.locator(".showcase-total").textContent()),
-    await page.locator(".catalog-index-row").count(),
-  )
-  assert.ok(await page.locator('[data-index-component="button"]').isVisible())
-  assert.equal(await page.locator('[data-index-component="input"]').count(), 0)
-  await page.getByRole("button", { name: "Demos", exact: true }).click()
-  await liveButton.waitFor()
-  assert.equal(await page.locator('[data-card="input"]').count(), 0)
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 
   await page.setViewportSize({ width: 1280, height: 844 })
-  await page.goto("/components?group=Buttons+%26+actions&q=actions+and+confirmation&view=index")
-  await page.locator(".catalog-index-row").first().waitFor()
-  assert.equal(await page.locator(".catalog-index-row").count(), 14)
+  await page.goto("/library")
+  await expect(page.locator(".ask-tile").first()).toBeAttached()
+  await segment(page, "Kind", "Motion").click()
+  await expect(page).toHaveURL("/frames/")
+  await segment(page, "Size", "Piece").click()
+  await expect(page).toHaveURL("/frames/?size=piece")
+  await segment(page, "Kind", "Interface").click()
+  await expect(page).toHaveURL("/components")
+  await segment(page, "Size", "Part").click()
+  await expect(page).toHaveURL("/primitives")
+  await segment(page, "Kind", "Everything").click()
+  await expect(page).toHaveURL("/library?size=part")
+  await segment(page, "Size", "Any size").click()
+  await expect(page).toHaveURL("/library")
+  await segment(page, "Topic", "Agent app").click()
+  await expect(page).toHaveURL("/library?group=Agent+app")
+  await expect(tile(page, "/templates/agent-studio")).toBeVisible()
+  for (const [old, current] of [
+    ["/library?group=Blocks", "/blocks"],
+    ["/frames/?set=screen-moves", "/frames/?group=Screen+moves"],
+    ["/components?group=Buttons+%26+actions&view=index", "/components?group=Actions+%26+confirmation&view=index"],
+  ] as const) {
+    await page.goto(old)
+    await expect(page).toHaveURL(current)
+  }
+  await expect(tiles(page)).toHaveCount(components.filter((item) => groupOf(item) === "Actions & confirmation").length)
+
   const navigation = page.getByRole("navigation", { name: "Main", exact: true })
   const links = navigation.getByRole("link")
   assert.deepEqual(await links.allTextContents(), ["Library", "Playground", "Docs"])
-  const types = page.getByRole("navigation", { name: "Library", exact: true })
-  assert.deepEqual(await types.getByRole("link").allTextContents(), [
-    "All",
-    "Frames",
-    "Components",
-    "Blocks",
-    "Templates",
-    "Primitives",
-  ])
   assert.equal(await navigation.getByRole("link", { name: "Library" }).getAttribute("href"), "/library")
-  assert.equal(await types.getByRole("link", { name: "Frames" }).getAttribute("href"), "/frames/")
   const geometry = () => links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
   const positions = await geometry()
   await expect(navigation.locator('[aria-current="page"]')).toHaveText("Library")
-  await expect(types.locator('[aria-current="page"]')).toHaveText("Components")
   await navigation.getByRole("link", { name: "Docs" }).hover()
   assert.deepEqual(await geometry(), positions)
-  await types.getByRole("link", { name: "Components" }).click()
-  await liveButton.waitFor()
-  assert.equal(new URL(page.url()).search, "")
-  assert.equal(await page.locator(".cat-card").count(), componentCount)
-  assert.equal(Number(await page.locator(".showcase-total").textContent()), componentCount)
-  await page.setViewportSize({ width: 1280, height: 820 })
+  await page.goto("/components")
+  await expect(page.locator(".showcase-total")).toHaveText(String(components.length))
   await page.evaluate(() => document.fonts.ready)
-  const label = await page.locator(".cat-card-meta").nth(1).boundingBox()
-  const navBox = await navigation.boundingBox()
+  const label = await tiles(page).first().boundingBox()
+  const bar = await page.locator(".shelf-bar").boundingBox()
   assert.ok(
-    label && navBox && label.y > navBox.y + navBox.height && label.y + label.height / 2 < 820,
-    "First row labels must be in view below the header",
+    label && bar && label.y > bar.y + bar.height && label.y + label.height < 844,
+    "First row labels must be in view below the toolbar",
   )
 
   await page.setViewportSize({ width: 980, height: 820 })
-  const filter = page.getByRole("button", { name: "Form fields & editing", exact: true })
+  const filter = segment(page, "Topic", "Form fields & editing")
   const position = await filter.boundingBox()
   await filter.click()
   assert.deepEqual(await filter.boundingBox(), position, "Changing the result count moved the filter under the pointer")
 
-  await page.goto("/templates")
-  await checkPreviewTheme(page, ".template-stage")
   await page.goto("/components/button")
   await checkPreviewTheme(page, ".stage-demo")
 }
@@ -2198,7 +2230,7 @@ async function checkGitHub(page: Page) {
     "/library",
   )
   await page.goto("/components/button")
-  const source = page.getByRole("link", { name: "View source on GitHub" })
+  const source = page.getByRole("link", { name: "Source", exact: true })
   for (const framework of ["react", "solid"] as const) {
     await choose(page, framework)
     assert.equal(await source.getAttribute("href"), `${repo}/blob/main/sodium/registry/${framework}/ui/button.tsx`)
@@ -2227,14 +2259,18 @@ async function checkFramePages(page: Page) {
   await expect(heading).toHaveText("Photo Essay")
   await page.reload()
   await expect(heading).toHaveText("Photo Essay")
-  await page.getByRole("link", { name: "All Frames" }).click()
+  const list = page.getByRole("navigation", { name: "Library items" })
+  await list.getByRole("link", { name: "Library", exact: true }).click()
+  await expect(page).toHaveURL("/frames/?size=whole")
+  await segment(page, "Size", "Any size").click()
   await expect(page).toHaveURL("/frames/")
-  const tile = page.locator('a[href="/frames/kiln-turn"]').first()
-  await tile.scrollIntoViewIfNeeded()
+  const film = tiles(page).nth(30)
+  const href = (await film.getAttribute("href"))!
+  await film.evaluate((node) => node.scrollIntoView({ block: "center" }))
   const top = await page.evaluate(() => scrollY)
   assert.ok(top > 0, "Choose a piece further down so that Back has a place to return to")
-  await tile.click()
-  await expect(page).toHaveURL("/frames/kiln-turn")
+  await film.click()
+  await expect(page).toHaveURL(href)
   await page.goBack()
   await expect(page).toHaveURL("/frames/")
   await expect
@@ -2249,7 +2285,7 @@ async function watch(page: Page): Promise<PreviewPage> {
   await page.route("https://api.github.com/repos/hluaguo/sodium", (route) =>
     route.fulfill({ json: { stargazers_count: 1234 } }),
   )
-  page.on("pageerror", (error) => errors.push(error.message))
+  page.on("pageerror", (error) => errors.push(error.stack ?? error.message))
   page.on("console", (message) => {
     if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
   })
@@ -2283,8 +2319,10 @@ const withoutErrors =
   }
 
 it.describe("shared", () => {
-  it("catalogs", withoutErrors(checkCatalogs))
-  it("catalog bookmarks", withoutErrors(checkCatalogBookmarks))
+  it("shelf", withoutErrors(checkShelf))
+  it("basket", withoutErrors(checkBasket))
+  it("bench", withoutErrors(checkBench))
+  it("primitives", withoutErrors(checkPrimitives))
   it("desktop preview", withoutErrors(checkDesktopPreview))
   it("recipes", withoutErrors(checkRecipes))
   it(

@@ -834,26 +834,27 @@ async function checkTripItinerary(page: Page) {
   )
 }
 
-async function checkCatalog(page: Page) {
-  await page.goto("/blocks")
-  await page.getByRole("button", { name: "List", exact: true }).click()
-  const indicator = page.locator(".blocks-filter-indicator")
+async function checkShelf(page: Page) {
+  await page.goto("/blocks?view=index")
+  const sizes = page.getByRole("group", { name: "Size", exact: true })
+  const marker = '[aria-label="Size"] .segmented-indicator'
+  const indicator = page.locator(marker)
   await indicator.waitFor()
-  const frames = await sample(page, ".blocks-filter-indicator", async () => {
-    await page.getByRole("button", { name: /^Work & planning/ }).click()
-    await page.getByRole("button", { name: /^Accounts & commerce/ }).click()
+  const frames = await sample(page, marker, async () => {
+    await sizes.getByRole("button", { name: "Whole" }).click()
+    await sizes.getByRole("button", { name: "Any size" }).click()
   })
-  assert.ok(frames > 5, "Catalog indicator did not glide between category choices")
+  assert.ok(frames > 5, "The size indicator did not glide between choices")
   const properties = await indicator.evaluate((el) => getComputedStyle(el).transitionProperty)
   assert.equal(properties, "transform, opacity")
-  const final = await page.evaluate(() => {
-    const active = document.querySelector(".blocks-category-filters [aria-pressed='true']")!.getBoundingClientRect()
-    const marker = document.querySelector(".blocks-filter-indicator")!.getBoundingClientRect()
+  const final = await sizes.evaluate((group) => {
+    const active = group.querySelector("[aria-pressed='true']")!.getBoundingClientRect()
+    const marker = group.querySelector(".segmented-indicator")!.getBoundingClientRect()
     return [active.x - marker.x, active.y - marker.y, active.width - marker.width, active.height - marker.height]
   })
   assert.ok(
     final.every((delta) => Math.abs(delta) < 1.5),
-    "Interrupted indicator must settle on the final category",
+    "Interrupted indicator must settle on the final choice",
   )
 }
 
@@ -1470,7 +1471,7 @@ test.describe("shared", () => {
   test("home", ({ page }) => checkHome(page))
   test("home typefaces", ({ page }) => checkHomeTypefaces(page))
   test("film seam", ({ page }) => checkFilmSeam(page))
-  test("catalog", ({ page }) => checkCatalog(page))
+  test("shelf", ({ page }) => checkShelf(page))
 })
 
 for (const entry of cases)

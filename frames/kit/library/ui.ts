@@ -1,4 +1,4 @@
-import { saved, storage } from "./catalog.ts"
+import { saved, savePiece } from "./saved.ts"
 import type { Entry } from "../registry.ts"
 
 const shapes = {
@@ -15,6 +15,7 @@ const shapes = {
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   dense: '<path d="M3.5 5h3m4 0h3m4 0h3m-17 7h3m4 0h3m4 0h3m-17 7h3m4 0h3m4 0h3" stroke-width="3.5" stroke-linecap="square"/>',
   bookmark: '<path d="M5.5 20.5V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v15.5L12 16l-6.5 4.5Z"/>',
+  basket: '<path d="M4 9h16l-1.5 9.6a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7zM8 9l3-6m5 6-3-6"/>',
   back: '<path d="M20 12H4m7-7-7 7 7 7"/>',
   arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
   previous: '<path d="m15 5-7 7 7 7"/>',
@@ -52,17 +53,22 @@ export function setIcon(button: HTMLElement, name: Icon, label: string) {
   button.title = label
   button.setAttribute("aria-label", label)
 }
+export const pick: { icon: Icon; label: (name: string) => string; toggle: (id: string, from: HTMLElement) => void; words?: [add: string, added: string] } = {
+  icon: "bookmark",
+  label: (name) => "Save " + name,
+  toggle: savePiece,
+}
+export const pickWith = (next: typeof pick) => Object.assign(pick, next)
 export function tagButton(motion: Entry) {
-  const label = "Save " + motion.name
-  return action("bookmark",label,'data-save="'+motion.id+'" aria-pressed="'+saved.has(motion.id)+'"')
+  return action(pick.icon,pick.label(motion.name),'data-save="'+motion.id+'" aria-pressed="'+saved.has(motion.id)+'"')
 }
 
-export function savePiece(id: string) {
-  if (!saved.delete(id)) saved.add(id)
-  storage.write("favorites", [...saved].join(","))
-  for (const btn of document.querySelectorAll('[data-save="'+id+'"]')) btn.setAttribute("aria-pressed", String(saved.has(id)))
-  document.dispatchEvent(new CustomEvent("frames:saved", { detail: id }))
+export function pickButton(motion: Entry) {
+  if(!pick.words)return ""
+  const [add,added]=pick.words
+  return '<button type="button" class="pill black" data-save="'+motion.id+'" aria-pressed="'+saved.has(motion.id)+'">'+icon(pick.icon)+'<span>'+add+'</span><span>'+added+'</span></button>'
 }
+
 export function saveFile(file: Blob, name: string) {
   const src = URL.createObjectURL(file)
   const a = document.createElement("a")

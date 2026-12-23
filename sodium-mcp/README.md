@@ -129,7 +129,7 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 ## Find Sodium components
 
-Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
+Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its own `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
 Use `sodium_components` without opening a browser for a search, a `name` lookup or a `recipe`. A live `check` uses the open page. Set `framework` to `solid` (default) or `react`.
 
@@ -204,7 +204,7 @@ Source lookup only reads registry data. It checks file hashes when present. Comp
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 
-Current registries publish canonical resource links. Themes have null Markdown and page links. Primitives link to their Markdown and entry in the primitives catalog. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
+Current registries publish canonical resource links. Themes have null Markdown and page links. Primitives link to their Markdown and page. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
 
 The `contract` field separates actions on an instance, actions on child controls in a composition, state-dependent actions, and demo controls and steps. The default check verifies individual entries and accounts for group roles. To check a composition, select one root on a page that exposes both `sodiumAgent` and `sodiumElementOf`.
 

@@ -175,7 +175,7 @@ function Introduction() {
       <ul>
         <li>
           <a href="/primitives">Primitives</a> handle one unstyled behavior, from keyboard focus to layout.{" "}
-          <a href="/primitives#hover-collection">Hover Collection</a> tracks the pointer across gaps.
+          <a href="/primitives/hover-collection">Hover Collection</a> tracks the pointer across gaps.
         </li>
         <li>
           <a href="/components">Components</a> give primitives a finished appearance and clear props.{" "}
@@ -194,7 +194,7 @@ function Introduction() {
       <p>
         Open <strong>Parts</strong> on <a href="/blocks/motion-editor#parts">Motion Editor</a> to follow its controls
         down to their primitives or up to the pages that use them. Try a native control under <strong>Code</strong> on
-        the <a href="/primitives#action-control">Primitives</a> page.
+        the <a href="/primitives/action-control">Action Control</a> page.
       </p>
 
       <h2 id="styling-and-tokens">Styling and tokens</h2>

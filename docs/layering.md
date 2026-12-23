@@ -21,7 +21,7 @@ Choose the smallest unit someone can reuse as a whole. Start with the public API
 
 ## Follow the installed source
 
-1. [Cubic Bézier](https://sodium-ui.dev/primitives#cubic-bezier) parses, samples and serializes a curve without rendering anything.
+1. [Cubic Bézier](https://sodium-ui.dev/primitives/cubic-bezier) parses, samples and serializes a curve without rendering anything.
 2. [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts) draws the curve. Drag a handle or change one of its four numeric coordinates. The component exposes one curve value.
 3. [Motion Editor](https://sodium-ui.dev/blocks/motion-editor#parts) combines Easing Editor with a duration slider, a CSS input and copy and apply controls. The block edits a complete timing function and duration.
 4. [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) connects Motion Editor and Motion Comparison. Edit a curve, compare it against a reference, then share the session or export CSS.

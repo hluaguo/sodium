@@ -31,14 +31,6 @@
   padding-inline: 1rem;
   font-size: 0.875rem;
 }
-.frames-site .library-types {
-  max-width: var(--site-wide);
-  margin: 0 auto;
-  padding: 0.875rem 1.5rem;
-}
-.frames-site:not([data-page="gallery"]) .library-types {
-  display: none;
-}
 .frames-site .library-head {
   margin-top: 2rem;
 }
@@ -52,9 +44,6 @@
 @media (max-width: 680px) {
   .frames-site .frames-wrap {
     padding: 1rem 1rem 3rem;
-  }
-  .frames-site .library-types {
-    padding-inline: 1rem;
   }
   .frames-site .frames-sections {
     gap: 1rem;
@@ -89,6 +78,40 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.frames-site:not([data-page="gallery"]) .billboard {
+
+.bench .frames-wrap {
+  max-width: none;
+  padding: 0;
+}
+.frames-site .piece > .above {
   display: none;
+}
+.bench .caption {
+  padding-top: 0.5rem;
+}
+.bench .caption h1 {
+  font-size: clamp(2.25rem, 2.6vw, 2.75rem);
+}
+.frames-site .obtain {
+  flex-wrap: wrap;
+}
+.frames-site .obtain [data-save] {
+  flex-basis: 100%;
+}
+.frames-site .obtain [data-save][aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--faint);
+}
+.frames-site .obtain [data-save][aria-pressed="true"] span:first-of-type,
+.frames-site .obtain [data-save][aria-pressed="false"] span:last-of-type {
+  display: none;
+}
+.frames-site .above > .back[href="/frames/"] {
+  display: none;
+}
+.frames-site .above {
+  justify-content: flex-end;
+}
+.bench .frames-site {
+  background: transparent;
 }

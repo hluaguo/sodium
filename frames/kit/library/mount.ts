@@ -2,17 +2,18 @@ import { wireCLI } from "./cli.ts"
 import { byId, typography } from "./catalog.ts"
 import { gallery } from "./gallery.ts"
 import { readBrowse } from "./filter.ts"
-import { savePiece } from "./ui.ts"
+import { pick as picked, pickWith } from "./ui.ts"
 import { place, servedAt } from "./route.ts"
 
 /** Shared by the Sodium site and the standalone, offline kit. */
-export function mountLibrary(main: HTMLElement, host: HTMLElement, { base, uiFor }: { base?: string; uiFor?: (id: string) => { title: string; href: string } | undefined } = {}) {
+export function mountLibrary(main: HTMLElement, host: HTMLElement, { base, uiFor, pick }: { base?: string; pick?: Parameters<typeof pickWith>[0]; uiFor?: (id: string) => { title: string; href: string } | undefined } = {}) {
   servedAt(base)
+  if (pick) pickWith(pick)
   const lifetime = new AbortController()
   wireCLI(host, lifetime.signal)
   host.addEventListener("click", (e) => {
     const save = (e.target as Element).closest<HTMLElement>("[data-save]")
-    if (save) savePiece(save.dataset.save!)
+    if (save) picked.toggle(save.dataset.save!, save)
   }, {signal:lifetime.signal})
   const restore=history.scrollRestoration
   history.scrollRestoration = "manual"

@@ -39,7 +39,7 @@ import {
   itemHref,
   TEMPLATES,
 } from "../site/lib/discovery.ts"
-import { addCommand } from "../site/lib/add-command.ts"
+import { addCommand, itemId } from "../site/lib/add-command.ts"
 import { interfaceFor } from "../site/lib/library-pairs.ts"
 import { entries } from "../frames/kit/scripts/frames.mjs"
 import { layerNames } from "../frames/kit/registry.ts"
@@ -136,8 +136,9 @@ function modified(meta: PageMeta): string | undefined {
       break
     case "frames":
     case "library":
-      date = lastCommit(["frames/kit/", "site/pages/library.tsx", "site/pages/frames.tsx", "sodium/registry/"])
+      date = lastCommit(["frames/kit/", "site/pages/shelf.tsx", "site/pages/frames.tsx", "sodium/registry/"])
       break
+    case "primitive":
     case "component":
     case "block":
     case "template":
@@ -168,10 +169,7 @@ function modified(meta: PageMeta): string | undefined {
       date = newest(orderedBlocks.map(itemModified))
       break
     case "primitives":
-      date = newest([
-        lastCommit(["site/pages/primitives.tsx", "sodium/registry/primitive-notes.ts"]),
-        ...PRIMITIVES.map(itemModified),
-      ])
+      date = newest([lastCommit(["sodium/registry/primitive-notes.ts"]), ...PRIMITIVES.map(itemModified)])
       break
     case "guide":
       date = lastCommit([
@@ -199,12 +197,11 @@ function modified(meta: PageMeta): string | undefined {
 }
 
 function itemBody(item: RegistryItem) {
-  const group = item.layer === "primitive" ? "" : ` in the ${esc(familyOf(item))} group`
   const agents = item.agent ? " AI agents can read and operate it through the UI SDK agent bridge." : ""
   const out = [
     `<h1>${esc(item.title)}</h1>`,
     `<p>${inline(item.description)}</p>`,
-    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)}${group} from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)} in the ${esc(familyOf(item))} group from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
   ]
   out.push(
     `<p>View source on GitHub · ${FRAMEWORKS.map((fw) => link(sourceHref(item.name, fw), label(fw))).join(" · ")}</p>`,
@@ -214,7 +211,7 @@ function itemBody(item: RegistryItem) {
   out.push(
     "<h2>Install</h2>",
     `<p>Sodium is copy-in: the source goes into your project. Follow ${link("/docs", "Get Started")} once, then run this in your project:</p>`,
-    code(addCommand([item.name]), "bash"),
+    code(addCommand([itemId(item.name)]), "bash"),
     "<p>Or write each registry item's files to their target paths, in order:</p>",
     list(
       resolveDependencies(item.name).map(
@@ -405,27 +402,33 @@ function guideBody(meta: PageMeta) {
   return out.join("\n")
 }
 
-function primitiveIndex() {
-  return PRIMITIVES.map((item) => {
-    const path = examplePath(item, "react")
-    const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
-    const note = primitiveNote(item.name)
-    const parts = partsOf(item.name).map((part) => link(itemPath(part), part.title))
-    const consumers = usedBy(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
-    const guides = recipesFor(item.name).map((recipe) => link(recipeHref(recipe), recipe.title))
-    return [
-      `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
-      `<p>${esc(item.description)}</p>`,
-      parts.length ? `<p>Built from · ${parts.join(", ")}</p>` : "",
-      consumers.length ? `<p>Used by · ${consumers.join(", ")}</p>` : "",
-      guides.length ? `<p>Recipes · ${guides.join(", ")}</p>` : "",
-      code(usage, "ts"),
-      note ? `<p>${esc(note)}</p>` : "",
-      `<p>${FRAMEWORKS.map((framework) => link(resourcesFor(item, framework).docs!, label(framework) + " Markdown")).join(" · ")} · ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
-    ]
-      .filter(Boolean)
-      .join("\n")
-  }).join("\n")
+function primitiveBody(item: RegistryItem) {
+  const usage = readFileSync(new URL("../sodium/registry/" + examplePath(item, "react"), import.meta.url), "utf8")
+  const note = primitiveNote(item.name)
+  const parts = partsOf(item.name)
+  const consumers = usedBy(item.name)
+  const guides = recipesFor(item.name)
+  return [
+    `<h1>${esc(item.title)}</h1>`,
+    `<p>${inline(item.description)}</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)} from ${SITE_NAME}. The same unstyled TypeScript works in React 19 and Solid 2.</p>`,
+    "<h2>Install</h2>",
+    code(addCommand([itemId(item.name)]), "bash"),
+    "<h2>Usage</h2>",
+    code(usage.trimEnd(), "ts"),
+    note ? `<p>${esc(note)}</p>` : "",
+    ...(parts.length ? ["<h2>Built from</h2>", list(parts.map(itemLink))] : []),
+    ...(consumers.length ? ["<h2>Used by</h2>", list(consumers.map(itemLink))] : []),
+    ...(guides.length ? ["<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title)))] : []),
+    "<h2>Docs for agents</h2>",
+    list(
+      FRAMEWORKS.map((fw) => link(resourcesFor(item, fw).docs!, `${item.title} for ${label(fw)} (Markdown)`)).concat(
+        link(`/r/react/${item.name}.json`, `${item.name}.json`),
+      ),
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n")
 }
 
 function frameBody(meta: PageMeta) {
@@ -543,7 +546,7 @@ function body(meta: PageMeta) {
       ].join("\n")
     }
     case "primitives":
-      return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
+      return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, list(PRIMITIVES.map(itemLink))].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -561,6 +564,8 @@ function body(meta: PageMeta) {
       ].join("\n")
     case "guide":
       return guideBody(meta)
+    case "primitive":
+      return primitiveBody(getItem(meta.item!.name)!)
     default:
       return itemBody(getItem(meta.item!.name)!)
   }

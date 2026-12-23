@@ -21,7 +21,7 @@ function button(container: HTMLElement, text = "") {
 function mount(name: string, example: HTMLElement) {
   switch (name) {
     case "copy-control":
-      return attachCopy(button(example), new URL("/primitives#copy-control", location.href).href)
+      return attachCopy(button(example), new URL("/primitives/copy-control", location.href).href)
     case "hold-control":
       return attachHold(button(example), () => {})
     case "undo-control":

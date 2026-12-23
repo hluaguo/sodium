@@ -1,6 +1,7 @@
 import { paint } from "../shared/frame.ts"
 import { layerNames, setLabel, sets, setSlug, type Entry } from "../registry.ts"
-import { byId, categories, link, posterURL, saved, seconds, storage, typography, type Filter } from "./catalog.ts"
+import { byId, categories, link, posterURL, seconds, typography, type Filter } from "./catalog.ts"
+import { saved, storage } from "./saved.ts"
 import { here, to } from "./route.ts"
 import { browse, catalogUrl, filterMenu, filterShelf, results } from "./filter.ts"
 import { action, el, esc, icon, tagButton } from "./ui.ts"

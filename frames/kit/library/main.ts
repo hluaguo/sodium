@@ -1,5 +1,5 @@
 import { cliButton } from "./cli.ts"
-import { storage } from "./catalog.ts"
+import { storage } from "./saved.ts"
 import { layerNavigation } from "./gallery.ts"
 import { to } from "./route.ts"
 import { mountLibrary } from "./mount.ts"

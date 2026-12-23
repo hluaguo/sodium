@@ -1,40 +1,3 @@
-.component-doc .playground {
-  gap: 1rem;
-  margin-top: 1.5rem;
-}
-.component-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-}
-.component-sources {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem 1rem;
-  flex-wrap: wrap;
-}
-.component-source-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  min-height: 2rem;
-  font-size: var(--sd-text-sm);
-  color: var(--sd-muted-fg);
-  text-decoration: none;
-}
-.component-source-link:is(:hover, :focus-visible) {
-  color: var(--sd-fg);
-}
-.component-source-link svg {
-  width: 1rem;
-  height: 1rem;
-}
-.component-doc .doc-head .lede {
-  line-height: 1.5;
-  font-size: clamp(1rem, 1.4vw, 1.125rem);
-}
 .component-doc .frame {
   min-width: 0;
   min-height: 0;
@@ -79,23 +42,13 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1rem;
-  border-top: 1px solid var(--hairline);
-  background: var(--sd-surface);
+  padding: 0 0.75rem 0.5rem;
 }
-.component-doc .demo-toolbar-compact {
-  padding: 0 0.75rem 0.25rem;
-  border: 0;
-  background: transparent;
-}
-.component-doc .frame-block .demo-toolbar-compact {
+.component-doc .frame-block .demo-toolbar {
   padding: 0 var(--block-stage-inset) var(--block-toolbar-inset);
 }
 .component-doc .stage-pill-btn {
   gap: 0.25rem;
-}
-.component-doc .demo-toolbar .demo-customize-toggle {
-  width: auto;
 }
 .component-doc .variant-actions {
   display: flex;
@@ -115,38 +68,30 @@
 .component-doc .demo-reset.is-hidden {
   visibility: hidden;
 }
-.component-doc .customize-panel,
 .component-doc .variant-preview-panel {
   height: var(--collapsible-panel-height);
   overflow: hidden;
   transition: height var(--sd-duration) var(--sd-ease);
 }
-.component-doc :is(.customize-panel, .variant-preview-panel)[data-starting-style],
-.component-doc :is(.customize-panel, .variant-preview-panel)[data-ending-style] {
+.component-doc .variant-preview-panel:is([data-starting-style], [data-ending-style]) {
   height: 0;
 }
-.component-doc :is(.customize-panel, .variant-preview-panel)[data-ending-style] {
+.component-doc .variant-preview-panel[data-ending-style] {
   transition-duration: var(--sd-duration-fast);
 }
 .component-doc .inspector {
-  padding: 1rem;
-  border-top: 1px solid var(--hairline);
-  background: var(--sd-surface);
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
 }
 .component-doc .inspector-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
   gap: 0.75rem 1rem;
+  width: 100%;
 }
-.component-doc .inspector-share {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 1rem;
-  font-size: var(--sd-text-xs);
-  color: var(--sd-muted-fg);
+.component-doc .inspector > [data-slot="button"] {
+  margin-left: -0.5rem;
 }
 .component-doc .control,
 .component-doc .control > label {
@@ -448,9 +393,6 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-.component-doc .pager {
-  margin-top: 2.5rem;
-}
 @media (max-width: 640px) {
   .component-doc .frame-block {
     --block-stage-inset: 0.75rem;
@@ -464,23 +406,11 @@
     gap: 0.25rem;
     padding-inline: 0.5rem;
   }
-  .component-doc .inspector-controls {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr));
-    column-gap: 0.75rem;
-  }
   .component-doc .playground-code-selector {
     gap: 0.25rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .component-doc .customize-panel,
-  .component-doc .customize-panel:is([data-starting-style], [data-ending-style]) {
-    height: auto;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
-  }
-  .component-doc .customize-panel:is([data-starting-style], [data-ending-style]) {
-    opacity: 0;
-  }
   .component-doc .variant-preview-panel {
     transition: none;
   }
@@ -510,8 +440,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.component-doc .doc-disclosure-toggle:hover,
-.component-doc .demo-customize-toggle[data-open] {
+.component-doc .doc-disclosure-toggle:hover {
   background: var(--sd-muted);
 }
 .component-doc .doc-disclosure-toggle:focus-visible {
@@ -613,8 +542,7 @@
     display: none;
   }
 }
-.component-doc .table-wrap,
-.component-doc .pager a {
+.component-doc .table-wrap {
   border: 1px solid var(--hairline);
   border-radius: var(--sd-radius-lg);
   background: var(--sd-surface);
@@ -632,19 +560,7 @@
   background: var(--sd-surface);
   border: 1px solid var(--hairline);
 }
-.component-doc .pager a:hover {
-  border-color: var(--sd-border);
-}
 @media (prefers-reduced-motion: no-preference) {
-  .component-doc .pager-dir svg {
-    transition: transform var(--sd-duration) var(--sd-ease);
-  }
-  .component-doc .pager a:hover .pager-dir svg {
-    transform: translateX(-3px);
-  }
-  .component-doc .pager a.next:hover .pager-dir svg {
-    transform: translateX(3px);
-  }
   .component-doc .variant-preview-toggle svg {
     transition: rotate var(--sd-duration-spring) var(--sd-spring-soft);
   }
@@ -748,29 +664,5 @@
   .component-doc .stage-skeleton span {
     animation: stage-skeleton-pulse var(--sd-duration-pulse) ease-in-out
       calc(var(--sd-duration-scene) + var(--sd-duration)) infinite;
-  }
-}
-
-.layout:has(.component-doc:is([data-viewport="desktop"], [data-layer="template"])) {
-  grid-template-columns: 13.5rem minmax(0, 1fr);
-  max-width: 108rem;
-
-  & .toc {
-    display: none;
-  }
-  & .component-doc {
-    max-width: none;
-  }
-  & .desktop-badge {
-    margin-inline-start: 0.5rem;
-  }
-  @media (width < 1640px) {
-    grid-template-columns: minmax(0, 1fr);
-    & .sidebar-wrap {
-      display: none;
-    }
-    & > .footer {
-      grid-column: 1;
-    }
   }
 }

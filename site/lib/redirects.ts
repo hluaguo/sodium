@@ -1,3 +1,5 @@
+import { getItem } from "./catalog.ts"
+
 const formerComponents = [
   "password-strength",
   "upload-progress-card",
@@ -72,6 +74,12 @@ const effectGroups = new Set([
 ])
 export function currentLocation(url: URL) {
   url.pathname = currentPath(url.pathname)
+  const page = url.pathname.replace(/\/+$/, "")
+  const anchor = url.hash.slice(1).replace(/^code-/, "")
+  if ((page === "/primitives" || page === "/templates") && getItem(anchor)) {
+    url.pathname = page + "/" + anchor
+    url.hash = ""
+  }
   if (url.pathname === "/frames" || url.pathname === "/frames/index.html") url.pathname = "/frames/"
   if (url.pathname === "/frames/" && url.hash.startsWith("#/")) {
     const [page, query = ""] = url.hash.slice(2).split("?")

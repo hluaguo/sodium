@@ -32,6 +32,7 @@ export type PageMeta = {
     | "recipe"
     | "playground"
     | "primitives"
+    | "primitive"
     | "component"
     | "block"
     | "template"
@@ -64,6 +65,17 @@ function itemMeta(item: RegistryItem): PageMeta {
     href: resourcesFor(item, framework).docs!,
     title: `${item.title} for ${framework === "react" ? "React" : "Solid"} (Markdown)`,
   }))
+  if (item.layer === "primitive") {
+    return {
+      kind: "primitive",
+      path: itemHref(item),
+      title: `${item.title} · Headless TypeScript primitive · Sodium`,
+      description: `${item.description} Unstyled, MIT-licensed source for React and Solid.`,
+      crumbs: [HOME, PRIMITIVES_CRUMB, { name: item.title, path: itemHref(item) }],
+      markdown,
+      item,
+    }
+  }
   if (item.layer === "component") {
     return {
       kind: "component",
@@ -283,9 +295,9 @@ export function pageMeta(pathname: string): PageMeta | undefined {
   }
   const guide = GUIDE_META.find((g) => g.href === path)
   if (guide) return guideMeta(guide)
-  const match = path.match(/^\/(components|blocks|templates)\/([\w-]+)$/)
+  const match = path.match(/^\/(components|blocks|templates|primitives)\/([\w-]+)$/)
   const item = match && getItem(match[2])
-  if (item && item.type === "registry:ui" && itemHref(item) === path) return itemMeta(item)
+  if (item && item.layer && itemHref(item) === path) return itemMeta(item)
   return undefined
 }
 
@@ -308,6 +320,7 @@ export function sitePaths(): string[] {
     RECIPES.path,
     ...recipes.map(recipeHref),
     PRIMITIVES_CRUMB.path,
+    ...PRIMITIVES.map(itemHref),
     "/brand",
   ]
 }
@@ -315,13 +328,15 @@ export function sitePaths(): string[] {
 export const absoluteUrl = (path: string) => SITE_ORIGIN + (path === "/" ? "/" : path)
 
 export const itemKind = (item: RegistryItem) =>
-  item.layer === "template"
-    ? "page template"
-    : item.layer === "block"
-      ? "application block"
-      : item.category === "Motion"
-        ? "motion component"
-        : "component"
+  item.layer === "primitive"
+    ? "headless primitive"
+    : item.layer === "template"
+      ? "page template"
+      : item.layer === "block"
+        ? "application block"
+        : item.category === "Motion"
+          ? "motion component"
+          : "component"
 
 export function socialTitle(meta: PageMeta) {
   return meta.item?.title ?? meta.frame?.name ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME

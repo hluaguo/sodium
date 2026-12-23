@@ -1,32 +1,37 @@
 import { createEffect, createSignal, onSettled } from "solid-js"
-import { resolveCollectionGroup } from "./discovery"
 import { usePageCommands } from "./commands"
+import { useFilterInput, viewCommand } from "./filter-input"
 
 type View = "live" | "index"
 
 function useCollectionState(options: {
-  groups?: readonly string[]
+  groups: readonly string[]
   noun: string
-  onFilterChange?: (mutate: () => boolean) => boolean
+  onFilterChange: (mutate: () => boolean) => boolean
 }) {
   const page = location.pathname
-  const params = new URLSearchParams(location.search)
-  const readGroup = (params: URLSearchParams) =>
-    options.groups ? resolveCollectionGroup(params.get("group"), options.noun, options.groups) : "All"
-  const readView = (params: URLSearchParams) => (options.groups && params.get("view") === "index" ? "index" : "live")
-  const [group, updateGroup] = createSignal(readGroup(params))
-  const [query, updateQuery] = createSignal(params.get("q") ?? "")
-  const [view, setView] = createSignal<View>(readView(params))
+  const read = () => {
+    const params = new URLSearchParams(location.search)
+    const group = params.get("group")
+    return {
+      group: group && options.groups.includes(group) ? group : "All",
+      query: params.get("q") ?? "",
+      view: (params.get("view") === "index" ? "index" : "live") as View,
+    }
+  }
+  const start = read()
+  const [group, updateGroup] = createSignal(start.group)
+  const [query, updateQuery] = createSignal(start.query)
+  const [view, setView] = createSignal<View>(start.view)
 
-  const change = (mutate: () => boolean) => (options.onFilterChange ? options.onFilterChange(mutate) : mutate())
   const setGroup = (value: string) =>
-    change(() => {
+    options.onFilterChange(() => {
       if (group() === value) return false
       updateGroup(value)
       return true
     })
   const setQuery = (value: string) =>
-    change(() => {
+    options.onFilterChange(() => {
       if (query() === value) return false
       updateQuery(value)
       return true
@@ -35,15 +40,12 @@ function useCollectionState(options: {
   onSettled(() => {
     const sync = () => {
       if (location.pathname !== page) return
-      const params = new URLSearchParams(location.search)
-      const nextGroup = readGroup(params)
-      const nextQuery = params.get("q") ?? ""
-      const nextView = readView(params)
-      change(() => {
-        const changed = nextGroup !== group() || nextQuery !== query() || nextView !== view()
-        updateGroup(nextGroup)
-        updateQuery(nextQuery)
-        setView(nextView)
+      const next = read()
+      options.onFilterChange(() => {
+        const changed = next.group !== group() || next.query !== query() || next.view !== view()
+        updateGroup(next.group)
+        updateQuery(next.query)
+        setView(next.view)
         return changed
       })
     }
@@ -69,41 +71,7 @@ function useCollectionState(options: {
     },
   )
 
-  let input: HTMLInputElement | undefined
-  const focusFilter = () => {
-    input?.focus()
-    input?.select()
-  }
-
-  usePageCommands(() => [
-    {
-      id: "filter",
-      label: `Filter ${options.noun}`,
-      detail: "Narrow this list without leaving it",
-      key: "/",
-      keywords: ["filter", "find", "narrow"],
-      run: focusFilter,
-    },
-    ...(options.groups
-      ? [
-          {
-            id: "view",
-            label: view() === "live" ? "Show as list" : "Show live demos",
-            detail: view() === "live" ? "Names and descriptions in a compact list" : "Every item running in place",
-            key: "v",
-            keywords: ["view", "index", "list", "live", "grid"],
-            run: () => setView(view() === "live" ? "index" : "live"),
-          },
-        ]
-      : []),
-  ])
-
-  const onFilterKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== "Escape") return
-    event.preventDefault()
-    if (query()) setQuery("")
-    else input?.blur()
-  }
+  usePageCommands(() => [viewCommand(view(), setView)])
 
   return {
     group,
@@ -112,15 +80,7 @@ function useCollectionState(options: {
     setQuery,
     view,
     setView,
-    search: {
-      noun: options.noun,
-      query,
-      setQuery,
-      onFilterKeyDown,
-      filterRef: (el: HTMLInputElement) => {
-        input = el
-      },
-    },
+    search: useFilterInput({ noun: options.noun, query, setQuery }),
   }
 }
 

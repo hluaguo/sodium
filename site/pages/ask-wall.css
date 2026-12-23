@@ -102,7 +102,9 @@
   opacity: 1;
 }
 .ask-field kbd {
+  border-color: rgb(0 0 0 / 0.16);
   color: #66645f;
+  background: transparent;
   font: 500 0.875rem/1 var(--site-font-mono);
 }
 .ask-field button {

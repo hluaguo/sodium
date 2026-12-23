@@ -257,7 +257,7 @@ const STATIC_ENTRIES = [
   ...library.films,
 ]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
-const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
+const ITEM_HREF = /^\/(?:components|blocks|templates|primitives)\/([\w-]+)$/
 
 type Meta = { detail: string; key?: string }
 

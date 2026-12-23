@@ -11,7 +11,7 @@ function demoOwnsKeys(target: EventTarget | null) {
   const el = target as HTMLElement | null
   if (!el?.closest) return false
   return !!el.closest(
-    ".stage-demo, .exhibit-demo, .cat-card-stage, .preview, [data-sodium-block], [role=dialog], [role=menu], [role=listbox]",
+    ".stage-demo, .exhibit-demo, .preview, [data-sodium-block], [role=dialog], [role=menu], [role=listbox]",
   )
 }
 

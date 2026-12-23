@@ -27,7 +27,7 @@ function previewSurface(content: HTMLElement) {
 }
 
 export function previewCorners(content: HTMLElement) {
-  const stage = content.closest<HTMLElement>(".exhibit-stage, .frame-block, .cat-card-stage")
+  const stage = content.closest<HTMLElement>(".frame-block")
   if (!stage) return () => {}
   let previous: HTMLElement | undefined
   let cachedOuter: number | undefined
