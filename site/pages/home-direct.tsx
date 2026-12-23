@@ -8,6 +8,7 @@ import { paint, type Motion } from "../../frames/kit/shared/frame"
 import { joinJourney, travelling } from "../lib/journey"
 import { ArrowIcon, PlayIcon } from "../lib/icons"
 import { CopyButton } from "../lib/copy"
+import { filmFonts } from "../lib/film-fonts"
 import { prefersReducedMotion } from "../lib/motion"
 import { clamp, createScene, fitCanvas, follow, layer, mix, tokens } from "../lib/scene"
 import { usePreviewVisibility } from "./home-showcase"
@@ -110,8 +111,8 @@ export function HomeDirect() {
   createEffect(near, (approaching) => {
     if (!approaching || pending || source) return
     pending = true
-    void import("../../frames/kit/motions/verb-director")
-      .then(({ default: motion }) => {
+    void Promise.all([import("../../frames/kit/motions/verb-director"), filmFonts("book", "mono")])
+      .then(([{ default: motion }]) => {
         if (disposed) return
         source = motion
         show(selected(), autoplay() && !touched)

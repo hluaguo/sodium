@@ -1,5 +1,6 @@
 import film from "../../frames/kit/transitions/through-letter"
 import { paint } from "../../frames/kit/shared/frame"
+import { filmFonts } from "./film-fonts"
 import type { BezierCurve } from "@/lib/sodium-cubic-bezier"
 import { joinJourney } from "./journey"
 import { between, clamp, createScene, fitCanvas, glide, layer, mix, settle, tokens } from "./scene"
@@ -72,7 +73,7 @@ export function createHeroCurve(options: {
   const ask = () => {
     if (asked || signal.aborted || track.clientHeight <= view.clientHeight + 1) return
     asked = true
-    void film.prepare!()
+    void Promise.all([film.prepare!(), filmFonts("swiss")])
       .then(() => {
         if (signal.aborted) return
         ready = true

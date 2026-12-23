@@ -1146,6 +1146,12 @@ async function checkFilmSeam(page: Page) {
   await expect(demo).toHaveAttribute("inert", "")
   const canvas = page.locator(".film-reel canvas")
   await expect(canvas).not.toHaveClass(/is-loading/)
+  const typefaces = await page.evaluate(() =>
+    Array.from(document.fonts)
+      .filter((face) => face.status === "loaded")
+      .map((face) => face.family.replaceAll('"', "")),
+  )
+  assert.ok(typefaces.includes("Newsreader Variable"), "A film should open in its own typefaces on a direct visit")
   const settled = () =>
     page.locator(".film-seam-window").evaluate((el) => Promise.all(el.getAnimations().map((item) => item.finished)))
   await settled()
@@ -1157,6 +1163,60 @@ async function checkFilmSeam(page: Page) {
   await page.goto("/components/button")
   await page.locator(".demo-toolbar").waitFor()
   assert.equal(await page.locator(".film-switch").count(), 0)
+}
+
+async function checkHomeTypefaces(page: Page) {
+  await page.addInitScript(() => {
+    const drawn = new Set<string>()
+    Object.assign(window, { drawnFonts: drawn })
+    const proto = CanvasRenderingContext2D.prototype
+    for (const name of ["fillText", "strokeText"] as const) {
+      const draw = proto[name]
+      proto[name] = function (...args) {
+        const family = /"([^"]+)"/.exec(this.font)?.[1]
+        if (args[0].trim() && family && !document.fonts.check(this.font)) drawn.add(family + " (not loaded)")
+        else if (args[0].trim() && family) {
+          const face = Array.from(document.fonts).some((item) => item.family.replaceAll('"', "") === family)
+          drawn.add(face ? family : family + " (not declared)")
+        }
+        return draw.apply(this, args)
+      }
+    }
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  await page.locator(".home-hero").waitFor()
+  const drawn = () => page.evaluate(() => [...(window as unknown as { drawnFonts: Set<string> }).drawnFonts])
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y < height; y += 300) {
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y)
+    await page.waitForTimeout(120)
+  }
+  for (const film of await page.locator(".run-film").all()) {
+    await film.scrollIntoViewIfNeeded()
+    await film.hover({ force: true })
+  }
+  await page.locator(".seam-pairs").getByRole("button", { name: "Map", exact: true }).click()
+  await expect.poll(drawn, { timeout: 15_000 }).toContain("IM Fell Double Pica")
+  await page.locator(".home-request").evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect()
+    scrollTo({ top: scrollY + top + (height - innerHeight) / 2, behavior: "instant" })
+  })
+  const loaded = () =>
+    page.evaluate(() =>
+      Array.from(document.fonts)
+        .filter((face) => face.status === "loaded")
+        .map((face) => face.family.replaceAll('"', "")),
+    )
+  await expect
+    .poll(loaded, { timeout: 15_000 })
+    .toEqual(expect.arrayContaining(["Inter Tight Variable", "League Gothic", "EB Garamond Variable", "Tinos"]))
+  assert.ok(!(await loaded()).includes("Special Elite"), "The home page should load only the faces its films use")
+  assert.deepEqual(
+    (await drawn()).filter((family) => family.endsWith(")")),
+    [],
+    "A home page film drew text before its typeface arrived. Add the face to its filmFonts call and to site/lib/film-fonts.ts",
+  )
 }
 
 async function checkHome(page: Page) {
@@ -1406,6 +1466,7 @@ test.describe("shared", () => {
   test("working wordmark", ({ page }) => checkWordmark(page))
   test("home finale", ({ page }) => checkHomeFinale(page))
   test("home", ({ page }) => checkHome(page))
+  test("home typefaces", ({ page }) => checkHomeTypefaces(page))
   test("film seam", ({ page }) => checkFilmSeam(page))
   test("catalog", ({ page }) => checkCatalog(page))
 })

@@ -11,6 +11,7 @@ import { demoDependencies, sdkControls } from "./sodium/scripts/demos.ts"
 import { demoSteps } from "./sodium/registry/scenarios.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
 import { routeFiles } from "./scripts/route-entries.ts"
+import { frameFor } from "./site/lib/library-pairs.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -29,13 +30,21 @@ function sodiumFrames(): Plugin {
   let files: ReturnType<typeof assets> | undefined
   const catalog = () => (files ??= assets())
   const moduleId = "virtual:sodium-library"
+  const filmsId = "virtual:sodium-films"
   return {
     name: "sodium:frames",
     resolveId(id) {
-      if (id === moduleId) return "\0" + id
+      if (id === moduleId || id === filmsId) return "\0" + id
     },
     async load(id) {
       if (id === "\0" + moduleId) return "export default " + (await catalog()).get("library.json")
+      if (id === "\0" + filmsId) {
+        const films = Array.from(new Set(frameFor.values()), (film) => {
+          const path = JSON.stringify(`/frames/kit/motions/${film}.ts`)
+          return `${JSON.stringify(film)}:()=>import(${path}).then((module)=>module.default)`
+        })
+        return `export default {${films.join(",")}}`
+      }
     },
     configureServer(server) {
       const kit = root("./frames/kit/")

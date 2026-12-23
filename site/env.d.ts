@@ -16,6 +16,10 @@ declare module "virtual:sodium-docs/examples" {
   export default examples
 }
 
+declare module "virtual:sodium-films" {
+  const films: Record<string, () => Promise<import("../frames/kit/shared/frame").Motion>>
+  export default films
+}
 declare module "virtual:sodium-library" {
   const index: import("./lib/library-index").LibraryIndex
   export default index

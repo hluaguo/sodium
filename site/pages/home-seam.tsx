@@ -1,7 +1,7 @@
 import { createSignal, For, onSettled } from "solid-js"
-import { loadFonts } from "../../frames/kit/shared/fonts"
 import { paint, type Motion } from "../../frames/kit/shared/frame"
 import { getItem, itemHref } from "../lib/catalog"
+import { filmFonts } from "../lib/film-fonts"
 import { joinJourney, travelling } from "../lib/journey"
 import { ArrowIcon } from "../lib/icons"
 import { between, clamp, coverInto, createScene, fitCanvas, follow, glide, layer, mix, tokens } from "../lib/scene"
@@ -165,11 +165,13 @@ export function HomeSeam() {
     const journey = joinJourney(view)
     scene = createScene(view, {
       near() {
-        void Promise.all([import("../../frames/kit/motions/sea-chart"), loadFonts()]).then(([{ default: motion }]) => {
-          if (!live) return
-          chart = motion
-          scene.wake()
-        })
+        void Promise.all([import("../../frames/kit/motions/sea-chart"), filmFonts("fell")]).then(
+          ([{ default: motion }]) => {
+            if (!live) return
+            chart = motion
+            scene.wake()
+          },
+        )
       },
       resize({ width, height }) {
         pen = fitCanvas(canvas, width, height, 1.5)

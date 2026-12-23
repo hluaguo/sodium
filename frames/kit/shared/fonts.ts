@@ -52,9 +52,9 @@ export const fontFile = ({ slug, axis }: Face, style: "normal" | "italic") => sl
 const stack = ({ family, fallback }: Face) => '"' + family + '",' + fallback
 export const fonts = Object.fromEntries(Object.entries(faces).map(([key, face]) => [key, stack(face)])) as Record<Font, string>
 
-export async function loadFonts() {
+export async function loadFonts(names: readonly Font[] = Object.keys(faces) as Font[]) {
   await Promise.all(
-    Object.values(faces).flatMap(({ family, italic, axis }) =>
+    names.map((name) => faces[name]).flatMap(({ family, italic, axis }) =>
       [axis ? "600" : "400", ...(italic ? [axis ? "italic 500" : "italic 400"] : [])].map((style) =>
         document.fonts.load(style + ' 24px "' + family + '"'),
       ),

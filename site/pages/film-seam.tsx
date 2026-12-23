@@ -1,15 +1,10 @@
 import { createEffect, createSignal, onSettled, Show } from "solid-js"
+import films from "virtual:sodium-films"
 import { loadFonts } from "../../frames/kit/shared/fonts"
-import type { Motion } from "../../frames/kit/shared/frame"
 import { playback, type Player } from "../../frames/kit/shared/playback"
 import { useSegmentedIndicator } from "../lib/motion"
 import { filmStill } from "../lib/stills"
 import "./film-seam.css"
-
-const films = import.meta.glob<Motion>(
-  "../../frames/kit/motions/{curve-editor,verb-director,tide-curve,before-after,question-field,terminal-build,button-to-player,split-flap,receipt,sea-chart}.ts",
-  { import: "default" },
-)
 
 function Reel(props: { film: string; open: boolean }) {
   let canvas!: HTMLCanvasElement
@@ -44,7 +39,7 @@ function Reel(props: { film: string; open: boolean }) {
       { signal },
     )
     const load = async () => {
-      const film = await films[`../../frames/kit/motions/${props.film}.ts`]!()
+      const [film] = await Promise.all([films[props.film]!(), import("../../frames/kit/library/fonts.css")])
       await Promise.all([film.prepare?.(), loadFonts()])
       if (signal.aborted) return
       player = playback(canvas, film, { progress: still ? film.poster : 0 })
