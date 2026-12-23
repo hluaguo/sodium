@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -6,8 +7,9 @@ import { join } from "node:path"
 import { test, type TestContext } from "node:test"
 import { pathToFileURL } from "node:url"
 import { publishSkills } from "../scripts/skills.ts"
+import { publicSkills } from "../skills/registry.ts"
 
-const names = ["extract-taste", "improve-ui", "sodium-cli", "sodium-mcp"]
+const names = ["extract-taste", "improve-ui", "review-motion", "sodium-cli", "sodium-mcp"]
 
 async function fixture(t: TestContext) {
   const root = pathToFileURL((await mkdtemp(join(tmpdir(), "sodium-skills-"))) + "/")
@@ -52,4 +54,13 @@ test("publication rejects mismatched names and duplicate workflows", async (t) =
   const duplicate = (await readFile(first, "utf8")).replace("name: extract-taste", "name: improve-ui")
   await writeFile(second, duplicate)
   await assert.rejects(publishSkills(source, output), /duplicate public skill/)
+})
+
+test("every public skill reaches GitHub, where the install command reads it", () => {
+  const files = publicSkills.map(({ name }) => `skills/${name}/SKILL.md`)
+  const { status, stdout } = spawnSync("git", ["check-ignore", "--no-index", ...files], {
+    cwd: new URL("..", import.meta.url),
+    encoding: "utf8",
+  })
+  assert.equal(status, 1, `Git ignores a public skill. Allow its folder in .gitignore:\n${stdout}`)
 })

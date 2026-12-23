@@ -343,7 +343,7 @@ export const markdownAllowed = [
   /^(?:sodium\/|sodium-mcp\/)?(?:AGENTS|README)\.md$/,
   /^sodium\/DESIGN\.md$/,
   /^docs\/[a-z-]+\.md$/,
-  /^skills\/(?:extract-taste|improve-ui|sodium-cli|sodium-mcp)\/SKILL\.md$/,
+  /^skills\/(?:extract-taste|improve-ui|review-motion|sodium-cli|sodium-mcp)\/SKILL\.md$/,
 ]
 
 export function checkMarkdown(files: string[]): Violation[] {

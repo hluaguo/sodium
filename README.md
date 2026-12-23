@@ -7,9 +7,21 @@
   </a>
 </h1>
 
-**Sodium provides unstyled primitives, styled components, complete UI blocks and page templates for React 19 and Solid 2.** Copy the TypeScript and CSS into your app and edit them there. Both implementations share the same styles and design tokens.
+**Free React 19 and Solid 2 components, blocks and templates you copy into your app, with the tools to check how they move.**
 
-[Use headless primitives](https://sodium-ui.dev/primitives) · [Browse components](https://sodium-ui.dev/components) · [Explore UI blocks](https://sodium-ui.dev/blocks) · [Try page templates](https://sodium-ui.dev/templates) · [Read the setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
+[Components](https://sodium-ui.dev/components) · [Blocks](https://sodium-ui.dev/blocks) · [Templates](https://sodium-ui.dev/templates) · [Primitives](https://sodium-ui.dev/primitives) · [Setup guide](https://sodium-ui.dev/docs) · [Sodium MCP](#sodium-mcp)
+
+## Fix janky motion in your own app
+
+```sh
+npx skills add hluaguo/sodium --skill review-motion
+```
+
+Then ask your coding agent to **“review the motion in this project and fix the worst five transitions.”** It works with any framework and needs no Sodium components.
+
+![The same share menu 200 milliseconds after a click. Before the fix only a sliver is open. After the fix the whole menu is ready to use.](docs/images/review-motion.webp)
+
+This is one test menu 200 ms after the click. On the left, its height animates for 600 ms. On the right, the [review-motion skill](skills/review-motion/SKILL.md) replaced that with a 220 ms fade and scale from the button.
 
 ## Use an example
 
@@ -47,6 +59,8 @@ Choose a skill by the result you want. [Browse example prompts and install comma
 | ---------------------------------------------- | --------------------------------------------------------------------------------- |
 | [extract-taste](skills/extract-taste/SKILL.md) | Turn a reference into editable design tokens, specimens and an original example.  |
 | [improve-ui](skills/improve-ui/SKILL.md)       | Trace a task through an existing interface, identify friction and verify fixes.   |
+| [review-motion](skills/review-motion/SKILL.md) | Find slow, janky or inaccessible transitions in any project and fix them.         |
+| [sodium-cli](skills/sodium-cli/SKILL.md)       | Run a browser check or capture an interaction from the terminal.                  |
 | [sodium-mcp](skills/sodium-mcp/SKILL.md)       | Record interactions, compare motion frame by frame or look up a Sodium component. |
 
 Run this from your app directory and select the skills you want.
@@ -59,7 +73,7 @@ To install one skill, run `npx skills add hluaguo/sodium --skill improve-ui` wit
 
 You can also list the skills from the [site registry](https://sodium-ui.dev/.well-known/agent-skills/index.json) with `npx skills add https://sodium-ui.dev --list`.
 
-Connect [Sodium MCP](#sodium-mcp) for live inspection and recording. The two design skills also work with screenshots or source alone.
+Connect [Sodium MCP](#sodium-mcp) for live inspection and recording. The design skills and review-motion also work from source, though a browser is needed to confirm how a change feels.
 
 ## Explore the demos
 

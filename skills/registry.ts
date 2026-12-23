@@ -16,6 +16,14 @@ export const publicSkills = [
       "Check the keyboard flow in our filter menu. Fix any focus traps and verify where focus lands after I press Escape.",
   },
   {
+    name: "review-motion",
+    title: "Fix janky motion",
+    summary:
+      "Find slow, inconsistent or inaccessible transitions in your project and correct them. Works with any framework.",
+    prompt:
+      "Review the motion in this project. Start with menus, dialogs and anything people open many times a day. Show me the five worst transitions, then fix them and prove each one in the browser.",
+  },
+  {
     name: "sodium-cli",
     title: "Run UI checks from the terminal",
     summary: "Search components, audit a page in CI or save a filmstrip without connecting an MCP server.",

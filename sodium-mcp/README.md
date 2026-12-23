@@ -71,7 +71,7 @@ To try it on your own app, use your local development URL. To find an installabl
 
 ### Agent skills
 
-Install the terminal workflow with `npx skills add hluaguo/sodium --skill sodium-cli`. For a connected MCP client, use `npx skills add hluaguo/sodium --skill sodium-mcp` and configure the server above. The [skills guide](https://sodium-ui.dev/docs/skills) includes example prompts.
+To find and fix janky transitions in your own project, use `npx skills add hluaguo/sodium --skill review-motion`. Install the terminal workflow with `npx skills add hluaguo/sodium --skill sodium-cli`. For a connected MCP client, use `npx skills add hluaguo/sodium --skill sodium-mcp` and configure the server above. The [skills guide](https://sodium-ui.dev/docs/skills) includes example prompts.
 
 ### Run from source
 
