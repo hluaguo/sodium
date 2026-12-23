@@ -1060,6 +1060,27 @@ async function checkJourney(page: Page) {
   await expect(page.locator(".run-ball")).toHaveCSS("visibility", "visible")
 }
 
+async function checkDarkSection(page: Page) {
+  await page.emulateMedia({ colorScheme: "light" })
+  await page.goto("/")
+  const [ground, title] = await page.locator(".home-direct").evaluate((section) => {
+    const pen = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!
+    const light = (color: string) => {
+      pen.fillStyle = color
+      pen.fillRect(0, 0, 1, 1)
+      return pen.getImageData(0, 0, 1, 1).data[0]!
+    }
+    return [
+      light(getComputedStyle(section).backgroundColor),
+      light(getComputedStyle(section.querySelector("h2")!).color),
+    ] as const
+  })
+  assert(
+    ground < 40 && title > 200,
+    `The film section should stay dark in the light theme (ground ${ground}, title ${title}). The build resolves light-dark() at the root, so a dark section needs its own token values`,
+  )
+}
+
 async function checkWordmark(page: Page) {
   await page.goto("/docs")
   const mark = page.locator(".working-wordmark")
@@ -1147,7 +1168,7 @@ async function checkHome(page: Page) {
   await page.waitForFunction(() => document.fonts.status === "loaded")
   const bandBackgrounds = () =>
     page
-      .locator(".home-hero, .home-band:not(.home-finale)")
+      .locator(".home-hero, .home-band:not(.home-finale, .home-direct)")
       .evaluateAll((bands) => bands.map((band) => getComputedStyle(band).backgroundColor))
   for (const colorScheme of ["light", "dark"] as const) {
     await page.evaluate(() => localStorage.removeItem("sodium-theme"))
@@ -1161,7 +1182,7 @@ async function checkHome(page: Page) {
     assert.notEqual(toggled[0], initial[0], "Toggling the theme must change the hero's computed background")
     assert.ok(
       initial.every((background, i) => background !== toggled[i]),
-      "Every home band must respond to the theme",
+      "Every home band except the dark film section and finale must respond to the theme",
     )
     await page.reload()
     await hero.waitFor()
@@ -1381,6 +1402,7 @@ test.describe("shared", () => {
   test("hero layout", ({ page }) => checkHeroLayout(page))
   test("hero curve", ({ page }) => checkHeroCurve(page))
   test("travelling dot", ({ page }) => checkJourney(page))
+  test("dark film section", ({ page }) => checkDarkSection(page))
   test("working wordmark", ({ page }) => checkWordmark(page))
   test("home finale", ({ page }) => checkHomeFinale(page))
   test("home", ({ page }) => checkHome(page))
