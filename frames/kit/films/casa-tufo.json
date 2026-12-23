@@ -1,0 +1,250 @@
+{
+  "$schema": "../film.schema.json",
+  "version": 1,
+  "id": "casa-tufo",
+  "name": "Casa Tufo",
+  "description": "A house for hire, from the front steps to its web page. Put your own three photographs in and the same edit lets your place.",
+  "duration": 17,
+  "fps": 30,
+  "bpm": 100,
+  "defaults": {
+    "title": "Casa Tufo",
+    "subtitle": "casatufo.example",
+    "paper": "#f2f1ed",
+    "ink": "#141414",
+    "accent": "#f2c230"
+  },
+  "media": [
+    "House",
+    "Roofs",
+    "Room"
+  ],
+  "marks": {
+    "word": 2.4,
+    "browse": 4.4,
+    "scroll": 5.4,
+    "end": 8.2,
+    "sentence": 9.2,
+    "first": 10.6,
+    "last": 12.8
+  },
+  "poster": "last+1.5s",
+  "formats": {
+    "9:16": {
+      "fit": "poster",
+      "type": "swiss",
+      "size": 0.12,
+      "title": "$title",
+      "subtitle": "$subtitle",
+      "camera": [
+        {
+          "at": 0,
+          "zoom": 1,
+          "fill": 1,
+          "focus": [
+            0.75,
+            0.5
+          ]
+        },
+        {
+          "at": "word-1.3s",
+          "zoom": 1,
+          "fill": 0
+        },
+        {
+          "at": "browse",
+          "zoom": 1,
+          "fill": 0
+        }
+      ]
+    },
+    "4:5": {
+      "fit": "poster",
+      "type": "swiss",
+      "size": 0.12,
+      "title": "$title",
+      "subtitle": "$subtitle",
+      "camera": [
+        {
+          "at": 0,
+          "zoom": 1,
+          "fill": 1,
+          "focus": [
+            0.75,
+            0.5
+          ]
+        },
+        {
+          "at": "word-1.3s",
+          "zoom": 1,
+          "fill": 0
+        },
+        {
+          "at": "browse",
+          "zoom": 1,
+          "fill": 0
+        }
+      ]
+    },
+    "1:1": {
+      "fit": "poster",
+      "type": "swiss",
+      "size": 0.12,
+      "title": "$title",
+      "subtitle": "$subtitle",
+      "camera": [
+        {
+          "at": 0,
+          "zoom": 1,
+          "fill": 1,
+          "focus": [
+            0.75,
+            0.5
+          ]
+        },
+        {
+          "at": "word-1.3s",
+          "zoom": 1,
+          "fill": 0
+        },
+        {
+          "at": "browse",
+          "zoom": 1,
+          "fill": 0
+        }
+      ]
+    }
+  },
+  "plates": {
+    "House": {
+      "use": "through-letter",
+      "frame": 1
+    },
+    "Roofs": {
+      "use": "paper-tear",
+      "frame": 0
+    },
+    "Room": {
+      "use": "slat-turn",
+      "frame": 0
+    }
+  },
+  "shots": [
+    {
+      "id": "house",
+      "name": "Arrive at the steps",
+      "use": "@House",
+      "at": 0,
+      "camera": [
+        {
+          "at": 0,
+          "zoom": 1.12,
+          "focus": [
+            0.56,
+            0.52
+          ]
+        },
+        {
+          "at": "word",
+          "zoom": 1
+        }
+      ]
+    },
+    {
+      "id": "evening",
+      "name": "Stay for the evening",
+      "use": "@Roofs",
+      "at": "word",
+      "enter": {
+        "use": "through-letter",
+        "length": "2.6s",
+        "props": {
+          "title": "TUFO",
+          "paper": "$accent"
+        }
+      },
+      "camera": [
+        {
+          "at": "word",
+          "zoom": 1
+        },
+        {
+          "at": "browse",
+          "zoom": 1.05
+        }
+      ]
+    },
+    {
+      "id": "page",
+      "name": "Read the page",
+      "use": "browser-scroll",
+      "at": "browse",
+      "from": 0.06,
+      "props": {
+        "title": "$subtitle"
+      },
+      "pins": [
+        {
+          "on": "scroll",
+          "frame": "Start to scroll"
+        },
+        {
+          "on": "end",
+          "frame": "Reach the end"
+        }
+      ]
+    },
+    {
+      "id": "sentence",
+      "name": "Say it with pictures",
+      "use": "picture-headline",
+      "at": "sentence",
+      "images": [
+        "House",
+        "Roofs",
+        "Room"
+      ],
+      "props": {
+        "title": "Climb / the steps | count / the roofs | sleep late / in Tufo",
+        "paper": "$paper",
+        "ink": "$ink"
+      },
+      "pins": [
+        {
+          "on": "first",
+          "frame": "Open the first gap"
+        },
+        {
+          "on": "last",
+          "frame": "Open the third"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    [
+      "0.5s",
+      "Arrive at the steps"
+    ],
+    [
+      "word-6f",
+      "Close the card"
+    ],
+    [
+      "browse-12f",
+      "Look over the roofs"
+    ],
+    [
+      "scroll+15f",
+      "Read the page"
+    ],
+    [
+      "first+6f",
+      "Open the first gap"
+    ],
+    [
+      "last+1.5s",
+      "Read it whole"
+    ]
+  ]
+}

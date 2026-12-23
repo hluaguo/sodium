@@ -10,6 +10,7 @@
 }
 .home-feature-links {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 .home-feature-grid {
@@ -259,12 +260,17 @@
   }
   .home-feature-tabs button {
     min-height: 2.75rem;
+    padding: 0 0.25rem 0 1.125rem;
+    letter-spacing: -0.02em;
     border: 0;
     border-radius: var(--sd-radius-sm);
     background: transparent;
     color: var(--sd-muted-fg);
     font: 500 0.75rem/1.25 var(--sd-font);
     cursor: pointer;
+  }
+  .home-features {
+    min-height: 0;
   }
   .home-feature-tabs button[aria-pressed="true"] {
     color: var(--sd-fg);
@@ -278,7 +284,7 @@
     display: none;
   }
   .home-feature-card {
-    min-height: min(25rem, calc(var(--home-view-height) - 12rem));
+    min-height: min(21rem, calc(var(--home-view-height) - 12rem));
     padding: 1.25rem;
   }
   .feature-code,

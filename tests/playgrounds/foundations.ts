@@ -130,5 +130,12 @@ export async function checkFoundations(page: Page, base: string) {
     4 * parseFloat(SODIUM_TOKENS.find((token) => token.cssVar === "--sd-duration-scene")!.mobile!),
   )
   assert.ok(timing.offset < 0)
-  assert.ok((await guide.locator("pre").innerText()).includes("var(--sd-duration-scene) var(--sd-spring-soft)"))
+  const marks = await guide
+    .locator(".motion-exposure > i")
+    .evaluateAll((els) => els.map((el) => parseFloat((el as HTMLElement).style.left)))
+  assert.ok(
+    marks.length > 20 && marks[1]! - marks[0]! > 2 * Math.abs(marks.at(-1)! - marks.at(-2)!),
+    "A spring should slow down as it settles",
+  )
+  assert.ok((await guide.locator("pre").first().innerText()).includes("var(--sd-duration-scene) var(--sd-spring-soft)"))
 }

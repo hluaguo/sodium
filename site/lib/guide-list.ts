@@ -300,9 +300,10 @@ export const GUIDE_META: GuideMeta[] = [
     group: "Agent tools",
     href: "/docs/skills",
     title: "Agent Skills",
-    pageTitle: "Agent skills for UI design and browser testing",
-    detail: "Install skills for visual references, UI reviews and browser recordings",
-    description: "Run a command in your project, then try the example prompt with your coding agent.",
+    pageTitle: "Agent skills for UI motion, design and browser testing",
+    detail: "Install skills for motion fixes, visual references, UI reviews, browser recordings and product videos",
+    description:
+      "Install skills that teach Claude Code, Codex or Cursor to fix janky motion, improve an interface or record a browser interaction. Run a command, then try the prompt.",
     keywords: [
       "skills",
       "design",
@@ -310,6 +311,9 @@ export const GUIDE_META: GuideMeta[] = [
       "audit",
       "reference",
       "recording",
+      "video",
+      "launch film",
+      "mp4",
       ...publicSkills.map((skill) => skill.name),
     ],
     markdown: "/docs/skills.md",
@@ -318,7 +322,7 @@ export const GUIDE_META: GuideMeta[] = [
         id: "connect-mcp",
         question: "Which skills need Sodium MCP?",
         answer:
-          "The sodium-mcp skill needs a connected server. Installing a skill adds instructions to your agent. It doesn’t start the server. You can use extract-taste and improve-ui with screenshots or source alone.",
+          "Only sodium-mcp requires a connected server. The sodium-cli skill runs from a terminal. For product videos, sodium-motion can use the CLI, a connected server or footage you supply. The design skills and review-motion also work from source, though a browser is needed to confirm how a change feels.",
       },
       {
         id: "combine-skills",
@@ -334,7 +338,7 @@ export const GUIDE_META: GuideMeta[] = [
   },
 ]
 
-export const mcpConfig = { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.3.1"] } } }
+export const mcpConfig = { mcpServers: { "sodium-mcp": { command: "npx", args: ["-y", "sodium-mcp@0.4.0"] } } }
 const { command, args } = mcpConfig.mcpServers["sodium-mcp"]
 const addServer = `mcp add sodium-mcp -- ${command} ${args.join(" ")}`
 export const mcpSetup =

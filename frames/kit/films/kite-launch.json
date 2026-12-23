@@ -1,0 +1,145 @@
+{
+  "$schema": "../film.schema.json",
+  "version": 1,
+  "id": "kite-launch",
+  "name": "Kite Launch",
+  "description": "Seven words on the beat, a running shoe that comes apart in the air and its weight on a red poster.",
+  "duration": "24b",
+  "fps": 30,
+  "bpm": 128,
+  "defaults": {
+    "title": "Kite",
+    "subtitle": "142 grams",
+    "paper": "#e30a17",
+    "ink": "#ffffff",
+    "accent": "#161616"
+  },
+  "media": [
+    "Tongue patch"
+  ],
+  "marks": {
+    "word": 0,
+    "shoe": "8b",
+    "apart": "12b",
+    "tread": "15b",
+    "weight": "17b",
+    "stop": "21b"
+  },
+  "poster": "apart",
+  "formats": {
+    "9:16": {
+      "fit": "cover",
+      "camera": [
+        {
+          "at": 0,
+          "zoom": 1
+        },
+        {
+          "at": "shoe",
+          "zoom": 1
+        }
+      ]
+    },
+    "4:5": {
+      "fit": "cover"
+    },
+    "1:1": {
+      "fit": "cover"
+    }
+  },
+  "plates": {
+    "Tongue patch": {
+      "use": "op-fold",
+      "frame": 0.5
+    }
+  },
+  "shots": [
+    {
+      "id": "words",
+      "name": "Say it in seven words",
+      "use": "one-word",
+      "at": 0,
+      "props": {
+        "title": "A / running / shoe / that / weighs / almost / nothing."
+      }
+    },
+    {
+      "id": "shoe",
+      "name": "Take the shoe apart",
+      "use": "instant-sole",
+      "at": "shoe",
+      "from": "Follow the lacing",
+      "to": 0.8,
+      "images": [
+        "Tongue patch"
+      ],
+      "props": {
+        "title": "$title",
+        "subtitle": ""
+      },
+      "pins": [
+        {
+          "on": "apart",
+          "frame": "Separate the stack"
+        },
+        {
+          "on": "tread",
+          "frame": "Turn to the tread"
+        }
+      ]
+    },
+    {
+      "id": "weight",
+      "name": "Print the weight",
+      "use": "swiss-numeral",
+      "at": "weight",
+      "from": 0.06,
+      "props": {
+        "title": "142",
+        "subtitle": "Grams / Kite, size 42 / A running shoe / On the shelf 3 June",
+        "paper": "$paper",
+        "ink": "$ink",
+        "accent": "$accent"
+      },
+      "pins": [
+        {
+          "on": "stop",
+          "frame": "Stop on twenty-four"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    [
+      "2b",
+      "Say it on the beat"
+    ],
+    [
+      "shoe+1b",
+      "Pull the laces"
+    ],
+    [
+      "apart",
+      "Separate the stack"
+    ],
+    [
+      "tread",
+      "Turn to the tread"
+    ],
+    [
+      "weight+1b",
+      "Roll the numeral"
+    ],
+    [
+      "stop",
+      "Stop on the weight"
+    ]
+  ],
+  "music": {
+    "rules": [
+      "cut-accents",
+      "euclidean-pulse"
+    ],
+    "level": 0.7
+  }
+}

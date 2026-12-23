@@ -96,6 +96,10 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
         }),
       )
       break
+    case "library":
+    case "frames":
+      graph.push(webPage("CollectionPage", { isAccessibleForFree: true }))
+      break
     case "components":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(CATALOG_COMPONENTS) }))
       break

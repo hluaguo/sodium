@@ -19,16 +19,28 @@ public/docs/*.md
 public/playground-assets/
 public/.well-known/agent-skills/
 
-# Internal skills stay local. Only publish the three standalone entry points.
+# Internal skills stay local. Only publish approved standalone entry points.
 /skills/*
 !/skills/registry.ts
 !/skills/extract-taste/
 !/skills/improve-ui/
+!/skills/review-motion/
 !/skills/sodium-cli/
 !/skills/sodium-mcp/
+!/skills/sodium-motion/
 /skills/*/*
 !/skills/*/SKILL.md
 
 .turbo/
 info/*
+# Share the Frames library and CLI. Keep research and release materials local.
 /frames/*
+!/frames/index.html
+!/frames/package.json
+!/frames/tsconfig.json
+!/frames/vite.config.ts
+!/frames/kit/
+!/frames/launch/
+!/frames/skills/
+!/frames/README.md
+!/frames/ARCHITECTURE.md

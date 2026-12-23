@@ -1,0 +1,62 @@
+@scope (.frames-kit) {
+.guide{max-width:70rem;margin-inline:auto}
+.guide header{margin:clamp(2rem,4vw,5rem) 0 clamp(2rem,4.2vw,4.5rem)}
+.guide header h1{margin-bottom:1.25rem}
+.guide header p{font-size:clamp(1.25rem,1.9vw,2rem);line-height:1.25;letter-spacing:-.04em}
+.guide p{color:var(--sub);line-height:1.6;font-size:clamp(1rem,1.13vw,1.15rem);max-width:46rem;letter-spacing:-.02em;text-wrap:pretty}
+.guide h2,.guide h3,.kinds b{font:640 clamp(2rem,3.35vw,3.5rem)/1.06 var(--display);letter-spacing:-.055em;margin-bottom:1rem}
+.guide h3,.kinds b{font-size:clamp(1.375rem,1.95vw,1.925rem);letter-spacing:-.04em}
+.guide-showcase{display:grid;align-items:center;grid-template-columns:55% 1fr;gap:clamp(2rem,5vw,5rem)}
+.guide-poster{display:block;aspect-ratio:16/9;background:var(--mute);border-radius:1.25rem;overflow:hidden}
+.guide canvas{display:block;width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:.625rem;margin-top:1.65rem}
+.guide .above,.guide .back,.guide .example,.guide .keys dl>div,.kinds a{display:flex;align-items:center}
+.guide .above{padding:1.5rem 0}
+.guide .back{font-size:.94rem;letter-spacing:-.03em;gap:.5rem}
+.guide>section{margin-top:clamp(3rem,6vw,6rem);border-top:1px solid var(--edge);padding-top:clamp(2rem,4.5vw,4rem)}
+.step{display:grid;grid-template-columns:18% minmax(0,1fr);margin-top:clamp(2.25rem,4.25vw,4rem);gap:1rem}
+.step>span{font:450 clamp(1rem,1.65vw,1.5rem)/1.2 var(--mono);letter-spacing:-.05em;color:var(--sub)}
+.guide code{white-space:normal}
+.guide code,.keys kbd{background:var(--mute);border-radius:.375rem;padding:.125rem .375rem;font:440 .87em/1.5 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.guide .example{gap:1.375rem;justify-content:space-between;padding:1.125rem 1.375rem;margin:1.35rem 0;background:var(--mute);border-radius:.875rem}
+.guide .example pre{white-space:pre-wrap;overflow-wrap:anywhere;font:425 .86rem/1.65 var(--mono);letter-spacing:-.025em;tab-size:2}
+.example button{background:var(--paper)}
+.example button:hover{background:var(--faint)}
+.kinds{margin-top:2rem}
+.kinds a{gap:clamp(1rem,3vw,3rem);padding:1.375rem 0;border-bottom:1px solid var(--edge)}
+.kinds a:last-child{border:0;padding-bottom:0}
+.kinds canvas{width:clamp(7rem,25%,14rem);border-radius:.75rem;flex:none}
+.kinds b,.kinds small{display:block}
+.kinds b{margin-bottom:.5rem}
+.kinds small{font-size:1rem;line-height:1.45;color:var(--sub);letter-spacing:-.02em}
+.kinds svg{margin-left:auto;transition:transform .22s var(--ease)}
+.kinds a:hover svg{transform:translateX(.4rem)}
+.keys{display:grid;grid-template-columns:42% 1fr;gap:1.5rem}
+.keys dl>div{padding:.875rem 0;justify-content:space-between;gap:.75rem;letter-spacing:-.025em;border-bottom:1px solid var(--edge)}
+.keys dl>div:first-child{padding-top:0}
+.keys dl>div:last-child{border:0;padding-bottom:0}
+.keys kbd{display:inline-block;font-size:.9375rem;padding:.25rem .75rem;white-space:nowrap}
+.get p a{text-decoration:underline;text-underline-offset:4px}
+.get .pill{margin-top:1.5rem}
+@media(max-width:800px){
+  .guide-showcase{grid-template-columns:1fr}
+  .step{grid-template-columns:auto minmax(0,1fr)}
+  .guide .example{flex-direction:column;align-items:flex-start;gap:1rem;padding:1rem}
+  .example button{font-size:.8125rem;min-height:2.25rem;padding-inline:.75rem}
+  .example svg{width:.875rem}
+  .keys{grid-template-columns:1fr}
+  .kinds small{font-size:.875rem}
+}
+@media(max-width:540px){
+  .guide .above{padding:.75rem 0}
+  .kinds a{display:grid;grid-template-columns:1fr auto;gap:.625rem 1rem}
+  .kinds a span{display:contents}
+  .kinds small{grid-column:1/-1}
+  .kinds b{font-size:1.125rem}
+  .kinds canvas{width:6.5rem;grid-column:2;grid-row:1}
+  .kinds svg{display:none}
+  .step{grid-template-columns:1fr}
+  .keys kbd{font-size:.8125rem}
+  .guide .example pre{font-size:.815rem}
+}
+}

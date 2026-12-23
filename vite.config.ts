@@ -1,10 +1,12 @@
+import { execFile } from "node:child_process"
 import { createHash } from "node:crypto"
 import { mkdir, readFile, realpath, writeFile } from "node:fs/promises"
 import { extname, relative, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 import solid from "@solidjs/vite-plugin"
 import { createHighlighter, type Highlighter } from "shiki"
-import { defineConfig, type Plugin, type ViteDevServer } from "vite"
+import { defineConfig, type Connect, type Plugin, type ViteDevServer } from "vite"
 import { demoDependencies, sdkControls } from "./sodium/scripts/demos.ts"
 import { demoSteps } from "./sodium/registry/scenarios.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
@@ -12,6 +14,76 @@ import { routeFiles } from "./scripts/route-entries.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+
+function sodiumFrames(): Plugin {
+  const redirect: Connect.NextHandleFunction = (req, res, next) => {
+    if (!req.url || !/^\/frames(?:\?|$)/.test(req.url)) return next()
+    res.writeHead(308, { Location: req.url.replace("/frames", "/frames/") }).end()
+  }
+  const assets = async () => {
+    const { stdout } = await promisify(execFile)(process.execPath, [root("./scripts/frames-assets.mjs")], {
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    return new Map<string, string>(JSON.parse(stdout))
+  }
+  let files: ReturnType<typeof assets> | undefined
+  const catalog = () => (files ??= assets())
+  const moduleId = "virtual:sodium-library"
+  return {
+    name: "sodium:frames",
+    resolveId(id) {
+      if (id === moduleId) return "\0" + id
+    },
+    async load(id) {
+      if (id === "\0" + moduleId) return "export default " + (await catalog()).get("library.json")
+    },
+    configureServer(server) {
+      const kit = root("./frames/kit/")
+      server.watcher.on("all", (_, path) => {
+        if (
+          path.startsWith(kit) ||
+          path.startsWith(root("./sodium/registry/")) ||
+          path.startsWith(root("./site/lib/library-"))
+        ) {
+          files = undefined
+          const mod = server.environments.client.moduleGraph.getModuleById("\0" + moduleId)
+          if (mod) server.environments.client.moduleGraph.invalidateModule(mod)
+        }
+      })
+      server.middlewares.use(redirect)
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url || (req.method !== "GET" && req.method !== "HEAD")) return next()
+        const [path, query] = req.url.split("?", 2)
+        if (path === "/frames/" || path === "/frames/index.html") {
+          req.url = "/index.html" + (query ? "?" + query : "")
+          return next()
+        }
+        if (
+          (path !== "/library.json" && !/^\/frames\/(?:registry|kit\/films\/[a-z0-9-]+)\.json$/.test(path)) ||
+          new URLSearchParams(query).has("import")
+        )
+          return next()
+        try {
+          const source = (await catalog()).get(path.slice(1))
+          if (!source) return next()
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-cache" })
+          res.end(req.method === "HEAD" ? undefined : source)
+        } catch (error) {
+          files = undefined
+          next(error)
+        }
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(redirect)
+    },
+    async generateBundle() {
+      for (const [path, source] of await catalog()) {
+        this.emitFile({ type: "asset", fileName: path, source })
+      }
+    },
+  }
+}
 
 let highlighter: Promise<Highlighter> | undefined
 async function renderHighlight(code: string, lang: "tsx" | "css") {
@@ -266,7 +338,7 @@ function sodiumDocs(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [sodiumDocs(), registryResolver(), solid()],
+  plugins: [sodiumDocs(), sodiumFrames(), registryResolver(), solid()],
   resolve: {
     alias: {
       "@/components/ui": registryDirs.solid + "ui",

@@ -1,0 +1,66 @@
+.home-seam {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--home-heading-gap);
+  height: var(--home-view-height);
+  min-height: 30rem;
+}
+.seam-pairs {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+}
+.seam-pairs button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--sd-muted-fg);
+  background: none;
+  font: 500 0.875rem/1 var(--sd-font);
+  cursor: pointer;
+}
+.seam-pairs button:hover {
+  color: var(--sd-fg);
+}
+.seam-pairs button[aria-pressed="true"] {
+  color: var(--sd-fg);
+  background: var(--site-well);
+}
+.seam-view {
+  position: relative;
+  min-width: 0;
+  overflow: clip;
+  font-family: var(--site-font-sans);
+  touch-action: pan-y;
+}
+.seam-view > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.seam-view > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.seam-view:has(input:focus-visible) {
+  outline: 2px solid var(--sd-ring);
+  outline-offset: 0.25rem;
+}
+.seam-view .film-credit {
+  --credit: 1;
+  bottom: 1.5rem;
+  color: var(--site-ink);
+  background: var(--site-canvas);
+}
+.seam-view .film-credit + .film-credit {
+  left: auto;
+  right: var(--home-gutter);
+}

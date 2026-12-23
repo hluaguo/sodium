@@ -1,6 +1,6 @@
 import { itemHref, getItem } from "../../sodium/registry/registry.ts"
 import assert from "node:assert/strict"
-import { test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 const scope = (page: Page) => page.locator(".stage-demo")
 const frameCount = 45
@@ -858,12 +858,9 @@ async function checkCatalog(page: Page) {
 }
 
 async function checkHeroLayout(page: Page) {
-  await page.setViewportSize({ width: 960, height: 720 })
-  await page.goto("/")
-  await page.keyboard.press("Tab")
-  const hero = page.locator(".home-hero")
-  await hero.locator('.hero-spawn[data-spawn-phase="live"]').waitFor()
   await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/")
+  await page.locator(".hero-handle").waitFor()
   await page.evaluate(() => document.fonts.ready)
   for (const [width, height] of [
     [960, 720],
@@ -871,69 +868,274 @@ async function checkHeroLayout(page: Page) {
     [844, 390],
     [667, 375],
     [640, 360],
+    [390, 844],
     [320, 568],
     [1280, 720],
+    [1920, 1080],
   ] as const) {
     await page.setViewportSize({ width, height })
-    await page.waitForFunction(() => {
-      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
-      const copy = box(".home-hero-copy")
-      const github = box(".github-link")
-      const word = box(".hero-wordmark-region")
-      const demo = box(".hero-spawn")
-      const next = box(".hero-next")
-      const dock = box(".site-dock")
-      const apart = (a: DOMRect, b: DOMRect) =>
-        a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
-      return (
-        demo.width > 0 &&
-        demo.height > 0 &&
-        demo.left >= 0 &&
-        demo.right <= innerWidth &&
-        [copy, demo, next].every((box) => box.bottom <= dock.top && apart(box, word)) &&
-        apart(github, box(".logo")) &&
-        apart(github, box(".theme-toggle")) &&
-        apart(copy, demo) &&
-        apart(copy, next) &&
-        apart(demo, next)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect()
+            const apart = (a: DOMRect, b: DOMRect) =>
+              a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+            const hero = box(".home-hero")
+            const [tools, handle] = [box(".site-tools"), box(".hero-handle")]
+            const parts = [
+              box(".hero-intro"),
+              ...[...document.querySelectorAll(".home-hero-copy :is(a, button)")].map((el) =>
+                el.getBoundingClientRect(),
+              ),
+            ]
+            return [
+              document.documentElement.scrollWidth > innerWidth && "the page scrolls sideways",
+              !(apart(tools, box(".logo")) && apart(tools, box(".site-nav"))) && "the header overlaps",
+              handle.top + 10 < box(".site-chrome").bottom && "the handle is under the header",
+              !parts.every((part) => apart(part, handle)) && "the handle covers the copy",
+              !parts.every((part, i) => parts.every((other, j) => i === j || apart(part, other))) &&
+                "the copy overlaps",
+              !parts.every((part) => part.left >= 0 && part.right <= innerWidth && part.bottom <= hero.bottom) &&
+                "the copy leaves the hero",
+            ].filter(Boolean)
+          }),
+        { message: `Hero at ${width}x${height}` },
       )
-    })
+      .toEqual([])
   }
 }
 
-async function checkHomeFinale(page: Page) {
+async function checkHeroCurve(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.goto("/")
-  const heading = page.getByRole("heading", { name: "Start building with Sodium", exact: true })
-  await heading.waitFor()
-  const finale = page.locator(".finale-copy")
-  const scrollToFraction = (fraction: number) =>
-    finale.evaluate((el, fraction) => {
-      const box = el.getBoundingClientRect()
-      const dock = document.querySelector(".site-dock")!.getBoundingClientRect()
-      window.scrollBy({ top: box.top - dock.top + box.height * fraction, behavior: "instant" })
-    }, fraction)
-  const frames = await sample(page, ".finale-copy h2 > span", () => scrollToFraction(1.2))
-  assert.ok(frames > 5, "The finale should animate as the heading comes into view")
-  const solid = () =>
-    page.waitForFunction(
-      () => getComputedStyle(document.querySelector(".finale-copy h2 > span:last-child")!, "::after").opacity === "0",
-    )
-  await solid()
-  await scrollToFraction(0.5)
-  await page.waitForFunction(() => {
-    const word = document.querySelector(".finale-copy h2 > span:last-child")!
-    const opacity = Number(getComputedStyle(word).opacity)
-    return opacity > 0 && opacity < 0.8 && getComputedStyle(word, "::after").opacity === "1"
+  const hero = page.locator(".home-hero")
+  const handle = hero.getByRole("button", { name: "Change the curve" })
+  await expect(page.getByRole("heading", { level: 1, name: "Feel the motion of agents" })).toHaveCount(1)
+  const easing = () => handle.innerText()
+  const start = await easing()
+  await expect.poll(easing, { message: "The curve should move on its own" }).not.toBe(start)
+  const grip = async () => {
+    const box = (await handle.boundingBox())!
+    return [box.x + box.width / 2, box.y + box.height / 2] as const
+  }
+  await page.mouse.move(...(await grip()))
+  await page.mouse.down()
+  await page.mouse.move(900, 200, { steps: 6 })
+  await page.mouse.up()
+  await expect
+    .poll(async () => Math.hypot((await grip())[0] - 900, (await grip())[1] - 200), {
+      message: "The handle should stay where it is dropped",
+    })
+    .toBeLessThan(3)
+  const dragged = await easing()
+  await handle.press("Enter")
+  await expect.poll(easing, { message: "A press should pull the next curve" }).not.toBe(dragged)
+  const film = hero.getByRole("link", { name: "Through the Letter" })
+  await expect(film).toHaveAttribute("inert", "")
+  await page.evaluate(() => {
+    const track = document.querySelector<HTMLElement>(".hero-track")!
+    scrollTo({ top: track.offsetHeight - innerHeight, behavior: "instant" })
   })
-  assert.equal(
-    await heading
-      .locator("span")
-      .first()
-      .evaluate((el) => getComputedStyle(el).opacity),
-    "1",
-  )
-  await scrollToFraction(1.2)
-  await solid()
+  await expect(film).not.toHaveAttribute("inert", "")
+  await expect(film).toHaveAttribute("href", "/frames/#/through-letter")
+  await expect(handle).toHaveAttribute("inert", "")
+}
+
+async function checkJourney(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto("/")
+  const dot = page.locator(".journey-dot")
+  await expect(dot).toHaveCount(1)
+  const middle = async (selector: string) => {
+    const box = (await page.locator(selector).first().boundingBox())!
+    return [box.x + box.width / 2, box.y + box.height / 2] as const
+  }
+  const visit = async (area: string, target: string, reach: number) => {
+    await page.evaluate((area) => {
+      const box = document.querySelector(area)!.getBoundingClientRect()
+      scrollTo({ top: scrollY + box.top - 60, behavior: "instant" })
+    }, area)
+    await expect
+      .poll(
+        async () => {
+          const [here, there] = [await middle(".journey-dot"), await middle(target)]
+          return Math.hypot(here[0] - there[0], here[1] - there[1])
+        },
+        { message: `The dot should arrive at ${target}` },
+      )
+      .toBeLessThan(reach)
+  }
+  await visit(".hero-track", ".hero-handle", 4)
+  await visit(".home-run", ".run-ball", 4)
+  await visit(".home-showcase", '.workbench-group button[aria-current="true"]', 160)
+  await visit(".home-exhibit-section", ".theater-progress", 160)
+  await visit(".home-faq", '.home-faq [data-slot="accordion-trigger"][aria-expanded="true"]', 320)
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }))
+  await expect
+    .poll(async () => {
+      const [here, there] = [await middle(".journey-dot"), await middle(".wordmark-dot")]
+      return Math.hypot(here[0] - there[0], here[1] - there[1])
+    })
+    .toBeLessThan(40)
+  await visit(".hero-track", ".hero-handle", 4)
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [844, 390],
+    [1024, 768],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await visit(".hero-track", ".hero-handle", 4)
+    await visit(".home-run", ".run-ball", 4)
+    await page.evaluate(() => {
+      const box = document.querySelector(".home-run")!.getBoundingClientRect()
+      scrollTo({ top: scrollY + box.bottom - innerHeight, behavior: "instant" })
+    })
+    await expect
+      .poll(
+        async () => {
+          const ball = (await page.locator(".run-ball").boundingBox())!
+          return ball.x < width * 0.2 && ball.y > height * 0.6 && ball.y + ball.height <= height
+        },
+        { message: "The ball should finish its roll on the screen" },
+      )
+      .toBe(true)
+    if (width < 760) await visit(".home-exhibit-section", '.exhibit-tabs [aria-pressed="true"]', 80)
+    for (const [leaving, entering] of [
+      [".home-direct", ".home-features"],
+      [".home-features", ".home-faq"],
+    ] as const) {
+      const nearest = await page.evaluate(
+        async ([leaving, entering]) => {
+          const edge = (selector: string, side: "top" | "bottom") =>
+            scrollY + document.querySelector(selector)!.getBoundingClientRect()[side]
+          const from = edge(leaving, "bottom") - innerHeight * 0.78
+          const to = edge(entering, "top") - innerHeight * 0.22
+          const frame = () => new Promise(requestAnimationFrame)
+          const text = document.createRange()
+          text.selectNodeContents(document.querySelector(`${entering} h2`)!)
+          let nearest = Infinity
+          let seen = 0
+          for (let i = 0; i <= 45; i++) {
+            scrollTo({ top: from + ((to - from) * i) / 45, behavior: "instant" })
+            await frame()
+            await frame()
+            const dot = document.querySelector(".journey-dot")!.getBoundingClientRect()
+            if (dot.bottom > 0 && dot.top < innerHeight) seen++
+            for (const line of text.getClientRects())
+              nearest = Math.min(
+                nearest,
+                Math.max(line.left - dot.right, dot.left - line.right, line.top - dot.bottom, dot.top - line.bottom),
+              )
+          }
+          return seen > 22 ? nearest : -Infinity
+        },
+        [leaving, entering] as const,
+      )
+      assert(
+        nearest >= -1,
+        `The dot should stay on the screen and pass beside the ${entering} text at ${width}px (${nearest})`,
+      )
+    }
+    if (width > 760) continue
+    await visit(".home-finale", ".home-finale", 400)
+    const spare = await page.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          const page = document.documentElement
+          const look = () => {
+            const reach = document.querySelector(".journey-dot")!.getBoundingClientRect().right
+            if (reach > page.clientWidth + 8) done(page.clientWidth - page.scrollWidth)
+            else requestAnimationFrame(look)
+          }
+          look()
+        }),
+    )
+    assert(spare >= 0, "The dot should not widen the page when it becomes the lamp")
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(dot).toBeHidden()
+  await expect(page.locator(".run-ball")).toHaveCSS("visibility", "visible")
+}
+
+async function checkWordmark(page: Page) {
+  await page.goto("/docs")
+  const mark = page.locator(".working-wordmark")
+  await mark.scrollIntoViewIfNeeded()
+  const drawn = () => mark.evaluate((el) => el.innerHTML)
+  const start = await drawn()
+  await expect.poll(drawn, { message: "The letters should play when they come into view" }).not.toBe(start)
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(mark.locator(".wordmark-dot")).toHaveAttribute("cx", "398.0")
+  const rest = await drawn()
+  await mark.click()
+  assert.equal(await drawn(), rest, "Reduced motion keeps the letters still")
+  await page.emulateMedia({ reducedMotion: "no-preference" })
+  await mark.click()
+  await expect.poll(drawn, { message: "A click should play the letters" }).not.toBe(rest)
+}
+
+async function checkHomeFinale(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.goto("/")
+  const finale = page.locator(".home-finale")
+  await finale.scrollIntoViewIfNeeded()
+  await finale.getByRole("heading", { name: "Start building with Sodium" }).waitFor()
+  const light = finale.locator(".lamp-lit")
+  const mask = () => light.evaluate((el) => (el as HTMLElement).style.maskImage)
+  const start = await mask()
+  await expect.poll(mask, { message: "The lamp should move on its own" }).not.toBe(start)
+  const spot = async () =>
+    (await mask())
+      .match(/at (-?[\d.]+)px (-?[\d.]+)px/)!
+      .slice(1)
+      .map(Number)
+  for (const [x, y] of [
+    [1000, 200],
+    [300, 360],
+  ] as const) {
+    const box = (await finale.boundingBox())!
+    await page.mouse.move(box.x + x, box.y + y)
+    await expect
+      .poll(async () => Math.hypot((await spot())[0]! - x, (await spot())[1]! - y), {
+        message: "The lamp should settle under the pointer",
+      })
+      .toBeLessThan(2)
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.mouse.move(0, 0)
+  const middle = (await finale.boundingBox())!.width / 2
+  await expect.poll(async () => (await spot())[0], { message: "Reduced motion centers the lamp" }).toBe(middle)
+}
+
+async function checkFilmSeam(page: Page) {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto("/components/line-chart")
+  const choices = page.getByRole("group", { name: "Show Line Chart as" })
+  const demo = page.locator(".stage-demo")
+  const film = choices.getByRole("button", { name: "Film" })
+  const interfaceButton = choices.getByRole("button", { name: "UI" })
+  await film.waitFor()
+  assert.equal(await page.locator(".film-reel").count(), 0, "The film should load only when asked for")
+  const frames = await sample(page, ".film-seam-window", () => film.click())
+  assert.ok(frames > 5, "The film should wipe across the stage")
+  await expect(film).toHaveAttribute("aria-pressed", "true")
+  await expect(demo).toHaveAttribute("inert", "")
+  const canvas = page.locator(".film-reel canvas")
+  await expect(canvas).not.toHaveClass(/is-loading/)
+  const settled = () =>
+    page.locator(".film-seam-window").evaluate((el) => Promise.all(el.getAnimations().map((item) => item.finished)))
+  await settled()
+  const [stage, reel] = [(await page.locator(".stage").boundingBox())!, (await canvas.boundingBox())!]
+  assert.ok(reel.x >= stage.x - 1 && reel.x + reel.width <= stage.x + stage.width + 1, "The film should stay in frame")
+  await interfaceButton.click()
+  await settled()
+  await expect(demo).not.toHaveAttribute("inert", "")
+  await page.goto("/components/button")
+  await page.locator(".demo-toolbar").waitFor()
+  assert.equal(await page.locator(".film-switch").count(), 0)
 }
 
 async function checkHome(page: Page) {
@@ -945,7 +1147,7 @@ async function checkHome(page: Page) {
   await page.waitForFunction(() => document.fonts.status === "loaded")
   const bandBackgrounds = () =>
     page
-      .locator(".home-hero, .home-band")
+      .locator(".home-hero, .home-band:not(.home-finale)")
       .evaluateAll((bands) => bands.map((band) => getComputedStyle(band).backgroundColor))
   for (const colorScheme of ["light", "dark"] as const) {
     await page.evaluate(() => localStorage.removeItem("sodium-theme"))
@@ -967,56 +1169,6 @@ async function checkHome(page: Page) {
   }
   await page.waitForFunction(() => document.fonts.status === "loaded")
 
-  const slot = hero.locator(".hero-spawn")
-  await slot.waitFor()
-  assert.equal(await slot.getAttribute("data-component"), "dynamic-island")
-  assert.equal(await hero.getAttribute("data-home-motion"), "paused")
-  assert.equal(await slot.getAttribute("data-spawn-phase"), "live")
-  const copy = hero.locator(".home-hero-copy")
-  const before = await copy.boundingBox()
-  const cycle = hero.getByRole("button", { name: "Cycle live status" })
-  const target = await cycle.boundingBox()
-  assert.ok(target && target.height >= 44 && target.width >= 44, "Hero controls must retain 44px mobile targets")
-  await cycle.click()
-  assert.equal(await slot.locator('[data-slot="dynamic-island"]').getAttribute("data-state"), "activity")
-  const nextDemo = hero.getByRole("button", { name: "Next demo" })
-  const nextBox = await nextDemo.boundingBox()
-  assert.ok(nextBox && nextBox.height >= 44)
-  for (const route of [
-    "/blocks/dynamic-island",
-    "/components/split-flap",
-    "/components/flip-card",
-    "/components/dot-matrix",
-    "/components/text-morph",
-    "/components/otp-input",
-    "/components/animated-number",
-    "/components/thinking-indicator",
-    "/components/tool-call",
-    "/components/run-status",
-  ]) {
-    assert.equal(await slot.count(), 1)
-    assert.equal(await slot.getAttribute("data-component"), route.split("/").at(-1))
-    assert.equal(await slot.getAttribute("data-spawn-phase"), "live")
-    assert.equal(await hero.locator(".hero-caption").getAttribute("href"), route)
-    assert.deepEqual(await copy.boundingBox(), before, "Changing demos must not move the copy")
-    assert.deepEqual(await nextDemo.boundingBox(), nextBox, "Changing captions must not move Next demo")
-    if (route === "/components/otp-input") {
-      const input = slot.getByRole("textbox", { name: "Verification code" })
-      await input.click()
-      await page.keyboard.type("123456")
-      assert.equal(await input.inputValue(), "123456")
-      assert.equal(await slot.locator("output").innerText(), "✓ Verified")
-    }
-    if (route === "/components/run-status") {
-      await page.setViewportSize({ width: 1280, height: 720 })
-      await slot.locator(".hero-caption").waitFor()
-      assert.equal(await slot.getAttribute("data-component"), "run-status")
-      await page.setViewportSize({ width: 390, height: 844 })
-      await hero.locator(".hero-controls .hero-caption").waitFor()
-    }
-    await nextDemo.press("Enter")
-  }
-  assert.equal(await slot.getAttribute("data-component"), "dynamic-island")
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth))
 
   const workbench = page.locator(".home-showcase")
@@ -1068,15 +1220,8 @@ async function checkHome(page: Page) {
   await faq.getByRole("button", { name: "How do I install Sodium?", exact: true }).click()
   assert.equal(await faq.locator('[aria-expanded="true"]').count(), 1)
   assert.equal(await faq.locator('[aria-expanded="true"]').textContent(), "How do I install Sodium?")
-  assert.equal(await page.locator(".finale-pile").count(), 0)
   const finale = page.locator(".home-finale")
   await finale.scrollIntoViewIfNeeded()
-  assert.ok(
-    await finale
-      .locator("h2 > span")
-      .evaluateAll((words) => words.every((el) => getComputedStyle(el).transform === "none")),
-    "Reduced motion should keep the finale words in place",
-  )
   assert.equal(await finale.getByRole("link", { name: "Get started" }).getAttribute("href"), "/docs")
 }
 
@@ -1084,12 +1229,12 @@ async function checkTheater(page: Page, width: number, height: number) {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.setViewportSize({ width, height })
   await page.goto("/")
-  await page.locator(".home-title").waitFor()
+  await page.locator(".home-hero-copy").waitFor()
   await page.waitForFunction(() => document.fonts.status === "loaded")
   const headings = await page
-    .locator(".home-title, .home-heading > h2, .footer-inner")
+    .locator(".home-hero-copy, .home-heading > h2, .footer-inner")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().left))
-  assert.equal(headings.length, 6)
+  assert.equal(headings.length, 9)
   assert.ok(Math.max(...headings) - Math.min(...headings) < 1, `Homepage left edges differ at ${width}px`)
   const theater = page.locator(".home-exhibit-section")
   await theater.scrollIntoViewIfNeeded()
@@ -1112,8 +1257,8 @@ async function checkTheater(page: Page, width: number, height: number) {
   }
   assert.ok(
     await page.evaluate(() => {
-      const top = document.querySelector(".site-chrome .logo")!.getBoundingClientRect().bottom
-      const bottom = document.querySelector(".site-dock")!.getBoundingClientRect().top
+      const top = document.querySelector(".site-chrome")!.getBoundingClientRect().bottom
+      const bottom = innerHeight
       return Array.from(document.querySelectorAll(".home-band")).every((el) => {
         const available = el.matches(".home-showcase, .home-exhibit-section") ? bottom - top : innerHeight
         return el.getBoundingClientRect().height <= available + 1
@@ -1234,8 +1379,12 @@ test.describe("shared", () => {
   test("theater laptop", ({ page }) => checkTheater(page, 1280, 720))
   test("theater mobile", ({ page }) => checkTheater(page, 390, 844))
   test("hero layout", ({ page }) => checkHeroLayout(page))
+  test("hero curve", ({ page }) => checkHeroCurve(page))
+  test("travelling dot", ({ page }) => checkJourney(page))
+  test("working wordmark", ({ page }) => checkWordmark(page))
   test("home finale", ({ page }) => checkHomeFinale(page))
   test("home", ({ page }) => checkHome(page))
+  test("film seam", ({ page }) => checkFilmSeam(page))
   test("catalog", ({ page }) => checkCatalog(page))
 })
 

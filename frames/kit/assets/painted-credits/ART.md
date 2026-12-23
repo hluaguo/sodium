@@ -1,0 +1,31 @@
+# Painted Credits
+
+The built-in image generator painted three original backgrounds and one sheet of foreground objects. The three backgrounds use the same opening prompt, followed by the individual scene directions below. Each was encoded at its original 1942 × 809 size as WebP at quality 85.
+
+Original background painting for a hand-painted animated short. Ultra-wide theatrical panorama 2.4:1 landscape, fill canvas edge to edge (no bars or margins), cinematic composition with strong diagonals and bold economical shapes. Highly art-directed, poetic mid-century modernist travel illustration in real opaque gouache on rough cotton board. Layered flat cut shapes, visible bristle strokes, lively dry brush scumbling revealing colored underpainting, sophisticated value design with big quiet spaces and a few precise accents. No line art, no 3D, no digital gradient, no lens effects, no cartoon outlines, no people, no writing, logos or numbers anywhere.
+
+## incline.webp
+
+Early snow on a mountain funicular at pink dawn in the Alps. From across a ravine we see a single exquisite vivid vermilion and cream vintage stepped funicular railcar in side view on the right third, amber windows, on a steep trestle railway climbing from lower middle to upper right. Striking monumental angular snow peaks across the top, catching intense dusty rose alpenglow. Misty layers of deep cold blue slate mountain silhouettes below. Lower LEFT half is a broad quiet uninterrupted shadow of a deep dark slate blue mountainside. Focus on the little car, leave air around it. No close objects, no foreground foliage. Limited palette of slate blue, muted periwinkle snow, cold rose and that one vermilion accent. No falling snow, that will be animated separately.
+
+## glasshouse.webp
+
+Inside a humid botanical glasshouse full of ferns at noon, near-black jade shadows, wet Viridian green, emerald and lemon light, one small red-orange accent of a watering can. The steel ribs of an arched glazed ceiling recede to the LEFT THIRD where a tall open arched doorway filled with hazy brilliant lemon light illuminates a bentwood chair and the red watering can, vivid sunlight in angular strips across a wet stone path. A writhing rhythm of giant tree ferns, graceful shadows. On the right half a deep mass of almost flat dark green fern shadow in midground, calm and uninterrupted around the lower right, very important. No super close foreground objects.
+
+## ferry.webp
+
+Looking along the outside promenade deck of a vintage passenger ferry at blue hour just into night. Powerful one point perspective, glistening painted steel deck, chunky streamlined cream superstructure on the RIGHT, a row of glowing tangerine lamps, luminous apricot patches of light and warm windows reflected on damp decking, an orange lifering. Railing recedes from lower LEFT to middle distance at center. Left half OPEN to a luminous ultramarine blue sky over ink blue sea, distant land and tiny harbor lights. Large calm uninterrupted open blue sky at upper LEFT. Sky is saturated medium cobalt with long lilac cloud streaks and a thin apricot afterglow on the horizon. Bright rich colors, dark indigo shadows. No close foreground objects.
+
+## crag.webp, fern.webp and post.webp
+
+Use case illustration-story. A square production cel sprite sheet for a traditional hand painted short, three different fully isolated opaque gouache painting cutouts on flat removable TRANSPARENT background. Three objects SEPARATED by generous transparent space, each occupies one full vertical third of the image. No other objects, NO floor, no scenery, no marks or shadows outside the silhouettes. Strong, clean shapes. Original sophisticated mid-century modernist animated film, visible dry brush strokes and roughened handpainted texture. Objects are simple, flat and dark with limited graphic highlights, intended to be in deep foreground shade. Every piece fully painted. LEFT column: A craggy alpine outcrop like a sharp slate boulder with a little snow at the top, jagged edge sloping downwards to the right, deep navy rock, slate, pale muted periwinkle and dusty rose snow catching dawn light. MIDDLE column: A graphic cluster of arching fern fronds, one frond reaching far to the upper left, deep black-green and dark viridian silhouette with a few lemon green highlights from the left. RIGHT column: a tall thick vertical cylindrical maritime ship's steel stanchion running straight from the top to the bottom, deep ink blue, with a thin glowing tangerine edge light on one side, two metal ring joints, a few rivets, nautical, one faded vermilion painted band. Straight sides, no crossbars, no ropes or attachments. Each isolated shape is tall and narrow and fits fully within its own column. ABSOLUTELY no labels, text, frame or border, no checkerboard.
+
+I split the transparent sheet in the gaps between silhouettes and remapped the alpha channel from 8–90% to 0–100% to remove stray translucent pixels. WebP quality is 84 for the crag, 83 for the fern and 87 for the post. The same post appears in focus at the rail and close to the lens during the wipe.
+
+For the foreground fern, I multiplied the red, green and blue channels by 0.035, 0.14 and 0.35 respectively before encoding. The frond now crosses the lower edge of the glasshouse credit in deep shade. The crag passes in front of the first letter on the incline.
+
+## deck.webp
+
+I centered the original ferry painting on a 1942 × 1092 canvas with gray bands above and below. I gave that reference to the built-in image generator and asked for a 35 mm color photograph of the same ferry at dusk. The camera, horizon, wooden handrail, cabin windows, lamps, lifebuoy and funnel had to stay in place. The bands gave the generator space to extend the sky, upper rail and wet deck beyond the painted frame.
+
+I aligned the 1672 × 940 result to the painting with a thin-plate spline warp using landmarks on the shoreline, rail, deck edges, funnel and cabin. I trimmed 18 pixels from the top and bottom and encoded the 1672 × 904 image as WebP at quality 86. Both views drift together at a width of 1664 scene units. The passing post hides the join, then the bars open to show the extra sky and deck. A picture or clip in the first media slot replaces this generated view.

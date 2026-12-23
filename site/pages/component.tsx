@@ -36,6 +36,8 @@ import { theme } from "../lib/theme"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { tokenSystem, TokenSystemSwitch } from "../lib/token-system"
 import { ItemLinks } from "./item-links"
+import { frameFor } from "../lib/library-pairs"
+import { FilmSeam, FilmSwitch } from "./film-seam"
 import {
   COMPONENT_FAMILIES,
   LAYER_LABELS,
@@ -182,14 +184,23 @@ function ComponentDocs(props: { item: RegistryItem }) {
               <a href={`${collection().href}?group=${encodeURIComponent(group())}`}>{group()}</a>
             </Show>
           </p>
-          <a
-            class="component-source-link"
-            href={sourceHref(props.item.name, framework())}
-            target="_blank"
-            rel="noopener"
-          >
-            View source on GitHub <ArrowIcon />
-          </a>
+          <div class="component-sources">
+            <Show when={frameFor.get(props.item.name)}>
+              {(id) => (
+                <a class="component-source-link" href={"/frames/#/" + id()}>
+                  Related Frame <ArrowIcon />
+                </a>
+              )}
+            </Show>
+            <a
+              class="component-source-link"
+              href={sourceHref(props.item.name, framework())}
+              target="_blank"
+              rel="noopener"
+            >
+              View source on GitHub <ArrowIcon />
+            </a>
+          </div>
         </div>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -429,6 +440,7 @@ function PlaygroundView(props: {
   }, {})
   const [customize, setCustomize] = createSignal(isCustomization(location.hash))
   const [changed, setChanged] = createSignal(false)
+  const [film, setFilm] = createSignal(false)
   const settings = createMemo(() => controlHash(props.item.controls, values))
   const canReset = () => changed() || Boolean(settings())
   const share = () => location.origin + itemHref(props.item) + (settings() || "#customize")
@@ -436,6 +448,7 @@ function PlaygroundView(props: {
     setValues((draft) => {
       draft[name] = value
     })
+    setFilm(false)
     setChanged(true)
   }
   const [revision, setRevision] = createSignal(0)
@@ -490,6 +503,7 @@ function PlaygroundView(props: {
       Object.assign(draft, readControls(props.item.controls, hash))
     })
     setRevision((n) => n + 1)
+    setFilm(false)
     setChanged(false)
   }
   onSettled(() => {
@@ -568,6 +582,12 @@ function PlaygroundView(props: {
     </button>
   )
 
+  const FilmToggle = () => (
+    <Show when={frameFor.has(props.item.name)}>
+      <FilmSwitch title={props.item.title} film={film()} onChange={setFilm} />
+    </Show>
+  )
+
   return (
     <section class="playground" aria-label={`${props.item.title} playground`}>
       <div class={["frame", { "frame-block": !!props.item.showcase, "frame-solo": !props.item.showcase }]}>
@@ -576,6 +596,7 @@ function PlaygroundView(props: {
             class={["stage-demo", { "fit-preview-frame": !reflow() }]}
             data-sodium-block={props.item.showcase ? "" : undefined}
             ref={demo}
+            inert={film()}
             onPointerDown={(event) => {
               if (
                 (event.target as Element).closest(
@@ -639,11 +660,13 @@ function PlaygroundView(props: {
               </For>
             </div>
           </div>
+          <Show when={frameFor.get(props.item.name)}>{(id) => <FilmSeam film={id()} open={film()} />}</Show>
         </div>
         <Show
           when={hasControls()}
           fallback={
             <div class="demo-toolbar demo-toolbar-compact" data-agent-hidden>
+              <FilmToggle />
               <ResetButton />
               <ExpandButton />
               <PreviewLink id={props.item.name} settings={settings()} />
@@ -652,6 +675,7 @@ function PlaygroundView(props: {
         >
           <Collapsible open={customize()} onOpenChange={setCustomize} data-agent-hidden>
             <div class="demo-toolbar" data-agent-hidden>
+              <FilmToggle />
               <CollapsibleTrigger class="demo-customize-toggle doc-disclosure-toggle">
                 <Chevron />
                 Customize

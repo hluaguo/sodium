@@ -775,8 +775,8 @@ async function checkDesktopPreview(page: Page) {
   await expect(page.getByRole("button", { name: "Preview anyway" })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   const copy = await page.getByRole("button", { name: "Copy code", exact: true }).boundingBox()
-  const dock = await page.locator(".site-dock").boundingBox()
-  assert.ok(copy && dock && copy.y + copy.height <= dock.y, "The dock covers the desktop demo's copy controls")
+  const chrome = await page.locator(".site-chrome").boundingBox()
+  assert.ok(copy && chrome && copy.y >= chrome.y + chrome.height, "The header covers the desktop demo's copy controls")
   assert.ok(
     await page
       .locator(".footer-inner a")
@@ -1985,6 +1985,7 @@ async function checkCatalogs(page: Page) {
   await stage(page).waitFor()
   assert.equal(new URL(page.url()).pathname, "/templates/portfolio")
   await page.goto("/?intro=0")
+  await page.locator(".home-showcase").scrollIntoViewIfNeeded()
   const galleryPart = page.locator(".home-showcase .workbench-preview [data-slot]").first()
   await galleryPart.waitFor({ state: "attached" })
   await checkThemeToggle(page)
@@ -2078,25 +2079,25 @@ async function checkCatalogs(page: Page) {
   await page.goto("/components?group=Buttons+%26+actions&q=actions+and+confirmation&view=index")
   await page.locator(".catalog-index-row").first().waitFor()
   assert.equal(await page.locator(".catalog-index-row").count(), 14)
-  const dock = page.locator('.site-dock[data-slot="floating-dock"][data-mode="navigation"]')
-  const dockItems = dock.locator("[data-sd-dock-item]:visible")
-  assert.equal(await dockItems.count(), 6)
-  const dockGeometry = () =>
-    dockItems.evaluateAll((items) =>
-      items.map((item) => {
-        const rect = item.getBoundingClientRect()
-        const label = item.querySelector("[data-sd-dock-label]")!
-        return { box: [rect.x, rect.y, rect.width, rect.height], label: label.getBoundingClientRect().toJSON() }
-      }),
-    )
-  const fixedDock = await dock.boundingBox()
-  const fixedItems = await dockGeometry()
-  assert.ok(fixedItems.every((item) => item.label.width > 0 && item.label.height > 0))
-  assert.equal(await dock.locator('[aria-current="page"]').getAttribute("aria-label"), "Components")
-  await dock.getByRole("link", { name: "Blocks", exact: true }).hover()
-  assert.deepEqual(await dock.boundingBox(), fixedDock)
-  assert.deepEqual(await dockGeometry(), fixedItems)
-  await dock.getByRole("link", { name: "Components", exact: true }).click()
+  const navigation = page.getByRole("navigation", { name: "Main", exact: true })
+  const links = navigation.getByRole("link")
+  assert.deepEqual(await links.allTextContents(), [
+    "Library",
+    "Primitives",
+    "Components",
+    "Blocks",
+    "Templates",
+    "Frames",
+    "Docs",
+  ])
+  assert.equal(await navigation.getByRole("link", { name: "Library" }).getAttribute("href"), "/library")
+  assert.equal(await navigation.getByRole("link", { name: "Frames" }).getAttribute("href"), "/frames/")
+  const geometry = () => links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().toJSON()))
+  const positions = await geometry()
+  await expect(navigation.locator('[aria-current="page"]')).toHaveText("Components")
+  await navigation.getByRole("link", { name: "Blocks" }).hover()
+  assert.deepEqual(await geometry(), positions)
+  await navigation.getByRole("link", { name: "Components" }).click()
   await liveButton.waitFor()
   assert.equal(new URL(page.url()).search, "")
   assert.equal(await page.locator(".cat-card").count(), componentCount)
@@ -2104,8 +2105,11 @@ async function checkCatalogs(page: Page) {
   await page.setViewportSize({ width: 1280, height: 820 })
   await page.evaluate(() => document.fonts.ready)
   const label = await page.locator(".cat-card-meta").nth(1).boundingBox()
-  const dockBox = await dock.boundingBox()
-  assert.ok(label && dockBox && label.y + label.height / 2 < dockBox.y, "Dock covers the first row of catalog labels")
+  const navBox = await navigation.boundingBox()
+  assert.ok(
+    label && navBox && label.y > navBox.y + navBox.height && label.y + label.height / 2 < 820,
+    "First row labels must be in view below the header",
+  )
 
   await page.setViewportSize({ width: 980, height: 820 })
   const filter = page.getByRole("button", { name: "Form fields & editing", exact: true })
@@ -2177,18 +2181,19 @@ async function checkRecipes(page: Page) {
 
 async function checkGitHub(page: Page) {
   const repo = "https://github.com/hluaguo/sodium"
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 1280, height: 844 })
   await page.goto("/")
   const header = page.getByRole("banner").getByRole("link", { name: "Star on GitHub 1,234 stars" })
   assert.equal(await header.getAttribute("href"), repo)
-  for (const section of [".home-hero", ".home-finale", ".footer"]) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const section of [".home-finale", ".footer"]) {
     const link = page.locator(section).getByRole("link", { name: /GitHub/ })
     assert.equal(await link.getAttribute("href"), repo)
     assert.equal(await link.getAttribute("target"), "_blank")
   }
   assert.equal(
-    await page.locator(".home-hero").getByRole("link", { name: "Explore components" }).getAttribute("href"),
-    "/components",
+    await page.locator(".home-hero").getByRole("link", { name: "Explore library" }).getAttribute("href"),
+    "/library",
   )
   await page.goto("/components/button")
   const source = page.getByRole("link", { name: "View source on GitHub" })
@@ -2203,9 +2208,9 @@ async function checkGitHub(page: Page) {
   await invite.waitFor()
   assert.ok((await page.evaluate(() => navigator.clipboard.readText())).includes("Button"))
   await page.locator('.site-toaster [data-slot="toast"]:not([data-starting-style])').waitFor()
-  const dock = await page.locator(".site-dock").boundingBox()
+  const chrome = await page.locator(".site-chrome").boundingBox()
   const action = await invite.boundingBox()
-  assert.ok(dock && action && action.y + action.height <= dock.y, "The star invitation covers the navigation")
+  assert.ok(chrome && action && action.y >= chrome.y + chrome.height, "The star invitation covers the navigation")
   await page.reload()
   await copy.click()
   await copy.waitFor()

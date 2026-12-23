@@ -1,0 +1,17 @@
+{
+  "name": "sodium-frames",
+  "private": true,
+  "bin": { "sodium-frames": "kit/scripts/frames.mjs" },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node ../node_modules/vite/bin/vite.js",
+    "build": "node ../node_modules/vite/bin/vite.js build && node ../node_modules/vite/bin/vite.js build --mode offline && node kit/scripts/build.ts",
+    "posters": "node kit/scripts/posters.mjs",
+    "launch": "node launch/build.mjs",
+    "preview": "node ../node_modules/vite/bin/vite.js preview",
+    "frames": "node kit/scripts/frames.mjs",
+    "render": "node kit/scripts/render.mjs",
+    "typecheck": "node ../node_modules/typescript/bin/tsc --noEmit -p tsconfig.json"
+  }
+}

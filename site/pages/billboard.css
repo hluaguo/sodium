@@ -1,0 +1,64 @@
+.billboard {
+  position: relative;
+  height: clamp(18rem, 56svh, 38rem);
+  overflow: clip;
+  background: #0a0a0a;
+}
+.billboard-view {
+  position: absolute;
+  inset: 0;
+  perspective: 2400px;
+  cursor: pointer;
+}
+.billboard-slat {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform-style: preserve-3d;
+}
+.billboard-slat > span {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background-repeat: no-repeat;
+}
+.billboard-slat i {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #000;
+}
+.billboard-controls {
+  position: absolute;
+  left: max(1.5rem, (100% - var(--site-wide)) / 2 + 1.5rem);
+  bottom: 1.5rem;
+  display: flex;
+  gap: 0.5rem;
+}
+.billboard-controls > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--site-ink);
+  background: var(--site-canvas);
+  font: 500 0.875rem/1 var(--sd-font);
+  text-decoration: none;
+  cursor: pointer;
+}
+.billboard-controls > a {
+  padding-inline: 1rem;
+}
+.billboard-controls > :focus-visible {
+  outline: 2px solid var(--site-canvas);
+  outline-offset: 0.25rem;
+}
+.billboard-controls svg {
+  width: 1rem;
+  height: 1rem;
+}

@@ -29,7 +29,7 @@ export default function SearchDialog(props: {
                 <input
                   class="search-pending"
                   aria-label="Search Sodium"
-                  placeholder="Search or run a command…"
+                  placeholder="Search UI, Frames and commands…"
                   value={props.query}
                   onInput={(event) => props.onSearch(event.currentTarget.value)}
                 />

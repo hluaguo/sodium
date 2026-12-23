@@ -16,6 +16,14 @@ export const publicSkills = [
       "Check the keyboard flow in our filter menu. Fix any focus traps and verify where focus lands after I press Escape.",
   },
   {
+    name: "review-motion",
+    title: "Fix janky motion",
+    summary:
+      "Find slow, inconsistent or inaccessible transitions in your project and correct them. Works with any framework.",
+    prompt:
+      "Review the motion in this project. Start with menus, dialogs and anything people open many times a day. Show me the five worst transitions, then fix them and prove each one in the browser.",
+  },
+  {
     name: "sodium-cli",
     title: "Run UI checks from the terminal",
     summary: "Search components, audit a page in CI or save a filmstrip without connecting an MCP server.",
@@ -28,6 +36,13 @@ export const publicSkills = [
     summary: "Use Sodium MCP to compare motion, inspect layout or find components.",
     prompt:
       "Open https://sodium-ui.dev/components/slat-reveal and record a click on “Swap image”. Repeat with reduced motion and show both recordings at the same timestamps.",
+  },
+  {
+    name: "sodium-motion",
+    title: "Make a product video",
+    summary: "Turn a real interaction into an editable launch film, an MP4 and a six-frame review strip.",
+    prompt:
+      "Make a 12-second product film for https://sodium-ui.dev/blocks/product-configurator. Rake light across the oak, open the middle door and let a tiny walnut jump out and become the finish swatch. Make it work on mute. Export the MP4, six review frames and editable source.",
   },
 ].map((skill) => ({
   ...skill,

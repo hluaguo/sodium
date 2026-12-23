@@ -72,6 +72,7 @@ const effectGroups = new Set([
 ])
 export function currentLocation(url: URL) {
   url.pathname = currentPath(url.pathname)
+  if (url.pathname === "/frames" || url.pathname === "/frames/index.html") url.pathname = "/frames/"
   if (url.pathname.replace(/\/+$/, "") === "/blocks" && effectGroups.has(url.searchParams.get("group") ?? ""))
     url.pathname = "/components"
   return url

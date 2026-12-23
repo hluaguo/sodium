@@ -6,13 +6,13 @@
 
 [![Nine timestamped frames from before the click to 1039 ms afterward, showing the wave appearing one slat at a time.](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-frames.webp)](https://sodium-ui.dev/components/slat-reveal)
 
-[Watch the default and reduced-motion recordings side by side](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-comparison.gif).
+[Compare the default and reduced-motion frames](https://raw.githubusercontent.com/hluaguo/sodium/2159323e9b3e9093c4d03a0de1de5bcc574ebd9f/docs/images/slat-reveal-comparison.png).
 
 It runs in local Chromium and works across web frameworks. On pages with the UI SDK agent bridge, your agent can also find controls by accessible name, read their state changes, and look up the matching Sodium component.
 
 ## Run from the terminal
 
-Use Node.js 22.18 or later. Each command prints one compact JSON report and exits without loading MCP tool definitions into your agent’s context. After `npm install -g sodium-mcp`, you can use `sodium` in place of `npx sodium-mcp`. Run `npx sodium-mcp --help` for all options.
+Use Node.js 22.18 or later. Each browser and registry command prints one compact JSON report and exits without loading MCP tool definitions into your agent’s context. After `npm install -g sodium-mcp`, you can use `sodium` in place of `npx sodium-mcp`. Run `npx sodium-mcp --help` for all options.
 
 ```sh
 npx sodium-mcp components "copy to clipboard" --framework react --limit 5
@@ -22,15 +22,34 @@ npx sodium-mcp components "spreadsheet" --recipe
 url=http://localhost:5173
 npx sodium-mcp inspect "$url" --viewports 360,768,1280 --a11y --fail-on-findings
 npx sodium-mcp capture "$url" --click '#save' --region target --out save.jpg
+npx sodium-mcp capture "$url/blocks/product-configurator" --click '[data-tessel-door="1"]' \
+  --region '[data-tessel-shelf]' --width 1440 --height 1080 --duration 1100 --video door.mp4 --out door.jpg
 npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate --diff --out motion.jpg
 ```
 
 - `components` (alias `find`) reads the registry without Chromium. Set `SODIUM_REGISTRY_URL` to a local mirror to work offline. Pass `--recipe SLUG` to read a recipe.
 - `inspect` skips screenshots unless you pass `--out page.jpg`. Add `--a11y` for accessibility checks. With `--fail-on-findings`, a positive layout or accessibility total at any width returns exit code 2 and keeps the JSON report. Command errors exit 1.
 - `capture` records a click, hover, focus, keypress or idle motion. Replace `#save` with a unique CSS selector. Use `--out` to save the filmstrip JPEG.
+- `capture --video FILE.mp4` requires `ffmpeg` with `libx264` on your `PATH`. It exports the retained Chromium recording as silent H.264 at 60 fps, repeating frames between screencast timestamps and holding the final state through the end of capture. The browser can deliver fewer than 60 distinct frames per second. `--region` crops both outputs. `--frames` and `--show-cursor` affect the filmstrip only. When using `--video`, choose new, separate paths for the MP4 and optional `--out` JPEG.
 - `compare` repeats the input in fresh browser contexts and reports `visualDiff`, `measurements` and `framePairs`. Use two positional URLs for different builds, or the single-URL form above for reduced motion. Add `--diff` to highlight changes on the JPEG sheet saved by `--out`.
 
 Browser commands need local Chrome or Chromium. Running `sodium-mcp` without a command or with `serve` starts the stdio server.
+
+### Direct a product film
+
+With a local Sodium Frames kit, the `frames` subcommand can find a shot, copy its TypeScript into an app, or turn a recorded click into an editable film. Use Node 24.3 or later and the CLI from this checkout. It finds the adjacent `frames/` directory automatically. Set `SODIUM_FRAMES_DIR` to use a different kit directory. The kit is distributed separately from the MCP server.
+
+```sh
+sodium frames find "paper" --limit 3 --json
+sodium frames add playbill paper-tear --to ./src
+sodium frames init release-day
+sodium frames focus detail-lift --over year-sheet --target 0.19,0.6,0.14,0.1 --to ./year
+sodium capture "$url" --click '#save' --width 1600 --height 900 --video screen.mp4 > click.json
+sodium frames take click.json --viewport 1600x900 --open button-to-player --close phone-screen > film.json
+sodium frames init film.json --media screen=screen.mp4 --to ./first-cut
+```
+
+Open `first-cut/index.html` locally. The film brief and the capture travel together in that folder. Use `sodium frames --help` for the available commands.
 
 ## Connect
 
@@ -39,13 +58,13 @@ Use Node.js 22.18 or later. Browser tools also need Chrome or Chromium. Run the 
 **Claude Code**
 
 ```sh
-claude mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
+claude mcp add sodium-mcp -- npx -y sodium-mcp@0.4.0
 ```
 
 **Codex**
 
 ```sh
-codex mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
+codex mcp add sodium-mcp -- npx -y sodium-mcp@0.4.0
 ```
 
 **Stdio JSON**
@@ -55,7 +74,7 @@ codex mcp add sodium-mcp -- npx -y sodium-mcp@0.3.1
   "mcpServers": {
     "sodium-mcp": {
       "command": "npx",
-      "args": ["-y", "sodium-mcp@0.3.1"]
+      "args": ["-y", "sodium-mcp@0.4.0"]
     }
   }
 }
@@ -71,7 +90,7 @@ To try it on your own app, use your local development URL. To find an installabl
 
 ### Agent skills
 
-Install the terminal workflow with `npx skills add hluaguo/sodium --skill sodium-cli`. For a connected MCP client, use `npx skills add hluaguo/sodium --skill sodium-mcp` and configure the server above. The [skills guide](https://sodium-ui.dev/docs/skills) includes example prompts.
+To find and fix janky transitions in your own project, use `npx skills add hluaguo/sodium --skill review-motion`. Install the terminal workflow with `npx skills add hluaguo/sodium --skill sodium-cli`. To turn real interactions into a product video, use `npx skills add hluaguo/sodium --skill sodium-motion`. For a connected MCP client, use `npx skills add hluaguo/sodium --skill sodium-mcp` and configure the server above. The [skills guide](https://sodium-ui.dev/docs/skills) includes example prompts.
 
 ### Run from source
 

@@ -1,0 +1,25 @@
+:root:has(.cli-dialog[open]){overflow:hidden}
+@scope (.frames-kit) {
+.cli-dialog{margin:auto;width:min(35rem,calc(100vw - 1.5rem));max-width:none;max-height:calc(100dvh - 2.5rem);overflow:auto;overscroll-behavior:contain;padding:clamp(1.25rem,4.8vw,2rem);color:var(--ink);background:var(--paper);border:0;border-radius:1.6rem;box-shadow:0 1.5rem 6rem #0003}
+.cli-dialog::backdrop{background:#1118;backdrop-filter:blur(5px)}
+.cli-dialog header,.cli-dialog header p,.cli-dialog nav,.cli-command,.cli-dialog footer,.cli-dialog footer>*{display:flex;align-items:center;gap:.5rem}
+.cli-dialog header{align-items:flex-start;justify-content:space-between}
+.cli-dialog header p{font-weight:530;font-size:.9rem;color:var(--sub)}
+.cli-dialog header p svg{width:1.05rem}
+.cli-dialog h2{font:660 clamp(1.8rem,5vw,2.375rem)/1.09 var(--display);letter-spacing:-.055em;margin-top:.5rem}
+.cli-dialog header .control{background:var(--mute)}
+.cli-dialog nav{margin:1.5rem 0 .65rem;gap:.25rem;flex-wrap:wrap}
+.cli-dialog nav button{border-radius:99px;font-size:.87rem;letter-spacing:-.02em;font-weight:500;padding:.6rem .95rem}
+.cli-dialog nav button:hover{background:var(--mute)}
+.cli-dialog nav button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+.cli-dialog p{font-size:.9rem;color:var(--sub);letter-spacing:-.01em;line-height:1.45;text-wrap:pretty}
+.cli-dialog h3{font-size:1.04rem;font-weight:560;letter-spacing:-.028em;margin:1.55rem 0 .65rem}
+.cli-command{align-items:center;justify-content:space-between;margin-bottom:.6rem;padding:.65rem .65rem .65rem 1rem;border-radius:.875rem;background:var(--mute)}
+.cli-command pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:7rem;overflow:auto;font:465 .84375rem/1.5 var(--mono);letter-spacing:-.02em}
+.cli-command button{background:var(--paper);font-size:.8125rem;padding:.45rem .85rem;min-height:2.2rem}
+.cli-command button svg,.cli-dialog footer svg{width:1rem}
+.cli-dialog footer{min-height:0;justify-content:space-between;margin:1.65rem 0 0;padding:1.25rem 0 0;color:var(--ink);border-top:1px solid var(--edge);flex-wrap:wrap}
+.cli-dialog footer>*{font-size:.875rem;letter-spacing:-.02em;font-weight:520}
+.cli-dialog footer button:hover{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:470px){.cli-dialog nav button{font-size:.8rem;padding:.55rem .65rem}.cli-command button span{display:none}.cli-command button{padding:.5rem}.cli-command pre{font-size:.8rem}.cli-dialog footer>*{font-size:.8rem}}
+}

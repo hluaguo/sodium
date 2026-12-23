@@ -21,7 +21,7 @@ export default function MobileMenu(props: { open: boolean; onOpenChange: (open: 
   )
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent class="mobile-menu chrome-glass" data-agent-hidden>
+      <DialogContent class="mobile-menu" data-agent-hidden>
         <DialogTitle class="mobile-menu-title">Navigation</DialogTitle>
         <nav
           class="mobile-menu-nav"

@@ -3,6 +3,7 @@ import { agent } from "../agent"
 import { Switch } from "@/components/ui/switch"
 import { FrameworkSwitch, framework } from "../lib/framework"
 import { ArrowIcon, ArrowRightIcon } from "../lib/icons"
+import { joinJourney } from "../lib/journey"
 import { homeMotionDuration } from "../lib/home-feel"
 import "./home-features.css"
 
@@ -238,13 +239,34 @@ const FEATURES = [
 ]
 
 export function HomeFeatures() {
+  let root!: HTMLElement
   const [active, setActive] = createSignal(0)
+  onSettled(() => {
+    const journey = joinJourney(root, {
+      plumb: "both",
+      locate() {
+        const live = root.querySelector('.feature-live-control [role="switch"]')?.getBoundingClientRect()
+        if (live?.width) return { x: live.left - 16, y: live.top + live.height / 2, width: 12 }
+        const tab = root.querySelector('.home-feature-tabs [aria-pressed="true"]')?.getBoundingClientRect()
+        return tab && { x: tab.left + 12, y: tab.top + tab.height / 2, width: 8 }
+      },
+    })
+    const nudge = () => journey.nudge()
+    root.addEventListener("click", nudge)
+    return () => {
+      root.removeEventListener("click", nudge)
+      journey.leave()
+    }
+  })
   return (
-    <section class="home-band home-features" aria-labelledby="home-features-title">
+    <section class="home-band home-features" ref={root} aria-labelledby="home-features-title">
       <div class="home-band-inner">
         <header class="home-heading" data-agent-hidden>
           <h2 id="home-features-title">Frameworks and tools</h2>
           <div class="home-feature-links">
+            <a class="home-link" href="/frames/">
+              Frames <ArrowRightIcon />
+            </a>
             <a class="home-link" href="/playground">
               Playground <ArrowRightIcon />
             </a>

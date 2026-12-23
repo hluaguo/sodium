@@ -10,6 +10,8 @@ import { prefetchComponent } from "../lib/prefetch"
 import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { framework } from "../lib/framework"
 import { usePageCommands } from "../lib/commands"
+import { joinJourney } from "../lib/journey"
+import { clamp } from "../lib/scene"
 
 type ExamplesModule = typeof import("../lib/examples")
 let examplesModule: Promise<ExamplesModule> | undefined
@@ -196,7 +198,7 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
 }
 
 const HomeCode = lazy(() => import("./home-code"))
-const FEATURED = ["glyph-editor", "line-chart", "calendar", "tag-input", "easing-editor", "context-usage-meter"]
+const FEATURED = ["easing-editor", "line-chart", "context-usage-meter", "glyph-editor", "calendar", "tag-input"]
 const GROUPS = COMPONENT_FAMILIES.map((family) => ({ family, items: familyItems(family) }))
 const ITEMS = GROUPS.flatMap((group) => group.items)
 type Scene = { item: RegistryItem; id: number }
@@ -265,6 +267,17 @@ export function HomeShowcase() {
     }
     void preloadExample(item).then(commit, commit)
   }
+  let journey: ReturnType<typeof joinJourney> | undefined
+  const marker = () => {
+    const row = list.querySelector('[aria-current="true"]')?.getBoundingClientRect()
+    if (!row) return
+    const box = list.getBoundingClientRect()
+    return {
+      x: clamp(row.left + 15, box.left, box.right),
+      y: clamp(row.top + row.height / 2, box.top + 5, box.bottom - 5),
+      width: 8,
+    }
+  }
   const moveSelector = (instant = false) => {
     if (!list || !selector) return
     const button = list.querySelector<HTMLButtonElement>('[aria-current="true"]')
@@ -280,6 +293,7 @@ export function HomeShowcase() {
     selector.style.height = `${target.height}px`
     selector.style.transform = `translate3d(${target.left - bounds.left + list.scrollLeft - list.clientLeft}px, ${target.top - bounds.top + list.scrollTop - list.clientTop}px, 0)`
     selector.style.opacity = "1"
+    journey?.nudge()
     selector.dataset.placed = "true"
     if (snap) {
       selector.getBoundingClientRect()
@@ -384,6 +398,9 @@ export function HomeShowcase() {
   )
 
   onSettled(() => {
+    journey = joinJourney(root, { locate: marker })
+    const follow = () => journey?.nudge()
+    list.addEventListener("scroll", follow, { passive: true })
     const observer = new ResizeObserver(() => moveSelector(true))
     observer.observe(list)
     moveSelector(true)
@@ -391,6 +408,8 @@ export function HomeShowcase() {
       if (list.isConnected) moveSelector(true)
     })
     return () => {
+      journey?.leave()
+      list.removeEventListener("scroll", follow)
       observer.disconnect()
       selection++
       clearTimeout(hoverTimer)
@@ -435,7 +454,7 @@ export function HomeShowcase() {
     >
       <div class="home-workbench-inner home-band-inner">
         <header class="home-heading" data-agent-hidden>
-          <h2 id="showcase-title">Components</h2>
+          <h2 id="showcase-title">Live components</h2>
           <a class="home-link" href="/components">
             View all {CATALOG_COMPONENTS.length} <ArrowIcon />
           </a>

@@ -23,7 +23,7 @@ export function GitHubLink() {
     void repositoryStars().then(setStars)
   })
   return (
-    <a class="github-link chrome-glass" href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
+    <a class="github-link" href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
       <StarIcon />
       <span>
         <span class="sr-only">Star on </span>GitHub

@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
+  gap: clamp(1rem, 3vw, 3rem);
   margin-bottom: clamp(1.5rem, 3svh, 2.5rem);
 }
 .showcase .showcase-title {

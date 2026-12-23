@@ -7,10 +7,10 @@ import { works, workHref, type Work } from "../playground/works.ts"
 
 export const SITE_ORIGIN = "https://sodium-ui.dev"
 export const SITE_NAME = "Sodium"
-export const ALTERNATE_NAMES = ["Sodium UI", "Sodium MCP"]
-export const SITE_TITLE = "Sodium UI · React and Solid components for humans & agents"
+export const ALTERNATE_NAMES = ["Sodium UI", "Sodium Frames", "Sodium MCP"]
+export const SITE_TITLE = "Sodium UI & Frames · React and Solid components and motion"
 export const SITE_DESCRIPTION =
-  "Sodium UI provides MIT-licensed React 19 and Solid 2 components, blocks and templates. Copy the source or use Sodium MCP to find and test components with an agent."
+  "Sodium UI is a free, MIT-licensed set of React 19 and Solid 2 components, blocks and templates. Copy the source, test it with Sodium MCP or film it in Frames."
 export const NOT_FOUND_TITLE = "Page not found · Sodium"
 export const ROBOTS = "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1"
 
@@ -19,6 +19,8 @@ export type Alternate = { href: string; title: string }
 export type PageMeta = {
   kind:
     | "home"
+    | "library"
+    | "frames"
     | "guide"
     | "components"
     | "blocks"
@@ -111,6 +113,20 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       title: SITE_TITLE,
       description: SITE_DESCRIPTION,
       crumbs: [],
+      markdown: [LLMS],
+    }
+  }
+  if (path === "/library" || path === "/frames") {
+    const frames = path === "/frames"
+    const canonical = frames ? "/frames/" : path
+    return {
+      kind: frames ? "frames" : "library",
+      path: canonical,
+      title: frames ? "Frames · Product motion and sound · Sodium" : "Library · Sodium UI and Frames",
+      description: frames
+        ? "Direct product films with Sodium Frames. Explore editable motions, sculptures, transitions, sequences and music frameworks."
+        : "Browse Sodium UI primitives, components, blocks and templates for React and Solid next to the product films that use the same motion.",
+      crumbs: [HOME, { name: frames ? "Frames" : "Library", path: canonical }],
       markdown: [LLMS],
     }
   }
@@ -215,6 +231,8 @@ export function pageMeta(pathname: string): PageMeta | undefined {
 export function sitePaths(): string[] {
   return [
     "/",
+    "/library",
+    "/frames/",
     ...GUIDE_META.map((g) => g.href),
     COMPONENTS.path,
     ...CATALOG_COMPONENTS.map(itemHref),
@@ -248,10 +266,10 @@ export function socialTitle(meta: PageMeta) {
 
 export function socialImage(meta?: PageMeta) {
   const home = !meta || meta.kind === "home"
-  const path = home ? "/og.png" : `/og${meta.path}.png`
+  const path = home ? "/og.png" : `/og${meta.path.replace(/\/$/, "")}.png`
   const alt = home
-    ? "Sodium UI components for humans and agents"
-    : meta.kind === "playground"
+    ? "Sodium UI and Frames"
+    : meta.kind === "playground" || meta.kind === "frames" || meta.kind === "library"
       ? meta.title
       : `${socialTitle(meta)} · Sodium · React 19 and Solid 2`
   return { path, url: absoluteUrl(path), alt }

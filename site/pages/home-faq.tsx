@@ -1,6 +1,7 @@
-import { createSignal, For } from "solid-js"
+import { createEffect, createSignal, For, onSettled } from "solid-js"
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion"
 import type { JSX } from "@solidjs/web"
+import { joinJourney } from "../lib/journey"
 import { FAQ } from "../lib/faq"
 import "./home-faq.css"
 
@@ -42,8 +43,23 @@ function navigateQuestions(event: Parameters<JSX.EventHandler<HTMLDivElement, Ke
 
 export function HomeFaq() {
   const [value, setValue] = createSignal<string[]>(matchMedia("(max-width: 800px)").matches ? [] : ["what"])
+  let root!: HTMLElement
+  let journey: ReturnType<typeof joinJourney> | undefined
+  onSettled(() => {
+    journey = joinJourney(root, {
+      locate() {
+        const row = (
+          root.querySelector('[data-slot="accordion-trigger"][aria-expanded="true"]') ??
+          root.querySelector('[data-slot="accordion-trigger"]')
+        )?.getBoundingClientRect()
+        return row && { x: row.left - Math.min(14, row.left / 2), y: row.top + row.height / 2, width: 12 }
+      },
+    })
+    return () => journey?.leave()
+  })
+  createEffect(value, () => journey?.nudge())
   return (
-    <section class="home-band home-faq" aria-labelledby="home-faq-title" data-agent-hidden>
+    <section class="home-band home-faq" ref={root} aria-labelledby="home-faq-title" data-agent-hidden>
       <div class="home-band-inner">
         <div class="home-heading">
           <h2 id="home-faq-title">Frequently asked questions</h2>

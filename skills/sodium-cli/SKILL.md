@@ -37,4 +37,6 @@ npx sodium-mcp capture "$url" --click '#save' --region target --frames 7 --out s
 npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate --diff --out motion.jpg
 ```
 
+If `--help` lists `--video`, add `--video save.mp4` to the capture command to encode the same take with local FFmpeg and libx264. Use fresh output paths. The clip is silent and follows the recorded timestamps. For an edited product video, use the `sodium-motion` skill.
+
 Choose one input such as `--hover`, `--focus`, `--key Tab` or `--idle`. Omit the crop for overlays outside the target. To compare builds, replace `--url "$url" --reduced-motion-candidate` with two URLs in baseline, candidate order. Check `visualDiff`, `measurements` and `framePairs` at matching elapsed times. Report the input, viewport and effect on the final state, with the JPEG path when requested.

@@ -2,6 +2,7 @@ import {
   lazy,
   Loading,
   Errored,
+  For,
   createEffect,
   createMemo,
   createSignal,
@@ -10,25 +11,27 @@ import {
   Show,
   Switch,
 } from "solid-js"
-import { FloatingDock, FloatingDockContent } from "@/components/ui/floating-dock"
 import { path, RouteAnchor } from "./router"
 import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
 import { SodiumMark } from "./lib/brand"
-import { ReactIcon, SolidIcon, UiSdkIcon } from "./lib/icons"
-import { prefersReducedMotion } from "./lib/motion"
-import { SECTIONS } from "./lib/nav-sections"
+import { SearchIcon } from "./lib/icons"
+import { prefersReducedMotion, useSegmentedIndicator } from "./lib/motion"
+import { isFrames, SECTIONS } from "./lib/nav-sections"
 import { prefetchComponent } from "./lib/prefetch"
 import { SearchPalette, SearchTrigger } from "./lib/search"
-import { DockGlyph } from "./lib/site-dock"
+import { modLabel } from "./lib/keys"
 import { theme, toggleSiteTheme } from "./lib/theme"
 import { dismissStarInvite, SiteToaster } from "./lib/notify"
 import { trackRecentPages } from "./lib/recent"
 import { applyHead, pageMeta, warmStructuredData } from "./lib/head"
+import { WorkingWordmark } from "./lib/working-wordmark"
 import "./pages/navigation.css"
 
 const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
 const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
+const Library = lazy(() => import("./pages/library"))
+const Frames = lazy(() => import("./pages/frames"))
 const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.Catalog })))
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
@@ -49,6 +52,8 @@ const prefetchedRoutes = new Set<string>()
 function preloadRoute(href: string): Promise<unknown> {
   const clean = href.split(/[?#]/, 1)[0]!.replace(/\/+$/, "") || "/"
   if (clean === "/") return Home.preload()
+  if (clean === "/library") return Library.preload()
+  if (isFrames(clean)) return Frames.preload()
   if (clean === "/components") return Catalog.preload()
   if (clean === "/blocks") return Blocks.preload()
   if (clean === "/templates") return Templates.preload()
@@ -100,7 +105,7 @@ function ThemeToggle() {
 
   return (
     <button
-      class="icon-btn theme-toggle chrome-glass"
+      class="icon-btn theme-toggle"
       onClick={(event) => revealTheme(event.currentTarget)}
       aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}
     >
@@ -132,7 +137,7 @@ function ThemeToggle() {
 
 function Logo() {
   return (
-    <a href="/" class="logo chrome-glass" aria-label="Sodium home">
+    <a href="/" class="logo" aria-label="Sodium home">
       <SodiumMark size={24} />
       <span>Sodium</span>
     </a>
@@ -142,52 +147,21 @@ function Logo() {
 function SiteChrome() {
   const [menu, setMenu] = createSignal(false)
   const [menuRequested, setMenuRequested] = createSignal(false)
-  const [tucked, setTucked] = createSignal(() => {
-    path()
-    menu()
-    return false
-  })
-  let chrome!: HTMLElement
-  const reveal = () => setTucked(false)
-  const warmMenu = () => {
-    void MobileMenu.preload().catch(() => {})
-  }
+  let nav: HTMLElement | undefined
+  let active: HTMLSpanElement | undefined
+  useSegmentedIndicator(
+    () => nav,
+    () => active,
+    path,
+    '[aria-current="page"]',
+  )
+  const warmMenu = () => void MobileMenu.preload().catch(() => {})
   const openMenu = () => {
     setMenuRequested(true)
     setMenu(true)
   }
-  createEffect(
-    () => [path(), menu()] as const,
-    ([pathname, open]) => {
-      if (pathname === "/" || open) return
-      let edge = Math.max(0, scrollY)
-      const dock = chrome.querySelector<HTMLElement>(".site-dock")
-      const scroll = () => {
-        const top = Math.max(0, scrollY)
-        if (top > 80 && Math.abs(top - edge) < 24) return
-        setTucked(top > 80 && top > edge && !dock?.matches(":has(:focus-visible)"))
-        edge = top
-      }
-      const approach = (event: PointerEvent) => {
-        if (event.pointerType === "mouse" && !event.buttons && event.clientY >= innerHeight - 8) reveal()
-      }
-      dock?.addEventListener("focusin", reveal)
-      window.addEventListener("scroll", scroll, { passive: true })
-      window.addEventListener("pointermove", approach, { passive: true })
-      return () => {
-        dock?.removeEventListener("focusin", reveal)
-        window.removeEventListener("scroll", scroll)
-        window.removeEventListener("pointermove", approach)
-      }
-    },
-  )
-  const destinations = SECTIONS.map((section) => ({
-    ...section,
-    id: section.href,
-    icon: <DockGlyph icon={section.icon} />,
-  }))
   onSettled(() => {
-    const narrow = matchMedia("(max-width: 960px)")
+    const narrow = matchMedia("(max-width: 1023px)")
     const closeWideMenu = () => {
       if (!narrow.matches) setMenu(false)
     }
@@ -195,55 +169,49 @@ function SiteChrome() {
     return () => narrow.removeEventListener("change", closeWideMenu)
   })
   return (
-    <header
-      ref={chrome}
-      class="site-chrome"
-      data-agent-hidden
-      data-compact={path() !== "/" ? "" : undefined}
-      data-tucked={tucked() ? "" : undefined}
-    >
-      <Logo />
-      <div class="site-tools">
-        <GitHubLink />
-        <ThemeToggle />
+    <header class="site-chrome" data-agent-hidden>
+      <div class="site-bar">
+        <Logo />
+        <nav class="site-nav" aria-label="Main" ref={nav}>
+          <span class="nav-indicator" aria-hidden="true" ref={active} />
+          <For each={SECTIONS}>
+            {(section) => (
+              <a href={section.href} aria-current={section.match(path()) ? "page" : undefined}>
+                {section.label}
+              </a>
+            )}
+          </For>
+        </nav>
+        <div class="site-tools">
+          <SearchTrigger>
+            <SearchIcon />
+            <kbd>{modLabel}K</kbd>
+          </SearchTrigger>
+          <GitHubLink />
+          <ThemeToggle />
+          <button
+            type="button"
+            class="icon-btn menu-trigger"
+            aria-label="Open menu"
+            aria-expanded={menu() ? "true" : "false"}
+            onPointerEnter={warmMenu}
+            onFocus={warmMenu}
+            onPointerDown={warmMenu}
+            onClick={openMenu}
+          >
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2.5 6.5h15M2.5 13.5h15" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <Show when={tucked()}>
-        <button
-          type="button"
-          class="dock-handle"
-          aria-label="Show navigation"
-          title="Show navigation"
-          onClick={(event) => {
-            reveal()
-            if (event.detail === 0) chrome.querySelector<HTMLElement>(".site-dock a")?.focus({ preventScroll: true })
-          }}
-        />
-      </Show>
-      <FloatingDock
-        mode="navigation"
-        class="site-dock chrome-glass"
-        label="Main"
-        items={destinations}
-        value={SECTIONS.find((section) => section.match(path()))?.href}
-      >
-        <span class="dock-divider" aria-hidden="true" />
-        <SearchTrigger>
-          <FloatingDockContent icon={<DockGlyph icon="search" />} label="Search" shortLabel="Search" />
-        </SearchTrigger>
-        <button
-          type="button"
-          data-sd-dock-item=""
-          class="dock-menu-trigger"
-          aria-label="Open menu"
-          aria-expanded={menu() ? "true" : "false"}
-          onPointerEnter={warmMenu}
-          onFocus={warmMenu}
-          onPointerDown={warmMenu}
-          onClick={openMenu}
-        >
-          <FloatingDockContent icon={<DockGlyph icon="menu" />} label="Menu" shortLabel="Menu" />
-        </button>
-      </FloatingDock>
       <Show when={menuRequested()}>
         <Loading>
           <MobileMenu open={menu()} onOpenChange={setMenu} />
@@ -256,35 +224,17 @@ function SiteChrome() {
 function Footer() {
   return (
     <footer class="footer" data-agent-hidden>
+      <WorkingWordmark />
       <div class="footer-inner">
-        <a href="/" class="footer-brand" aria-label="Sodium home">
-          <SodiumMark size={20} />
-          <span class="footer-brand-name">Sodium</span>
-        </a>
-        <p class="footer-note">
-          MIT components and blocks on{" "}
-          <a href="https://ui-sdk.dev" class="lib-link">
-            <UiSdkIcon />
-            <span>UI SDK</span>
-          </a>
-          , for{" "}
-          <a href="https://react.dev" class="lib-link">
-            <ReactIcon />
-            <span>React</span>
-          </a>{" "}
-          and{" "}
-          <a href="https://www.solidjs.com" class="lib-link">
-            <SolidIcon />
-            <span>Solid</span>
-          </a>
-          .
-        </p>
+        <p class="footer-note">UI and motion for humans and agents.</p>
         <nav class="footer-links" aria-label="Footer">
           <a href={REPOSITORY} target="_blank" rel="noopener" onClick={dismissStarInvite}>
             GitHub
           </a>
           <a href="/recipes">Recipes</a>
           <a href="/playground">Playground</a>
+          <a href="/library">Library</a>
+          <a href="/frames/">Frames</a>
           <a href="/brand">Brand kit</a>
           <a href="/llms.txt" target="_blank">
             llms.txt
@@ -304,7 +254,7 @@ function App() {
       const link = (target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null
       if (!link || link.target || link.hasAttribute("download")) return
       const href = link.getAttribute("href")
-      if (!href || !href.startsWith("/") || /\.(json|md|txt|svg)$/.test(href)) return
+      if (!href || !href.startsWith("/") || isFrames(href) || /\.(json|md|txt|svg)$/.test(href)) return
       prefetchRoute(href)
     }
     const onPointer = (event: PointerEvent) => warm(event.target)
@@ -338,6 +288,8 @@ function App() {
   const isTemplatesIndex = () => path() === "/templates" || path() === "/templates/"
   const isFullWidth = () =>
     isHome() ||
+    meta()?.kind === "library" ||
+    meta()?.kind === "frames" ||
     isBlocksIndex() ||
     isBrand() ||
     isCatalog() ||
@@ -369,6 +321,12 @@ function App() {
               <>
                 <main class={["main-home", { "main-home-landing": isHome() }]}>
                   <Switch fallback={<Home />}>
+                    <Match when={meta()?.kind === "library"}>
+                      <Library />
+                    </Match>
+                    <Match when={meta()?.kind === "frames"}>
+                      <Frames />
+                    </Match>
                     <Match when={isCatalog()}>
                       <Catalog />
                     </Match>

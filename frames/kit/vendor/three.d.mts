@@ -1,0 +1,5 @@
+export * from "three"
+export { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+export { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+export { GLTFExporter } from "three/addons/exporters/GLTFExporter.js"
+export { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js"

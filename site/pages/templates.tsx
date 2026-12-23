@@ -1,3 +1,4 @@
+import { itemPictures } from "../lib/stills"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { Dynamic } from "@solidjs/web"
 import { installPrompt, partsOf, type RegistryItem } from "../lib/catalog.ts"
@@ -292,6 +293,8 @@ function TemplatePanel(props: { item: RegistryItem }) {
   )
 }
 
+const covers = itemPictures(TEMPLATES, ["event-landing", "product-landing", "saas-landing", "portfolio"])
+
 function Templates() {
   const [selected, setSelected] = createSignal(templateFromHash() ?? TEMPLATES[0]!.name)
   const active = createMemo(() => TEMPLATES.find((item) => item.name === selected()) ?? TEMPLATES[0]!)
@@ -328,7 +331,7 @@ function Templates() {
 
   return (
     <article class="showcase templates-showcase">
-      <ShowcaseHead title="Templates" count={TEMPLATES.length} />
+      <ShowcaseHead title="Templates" count={TEMPLATES.length} pictures={covers} />
       <div class="template-tabs" role="tablist" aria-label="Templates" data-agent-hidden ref={tablist}>
         <For each={TEMPLATES}>
           {(item, index) => {

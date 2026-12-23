@@ -1,0 +1,43 @@
+.working-wordmark {
+  --wordmark-pale: color-mix(in oklab, var(--site-ink) 14%, var(--site-canvas));
+  width: 100%;
+  max-width: var(--site-wide);
+  margin-inline: auto;
+}
+.working-wordmark > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.working-wordmark :is(.wordmark-track, .wordmark-ring) {
+  fill: none;
+  stroke: var(--wordmark-pale);
+  stroke-width: 76;
+}
+.working-wordmark .wordmark-ring {
+  stroke: var(--site-ink);
+}
+.wordmark-ink {
+  fill: var(--site-ink);
+}
+.wordmark-page {
+  fill: var(--site-canvas);
+}
+.wordmark-dim {
+  fill: color-mix(in oklab, var(--site-ink) 45%, var(--site-canvas));
+}
+.wordmark-pale {
+  fill: var(--wordmark-pale);
+}
+.wordmark-grip {
+  fill: var(--site-canvas);
+  stroke: var(--site-ink);
+  stroke-width: 8;
+}
+.wordmark-dot {
+  fill: var(--site-signal);
+}
+.working-wordmark text {
+  font: 760 236px var(--site-font-display);
+}
