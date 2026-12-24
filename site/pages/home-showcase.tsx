@@ -1,7 +1,7 @@
 import "./showcase.css"
 import { itemHref } from "../lib/catalog.ts"
 import "./home-showcase.css"
-import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
+import { createSignal, createEffect, createMemo, Errored, For, lazy, Loading, onSettled, Show, untrack } from "solid-js"
 import type { JSX } from "@solidjs/web"
 import { Dynamic } from "@solidjs/web"
 import { getItem, type RegistryItem } from "../lib/catalog.ts"
@@ -11,6 +11,7 @@ import { ArrowIcon, ClearIcon, CodeIcon, SearchIcon } from "../lib/icons"
 import { framework } from "../lib/framework"
 import { usePageCommands } from "../lib/commands"
 import { joinJourney } from "../lib/journey"
+import { mountTurn } from "../lib/mount-nearby"
 import { clamp } from "../lib/scene"
 
 type ExamplesModule = typeof import("../lib/examples")
@@ -124,15 +125,12 @@ export function FitPreview(props: { block?: boolean; item?: string; layoutWidth?
       const scale = Math.min(1, availableW / naturalW, availableH / naturalH)
       chassis.style.setProperty("--fit-natural-w", `${naturalW}px`)
       chassis.style.setProperty("--fit-natural-h", `${naturalH}px`)
-      chassis.style.setProperty("--fit-w", `${naturalW * scale}px`)
-      chassis.style.setProperty("--fit-h", `${naturalH * scale}px`)
       chassis.style.setProperty("--fit-scale", String(scale))
       frame.dataset.fitReady = ""
     }
     const observer = new ResizeObserver(measure)
     observer.observe(frame)
     observer.observe(natural)
-    measure()
     return () => observer.disconnect()
   })
   return (
@@ -174,7 +172,7 @@ export function usePreviewVisibility(root: () => HTMLElement | undefined) {
         approaching = entries.at(-1)!.isIntersecting
         sync()
       },
-      { rootMargin: "120px" },
+      { rootMargin: "100% 0px" },
     )
     const observe = new IntersectionObserver(
       (entries) => {
@@ -209,6 +207,7 @@ export function HomeShowcase() {
   let list!: HTMLDivElement
   let selector!: HTMLSpanElement
   const { near, visible, autoplay } = usePreviewVisibility(() => root)
+  const [mounted, setMounted] = createSignal(false)
   const [query, setQuery] = createSignal("")
   const [scene, setScene] = createSignal<Scene>({ item: getItem(FEATURED[0])!, id: 0 })
   const [opened, setOpened] = createSignal(false)
@@ -265,7 +264,8 @@ export function HomeShowcase() {
       if (intent !== selection) return
       setScene((old) => ({ item, id: old.id + 1 }))
     }
-    void preloadExample(item).then(commit, commit)
+    const settled = () => (user ? undefined : mountTurn(() => intent !== selection))
+    void preloadExample(item).then(settled, settled).then(commit)
   }
   let journey: ReturnType<typeof joinJourney> | undefined
   const marker = () => {
@@ -434,6 +434,20 @@ export function HomeShowcase() {
       return () => cancelAnimationFrame(frame)
     },
   )
+  createEffect(near, (isNear) => {
+    if (!isNear) return
+    let live = true
+    const wait = () => mountTurn(() => !live || visible())
+    void preloadExample(untrack(active))
+      .then(wait, wait)
+      .then(() => {
+        if (live) setMounted(true)
+      })
+    return () => {
+      live = false
+      setMounted(false)
+    }
+  })
   createEffect(
     () => ({ isNear: near(), item: active() }),
     ({ isNear, item }) => {
@@ -538,7 +552,7 @@ export function HomeShowcase() {
               </a>
             </div>
             <div class="workbench-viewport stage-demo">
-              <Show when={near()} fallback={<DemoSkeleton />}>
+              <Show when={mounted()} fallback={<DemoSkeleton />}>
                 <For each={[scene()]}>
                   {(entry) => (
                     <div class="workbench-preview">

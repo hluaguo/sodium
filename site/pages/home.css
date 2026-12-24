@@ -43,7 +43,7 @@
   color: var(--sd-fg);
   scroll-margin-top: 1rem;
 }
-:is(.hero-track, .home-band) + .home-band {
+:is(.home-hero, .home-band) + .home-band {
   margin-top: clamp(3rem, 7svh, 6rem);
 }
 .home-band-inner {
@@ -365,21 +365,17 @@
   }
 }
 .journey-thread {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 auto auto 0;
   z-index: 29;
-  width: 100%;
-  height: 100%;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
   fill: none;
   stroke: var(--site-signal);
   stroke-width: 3;
   stroke-linecap: round;
   pointer-events: none;
-}
-@media (max-width: 759px) {
-  .journey-thread {
-    stroke-width: 2;
-  }
 }
 .journey-dot {
   position: fixed;
@@ -397,7 +393,6 @@
   position: absolute;
 }
 :root[data-journey] .hero-handle::before,
-:root[data-journey] .run-ball,
 :root[data-journey] .wordmark-dot {
   visibility: hidden;
 }

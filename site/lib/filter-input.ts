@@ -1,7 +1,11 @@
 import { usePageCommands } from "./commands"
 
 export function useFilterInput(props: { noun: string; query: () => string; setQuery: (value: string) => void }) {
-  let input: HTMLInputElement | undefined
+  const inputs = new Set<HTMLInputElement>()
+  const inView = (input: HTMLInputElement) => {
+    const { x, y, width, height } = input.getBoundingClientRect()
+    return document.elementFromPoint(x + width / 2, y + height / 2) === input
+  }
   usePageCommands(() => [
     {
       id: "filter",
@@ -10,6 +14,9 @@ export function useFilterInput(props: { noun: string; query: () => string; setQu
       key: "/",
       keywords: ["filter", "find", "narrow"],
       run() {
+        for (const input of inputs) if (!input.isConnected) inputs.delete(input)
+        const all = [...inputs]
+        const input = all.find(inView) ?? all.find((input) => input.checkVisibility({ visibilityProperty: true }))
         input?.focus()
         input?.select()
       },
@@ -25,10 +32,10 @@ export function useFilterInput(props: { noun: string; query: () => string; setQu
       if (event.key !== "Escape") return
       event.preventDefault()
       if (props.query()) props.setQuery("")
-      else input?.blur()
+      else (event.target as HTMLElement).blur()
     },
     filterRef: (el: HTMLInputElement) => {
-      input = el
+      inputs.add(el)
     },
   }
 }

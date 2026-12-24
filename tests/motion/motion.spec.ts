@@ -922,6 +922,17 @@ async function checkHeroCurve(page: Page) {
     const box = (await handle.boundingBox())!
     return [box.x + box.width / 2, box.y + box.height / 2] as const
   }
+  let resting = ""
+  await expect
+    .poll(
+      async () => {
+        const before = resting
+        resting = await easing()
+        return resting === before
+      },
+      { message: "The curve should rest between its own moves", intervals: [150] },
+    )
+    .toBe(true)
   await page.mouse.move(...(await grip()))
   await page.mouse.down()
   await page.mouse.move(900, 200, { steps: 6 })
@@ -934,15 +945,6 @@ async function checkHeroCurve(page: Page) {
   const dragged = await easing()
   await handle.press("Enter")
   await expect.poll(easing, { message: "A press should pull the next curve" }).not.toBe(dragged)
-  const film = hero.getByRole("link", { name: "Through the Letter" })
-  await expect(film).toHaveAttribute("inert", "")
-  await page.evaluate(() => {
-    const track = document.querySelector<HTMLElement>(".hero-track")!
-    scrollTo({ top: track.offsetHeight - innerHeight, behavior: "instant" })
-  })
-  await expect(film).not.toHaveAttribute("inert", "")
-  await expect(film).toHaveAttribute("href", "/frames/through-letter")
-  await expect(handle).toHaveAttribute("inert", "")
 }
 
 async function checkJourney(page: Page) {
@@ -967,14 +969,13 @@ async function checkJourney(page: Page) {
     }, area)
     await expect.poll(() => gap(target), { timeout, message: `The dot should arrive at ${target}` }).toBeLessThan(reach)
   }
-  await visit(".hero-track", ".hero-handle", 4)
-  await visit(".home-run", ".run-ball", 4)
+  await visit(".home-hero", ".hero-handle", 4)
   await visit(".home-showcase", '.workbench-group button[aria-current="true"]', 160)
   await visit(".home-exhibit-section", ".theater-progress", 160)
   await visit(".home-faq", '.home-faq [data-slot="accordion-trigger"][aria-expanded="true"]', 320)
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }))
   await expect.poll(() => gap(".wordmark-dot"), { timeout }).toBeLessThan(40)
-  await visit(".hero-track", ".hero-handle", 4)
+  await visit(".home-hero", ".hero-handle", 4)
   for (const [width, height] of [
     [320, 568],
     [390, 844],
@@ -983,22 +984,13 @@ async function checkJourney(page: Page) {
     [1280, 720],
   ] as const) {
     await page.setViewportSize({ width, height })
-    await visit(".hero-track", ".hero-handle", 4)
-    await visit(".home-run", ".run-ball", 4)
-    await page.evaluate(() => {
-      const box = document.querySelector(".home-run")!.getBoundingClientRect()
-      scrollTo({ top: scrollY + box.bottom - innerHeight, behavior: "instant" })
-    })
-    await expect
-      .poll(
-        async () => {
-          const ball = (await page.locator(".run-ball").boundingBox())!
-          return ball.x < width * 0.2 && ball.y > height * 0.6 && ball.y + ball.height <= height
-        },
-        { timeout, message: "The ball should finish its roll on the screen" },
-      )
-      .toBe(true)
-    if (width < 760) await visit(".home-exhibit-section", '.exhibit-tabs [aria-pressed="true"]', 80)
+    if (width < 760) {
+      await expect(dot).toBeHidden()
+      await expect(page.locator("html")).not.toHaveAttribute("data-journey")
+      await expect(page.locator(".journey-thread path")).toHaveCSS("opacity", "0")
+      continue
+    }
+    await visit(".home-hero", ".hero-handle", 4)
     for (const [leaving, entering] of [
       [".home-direct", ".home-features"],
       [".home-features", ".home-faq"],
@@ -1035,7 +1027,7 @@ async function checkJourney(page: Page) {
         `The dot should stay on the screen and pass beside the ${entering} text at ${width}px (${nearest})`,
       )
     }
-    if (width > 760) continue
+    if (width !== 844) continue
     await visit(".home-finale", ".home-finale", 400)
     await page.mouse.move(width - 40, height / 2)
     await expect
@@ -1055,7 +1047,6 @@ async function checkJourney(page: Page) {
   }
   await page.emulateMedia({ reducedMotion: "reduce" })
   await expect(dot).toBeHidden()
-  await expect(page.locator(".run-ball")).toHaveCSS("visibility", "visible")
 }
 
 async function checkDarkSection(page: Page) {
@@ -1191,7 +1182,8 @@ async function checkHomeTypefaces(page: Page) {
       const draw = proto[name]
       proto[name] = function (...args) {
         const family = /"([^"]+)"/.exec(this.font)?.[1]
-        if (args[0].trim() && family && !document.fonts.check(this.font)) drawn.add(family + " (not loaded)")
+        if (args[0].trim() && family && !document.fonts.check(this.font.split(",")[0]!))
+          drawn.add(family + " (not loaded)")
         else if (args[0].trim() && family) {
           const face = Array.from(document.fonts).some((item) => item.family.replaceAll('"', "") === family)
           drawn.add(face ? family : family + " (not declared)")
@@ -1209,10 +1201,6 @@ async function checkHomeTypefaces(page: Page) {
     await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y)
     await page.waitForTimeout(120)
   }
-  for (const film of await page.locator(".run-film").all()) {
-    await film.scrollIntoViewIfNeeded()
-    await film.hover({ force: true })
-  }
   await page.locator(".seam-pairs").getByRole("button", { name: "Map", exact: true }).click()
   await expect.poll(drawn, { timeout: 15_000 }).toContain("IM Fell Double Pica")
   await page.locator(".home-request").evaluate((el) => {
@@ -1225,65 +1213,70 @@ async function checkHomeTypefaces(page: Page) {
         .filter((face) => face.status === "loaded")
         .map((face) => face.family.replaceAll('"', "")),
     )
-  await expect
-    .poll(loaded, { timeout: 15_000 })
-    .toEqual(expect.arrayContaining(["Inter Tight Variable", "League Gothic", "EB Garamond Variable", "Tinos"]))
+  await expect.poll(loaded, { timeout: 15_000 }).toEqual(expect.arrayContaining(["EB Garamond Variable", "Tinos"]))
   assert.ok(!(await loaded()).includes("Special Elite"), "The home page should load only the faces its films use")
   assert.deepEqual(
     (await drawn()).filter((family) => family.endsWith(")")),
     [],
     "A home page film drew text before its typeface arrived. Add the face to its filmFonts call and to site/lib/film-fonts.ts",
   )
-  await expectFilmFacesHeld(page, [
-    "Inter Tight Variable",
-    "League Gothic",
-    "Jost Variable",
-    "EB Garamond Variable",
-    "Tinos",
-  ])
+  await expectFilmFacesHeld(page, ["EB Garamond Variable", "Tinos"])
 }
 
-async function checkFilmBelt(page: Page) {
+async function checkJourneyPace(page: Page) {
+  const step = 32
   await page.addInitScript(() => {
-    const drawn = new Map<unknown, number>()
-    Object.assign(window, { creditDraws: drawn })
-    const proto = CanvasRenderingContext2D.prototype
-    const name = "fillText"
-    const draw = proto[name]
-    proto[name] = function (...args) {
-      if (this.canvas.closest('[href="/frames/cut-paper"]') && args[0].startsWith("Directed by")) {
-        const now = document.timeline.currentTime
-        drawn.set(now, (drawn.get(now) ?? 0) + 1)
+    const request = window.requestAnimationFrame.bind(window)
+    let last = 0
+    let steady = 0
+    window.requestAnimationFrame = (draw) =>
+      request((now) => {
+        if (now !== last) steady += 1000 / 60
+        last = now
+        draw(steady)
+      })
+  })
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto("/")
+    await expect(page.locator(".journey-dot")).toBeVisible({ visible: width >= 760 })
+    const leaps = await page.evaluate(async (step) => {
+      const frame = () => new Promise(requestAnimationFrame)
+      const shift = (selector: string) => {
+        const { e, f } = new DOMMatrix(getComputedStyle(document.querySelector(selector)!).transform)
+        return [e, f] as const
       }
-      return draw.apply(this, args)
-    }
-  })
-  let release = () => {}
-  const held = new Promise<void>((done) => {
-    release = done
-  })
-  await page.route(/cut-paper.*\.js/, async (route) => {
-    await held
-    await route.continue()
-  })
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto("/")
-  const belt = page.locator(".home-run")
-  const film = belt.locator('[href="/frames/cut-paper"]')
-  const roll = (to: number) =>
-    belt.evaluate((el, at) => {
-      const { top, height } = el.getBoundingClientRect()
-      scrollTo({ top: scrollY + top + (height - innerHeight) * at, behavior: "instant" })
-    }, to)
-  for (const to of [1, 0.4, 1]) {
-    await roll(to)
-    await (to === 1 ? expect(film).toHaveAttribute("data-lit") : expect(film).not.toHaveAttribute("data-lit"))
+      const spot = () => {
+        const box = document.querySelector(".journey-dot")!.getBoundingClientRect()
+        return [box.x + box.width / 2, box.y + box.height / 2] as const
+      }
+      const probes = {
+        dot: spot,
+        request: () => shift(".request-view h2"),
+      }
+      const found = Object.entries(probes).map(([name, read]) => ({ name, read, last: read(), most: 0, at: 0 }))
+      const end = document.querySelector(".home-finale")!.getBoundingClientRect().top + scrollY - innerHeight
+      for (let top = 0; top < end; top += step) {
+        scrollTo({ top, behavior: "instant" })
+        await frame()
+        for (const probe of found) {
+          const now = probe.read()
+          const leap = Math.hypot(now[0] - probe.last[0], now[1] - probe.last[1])
+          if (leap > probe.most) Object.assign(probe, { most: leap, at: top })
+          probe.last = now
+        }
+      }
+      return found.map(({ name, most, at }) => ({ name, ratio: most / step, at }))
+    }, step)
+    for (const { name, ratio, at } of leaps)
+      assert(
+        ratio < (name === "dot" ? 5 : 3.5),
+        `The ${name} moves ${ratio.toFixed(1)}x the scroll at ${at}px on a ${width}px screen. Give its beat more screens in scrollScript, ease it with cruise, or remove the jump`,
+      )
   }
-  release()
-  const draws = () =>
-    page.evaluate(() => [...(window as unknown as { creditDraws: Map<unknown, number> }).creditDraws.values()])
-  await expect.poll(async () => (await draws()).length, { timeout: 20_000 }).toBeGreaterThan(5)
-  assert.equal(Math.max(...(await draws())), 1, "A film asked for twice while loading should still have one player")
 }
 
 async function checkHome(page: Page) {
@@ -1304,6 +1297,7 @@ async function checkHome(page: Page) {
     await hero.waitFor()
     const initial = await bandBackgrounds()
     const next = colorScheme === "light" ? "dark" : "light"
+    await page.getByRole("banner").getByRole("button", { name: "Menu", exact: true }).click()
     await page.getByRole("button", { name: `Use ${next} theme`, exact: true }).click()
     const toggled = await bandBackgrounds()
     assert.notEqual(toggled[0], initial[0], "Toggling the theme must change the hero's computed background")
@@ -1382,7 +1376,7 @@ async function checkTheater(page: Page, width: number, height: number) {
   const headings = await page
     .locator(".home-hero-copy, .home-heading > h2, .footer-inner")
     .evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().left))
-  assert.equal(headings.length, 9)
+  assert.equal(headings.length, 8)
   assert.ok(Math.max(...headings) - Math.min(...headings) < 1, `Homepage left edges differ at ${width}px`)
   const theater = page.locator(".home-exhibit-section")
   await theater.scrollIntoViewIfNeeded()
@@ -1537,7 +1531,7 @@ test.describe("shared", () => {
   test("home finale", ({ page }) => checkHomeFinale(page))
   test("home", ({ page }) => checkHome(page))
   test("home typefaces", ({ page }) => checkHomeTypefaces(page))
-  test("film belt", ({ page }) => checkFilmBelt(page))
+  test("home journey pace", ({ page }) => checkJourneyPace(page))
   test("film seam", ({ page }) => checkFilmSeam(page))
   test("shelf", ({ page }) => checkShelf(page))
 })

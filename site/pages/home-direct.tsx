@@ -4,6 +4,8 @@ import type { Player } from "../../frames/kit/shared/playback"
 import { paint, type Motion } from "../../frames/kit/shared/frame"
 import type { Take } from "../lib/direct-take"
 import { joinJourney, travelling } from "../lib/journey"
+import { tintBar } from "../lib/page-tools"
+import { mountTurn } from "../lib/mount-nearby"
 import { ArrowIcon, PlayIcon } from "../lib/icons"
 import { CopyButton } from "../lib/copy"
 import { filmFonts } from "../lib/film-fonts"
@@ -103,7 +105,12 @@ export function HomeDirect() {
     if (!approaching || pending || director) return
     pending = true
     void Promise.all([import("../lib/direct-take"), filmFonts("book", "mono")])
-      .then(([module]) => {
+      .then(async ([module]) => {
+        await mountTurn(() => disposed)
+        if (disposed) return
+        const last = takes.at(-1)!
+        paint(layer(160, 90).getContext("2d")!, module.directTake(last).film, last.preview / 80)
+        await mountTurn(() => disposed)
         if (disposed) return
         director = module
         show(selected(), autoplay() && !touched)
@@ -123,6 +130,7 @@ export function HomeDirect() {
       player.play()
     }
   })
+  onSettled(() => tintBar(root))
   onSettled(() => {
     let pen: CanvasRenderingContext2D
     let color = tokens(edit, palette)
@@ -136,11 +144,11 @@ export function HomeDirect() {
         color = tokens(edit, palette)
         face = getComputedStyle(edit).getPropertyValue("--site-font-display")
       },
-      draw({ width, height }, dt) {
+      draw({ width, height, still }, dt) {
         pen.clearRect(0, 0, width, height)
         const pad = Math.min(24, width * 0.05)
         const needle = mix(pad, width - pad, position)
-        journey.move({ x: needle, y: 8, width: 18 })
+        journey.move({ x: needle, y: 10, width: 18 })
         if (!film || !sheet) return false
         atlas ??= layer(160 * thumbs, 90)
         const tray = atlas.getContext("2d")!
@@ -148,6 +156,7 @@ export function HomeDirect() {
           paint(sheet, film, (drawn + 0.5) / thumbs)
           tray.drawImage(sheet.canvas, drawn * 160, 0)
         }
+        if (still && drawn < thumbs) requestAnimationFrame(timeline.wake)
         if (!edges.length || !dt) edges = [...cuts]
         edges = edges.map((edge, i) => follow(edge, cuts[i]!, dt, 11))
         head = position * film.duration
@@ -191,7 +200,7 @@ export function HomeDirect() {
         pen.fillRect(needle - 1.5, 0, 3, height)
         if (!travelling()) {
           pen.beginPath()
-          pen.arc(needle, 8, 9, 0, 7)
+          pen.arc(needle, 10, 9, 0, 7)
           pen.fill()
         }
         return drawn < thumbs || edges.some((edge, i) => edge !== cuts[i])

@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { redirects } from "../site/lib/redirects.ts"
 import { LIBRARY_TYPES, SECTIONS } from "../site/lib/nav-sections.ts"
+import { loadFirstPaint } from "./first-paint.ts"
 import { routeEntryKeys } from "./route-entries.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
@@ -678,7 +679,8 @@ function render(template: string, meta: PageMeta) {
       .map((m) => `<link rel="alternate" type="text/markdown" href="${esc(m.href)}" title="${esc(m.title)}" />`),
     `<script type="application/ld+json" data-page="${meta.path}">${structuredData(meta, modified(meta))}</script>`,
   ]
-  return head(template, tags).replace('<div id="app"></div>', `<div id="app">${page(meta)}</div>`)
+  const first = meta.item ? firstPaint(meta.path, meta.item.name) : ""
+  return head(template, tags).replace('<div id="app"></div>', () => `<div id="app">${page(meta)}${first}</div>`)
 }
 
 function renderNotFound(template: string) {
@@ -717,6 +719,7 @@ const licenses = await Promise.all(
 )
 await write("font-licenses.txt", licenses.join("\n\n"))
 
+const { firstPaint, close } = await loadFirstPaint()
 const paths = sitePaths()
 const routeRules = Array.from(redirects, ([from, to]) => {
   if (paths.includes(from) || !paths.includes(to))
@@ -731,6 +734,7 @@ async function writePage(path: string) {
   if (meta.kind !== "home") await write(socialImage(meta).path.slice(1), await socialCard(meta))
 }
 for (let index = 0; index < paths.length; index += 4) await Promise.all(paths.slice(index, index + 4).map(writePage))
+await close()
 await write("404.html", renderNotFound(template))
 await write(
   "sitemap.xml",

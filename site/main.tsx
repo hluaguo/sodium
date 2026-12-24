@@ -10,5 +10,7 @@ import { App } from "./app"
 registerTools(agent, { allow: () => true })
 
 const root = document.getElementById("app")!
+const first = root.querySelector("[data-first-paint] > .bench")
+const arrival = location.pathname
 root.replaceChildren()
-render(() => <App />, root)
+render(() => <App first={() => (location.pathname === arrival ? first : null)} />, root)

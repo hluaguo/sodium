@@ -37,6 +37,7 @@ export const basket = createMemo<BasketItem[]>(() => [
   }),
 ])
 const ids = createMemo(() => new Set(basket().map((item) => item.id)))
+export const pieces = (count: number) => `${count} ${count === 1 ? "piece" : "pieces"}`
 export const inBasket = (id: string) => ids().has(id)
 
 let source: DOMRect | undefined

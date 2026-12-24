@@ -5,10 +5,10 @@ import chart from "../../frames/kit/library/posters/sea-chart.webp"
 import sole from "../../frames/kit/library/posters/instant-sole.webp"
 import kiln from "../../frames/kit/library/posters/kiln-turn.webp"
 import { joinJourney, startJourney, travelling } from "../lib/journey"
+import { tintBar } from "../lib/page-tools"
 import { between, createScene, follow, glide, mix } from "../lib/scene"
 import { HomeDirect } from "./home-direct"
 import { HomeHero } from "./home-hero"
-import { HomeRun } from "./home-run"
 import { HomeRequest } from "./home-request"
 import { HomeSeam } from "./home-seam"
 import { HomeFeatures } from "./home-features"
@@ -41,7 +41,7 @@ function setupLamp(view: HTMLElement, lit: HTMLElement) {
   let x = -1
   let y = -1
   let size = 0
-  const journey = joinJourney(view, { bloom: true, exit: "right", arrive: () => lamp.wake() })
+  const journey = joinJourney(view, { bloom: true, exit: "left", arrive: () => lamp.wake() })
   const lamp = createScene(view, {
     draw({ width, height, time, over, still, x: px, y: py }, dt) {
       const leg = Math.min(stops.length - 1.001, time / 1.7)
@@ -55,7 +55,7 @@ function setupLamp(view: HTMLElement, lit: HTMLElement) {
       y = dt && y >= 0 ? follow(y, ty, dt, 9) : ty
       size = dt ? follow(size, reach, dt, 5) : reach
       journey.move({ x, y, width: size * 2 })
-      const glow = size * (travelling() ? between(journey.weight(), 0.88, 1) : 1)
+      const glow = size * (travelling() ? journey.light() : 1)
       const mask = `radial-gradient(circle at ${x.toFixed(1)}px ${y.toFixed(1)}px, #000 ${glow * 0.72}px, transparent ${glow}px)`
       lit.style.maskImage = mask
       return time < stops.length * 1.7 || Math.abs(x - tx) + Math.abs(y - ty) + Math.abs(size - reach) > 0.5
@@ -85,6 +85,7 @@ function HomeFinale() {
   const command = () =>
     `npm install ${FRAMEWORK_INFO[framework()].packages.filter((p) => p.startsWith("@ui-sdk/")).join(" ")}`
   onSettled(() => setupLamp(view, lit))
+  onSettled(() => tintBar(view))
   onSettled(() => () => {
     attempts.next()
     clearTimeout(timer)
@@ -151,7 +152,6 @@ function Home() {
   return (
     <div class="home" ref={root}>
       <HomeHero />
-      <HomeRun />
       <HomeShowcase />
       <HomeExhibit />
       <HomeRequest />

@@ -4,7 +4,10 @@ import { benchFor, benchItems, type BenchItem } from "./bench"
 import { usePageCommands } from "./commands"
 import { matchesCollection } from "./discovery"
 import { useFilterInput } from "./filter-input"
-import { ArrowLeftIcon, ClearIcon, FilterIcon } from "./icons"
+import { inBasket, toggleBasket } from "./basket"
+import { CheckIcon } from "./copy"
+import { ArrowLeftIcon, ClearIcon, FilterIcon, PlusIcon } from "./icons"
+import { PageTools } from "./page-tools"
 import { prefetchComponent } from "./prefetch"
 import { groupBy } from "./shelf"
 import "./bench.css"
@@ -27,7 +30,7 @@ function StepIcon(props: { next?: boolean }) {
   )
 }
 
-export default function BenchList(props: { id: string }) {
+export default function BenchList(props: { id: string; preview?: boolean }) {
   let list!: HTMLDivElement
   const [query, setQuery] = createSignal("")
   const bench = createMemo(() => benchFor(props.id))
@@ -109,78 +112,102 @@ export default function BenchList(props: { id: string }) {
       )}
     </Show>
   )
+  const back = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    navigate(bench().back, true)
+  }
+  const title = () => bench().item.title
+  const added = () => inBasket(props.id)
   return (
-    <nav class="bench-list" aria-label="Library items" data-agent-hidden>
-      <div class="bench-top">
-        <a
-          class="bench-back"
-          href={bench().back}
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-            event.preventDefault()
-            navigate(bench().back, true)
-          }}
-        >
+    <>
+      <PageTools mark={() => document.querySelector(".bench > .main h1")}>
+        <a class="bar-title" href={bench().back} aria-label={`Back from ${title()}`} data-dot onClick={back}>
           <ArrowLeftIcon />
-          {bench().narrowed ? "Results" : "Library"}
+          <span>{title()}</span>
         </a>
-        <span class="bench-place">
-          {index() + 1} / {bench().items.length}
-        </span>
         <Step item={previous()} label="Previous" />
         <Step item={next()} label="Next" next />
-      </div>
-      <div class="bench-find">
-        <FilterIcon />
-        <input
-          ref={(el) => search.filterRef(el)}
-          type="search"
-          aria-label="Find in the library"
-          aria-keyshortcuts="/"
-          placeholder="Find anything"
-          autocomplete="off"
-          value={query()}
-          onInput={(event) => setQuery(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              const first = found()?.[0]
-              if (first) navigate(first.href)
-            } else if (event.key === "ArrowDown") walk(event)
-            else search.onFilterKeyDown(event)
-          }}
-        />
-        <Show when={query()}>
-          <button type="button" aria-label="Clear" onClick={() => setQuery("")}>
-            <ClearIcon />
-          </button>
-        </Show>
-      </div>
-      <div class="bench-items" ref={list} onKeyDown={walk}>
-        <For each={sections()} keyed={(section) => section.title}>
-          {(section) => (
-            <section>
-              <Show when={section().title}>
-                <h2 data-toc-skip>{section().title}</h2>
-              </Show>
-              <For each={section().items}>
-                {(item) => (
-                  <a
-                    href={item.href}
-                    aria-current={item.id === props.id ? "page" : undefined}
-                    onPointerEnter={() => warm(item)}
-                    onFocus={() => warm(item)}
-                  >
-                    {item.title}
-                  </a>
-                )}
-              </For>
-            </section>
-          )}
-        </For>
-        <Show when={found()?.length === 0}>
-          <p>Nothing matches “{query().trim()}”.</p>
-        </Show>
-      </div>
-    </nav>
+        <button
+          type="button"
+          class="bar-add"
+          aria-label={`Add ${title()} to basket`}
+          aria-pressed={added() ? "true" : "false"}
+          onClick={() =>
+            toggleBasket(
+              props.id,
+              document.querySelector(".bench-work .stage, .bench-work > *, .bench .frames-site canvas"),
+            )
+          }
+        >
+          {added() ? <CheckIcon /> : <PlusIcon />}
+          <span>{added() ? "Added" : "Add"}</span>
+        </button>
+      </PageTools>
+      <nav class="bench-list" aria-label="Library items" data-agent-hidden>
+        <div class="bench-top">
+          <a class="bench-back" href={bench().back} onClick={back}>
+            <ArrowLeftIcon />
+            {bench().narrowed ? "Results" : "Library"}
+          </a>
+          <span class="bench-place">
+            {index() + 1} / {bench().items.length}
+          </span>
+          <Step item={previous()} label="Previous" />
+          <Step item={next()} label="Next" next />
+        </div>
+        <div class="bench-find">
+          <FilterIcon />
+          <input
+            ref={(el) => search.filterRef(el)}
+            type="search"
+            aria-label="Find in the library"
+            aria-keyshortcuts="/"
+            placeholder="Find anything"
+            autocomplete="off"
+            value={query()}
+            onInput={(event) => setQuery(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                const first = found()?.[0]
+                if (first) navigate(first.href)
+              } else if (event.key === "ArrowDown") walk(event)
+              else search.onFilterKeyDown(event)
+            }}
+          />
+          <Show when={query()}>
+            <button type="button" aria-label="Clear" onClick={() => setQuery("")}>
+              <ClearIcon />
+            </button>
+          </Show>
+        </div>
+        <div class="bench-items" ref={list} onKeyDown={walk}>
+          <For each={props.preview ? [] : sections()} keyed={(section) => section.title}>
+            {(section) => (
+              <section>
+                <Show when={section().title}>
+                  <h2 data-toc-skip>{section().title}</h2>
+                </Show>
+                <For each={section().items}>
+                  {(item) => (
+                    <a
+                      href={item.href}
+                      aria-current={item.id === props.id ? "page" : undefined}
+                      onPointerEnter={() => warm(item)}
+                      onFocus={() => warm(item)}
+                    >
+                      {item.title}
+                    </a>
+                  )}
+                </For>
+              </section>
+            )}
+          </For>
+          <Show when={found()?.length === 0}>
+            <p>Nothing matches “{query().trim()}”.</p>
+          </Show>
+        </div>
+      </nav>
+    </>
   )
 }

@@ -2,7 +2,7 @@ import { checkFoundations } from "./foundations.ts"
 import { checkEventLanding, checkProductLanding, checkSaasLanding } from "./landing-pages.ts"
 import { agentContract } from "../../sodium/registry/agents.ts"
 import assert from "node:assert/strict"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import {
   itemHref,
   uiItems,
@@ -1904,7 +1904,15 @@ async function checkPreviewTheme(page: Page, selector: string) {
   assert.deepEqual(mismatches, [], `Site styling leaked into ${selector}`)
 }
 
+const openPanel = async (page: Page, name: "Menu" | "Basket") => {
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: name === "Menu" ? "Menu" : /^Basket/, exact: true })
+    .click()
+}
+
 async function checkThemeToggle(page: Page) {
+  await openPanel(page, "Menu")
   await page.emulateMedia({ reducedMotion: "no-preference" })
   const reveal = await page.getByRole("button", { name: "Use dark theme" }).evaluate(async (button) => {
     if (!(button instanceof HTMLButtonElement)) throw new Error("Expected a theme button")
@@ -1939,42 +1947,107 @@ async function checkBasket(page: Page) {
     localStorage.setItem("sodium-frames/favorites", "split-flap")
   })
   await page.reload()
+  const trigger = page.getByRole("banner").getByRole("button", { name: /^Basket/ })
   const basket = page.getByRole("region", { name: "Basket" })
-  await expect(basket).toContainText("2 pieces")
+  await expect(trigger).toHaveAccessibleName("Basket, 2 pieces")
   const add = page.getByRole("button", { name: "Add Dog-Ear Bookmark to basket" })
   await add.click()
   await expect(add).toHaveAttribute("aria-pressed", "true")
-  await expect(basket).toContainText("3 pieces")
-  const fits = async () => {
-    const box = (await basket.boundingBox())!
-    assert.ok(box.x >= 0 && box.x + box.width <= 320, "The basket must fit a 320px screen")
-  }
-  await fits()
+  await expect(trigger).toHaveAccessibleName("Basket, 3 pieces")
   await page.reload()
   await expect(add).toHaveAttribute("aria-pressed", "true")
+  await trigger.click()
+  const box = (await basket.boundingBox())!
+  assert.ok(box.x >= 0 && box.x + box.width <= 320, "The basket must fit a 320px screen")
   await basket.getByRole("button", { name: "Copy command" }).click()
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe("npx sodium-mcp add component:split-flap dog-ear-bookmark frame:split-flap --framework react --tokens css")
-  const toggle = basket.getByRole("button", { name: "3 pieces" })
-  await toggle.click()
-  await fits()
   await basket.getByRole("button", { name: "Remove Dog-Ear Bookmark" }).click()
   await expect(add).toHaveAttribute("aria-pressed", "false")
   await expect(basket.getByRole("listitem")).toHaveCount(2)
   await page.keyboard.press("Escape")
-  await expect(basket.getByRole("listitem")).toHaveCount(0)
-  await basket.getByRole("button", { name: "2 pieces" }).click()
+  await expect(basket).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.click()
   await basket.getByRole("button", { name: "Empty basket" }).click()
-  await expect(basket).toBeHidden()
+  await expect(basket).toContainText("Your basket is empty")
+  await expect(trigger).toHaveAccessibleName("Basket")
   await page.reload()
   await expect(tiles(page)).toHaveCount(1)
-  await expect(basket).toBeHidden()
+  await expect(trigger).toHaveAccessibleName("Basket")
   await page.setViewportSize({ width: 1280, height: 844 })
   await page.goto("/frames/kiln-turn")
   await page.getByRole("button", { name: "Add to basket" }).click()
-  await expect(basket).toContainText("1 piece")
+  await expect(trigger).toHaveAccessibleName("Basket, 1 piece")
   await expect(page.getByRole("button", { name: "In your basket" })).toHaveAttribute("aria-pressed", "true")
+}
+
+async function checkBar(page: Page) {
+  const bar = page.getByRole("banner")
+  const main = bar.getByRole("navigation", { name: "Main", exact: true })
+  const down = (top: number) => page.evaluate((top) => scrollTo({ top, behavior: "instant" }), top)
+  const dotUnder = (target: Locator) =>
+    expect
+      .poll(async () => {
+        const [dot, box] = [(await page.locator(".bar-dot").boundingBox())!, (await target.boundingBox())!]
+        return Math.abs(dot.x + dot.width / 2 - box.x - box.width / 2)
+      }, "The dot should sit under the current name")
+      .toBeLessThan(2)
+  for (const width of [1280, 390]) {
+    const wide = width > 760
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto("/blocks")
+    await expect(tiles(page).first()).toBeAttached()
+    await expect(main).toBeVisible({ visible: wide })
+    if (wide) await dotUnder(main.getByRole("link", { name: "Library" }))
+    await down(1400)
+    await expect(main).toBeHidden()
+    const kind = wide
+      ? bar.getByRole("button", { name: "Interface", exact: true })
+      : bar.getByRole("combobox", { name: "Kind" })
+    await expect(kind).toBeVisible()
+    await dotUnder(kind)
+    if (wide) {
+      await bar.getByRole("searchbox").fill("nothing matches this")
+      await expect(page.locator(".showcase-empty")).toBeVisible()
+      await expect(bar.getByRole("searchbox"), "A short list must not take the filter away").toBeFocused()
+      await bar.getByRole("searchbox").fill("")
+      await bar.getByRole("button", { name: "Motion", exact: true }).click()
+    } else await kind.selectOption("motion")
+    await expect(page).toHaveURL("/motion")
+
+    await page.goto("/blocks/navbar")
+    await expect(page.locator(".component-api")).toBeAttached()
+    await down(700)
+    await expect(bar.getByRole("link", { name: "Back from Navbar" })).toBeVisible()
+    await bar.getByRole("button", { name: "Add Navbar to basket" }).click()
+    await expect(bar.getByRole("button", { name: "Basket, 1 piece" })).toBeVisible()
+    await bar.getByRole("button", { name: "Add Navbar to basket" }).click()
+    await bar.getByRole("link", { name: "Back from Navbar" }).click()
+    await expect(page).toHaveURL("/blocks")
+
+    await page.goto("/docs")
+    await page.getByRole("heading", { name: "Theming and styling" }).evaluate((node) => node.scrollIntoView())
+    const section = bar.getByRole("button", { name: "Theming and styling, back to top" })
+    await dotUnder(section)
+    await section.click()
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+
+    await openPanel(page, "Menu")
+    const menu = page.getByRole("group", { name: "Menu", exact: true })
+    await expect(menu.getByRole("link", { name: "Docs", exact: true })).toBeFocused()
+    await page.mouse.click(width / 2, 830)
+    await expect(menu).toHaveCount(0)
+    await openPanel(page, "Menu")
+    await menu.getByRole("link", { name: "Playground", exact: true }).click()
+    await expect(page).toHaveURL("/playground")
+    await expect(menu).toHaveCount(0)
+    const small = await bar
+      .locator(".site-tools button")
+      .evaluateAll((all) => all.filter((node) => node.getBoundingClientRect().width < 44).length)
+    assert.equal(small, 0, "Every button in the bar needs a 44px target")
+  }
 }
 
 async function checkBench(page: Page) {
@@ -2312,6 +2385,7 @@ async function checkGitHub(page: Page) {
   const repo = "https://github.com/hluaguo/sodium"
   await page.setViewportSize({ width: 1280, height: 844 })
   await page.goto("/")
+  await openPanel(page, "Menu")
   const header = page.getByRole("banner").getByRole("link", { name: "Star on GitHub 1,234 stars" })
   assert.equal(await header.getAttribute("href"), repo)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -2414,8 +2488,46 @@ const withoutErrors =
   }
 
 it.describe("shared", () => {
+  for (const width of [412, 1440])
+    it(`item pages keep their title in place while loading at ${width}px`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height: 900 } })
+      const waiting = await context.newPage()
+      const ready = await context.newPage()
+      await waiting.route(/\.js$/, (route) => route.abort())
+      const selectors = [
+        ".logo",
+        ".bench-back",
+        ".bench-place",
+        ".bench-kind",
+        ".bench-title h1",
+        ".lede",
+        ...(width > 760
+          ? ['.site-nav [aria-current="page"]', ".basket-button-label", ".bench-take .code", ".component-sources"]
+          : []),
+      ]
+      const read = async (page: Page, selector: string) => {
+        await page.evaluate(() => document.fonts.ready)
+        const target = page.locator(selector)
+        return { text: await target.innerText(), box: (await target.boundingBox())! }
+      }
+      for (const path of ["/components/button", "/blocks/navbar", "/templates/agent-studio", "/primitives/flick"]) {
+        await waiting.goto(siteUrl + path)
+        await ready.goto(siteUrl + path)
+        await expect(ready.locator(".bench-work > *").first()).toBeAttached()
+        for (const selector of selectors) {
+          const before = await read(waiting, selector)
+          const after = await read(ready, selector)
+          expect(before.text, path + " " + selector).toBe(after.text)
+          for (const side of ["x", "y", "width", "height"] as const)
+            expect(Math.abs(before.box[side] - after.box[side]), `${path} ${selector} ${side}`).toBeLessThanOrEqual(1)
+        }
+        await expect(waiting.locator(".bench-take")).toBeVisible({ visible: width > 760 })
+      }
+      await context.close()
+    })
   it("shelf", withoutErrors(checkShelf))
   it("basket", withoutErrors(checkBasket))
+  it("bar", withoutErrors(checkBar))
   it("bench", withoutErrors(checkBench))
   it("primitives", withoutErrors(checkPrimitives))
   it("motion recipes", withoutErrors(checkMotions))

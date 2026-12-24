@@ -4,12 +4,13 @@ import { Switch } from "@/components/ui/switch"
 import { setSoundEnabled } from "@/lib/sodium-sound"
 import { BasketButton } from "../lib/basket-button"
 import { leaveTrail } from "../lib/bench"
-import { ArrowIcon } from "../lib/icons"
+import { ArrowIcon, ChevronIcon } from "../lib/icons"
 import type { LibraryItem } from "../lib/library-index"
+import { PageTools } from "../lib/page-tools"
 import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
 import { posterOf } from "../lib/posters"
 import { prefetchComponent } from "../lib/prefetch"
-import { KINDS, noun, shelfTitle, SIZES } from "../lib/shelf"
+import { KINDS, noun, shelfTitle, SIZES, type Kind, type Size } from "../lib/shelf"
 import { useShelf } from "../lib/shelf-state"
 import { titlePictures } from "../lib/stills"
 import { AskWall } from "./ask-wall"
@@ -169,7 +170,8 @@ export default function Shelf() {
   let bar!: HTMLDivElement
   const shelf = useShelf((mutate) => {
     const top = stage?.getBoundingClientRect().top ?? 0
-    const line = bar.getBoundingClientRect().bottom
+    const chrome = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)
+    const line = Math.max(bar.getBoundingClientRect().bottom, chrome + 12)
     if (top < line) window.scrollBy({ top: top - line, behavior: "instant" })
     return flipVisibleCollection(stage, mutate)
   })
@@ -207,6 +209,45 @@ export default function Shelf() {
         leaveTrail({ href: shelf.href(), ids })
       }}
     >
+      <PageTools mark={() => bar}>
+        <div class="bar-kinds" role="group" aria-label="Kind">
+          <For each={KINDS}>
+            {(kind) => (
+              <button
+                type="button"
+                aria-pressed={shelf.place().kind === kind.value ? "true" : "false"}
+                data-dot={shelf.place().kind === kind.value ? "" : undefined}
+                onClick={() => shelf.setKind(kind.value)}
+              >
+                {kind.label}
+              </button>
+            )}
+          </For>
+        </div>
+        <label class="bar-select bar-kind" data-dot>
+          <select
+            aria-label="Kind"
+            value={shelf.place().kind}
+            onChange={(event) => shelf.setKind(event.currentTarget.value as Kind)}
+          >
+            <For each={KINDS}>{(kind) => <option value={kind.value}>{kind.label}</option>}</For>
+          </select>
+          <ChevronIcon />
+        </label>
+        <Show when={shelf.place().kind !== "motion"}>
+          <label class="bar-select bar-size">
+            <select
+              aria-label="Size"
+              value={shelf.place().size}
+              onChange={(event) => shelf.setSize(event.currentTarget.value as Size)}
+            >
+              <For each={SIZES}>{(size) => <option value={size.value}>{size.label}</option>}</For>
+            </select>
+            <ChevronIcon />
+          </label>
+        </Show>
+        <CollectionFilter {...shelf.search} placeholder={"Filter " + noun(shelf.place())} />
+      </PageTools>
       <Show when={title()} keyed>
         {(name) => <ShowcaseHead title={name} count={shelf.found().length} pictures={pictures(name)} />}
       </Show>

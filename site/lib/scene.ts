@@ -3,23 +3,30 @@ import { clamp, mix } from "../../frames/kit/shared/frame"
 export { clamp, mix }
 export const between = (t: number, from: number, to: number) => clamp((t - from) / (to - from))
 export const glide = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2)
+const ramp = 0.2
+export const cruise = (u: number) => {
+  const top = 1 / (1 - ramp)
+  if (u < ramp) return (top * u * u) / (2 * ramp)
+  if (u > 1 - ramp) return 1 - (top * (1 - u) ** 2) / (2 * ramp)
+  return top * (u - ramp / 2)
+}
+export const scrub = 20
+export function scrollScript<Name extends string>(beats: Record<Name, number>) {
+  const names = Object.keys(beats) as Name[]
+  const screens = names.reduce((sum, name) => sum + beats[name], 0)
+  let from = 0
+  const at = {} as Record<Name, readonly [from: number, to: number]>
+  for (const name of names) {
+    const to = from + beats[name] / screens
+    at[name] = [from, to]
+    from = to
+  }
+  return { at, screens }
+}
 export const settle = (u: number) => 1 - (1 - u) ** 4
 export const spring = (u: number) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.exp(-6.5 * u) * Math.cos(10 * u))
 export const follow = (from: number, to: number, dt: number, rate: number) =>
   Math.abs(to - from) < 0.0004 ? to : mix(from, to, 1 - Math.exp(-dt * rate))
-
-export const scrollRest = (urgent: () => boolean) =>
-  new Promise<void>((resolve) => {
-    let at = scrollY
-    let still = 0
-    const look = () => {
-      still = scrollY === at ? still + 1 : 0
-      at = scrollY
-      if (still > 10 || urgent()) resolve()
-      else requestAnimationFrame(look)
-    }
-    look()
-  })
 
 export type Scene = {
   width: number

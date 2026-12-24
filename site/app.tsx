@@ -1,41 +1,22 @@
-import {
-  lazy,
-  Loading,
-  Errored,
-  For,
-  createEffect,
-  createMemo,
-  createSignal,
-  Match,
-  onSettled,
-  Show,
-  Switch,
-} from "solid-js"
+import { lazy, Loading, Errored, createEffect, createMemo, Match, onSettled, Show, Switch } from "solid-js"
 import { path, RouteAnchor } from "./router"
-import { GitHubLink } from "./lib/github"
 import { REPOSITORY } from "./lib/repository"
-import { SodiumMark } from "./lib/brand"
-import { SearchIcon } from "./lib/icons"
-import { prefersReducedMotion, useSegmentedIndicator } from "./lib/motion"
-import { isFrames, SECTIONS } from "./lib/nav-sections"
+import { isFrames } from "./lib/nav-sections"
 import { isShelf } from "./lib/shelf"
 import { itemId } from "./lib/add-command"
 import { prefetchComponent } from "./lib/prefetch"
-import { SearchPalette, SearchTrigger } from "./lib/search"
-import { modLabel } from "./lib/keys"
-import { theme, toggleSiteTheme } from "./lib/theme"
+import { SearchPalette } from "./lib/search"
+import { SiteChrome } from "./site-chrome"
 import { dismissStarInvite, SiteToaster } from "./lib/notify"
 import { trackRecentPages } from "./lib/recent"
 import { applyHead, pageMeta, warmStructuredData } from "./lib/head"
 import { WorkingWordmark } from "./lib/working-wordmark"
-import "./pages/navigation.css"
 
 const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
 const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
 const PrimitivePage = lazy(() => import("./pages/primitive"))
 const Shelf = lazy(() => import("./pages/shelf"))
 const BenchList = lazy(() => import("./lib/bench-list"))
-const BasketTray = lazy(() => import("./lib/basket-tray"))
 const Frames = lazy(() => import("./pages/frames"))
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
@@ -45,7 +26,6 @@ const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: 
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
 const Sidebar = lazy(() => import("./lib/sidebar"))
 const Toc = lazy(() => import("./lib/toc").then((m) => ({ default: m.Toc })))
-const MobileMenu = lazy(() => import("./lib/mobile-menu"))
 const NotFound = lazy(() => import("./lib/not-found"))
 
 const prefetchedRoutes = new Set<string>()
@@ -80,145 +60,6 @@ function prefetchRoute(href: string) {
   })
 }
 
-function ThemeToggle() {
-  function revealTheme(button: HTMLButtonElement) {
-    if (
-      prefersReducedMotion() ||
-      !document.startViewTransition ||
-      !CSS.supports("selector(:active-view-transition-type(theme))")
-    ) {
-      toggleSiteTheme()
-      return
-    }
-
-    const { left, top, width, height } = button.getBoundingClientRect()
-    const x = left + width / 2
-    const y = top + height / 2
-    const transition = document.startViewTransition(() => {
-      document.documentElement.style.setProperty("--theme-origin", `${x}px ${y}px`)
-      transition.types.add("theme")
-      toggleSiteTheme()
-    })
-  }
-
-  return (
-    <button
-      class="icon-btn theme-toggle"
-      onClick={(event) => revealTheme(event.currentTarget)}
-      aria-label={theme() === "dark" ? "Use light theme" : "Use dark theme"}
-    >
-      <svg
-        data-visible={theme() === "light" ? "true" : "false"}
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        aria-hidden="true"
-      >
-        <path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7Z" stroke-linejoin="round" />
-      </svg>
-      <svg
-        data-visible={theme() === "dark" ? "true" : "false"}
-        viewBox="0 0 16 16"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        aria-hidden="true"
-      >
-        <circle cx="8" cy="8" r="3" />
-        <path d="M8 1.5v1.5m0 10v1.5M1.5 8H3m10 0h1.5M3.4 3.4l1 1m7.2 7.2 1 1m0-9.2-1 1m-7.2 7.2-1 1" />
-      </svg>
-    </button>
-  )
-}
-
-function Logo() {
-  return (
-    <a href="/" class="logo" aria-label="Sodium home">
-      <SodiumMark size={24} />
-      <span>Sodium</span>
-    </a>
-  )
-}
-
-function SiteChrome() {
-  const [menu, setMenu] = createSignal(false)
-  const [menuRequested, setMenuRequested] = createSignal(false)
-  let nav: HTMLElement | undefined
-  let active: HTMLSpanElement | undefined
-  useSegmentedIndicator(
-    () => nav,
-    () => active,
-    path,
-    '[aria-current="page"]',
-  )
-  const warmMenu = () => void MobileMenu.preload().catch(() => {})
-  const openMenu = () => {
-    setMenuRequested(true)
-    setMenu(true)
-  }
-  onSettled(() => {
-    const narrow = matchMedia("(max-width: 1023px)")
-    const closeWideMenu = () => {
-      if (!narrow.matches) setMenu(false)
-    }
-    narrow.addEventListener("change", closeWideMenu)
-    return () => narrow.removeEventListener("change", closeWideMenu)
-  })
-  return (
-    <header class="site-chrome" data-agent-hidden>
-      <div class="site-bar">
-        <Logo />
-        <nav class="site-nav" aria-label="Main" ref={nav}>
-          <span class="nav-indicator" aria-hidden="true" ref={active} />
-          <For each={SECTIONS}>
-            {(section) => (
-              <a href={section.href} aria-current={section.match(path()) ? "page" : undefined}>
-                {section.label}
-              </a>
-            )}
-          </For>
-        </nav>
-        <div class="site-tools">
-          <SearchTrigger>
-            <SearchIcon />
-            <kbd>{modLabel}K</kbd>
-          </SearchTrigger>
-          <GitHubLink />
-          <ThemeToggle />
-          <button
-            type="button"
-            class="icon-btn menu-trigger"
-            aria-label="Open menu"
-            aria-expanded={menu() ? "true" : "false"}
-            onPointerEnter={warmMenu}
-            onFocus={warmMenu}
-            onPointerDown={warmMenu}
-            onClick={openMenu}
-          >
-            <svg
-              viewBox="0 0 20 20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M2.5 6.5h15M2.5 13.5h15" />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <Show when={menuRequested()}>
-        <Loading>
-          <MobileMenu open={menu()} onOpenChange={setMenu} />
-        </Loading>
-      </Show>
-    </header>
-  )
-}
-
 function Footer() {
   return (
     <footer class="footer" data-agent-hidden>
@@ -243,7 +84,7 @@ function Footer() {
   )
 }
 
-function App() {
+function App(props: { first: () => Element | null }) {
   const meta = createMemo(() => pageMeta(path()))
   trackRecentPages((href) => href !== "/" && meta()?.path === href)
   createEffect(meta, applyHead)
@@ -275,7 +116,7 @@ function App() {
 
   return (
     <div class="shell" data-sd-shell="">
-      <SiteChrome />
+      <SiteChrome path={path()} />
       <SearchPalette />
       <SiteToaster />
 
@@ -288,7 +129,7 @@ function App() {
           </main>
         )}
       >
-        <Loading fallback={<main class="route-loading" aria-busy="true" />}>
+        <Loading fallback={props.first() ?? <main class="route-loading" aria-busy="true" />}>
           <Switch
             fallback={
               <>
@@ -357,9 +198,6 @@ function App() {
           <RouteAnchor />
         </Loading>
       </Errored>
-      <Loading>
-        <BasketTray hidden={!benchId() && !isShelf(path())} />
-      </Loading>
     </div>
   )
 }
