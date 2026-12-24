@@ -1,6 +1,7 @@
 import { createSignal, onSettled } from "solid-js"
 import poster from "../../frames/kit/library/posters/wall-switch.webp"
 import { paint, type Motion } from "../../frames/kit/shared/frame"
+import { filmFonts } from "../lib/film-fonts"
 import { joinJourney, travelling } from "../lib/journey"
 import { ArrowRightIcon } from "../lib/icons"
 import {
@@ -111,7 +112,7 @@ export function HomeRequest() {
         void import("../../frames/kit/sculptures/wall-switch")
           .then(async ({ default: loaded }) => {
             await scrollRest(() => !live || progress > beats.bent)
-            await loaded.prepare?.()
+            await Promise.all([loaded.prepare?.(), filmFonts("times")])
             if (!live) return
             motion = loaded
             scene.wake()
@@ -308,7 +309,7 @@ export function HomeRequest() {
           “{request}” The agent bends the easing curve, the switch overshoots and settles, and the same movement becomes
           the film Wall Switch.
         </p>
-        <a class="film-credit" href="/frames/#/wall-switch" inert={!done()}>
+        <a class="film-credit" href="/frames/wall-switch" inert={!done()}>
           Wall Switch <ArrowRightIcon />
         </a>
       </div>

@@ -20,9 +20,9 @@
 }
 .frames-site .frames-sections a:is(:hover, :focus-visible),
 .frames-site:is([data-page="piece"], [data-page="gallery"]) .frames-sections a:first-child,
-.frames-site[data-page="guide"] .frames-sections a[href="#/guide"],
-.frames-site[data-page="agents"] .frames-sections a[href="#/agents"],
-.frames-site[data-page="styles"] .frames-sections a[href="#/styles"] {
+.frames-site[data-page="guide"] .frames-sections a[href="/frames/guide"],
+.frames-site[data-page="films"] .frames-sections a[href="/frames/films"],
+.frames-site[data-page="styles"] .frames-sections a[href="/frames/styles"] {
   color: var(--ink);
 }
 .frames-site .frames-sections .pill {
@@ -78,6 +78,40 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.frames-site:not([data-page="gallery"]) .billboard {
+
+.bench .frames-wrap {
+  max-width: none;
+  padding: 0;
+}
+.frames-site .piece > .above {
   display: none;
+}
+.bench .caption {
+  padding-top: 0.5rem;
+}
+.bench .caption h1 {
+  font-size: clamp(2.25rem, 2.6vw, 2.75rem);
+}
+.frames-site .obtain {
+  flex-wrap: wrap;
+}
+.frames-site .obtain [data-save] {
+  flex-basis: 100%;
+}
+.frames-site .obtain [data-save][aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--faint);
+}
+.frames-site .obtain [data-save][aria-pressed="true"] span:first-of-type,
+.frames-site .obtain [data-save][aria-pressed="false"] span:last-of-type {
+  display: none;
+}
+.frames-site .above > .back[href="/frames/"] {
+  display: none;
+}
+.frames-site .above {
+  justify-content: flex-end;
+}
+.bench .frames-site {
+  background: transparent;
 }

@@ -1,9 +1,10 @@
+import { existsSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { createCanvas, GlobalFonts, loadImage, Path2D, type SKRSContext2D } from "@napi-rs/canvas"
 import { DOUBLET_LOWER_PATH, DOUBLET_UPPER_PATH } from "../site/lib/brand-mark.ts"
 import { DOT } from "../site/lib/dock-glyphs.ts"
 import { familyOf } from "../site/lib/discovery.ts"
-import { itemKind, socialTitle, type PageMeta } from "../site/lib/seo.ts"
+import { frameKind, itemKind, socialTitle, type PageMeta } from "../site/lib/seo.ts"
 
 const ink = { paper: "#FAF9F6", text: "#191816", muted: "#6C6962", signal: "#D98218" }
 const night = { paper: "#141311", text: "#F4F2EC", muted: "#A6A298", signal: "#F0A030" }
@@ -64,6 +65,7 @@ const families: Record<string, keyof typeof patterns> = {
 function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
+    if (meta.kind === "frame") return patterns.pulse
     if (meta.kind === "frames") return patterns.frames
     if (meta.kind === "library") return patterns.layers
     if (meta.kind === "recipes") return patterns.layers
@@ -131,9 +133,16 @@ for (const [name, alias] of [
   if (!GlobalFonts.registerFromPath(fileURLToPath(path), alias)) throw new Error("Missing font: " + name)
 }
 
+const posters = new URL("../frames/kit/library/posters/", import.meta.url)
+
 export async function socialCard(meta: PageMeta) {
   const canvas = createCanvas(1200, 630)
   const ctx = canvas.getContext("2d")
+  const poster = meta.frame && fileURLToPath(new URL(meta.frame.id + ".webp", posters))
+  if (poster && existsSync(poster)) {
+    ctx.drawImage(await loadImage(poster), 0, -22.5, 1200, 675)
+    return canvas.encode("jpeg", 82)
+  }
   const palette = meta.item?.category === "Motion" || meta.path === "/docs/mcp" ? night : ink
   ctx.lang = "en"
   ctx.fillStyle = palette.paper
@@ -171,12 +180,18 @@ export async function socialCard(meta: PageMeta) {
   ctx.fillStyle = palette.muted
   ctx.font = '450 23px "Sodium Mono"'
   ctx.letterSpacing = "0px"
-  const kind = meta.work ? "Playground" : meta.item ? itemKind(meta.item) : (meta.guide?.group ?? "Library")
+  const kind = meta.work
+    ? "Playground"
+    : meta.item
+      ? itemKind(meta.item)
+      : meta.frame
+        ? frameKind(meta.frame)
+        : (meta.guide?.group ?? "Library")
   ctx.fillText(kind.toUpperCase(), 76, top - 20)
   ctx.font = '400 24px "Sodium Mono"'
   ctx.letterSpacing = "-0.8px"
   ctx.fillText(
-    meta.kind === "frames" || meta.kind === "library"
+    meta.kind === "frames" || meta.kind === "frame" || meta.kind === "library"
       ? "UI  ·  Motion  ·  Source"
       : meta.kind === "playground"
         ? "Interactive demo  ·  Solid 2"
@@ -187,5 +202,5 @@ export async function socialCard(meta: PageMeta) {
   ctx.fillStyle = palette.text
   ctx.textAlign = "right"
   ctx.fillText("sodium-ui.dev", 1124, 556)
-  return canvas.encode("png")
+  return meta.frame ? canvas.encode("jpeg", 82) : canvas.encode("png")
 }

@@ -113,9 +113,9 @@ for (const guide of GUIDE_META) {
   if (guide.href === "/docs/motion") {
     parts.push(
       "## Make a product video",
-      `Preview [Canary Rollout](${absoluteUrl("/frames/#/canary-rollout")}) in [Sodium Frames](${absoluteUrl("/frames/")}). Run this command from the Sodium repository with Node 24.3 or later.`,
+      `Preview [Canary Rollout](${absoluteUrl("/frames/canary-rollout")}) in [Sodium Frames](${absoluteUrl("/frames/")}). Run this command from your project with Node 22.18 or later.`,
       "```sh\n" + framesCommand + "\n```",
-      `Open \`release-day/index.html\` to play the film. Follow the [Frames quick start](${absoluteUrl("/frames/#/guide")}) to edit it.`,
+      `Open \`release-day/index.html\` to play the film. Follow the [Frames quick start](${absoluteUrl("/frames/guide")}) to edit it.`,
     )
   }
   if (guide.href === "/docs/design-tokens") {

@@ -22,22 +22,28 @@ This is one test menu 200 ms after the click. On the left, its height animates f
 
 ## Use an example
 
-Try [Easing Editor](https://sodium-ui.dev/components/easing-editor) and follow **Related Frame** to [Curve Editor](https://sodium-ui.dev/frames/#/curve-editor). Your agent can follow the same connection through `pairedWith` in the [library index](https://sodium-ui.dev/library.json).
+Try [Easing Editor](https://sodium-ui.dev/components/easing-editor) and follow **Related Frame** to [Curve Editor](https://sodium-ui.dev/frames/curve-editor). Your agent can follow the same connection through `pairedWith` in the [library index](https://sodium-ui.dev/library.json).
 
-Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Open an item's **Install** panel to copy its source and dependencies. Open **Parts** to see what an item uses and where it appears. Try following [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) down to [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts). The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
+Choose your framework in the [setup guide](https://sodium-ui.dev/docs). Then add a component and a film by name.
+
+```sh
+npx sodium-mcp add easing-editor curve-editor
+```
+
+The command copies the source and its dependencies into `src/`, keeps files you have edited and prints the packages to install. Open an item's **Install** panel to copy the files yourself. Open **Parts** to see what an item uses and where it appears. Try following [Motion Studio](https://sodium-ui.dev/templates/motion-studio#parts) down to [Easing Editor](https://sodium-ui.dev/components/easing-editor#parts). The [recipes](https://sodium-ui.dev/recipes) show how to combine controls for common tasks.
 
 Every example also has a [standalone preview](https://sodium-ui.dev/preview?example=benchmark-report). Open **Install** on an item or **Code** on a variant to copy its preview link or iframe embed. Links keep the selected color scheme. Embeds follow the browser theme by default.
 
 On a component page, expand **Customize** and choose **Copy playground link** to reopen those controls. The preview and embed reflect the edited settings. Only the controls in Customize go into the link, so form entries and other interactions stay local.
 
-For a single behavior, open **Code** on the [primitives page](https://sodium-ui.dev/primitives#distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
+For a single behavior, open **Code** on a [primitive’s page](https://sodium-ui.dev/primitives/distribution). Each ZIP includes a framework-free TypeScript example and the source files it needs. You can also ask Sodium MCP for a primitive by name to get the example and Markdown guide.
 
 ## Direct a product film
 
-[Sodium Frames](https://sodium-ui.dev/frames/) is a [copy-in motion kit](frames/README.md) for product videos. Pick a gesture, change a named cut or put a real screen recording inside the shot. With Node 24.3 or later and the workspace dependencies installed, run this from the repository root.
+[Sodium Frames](https://sodium-ui.dev/frames/) is a [copy-in motion kit](frames/README.md) for product videos. Pick a gesture, change a named cut or put a real screen recording inside the shot. With Node 22.18 or later, run this from any folder.
 
 ```sh
-node sodium-mcp/src/cli.ts frames backbone verb-director --fill Trace=curve-editor --mark revolve=36f --to ./wheel
+npx sodium-mcp frames backbone verb-director --fill Trace=curve-editor --mark revolve=36f --to ./wheel
 ```
 
 Open `wheel/index.html` for the offline preview. The project includes the TypeScript, editable timing and [agent skill](frames/skills/sodium-frames/SKILL.md).

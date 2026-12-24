@@ -65,14 +65,18 @@ export type RegistryItem = IndexItem & {
   }
 }
 
+export type LibraryItem = { id: string; name: string; group: string; title: string; pairedWith?: string }
+
 const CACHE_MS = 10 * 60 * 1000
 const TIMEOUT_MS = 10000
+
+export const registryUrl = () => (process.env.SODIUM_REGISTRY_URL ?? "https://sodium-ui.dev").replace(/\/+$/, "")
 
 export class RegistryClient {
   readonly baseUrl: string
   #cache = new Map<string, { at: number; value: Promise<unknown> }>()
 
-  constructor(baseUrl = process.env.SODIUM_REGISTRY_URL ?? "https://sodium-ui.dev") {
+  constructor(baseUrl = registryUrl()) {
     this.baseUrl = baseUrl.replace(/\/+$/, "")
   }
 
@@ -102,6 +106,12 @@ export class RegistryClient {
     )
     if (!Array.isArray(index.items)) throw new ToolError(`The registry index for ${framework} has no items.`)
     return { items: index.items, recipes: Array.isArray(index.recipes) ? index.recipes : [] }
+  }
+
+  async library() {
+    const { items } = await this.#get<{ items?: LibraryItem[] }>(`${this.baseUrl}/library.json`)
+    if (!Array.isArray(items)) throw new ToolError("The library index has no items.")
+    return items
   }
 
   async index(framework: Framework): Promise<IndexItem[]> {

@@ -1,6 +1,6 @@
 # Sodium Frames CLI
 
-Run `sodium frames` from a local Sodium installation configured with this kit. You can also run `node kit/scripts/frames.mjs` directly from the kit root. The latter works inside a project created with `init` and sees just its installed pieces. Use Node 24.3 or newer.
+Run `npm install -g sodium-mcp` for the `sodium` command, or write `npx sodium-mcp` in its place. `sodium frames` downloads the kit and each piece you use. You can also run `node kit/scripts/frames.mjs` directly from the kit root. The latter works inside a project created with `init` and sees just its installed pieces. Use Node 22.18 or newer.
 
 ## Direct a named moment
 
@@ -22,6 +22,9 @@ sodium frames backbone before-after --media "Before=raw.jpg" --media "After=grad
 | `question-field` | `answer` | The box opens by one line and answers in place |
 | `curve-editor` | `bend` | The handle moves and the ball picks up the new curve |
 | `button-to-player` | `open` | A round button opens into a player |
+| `every-window` | `terminal` | The same line keeps typing in the third app |
+| `out-of-office` | `slide` | The switch turns on and lays down the missing word |
+| `through-button` | `enter` | The camera goes in through the button |
 | `verb-director` | `revolve` | A drawn profile starts to turn into a solid |
 | `canary-rollout` | `half` | Half the servers run the new version |
 | `two-cursors` | `select` | The second cursor takes a word from the first |
@@ -142,7 +145,7 @@ sodium frames shoot http://localhost:5173 --click "#save" --duration 3500 --name
 sodium frames shoot http://localhost:5173 --hover ".price" --open none --close none --cursor dot --to ./hover
 ```
 
-A local Sodium CLI with `capture --video` support is needed for `shoot`. Pick one action from `--click`, `--hover`, `--focus`, `--key` and `--idle`. Width and height default to 1600 × 900. Capture duration is in milliseconds, up to 4000. The camera and cursor are editable. Use `--still-camera` or `--cursor none` to leave them out. The default cut stays on the recorded interface. Choose optional opening, transition and closing modules with `--open`, `--bridge` and `--close`.
+`shoot` needs the Sodium CLI, Chromium and FFmpeg. Pick one action from `--click`, `--hover`, `--focus`, `--key` and `--idle`. Width and height default to 1600 × 900. Capture duration is in milliseconds, up to 4000. The camera and cursor are editable. Use `--still-camera` or `--cursor none` to leave them out. The default cut stays on the recorded interface. Choose optional opening, transition and closing modules with `--open`, `--bridge` and `--close`.
 
 With an existing recording, use its report directly.
 

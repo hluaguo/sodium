@@ -244,7 +244,7 @@ export const collections: Collection[] = [
     id: "digital-ui-ux",
     name: "Digital & UI/UX",
     prompt: "Show our new search in six seconds, from one line of typing to an answer that grows out of the same box.",
-    pieces: ["question-field", "button-to-player", "before-after", "phone-screen", "curve-editor", "cut-accents", "split-flap", "canary-rollout", "detail-lift", "remind-me", "home-by-six"],
+    pieces: ["question-field", "button-to-player", "before-after", "phone-screen", "curve-editor", "cut-accents", "split-flap", "canary-rollout", "detail-lift", "remind-me", "home-by-six", "every-window", "out-of-office", "through-button"],
     directions: [
       {
         style: "Skeuomorphism",
@@ -541,7 +541,7 @@ export const collections: Collection[] = [
     id: "color-driven-atmospheric",
     name: "Color-Driven & Atmospheric",
     prompt: "Reveal our midnight lipstick in nine seconds, opening on a single warm match flame and folding two chrome bat wings around the exact shade of the lipstick.",
-    pieces: ["color-field", "film-title", "register-print", "air-bed", "one-bit", "word-swap", "photo-essay", "focus-push", "same-curve", "wall-switch"],
+    pieces: ["color-field", "film-title", "register-print", "air-bed", "one-bit", "word-swap", "photo-essay", "focus-push", "same-curve", "wall-switch", "out-of-office", "through-button"],
     directions: [
       {
         style: "Monochrome",
@@ -607,7 +607,7 @@ export const collections: Collection[] = [
     id: "playful-graphic",
     name: "Playful & Graphic",
     prompt: "Give our breakfast juice an eight-second spot where the press dances for two beats and the splash turns into a sticker.",
-    pieces: ["citrus-mill", "instant-sole", "receipt", "call-response", "two-cursors", "dot-screen", "line-lettering", "contact-sheet", "full-stop"],
+    pieces: ["citrus-mill", "instant-sole", "receipt", "call-response", "two-cursors", "dot-screen", "line-lettering", "contact-sheet", "full-stop", "every-window", "out-of-office"],
     directions: [
       {
         style: "Corporate Memphis (Alegria)",
@@ -640,7 +640,7 @@ export const collections: Collection[] = [
     id: "experimental-avant-garde",
     name: "Experimental & Avant-Garde",
     prompt: "Launch our music player with seven words, seven typefaces and one shout.",
-    pieces: ["lyric-lines", "verb-director", "through-letter", "euclidean-pulse", "home-page", "one-word", "detail-lift", "swiss-arcs", "hill-walk", "last-word"],
+    pieces: ["lyric-lines", "verb-director", "through-letter", "euclidean-pulse", "home-page", "one-word", "detail-lift", "swiss-arcs", "hill-walk", "last-word", "through-button"],
     directions: [
       {
         style: "Anti-Design",

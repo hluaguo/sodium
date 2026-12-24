@@ -34,7 +34,7 @@ export async function loadFilm(path) {
   const modules=await Promise.all(files.map(async file=>(await import(pathToFileURL(resolve(root,file)).href)).default))
   const film=direct(plan,modules)
   return {
-    plan,entry,film,
+    plan,entry,film,files,
     bundle(extra=[]){
       return graph([entry,"kit/shared/objects.ts","kit/shared/playback.ts","kit/shared/board.ts","kit/shared/framing.ts",...extra],new Map([[entry,source]]))
     },

@@ -1,5 +1,3 @@
-import { itemHref, type RegistryItem } from "./catalog"
-
 const files = import.meta.glob<string>("../stills/**/*.webp", {
   eager: true,
   query: "?url&no-inline",
@@ -14,11 +12,3 @@ export function titlePictures(items: { name: string; title: string; href: string
     .filter((picture): picture is typeof picture & { src: string } => !!picture.src)
     .slice(0, count)
 }
-export const itemPictures = (items: RegistryItem[], names: string[]) =>
-  titlePictures(
-    names.flatMap((name) => {
-      const item = items.find((entry) => entry.name === name)
-      return item ? [{ name, title: item.title, href: itemHref(item) }] : []
-    }),
-    names.length,
-  )

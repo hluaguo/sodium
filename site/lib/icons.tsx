@@ -57,6 +57,22 @@ export function ViteIcon() {
   )
 }
 
+export function BasketIcon(props: { filled?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill={props.filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      stroke-width="1.65"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9h16l-1.5 9.6a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7zM8 9l3-6m5 6-3-6" />
+    </svg>
+  )
+}
+
 export function ArrowIcon() {
   return (
     <svg

@@ -1,10 +1,13 @@
+import { createHash, randomUUID } from "node:crypto"
 import { readFileSync, existsSync, readdirSync } from "node:fs"
+import { mkdir, rename, writeFile } from "node:fs/promises"
 import { stripTypeScriptTypes } from "node:module"
-import { resolve, posix, extname } from "node:path"
+import { dirname, resolve, posix, extname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { objectSlots } from "../shared/objects.ts"
 import { faces, fontFile, fontPackage } from "../shared/fonts.ts"
 import { folders } from "../shared/layers.ts"
+import { cli } from "../shared/command.ts"
 
 export const root = fileURLToPath(new URL("../../",import.meta.url))
 export const read = (relative) => readFileSync(resolve(root,relative))
@@ -26,7 +29,7 @@ export function films(){
   return readdirSync(dir).filter(name=>/^[a-z0-9-]+\.json$/.test(name)).map(name=>{
     const file="kit/films/"+name
     const {id,description,media,fps,marks,...plan}=JSON.parse(text(file))
-    return {id,name:plan.name,description,file,media:media??[],fps,marks:Object.keys(marks??{}),init:"sodium frames init "+id}
+    return {id,name:plan.name,description,file,media:media??[],fps,marks:Object.keys(marks??{}),init:cli+" init "+id}
   })
 }
 
@@ -35,16 +38,23 @@ export function films(){
 const imports = /^((?:import|export)\s+(?:[\w$*, \t]+)?(?:\{[^}]*\}\s*)?from\s*)["'](\.\.?\/[^"'\n]+\.(?:ts|mjs))["']/gm
 
 
+const artwork = /new URL\(\s*["'](\.\.?\/[^"']+\.(webp|svg|png))["']\s*,\s*import\.meta\.url\s*,?\s*\)/g
+const three = "kit/vendor/three.mjs"
+
+function artPath(file,relative){
+  const path=posix.join(posix.dirname(file),relative)
+  if(!path.startsWith("kit/assets/")) throw new Error("Artwork must live under kit/assets/.")
+  return path
+}
+
 /** Walk only relative imports, so the same graph works on disk, in a project or in Chromium. */
-export function graph(entries,virtual=new Map()) {
+function modules(entries,virtual=new Map()) {
   const files = new Map()
-  const assets = new Map()
   function visit(file) {
     if(files.has(file)) return
     const source = virtual.get(file)??text(file)
-    if(file==="kit/vendor/three.mjs"){
+    if(file===three){
       files.set(file,{source,code:source})
-      for(const name of ["README.md","three.d.mts","three-LICENSE.txt"])assets.set("kit/vendor/"+name,read("kit/vendor/"+name))
       return
     }
     const code = stripTypeScriptTypes(source,{mode:"strip"}).replace(imports,(_,prefix,relative)=>{
@@ -53,9 +63,20 @@ export function graph(entries,virtual=new Map()) {
       visit(target)
       return prefix + JSON.stringify(target)
     })
-    const bundled=virtual.has(file)?code:code.replace(/new URL\(\s*["'](\.\.?\/[^"']+\.(webp|svg|png))["']\s*,\s*import\.meta\.url\s*,?\s*\)/g,(_,relative,extension)=>{
-      const path=posix.join(posix.dirname(file),relative)
-      if(!path.startsWith("kit/assets/")) throw new Error("Artwork must live under kit/assets/.")
+    files.set(file,{source,code})
+  }
+  for(const entry of entries) visit(entry)
+  return files
+}
+
+export function graph(entries,virtual=new Map()) {
+  const files = modules(entries,virtual)
+  const assets = new Map()
+  if(files.has(three))for(const name of ["README.md","three.d.mts","three-LICENSE.txt"])assets.set("kit/vendor/"+name,read("kit/vendor/"+name))
+  for(const [file,item] of files){
+    if(virtual.has(file)||file===three)continue
+    item.code=item.code.replace(artwork,(_,relative,extension)=>{
+      const path=artPath(file,relative)
       const type=extension==="svg"?"image/svg+xml":"image/"+extension
       const bytes=read(path)
       assets.set(path,bytes)
@@ -63,17 +84,40 @@ export function graph(entries,virtual=new Map()) {
       if(!assets.has(notes)&&existsSync(resolve(root,notes)))assets.set(notes,read(notes))
       return "new URL("+JSON.stringify(dataURL(type,bytes))+")"
     })
-    files.set(file,{source,code:bundled})
   }
-  for(const entry of entries) visit(entry)
   return Object.assign(files,{assets})
+}
+
+export const digest=bytes=>createHash("sha256").update(bytes).digest("hex")
+
+export async function stock(entries){
+  if(!existsSync(resolve(root,"download.json")))return
+  const {base,media}=JSON.parse(text("download.json"))
+  const art=[...modules(entries)].flatMap(([file,{code}])=>file===three?[]:[...code.matchAll(artwork)].map(([,relative])=>artPath(file,relative)))
+  const wanted=[...new Set([...art,...Object.keys(media).filter(path=>path.startsWith("fonts/"))])].filter(path=>!existsSync(resolve(root,path)))
+  await Promise.all(wanted.map(async path=>{
+    const item=media[path]
+    if(!item)throw new Error("The published kit has no "+path+".")
+    const url=base+item.url
+    const response=await fetch(url,{signal:AbortSignal.timeout(60_000)}).catch(cause=>{
+      throw new Error("Could not download "+url+". Check your connection and run the command again.",{cause})
+    })
+    if(!response.ok)throw new Error("Could not download "+url+" ("+response.status+").")
+    const bytes=Buffer.from(await response.arrayBuffer())
+    if(digest(bytes)!==item.sha256)throw new Error("The download of "+url+" is damaged. Run the command again.")
+    const file=resolve(root,path)
+    const partial=file+"."+randomUUID()
+    await mkdir(dirname(file),{recursive:true})
+    await writeFile(partial,bytes)
+    await rename(partial,file)
+  }))
 }
 
 const all=Object.keys(faces)
 const core=["sans","mono","display"]
 const cached=new Map()
 export function facesIn(files){
-  const source=[...files].filter(([path])=>path!=="kit/shared/fonts.ts"&&path!=="kit/vendor/three.mjs").map(([,item])=>item.source??item).join("\n")
+  const source=[...files].filter(([path])=>path!=="kit/shared/fonts.ts"&&path!==three).map(([,item])=>item.source??item).join("\n")
   return all.filter(key=>core.includes(key)||source.includes(faces[key].family)||
     new RegExp("\\bfonts\\."+key+"\\b|\\b(?:font|type)\"?\\s*[:=]\\s*[^,}\\n]*[\"']"+key+"[\"']").test(source))
 }

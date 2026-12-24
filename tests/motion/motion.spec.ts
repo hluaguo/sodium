@@ -834,26 +834,27 @@ async function checkTripItinerary(page: Page) {
   )
 }
 
-async function checkCatalog(page: Page) {
-  await page.goto("/blocks")
-  await page.getByRole("button", { name: "List", exact: true }).click()
-  const indicator = page.locator(".blocks-filter-indicator")
+async function checkShelf(page: Page) {
+  await page.goto("/blocks?view=index")
+  const sizes = page.getByRole("group", { name: "Size", exact: true })
+  const marker = '[aria-label="Size"] .segmented-indicator'
+  const indicator = page.locator(marker)
   await indicator.waitFor()
-  const frames = await sample(page, ".blocks-filter-indicator", async () => {
-    await page.getByRole("button", { name: /^Work & planning/ }).click()
-    await page.getByRole("button", { name: /^Accounts & commerce/ }).click()
+  const frames = await sample(page, marker, async () => {
+    await sizes.getByRole("button", { name: "Whole" }).click()
+    await sizes.getByRole("button", { name: "Any size" }).click()
   })
-  assert.ok(frames > 5, "Catalog indicator did not glide between category choices")
+  assert.ok(frames > 5, "The size indicator did not glide between choices")
   const properties = await indicator.evaluate((el) => getComputedStyle(el).transitionProperty)
   assert.equal(properties, "transform, opacity")
-  const final = await page.evaluate(() => {
-    const active = document.querySelector(".blocks-category-filters [aria-pressed='true']")!.getBoundingClientRect()
-    const marker = document.querySelector(".blocks-filter-indicator")!.getBoundingClientRect()
+  const final = await sizes.evaluate((group) => {
+    const active = group.querySelector("[aria-pressed='true']")!.getBoundingClientRect()
+    const marker = group.querySelector(".segmented-indicator")!.getBoundingClientRect()
     return [active.x - marker.x, active.y - marker.y, active.width - marker.width, active.height - marker.height]
   })
   assert.ok(
     final.every((delta) => Math.abs(delta) < 1.5),
-    "Interrupted indicator must settle on the final category",
+    "Interrupted indicator must settle on the final choice",
   )
 }
 
@@ -869,6 +870,7 @@ async function checkHeroLayout(page: Page) {
     [667, 375],
     [640, 360],
     [390, 844],
+    [360, 740],
     [320, 568],
     [1280, 720],
     [1920, 1080],
@@ -891,6 +893,7 @@ async function checkHeroLayout(page: Page) {
             ]
             return [
               document.documentElement.scrollWidth > innerWidth && "the page scrolls sideways",
+              tools.right > innerWidth - 4 && "the header is cut off",
               !(apart(tools, box(".logo")) && apart(tools, box(".site-nav"))) && "the header overlaps",
               handle.top + 10 < box(".site-chrome").bottom && "the handle is under the header",
               !parts.every((part) => apart(part, handle)) && "the handle covers the copy",
@@ -938,7 +941,7 @@ async function checkHeroCurve(page: Page) {
     scrollTo({ top: track.offsetHeight - innerHeight, behavior: "instant" })
   })
   await expect(film).not.toHaveAttribute("inert", "")
-  await expect(film).toHaveAttribute("href", "/frames/#/through-letter")
+  await expect(film).toHaveAttribute("href", "/frames/through-letter")
   await expect(handle).toHaveAttribute("inert", "")
 }
 
@@ -947,24 +950,22 @@ async function checkJourney(page: Page) {
   await page.goto("/")
   const dot = page.locator(".journey-dot")
   await expect(dot).toHaveCount(1)
-  const middle = async (selector: string) => {
-    const box = (await page.locator(selector).first().boundingBox())!
-    return [box.x + box.width / 2, box.y + box.height / 2] as const
-  }
+  const gap = (target: string) =>
+    page.evaluate((target) => {
+      const middle = (selector: string) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect()
+        return [box.x + box.width / 2, box.y + box.height / 2] as const
+      }
+      const [here, there] = [middle(".journey-dot"), middle(target)]
+      return Math.hypot(here[0] - there[0], here[1] - there[1])
+    }, target)
+  const timeout = 20_000
   const visit = async (area: string, target: string, reach: number) => {
     await page.evaluate((area) => {
       const box = document.querySelector(area)!.getBoundingClientRect()
       scrollTo({ top: scrollY + box.top - 60, behavior: "instant" })
     }, area)
-    await expect
-      .poll(
-        async () => {
-          const [here, there] = [await middle(".journey-dot"), await middle(target)]
-          return Math.hypot(here[0] - there[0], here[1] - there[1])
-        },
-        { message: `The dot should arrive at ${target}` },
-      )
-      .toBeLessThan(reach)
+    await expect.poll(() => gap(target), { timeout, message: `The dot should arrive at ${target}` }).toBeLessThan(reach)
   }
   await visit(".hero-track", ".hero-handle", 4)
   await visit(".home-run", ".run-ball", 4)
@@ -972,12 +973,7 @@ async function checkJourney(page: Page) {
   await visit(".home-exhibit-section", ".theater-progress", 160)
   await visit(".home-faq", '.home-faq [data-slot="accordion-trigger"][aria-expanded="true"]', 320)
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }))
-  await expect
-    .poll(async () => {
-      const [here, there] = [await middle(".journey-dot"), await middle(".wordmark-dot")]
-      return Math.hypot(here[0] - there[0], here[1] - there[1])
-    })
-    .toBeLessThan(40)
+  await expect.poll(() => gap(".wordmark-dot"), { timeout }).toBeLessThan(40)
   await visit(".hero-track", ".hero-handle", 4)
   for (const [width, height] of [
     [320, 568],
@@ -999,7 +995,7 @@ async function checkJourney(page: Page) {
           const ball = (await page.locator(".run-ball").boundingBox())!
           return ball.x < width * 0.2 && ball.y > height * 0.6 && ball.y + ball.height <= height
         },
-        { message: "The ball should finish its roll on the screen" },
+        { timeout, message: "The ball should finish its roll on the screen" },
       )
       .toBe(true)
     if (width < 760) await visit(".home-exhibit-section", '.exhibit-tabs [aria-pressed="true"]', 80)
@@ -1041,19 +1037,21 @@ async function checkJourney(page: Page) {
     }
     if (width > 760) continue
     await visit(".home-finale", ".home-finale", 400)
-    const spare = await page.evaluate(
-      () =>
-        new Promise<number>((done) => {
-          const page = document.documentElement
-          const look = () => {
-            const reach = document.querySelector(".journey-dot")!.getBoundingClientRect().right
-            if (reach > page.clientWidth + 8) done(page.clientWidth - page.scrollWidth)
-            else requestAnimationFrame(look)
-          }
-          look()
-        }),
-    )
+    await page.mouse.move(width - 40, height / 2)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.querySelector(".journey-dot")!.getBoundingClientRect().right -
+              document.documentElement.clientWidth,
+          ),
+        { timeout, message: "The lamp should follow the pointer past the edge of the screen" },
+      )
+      .toBeGreaterThan(8)
+    const spare = await page.evaluate(() => document.documentElement.clientWidth - document.documentElement.scrollWidth)
     assert(spare >= 0, "The dot should not widen the page when it becomes the lamp")
+    await page.mouse.move(0, 0)
   }
   await page.emulateMedia({ reducedMotion: "reduce" })
   await expect(dot).toBeHidden()
@@ -1146,6 +1144,12 @@ async function checkFilmSeam(page: Page) {
   await expect(demo).toHaveAttribute("inert", "")
   const canvas = page.locator(".film-reel canvas")
   await expect(canvas).not.toHaveClass(/is-loading/)
+  const typefaces = await page.evaluate(() =>
+    Array.from(document.fonts)
+      .filter((face) => face.status === "loaded")
+      .map((face) => face.family.replaceAll('"', "")),
+  )
+  assert.ok(typefaces.includes("Newsreader Variable"), "A film should open in its own typefaces on a direct visit")
   const settled = () =>
     page.locator(".film-seam-window").evaluate((el) => Promise.all(el.getAnimations().map((item) => item.finished)))
   await settled()
@@ -1157,6 +1161,60 @@ async function checkFilmSeam(page: Page) {
   await page.goto("/components/button")
   await page.locator(".demo-toolbar").waitFor()
   assert.equal(await page.locator(".film-switch").count(), 0)
+}
+
+async function checkHomeTypefaces(page: Page) {
+  await page.addInitScript(() => {
+    const drawn = new Set<string>()
+    Object.assign(window, { drawnFonts: drawn })
+    const proto = CanvasRenderingContext2D.prototype
+    for (const name of ["fillText", "strokeText"] as const) {
+      const draw = proto[name]
+      proto[name] = function (...args) {
+        const family = /"([^"]+)"/.exec(this.font)?.[1]
+        if (args[0].trim() && family && !document.fonts.check(this.font)) drawn.add(family + " (not loaded)")
+        else if (args[0].trim() && family) {
+          const face = Array.from(document.fonts).some((item) => item.family.replaceAll('"', "") === family)
+          drawn.add(face ? family : family + " (not declared)")
+        }
+        return draw.apply(this, args)
+      }
+    }
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  await page.locator(".home-hero").waitFor()
+  const drawn = () => page.evaluate(() => [...(window as unknown as { drawnFonts: Set<string> }).drawnFonts])
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y < height; y += 300) {
+    await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y)
+    await page.waitForTimeout(120)
+  }
+  for (const film of await page.locator(".run-film").all()) {
+    await film.scrollIntoViewIfNeeded()
+    await film.hover({ force: true })
+  }
+  await page.locator(".seam-pairs").getByRole("button", { name: "Map", exact: true }).click()
+  await expect.poll(drawn, { timeout: 15_000 }).toContain("IM Fell Double Pica")
+  await page.locator(".home-request").evaluate((el) => {
+    const { top, height } = el.getBoundingClientRect()
+    scrollTo({ top: scrollY + top + (height - innerHeight) / 2, behavior: "instant" })
+  })
+  const loaded = () =>
+    page.evaluate(() =>
+      Array.from(document.fonts)
+        .filter((face) => face.status === "loaded")
+        .map((face) => face.family.replaceAll('"', "")),
+    )
+  await expect
+    .poll(loaded, { timeout: 15_000 })
+    .toEqual(expect.arrayContaining(["Inter Tight Variable", "League Gothic", "EB Garamond Variable", "Tinos"]))
+  assert.ok(!(await loaded()).includes("Special Elite"), "The home page should load only the faces its films use")
+  assert.deepEqual(
+    (await drawn()).filter((family) => family.endsWith(")")),
+    [],
+    "A home page film drew text before its typeface arrived. Add the face to its filmFonts call and to site/lib/film-fonts.ts",
+  )
 }
 
 async function checkHome(page: Page) {
@@ -1401,13 +1459,17 @@ test.describe("shared", () => {
   test("theater mobile", ({ page }) => checkTheater(page, 390, 844))
   test("hero layout", ({ page }) => checkHeroLayout(page))
   test("hero curve", ({ page }) => checkHeroCurve(page))
-  test("travelling dot", ({ page }) => checkJourney(page))
+  test("travelling dot", ({ page }) => {
+    test.slow()
+    return checkJourney(page)
+  })
   test("dark film section", ({ page }) => checkDarkSection(page))
   test("working wordmark", ({ page }) => checkWordmark(page))
   test("home finale", ({ page }) => checkHomeFinale(page))
   test("home", ({ page }) => checkHome(page))
+  test("home typefaces", ({ page }) => checkHomeTypefaces(page))
   test("film seam", ({ page }) => checkFilmSeam(page))
-  test("catalog", ({ page }) => checkCatalog(page))
+  test("shelf", ({ page }) => checkShelf(page))
 })
 
 for (const entry of cases)

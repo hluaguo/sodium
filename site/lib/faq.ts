@@ -17,7 +17,7 @@ export const FAQ: FaqEntry[] = [
     id: "install",
     question: "How do I install Sodium?",
     answer:
-      "Install the UI SDK packages for your framework, then copy the theme, TypeScript and CSS into your app. React projects can also use the shadcn CLI.",
+      "Run npx sodium-mcp add with the name of a component, block or film. It copies the TypeScript, CSS and theme into your app and prints the UI SDK packages to install. React projects can also use the shadcn CLI.",
   },
   {
     id: "frames",

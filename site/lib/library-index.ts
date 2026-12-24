@@ -1,5 +1,7 @@
 import { frameFor } from "./library-pairs.ts"
+import { setLabel, sets } from "../../frames/kit/registry.ts"
 import { CATALOG_COMPONENTS, PRIMITIVES, orderedBlocks, TEMPLATES, itemHref, familyOf } from "./discovery.ts"
+import { frameType } from "./shelf.ts"
 import { searchTerms } from "./search-terms.ts"
 import type { RegistryItem } from "./catalog.ts"
 import type { Entry } from "../../frames/kit/registry.ts"
@@ -13,7 +15,9 @@ export type LibraryItem = {
   title: string
   description: string
   href: string
+  topics: string[]
   keywords: string[]
+  note: string
   duration?: number
   pairedWith?: string
 }
@@ -24,9 +28,11 @@ const asUI = (group: Collection, items: RegistryItem[]) =>
     name: item.name,
     group,
     type: group.slice(0, -1),
+    note: group.slice(0, -1),
     title: item.title,
     description: item.description,
     href: itemHref(item),
+    topics: [familyOf(item)],
     keywords: [...new Set([group, familyOf(item), ...searchTerms(item)].filter(Boolean))],
   }))
 
@@ -35,15 +41,12 @@ export function libraryIndex(pieces: Entry[], campaigns: { id: string; name: str
     id: "frame:" + piece.id,
     name: piece.id,
     group: "Frames",
-    type:
-      piece.layer === "BGM"
-        ? "Music rule"
-        : piece.layer === "Primitives"
-          ? "Motion primitive"
-          : piece.layer.slice(0, -1),
+    type: frameType(piece.layer),
+    note: frameType(piece.layer) + (piece.layer === "BGM" ? "" : " · " + Number(piece.duration.toFixed(2)) + "s"),
     title: piece.name,
     description: piece.description,
-    href: "/frames/#/" + piece.id,
+    href: "/frames/" + piece.id,
+    topics: [...sets.filter((set) => piece.tags.includes(set)).map(setLabel), frameType(piece.layer) + "s"],
     keywords: [
       ...new Set([
         "frames",
@@ -81,7 +84,7 @@ export function libraryIndex(pieces: Entry[], campaigns: { id: string; name: str
     films: campaigns.map(({ id, name, description }) => ({
       title: name,
       detail: description,
-      href: "/frames/#/agents?film=" + id,
+      href: "/frames/films?film=" + id,
       kind: "Film",
       keywords: ["frames", "film", "campaign", id],
     })),

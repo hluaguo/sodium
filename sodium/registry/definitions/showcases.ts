@@ -346,7 +346,6 @@ export const showcases: RegistryItem[] = [
   },
   {
     name: "radial-menu",
-    preview: "tall",
     title: "Radial Menu",
     type: "registry:ui",
     category: "Interaction",

@@ -1322,7 +1322,6 @@ export const controls: RegistryItem[] = [
     title: "Media Link",
     type: "registry:ui",
     category: "Display",
-    preview: "wide",
     description:
       "Link a captioned image or muted video, pausing clips off screen and under reduced motion. Use it for work grids and editorial previews.",
     ...ui("media-link", ["media-link"]),
@@ -1578,7 +1577,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "command",
-    preview: "tall",
     title: "Command",
     type: "registry:ui",
     category: "Action",
@@ -1660,7 +1658,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "token-input",
-    preview: "standard",
     title: "Token Input",
     type: "registry:ui",
     category: "Input",
@@ -1855,7 +1852,6 @@ export const controls: RegistryItem[] = [
     name: "data-table",
     title: "Data Table",
     type: "registry:ui",
-    preview: "wide",
     category: "Display",
     description:
       "Sort, page and select typed rows in a native table with custom cell content while sorting by underlying values. Use it for structured datasets.",
@@ -2129,7 +2125,6 @@ export const controls: RegistryItem[] = [
     title: "Line Chart",
     type: "registry:ui",
     category: "Display",
-    preview: "wide",
     description:
       "Scrub through readings, compare a second series and inspect original values with keyboard or pointer. Use it for interactive time-series analysis.",
     ...ui("line-chart", ["line-chart"]),
@@ -2350,7 +2345,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "waterfall",
-    preview: "tall",
     title: "Waterfall",
     type: "registry:ui",
     category: "Display",
@@ -2408,8 +2402,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "timeline",
-    preview: "tall",
-    previewCompactTall: true,
     title: "Timeline",
     type: "registry:ui",
     category: "Display",
@@ -2482,7 +2474,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "resizable",
-    preview: "wide",
     title: "Resizable",
     type: "registry:ui",
     category: "Disclosure",
@@ -2649,7 +2640,6 @@ export const controls: RegistryItem[] = [
     title: "Diff Lines",
     type: "registry:ui",
     category: "Display",
-    preview: "wide",
     description:
       "Show added, removed and unchanged lines with optional original and revised line numbers. Use it to render code diffs, patches and version comparisons.",
     ...ui("diff-lines", ["diff-lines"]),
@@ -3425,7 +3415,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "inline-search",
-    preview: "wide",
     title: "Inline Search",
     type: "registry:ui",
     category: "Input",
@@ -4216,7 +4205,6 @@ export const controls: RegistryItem[] = [
     title: "Bento Grid",
     type: "registry:ui",
     category: "Display",
-    preview: "wide",
     description:
       "An adaptive grid that packs tiles into complete rows as the collection changes. Use it for feature overviews, dashboards and bento layouts.",
     ...ui("bento-grid"),
@@ -4646,7 +4634,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "reasoning",
-    preview: "wide",
     title: "Reasoning",
     type: "registry:ui",
     category: "Agent",
@@ -4682,7 +4669,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "tool-call",
-    preview: "wide",
     title: "Tool Call",
     type: "registry:ui",
     category: "Agent",
@@ -4740,8 +4726,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "plan",
-    preview: "tall",
-    previewCompactTall: true,
     title: "Plan",
     type: "registry:ui",
     category: "Agent",
@@ -4784,7 +4768,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "approval-request",
-    preview: "tall",
     title: "Approval Request",
     type: "registry:ui",
     category: "Agent",
@@ -4853,7 +4836,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "prompt-composer",
-    preview: "wide",
     title: "Prompt Composer",
     type: "registry:ui",
     category: "Agent",
@@ -4913,7 +4895,6 @@ export const controls: RegistryItem[] = [
   {
     name: "diff-review",
     viewport: "desktop",
-    preview: "broad-tall",
     title: "Diff Review",
     type: "registry:ui",
     category: "Agent",
@@ -4961,7 +4942,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "message",
-    preview: "wide",
     title: "Message",
     type: "registry:ui",
     category: "Agent",
@@ -5015,7 +4995,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "conversation",
-    preview: "broad-tall",
     title: "Conversation",
     type: "registry:ui",
     category: "Agent",
@@ -5041,7 +5020,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "citation",
-    preview: "wide",
     title: "Citation",
     type: "registry:ui",
     category: "Agent",
@@ -5073,7 +5051,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "question-card",
-    preview: "tall",
     title: "Question Card",
     type: "registry:ui",
     category: "Agent",
@@ -5106,7 +5083,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "terminal",
-    preview: "broad-tall",
     title: "Terminal",
     type: "registry:ui",
     category: "Agent",
@@ -5164,7 +5140,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "outcome-summary",
-    preview: "wide",
     title: "Outcome Summary",
     type: "registry:ui",
     category: "Agent",
@@ -5201,7 +5176,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "action-log",
-    preview: "wide",
     title: "Action Log",
     type: "registry:ui",
     category: "Agent",
@@ -5237,7 +5211,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "suggestions",
-    preview: "wide",
     title: "Suggestions",
     type: "registry:ui",
     category: "Agent",

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname } from "node:path"
 import { redirects } from "../site/lib/redirects.ts"
-import { SECTIONS } from "../site/lib/nav-sections.ts"
+import { LIBRARY_TYPES, SECTIONS } from "../site/lib/nav-sections.ts"
 import { routeEntryKeys } from "./route-entries.ts"
 import { socialCard } from "./social-card.ts"
 import { publicSkills } from "../skills/registry.ts"
@@ -39,6 +39,10 @@ import {
   itemHref,
   TEMPLATES,
 } from "../site/lib/discovery.ts"
+import { addCommand, itemId } from "../site/lib/add-command.ts"
+import { interfaceFor } from "../site/lib/library-pairs.ts"
+import { entries } from "../frames/kit/scripts/frames.mjs"
+import { layerNames } from "../frames/kit/registry.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
 import { previewHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
@@ -55,6 +59,7 @@ import {
 import { GUIDE_META, mcpConnections, mcpSetup } from "../site/lib/guide-list.ts"
 import {
   absoluteUrl,
+  frameKind,
   itemKind,
   structuredData,
   socialImage,
@@ -120,15 +125,20 @@ function itemModified({ name }: CatalogItem) {
   ])
 }
 
+const pieces = new Map((await entries()).map((piece) => [piece.id, piece]))
 const modifiedCache = new Map<string, string | undefined>()
 function modified(meta: PageMeta): string | undefined {
   if (modifiedCache.has(meta.path)) return modifiedCache.get(meta.path)
   let date: string | undefined
   switch (meta.kind) {
+    case "frame":
+      date = lastCommit(["frames/" + pieces.get(meta.frame!.id)!.path])
+      break
     case "frames":
     case "library":
-      date = lastCommit(["frames/kit/", "site/pages/library.tsx", "site/pages/frames.tsx", "sodium/registry/"])
+      date = lastCommit(["frames/kit/", "site/pages/shelf.tsx", "site/pages/frames.tsx", "sodium/registry/"])
       break
+    case "primitive":
     case "component":
     case "block":
     case "template":
@@ -159,10 +169,7 @@ function modified(meta: PageMeta): string | undefined {
       date = newest(orderedBlocks.map(itemModified))
       break
     case "primitives":
-      date = newest([
-        lastCommit(["site/pages/primitives.tsx", "sodium/registry/primitive-notes.ts"]),
-        ...PRIMITIVES.map(itemModified),
-      ])
+      date = newest([lastCommit(["sodium/registry/primitive-notes.ts"]), ...PRIMITIVES.map(itemModified)])
       break
     case "guide":
       date = lastCommit([
@@ -190,12 +197,11 @@ function modified(meta: PageMeta): string | undefined {
 }
 
 function itemBody(item: RegistryItem) {
-  const group = item.layer === "primitive" ? "" : ` in the ${esc(familyOf(item))} group`
   const agents = item.agent ? " AI agents can read and operate it through the UI SDK agent bridge." : ""
   const out = [
     `<h1>${esc(item.title)}</h1>`,
     `<p>${inline(item.description)}</p>`,
-    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)}${group} from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)} in the ${esc(familyOf(item))} group from ${SITE_NAME}, with copy-in source for React 19 and Solid 2 built on UI SDK.${agents}</p>`,
   ]
   out.push(
     `<p>View source on GitHub · ${FRAMEWORKS.map((fw) => link(sourceHref(item.name, fw), label(fw))).join(" · ")}</p>`,
@@ -204,7 +210,9 @@ function itemBody(item: RegistryItem) {
 
   out.push(
     "<h2>Install</h2>",
-    `<p>Sodium is copy-in: the source goes into your project. Follow ${link("/docs", "Get Started")} once, then write each registry item's files to their target paths, in order:</p>`,
+    `<p>Sodium is copy-in: the source goes into your project. Follow ${link("/docs", "Get Started")} once, then run this in your project:</p>`,
+    code(addCommand([itemId(item.name)]), "bash"),
+    "<p>Or write each registry item's files to their target paths, in order:</p>",
     list(
       resolveDependencies(item.name).map(
         (dep) =>
@@ -307,9 +315,9 @@ function guideBody(meta: PageMeta) {
     if (guide.href === "/docs/motion")
       out.push(
         '<h2 id="product-video">Make a product video</h2>',
-        `<p>Preview ${link("/frames/#/canary-rollout", "Canary Rollout")} in ${link("/frames/", "Sodium Frames")}. Run this command from the Sodium repository with Node 24.3 or later.</p>`,
+        `<p>Preview ${link("/frames/canary-rollout", "Canary Rollout")} in ${link("/frames/", "Sodium Frames")}. Run this command from your project with Node 22.18 or later.</p>`,
         code(framesCommand, "bash"),
-        `<p>Open <code>release-day/index.html</code> to play the film. Follow the ${link("/frames/#/guide", "Frames quick start")} to edit it.</p>`,
+        `<p>Open <code>release-day/index.html</code> to play the film. Follow the ${link("/frames/guide", "Frames quick start")} to edit it.</p>`,
       )
     if (guide.href === "/docs/design-tokens") {
       out.push(
@@ -394,27 +402,62 @@ function guideBody(meta: PageMeta) {
   return out.join("\n")
 }
 
-function primitiveIndex() {
-  return PRIMITIVES.map((item) => {
-    const path = examplePath(item, "react")
-    const usage = readFileSync(new URL("../sodium/registry/" + path, import.meta.url), "utf8").trimEnd()
-    const note = primitiveNote(item.name)
-    const parts = partsOf(item.name).map((part) => link(itemPath(part), part.title))
-    const consumers = usedBy(item.name).map((consumer) => link(itemPath(consumer), consumer.title))
-    const guides = recipesFor(item.name).map((recipe) => link(recipeHref(recipe), recipe.title))
-    return [
-      `<h2 id="${esc(item.name)}">${esc(item.title)}</h2>`,
-      `<p>${esc(item.description)}</p>`,
-      parts.length ? `<p>Built from · ${parts.join(", ")}</p>` : "",
-      consumers.length ? `<p>Used by · ${consumers.join(", ")}</p>` : "",
-      guides.length ? `<p>Recipes · ${guides.join(", ")}</p>` : "",
-      code(usage, "ts"),
-      note ? `<p>${esc(note)}</p>` : "",
-      `<p>${FRAMEWORKS.map((framework) => link(resourcesFor(item, framework).docs!, label(framework) + " Markdown")).join(" · ")} · ${link(`/r/react/${item.name}.json`, `${item.name}.json`)}</p>`,
-    ]
-      .filter(Boolean)
-      .join("\n")
-  }).join("\n")
+function primitiveBody(item: RegistryItem) {
+  const usage = readFileSync(new URL("../sodium/registry/" + examplePath(item, "react"), import.meta.url), "utf8")
+  const note = primitiveNote(item.name)
+  const parts = partsOf(item.name)
+  const consumers = usedBy(item.name)
+  const guides = recipesFor(item.name)
+  return [
+    `<h1>${esc(item.title)}</h1>`,
+    `<p>${inline(item.description)}</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)} from ${SITE_NAME}. The same unstyled TypeScript works in React 19 and Solid 2.</p>`,
+    "<h2>Install</h2>",
+    code(addCommand([itemId(item.name)]), "bash"),
+    "<h2>Usage</h2>",
+    code(usage.trimEnd(), "ts"),
+    note ? `<p>${esc(note)}</p>` : "",
+    ...(parts.length ? ["<h2>Built from</h2>", list(parts.map(itemLink))] : []),
+    ...(consumers.length ? ["<h2>Used by</h2>", list(consumers.map(itemLink))] : []),
+    ...(guides.length ? ["<h2>Recipes</h2>", list(guides.map((entry) => link(recipeHref(entry), entry.title)))] : []),
+    "<h2>Docs for agents</h2>",
+    list(
+      FRAMEWORKS.map((fw) => link(resourcesFor(item, fw).docs!, `${item.title} for ${label(fw)} (Markdown)`)).concat(
+        link(`/r/react/${item.name}.json`, `${item.name}.json`),
+      ),
+    ),
+  ]
+    .filter(Boolean)
+    .join("\n")
+}
+
+function frameBody(meta: PageMeta) {
+  const piece = pieces.get(meta.frame!.id)!
+  const paired = getItem(interfaceFor.get(piece.id) ?? "")
+  const out = [
+    `<h1>${esc(piece.name)}</h1>`,
+    `<p>${esc(piece.description)}</p>`,
+    `<p>${esc(piece.name)} is a free, MIT-licensed ${frameKind(meta.frame!)} from ${link("/frames/", "Sodium Frames")}. It is TypeScript you copy and edit.</p>`,
+  ]
+  if (paired) out.push(`<p>Matching interface · ${link(itemHref(paired), paired.title)}</p>`)
+  out.push(
+    "<h2>Add it to a project</h2>",
+    code(`npx sodium-mcp add frame:${piece.id}`, "bash"),
+    "<h2>Start a film with it</h2>",
+    code(`npx sodium-mcp frames init ${piece.id}`, "bash"),
+  )
+  if (piece.media?.length) out.push("<h2>Your own media</h2>", list(piece.media.map(esc)))
+  if (!piece.music)
+    out.push(
+      "<h2>Key frames</h2>",
+      list(piece.samples.map(([at, name]) => `${(at * piece.duration).toFixed(2)}s · ${esc(name)}`)),
+    )
+  if (piece.parts?.length)
+    out.push(
+      "<h2>Built from</h2>",
+      list(piece.parts.flatMap((id) => (pieces.has(id) ? link("/frames/" + id, pieces.get(id)!.name) : []))),
+    )
+  return out.join("\n")
 }
 
 function body(meta: PageMeta) {
@@ -423,22 +466,31 @@ function body(meta: PageMeta) {
       return [
         "<h1>Library</h1>",
         `<p>${esc(SITE_DESCRIPTION)}</p>`,
-        list(
-          SECTIONS.filter((section) => section.href !== meta.path).map((section) => link(section.href, section.label)),
-        ),
+        list(LIBRARY_TYPES.map((type) => link(type.href, type.label))),
         link("/library.json", "Library index for agents"),
       ].join("\n")
+    case "frame":
+      return frameBody(meta)
     case "frames":
       return [
-        "<h1>Frames</h1>",
+        `<h1>${esc(meta.crumbs.at(-1)!.name)}</h1>`,
         `<p>${esc(meta.description)}</p>`,
         list([
-          link("/frames/#/guide", "Quick start"),
-          link("/frames/#/agents", "Direct a film"),
-          link("/frames/#/styles", "Styles"),
+          link("/frames/guide", "Quick start"),
+          link("/frames/films", "Direct a film"),
+          link("/frames/styles", "Styles"),
           link("/frames/registry.json", "Frames registry"),
         ]),
         code(framesCommand, "bash"),
+        ...layerNames.map(
+          (layer) =>
+            `<h2>${layer}</h2>` +
+            list(
+              [...pieces.values()]
+                .filter((piece) => piece.layer === layer)
+                .map((piece) => link("/frames/" + piece.id, piece.name) + ": " + esc(piece.description)),
+            ),
+        ),
       ].join("\n")
     case "home":
       return [
@@ -494,7 +546,7 @@ function body(meta: PageMeta) {
       ].join("\n")
     }
     case "primitives":
-      return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, primitiveIndex()].join("\n")
+      return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, list(PRIMITIVES.map(itemLink))].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",
@@ -512,6 +564,8 @@ function body(meta: PageMeta) {
       ].join("\n")
     case "guide":
       return guideBody(meta)
+    case "primitive":
+      return primitiveBody(getItem(meta.item!.name)!)
     default:
       return itemBody(getItem(meta.item!.name)!)
   }
@@ -522,7 +576,7 @@ function page(meta: PageMeta) {
     ? `<nav aria-label="Breadcrumb"><ol>${meta.crumbs.map((c) => `<li>${link(c.path, c.name)}</li>`).join("")}</ol></nav>`
     : ""
   return `<div data-prerender>
-<header>${link("/", SITE_NAME)} <nav aria-label="Main">${SECTIONS.map(({ href, label }) => link(href, label)).join(" ")} ${link(REPOSITORY, "Star on GitHub")}</nav></header>
+<header>${link("/", SITE_NAME)} <nav aria-label="Main">${[...SECTIONS, ...LIBRARY_TYPES].map(({ href, label }) => link(href, label)).join(" ")} ${link(REPOSITORY, "Star on GitHub")}</nav></header>
 ${crumbs}
 <main><article>
 ${body(meta)}
@@ -607,7 +661,7 @@ function render(template: string, meta: PageMeta) {
     `<meta property="og:description" content="${esc(meta.description)}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${image.url}" />`,
-    '<meta property="og:image:type" content="image/png" />',
+    `<meta property="og:image:type" content="${image.type}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
     `<meta property="og:image:alt" content="${esc(image.alt)}" />`,

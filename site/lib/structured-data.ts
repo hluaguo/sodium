@@ -7,6 +7,7 @@ import { works, workHref } from "../playground/works.ts"
 import {
   absoluteUrl,
   ALTERNATE_NAMES,
+  frameKind,
   itemKind,
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -180,6 +181,23 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
         }),
       )
       break
+    case "frame":
+      graph.push(webPage("WebPage", { mainEntity: { "@id": `${url}#source` } }), {
+        "@type": "SoftwareSourceCode",
+        "@id": `${url}#source`,
+        name: `${meta.frame!.name} (Sodium Frames)`,
+        description: meta.frame!.description,
+        url,
+        isPartOf: { "@id": SOFTWARE_ID },
+        keywords: [meta.frame!.name, frameKind(meta.frame!), "motion", "video"],
+        ...(dateModified ? { dateModified } : {}),
+        codeRepository: REPOSITORY,
+        license: LICENSE,
+        programmingLanguage: "TypeScript",
+        isAccessibleForFree: true,
+      })
+      break
+    case "primitive":
     case "component":
     case "block":
     case "template":

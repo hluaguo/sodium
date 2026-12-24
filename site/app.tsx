@@ -18,6 +18,8 @@ import { SodiumMark } from "./lib/brand"
 import { SearchIcon } from "./lib/icons"
 import { prefersReducedMotion, useSegmentedIndicator } from "./lib/motion"
 import { isFrames, SECTIONS } from "./lib/nav-sections"
+import { isShelf } from "./lib/shelf"
+import { itemId } from "./lib/add-command"
 import { prefetchComponent } from "./lib/prefetch"
 import { SearchPalette, SearchTrigger } from "./lib/search"
 import { modLabel } from "./lib/keys"
@@ -30,13 +32,12 @@ import "./pages/navigation.css"
 
 const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
 const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
-const Library = lazy(() => import("./pages/library"))
+const PrimitivePage = lazy(() => import("./pages/primitive"))
+const Shelf = lazy(() => import("./pages/shelf"))
+const BenchList = lazy(() => import("./lib/bench-list"))
+const BasketTray = lazy(() => import("./lib/basket-tray"))
 const Frames = lazy(() => import("./pages/frames"))
-const Catalog = lazy(() => import("./pages/catalog").then((m) => ({ default: m.Catalog })))
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
-const Blocks = lazy(() => import("./pages/blocks").then((m) => ({ default: m.Blocks })))
-const Primitives = lazy(() => import("./pages/primitives").then((m) => ({ default: m.Primitives })))
-const Templates = lazy(() => import("./pages/templates").then((m) => ({ default: m.Templates })))
 const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
 const Playground = lazy(() => import("./pages/playground").then((m) => ({ default: m.Playground })))
 const WorkPage = lazy(() => import("./pages/playground").then((m) => ({ default: m.WorkPage })))
@@ -52,22 +53,19 @@ const prefetchedRoutes = new Set<string>()
 function preloadRoute(href: string): Promise<unknown> {
   const clean = href.split(/[?#]/, 1)[0]!.replace(/\/+$/, "") || "/"
   if (clean === "/") return Home.preload()
-  if (clean === "/library") return Library.preload()
-  if (isFrames(clean)) return Frames.preload()
-  if (clean === "/components") return Catalog.preload()
-  if (clean === "/blocks") return Blocks.preload()
-  if (clean === "/templates") return Templates.preload()
-  if (clean === "/primitives") return Primitives.preload()
+  if (isShelf(clean)) return Shelf.preload()
+  if (isFrames(clean)) return Promise.all([Frames.preload(), BenchList.preload()])
   if (clean === "/recipes" || clean.startsWith("/recipes/")) return Recipes.preload()
   if (clean === "/playground") return Playground.preload()
   if (clean.startsWith("/playground/")) return WorkPage.preload()
   if (clean === "/brand") return BrandPage.preload()
   if (clean === "/docs" || clean.startsWith("/docs/"))
     return Promise.all([GuidePage.preload(), Sidebar.preload(), Toc.preload()])
+  if (clean.startsWith("/primitives/")) return Promise.all([PrimitivePage.preload(), BenchList.preload()])
   const itemMatch = clean.match(/^\/(?:components|blocks|templates)\/([\w-]+)$/)
   if (itemMatch) {
     prefetchComponent(itemMatch[1]!)
-    return Promise.all([ComponentPage.preload(), Sidebar.preload(), Toc.preload()])
+    return Promise.all([ComponentPage.preload(), BenchList.preload()])
   }
   return Promise.all([NotFound.preload(), Sidebar.preload(), Toc.preload()])
 }
@@ -268,36 +266,12 @@ function App() {
       document.removeEventListener("focusin", onFocus)
     }
   })
-  const section = () => {
-    switch (meta()?.kind) {
-      case "component":
-        return "components"
-      case "block":
-        return "blocks"
-      case "template":
-        return "templates"
-      default:
-        return "docs"
-    }
-  }
-  const isHome = () => path() === "/"
-  const isBlocksIndex = () => path() === "/blocks" || path() === "/blocks/"
-  const isBrand = () => path() === "/brand" || path() === "/brand/"
-  const isCatalog = () => path() === "/components" || path() === "/components/"
-  const isPrimitives = () => path() === "/primitives" || path() === "/primitives/"
-  const isTemplatesIndex = () => path() === "/templates" || path() === "/templates/"
-  const isFullWidth = () =>
-    isHome() ||
-    meta()?.kind === "library" ||
-    meta()?.kind === "frames" ||
-    isBlocksIndex() ||
-    isBrand() ||
-    isCatalog() ||
-    isPrimitives() ||
-    isTemplatesIndex() ||
-    meta()?.kind === "playground" ||
-    meta()?.kind === "recipes" ||
-    meta()?.kind === "recipe"
+  const kind = () => meta()?.kind
+  const benchId = createMemo(() => {
+    const { item, frame } = meta() ?? {}
+    return item ? itemId(item.name) : frame && "frame:" + frame.id
+  })
+  const isDocs = () => !meta() || kind() === "guide"
 
   return (
     <div class="shell" data-sd-shell="">
@@ -315,40 +289,27 @@ function App() {
         )}
       >
         <Loading fallback={<main class="route-loading" aria-busy="true" />}>
-          <Show
-            when={!isFullWidth()}
+          <Switch
             fallback={
               <>
-                <main class={["main-home", { "main-home-landing": isHome() }]}>
+                <main class={["main-home", { "main-home-landing": kind() === "home" }]}>
                   <Switch fallback={<Home />}>
-                    <Match when={meta()?.kind === "library"}>
-                      <Library />
+                    <Match when={isShelf(path())}>
+                      <Shelf />
                     </Match>
-                    <Match when={meta()?.kind === "frames"}>
+                    <Match when={kind() === "frames"}>
                       <Frames />
                     </Match>
-                    <Match when={isCatalog()}>
-                      <Catalog />
-                    </Match>
-                    <Match when={isBlocksIndex()}>
-                      <Blocks />
-                    </Match>
-                    <Match when={isBrand()}>
+                    <Match when={kind() === "brand"}>
                       <BrandPage />
-                    </Match>
-                    <Match when={isPrimitives()}>
-                      <Primitives />
-                    </Match>
-                    <Match when={isTemplatesIndex()}>
-                      <Templates />
                     </Match>
                     <Match when={meta()?.work} keyed>
                       {(work) => <WorkPage work={work} />}
                     </Match>
-                    <Match when={meta()?.kind === "playground"}>
+                    <Match when={kind() === "playground"}>
                       <Playground />
                     </Match>
-                    <Match when={meta()?.kind === "recipes"}>
+                    <Match when={kind() === "recipes"}>
                       <Recipes />
                     </Match>
                     <Match when={meta()?.recipe} keyed>
@@ -360,23 +321,45 @@ function App() {
               </>
             }
           >
-            <div class={["layout", { "layout-block": Boolean(meta()?.item?.showcase) }]}>
-              <Sidebar mode={section()} />
-              <main class="main">
-                <Switch fallback={<NotFound />}>
-                  <Match when={meta()?.guide}>{(guide) => <GuidePage guide={guide()} />}</Match>
-                  <Match when={meta()?.item} keyed>
-                    {(item) => <ComponentPage item={item} />}
-                  </Match>
-                </Switch>
-              </main>
-              <Toc />
-              <Footer />
-            </div>
-          </Show>
+            <Match when={benchId()}>
+              {(id) => (
+                <>
+                  <div class="bench">
+                    <BenchList id={id()} />
+                    <main class="main">
+                      <Switch fallback={<Frames piece />}>
+                        <Match when={kind() === "primitive" && meta()!.item} keyed>
+                          {(item) => <PrimitivePage item={item} />}
+                        </Match>
+                        <Match when={meta()?.item} keyed>
+                          {(item) => <ComponentPage item={item} />}
+                        </Match>
+                      </Switch>
+                    </main>
+                  </div>
+                  <Footer />
+                </>
+              )}
+            </Match>
+            <Match when={isDocs()}>
+              <div class="layout">
+                <Sidebar />
+                <main class="main">
+                  <Show when={meta()?.guide} fallback={<NotFound />}>
+                    {(guide) => <GuidePage guide={guide()} />}
+                  </Show>
+                </main>
+                <Toc />
+                <Footer />
+              </div>
+            </Match>
+          </Switch>
           <RouteAnchor />
         </Loading>
       </Errored>
+      <Loading>
+        <BasketTray hidden={!benchId() && !isShelf(path())} />
+      </Loading>
     </div>
   )
 }

@@ -8,8 +8,9 @@ import { clamp, paint, type FrameProps } from "../shared/frame.ts"
 import { fields } from "../shared/recipes.ts"
 import type { Entry } from "../registry.ts"
 import { catalog, byId, link, posterURL, seconds } from "./catalog.ts"
+import { shareable, to } from "./route.ts"
 import { catalogUrl, results } from "./filter.ts"
-import { el, esc, icon, tagButton, copy } from "./ui.ts"
+import { el, esc, icon, pick, pickButton, tagButton, copy } from "./ui.ts"
 import { makePlayer } from "./player.ts"
 import { usage, tryProps } from "./use.ts"
 import { downloads, movie } from "./download.ts"
@@ -91,7 +92,7 @@ function share(piece: Entry, progress: number, props: FrameProps, mix:Mix={}, ob
     if(object.scale!==1)params.set("scale",String(object.scale))
   }
   mixParams(mix).forEach((v,k)=>params.set(k,v))
-  return (location.protocol === "file:" ? "index.html" : location.href.split("#")[0])+link(piece)+"?"+params
+  return shareable(to(piece.id,params))
 }
 
 function destination(piece: Entry) {
@@ -108,13 +109,13 @@ export function detail(root: HTMLElement, piece: Entry, signal: AbortSignal, que
     '<div class="piece'+(piece.music?' framework':'')+'">'+
     '<div class="above"><a href="'+esc(catalogUrl())+'" class="back">'+icon("back")+'All Frames</a>'+adjacent(piece)+'</div>'+
     '<div class="spread"><section class="stage" aria-label="Preview"></section>'+
-    '<aside class="caption"><div class="item-head"><a class="crumb" href="#/?layer='+piece.layer+'">'+piece.layer+'</a>'+
+    '<aside class="caption"><div class="item-head"><a class="crumb" href="'+to("","layer="+piece.layer)+'">'+piece.layer+'</a>'+
     '<span>·</span><time>'+seconds(piece.duration)+'</time>'+
-    '<button type="button" class="control share" aria-label="Copy link" title="Copy link to this moment">'+icon("link")+'</button>'+tagButton(piece)+'</div>'+
+    '<button type="button" class="control share" aria-label="Copy link" title="Copy link to this moment">'+icon("link")+'</button>'+(pick.words?'':tagButton(piece))+'</div>'+
     '<h1>'+esc(piece.name)+'</h1>'+frameworkInfo(piece)+'<p class="about">'+esc(piece.description)+'</p>'+
     destination(piece)+
     (ui?'<a class="paired-ui" href="'+esc(ui.href)+'">Try '+esc(ui.title)+' in UI '+icon("arrow")+'</a>':'')+
-    '<div class="obtain">'+cliButton(piece.id)+
+    '<div class="obtain">'+pickButton(piece)+cliButton(piece.id,"Add with CLI",!pick.words)+
     (piece.music?'<button class="pill" data-brief>'+icon("copy")+'<span>Brief</span></button>':
       '<button class="pill" data-film>'+icon("film")+'<span>Export MP4</span></button>')+'</div>'+
     '<section class="tester"></section><details class="exports"></details></aside></div>'+

@@ -6,15 +6,15 @@ A library of editable pieces for product films, from a 1499 book page to a searc
 
 ## Start in the terminal
 
-Run from the Sodium checkout with Node 24.3 or later and the workspace dependencies installed. This local CLI discovers the adjacent Frames kit.
+With Node 22.18 or later, run this from any folder. The command downloads the kit and the artwork it needs.
 
 ```sh
-node sodium-mcp/src/cli.ts frames init release-day
+npx sodium-mcp frames init release-day
 ```
 
 Open `release-day/index.html`. A command goes out on an amber terminal, a thousand servers change over and a station board announces the version. Edit `half` in `release-day/kit/films/release-day.json`, then run `npm run preview` from the new folder. The camera, edit and cue all follow the new mark.
 
-The commands below use the `sodium` executable built from this checkout. From the repository root you can substitute `node sodium-mcp/src/cli.ts` for `sodium`. The standalone kit runs `node kit/scripts/frames.mjs` in place of `sodium frames`. Set `SODIUM_FRAMES_DIR` when the kit lives outside the checkout.
+Run `npm install -g sodium-mcp` to use the shorter `sodium` command below, or write `npx sodium-mcp` in its place. From this checkout, `node sodium-mcp/src/cli.ts frames` uses the local kit. The standalone kit runs `node kit/scripts/frames.mjs` in place of `sodium frames`. Set `SODIUM_FRAMES_DIR` when the kit lives outside the checkout.
 
 ```sh
 sodium frames films
@@ -105,6 +105,6 @@ pnpm --dir frames build
 pnpm --dir frames launch
 ```
 
-The main Sodium site serves the gallery at `/frames/`. The standalone dev gallery runs on port 4174. Its build writes the web gallery, [offline page](./dist/open.html), `registry.json` and standalone kit under `dist/cli`. The launch command renders the [campaigns](./launch/posts.mjs) into `dist/launch`. Use `pnpm --dir frames posters` to refresh the poster and film stills after art changes. These commands create local files. Public distribution is a separate release.
+The main Sodium site serves the gallery at `/frames/`. The standalone dev gallery runs on port 4174. Its build writes the web gallery, [offline page](./dist/open.html), `registry.json` and standalone kit under `dist/cli`. The launch command renders the [campaigns](./launch/posts.mjs) into `dist/launch`. Use `pnpm --dir frames posters` to refresh the poster and film stills after art changes. These commands create local files. The main site build publishes the kit under `/frames/cli/` for the Sodium CLI.
 
 The checkout uses the workspace’s Playwright Core and fonts. PNGs, GLBs and MP4s use Chromium. MP4s and the gallery’s audio cache also need FFmpeg. Code is MIT licensed. Three.js and the bundled fonts retain their respective notices.

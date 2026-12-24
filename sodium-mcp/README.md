@@ -35,9 +35,19 @@ npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate -
 
 Browser commands need local Chrome or Chromium. Running `sodium-mcp` without a command or with `serve` starts the stdio server.
 
+### Add source to a project
+
+```sh
+npx sodium-mcp add copy-button curve-editor
+npx sodium-mcp add sign-in --framework react --tokens tailwind --to ./app
+npx sodium-mcp add frame:split-flap
+```
+
+`add` takes names from the [library](https://sodium-ui.dev/library), for components, blocks, templates, primitives and frames alike. It copies each item and its dependencies into `./src`, or the folder set by `--to`. It reads the framework and token system from your project when it can. Files you have edited stay as they are unless you pass `--overwrite`. It prints the npm packages to install and leaves installing them to you. Use the full ID, such as `component:split-flap`, when two items share a name. `--json` returns the same report for an agent.
+
 ### Direct a product film
 
-With a local Sodium Frames kit, the `frames` subcommand can find a shot, copy its TypeScript into an app, or turn a recorded click into an editable film. Use Node 24.3 or later and the CLI from this checkout. It finds the adjacent `frames/` directory automatically. Set `SODIUM_FRAMES_DIR` to use a different kit directory. The kit is distributed separately from the MCP server.
+The `frames` subcommand can find a shot, copy its TypeScript into an app, or turn a recorded click into an editable film. The first run downloads the Frames source (about 0.5 MB compressed) from sodium-ui.dev into your cache folder and checks its hash. Artwork and typefaces follow when a piece needs them. The CLI looks for a newer kit every ten minutes at most and works offline with the saved one. Set `SODIUM_FRAMES_DIR` to use your own kit directory.
 
 ```sh
 sodium frames find "paper" --limit 3 --json
@@ -105,11 +115,11 @@ pnpm build
 
 Set your MCP client’s command to `node` and pass the absolute path to `dist/cli.js` as its argument. You can also run `src/cli.ts` directly with Node.js 26. For Claude Code, `claude --plugin-dir /absolute/path/to/sodium/sodium-mcp` registers the built server and loads the bundled skills.
 
-| Environment variable  | Effect                                                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `CHROME_PATH`         | The browser executable. Without it the server looks for Chrome, Chromium or Edge in their usual locations and on `PATH`.      |
-| `SODIUM_MCP_TOOLS`    | Select `all` (default), `browser` or `registry` at startup.                                                                   |
-| `SODIUM_REGISTRY_URL` | The site serving Sodium's registry for `sodium_components`, default `https://sodium-ui.dev`. Point it at a local docs server. |
+| Environment variable  | Effect                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `CHROME_PATH`         | The browser executable. Without it the server looks for Chrome, Chromium or Edge in their usual locations and on `PATH`. |
+| `SODIUM_MCP_TOOLS`    | Select `all` (default), `browser` or `registry` at startup.                                                              |
+| `SODIUM_REGISTRY_URL` | The site serving Sodium's registry and Frames kit, default `https://sodium-ui.dev`. Point it at a local docs server.     |
 
 The server launches a headless browser with a temporary profile on the first open and releases it when the client disconnects. It uses a fine mouse pointer with hover support at every viewport width, including on hosts without a pointing device. The local session requires no model API key. Each successful `sodium_open` starts a fresh context and waits for the page to render: until the network is idle (at most three seconds), then until the DOM has been quiet for 100 ms (at most one second), so lazily mounted content is in the snapshot. Each open parks the pointer outside the viewport, including reloads with `fresh: false`. Subsequent calls share the page, pointer position and focus until the next open. Pass `fresh: false` to keep the current context instead, see [Simulate failures and read page state](#simulate-failures-and-read-page-state).
 
@@ -119,7 +129,7 @@ A `target` names one element by role and accessible name, CSS selector, live bri
 
 ## Find Sodium components
 
-Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its anchor on the primitives `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
+Headless primitives appear as `kind: "utility"`. Look one up by name, for example `{"name":"distribution"}`, to get a copyable TypeScript example in `usage`, its own `page`, Markdown `docs` and registry URL. Older registries can omit `usage` and return null links. These helpers have no standalone preview.
 
 Use `sodium_components` without opening a browser for a search, a `name` lookup or a `recipe`. A live `check` uses the open page. Set `framework` to `solid` (default) or `react`.
 
@@ -194,7 +204,7 @@ Source lookup only reads registry data. It checks file hashes when present. Comp
 
 `{"check": true}` compares the open page's live bridge with the registry: for each registered component kind on the page it reports how many instances were found and the registry's actions, and lists any enabled instance that is missing an action the registry promises, as `bridge-actions-missing`. Kinds the registry doesn't know are listed in `notInRegistry`. Run it on your own app after copying in Sodium components to confirm the bridge is wired up.
 
-Current registries publish canonical resource links. Themes have null Markdown and page links. Primitives link to their Markdown and entry in the primitives catalog. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
+Current registries publish canonical resource links. Themes have null Markdown and page links. Primitives link to their Markdown and page. The `snapshot` field gives the framework archive URL, SHA-256 and revision. `hashes` maps installed targets to SHA-256 digests. `demos.example` and `demos.variants` list additional dependency names for complete examples and variants.
 
 The `contract` field separates actions on an instance, actions on child controls in a composition, state-dependent actions, and demo controls and steps. The default check verifies individual entries and accounts for group roles. To check a composition, select one root on a page that exposes both `sodiumAgent` and `sodiumElementOf`.
 

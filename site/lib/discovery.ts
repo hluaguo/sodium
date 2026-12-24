@@ -44,11 +44,7 @@ const blockAliases: Record<string, string> = {
   Portfolio: "Sites & content",
   Navigation: "Sites & content",
 }
-export function resolveCollectionGroup(value: string | null, noun: string, groups: readonly string[]) {
-  const aliases = noun === "components" ? componentAliases : blockAliases
-  const group = value && (groups.includes(value) ? value : aliases[value])
-  return group && groups.includes(group) ? group : "All"
-}
+export const renamedGroup = (name: string, components: boolean) => (components ? componentAliases : blockAliases)[name]
 
 export const matchesCollection = (content: string, term: string) => {
   const normalize = (text: string) => text.toLowerCase().replace(/&/g, " and ").trim()

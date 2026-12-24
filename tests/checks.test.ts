@@ -228,7 +228,7 @@ test("site pages outside the component route run shared page checks instead of e
     "site/pages/component.tsx",
   ])
     assert.ok(previews.has(file), file)
-  for (const file of ["site/pages/home.tsx", "site/pages/home.css", "site/pages/brand.tsx", "site/pages/templates.tsx"])
+  for (const file of ["site/pages/home.tsx", "site/pages/home.css", "site/pages/brand.tsx", "site/pages/shelf.tsx"])
     assert.ok(!previews.has(file), file)
   assert.ok(previews.has("site/pages/home-hero-matrix.ttf"), "fonts referenced from preview CSS")
   for (const file of ["site/pages/home.tsx", "public/brand/mark.svg", "scripts/site-docs.ts"]) {

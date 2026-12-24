@@ -1,5 +1,7 @@
 import type { Field } from "../shared/frame.ts"
 import { regionPicker } from "./region.ts"
+import { to } from "./route.ts"
+import { cli } from "../shared/command.ts"
 import { byId } from "./catalog.ts"
 import type { Product } from "../shared/direct.ts"
 import type { Entry } from "../registry.ts"
@@ -15,7 +17,7 @@ export function usage(section: HTMLElement, piece: Entry, player: Player, files:
   const choices = piece.music ? ["Canvas","Prompt","Source"] as const : ["Film JSON",...platforms,"Source"] as const
   section.innerHTML =
     '<div class="recipe-head"><h2>Use '+esc(piece.name)+'</h2>'+
-    '<a href="#/agents">For agents '+icon("arrow")+'</a></div>'+
+    '<a href="'+to("films")+'">For agents '+icon("arrow")+'</a></div>'+
     '<div class="code"><div class="code-nav"><nav aria-label="Example format">'+
     choices.map(name=>'<button>'+(piece.music&&name==='Canvas'?'TypeScript':name)+'</button>').join("")+
     '</nav><div class="code-actions">'+action("download","Save film brief","data-plan")+'<button class="pill copy">'+icon("copy")+'<span>Copy</span></button></div></div>'+
@@ -36,13 +38,13 @@ export function usage(section: HTMLElement, piece: Entry, player: Player, files:
       current === "Source" ? source : recipe(piece,current,player.props,files(),player.mix,object&&{spec:object,path:byId.get(object.use)!.path})+
         (current==="Prompt"&&piece.backbone?"\n\nStart with "+piece.backbone.command+". Retain these actions as named pins.\n"+JSON.stringify(piece.backbone.marks,null,2):"")
     hint.textContent = current === "Film JSON" ?
-      "Save the brief and run sodium frames render "+piece.id+".json film.mp4"+
+      "Save the brief and run "+cli+" render "+piece.id+".json film.mp4"+
       files().map((file,i)=>file?" --media "+JSON.stringify(piece.media![i]+"="+file):"").join("") :
-      current === "Prompt" ? "Give your agent this brief and the command sodium frames init "+piece.id+"." :
-      current === "Source" ? "Run sodium frames add "+piece.id+" --to ./src for this module and its dependencies." :
+      current === "Prompt" ? "Give your agent this brief and the command "+cli+" init "+piece.id+"." :
+      current === "Source" ? "Run "+cli+" add "+piece.id+" --to ./src for this module and its dependencies." :
       piece.music?"Supply a music brief. This function generates one part at your film’s exact duration." :
       player.mix.rules?.length?"Add the selected music rules with the CLI and load ./kit/fonts.css." :
-      "Run sodium frames add "+piece.id+" and load ./kit/fonts.css next to this example."
+      "Run "+cli+" add "+piece.id+" and load ./kit/fonts.css next to this example."
     copyButton.disabled = !code.textContent
   }
   function select(index: number) {

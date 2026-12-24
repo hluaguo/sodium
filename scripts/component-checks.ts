@@ -77,7 +77,7 @@ export function affectedComponents(paths: string[]): string[] | undefined {
 }
 
 const root = fileURLToPath(new URL("..", import.meta.url))
-const previewRoots = ["index.html", "site/main.tsx", "site/pages/component.tsx", "site/pages/primitives.tsx"]
+const previewRoots = ["index.html", "site/main.tsx", "site/pages/component.tsx", "site/pages/primitive.tsx"]
 const reference =
   /(?:\bimport|\bexport)\s[^'"`;]*?\bfrom\s*["']([^"']+)["']|\b(import)\s*\(\s*["']([^"']+)["']\s*\)|\bimport\s+["']([^"']+)["']|@import\s+(?:url\()?["']([^"']+)["']|\burl\(\s*["']?(\.[^"')]+)|\bsrc="(\/site\/[^"]+)"/g
 

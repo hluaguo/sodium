@@ -1,22 +1,9 @@
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/solid/collapsible"
-import { createEffect, createSignal, For, Match, onSettled, Switch } from "solid-js"
+import { createEffect, For, onSettled } from "solid-js"
 import { recipes } from "@registry/recipes"
 import { works } from "../playground/works"
-import { itemHref, type RegistryItem } from "./catalog.ts"
-import {
-  BLOCK_GROUPS,
-  COMPONENT_FAMILIES,
-  CATALOG_COMPONENTS,
-  orderedBlocks,
-  blockItems,
-  familyItems,
-  PRIMITIVES,
-  TEMPLATES,
-} from "./discovery"
+import { CATALOG_COMPONENTS, orderedBlocks, PRIMITIVES, TEMPLATES } from "./discovery"
 import { GUIDE_GROUPS, GUIDE_META } from "./guide-list"
-import { ArrowLeftIcon } from "./icons"
 import { slideIndicator, useGlide } from "./motion"
-import { prefetchComponent } from "./prefetch"
 import { path } from "../router"
 
 export function GuideLinkGroups() {
@@ -74,55 +61,6 @@ function useIndicator(nav: () => HTMLElement | undefined, indicator: () => HTMLE
   )
 }
 
-function SidebarGroup(props: { title: string; items: RegistryItem[] }) {
-  const href = itemHref
-  const active = () => props.items.some((item) => path().replace(/\/$/, "") === href(item))
-  const [expanded, setExpanded] = createSignal(() => active())
-  createEffect(
-    () => [path(), active()] as const,
-    ([, isActive]) => {
-      setExpanded(isActive)
-    },
-  )
-  return (
-    <Collapsible class="sidebar-group" open={expanded()} onOpenChange={setExpanded}>
-      <CollapsibleTrigger class="sidebar-group-toggle">
-        <span>{props.title}</span>
-        <span class="nav-count" aria-hidden="true">
-          {props.items.length}
-        </span>
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m6 4 4 4-4 4" />
-        </svg>
-      </CollapsibleTrigger>
-      <CollapsiblePanel class="sidebar-disclosure">
-        <div class="sidebar-group-links">
-          <For each={props.items}>
-            {(item) => (
-              <a
-                href={href(item)}
-                aria-current={path().replace(/\/$/, "") === href(item) ? "page" : undefined}
-                onPointerEnter={() => prefetchComponent(item.name)}
-                onFocus={() => prefetchComponent(item.name)}
-              >
-                {item.title}
-              </a>
-            )}
-          </For>
-        </div>
-      </CollapsiblePanel>
-    </Collapsible>
-  )
-}
-
 function GuideSidebarLinks() {
   return (
     <>
@@ -152,35 +90,7 @@ function GuideSidebarLinks() {
   )
 }
 
-export function CollectionLinks(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
-  return (
-    <Switch fallback={<GuideSidebarLinks />}>
-      <Match when={props.mode === "components"}>
-        <a class="sidebar-back-link" href="/components">
-          <ArrowLeftIcon />
-          <span>All components</span>
-        </a>
-        <For each={COMPONENT_FAMILIES}>{(family) => <SidebarGroup title={family} items={familyItems(family)} />}</For>
-      </Match>
-      <Match when={props.mode === "blocks"}>
-        <a class="sidebar-back-link" href="/blocks">
-          <ArrowLeftIcon />
-          <span>All blocks</span>
-        </a>
-        <For each={BLOCK_GROUPS}>{(group) => <SidebarGroup title={group} items={blockItems(group)} />}</For>
-      </Match>
-      <Match when={props.mode === "templates"}>
-        <a class="sidebar-back-link" href="/templates">
-          <ArrowLeftIcon />
-          <span>All templates</span>
-        </a>
-        <SidebarGroup title="Pages" items={TEMPLATES} />
-      </Match>
-    </Switch>
-  )
-}
-
-export default function Sidebar(props: { mode: "docs" | "components" | "blocks" | "templates" }) {
+export default function Sidebar() {
   let nav: HTMLElement | undefined
   let pill: HTMLSpanElement | undefined
   useIndicator(
@@ -199,33 +109,16 @@ export default function Sidebar(props: { mode: "docs" | "components" | "blocks" 
       nav.scrollTop = Math.max(0, top - nav.clientHeight / 3)
     }
   }
-  onSettled(() => {
-    scrollActiveIntoView()
+  onSettled(scrollActiveIntoView)
+  createEffect(path, () => {
+    requestAnimationFrame(scrollActiveIntoView)
   })
-  createEffect(
-    () => [path(), props.mode] as const,
-    () => {
-      requestAnimationFrame(scrollActiveIntoView)
-    },
-  )
   return (
     <div class="sidebar-wrap" data-agent-hidden>
-      <nav
-        class="sidebar"
-        aria-label={
-          props.mode === "blocks"
-            ? "Blocks"
-            : props.mode === "templates"
-              ? "Templates"
-              : props.mode === "components"
-                ? "Components"
-                : "Docs"
-        }
-        ref={nav}
-      >
+      <nav class="sidebar" aria-label="Docs" ref={nav}>
         <span class="nav-indicator sidebar-glide" aria-hidden="true" ref={pill} />
         <div class="sidebar-content">
-          <CollectionLinks mode={props.mode} />
+          <GuideSidebarLinks />
         </div>
       </nav>
     </div>

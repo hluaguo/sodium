@@ -424,13 +424,13 @@ export function Motion() {
       <TextBlock title="app.css" text={sample()} />
       <h2 id="product-video">Make a product video</h2>
       <p>
-        Preview <a href="/frames/#/canary-rollout">Canary Rollout</a> in <a href="/frames/">Sodium Frames</a> to see a
-        release reach a thousand servers. To try the full sequence, run this command from the Sodium repository with
-        Node 24.3 or later.
+        Preview <a href="/frames/canary-rollout">Canary Rollout</a> in <a href="/frames/">Sodium Frames</a> to see a
+        release reach a thousand servers. To try the full sequence, run this command from your project with Node 22.18
+        or later.
       </p>
       <TextBlock text={framesCommand} />
       <p>
-        Open <code>release-day/index.html</code> to play the film. The <a href="/frames/#/guide">Frames quick start</a>{" "}
+        Open <code>release-day/index.html</code> to play the film. The <a href="/frames/guide">Frames quick start</a>{" "}
         shows how to change the timing or use your own recording.
       </p>
     </article>

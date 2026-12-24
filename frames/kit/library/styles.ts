@@ -5,13 +5,14 @@ import { collections, type Collection } from "../collections.ts"
 import { paint } from "../shared/frame.ts"
 import { directionPrompt, directions } from "../shared/styles.ts"
 import { byId, posterURL, typography } from "./catalog.ts"
+import { to } from "./route.ts"
 import { cards } from "./gallery.ts"
 import { makePlayer } from "./player.ts"
 import { copy, el, esc, icon, saveFile } from "./ui.ts"
 
 const serial=(i:number)=>String(i+1).padStart(2,"0")
 const total=collections.reduce((sum,group)=>sum+group.directions.length,0)
-const familyUrl=(group:Collection,piece?:string)=>"#/styles?set="+group.id+(piece?"&piece="+piece:"")
+const familyUrl=(group:Collection,piece?:string)=>to("styles","set="+group.id+(piece?"&piece="+piece:""))
 const link=(group:Collection,dir:Collection["directions"][number],current?:string)=>
   '<a href="'+familyUrl(group,dir.piece)+'" '+(current===dir.piece?'aria-current="page"':'')+'>'+esc(dir.style)+'</a>'
 
@@ -91,12 +92,12 @@ function index(root:HTMLElement,signal:AbortSignal,query:URLSearchParams){
   }
   input.oninput=()=>{
     search()
-    history.replaceState(history.state,"","#/styles"+(input.value?"?q="+encodeURIComponent(input.value):""))
+    history.replaceState(history.state,"",to("styles",input.value?"q="+encodeURIComponent(input.value):""))
   }
   input.onkeydown=event=>{
     if(event.key==="Enter"){
       const a=grid.querySelector<HTMLAnchorElement>("section:not([hidden]) a")
-      if(a)location.hash=a.hash
+      a?.click()
     }
   }
   document.addEventListener("keydown",event=>{
@@ -128,18 +129,18 @@ async function detail(root:HTMLElement,signal:AbortSignal,group:Collection,query
   if(signal.aborted)return
   document.title=match.style+" · Sodium Frames"
   root.innerHTML=
-    '<article class="direction-page"><div class="above"><a class="back" href="#/styles">'+icon("back")+'Style index</a>'+
+    '<article class="direction-page"><div class="above"><a class="back" href="'+to("styles")+'">'+icon("back")+'Style index</a>'+
     '<div class="turn-page"><a class="control" aria-label="Previous family" href="'+next(-1)+'">'+icon("previous")+'</a>'+
     '<span>'+serial(i)+' / '+collections.length+'</span><a class="control" aria-label="Next family" href="'+next(1)+'">'+icon("next")+'</a></div></div>'+
     '<header><h1>'+esc(group.name)+'</h1><nav aria-label="Styles in this family">'+group.directions.map(dir=>link(group,dir,match.piece)).join("")+'</nav></header>'+
-    '<div class="spread"><div class="stage"></div><aside><div class="style-piece"><a href="#/'+item.id+'">'+esc(item.name)+icon("arrow")+'</a>'+
-    '<a href="#/?layer='+item.layer+'">'+item.layer+'</a></div><h2>'+esc(match.style)+'</h2><p>'+esc(match.move)+'</p>'+
+    '<div class="spread"><div class="stage"></div><aside><div class="style-piece"><a href="'+to(item.id)+'">'+esc(item.name)+icon("arrow")+'</a>'+
+    '<a href="'+to("","layer="+item.layer)+'">'+item.layer+'</a></div><h2>'+esc(match.style)+'</h2><p>'+esc(match.move)+'</p>'+
     '<div class="actions"><button class="pill black" data-move>'+icon("copy")+'<span>Copy agent prompt</span></button>'+
     cliButton(item.id,"Add with CLI",false)+'</div>'+
     '<div class="direction-brief"><h3>Film idea</h3><p>'+esc(group.prompt)+'</p>'+
     '<button data-brief>'+icon("copy")+'<span>Copy film idea</span></button></div></aside></div>'+
     '<section class="companions"><div><h2>In this family</h2>'+
-    '<a href="#/?ids='+all.map(piece=>piece.id).join(",")+'">See all '+all.length+icon("arrow")+'</a></div><ul class="tiles"></ul></section></article>'
+    '<a href="'+to("","ids="+all.map(piece=>piece.id).join(","))+'">See all '+all.length+icon("arrow")+'</a></div><ul class="tiles"></ul></section></article>'
   makePlayer(el(".stage",root),item,signal,{},item.poster,{})
   const move=el("[data-move]",root)
   move.onclick=()=>void copy(directionPrompt(match,item),move)

@@ -11,6 +11,11 @@ html[data-template-expanded] .site-chrome {
   min-width: 0;
 }
 
+.fit-preview-frame :is(.full-page-body, .desktop-canvas) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
 .full-page-host[data-expanded] {
   position: fixed;
   inset: 0;
@@ -134,8 +139,4 @@ html[data-template-expanded] .site-chrome {
 
 .full-page-host[data-expanded] .desktop-notice[data-open] + .desktop-scroll .desktop-canvas {
   --sd-agent-height: calc(100dvh - 6.25rem);
-}
-
-.template-stage:has(.full-page-host[data-expanded]) {
-  isolation: auto;
 }

@@ -1,6 +1,6 @@
 ---
 name: sodium-cli
-description: Use the Sodium CLI for one-shot component searches, layout and accessibility checks in CI, or motion recordings and comparisons from a shell without an MCP connection.
+description: Use the Sodium CLI for one-shot component searches, layout and accessibility checks in CI, copying components and frames into a project, or motion recordings and comparisons from a shell without an MCP connection.
 ---
 
 # Run Sodium from a shell
@@ -17,6 +17,15 @@ npx sodium-mcp components --recipe export-table-csv --tokens tailwind
 ```
 
 Search uses the public registry or a local mirror set by `SODIUM_REGISTRY_URL`. It needs no Chromium. Match `--framework` to the project (default Solid). For `matchMode: "partial"`, check that the result covers the requested behavior before choosing it. Use a returned name for source and a recipe slug for steps and install order.
+
+## Add it to the project
+
+```sh
+npx sodium-mcp add copy-button
+npx sodium-mcp add sign-in curve-editor --framework react --tokens tailwind --json
+```
+
+`add` copies components, blocks, templates, primitives and frames with their dependencies into `./src`. Set another folder with `--to`. Check `kept` in the JSON for files the user edited and leave them alone unless asked to use `--overwrite`. Run the `install` command from the report. If `--help` does not list `add`, run `npx sodium-mcp@latest`.
 
 ## Check a running page
 

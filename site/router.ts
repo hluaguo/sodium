@@ -9,6 +9,7 @@ function readPath() {
 }
 
 const [path, setPath] = createSignal(readPath())
+const arrival = { back: false }
 
 function scrollToHash(hash: string, behavior: ScrollBehavior = "instant") {
   if (!hash) return
@@ -40,7 +41,13 @@ export function RouteAnchor() {
   return null
 }
 
-function navigate(to: string) {
+function replacePath(to: string) {
+  history.replaceState(history.state, "", to)
+  setPath(location.pathname)
+}
+
+function navigate(to: string, back = false) {
+  arrival.back = back
   const url = currentLocation(new URL(to, location.href))
   if (url.pathname === location.pathname) {
     const oldURL = location.href
@@ -57,10 +64,13 @@ function navigate(to: string) {
     return
   }
   history.pushState(null, "", url)
-  applyPath(url.pathname, true)
+  applyPath(url.pathname, !back)
 }
 
-window.addEventListener("popstate", () => applyPath(readPath(), false))
+window.addEventListener("popstate", () => {
+  arrival.back = true
+  applyPath(readPath(), false)
+})
 
 document.addEventListener("click", (event) => {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
@@ -75,4 +85,4 @@ document.addEventListener("click", (event) => {
   navigate(url.pathname + url.search + url.hash)
 })
 
-export { navigate, path }
+export { arrival, navigate, path, replacePath }

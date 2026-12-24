@@ -116,14 +116,14 @@ const RESOURCES: Entry[] = [
     keywords: ["all", "library", "UI", "motion", "frames"],
   },
   {
-    href: "/frames/#/agents",
+    href: "/frames/films",
     title: "Direct a film",
     detail: "Inspect and edit campaigns",
     kind: "Guide",
     keywords: ["frames", "film", "agent", "direct"],
   },
   {
-    href: "/frames/#/styles",
+    href: "/frames/styles",
     title: "Frame styles",
     detail: "Art direction and examples",
     kind: "Catalog",
@@ -137,7 +137,7 @@ const RESOURCES: Entry[] = [
     keywords: ["frames", "motion", "video", "animation", "film", "transitions", "music", "cli"],
   },
   {
-    href: "/frames/#/guide",
+    href: "/frames/guide",
     title: "Frames quick start",
     detail: "Make a product video with the Sodium CLI",
     kind: "Guide",
@@ -257,7 +257,7 @@ const STATIC_ENTRIES = [
   ...library.films,
 ]
 const META = new Map(STATIC_ENTRIES.map((e) => [e.href, e]))
-const ITEM_HREF = /^\/(?:components|blocks|templates)\/([\w-]+)$/
+const ITEM_HREF = /^\/(?:components|blocks|templates|primitives)\/([\w-]+)$/
 
 type Meta = { detail: string; key?: string }
 
@@ -380,7 +380,7 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
     const item = value.match(ITEM_HREF)
     const mod = event instanceof KeyboardEvent || event instanceof MouseEvent ? event.metaKey || event.ctrlKey : false
     if (mod && META.get(value)?.kind === "Frame") {
-      notifyCopy("sodium frames add " + value.split("#/")[1] + " --to ./src", "Copied Frames CLI command")
+      notifyCopy("npx sodium-mcp add frame:" + value.slice("/frames/".length), "Copied the command that adds it")
       return
     }
     if (item && mod) {

@@ -13,35 +13,51 @@ import letterOverlap from "../../frames/kit/library/posters/letter-overlap.webp"
 import loudhailer from "../../frames/kit/library/posters/loudhailer.webp"
 import numeral from "../../frames/kit/library/posters/swiss-numeral.webp"
 import totem from "../../frames/kit/library/posters/totem.webp"
-import { loadFonts } from "../../frames/kit/shared/fonts"
+import type { Font } from "../../frames/kit/shared/fonts"
 import { playback, type Player } from "../../frames/kit/shared/playback"
 import type { Motion } from "../../frames/kit/shared/frame"
 import { CATALOG_COMPONENTS } from "../lib/discovery"
+import { filmFonts } from "../lib/film-fonts"
 import { joinJourney } from "../lib/journey"
 import { prefersReducedMotion } from "../lib/motion"
 import { between, createScene, follow, mix } from "../lib/scene"
 import "./home-run.css"
 
-type Film = { id: string; name: string; poster: string; load: () => Promise<{ default: Motion }> }
+type Film = { id: string; name: string; poster: string; type: Font[]; load: () => Promise<{ default: Motion }> }
 const films: Film[] = [
   {
     id: "swiss-numeral",
     name: "Swiss Numeral",
     poster: numeral,
+    type: ["swiss"],
     load: () => import("../../frames/kit/motions/swiss-numeral"),
   },
-  { id: "cut-paper", name: "Cut Paper", poster: cutPaper, load: () => import("../../frames/kit/sequences/cut-paper") },
-  { id: "totem", name: "Totem", poster: totem, load: () => import("../../frames/kit/motions/totem") },
+  {
+    id: "cut-paper",
+    name: "Cut Paper",
+    poster: cutPaper,
+    type: ["condensed", "geometric"],
+    load: () => import("../../frames/kit/sequences/cut-paper"),
+  },
+  {
+    id: "totem",
+    name: "Totem",
+    poster: totem,
+    type: ["display"],
+    load: () => import("../../frames/kit/motions/totem"),
+  },
   {
     id: "loudhailer",
     name: "Loudhailer",
     poster: loudhailer,
+    type: ["condensed"],
     load: () => import("../../frames/kit/motions/loudhailer"),
   },
   {
     id: "letter-overlap",
     name: "Letter Overlap",
     poster: letterOverlap,
+    type: ["swiss"],
     load: () => import("../../frames/kit/motions/letter-overlap"),
   },
 ]
@@ -126,7 +142,7 @@ function FilmCell(props: { film: Film; lit: boolean; bind: (play: () => void) =>
         player.play()
         return
       }
-      void Promise.all([props.film.load(), loadFonts()])
+      void Promise.all([props.film.load(), filmFonts(...props.film.type)])
         .then(async ([{ default: motion }]) => {
           await motion.prepare?.()
           if (!live) return
@@ -142,7 +158,7 @@ function FilmCell(props: { film: Film; lit: boolean; bind: (play: () => void) =>
     }
   })
   return (
-    <a class="run-film" data-lit={props.lit ? "" : undefined} href={"/frames/#/" + props.film.id}>
+    <a class="run-film" data-lit={props.lit ? "" : undefined} href={"/frames/" + props.film.id}>
       <img src={props.film.poster} alt="" loading="lazy" />
       <canvas ref={canvas} width="560" height="315" hidden />
       <span class="sr-only">{props.film.name}</span>

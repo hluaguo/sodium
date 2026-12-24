@@ -1,5 +1,8 @@
 import { cliButton } from "./cli.ts"
-import { byId, catalog, categories, matches, saved, type Filter } from "./catalog.ts"
+import { shareable, to } from "./route.ts"
+import { cli } from "../shared/command.ts"
+import { byId, catalog, categories, matches, type Filter } from "./catalog.ts"
+import { saved } from "./saved.ts"
 import { intro, setLabel, sets, setSlug, type Entry } from "../registry.ts"
 import { copy, el, esc, icon, saveFile } from "./ui.ts"
 
@@ -20,7 +23,7 @@ export function catalogUrl(){
   if(browse.favorites)q.set("saved","1")
   if(browse.ids.length)q.set("ids",browse.ids.join(","))
   for(const key of keys)if(browse[key]!==fields[key][1][0])q.set(key,browse[key])
-  return "#/"+(q.size?"?"+q:"")
+  return to("",q)
 }
 export function readBrowse(q:URLSearchParams){
   const old=catalogUrl()
@@ -122,8 +125,7 @@ export function filterShelf(root:HTMLElement,signal:AbortSignal,refresh:()=>void
     const ids=items.map(piece=>piece.id)
     const share=el("[data-share]",row)
     share.onclick=()=>{
-      const href=custom?"#/?ids="+ids.join(","):catalogUrl()
-      void copy((location.protocol==="file:"?"index.html":location.href.split("#")[0])+href,share)
+      void copy(shareable(custom?to("","ids="+ids.join(",")):catalogUrl()),share)
     }
     const hand=el("[data-hand]",row)
     hand.title="Download this selection with IDs, slots, props and key frames"
@@ -131,7 +133,7 @@ export function filterShelf(root:HTMLElement,signal:AbortSignal,refresh:()=>void
       const selection={
         name:"Sodium Frames selection",version:1,
         direction:"Choose one gesture from the pieces below. Use its source sample label in a pin. Write a film brief using kit/film.schema.json. Keep image names in slot order and choose BGM rules only if needed.",
-        add:"sodium frames add "+ids.join(" ")+" --to ./src",
+        add:cli+" add "+ids.join(" ")+" --to ./src",
         pieces:items.map(({id,name,layer,description,duration,poster,samples,defaults,media,parts,music,backbone})=>({
           id,name,layer,description,duration,poster,samples,defaults,media,parts,music,backbone,
         })),

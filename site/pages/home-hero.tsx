@@ -83,7 +83,7 @@ export function HomeHero() {
           Feel the motion of agents
         </h1>
         <canvas class="hero-hill" ref={canvas} aria-hidden="true" onClick={() => curve.next()} />
-        <a class="film-credit" href="/frames/#/through-letter" inert={!covered()}>
+        <a class="film-credit" href="/frames/through-letter" inert={!covered()}>
           Through the Letter <ArrowRightIcon />
         </a>
         <div class="home-hero-copy" ref={copy} inert={covered()}>

@@ -1,13 +1,16 @@
 import "./cli.css"
 import { action, copy, el, esc, icon } from "./ui.ts"
-import { byId, storage } from "./catalog.ts"
+import { to } from "./route.ts"
+import { cli } from "../shared/command.ts"
+import { byId } from "./catalog.ts"
+import { storage } from "./saved.ts"
 import { fields } from "../shared/recipes.ts"
 import type { FrameProps, Motion } from "../shared/frame.ts"
 
 const paths=[
-  {label:"Sodium",command:"sodium frames",note:"Use the Sodium CLI with a local Frames kit. Choose Repository to run directly from the Sodium checkout."},
-  {label:"Repository",command:"node sodium-mcp/src/cli.ts frames",note:"Run from the Sodium repository root with the frames folder present and Node 24.3 or newer."},
-  {label:"Kit folder",command:"node kit/scripts/frames.mjs",note:"Run from the root of the standalone CLI folder with Node 24.3 or newer."},
+  {label:"npx",command:cli,note:"Run it from your project with Node 22.18 or newer. It downloads the pieces you ask for."},
+  {label:"Installed",command:"sodium frames",note:"For a machine that has run npm install -g sodium-mcp."},
+  {label:"In a project",command:"node kit/scripts/frames.mjs",note:"Run from a folder made with init to use its edited source."},
 ]
 export const quote=(value:string)=>"'"+value.replaceAll("'","'\\''")+"'"
 
@@ -56,7 +59,7 @@ export function showCLI({ids,name,campaign,flags=[],rules=[],at}:Selection){
     action("close","Close command guide","data-close")+'</header>'+
     '<nav aria-label="Run commands from">'+paths.map(({label})=>'<button>'+label+'</button>').join("")+'</nav>'+
     '<p class="cli-origin"></p><section></section>'+
-    '<footer><a href="#/guide">Quick start '+icon("arrow")+'</a><button data-skill>'+icon("copy")+'<span>Copy skill command</span></button></footer>'
+    '<footer><a href="'+to("guide")+'">Quick start '+icon("arrow")+'</a><button data-skill>'+icon("copy")+'<span>Copy skill command</span></button></footer>'
   el(".frames-wrap").append(dialog)
   const buttons=[...dialog.querySelectorAll<HTMLButtonElement>("nav button")]
   const origin=el(".cli-origin",dialog)
@@ -76,7 +79,7 @@ export function showCLI({ids,name,campaign,flags=[],rules=[],at}:Selection){
     storage.write("cli",path.label)
   }
   buttons.forEach((button,i)=>button.onclick=()=>select(i))
-  select(Math.max(0,paths.findIndex(path=>path.label===storage.read("cli",location.pathname.startsWith("/frames/")?"Repository":"Sodium"))))
+  select(Math.max(0,paths.findIndex(path=>path.label===storage.read("cli"))))
   el("[data-close]",dialog).onclick=()=>dialog.close()
   el("footer a",dialog).onclick=()=>dialog.close()
   dialog.addEventListener("click",event=>{

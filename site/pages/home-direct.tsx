@@ -8,6 +8,7 @@ import { paint, type Motion } from "../../frames/kit/shared/frame"
 import { joinJourney, travelling } from "../lib/journey"
 import { ArrowIcon, PlayIcon } from "../lib/icons"
 import { CopyButton } from "../lib/copy"
+import { filmFonts } from "../lib/film-fonts"
 import { prefersReducedMotion } from "../lib/motion"
 import { clamp, createScene, fitCanvas, follow, layer, mix, tokens } from "../lib/scene"
 import { usePreviewVisibility } from "./home-showcase"
@@ -45,7 +46,7 @@ const clips = ["Trace", "Revolve", "Glaze"]
 const thumbs = 40
 const palette = ["--sd-fg", "--sd-bg", "--sd-muted", "--site-signal-inv"] as const
 function command(take: Direction) {
-  const args = ["sodium frames backbone verb-director"]
+  const args = ["npx sodium-mcp frames backbone verb-director"]
   if (take.input) args.push("--fill Trace=" + take.input.id)
   for (const [key, value] of Object.entries(take.marks)) args.push("--mark " + key + "=" + value)
   return [...args, "--to ./wheel"].join(" ")
@@ -110,8 +111,8 @@ export function HomeDirect() {
   createEffect(near, (approaching) => {
     if (!approaching || pending || source) return
     pending = true
-    void import("../../frames/kit/motions/verb-director")
-      .then(({ default: motion }) => {
+    void Promise.all([import("../../frames/kit/motions/verb-director"), filmFonts("book", "mono")])
+      .then(([{ default: motion }]) => {
         if (disposed) return
         source = motion
         show(selected(), autoplay() && !touched)
@@ -271,7 +272,7 @@ export function HomeDirect() {
           </div>
           <Show when={failed()}>
             <p>
-              Couldn’t load the film. <a href="/frames/#/verb-director">Open in Frames</a>
+              Couldn’t load the film. <a href="/frames/verb-director">Open in Frames</a>
             </p>
           </Show>
         </div>
