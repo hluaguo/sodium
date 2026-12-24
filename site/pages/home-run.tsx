@@ -1,6 +1,5 @@
 import { createSignal, For, onSettled, Show } from "solid-js"
 import type { JSX } from "@solidjs/web"
-import index from "virtual:sodium-library"
 import { AnimatedNumber } from "@/components/ui/animated-number"
 import { DotMatrix } from "@/components/ui/dot-matrix"
 import { ProgressRing } from "@/components/ui/progress-ring"
@@ -14,10 +13,11 @@ import loudhailer from "../../frames/kit/library/posters/loudhailer.webp"
 import numeral from "../../frames/kit/library/posters/swiss-numeral.webp"
 import totem from "../../frames/kit/library/posters/totem.webp"
 import type { Font } from "../../frames/kit/shared/fonts"
-import { playback, type Player } from "../../frames/kit/shared/playback"
+import type { Player } from "../../frames/kit/shared/playback"
 import type { Motion } from "../../frames/kit/shared/frame"
-import { CATALOG_COMPONENTS } from "../lib/discovery"
+import { CATALOG_COMPONENTS, orderedBlocks, PRIMITIVES, TEMPLATES } from "../lib/discovery"
 import { filmFonts } from "../lib/film-fonts"
+import { framePages } from "../lib/frame-data"
 import { joinJourney } from "../lib/journey"
 import { prefersReducedMotion } from "../lib/motion"
 import { between, createScene, follow, mix } from "../lib/scene"
@@ -63,6 +63,7 @@ const films: Film[] = [
 ]
 const lead = 110
 const waves = [0.3, 0.62, 0.44, 0.9, 0.7]
+const pieces = [PRIMITIVES, CATALOG_COMPONENTS, orderedBlocks, TEMPLATES, framePages].flat().length
 const words = ["", CATALOG_COMPONENTS.length + " COMPONENTS"]
 
 type Layout = {
@@ -142,8 +143,8 @@ function FilmCell(props: { film: Film; lit: boolean; bind: (play: () => void) =>
         player.play()
         return
       }
-      void Promise.all([props.film.load(), filmFonts(...props.film.type)])
-        .then(async ([{ default: motion }]) => {
+      void Promise.all([props.film.load(), import("../../frames/kit/shared/playback"), filmFonts(...props.film.type)])
+        .then(async ([{ default: motion }, { playback }]) => {
           await motion.prepare?.()
           if (!live) return
           player = playback(canvas, motion, { progress: 0, loop: false })
@@ -228,7 +229,7 @@ export function HomeRun() {
       wide: 866,
       tall: 268,
       upper: true,
-      hit: () => setCount(index.items.length),
+      hit: () => setCount(pieces),
       undo: () => setCount(0),
       view: () => <AnimatedNumber value={count()} label="Pieces in the library" />,
     },

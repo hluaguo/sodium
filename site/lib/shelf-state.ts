@@ -1,6 +1,6 @@
 import index from "virtual:sodium-library"
 import { createEffect, createMemo, createSignal, onSettled, untrack } from "solid-js"
-import { sets, setLabel } from "../../frames/kit/registry.ts"
+import { sets, setLabel } from "../../frames/kit/shared/sets.ts"
 import { arrival, path, replacePath } from "../router"
 import { usePageCommands } from "./commands"
 import { BLOCK_GROUPS, COMPONENT_FAMILIES, familyOf, PRIMITIVE_GROUPS, renamedGroup, TEMPLATES } from "./discovery"

@@ -65,6 +65,7 @@ export function MotionTitle(props: { title: string; pictures?: TitlePicture[] })
           <For each={pictures()}>
             {(picture, i) => (
               <img
+                fetchpriority={i() === 0 ? "high" : "low"}
                 src={picture.src}
                 alt=""
                 data-place={i() === shown() ? "now" : (i() + 1) % pictures().length === shown() ? "gone" : "next"}

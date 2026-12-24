@@ -1,28 +1,21 @@
 import { createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
-import { Dynamic } from "@solidjs/web"
 import index from "virtual:sodium-library"
-import { groups } from "@registry/groups"
 import { BasketButton } from "../lib/basket-button"
 import { leaveTrail } from "../lib/bench"
-import { getItem } from "../lib/catalog"
-import { previewDemos } from "../lib/examples"
 import { ArrowIcon } from "../lib/icons"
 import type { LibraryItem } from "../lib/library-index"
 import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
 import { posterOf } from "../lib/posters"
 import { prefetchComponent } from "../lib/prefetch"
-import { isShelf, KINDS, noun, shelfTitle, SIZES } from "../lib/shelf"
+import { KINDS, noun, shelfTitle, SIZES } from "../lib/shelf"
 import { useShelf } from "../lib/shelf-state"
 import { titlePictures } from "../lib/stills"
-import { playgrounds } from "../playgrounds"
-import { path } from "../router"
 import { AskWall } from "./ask-wall"
-import { FitPreview } from "./home-showcase"
 import { CollectionFilter, EmptyResult, ShowcaseHead, ViewSwitch } from "./showcase-head"
 import "./showcase.css"
 import "./shelf.css"
 
-const PrimitiveDemo = lazy(() => import("./primitive-demo"))
+const DemoPreview = lazy(() => import("./shelf-preview"))
 const MotionPreview = lazy(() => import("./motion-preview"))
 
 const covers: Record<string, string[]> = {
@@ -56,37 +49,6 @@ const pictures = (title: string) =>
     5,
   )
 
-function InterfacePreview(props: { item: LibraryItem }) {
-  const item = getItem(props.item.name)!
-  if (item.layer === "primitive") {
-    if (groups.primitive.Controls.includes(item.name)) return <PrimitiveDemo name={item.name} title={item.title} />
-    return (
-      <div class="shelf-function">
-        <code>{item.name}.ts</code>
-        <p>{item.description}</p>
-      </div>
-    )
-  }
-  if (item.layer === "template") {
-    return (
-      <FitPreview item={item.name} layoutWidth={1280}>
-        <div class="shelf-viewport">
-          <Dynamic component={previewDemos[item.name]} />
-        </div>
-      </FitPreview>
-    )
-  }
-  const block = item.layer === "block"
-  const defaults = Object.fromEntries((item.controls ?? []).map((field) => [field.name, field.default]))
-  return (
-    <FitPreview block={block} item={item.name} layoutWidth={block ? 920 : item.showcase ? 640 : 360}>
-      <Show when={item.layer === "component"} fallback={<Dynamic component={previewDemos[item.name]} />}>
-        <Dynamic component={playgrounds[item.name]?.Demo} v={defaults} />
-      </Show>
-    </FitPreview>
-  )
-}
-
 function FilmPreview(props: { name: string; anchor: HTMLAnchorElement }) {
   const [wanted, setWanted] = createSignal(!posterOf(props.name) || props.anchor.matches(":hover, :focus-visible"))
   onSettled(() => {
@@ -102,21 +64,6 @@ function FilmPreview(props: { name: string; anchor: HTMLAnchorElement }) {
       <Loading fallback={poster()}>
         <MotionPreview name={props.name} poster={posterOf(props.name)} anchor={props.anchor} />
       </Loading>
-    </Show>
-  )
-}
-
-function DemoPreview(props: { item: LibraryItem }) {
-  const [loaded, setLoaded] = createSignal(false)
-  onSettled(() => {
-    const show = () => setLoaded(true)
-    const demo = previewDemos[props.item.name]
-    if (demo) void demo.preload().then(show, show)
-    else show()
-  })
-  return (
-    <Show when={loaded() && isShelf(path())}>
-      <InterfacePreview item={props.item} />
     </Show>
   )
 }

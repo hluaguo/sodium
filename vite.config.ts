@@ -12,7 +12,7 @@ import { demoSteps } from "./sodium/registry/scenarios.ts"
 import { cachedHighlighter } from "./scripts/highlight-cache.ts"
 import { routeFiles } from "./scripts/route-entries.ts"
 import { frameFor } from "./site/lib/library-pairs.ts"
-import type { FramePage } from "./site/lib/seo-meta.ts"
+import type { Campaign, Piece } from "./site/lib/library-index.ts"
 import { registryResolver, registryDirs } from "./sodium/scripts/registry-resolver.ts"
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -38,15 +38,33 @@ function sodiumFrames(): Plugin {
   const moduleId = "virtual:sodium-library"
   const filmsId = "virtual:sodium-films"
   const pagesId = root("./site/lib/frame-data.ts")
+  const frames = async () =>
+    JSON.parse(String((await catalog()).get("frames/registry.json"))) as { pieces: Piece[]; films: Campaign[] }
   return {
     name: "sodium:frames",
     resolveId(id) {
       if (id === moduleId || id === filmsId) return "\0" + id
     },
     async load(id) {
-      if (id === "\0" + moduleId) return "export default " + (await catalog()).get("library.json")
+      if (id === "\0" + moduleId) {
+        const { pieces, films } = await frames()
+        const facts = pieces.map(({ duration, tags, media, model, backbone }) => ({
+          duration,
+          tags,
+          media,
+          model: model && true,
+          backbone: backbone && {
+            marks: Object.fromEntries(Object.keys(backbone.marks ?? {}).map((name) => [name, 0])),
+          },
+        }))
+        const campaigns = films.map(({ id, name, description }) => ({ id, name, description }))
+        return `import { framePages } from "/site/lib/frame-data.ts"
+import { libraryIndex } from "/site/lib/library-index.ts"
+const facts = ${JSON.stringify(facts)}
+export default libraryIndex(framePages.map((page, i) => ({ ...page, ...facts[i] })), ${JSON.stringify(campaigns)})`
+      }
       if (id === pagesId) {
-        const { pieces } = JSON.parse(String((await catalog()).get("frames/registry.json"))) as { pieces: FramePage[] }
+        const { pieces } = await frames()
         const pages = pieces.map(({ id, name, description, layer }) => ({ id, name, description, layer }))
         return `export const framePages=${JSON.stringify(pages)}`
       }

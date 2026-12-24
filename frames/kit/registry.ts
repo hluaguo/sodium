@@ -2,6 +2,7 @@ import type { Motion } from "./shared/frame.ts"
 import { backboneInfo } from "./shared/backbone.ts"
 import { layerNames, layers, type Layer } from "./shared/layers.ts"
 export { layerNames, type Layer }
+export { setLabel, sets, setSlug } from "./shared/sets.ts"
 
 export type Entry = Motion & { path: string; backbone?: ReturnType<typeof backboneInfo> }
 export const intro: Record<Layer, string> = {
@@ -12,11 +13,6 @@ export const intro: Record<Layer, string> = {
   Transitions: "A physical connection between two shots. Bring your own artwork or start with the originals.",
   Sequences: "Longer pieces with a beginning and an end, from film titles to a game that plays itself.",
 }
-
-/** Collections in the gallery. A piece joins one by carrying its name as a tag. */
-export const sets = ["old print", "posters", "old screens", "software", "screen moves", "charts", "photographs"]
-export const setLabel = (name: string) => name[0].toUpperCase() + name.slice(1)
-export const setSlug = (name: string) => name.replaceAll(" ", "-")
 
 export const featured = [
   "home-by-six", "swiss-numeral", "same-curve",

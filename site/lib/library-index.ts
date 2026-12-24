@@ -1,5 +1,5 @@
 import { frameFor } from "./library-pairs.ts"
-import { setLabel, sets } from "../../frames/kit/registry.ts"
+import { setLabel, sets } from "../../frames/kit/shared/sets.ts"
 import { CATALOG_COMPONENTS, PRIMITIVES, orderedBlocks, TEMPLATES, itemHref, familyOf } from "./discovery.ts"
 import { frameType } from "./shelf.ts"
 import { searchTerms } from "./search-terms.ts"
@@ -7,6 +7,11 @@ import type { RegistryItem } from "./catalog.ts"
 import type { Entry } from "../../frames/kit/registry.ts"
 
 export type Collection = "Primitives" | "Components" | "Blocks" | "Templates" | "Frames"
+export type Piece = Pick<Entry, "id" | "name" | "description" | "layer" | "duration" | "tags" | "media"> & {
+  model?: unknown
+  backbone?: { marks?: object }
+}
+export type Campaign = { id: string; name: string; description: string }
 export type LibraryItem = {
   id: string
   name: string
@@ -36,7 +41,7 @@ const asUI = (group: Collection, items: RegistryItem[]) =>
     keywords: [...new Set([group, familyOf(item), ...searchTerms(item)].filter(Boolean))],
   }))
 
-export function libraryIndex(pieces: Entry[], campaigns: { id: string; name: string; description: string }[]) {
+export function libraryIndex(pieces: Piece[], campaigns: Campaign[]) {
   const frames = pieces.map<LibraryItem>((piece) => ({
     id: "frame:" + piece.id,
     name: piece.id,

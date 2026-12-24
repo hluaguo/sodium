@@ -636,7 +636,7 @@ function routeAssetTags(template: string, meta: PageMeta) {
   const tags: string[] = []
   for (const font of [routeManifest.fonts.archivo, routeManifest.fonts.inter]) {
     if (font && !template.includes(font))
-      tags.push(`<link rel="preload" as="font" type="font/woff2" href="${font}" crossorigin />`)
+      tags.push(`<link rel="preload" as="font" type="font/woff2" href="${font}" fetchpriority="low" crossorigin />`)
   }
   for (const css of seenCss) {
     if (!template.includes(css)) tags.push(`<link rel="stylesheet" crossorigin href="${css}" />`)
