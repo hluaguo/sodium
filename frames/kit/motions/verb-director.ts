@@ -13,6 +13,7 @@ const radius = (y: number) => {
 }
 const K = 190
 const outline = (side: number, upto = 1) => Array.from({ length: Math.max(2, Math.ceil(110 * upto)) }, (_, i) => [side * radius(-1 + (2 * i) / 109) * K, (1 - (2 * i) / 109) * K] as const)
+const plate: [number, number, number, number] = [650, 245, 300, 405]
 const vase = baked((color: string) => {
   const red = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
   return pixels(0.6, (px, py) => {
@@ -34,7 +35,7 @@ const vase = baked((color: string) => {
       pool = 0.86 + 0.24 * fbm(x * 5, y * 9),
       bare = clamp((-0.86 - y + 0.03 * fbm(x * 9, 2)) * 40)
     return [...red.map((v, i) => mix(v * light * (0.8 + 0.2 * groove) * pool + 235 * shine, [186, 142, 104][i] * light, bare)), 255 * edge]
-  })
+  }, plate)
 })
 const drawings = [
   (c: Pen, u: number, ink: string, accent: string) => {
@@ -82,7 +83,7 @@ const drawings = [
     c.beginPath()
     c.rect(-400, -level * K, 800, 800)
     c.clip()
-    c.drawImage(vase(accent), -800, -450, 1600, 900)
+    c.drawImage(vase(accent), plate[0] - 800, plate[1] - 450, plate[2], plate[3])
     c.restore()
   },
 ]
