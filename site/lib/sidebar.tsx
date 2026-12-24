@@ -1,7 +1,7 @@
 import { createEffect, For, onSettled } from "solid-js"
 import { recipes } from "@registry/recipes"
 import { works } from "../playground/works"
-import { CATALOG_COMPONENTS, orderedBlocks, PRIMITIVES, TEMPLATES } from "./discovery"
+import { CATALOG_COMPONENTS, MOTIONS, orderedBlocks, PRIMITIVES, TEMPLATES } from "./discovery"
 import { GUIDE_GROUPS, GUIDE_META } from "./guide-list"
 import { slideIndicator, useGlide } from "./motion"
 import { path } from "../router"
@@ -66,6 +66,9 @@ function GuideSidebarLinks() {
     <>
       <GuideLinkGroups />
       <div class="sidebar-collections" role="group" aria-label="Collections">
+        <a href="/motion">
+          Motion and sound <span class="nav-count">{MOTIONS.length}</span>
+        </a>
         <a href="/primitives">
           Primitives <span class="nav-count">{PRIMITIVES.length}</span>
         </a>

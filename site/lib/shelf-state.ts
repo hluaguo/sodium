@@ -31,6 +31,7 @@ const highlights = [
   "block:agent-composer",
   "frame:verb-director",
   "component:split-flap",
+  "primitive:hold",
   "frame:sea-chart",
   "block:execution-inspector",
   "frame:kiln-turn",
@@ -82,6 +83,7 @@ const families: Record<Size, string[]> = {
 }
 function topicsOf(place: Place) {
   if (place.kind === "all") return place.size === "any" ? families.any : []
+  if (place.kind === "motion") return []
   if (place.kind === "interface") return families[place.size]
   const topics =
     place.size === "part" || place.size === "piece"
@@ -137,6 +139,7 @@ export function useShelf(flip: (mutate: () => boolean) => boolean) {
     })
   const change = (patch: Partial<State>) => {
     const next = { ...state(), ...patch }
+    if (next.kind === "motion") next.size = "any"
     if (("kind" in patch || "size" in patch) && !topicsOf(next).includes(next.topic)) next.topic = ""
     go(next)
     if (hrefOf(next) !== location.pathname + location.search) replacePath(hrefOf(next))

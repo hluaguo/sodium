@@ -6,11 +6,11 @@ export const prefersReducedMotion = () => matchMedia("(prefers-reduced-motion: r
 const indicatorAnims = new WeakMap<HTMLElement, Animation>()
 const hoverExitDelay = 120
 
-function durationMs(value: string, fallback = 300) {
-  const token = value.trim()
-  const n = Number.parseFloat(token)
+export function tokenMs(el: Element, name: string, fallback = 300) {
+  const raw = getComputedStyle(el).getPropertyValue(name).trim()
+  const n = Number.parseFloat(raw)
   if (!Number.isFinite(n)) return fallback
-  return token.endsWith("ms") ? n : token.endsWith("s") ? n * 1000 : n
+  return raw.endsWith("ms") ? n : raw.endsWith("s") ? n * 1000 : n
 }
 
 export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selector = '[aria-current="page"]') {
@@ -53,7 +53,7 @@ export function slideIndicator(nav: HTMLElement, indicator: HTMLElement, selecto
 
       if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(sx - 1) >= 0.01 || Math.abs(sy - 1) >= 0.01) {
         const style = getComputedStyle(indicator)
-        const duration = durationMs(style.getPropertyValue("--sd-duration-spring"), 300)
+        const duration = tokenMs(indicator, "--sd-duration-spring")
         const easing = style.getPropertyValue("--sd-spring-soft").trim() || "cubic-bezier(0.32, 0.72, 0, 1)"
         const horizontal = Math.abs(dx) > 4 && Math.abs(dy) < 4
 
@@ -124,7 +124,7 @@ export function useGlide(
         slideIndicator(el, pill, "[data-glide]")()
         if (appearing && !prefersReducedMotion()) {
           pill.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: durationMs(getComputedStyle(pill).getPropertyValue("--sd-duration-fast"), 150),
+            duration: tokenMs(pill, "--sd-duration-fast", 150),
             easing: "ease-out",
           })
         }

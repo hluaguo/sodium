@@ -4,14 +4,20 @@ const sharedLib = (name: string): RegistryFile => ({
   target: `src/lib/sodium-${name}.ts`,
 })
 
+const sharedStyle = (name: string): RegistryFile => ({
+  path: `shared/styles/sodium-${name}.css`,
+  target: `${TARGETS.styles}/sodium-${name}.css`,
+})
+
 export function primitive(
   name: string,
   title: string,
   description: string,
   {
     source = name,
+    styled = false,
     ...requirements
-  }: Partial<Pick<RegistryItem, "dependencies" | "registryDependencies">> & { source?: string } = {},
+  }: Partial<Pick<RegistryItem, "dependencies" | "registryDependencies">> & { source?: string; styled?: boolean } = {},
 ): RegistryItem {
   return {
     name,
@@ -20,7 +26,7 @@ export function primitive(
     type: "registry:lib",
     layer: "primitive",
     category: "Foundation",
-    sharedFiles: [sharedLib(source)],
+    sharedFiles: [sharedLib(source), ...(styled ? [sharedStyle(name)] : [])],
     dependencies: [],
     registryDependencies: [],
     ...requirements,

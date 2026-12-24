@@ -1,0 +1,11 @@
+@layer sodium {
+  [data-motion="glide"] > :first-child {
+    translate: calc(var(--glide-index, 0) * 100%) 0;
+    transition: translate var(--sd-duration-slow, 300ms) var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="glide"] > :first-child {
+      transition: none;
+    }
+  }
+}

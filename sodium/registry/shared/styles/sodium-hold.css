@@ -1,0 +1,25 @@
+@layer sodium {
+  [data-motion="hold"] > :last-child {
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--sd-duration, 220ms) var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  [data-motion="hold"][data-state="holding"] > :last-child {
+    clip-path: inset(0);
+    transition: clip-path var(--hold-duration, 900ms) linear;
+  }
+  [data-motion="hold"][data-state="confirmed"] > :last-child {
+    clip-path: inset(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="hold"] > :last-child {
+      clip-path: none;
+      opacity: 0;
+      transition: opacity var(--sd-duration-fast, 150ms);
+    }
+    [data-motion="hold"]:is([data-state="holding"], [data-state="confirmed"]) > :last-child {
+      clip-path: none;
+      opacity: 1;
+      transition: opacity var(--sd-duration-fast, 150ms);
+    }
+  }
+}

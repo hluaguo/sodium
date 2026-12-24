@@ -1,4 +1,37 @@
+const recipeSetup = (name: string) => `Import src/styles/sodium-${name}.css once for the motion. `
 const notes: Record<string, string> = {
+  sound:
+    "Times are in milliseconds. A layer’s at and span are fractions of its hit, and loudness is matched across sounds so none jumps out. Call setSoundEnabled from a setting people can find, keep a visible sign for everything you play, and expect silence before the first click or key press.",
+  "flap-tile":
+    recipeSetup("flap-tile") +
+    "Give the row a parent marked data-sd-flap-board and set --_columns on it. Set --sd-split-flap-step-duration and --sd-split-flap-flip-duration to change the pace. The tile makes no sound.",
+  flap:
+    recipeSetup("flap-tile") +
+    "The board announces its text as an image label. Characters outside flapAlphabet show as blanks. Set stagger in milliseconds. With reduced motion the letters fade across and the board clicks once.",
+  flick:
+    recipeSetup("flick") +
+    "The first child is the thumb. It moves by its own width, or by --flick-travel. Without the stylesheet you get the sounds alone, and without the script the motion follows aria-checked or aria-pressed.",
+  glide:
+    recipeSetup("glide") +
+    "The first child is the marker. Make it as wide as one choice and place it under the labels. Set --glide-index to the selected position.",
+  grow:
+    recipeSetup("grow") +
+    "Set --grow-origin to the edge nearest the trigger, such as top right. The panel stays in the document and is hidden from focus and assistive technology while closed.",
+  confirm:
+    recipeSetup("confirm") +
+    "The first child is the resting icon and the last is the check. Give the check’s path a pathLength of 1. Announce the result in text when the icon is the only label.",
+  refuse:
+    recipeSetup("refuse") +
+    "Put the reason next to the field in a live region. The shake and the notes only support it. Set --refuse-travel to change the distance.",
+  leave:
+    recipeSetup("leave") +
+    "Pass a callback that removes the row, or updates the state that renders it. comeBack restores it the same way. Move focus yourself, since the pressed button is gone.",
+  move: "Pass a callback that changes the order in the document or in your state. The motion uses --sd-duration-slow and --sd-spring-soft when they are set.",
+  hold:
+    recipeSetup("hold") +
+    "The last child is the filled copy of the label, so mark it aria-hidden. followHold starts and stops the tone from data-state. Keep --hold-duration equal to the time your control waits, 900ms here.",
+  "interface-sounds":
+    "Call it once at the root of the app, in either framework. It listens for state changes, so clicks, keys and agent actions all sound the same. Nothing plays until setSoundEnabled(true).",
   "copy-control":
     "Bind the root to a native button. The control ignores duplicate presses while writing, reports success or error, and resets after two seconds. Set resetAfter in milliseconds to change the delay. Release the binding when the button unmounts.",
   "action-control":

@@ -7,7 +7,7 @@ import { createHash } from "node:crypto"
 import { readSnapshot, compareSnapshots } from "../scripts/snapshots.ts"
 
 test("the homepage and catalogs identify Sodium UI and its agent tools", () => {
-  for (const path of ["/", "/components", "/blocks", "/templates", "/primitives", "/recipes"]) {
+  for (const path of ["/", "/components", "/blocks", "/templates", "/motion", "/primitives", "/recipes"]) {
     const meta = pageMeta(path)!
     assert.match(meta.title, /Sodium UI/)
     assert.match(meta.description, /Sodium UI/)

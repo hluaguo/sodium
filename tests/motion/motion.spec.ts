@@ -1129,6 +1129,24 @@ async function checkHomeFinale(page: Page) {
   await expect.poll(async () => (await spot())[0], { message: "Reduced motion centers the lamp" }).toBe(middle)
 }
 
+async function expectFilmFacesHeld(page: Page, families: string[]) {
+  await page.evaluate(() => {
+    const style = document.createElement("style")
+    style.textContent = '@font-face { font-family: "Late"; src: local("Late") }'
+    document.head.prepend(style)
+  })
+  const loaded = await page.evaluate(() =>
+    Array.from(document.fonts)
+      .filter((face) => face.status === "loaded")
+      .map((face) => face.family.replaceAll('"', "")),
+  )
+  assert.deepEqual(
+    families.filter((family) => !loaded.includes(family)),
+    [],
+    "A late stylesheet with an @font-face rule unloaded a film's typeface mid-play. Chrome resets faces declared in CSS, so register film faces with new FontFace() in site/lib/film-fonts.ts",
+  )
+}
+
 async function checkFilmSeam(page: Page) {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto("/components/line-chart")
@@ -1150,6 +1168,7 @@ async function checkFilmSeam(page: Page) {
       .map((face) => face.family.replaceAll('"', "")),
   )
   assert.ok(typefaces.includes("Newsreader Variable"), "A film should open in its own typefaces on a direct visit")
+  await expectFilmFacesHeld(page, ["Newsreader Variable", "EB Garamond Variable", "Jost Variable", "Tinos"])
   const settled = () =>
     page.locator(".film-seam-window").evaluate((el) => Promise.all(el.getAnimations().map((item) => item.finished)))
   await settled()
@@ -1215,6 +1234,56 @@ async function checkHomeTypefaces(page: Page) {
     [],
     "A home page film drew text before its typeface arrived. Add the face to its filmFonts call and to site/lib/film-fonts.ts",
   )
+  await expectFilmFacesHeld(page, [
+    "Inter Tight Variable",
+    "League Gothic",
+    "Jost Variable",
+    "EB Garamond Variable",
+    "Tinos",
+  ])
+}
+
+async function checkFilmBelt(page: Page) {
+  await page.addInitScript(() => {
+    const drawn = new Map<unknown, number>()
+    Object.assign(window, { creditDraws: drawn })
+    const proto = CanvasRenderingContext2D.prototype
+    const name = "fillText"
+    const draw = proto[name]
+    proto[name] = function (...args) {
+      if (this.canvas.closest('[href="/frames/cut-paper"]') && args[0].startsWith("Directed by")) {
+        const now = document.timeline.currentTime
+        drawn.set(now, (drawn.get(now) ?? 0) + 1)
+      }
+      return draw.apply(this, args)
+    }
+  })
+  let release = () => {}
+  const held = new Promise<void>((done) => {
+    release = done
+  })
+  await page.route(/cut-paper.*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/")
+  const belt = page.locator(".home-run")
+  const film = belt.locator('[href="/frames/cut-paper"]')
+  const roll = (to: number) =>
+    belt.evaluate((el, at) => {
+      const { top, height } = el.getBoundingClientRect()
+      scrollTo({ top: scrollY + top + (height - innerHeight) * at, behavior: "instant" })
+    }, to)
+  for (const to of [1, 0.4, 1]) {
+    await roll(to)
+    await (to === 1 ? expect(film).toHaveAttribute("data-lit") : expect(film).not.toHaveAttribute("data-lit"))
+  }
+  release()
+  const draws = () =>
+    page.evaluate(() => [...(window as unknown as { creditDraws: Map<unknown, number> }).creditDraws.values()])
+  await expect.poll(async () => (await draws()).length, { timeout: 20_000 }).toBeGreaterThan(5)
+  assert.equal(Math.max(...(await draws())), 1, "A film asked for twice while loading should still have one player")
 }
 
 async function checkHome(page: Page) {
@@ -1468,6 +1537,7 @@ test.describe("shared", () => {
   test("home finale", ({ page }) => checkHomeFinale(page))
   test("home", ({ page }) => checkHome(page))
   test("home typefaces", ({ page }) => checkHomeTypefaces(page))
+  test("film belt", ({ page }) => checkFilmBelt(page))
   test("film seam", ({ page }) => checkFilmSeam(page))
   test("shelf", ({ page }) => checkShelf(page))
 })

@@ -20,6 +20,8 @@ export function registryResolver(): Plugin {
       if (helper && existsSync(`${registryDirs.shared}lib/${helper}.ts`)) {
         return `${registryDirs.shared}lib/${helper}.ts`
       }
+      const style = source.match(/^@\/styles\/(sodium-[\w-]+\.css)$/)?.[1]
+      if (style && existsSync(`${registryDirs.shared}styles/${style}`)) return `${registryDirs.shared}styles/${style}`
       const framework = FRAMEWORKS.find((fw) => importer?.startsWith(registryDirs[fw]))
       if (!framework || !importer) return
       const ui = `${registryDirs[framework]}ui/`

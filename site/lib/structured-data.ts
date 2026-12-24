@@ -1,7 +1,7 @@
 import { itemHref, type RegistryItem } from "./catalog.ts"
 import { REPOSITORY } from "./repository.ts"
 import { FAQ } from "./faq.ts"
-import { familyOf, orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
+import { familyOf, orderedBlocks, CATALOG_COMPONENTS, MOTIONS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { recipeHref, recipes } from "../../sodium/registry/recipes.ts"
 import { works, workHref } from "../playground/works.ts"
 import {
@@ -106,6 +106,9 @@ export function structuredData(meta: PageMeta, dateModified?: string) {
       break
     case "blocks":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(orderedBlocks) }))
+      break
+    case "motion":
+      graph.push(webPage("CollectionPage", { mainEntity: itemList(MOTIONS) }))
       break
     case "primitives":
       graph.push(webPage("CollectionPage", { mainEntity: itemList(PRIMITIVES) }))

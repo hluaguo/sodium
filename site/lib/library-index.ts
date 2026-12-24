@@ -1,12 +1,12 @@
 import { frameFor } from "./library-pairs.ts"
 import { setLabel, sets } from "../../frames/kit/shared/sets.ts"
-import { CATALOG_COMPONENTS, PRIMITIVES, orderedBlocks, TEMPLATES, itemHref, familyOf } from "./discovery.ts"
+import { CATALOG_COMPONENTS, MOTIONS, PRIMITIVES, orderedBlocks, TEMPLATES, itemHref, familyOf } from "./discovery.ts"
 import { frameType } from "./shelf.ts"
 import { searchTerms } from "./search-terms.ts"
 import type { RegistryItem } from "./catalog.ts"
 import type { Entry } from "../../frames/kit/registry.ts"
 
-export type Collection = "Primitives" | "Components" | "Blocks" | "Templates" | "Frames"
+export type Collection = "Motion" | "Primitives" | "Components" | "Blocks" | "Templates" | "Frames"
 export type Piece = Pick<Entry, "id" | "name" | "description" | "layer" | "duration" | "tags" | "media"> & {
   model?: unknown
   backbone?: { marks?: object }
@@ -27,13 +27,13 @@ export type LibraryItem = {
   pairedWith?: string
 }
 
-const asUI = (group: Collection, items: RegistryItem[]) =>
+const asUI = (group: Collection, items: RegistryItem[], type = group.slice(0, -1)) =>
   items.map<LibraryItem>((item) => ({
     id: item.layer + ":" + item.name,
     name: item.name,
     group,
-    type: group.slice(0, -1),
-    note: group.slice(0, -1),
+    type,
+    note: type,
     title: item.title,
     description: item.description,
     href: itemHref(item),
@@ -67,6 +67,7 @@ export function libraryIndex(pieces: Piece[], campaigns: Campaign[]) {
     duration: piece.duration,
   }))
   const interfaces = [
+    ...asUI("Motion", MOTIONS, "Motion and sound"),
     ...asUI("Primitives", PRIMITIVES),
     ...asUI("Components", CATALOG_COMPONENTS),
     ...asUI("Blocks", orderedBlocks),

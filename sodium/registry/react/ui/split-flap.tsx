@@ -3,6 +3,7 @@ import type { CSSProperties } from "react"
 import { createParts } from "@ui-sdk/react/primitive"
 import { splitFlapPrimitive, type SplitFlapOptions } from "@/lib/sodium-split-flap"
 import { buttonAttrs } from "./button"
+import "@/styles/sodium-flap-tile.css"
 import "./split-flap.css"
 
 export type SplitFlapProps = SplitFlapOptions & {

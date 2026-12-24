@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web"
 import { addCommand, itemId } from "../lib/add-command"
 import { BasketButton } from "../lib/basket-button"
 import type { RegistryItem } from "../lib/catalog"
-import { familyOf } from "../lib/discovery"
+import { familyOf, isMotion } from "../lib/discovery"
 import { ArrowIcon } from "../lib/icons"
 import { frameFor } from "../lib/library-pairs"
 import { placeOf, shelfHref, shelfTitle } from "../lib/shelf"
@@ -19,7 +19,7 @@ const collections = {
 
 export function BenchHead(props: { item: RegistryItem; children?: JSX.Element }) {
   const place = () => {
-    const group = collections[props.item.layer!]
+    const group = isMotion(props.item) ? "Motion" : collections[props.item.layer!]
     return placeOf({ group, type: group })
   }
   const id = () => itemId(props.item.name)
@@ -28,7 +28,7 @@ export function BenchHead(props: { item: RegistryItem; children?: JSX.Element })
       <div class="bench-title">
         <p class="bench-kind">
           <a href={shelfHref(place())}>{shelfTitle(place())}</a>
-          <Show when={props.item.layer !== "template"}>
+          <Show when={props.item.layer !== "template" && !isMotion(props.item)}>
             <a href={`${shelfHref(place())}?group=${encodeURIComponent(familyOf(props.item))}`}>
               {familyOf(props.item)}
             </a>

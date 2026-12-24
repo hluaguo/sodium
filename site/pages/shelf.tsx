@@ -1,5 +1,7 @@
 import { createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
 import index from "virtual:sodium-library"
+import { Switch } from "@/components/ui/switch"
+import { setSoundEnabled } from "@/lib/sodium-sound"
 import { BasketButton } from "../lib/basket-button"
 import { leaveTrail } from "../lib/bench"
 import { ArrowIcon } from "../lib/icons"
@@ -90,7 +92,7 @@ function Tile(props: {
           <Show when={near()}>
             <Errored fallback={() => <span>{props.item.title}</span>}>
               <Loading>
-                <Show when={film()} fallback={<DemoPreview item={props.item} />}>
+                <Show when={film()} fallback={<DemoPreview item={props.item} anchor={anchor} />}>
                   <FilmPreview name={props.item.name} anchor={anchor} />
                 </Show>
               </Loading>
@@ -117,6 +119,16 @@ function Tile(props: {
       </a>
       <BasketButton id={props.item.id} title={props.item.title} from={() => media ?? null} />
     </li>
+  )
+}
+
+function SoundSwitch() {
+  onSettled(() => () => setSoundEnabled(false))
+  return (
+    <label class="shelf-sound">
+      <Switch size="sm" onCheckedChange={(on) => setSoundEnabled(on)} />
+      Sound on hover
+    </label>
   )
 }
 
@@ -162,7 +174,8 @@ export default function Shelf() {
     return flipVisibleCollection(stage, mutate)
   })
   const title = () => shelfTitle(shelf.place())
-  const mixed = () => shelf.place().kind !== "interface" || shelf.place().size === "any"
+  const mixed = () =>
+    shelf.place().kind !== "motion" && (shelf.place().kind !== "interface" || shelf.place().size === "any")
   const open = () => shelf.place().kind === "all" && shelf.place().size === "any" && !shelf.state().topic
   const targets = new WeakMap<Element, (next: boolean) => void>()
   const observer = new IntersectionObserver(
@@ -199,7 +212,9 @@ export default function Shelf() {
       </Show>
       <div class="shelf-bar" ref={bar} data-agent-hidden>
         <Segments label="Kind" options={KINDS} value={shelf.place().kind} onChange={shelf.setKind} />
-        <Segments label="Size" options={SIZES} value={shelf.place().size} onChange={shelf.setSize} />
+        <Show when={shelf.place().kind !== "motion"} fallback={<SoundSwitch />}>
+          <Segments label="Size" options={SIZES} value={shelf.place().size} onChange={shelf.setSize} />
+        </Show>
         <Show when={!open()}>
           <CollectionFilter {...shelf.search} placeholder={"Filter " + noun(shelf.place())} />
         </Show>
@@ -208,7 +223,7 @@ export default function Shelf() {
           {shelf.found().length} of {shelf.total()} {noun(shelf.place())}
         </span>
       </div>
-      <Show when={shelf.topics().length > 1 || shelf.place().kind === "motion"}>
+      <Show when={shelf.topics().length > 1 || shelf.place().kind === "frames"}>
         <div class="shelf-topics" role="group" aria-label="Topic" data-agent-hidden>
           <For each={shelf.topics()}>
             {(topic) => (
@@ -221,7 +236,7 @@ export default function Shelf() {
               </button>
             )}
           </For>
-          <Show when={shelf.place().kind === "motion"}>
+          <Show when={shelf.place().kind === "frames"}>
             <span class="shelf-guides">
               <a href="/frames/films">
                 Films <ArrowIcon />

@@ -1,7 +1,7 @@
 import { createChange, definePrimitive } from "@ui-sdk/core"
 import { observeMotion } from "./sodium-ambient-motion"
+import { createFlapTile, flapAlphabet } from "./sodium-flap-tile"
 
-export const flapAlphabet = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:-!?'/&"
 export type SplitFlapOptions = {
   messages: string[]
   columns?: number
@@ -28,21 +28,6 @@ function chars(options: SplitFlapOptions, index: number) {
   ).flat()
 }
 const ms = (value: string) => parseFloat(value) * (value.trim().endsWith("ms") ? 1 : 1000)
-
-type Tile = {
-  el: HTMLElement
-  top: HTMLElement
-  bottom: HTMLElement
-  flap: HTMLElement
-  front: HTMLElement
-  back: HTMLElement
-  current: string
-  target: string
-  timer?: ReturnType<typeof setTimeout>
-  next?: string
-  phase: boolean
-  steps: number
-}
 
 export const splitFlapPrimitive = definePrimitive({
   name: "split-flap",
@@ -77,7 +62,8 @@ export const splitFlapPrimitive = definePrimitive({
       pause: () => context.store.set({ playing: false }),
       mount(board: HTMLElement) {
         const reduced = matchMedia("(prefers-reduced-motion: reduce)")
-        let tiles: Tile[] = [],
+        let tiles: ReturnType<typeof createFlapTile>[] = [],
+          target: string[] = [],
           visible = false,
           disposed = false
         let auto: ReturnType<typeof setTimeout> | undefined
@@ -103,87 +89,27 @@ export const splitFlapPrimitive = definePrimitive({
             auto = setTimeout(() => step(1), Math.max(500, context.options().autoplay ?? 5000))
         }
         const settled = () => {
-          if (tiles.every((tile) => !tile.timer && tile.next === undefined && tile.current === tile.target)) {
+          if (tiles.every((tile, i) => tile.settledAt(target[i]!))) {
             const message = context.options().messages[get().value] ?? ""
             if (!get().settled || get().message !== message) context.store.set({ settled: true, message })
             schedule()
           }
         }
-        const advance = (tile: Tile) => {
-          tile.timer = undefined
-          if (tile.current === tile.target) return settled()
-          const from = flapAlphabet.indexOf(tile.current),
-            to = flapAlphabet.indexOf(tile.target)
-          const distance = (to - from + flapAlphabet.length) % flapAlphabet.length
-          const next = reduced.matches
-            ? tile.target
-            : flapAlphabet[
-                (from + Math.max(1, Math.ceil(distance / Math.max(1, 5 - tile.steps)))) % flapAlphabet.length
-              ]!
-          const previous = tile.current
-          tile.top.textContent = next
-          tile.bottom.textContent = reduced.matches ? next : previous
-          tile.front.textContent = previous
-          tile.back.textContent = next
-          tile.next = next
-          tile.steps++
-          tile.phase = !tile.phase
-          tile.el.toggleAttribute("data-alternate", tile.phase)
-          tile.el.toggleAttribute("data-landing", next === tile.target)
-          tile.el.setAttribute("data-flipping", "")
-        }
         function build() {
-          tiles.forEach((tile) => clearTimeout(tile.timer))
+          tiles.forEach((tile) => tile.stop())
           const options = context.options()
           columns = columnsOf(options)
           rows = rowsOf(options)
           board.style.setProperty("--_columns", String(columns))
           board.replaceChildren()
+          target = chars(options, get().value)
           tiles = []
-          const make = (parent: HTMLElement, name: string, char?: string) => {
-            const el = document.createElement("span")
-            el.setAttribute("data-sd-flap-" + name, "")
-            if (char !== undefined) el.textContent = char
-            parent.append(el)
-            return el
-          }
-          const initial = chars(options, get().value)
           for (let row = 0; row < rows; row++) {
             const rowEl = document.createElement("div")
             rowEl.dataset.sdFlapRow = ""
             board.append(rowEl)
-            for (let col = 0; col < columns; col++) {
-              const char = initial[row * columns + col]!
-              const tile = make(rowEl, "tile")
-              const top = make(make(tile, "top"), "glyph", char)
-              const bottom = make(make(tile, "bottom"), "glyph", char)
-              const flap = make(tile, "flap")
-              const front = make(make(flap, "front"), "glyph", char)
-              const back = make(make(flap, "back"), "glyph", char)
-              const state: Tile = {
-                el: tile,
-                top,
-                bottom,
-                flap,
-                front,
-                back,
-                current: char,
-                target: char,
-                phase: false,
-                steps: 0,
-              }
-              flap.addEventListener("animationend", (event) => {
-                if (disposed || event.target !== flap || event.pseudoElement || state.next === undefined) return
-                state.current = state.next
-                state.next = undefined
-                state.bottom.textContent = state.current
-                if (state.current === state.target) {
-                  state.el.removeAttribute("data-flipping")
-                  settled()
-                } else advance(state)
-              })
-              tiles.push(state)
-            }
+            for (let col = 0; col < columns; col++)
+              tiles.push(createFlapTile(rowEl, target[row * columns + col]!, { onSettle: settled }))
           }
           settled()
         }
@@ -201,19 +127,10 @@ export const splitFlapPrimitive = definePrimitive({
             lastValue = get().value
             lastMessage = message
             readTiming()
-            const target = chars(options, lastValue)
-            tiles.forEach((tile, i) => {
-              tile.target = target[i]!
-              tile.steps = 0
-            })
-            if (tiles.some((tile) => tile.timer || tile.next !== undefined || tile.current !== tile.target)) {
+            target = chars(options, lastValue)
+            if (tiles.some((tile, i) => !tile.settledAt(target[i]!))) {
               context.store.set({ settled: false })
-              tiles.forEach((tile, i) => {
-                if (tile.timer || tile.next !== undefined || tile.current === tile.target) return
-                const delay = reduced.matches ? 0 : ((i % columns) + Math.floor(i / columns)) * stagger
-                if (delay) tile.timer = setTimeout(() => advance(tile), delay)
-                else advance(tile)
-              })
+              tiles.forEach((tile, i) => tile.to(target[i]!, ((i % columns) + Math.floor(i / columns)) * stagger))
             } else settled()
           }
           schedule()
@@ -230,7 +147,7 @@ export const splitFlapPrimitive = definePrimitive({
         return () => {
           disposed = true
           clearTimeout(auto)
-          tiles.forEach((tile) => clearTimeout(tile.timer))
+          tiles.forEach((tile) => tile.stop())
           stopObserving()
           unsubscribe()
           reduced.removeEventListener("change", schedule)

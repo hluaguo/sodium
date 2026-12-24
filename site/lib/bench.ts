@@ -1,5 +1,5 @@
 import { framePages } from "./frame-data.ts"
-import { CATALOG_COMPONENTS, familyOf, itemHref, orderedBlocks, PRIMITIVES, TEMPLATES } from "./discovery"
+import { CATALOG_COMPONENTS, familyOf, itemHref, MOTIONS, orderedBlocks, PRIMITIVES, TEMPLATES } from "./discovery"
 import type { Collection } from "./library-index"
 import { frameType, placeOf, readPlace, shelfHref, within, type Place } from "./shelf"
 
@@ -15,6 +15,7 @@ export type BenchItem = {
 }
 
 const collections: [Collection, typeof PRIMITIVES][] = [
+  ["Motion", MOTIONS],
   ["Primitives", PRIMITIVES],
   ["Components", CATALOG_COMPONENTS],
   ["Blocks", orderedBlocks],

@@ -5,10 +5,12 @@ import {
   checkBlockMotion,
   checkBoundaries,
   checkDemo,
+  checkFontSheets,
   checkComments,
   checkMarkdown,
   checkMotionCss,
   checkTimers,
+  checkTokenTimes,
   lowerBudget,
   modernWebViolations,
   repoRoot,
@@ -75,6 +77,26 @@ test("source, styles and configuration carry no comments", () => {
   assert.deepEqual(found("sodium/registry/shared/styles/theme.css", "/*! Other banner */\n@layer sodium;"), [
     "no-comments",
   ])
+})
+
+test("scripts convert the unit of a time token before using it", () => {
+  const found = (text: string) => rules(checkTokenTimes({ file: "site/x.ts", text }))
+  for (const text of [
+    'parseFloat(style.getPropertyValue("--sd-duration-slow")) || 300',
+    'Number.parseFloat(\n  style.getPropertyValue("--sd-duration").trim(),\n)',
+    'names.map((name) => Number.parseFloat(style.getPropertyValue(name)) * 4 + "ms")',
+    'const raw = style.getPropertyValue("--sd-duration") || "300ms"\nplay({ duration: parseFloat(raw) })',
+    '+style.getPropertyValue("--sd-split-flap-stagger")',
+  ])
+    assert.deepEqual(found(text), ["token-unit"], text)
+  for (const text of [
+    'tokenMs(style.getPropertyValue("--sd-duration-slow"))',
+    'parseFloat(style.getPropertyValue("--sd-glow-reach"))',
+    'parseFloat(style.getPropertyValue("--sd-flicker-grid-" + name))',
+    'const ms = () => {\n  const raw = style.getPropertyValue("--sd-duration")\n  return parseFloat(raw) * (raw.endsWith("ms") ? 1 : 1000)\n}',
+    'const a = () => style.getPropertyValue("--sd-duration")\nconst b = (raw: string) => parseFloat(raw)',
+  ])
+    assert.deepEqual(found(text), [], text)
 })
 
 test("motion CSS uses duration tokens and composited properties", () => {
@@ -153,4 +175,17 @@ test("examples and variants export Example, and variants use their component", (
   assert.deepEqual(rules(checkDemo({ file: variant, text: "export function Demo() {}" })), ["demo", "demo"])
   assert.deepEqual(checkDemo({ file: "sodium/registry/react/examples/avatar.tsx", text: "export { Example }" }), [])
   assert.deepEqual(checkDemo({ file: "sodium/registry/react/ui/avatar.tsx", text: "" }), [])
+})
+
+test("typefaces never arrive in a stylesheet at run time", () => {
+  const sheets = (text: string) => rules(checkFontSheets({ file: "site/pages/x.tsx", text }))
+  assert.deepEqual(sheets('const load = () => import("@fontsource-variable/jost/index.css")'), ["runtime-font-sheet"])
+  assert.deepEqual(sheets('await Promise.all([film(), import("../../frames/kit/library/fonts.css")])'), [
+    "runtime-font-sheet",
+  ])
+  assert.deepEqual(sheets('void import("@fontsource/tinos")'), ["runtime-font-sheet"])
+  assert.deepEqual(sheets('import "./fonts.css"'), [])
+  assert.deepEqual(sheets('import("@fontsource/tinos/files/tinos-latin-400-normal.woff2")'), [])
+  assert.deepEqual(sheets('const load = () => import("./stage.css")'), [])
+  assert.deepEqual(sheets("const code = 'import(\"@fontsource/tinos/latin-400.css\")'"), [])
 })

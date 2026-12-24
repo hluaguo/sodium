@@ -10,9 +10,11 @@ import { path } from "../router"
 import { FitPreview } from "./home-showcase"
 
 const PrimitiveDemo = lazy(() => import("./primitive-demo"))
+const MotionScene = lazy(() => import("./motion-scene"))
 
-function InterfacePreview(props: { item: LibraryItem }) {
+function InterfacePreview(props: { item: LibraryItem; anchor: HTMLAnchorElement }) {
   const item = getItem(props.item.name)!
+  if (props.item.group === "Motion") return <MotionScene name={item.name} trigger={() => props.anchor} />
   if (item.layer === "primitive") {
     if (groups.primitive.Controls.includes(item.name)) return <PrimitiveDemo name={item.name} title={item.title} />
     return (
@@ -42,7 +44,7 @@ function InterfacePreview(props: { item: LibraryItem }) {
   )
 }
 
-export default function DemoPreview(props: { item: LibraryItem }) {
+export default function DemoPreview(props: { item: LibraryItem; anchor: HTMLAnchorElement }) {
   const [loaded, setLoaded] = createSignal(false)
   onSettled(() => {
     const show = () => setLoaded(true)
@@ -52,7 +54,7 @@ export default function DemoPreview(props: { item: LibraryItem }) {
   })
   return (
     <Show when={loaded() && isShelf(path())}>
-      <InterfacePreview item={props.item} />
+      <InterfacePreview item={props.item} anchor={props.anchor} />
     </Show>
   )
 }

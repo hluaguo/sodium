@@ -28,6 +28,19 @@
 .shelf-bar .showcase-filter-input ~ .showcase-view {
   margin-left: 0;
 }
+.shelf-sound {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  font: 500 0.875rem/1.4 var(--sd-font);
+  cursor: pointer;
+}
+@media (hover: none) {
+  .shelf-sound {
+    display: none;
+  }
+}
 .shelf-topics {
   display: flex;
   flex-wrap: wrap;

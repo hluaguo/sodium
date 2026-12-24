@@ -3699,7 +3699,7 @@ export const showcases: RegistryItem[] = [
     title: "Split Flap",
     category: "Motion",
     description: "A mechanical departure-board readout with hinged character tiles and accessible message updates.",
-    registryDependencies: ["button", "ambient-motion"],
+    registryDependencies: ["button", "ambient-motion", "flap-tile"],
     helpers: ["split-flap"],
     parts: ["SplitFlap"],
     usage: '<SplitFlap messages={["GATE 12", "BOARDING"]} columns={12} />',

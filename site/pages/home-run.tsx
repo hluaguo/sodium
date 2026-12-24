@@ -15,7 +15,7 @@ import totem from "../../frames/kit/library/posters/totem.webp"
 import type { Font } from "../../frames/kit/shared/fonts"
 import type { Player } from "../../frames/kit/shared/playback"
 import type { Motion } from "../../frames/kit/shared/frame"
-import { CATALOG_COMPONENTS, orderedBlocks, PRIMITIVES, TEMPLATES } from "../lib/discovery"
+import { CATALOG_COMPONENTS, MOTIONS, orderedBlocks, PRIMITIVES, TEMPLATES } from "../lib/discovery"
 import { filmFonts } from "../lib/film-fonts"
 import { framePages } from "../lib/frame-data"
 import { joinJourney } from "../lib/journey"
@@ -63,7 +63,7 @@ const films: Film[] = [
 ]
 const lead = 110
 const waves = [0.3, 0.62, 0.44, 0.9, 0.7]
-const pieces = [PRIMITIVES, CATALOG_COMPONENTS, orderedBlocks, TEMPLATES, framePages].flat().length
+const pieces = [MOTIONS, PRIMITIVES, CATALOG_COMPONENTS, orderedBlocks, TEMPLATES, framePages].flat().length
 const words = ["", CATALOG_COMPONENTS.length + " COMPONENTS"]
 
 type Layout = {
@@ -134,24 +134,32 @@ const half = (a: number, b: number) => {
 function FilmCell(props: { film: Film; lit: boolean; bind: (play: () => void) => void }) {
   let canvas!: HTMLCanvasElement
   onSettled(() => {
-    let player: Player | undefined
     let live = true
+    let player: Player | undefined
+    let opening: Promise<void> | undefined
+    const open = async () => {
+      const [{ default: motion }, { playback }] = await Promise.all([
+        props.film.load(),
+        import("../../frames/kit/shared/playback"),
+        filmFonts(...props.film.type),
+      ])
+      await motion.prepare?.()
+      if (!live) return
+      player = playback(canvas, motion, { progress: 0, loop: false })
+      canvas.hidden = false
+    }
     props.bind(() => {
       if (prefersReducedMotion()) return
-      if (player) {
-        player.seek(0)
-        player.play()
-        return
-      }
-      void Promise.all([props.film.load(), import("../../frames/kit/shared/playback"), filmFonts(...props.film.type)])
-        .then(async ([{ default: motion }, { playback }]) => {
-          await motion.prepare?.()
-          if (!live) return
-          player = playback(canvas, motion, { progress: 0, loop: false })
-          canvas.hidden = false
-          player.play()
-        })
-        .catch(() => undefined)
+      opening ??= open()
+      void opening.then(
+        () => {
+          player?.seek(0)
+          player?.play()
+        },
+        () => {
+          opening = undefined
+        },
+      )
     })
     return () => {
       live = false
