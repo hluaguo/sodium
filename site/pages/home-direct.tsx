@@ -1,10 +1,8 @@
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js"
-import curve from "../../frames/kit/motions/curve-editor"
 import poster from "../../frames/kit/library/posters/verb-director.webp"
-import { backbone } from "../../frames/kit/shared/backbone"
-import { direct, timebase } from "../../frames/kit/shared/direct"
-import { playback, type Player } from "../../frames/kit/shared/playback"
+import type { Player } from "../../frames/kit/shared/playback"
 import { paint, type Motion } from "../../frames/kit/shared/frame"
+import type { Take } from "../lib/direct-take"
 import { joinJourney, travelling } from "../lib/journey"
 import { ArrowIcon, PlayIcon } from "../lib/icons"
 import { CopyButton } from "../lib/copy"
@@ -14,19 +12,13 @@ import { clamp, createScene, fitCanvas, follow, layer, mix, tokens } from "../li
 import { usePreviewVisibility } from "./home-showcase"
 import "./home-direct.css"
 
-type Direction = {
-  request: string
-  note: string
-  marks: Record<string, string>
-  input?: Motion
-  preview: number
-}
+type Direction = Take & { request: string; note: string; preview: number }
 const takes: Direction[] = [
   {
     request: "Start in the curve editor.",
     note: "Open with the spring from Curve Editor.",
     marks: {},
-    input: curve,
+    input: "curve-editor",
     preview: 29,
   },
   {
@@ -47,7 +39,7 @@ const thumbs = 40
 const palette = ["--sd-fg", "--sd-bg", "--sd-muted", "--site-signal-inv"] as const
 function command(take: Direction) {
   const args = ["npx sodium-mcp frames backbone verb-director"]
-  if (take.input) args.push("--fill Trace=" + take.input.id)
+  if (take.input) args.push("--fill Trace=" + take.input)
   for (const [key, value] of Object.entries(take.marks)) args.push("--mark " + key + "=" + value)
   return [...args, "--to ./wheel"].join(" ")
 }
@@ -66,7 +58,7 @@ export function HomeDirect() {
   let atlas: HTMLCanvasElement | undefined
   let sheet: CanvasRenderingContext2D | undefined
   let drawn = 0
-  let source: Motion | undefined
+  let director: typeof import("../lib/direct-take") | undefined
   let player: Player | undefined
   let pending = false,
     started = false,
@@ -78,16 +70,15 @@ export function HomeDirect() {
   const [failed, setFailed] = createSignal(false)
   const { near, visible, autoplay } = usePreviewVisibility(() => root)
   const show = (index: number, play: boolean) => {
-    if (!source) return
+    if (!director) return
     const take = takes[index]!
-    const plan = backbone(source, { marks: take.marks, fill: take.input ? { Trace: take.input } : undefined })
-    film = direct(plan, [source, curve])
-    const at = timebase(plan).marks
-    cuts = [0, at.revolve!, at.glaze!, film.duration]
+    const directed = director.directTake(take)
+    film = directed.film
+    cuts = directed.cuts
     sheet = layer(160, 90).getContext("2d")!
     drawn = 0
     player?.dispose()
-    player = playback(canvas, film, {
+    player = director.playback(canvas, film, {
       progress: play ? 0 : take.preview / 80,
       loop: false,
       onFrame: (state) => {
@@ -109,12 +100,12 @@ export function HomeDirect() {
     player?.seek(to)
   }
   createEffect(near, (approaching) => {
-    if (!approaching || pending || source) return
+    if (!approaching || pending || director) return
     pending = true
-    void Promise.all([import("../../frames/kit/motions/verb-director"), filmFonts("book", "mono")])
-      .then(([{ default: motion }]) => {
+    void Promise.all([import("../lib/direct-take"), filmFonts("book", "mono")])
+      .then(([module]) => {
         if (disposed) return
-        source = motion
+        director = module
         show(selected(), autoplay() && !touched)
       })
       .catch(() => {

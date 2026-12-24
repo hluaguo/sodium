@@ -14,6 +14,7 @@ const entries = {
   components: shelf,
   blocks: shelf,
   templates: shelf,
+  motion: shelf,
   primitives: shelf,
   primitive: ["site/pages/primitive.tsx", ...bench],
   playground: ["site/pages/playground.tsx"],

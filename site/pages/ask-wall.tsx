@@ -17,7 +17,13 @@ function spread(items: LibraryItem[]) {
   return Array.from({ length: pictured.length }, (_, i) => pictured[(i * step) % pictured.length]!)
 }
 
-function Tile(props: { item: LibraryItem; style: Record<string, string>; found: number; asking: boolean }) {
+function Tile(props: {
+  item: LibraryItem
+  style: Record<string, string>
+  found: number
+  asking: boolean
+  shown: boolean
+}) {
   let anchor!: HTMLAnchorElement
   const chosen = () => props.found >= 0
   const film = () => props.item.group === "Frames"
@@ -32,7 +38,7 @@ function Tile(props: { item: LibraryItem; style: Record<string, string>; found: 
       inert={props.asking && !chosen()}
       style={props.style}
     >
-      <img src={still(props.item)} alt="" />
+      <img loading={props.shown || chosen() ? "eager" : "lazy"} src={still(props.item)} alt="" />
       <Show when={chosen() && film()}>
         <span class="ask-film">
           <Loading>
@@ -64,11 +70,15 @@ export function AskWall(props: { items: LibraryItem[]; found: LibraryItem[]; sea
           .map((item) => item.id)
       : []
   })
+  const grid = () => {
+    const { width, height } = size()
+    const columns = width < 760 ? 5 : 10
+    return { columns, rows: Math.ceil(height / ((width / columns) * 0.5625)) }
+  }
   const place = (item: LibraryItem, i: number) => {
     const { width, height } = size()
+    const { columns, rows } = grid()
     const narrow = width < 760
-    const columns = narrow ? 5 : 10
-    const rows = Math.ceil(height / ((width / columns) * 0.5625))
     const cell = width / columns
     const tall = height / rows
     const column = i % columns
@@ -114,7 +124,15 @@ export function AskWall(props: { items: LibraryItem[]; found: LibraryItem[]; sea
       data-agent-hidden
     >
       <For each={pool}>
-        {(item, i) => <Tile item={item} style={place(item, i())} found={picks().indexOf(item.id)} asking={asking()} />}
+        {(item, i) => (
+          <Tile
+            item={item}
+            style={place(item, i())}
+            found={picks().indexOf(item.id)}
+            asking={asking()}
+            shown={i() < grid().columns * grid().rows}
+          />
+        )}
       </For>
       <div class="ask-bar">
         <div class="ask-field">

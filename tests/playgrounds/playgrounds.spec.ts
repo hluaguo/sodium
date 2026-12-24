@@ -2047,6 +2047,98 @@ async function checkPrimitives(page: Page) {
   await expect(page).toHaveURL("/components/copy-button")
 }
 
+async function checkMotions(page: Page) {
+  await page.addInitScript(() => {
+    let played = 0
+    const node = AudioBufferSourceNode.prototype
+    const start = Object.getOwnPropertyDescriptor(node, "start")!.value as (this: AudioNode, when?: number) => void
+    node.start = function (when) {
+      Object.assign(window, { played: ++played })
+      start.call(this, when)
+    }
+  })
+  const played = () => page.evaluate(() => (window as unknown as { played?: number }).played ?? 0)
+  const example = page.locator(".motion-stage")
+  const heard = async (count: number, act: () => Promise<unknown>) => {
+    const before = await played()
+    await act()
+    await expect.poll(async () => (await played()) - before).toBe(count)
+  }
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion })
+    await page.goto("/motion")
+    await tile(page, "/primitives/flick").hover()
+    await expect(page.locator('[data-collection-key="primitive:flick"] [role=switch]')).toHaveAttribute(
+      "aria-checked",
+      "true",
+    )
+    assert.equal(await played(), 0, "The shelf must stay silent until its Sound switch is on")
+    await page.getByRole("switch", { name: "Sound on hover" }).click()
+    await heard(1, () => tile(page, "/primitives/move").hover())
+
+    await page.goto("/primitives/flick")
+    const flick = example.getByRole("switch", { name: "Notifications" })
+    await heard(1, () => flick.click())
+    await expect(flick).toHaveAttribute("aria-checked", "true")
+    await page.getByRole("switch", { name: "Sound", exact: true }).click()
+    await heard(0, () => flick.click())
+    await heard(1, () => page.getByRole("button", { name: /^Play On/ }).click())
+    await heard(0, () => flick.click())
+    await page.getByRole("switch", { name: "Sound", exact: true }).click()
+
+    await page.goto("/primitives/glide")
+    await example.getByRole("radio", { name: "Day" }).focus()
+    await heard(1, () => page.keyboard.press("ArrowRight"))
+    await expect(example.getByRole("radio", { name: "Week" })).toBeChecked()
+
+    await page.goto("/primitives/grow")
+    await heard(1, () => example.getByRole("button", { name: "Share" }).click())
+    await expect(example.getByRole("button", { name: "Export" })).toBeVisible()
+    await heard(1, () => page.keyboard.press("Escape"))
+    await expect(example.getByRole("button", { name: "Export" })).toBeHidden()
+
+    await page.goto("/primitives/refuse")
+    await heard(1, () => example.getByRole("button", { name: "Unlock" }).click())
+    await expect(example.getByRole("status")).toHaveText("Wrong code. Try 2468.")
+
+    await page.goto("/primitives/leave")
+    await heard(1, () => example.getByRole("button", { name: "Remove Boarding pass" }).click())
+    await expect(example.getByRole("listitem")).toHaveCount(2)
+    await heard(1, () => example.getByRole("button", { name: "Undo" }).click())
+    await expect(example.getByRole("listitem").nth(1)).toContainText("Boarding pass")
+    const pace = () =>
+      example
+        .getByRole("listitem")
+        .first()
+        .evaluate((row) => Number.parseFloat(getComputedStyle(row).transitionDuration))
+    const normal = await pace()
+    await page.getByRole("switch", { name: "Slow" }).click()
+    await expect.poll(async () => Math.round((await pace()) / normal)).toBe(4)
+
+    await page.goto("/primitives/move")
+    await heard(1, () => example.getByRole("button", { name: "Move Sunscreen to the top" }).click())
+    await expect(example.getByRole("listitem").first()).toContainText("Sunscreen")
+
+    await page.goto("/primitives/hold")
+    const hold = example.getByRole("button")
+    await hold.focus()
+    await heard(2, async () => {
+      await page.keyboard.down("Space")
+      await expect(hold).toHaveAttribute("data-state", "confirmed")
+      await page.keyboard.up("Space")
+    })
+
+    await page.goto("/primitives/interface-sounds")
+    await heard(1, () => example.getByRole("switch", { name: "Notifications" }).click())
+    await heard(1, () => example.getByRole("tab", { name: "Month" }).click())
+    await page.goto("/primitives/flap")
+    await example.getByRole("button", { name: "Next message" }).click()
+    await expect(example.getByRole("img")).toHaveAccessibleName("BUILD PASSED")
+    await expect.poll(played).toBeGreaterThan(reducedMotion === "reduce" ? 0 : 8)
+  }
+}
+
 async function checkShelf(page: Page) {
   await page.goto("/blocks/portfolio")
   const suggestion = page.locator('.not-found a[href="/templates/portfolio"]')
@@ -2104,6 +2196,9 @@ async function checkShelf(page: Page) {
   await page.goto("/library")
   await expect(page.locator(".ask-tile").first()).toBeAttached()
   await segment(page, "Kind", "Motion").click()
+  await expect(page).toHaveURL("/motion")
+  await expect(page.getByRole("group", { name: "Size" })).toHaveCount(0)
+  await segment(page, "Kind", "Frames").click()
   await expect(page).toHaveURL("/frames/")
   await segment(page, "Size", "Piece").click()
   await expect(page).toHaveURL("/frames/?size=piece")
@@ -2111,7 +2206,7 @@ async function checkShelf(page: Page) {
   await expect(page).toHaveURL("/components")
   await segment(page, "Size", "Part").click()
   await expect(page).toHaveURL("/primitives")
-  await segment(page, "Kind", "Everything").click()
+  await segment(page, "Kind", "All").click()
   await expect(page).toHaveURL("/library?size=part")
   await segment(page, "Size", "Any size").click()
   await expect(page).toHaveURL("/library")
@@ -2323,6 +2418,7 @@ it.describe("shared", () => {
   it("basket", withoutErrors(checkBasket))
   it("bench", withoutErrors(checkBench))
   it("primitives", withoutErrors(checkPrimitives))
+  it("motion recipes", withoutErrors(checkMotions))
   it("desktop preview", withoutErrors(checkDesktopPreview))
   it("recipes", withoutErrors(checkRecipes))
   it(

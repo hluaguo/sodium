@@ -1,6 +1,6 @@
 import { itemHref, resourcesFor, getItem, type RegistryItem } from "./catalog.ts"
 import { currentPath } from "./redirects.ts"
-import { orderedBlocks, CATALOG_COMPONENTS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
+import { orderedBlocks, CATALOG_COMPONENTS, isMotion, MOTIONS, PRIMITIVES, TEMPLATES } from "./discovery.ts"
 import { GUIDE_META, type GuideMeta } from "./guide-list.ts"
 import { recipeDocs, recipeHref, recipes, type Recipe } from "../../sodium/registry/recipes.ts"
 import { framePages } from "./frame-data.ts"
@@ -31,6 +31,7 @@ export type PageMeta = {
     | "recipes"
     | "recipe"
     | "playground"
+    | "motion"
     | "primitives"
     | "primitive"
     | "component"
@@ -53,6 +54,7 @@ const HOME: Crumb = { name: SITE_NAME, path: "/" }
 const COMPONENTS: Crumb = { name: "Components", path: "/components" }
 const BLOCKS: Crumb = { name: "Blocks", path: "/blocks" }
 const PRIMITIVES_CRUMB: Crumb = { name: "Primitives", path: "/primitives" }
+const MOTION_CRUMB: Crumb = { name: "Motion and sound", path: "/motion" }
 const TEMPLATES_CRUMB: Crumb = { name: "Templates", path: "/templates" }
 const FRAMES: Crumb = { name: "Frames", path: "/frames/" }
 const RECIPES: Crumb = { name: "Recipes", path: "/recipes" }
@@ -65,6 +67,17 @@ function itemMeta(item: RegistryItem): PageMeta {
     href: resourcesFor(item, framework).docs!,
     title: `${item.title} for ${framework === "react" ? "React" : "Solid"} (Markdown)`,
   }))
+  if (isMotion(item)) {
+    return {
+      kind: "primitive",
+      path: itemHref(item),
+      title: `${item.title} · Interface motion and sound · Sodium`,
+      description: `${item.description} MIT-licensed CSS and TypeScript for React and Solid.`,
+      crumbs: [HOME, MOTION_CRUMB, { name: item.title, path: itemHref(item) }],
+      markdown,
+      item,
+    }
+  }
   if (item.layer === "primitive") {
     return {
       kind: "primitive",
@@ -233,6 +246,17 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [LLMS],
     }
   }
+  if (path === MOTION_CRUMB.path) {
+    return {
+      kind: "motion",
+      path,
+      title: "Motion and sound for React and Solid · Sodium UI",
+      description:
+        "Play short interface motions with matching sounds from Sodium UI. Copy the CSS and TypeScript, use either half alone or find one with Sodium MCP. No audio files.",
+      crumbs: [HOME, MOTION_CRUMB],
+      markdown: [LLMS],
+    }
+  }
   if (path === PRIMITIVES_CRUMB.path) {
     return {
       kind: "primitives",
@@ -319,6 +343,8 @@ export function sitePaths(): string[] {
     ...works.map(workHref),
     RECIPES.path,
     ...recipes.map(recipeHref),
+    MOTION_CRUMB.path,
+    ...MOTIONS.map(itemHref),
     PRIMITIVES_CRUMB.path,
     ...PRIMITIVES.map(itemHref),
     "/brand",
@@ -328,15 +354,17 @@ export function sitePaths(): string[] {
 export const absoluteUrl = (path: string) => SITE_ORIGIN + (path === "/" ? "/" : path)
 
 export const itemKind = (item: RegistryItem) =>
-  item.layer === "primitive"
-    ? "headless primitive"
-    : item.layer === "template"
-      ? "page template"
-      : item.layer === "block"
-        ? "application block"
-        : item.category === "Motion"
-          ? "motion component"
-          : "component"
+  isMotion(item)
+    ? "motion and sound primitive"
+    : item.layer === "primitive"
+      ? "headless primitive"
+      : item.layer === "template"
+        ? "page template"
+        : item.layer === "block"
+          ? "application block"
+          : item.category === "Motion"
+            ? "motion component"
+            : "component"
 
 export function socialTitle(meta: PageMeta) {
   return meta.item?.title ?? meta.frame?.name ?? meta.guide?.title ?? meta.crumbs.at(-1)?.name ?? SITE_NAME

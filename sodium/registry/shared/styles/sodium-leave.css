@@ -1,0 +1,23 @@
+@layer sodium {
+  [data-motion="leave"] {
+    transition-property: opacity, scale;
+    transition-duration: var(--sd-duration-exit, 110ms);
+    transition-timing-function: var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  [data-motion="leave"][data-leaving] {
+    opacity: 0;
+    scale: 0.96;
+    pointer-events: none;
+  }
+  [data-motion="leave"][data-returned] {
+    transition-duration: var(--sd-duration, 220ms);
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="leave"][data-leaving] {
+      scale: none;
+    }
+  }
+}

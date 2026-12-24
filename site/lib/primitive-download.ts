@@ -101,7 +101,7 @@ function primitiveFiles(
       "",
       item.description,
       "",
-      "Copy the files in `src/lib/` into your app. Keep their relative paths. The same TypeScript works with React and Solid.",
+      "Copy the files in `src/` into your app and keep their relative paths. The same TypeScript works with React and Solid.",
       "",
       ...(dependencies.size
         ? ["Install any missing dependencies.", "", "```sh", "npm install " + [...dependencies].join(" "), "```", ""]

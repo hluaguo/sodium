@@ -35,6 +35,7 @@ import {
   familyOf,
   orderedBlocks,
   CATALOG_COMPONENTS,
+  MOTIONS,
   PRIMITIVES,
   itemHref,
   TEMPLATES,
@@ -167,6 +168,9 @@ function modified(meta: PageMeta): string | undefined {
       break
     case "blocks":
       date = newest(orderedBlocks.map(itemModified))
+      break
+    case "motion":
+      date = newest(MOTIONS.map(itemModified))
       break
     case "primitives":
       date = newest([lastCommit(["sodium/registry/primitive-notes.ts"]), ...PRIMITIVES.map(itemModified)])
@@ -411,7 +415,7 @@ function primitiveBody(item: RegistryItem) {
   return [
     `<h1>${esc(item.title)}</h1>`,
     `<p>${inline(item.description)}</p>`,
-    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)} from ${SITE_NAME}. The same unstyled TypeScript works in React 19 and Solid 2.</p>`,
+    `<p>${esc(item.title)} is a free, MIT-licensed ${itemKind(item)} from ${SITE_NAME}. The same source works in React 19 and Solid 2.</p>`,
     "<h2>Install</h2>",
     code(addCommand([itemId(item.name)]), "bash"),
     "<h2>Usage</h2>",
@@ -545,6 +549,8 @@ function body(meta: PageMeta) {
         `<p>${link(recipeDocs(recipe), "React and Solid source in Markdown")}</p>`,
       ].join("\n")
     }
+    case "motion":
+      return [`<h1>Motion and sound</h1>`, `<p>${esc(meta.description)}</p>`, list(MOTIONS.map(itemLink))].join("\n")
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, list(PRIMITIVES.map(itemLink))].join("\n")
     case "brand":
@@ -636,7 +642,7 @@ function routeAssetTags(template: string, meta: PageMeta) {
   const tags: string[] = []
   for (const font of [routeManifest.fonts.archivo, routeManifest.fonts.inter]) {
     if (font && !template.includes(font))
-      tags.push(`<link rel="preload" as="font" type="font/woff2" href="${font}" crossorigin />`)
+      tags.push(`<link rel="preload" as="font" type="font/woff2" href="${font}" fetchpriority="low" crossorigin />`)
   }
   for (const css of seenCss) {
     if (!template.includes(css)) tags.push(`<link rel="stylesheet" crossorigin href="${css}" />`)

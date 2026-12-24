@@ -5,6 +5,7 @@ import { FrameworkSwitch, framework } from "../lib/framework"
 import { ArrowIcon, ArrowRightIcon } from "../lib/icons"
 import { joinJourney } from "../lib/journey"
 import { homeMotionDuration } from "../lib/home-feel"
+import { tokenMs } from "../lib/motion"
 import "./home-features.css"
 
 function FrameworkVisual() {
@@ -29,7 +30,7 @@ function FrameworkVisual() {
         if (from === undefined || matchMedia("(prefers-reduced-motion: reduce)").matches) continue
         const x = from - to.left
         if (Math.abs(x) < 1) continue
-        const duration = Number.parseFloat(getComputedStyle(token).getPropertyValue("--sd-duration-slow")) || 300
+        const duration = tokenMs(token, "--sd-duration-slow")
         token.animate([{ transform: `translateX(${x}px)` }, { transform: "none" }], {
           duration,
           easing: "cubic-bezier(.32,.72,0,1)",

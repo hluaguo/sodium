@@ -1,5 +1,5 @@
 import { onSettled } from "solid-js"
-import { prefersReducedMotion } from "./motion"
+import { prefersReducedMotion, tokenMs } from "./motion"
 
 export interface Linearizer {
   next(): number
@@ -94,11 +94,7 @@ export function useScrollReveal(container: () => HTMLElement | undefined, select
 
 export function homeMotionDuration(el: HTMLElement, keyboard = false): number {
   if (prefersReducedMotion()) return 150
-  const token = getComputedStyle(el)
-    .getPropertyValue(keyboard ? "--sd-duration" : "--sd-duration-slow")
-    .trim()
-  const duration = token.endsWith("ms") ? Number.parseFloat(token) : Number.parseFloat(token) * 1000
-  return Number.isFinite(duration) ? duration : 300
+  return tokenMs(el, keyboard ? "--sd-duration" : "--sd-duration-slow")
 }
 
 export function selectHomeText(el?: HTMLElement): void {

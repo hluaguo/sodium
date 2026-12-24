@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Sodium Hero Matrix";
-  src: url("./pages/home-hero-matrix.ttf") format("truetype");
+  src: url("./pages/home-hero-matrix.woff2") format("woff2");
   font-weight: 400 700;
   font-display: swap;
 }

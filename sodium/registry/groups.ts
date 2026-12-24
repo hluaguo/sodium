@@ -2,6 +2,19 @@ import type { RegistryLayer, CatalogItem } from "./contracts.ts"
 
 export const groups: Record<RegistryLayer, Record<string, string[]>> = {
   primitive: {
+    "Motion & sound": [
+      "flap",
+      "flick",
+      "glide",
+      "grow",
+      "confirm",
+      "refuse",
+      "leave",
+      "move",
+      "hold",
+      "interface-sounds",
+      "sound",
+    ],
     Controls: [
       "copy-control",
       "action-control",
@@ -12,7 +25,7 @@ export const groups: Record<RegistryLayer, Record<string, string[]>> = {
       "drawing-grid",
     ],
     "Layout & interaction": ["bento", "bento-layout", "hover-collection", "scroll-spy", "stick-to-bottom"],
-    "Motion & time": ["ambient-motion", "cubic-bezier", "flip", "clock"],
+    "Motion & time": ["ambient-motion", "cubic-bezier", "flip", "flap-tile", "clock"],
     State: ["reorder", "pending-action", "color-scheme", "readout"],
     "Data & geometry": [
       "table-view",

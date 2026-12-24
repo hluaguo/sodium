@@ -13,6 +13,7 @@ import {
   itemHref,
   BLOCK_GROUPS,
   blockItems,
+  MOTIONS,
   PRIMITIVE_GROUPS,
   TEMPLATES,
 } from "./discovery"
@@ -49,6 +50,13 @@ const GUIDES: Entry[] = [
     kind: "Guide",
     keywords: ["docs", group, ...keywords],
   })),
+  {
+    href: "/motion",
+    title: "All motion and sound",
+    detail: "Short interface motions with matching sounds",
+    kind: "Catalog",
+    keywords: ["motion", "sound", "audio", "sfx", "animation", "feedback", "easing"],
+  },
   {
     href: "/primitives",
     title: "All primitives",
@@ -206,6 +214,14 @@ const BLOCK_ENTRIES = BLOCK_GROUPS.map((group) => ({
   })),
 }))
 
+const MOTION_ENTRIES = MOTIONS.map<Entry>((item) => ({
+  href: hrefOf(item),
+  title: item.title,
+  detail: item.description,
+  kind: "Motion",
+  keywords: [item.name, "motion", "sound", ...aliasesFor(item.name)],
+}))
+
 const PRIMITIVE_ENTRIES = PRIMITIVE_GROUPS.flatMap((group) =>
   group.items.map<Entry>((item) => ({
     href: hrefOf(item),
@@ -250,6 +266,7 @@ const STATIC_ENTRIES = [
   ...RECIPE_ENTRIES,
   ...COMPONENT_GROUPS.flatMap((g) => g.entries),
   ...BLOCK_ENTRIES.flatMap((g) => g.entries),
+  ...MOTION_ENTRIES,
   ...PRIMITIVE_ENTRIES,
   ...TEMPLATE_ENTRIES,
   ...VARIANT_ENTRIES,
@@ -344,6 +361,7 @@ export default function SearchCommands(props: { query: string; onSearch: (next: 
       },
       { type: "group" as const, label: "Recipes", items: RECIPE_ENTRIES.map(toItem) },
       { type: "group" as const, label: "Actions", items: strip(quickActions()) },
+      { type: "group" as const, label: "Motion and sound", items: MOTION_ENTRIES.map(toItem) },
       { type: "group" as const, label: "Primitives", items: PRIMITIVE_ENTRIES.map(toItem) },
       ...COMPONENT_GROUPS.map((g) => ({ type: "group" as const, label: g.category, items: g.entries.map(toItem) })),
       ...BLOCK_ENTRIES.map((g) => ({ type: "group" as const, label: g.group, items: g.entries.map(toItem) })),

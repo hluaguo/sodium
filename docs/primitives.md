@@ -8,13 +8,15 @@ UI SDK supplies unstyled controls and their interaction semantics. For example, 
 
 ## Sodium primitives
 
-[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. In the **Controls** group, **Usage** runs the example on native elements. Its preview styles stay on the docs page. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
+[Search the library](https://sodium-ui.dev/primitives) by behavior or the component that uses it. Open **Code** for a copyable example, the full TypeScript source and a ZIP with the required files. In the **Motion** shelf and the **Controls** group, the page runs the example on native elements. Its preview styles stay on the docs page. The example in the ZIP uses relative imports. See the included README for any package or stylesheet requirements.
 
 [Copy Control](https://sodium-ui.dev/primitives/copy-control) binds a clipboard write to a native button. It manages concurrent presses, failure and feedback reset. Use [Clipboard](https://sodium-ui.dev/primitives/clipboard) for a single write without a control.
 
 [Action Control](https://sodium-ui.dev/primitives/action-control) uses Pending Action to run one submission at a time. Attach it to a native button for busy and retry states or install [Stateful Button](https://sodium-ui.dev/components/stateful-button#parts) for the styled version. [Undo Control](https://sodium-ui.dev/primitives/undo-control) gives a pending change a cancel window and returns focus to the trigger when it ends. [Fuse Undo Button](https://sodium-ui.dev/components/fuse-undo-button#parts) adds the countdown and announcements.
 
 [Hold Control](https://sodium-ui.dev/primitives/hold-control), [Slide Control](https://sodium-ui.dev/primitives/slide-control), [Angle Control](https://sodium-ui.dev/primitives/angle-control) and [Drawing Grid](https://sodium-ui.dev/primitives/drawing-grid) own the gestures and keyboard behavior behind four styled controls. Use their root parts with your own markup. The examples show how to bind a DOM element, reflect state and release listeners. The component wrappers add the labels, icons, sizing and visual feedback.
+
+The [Motion and sound](https://sodium-ui.dev/motion) primitives pair a short CSS motion with a sound made in the browser. Each one works with either half missing. Leave out the stylesheet to keep the sound, or leave sound off to keep the motion. Nothing plays until the app calls `setSoundEnabled(true)`, so offer that as a setting and keep a visible sign for every sound. [Interface Sounds](https://sodium-ui.dev/primitives/interface-sounds) adds the same sounds to Sodium components that are already in an app. To add a motion, put its stylesheet in [shared styles](../sodium/registry/shared/styles/), set `styled: true` in its definition, and add its demo and sounds to [the scenes](../site/pages/motion-scenes.ts).
 
 For a new primitive, add a matching TypeScript file to [shared examples](../sodium/registry/shared/examples/) and a usage note in [primitive notes](../sodium/registry/primitive-notes.ts). The same example appears in the code panel, both framework Markdown guides and the `usage` field of a Sodium MCP lookup.
 

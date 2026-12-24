@@ -1,0 +1,21 @@
+@layer sodium {
+  [data-motion="flick"] > :first-child {
+    transition:
+      translate var(--sd-duration-spring, 300ms) var(--sd-spring, cubic-bezier(0.3, 1.25, 0.5, 1)),
+      scale var(--sd-duration-fast, 150ms) var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  [data-motion="flick"]:active > :first-child {
+    scale: 0.92;
+  }
+  [data-motion="flick"]:is([aria-checked="true"], [aria-pressed="true"]) > :first-child {
+    translate: var(--flick-travel, 100%) 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="flick"] > :first-child {
+      transition: none;
+    }
+    [data-motion="flick"]:active > :first-child {
+      scale: none;
+    }
+  }
+}

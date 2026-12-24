@@ -1,4 +1,4 @@
-import { prefersReducedMotion } from "./motion"
+import { prefersReducedMotion, tokenMs } from "./motion"
 import "./stage-cursor.css"
 
 export type CursorTone = "solid" | "line"
@@ -20,13 +20,6 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     }
     signal?.addEventListener("abort", abort, { once: true })
   })
-
-function tokenMs(el: Element, name: string, fallback: number) {
-  const raw = getComputedStyle(el).getPropertyValue(name).trim()
-  const n = Number.parseFloat(raw)
-  if (!Number.isFinite(n)) return fallback
-  return raw.endsWith("ms") ? n : raw.endsWith("s") ? n * 1000 : n
-}
 
 function token(el: Element, name: string, fallback: string) {
   return getComputedStyle(el).getPropertyValue(name).trim() || fallback
@@ -227,4 +220,4 @@ export class StageCursor {
   }
 }
 
-export { sleep, tokenMs }
+export { sleep }

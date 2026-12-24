@@ -1,7 +1,8 @@
 import { elementOf } from "@ui-sdk/core/observe"
 import { agent } from "../agent"
 import { findTarget, type Step } from "./agent-cursor"
-import { sleep, tokenMs, type CursorStatus, type StageCursor } from "./stage-cursor"
+import { tokenMs } from "./motion"
+import { sleep, type CursorStatus, type StageCursor } from "./stage-cursor"
 
 export type AgentMark = "ok" | "fail" | "guard"
 

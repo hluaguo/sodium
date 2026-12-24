@@ -1,0 +1,21 @@
+@layer sodium {
+  [data-motion="refuse"][data-refused] {
+    animation: sd-refuse var(--sd-duration-slow, 300ms) ease-out;
+  }
+  @keyframes sd-refuse {
+    25% {
+      translate: calc(var(--refuse-travel, 6px) * -1);
+    }
+    50% {
+      translate: calc(var(--refuse-travel, 6px) * 0.8);
+    }
+    75% {
+      translate: calc(var(--refuse-travel, 6px) * -0.5);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="refuse"][data-refused] {
+      animation: none;
+    }
+  }
+}

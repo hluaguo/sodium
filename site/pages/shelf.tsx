@@ -1,28 +1,23 @@
 import { createSignal, Errored, For, lazy, Loading, onSettled, Show } from "solid-js"
-import { Dynamic } from "@solidjs/web"
 import index from "virtual:sodium-library"
-import { groups } from "@registry/groups"
+import { Switch } from "@/components/ui/switch"
+import { setSoundEnabled } from "@/lib/sodium-sound"
 import { BasketButton } from "../lib/basket-button"
 import { leaveTrail } from "../lib/bench"
-import { getItem } from "../lib/catalog"
-import { previewDemos } from "../lib/examples"
 import { ArrowIcon } from "../lib/icons"
 import type { LibraryItem } from "../lib/library-index"
 import { flipVisibleCollection, useSegmentedIndicator } from "../lib/motion"
 import { posterOf } from "../lib/posters"
 import { prefetchComponent } from "../lib/prefetch"
-import { isShelf, KINDS, noun, shelfTitle, SIZES } from "../lib/shelf"
+import { KINDS, noun, shelfTitle, SIZES } from "../lib/shelf"
 import { useShelf } from "../lib/shelf-state"
 import { titlePictures } from "../lib/stills"
-import { playgrounds } from "../playgrounds"
-import { path } from "../router"
 import { AskWall } from "./ask-wall"
-import { FitPreview } from "./home-showcase"
 import { CollectionFilter, EmptyResult, ShowcaseHead, ViewSwitch } from "./showcase-head"
 import "./showcase.css"
 import "./shelf.css"
 
-const PrimitiveDemo = lazy(() => import("./primitive-demo"))
+const DemoPreview = lazy(() => import("./shelf-preview"))
 const MotionPreview = lazy(() => import("./motion-preview"))
 
 const covers: Record<string, string[]> = {
@@ -56,37 +51,6 @@ const pictures = (title: string) =>
     5,
   )
 
-function InterfacePreview(props: { item: LibraryItem }) {
-  const item = getItem(props.item.name)!
-  if (item.layer === "primitive") {
-    if (groups.primitive.Controls.includes(item.name)) return <PrimitiveDemo name={item.name} title={item.title} />
-    return (
-      <div class="shelf-function">
-        <code>{item.name}.ts</code>
-        <p>{item.description}</p>
-      </div>
-    )
-  }
-  if (item.layer === "template") {
-    return (
-      <FitPreview item={item.name} layoutWidth={1280}>
-        <div class="shelf-viewport">
-          <Dynamic component={previewDemos[item.name]} />
-        </div>
-      </FitPreview>
-    )
-  }
-  const block = item.layer === "block"
-  const defaults = Object.fromEntries((item.controls ?? []).map((field) => [field.name, field.default]))
-  return (
-    <FitPreview block={block} item={item.name} layoutWidth={block ? 920 : item.showcase ? 640 : 360}>
-      <Show when={item.layer === "component"} fallback={<Dynamic component={previewDemos[item.name]} />}>
-        <Dynamic component={playgrounds[item.name]?.Demo} v={defaults} />
-      </Show>
-    </FitPreview>
-  )
-}
-
 function FilmPreview(props: { name: string; anchor: HTMLAnchorElement }) {
   const [wanted, setWanted] = createSignal(!posterOf(props.name) || props.anchor.matches(":hover, :focus-visible"))
   onSettled(() => {
@@ -102,21 +66,6 @@ function FilmPreview(props: { name: string; anchor: HTMLAnchorElement }) {
       <Loading fallback={poster()}>
         <MotionPreview name={props.name} poster={posterOf(props.name)} anchor={props.anchor} />
       </Loading>
-    </Show>
-  )
-}
-
-function DemoPreview(props: { item: LibraryItem }) {
-  const [loaded, setLoaded] = createSignal(false)
-  onSettled(() => {
-    const show = () => setLoaded(true)
-    const demo = previewDemos[props.item.name]
-    if (demo) void demo.preload().then(show, show)
-    else show()
-  })
-  return (
-    <Show when={loaded() && isShelf(path())}>
-      <InterfacePreview item={props.item} />
     </Show>
   )
 }
@@ -143,7 +92,7 @@ function Tile(props: {
           <Show when={near()}>
             <Errored fallback={() => <span>{props.item.title}</span>}>
               <Loading>
-                <Show when={film()} fallback={<DemoPreview item={props.item} />}>
+                <Show when={film()} fallback={<DemoPreview item={props.item} anchor={anchor} />}>
                   <FilmPreview name={props.item.name} anchor={anchor} />
                 </Show>
               </Loading>
@@ -170,6 +119,16 @@ function Tile(props: {
       </a>
       <BasketButton id={props.item.id} title={props.item.title} from={() => media ?? null} />
     </li>
+  )
+}
+
+function SoundSwitch() {
+  onSettled(() => () => setSoundEnabled(false))
+  return (
+    <label class="shelf-sound">
+      <Switch size="sm" onCheckedChange={(on) => setSoundEnabled(on)} />
+      Sound on hover
+    </label>
   )
 }
 
@@ -215,7 +174,8 @@ export default function Shelf() {
     return flipVisibleCollection(stage, mutate)
   })
   const title = () => shelfTitle(shelf.place())
-  const mixed = () => shelf.place().kind !== "interface" || shelf.place().size === "any"
+  const mixed = () =>
+    shelf.place().kind !== "motion" && (shelf.place().kind !== "interface" || shelf.place().size === "any")
   const open = () => shelf.place().kind === "all" && shelf.place().size === "any" && !shelf.state().topic
   const targets = new WeakMap<Element, (next: boolean) => void>()
   const observer = new IntersectionObserver(
@@ -252,7 +212,9 @@ export default function Shelf() {
       </Show>
       <div class="shelf-bar" ref={bar} data-agent-hidden>
         <Segments label="Kind" options={KINDS} value={shelf.place().kind} onChange={shelf.setKind} />
-        <Segments label="Size" options={SIZES} value={shelf.place().size} onChange={shelf.setSize} />
+        <Show when={shelf.place().kind !== "motion"} fallback={<SoundSwitch />}>
+          <Segments label="Size" options={SIZES} value={shelf.place().size} onChange={shelf.setSize} />
+        </Show>
         <Show when={!open()}>
           <CollectionFilter {...shelf.search} placeholder={"Filter " + noun(shelf.place())} />
         </Show>
@@ -261,7 +223,7 @@ export default function Shelf() {
           {shelf.found().length} of {shelf.total()} {noun(shelf.place())}
         </span>
       </div>
-      <Show when={shelf.topics().length > 1 || shelf.place().kind === "motion"}>
+      <Show when={shelf.topics().length > 1 || shelf.place().kind === "frames"}>
         <div class="shelf-topics" role="group" aria-label="Topic" data-agent-hidden>
           <For each={shelf.topics()}>
             {(topic) => (
@@ -274,7 +236,7 @@ export default function Shelf() {
               </button>
             )}
           </For>
-          <Show when={shelf.place().kind === "motion"}>
+          <Show when={shelf.place().kind === "frames"}>
             <span class="shelf-guides">
               <a href="/frames/films">
                 Films <ArrowIcon />

@@ -247,6 +247,67 @@ export function checkMotionCss({ file, text }: Source): Violation[] {
   return found
 }
 
+type SyntaxNode = { type: string; start: number; end: number; [key: string]: unknown }
+const isNode = (value: unknown): value is SyntaxNode =>
+  typeof value === "object" && value !== null && "type" in value && typeof value.type === "string"
+const childrenOf = (node: SyntaxNode) => Object.values(node).flat().filter(isNode)
+const calledName = ({ type, callee }: SyntaxNode) => {
+  if (type !== "CallExpression" || !isNode(callee)) return
+  const name = callee.type === "MemberExpression" ? callee.property : callee
+  return isNode(name) ? name.name : undefined
+}
+const firstArgument = (node: SyntaxNode) => (node.arguments as SyntaxNode[])[0]
+const timeToken = /^--[\w-]*(?:duration|delay|stagger)/
+const convertsUnit = /\.endsWith\(\s*["'`]ms["'`]\s*\)/
+
+export function checkTokenTimes({ file, text }: Source): Violation[] {
+  if (!text.includes("getPropertyValue")) return []
+  const found: Violation[] = []
+  const readsTime = (node: SyntaxNode | undefined, times: Set<unknown>): boolean => {
+    if (!node) return false
+    if (node.type === "Identifier") return times.has(node.name)
+    const name = calledName(node)
+    if (name === "getPropertyValue") {
+      const token = firstArgument(node)
+      if (!token) return false
+      return token.type === "Identifier" || (token.type === "Literal" && timeToken.test(String(token.value)))
+    }
+    if (name === "trim") return readsTime((node.callee as SyntaxNode).object as SyntaxNode, times)
+    if (node.type === "LogicalExpression") return readsTime(node.left as SyntaxNode, times)
+    if (["ParenthesizedExpression", "ChainExpression", "TSNonNullExpression", "TSAsExpression"].includes(node.type))
+      return readsTime(node.expression as SyntaxNode, times)
+    return false
+  }
+  const visit = (node: SyntaxNode, times: Set<unknown>, converts: boolean) => {
+    if (/Function/.test(node.type) && isNode(node.body)) {
+      times = new Set(times)
+      converts = convertsUnit.test(text.slice(node.start, node.end))
+    }
+    if (node.type === "VariableDeclarator" && isNode(node.id) && node.id.type === "Identifier") {
+      if (readsTime(node.init as SyntaxNode, times)) times.add(node.id.name)
+      else times.delete(node.id.name)
+    }
+    const number = ["parseFloat", "parseInt", "Number"].includes(String(calledName(node)))
+      ? firstArgument(node)
+      : node.type === "UnaryExpression" && node.operator === "+"
+        ? (node.argument as SyntaxNode)
+        : undefined
+    if (!converts && readsTime(number, times))
+      found.push({
+        rule: "token-unit",
+        file,
+        line: lineAt(text, node.start),
+        message:
+          "The build shortens 300ms to .3s, so reading a CSS time as a plain number turns 300 into 0.3. Convert the " +
+          'unit first: tokenMs from site/lib/motion.ts on the site, or the endsWith("ms") helper in ' +
+          "sodium-flip.ts in the registry.",
+      })
+    for (const child of childrenOf(node)) visit(child, times, converts)
+  }
+  visit(parseSync(file, text).program as unknown as SyntaxNode, new Set(), false)
+  return found
+}
+
 const compositorProperties = new Set(["transform", "translate", "scale", "rotate", "opacity", "none"])
 
 function transitionParts(value: string) {
@@ -271,6 +332,29 @@ for (const item of showcaseItems)
       const path = `sodium/registry/${file.path}`
       blockStyles.set(path, (blockStyles.get(path) ?? true) && item.category === "Motion")
     }
+
+const fontSheet = /^@fontsource(?!.*\.woff2)|(?:^|\/)fonts?[\w-]*\.css$/
+
+export function checkFontSheets({ file, text }: Source): Violation[] {
+  if (!/\bimport\(/.test(text)) return []
+  const found: Violation[] = []
+  const visit = (node: SyntaxNode) => {
+    const source = node.type === "ImportExpression" ? (node.source as SyntaxNode) : undefined
+    if (source?.type === "Literal" && fontSheet.test(String(source.value)))
+      found.push({
+        rule: "runtime-font-sheet",
+        file,
+        line: lineAt(text, node.start),
+        message:
+          "Chrome can unload every typeface declared in CSS when a stylesheet with @font-face rules arrives later, so " +
+          "a playing film draws in fallback type. Import the .woff2 file and register it with new FontFace(), as " +
+          "filmFonts does in site/lib/film-fonts.ts.",
+      })
+    for (const child of childrenOf(node)) visit(child)
+  }
+  visit(parseSync(file, text).program as unknown as SyntaxNode)
+  return found
+}
 
 export function checkBlockMotion({ file, text }: Source, motionOnly = blockStyles.get(file)): Violation[] {
   if (motionOnly === undefined) return []
@@ -473,6 +557,8 @@ export function run(scope: keyof typeof scopes, update = false) {
       .filter((file) => /\.(?:[cm]?[jt]sx?|css|jsonc?|html)$/.test(file) && !/(?:^|\/)tests\/results\//.test(file))
       .flatMap((file) => checkComments({ file, text: readFileSync(resolve(repoRoot, file), "utf8") })),
     ...sources.flatMap(checkDemo),
+    ...scripts.flatMap(checkTokenTimes),
+    ...scripts.flatMap(checkFontSheets),
     ...sources.flatMap((source) => checkBlockMotion(source)),
     ...checkTimers(scripts, current, config.budget),
     ...(config.motionCss

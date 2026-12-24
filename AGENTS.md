@@ -1,6 +1,6 @@
 # Working on Sodium
 
-Public pnpm monorepo. Never commit secrets, credentials or personal data. Read [`sodium/AGENTS.md`](./sodium/AGENTS.md) before changing code (its rules cover the site too) and [`sodium-mcp/AGENTS.md`](./sodium-mcp/AGENTS.md) before working in `sodium-mcp/`. Choose a registry item's layer with [docs/layering.md](./docs/layering.md).
+Public pnpm monorepo. Never commit secrets, credentials or personal data. Go-to-market plans, launch copy, research and unreleased media go in the ignored `private/` directory. Read [`sodium/AGENTS.md`](./sodium/AGENTS.md) before changing code (its rules cover the site too) and [`sodium-mcp/AGENTS.md`](./sodium-mcp/AGENTS.md) before working in `sodium-mcp/`. Choose a registry item's layer with [docs/layering.md](./docs/layering.md).
 
 ## How rules are kept
 

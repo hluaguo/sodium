@@ -7,6 +7,7 @@ import { installPrompt, partsOf, resourcesFor, usedBy, type RegistryItem } from 
 import { LoadFallback, SourceFile } from "../lib/code"
 import { usePageCommands } from "../lib/commands"
 import { CopyButton, SparkIcon } from "../lib/copy"
+import { isMotion } from "../lib/discovery"
 import { useApi } from "../lib/docs-cache"
 import { framework, FrameworkSwitch } from "../lib/framework"
 import { ArrowIcon } from "../lib/icons"
@@ -18,15 +19,26 @@ import "./component-docs.css"
 import "./primitive.css"
 
 const PrimitiveDemo = lazy(() => import("./primitive-demo"))
+const MotionStage = lazy(() => import("./motion-stage"))
+
+type Tab = "Usage" | "Source" | "CSS"
+const tabOf = (target: string): Tab => (target.endsWith(".css") ? "CSS" : "Source")
 
 export default function PrimitivePage(props: { item: RegistryItem }) {
-  const [source, setSource] = createSignal(false)
+  const [tab, setTab] = createSignal<Tab>("Usage")
   const api = useApi(() => props.item.name)
   const file = createMemo(() => {
     const docs = api.data()?.sources[framework()]
     if (!docs?.example) return
-    return source() ? docs.files[0] : { target: "example.ts", load: docs.example }
+    return docs.files.find(({ target }) => tabOf(target) === tab()) ?? { target: "example.ts", load: docs.example }
   })
+  const tabs = createMemo<Tab[]>(() => [
+    "Usage",
+    "Source",
+    ...((api.data()?.sources[framework()].files ?? []).some(({ target }) => target.endsWith(".css"))
+      ? ["CSS" as const]
+      : []),
+  ])
   const buildsOn = createMemo(() => partsOf(props.item.name))
   const consumers = createMemo(() => usedBy(props.item.name))
   const recipes = createMemo(() => recipesFor(props.item.name))
@@ -78,6 +90,15 @@ export default function PrimitivePage(props: { item: RegistryItem }) {
         </BenchHead>
       </div>
       <div class="bench-work">
+        <Show when={isMotion(props.item)}>
+          <div class="primitive-stage">
+            <Errored fallback={(_, retry) => <LoadFallback failed retry={retry} />}>
+              <Loading fallback={<div class="motion-stage" aria-busy="true" />}>
+                <MotionStage name={props.item.name} title={props.item.title} />
+              </Loading>
+            </Errored>
+          </div>
+        </Show>
         <Show when={groups.primitive.Controls.includes(props.item.name)}>
           <div class="primitive-stage">
             <Errored fallback={(_, retry) => <LoadFallback failed retry={retry} />}>
@@ -90,12 +111,13 @@ export default function PrimitivePage(props: { item: RegistryItem }) {
         <section class="primitive-code" aria-label={props.item.title + " code"}>
           <div class="primitive-tools">
             <div class="segmented" role="group" aria-label="Code example">
-              <button type="button" aria-pressed={!source() ? "true" : "false"} onClick={() => setSource(false)}>
-                Usage
-              </button>
-              <button type="button" aria-pressed={source() ? "true" : "false"} onClick={() => setSource(true)}>
-                Source
-              </button>
+              <For each={tabs()}>
+                {(name) => (
+                  <button type="button" aria-pressed={tab() === name ? "true" : "false"} onClick={() => setTab(name)}>
+                    {name}
+                  </button>
+                )}
+              </For>
             </div>
             <FrameworkSwitch />
             <div class="primitive-take">
@@ -108,7 +130,7 @@ export default function PrimitivePage(props: { item: RegistryItem }) {
           <Show when={file()} fallback={<LoadFallback failed={api.failed()} retry={api.retry} />}>
             {(entry) => <SourceFile file={entry()} />}
           </Show>
-          <Show when={!source() && primitiveNote(props.item.name)}>{(note) => <p>{note()}</p>}</Show>
+          <Show when={tab() === "Usage" && primitiveNote(props.item.name)}>{(note) => <p>{note()}</p>}</Show>
         </section>
         <Show when={buildsOn().length || consumers().length || recipes().length}>
           <dl class="item-relations">

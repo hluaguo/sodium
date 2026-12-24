@@ -1,4 +1,4 @@
-import { getItem } from "./catalog.ts"
+import { getItem, type RegistryItem } from "./catalog.ts"
 import { groups, groupOf } from "../../sodium/registry/groups.ts"
 
 const itemsFor = (names: string[]) => names.map((name) => getItem(name)!)
@@ -56,11 +56,16 @@ export const matchesCollection = (content: string, term: string) => {
 
 export { itemHref } from "./catalog.ts"
 
-export const PRIMITIVE_GROUPS = Object.entries(groups.primitive).map(([title, names]) => ({
-  title,
-  items: itemsFor(names),
-  id: `group-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
-}))
+const MOTION = "Motion & sound"
+export const MOTIONS = itemsFor(groups.primitive[MOTION]!)
+export const isMotion = (item: Pick<RegistryItem, "name" | "category">) => groupOf(item) === MOTION
+export const PRIMITIVE_GROUPS = Object.entries(groups.primitive)
+  .filter(([title]) => title !== MOTION)
+  .map(([title, names]) => ({
+    title,
+    items: itemsFor(names),
+    id: `group-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`,
+  }))
 export const PRIMITIVES = PRIMITIVE_GROUPS.flatMap((group) => group.items)
 export const LAYER_LABELS = [
   ["template", "Templates"],

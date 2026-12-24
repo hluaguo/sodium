@@ -65,7 +65,7 @@ const families: Record<string, keyof typeof patterns> = {
 function glyph(meta: PageMeta) {
   if (!meta.item) {
     if (meta.kind === "brand" || meta.path === "/docs/theming") return patterns.sliders
-    if (meta.kind === "frame") return patterns.pulse
+    if (meta.kind === "frame" || meta.kind === "motion") return patterns.pulse
     if (meta.kind === "frames") return patterns.frames
     if (meta.kind === "library") return patterns.layers
     if (meta.kind === "recipes") return patterns.layers

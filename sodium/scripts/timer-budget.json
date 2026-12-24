@@ -21,7 +21,7 @@
   "sodium/registry/shared/lib/sodium-hold-to-confirm.ts": 1,
   "sodium/registry/shared/lib/sodium-kinetic-headline.ts": 2,
   "sodium/registry/shared/lib/sodium-lens.ts": 1,
-  "sodium/registry/shared/lib/sodium-split-flap.ts": 2,
+  "sodium/registry/shared/lib/sodium-split-flap.ts": 1,
   "sodium/registry/shared/lib/sodium-voice-session.ts": 4,
   "sodium/registry/solid/examples/agent-composer.tsx": 1,
   "sodium/registry/solid/examples/availability-grid.tsx": 1,
