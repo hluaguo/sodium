@@ -1,3 +1,12 @@
+# Private docs, research and launch material. Never publish.
+/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+.dev.vars*
+
 node_modules
 dist
 public/r
@@ -32,15 +41,19 @@ public/.well-known/agent-skills/
 !/skills/*/SKILL.md
 
 .turbo/
-info/*
-# Share the Frames library and CLI. Keep research and release materials local.
+.ruff_cache/
+__pycache__/
+*.log
+*.tgz
+.DS_Store
+
+# Share the Frames library and CLI. Its launch material lives in /private/gtm.
 /frames/*
 !/frames/index.html
 !/frames/package.json
 !/frames/tsconfig.json
 !/frames/vite.config.ts
 !/frames/kit/
-!/frames/launch/
 !/frames/skills/
 !/frames/README.md
 !/frames/ARCHITECTURE.md

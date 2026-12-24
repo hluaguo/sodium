@@ -2,7 +2,7 @@
 
 A library of editable pieces for product films, from a 1499 book page to a search box that answers in place. Each piece has its own typeface, palette and scale. Zoom into a real app recording, print a poster or fit a Three.js sculpture to a turntable. Direct the shot with TypeScript, JSON or the Sodium CLI.
 
-[Browse Frames](https://sodium-ui.dev/frames/) · [Direct a film](./kit/films/README.md) · [Agent skill](./skills/sodium-frames/SKILL.md) · [Launch copy](./launch/posts.mjs)
+[Browse Frames](https://sodium-ui.dev/frames/) · [Direct a film](./kit/films/README.md) · [Agent skill](./skills/sodium-frames/SKILL.md)
 
 ## Start in the terminal
 
@@ -102,9 +102,8 @@ Read the [TypeScript entry](./kit/index.ts), [schema](./kit/film.schema.json), [
 ```sh
 pnpm --dir frames dev
 pnpm --dir frames build
-pnpm --dir frames launch
 ```
 
-The main Sodium site serves the gallery at `/frames/`. The standalone dev gallery runs on port 4174. Its build writes the web gallery, [offline page](./dist/open.html), `registry.json` and standalone kit under `dist/cli`. The launch command renders the [campaigns](./launch/posts.mjs) into `dist/launch`. Use `pnpm --dir frames posters` to refresh the poster and film stills after art changes. These commands create local files. The main site build publishes the kit under `/frames/cli/` for the Sodium CLI.
+The main Sodium site serves the gallery at `/frames/`. The standalone dev gallery runs on port 4174. Its build writes the web gallery, [offline page](./dist/open.html), `registry.json` and standalone kit under `dist/cli`. Use `pnpm --dir frames posters` to refresh the poster and film stills after art changes. These commands create local files. The main site build publishes the kit under `/frames/cli/` for the Sodium CLI.
 
 The checkout uses the workspace’s Playwright Core and fonts. PNGs, GLBs and MP4s use Chromium. MP4s and the gallery’s audio cache also need FFmpeg. Code is MIT licensed. Three.js and the bundled fonts retain their respective notices.
