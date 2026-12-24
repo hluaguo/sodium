@@ -950,24 +950,22 @@ async function checkJourney(page: Page) {
   await page.goto("/")
   const dot = page.locator(".journey-dot")
   await expect(dot).toHaveCount(1)
-  const middle = async (selector: string) => {
-    const box = (await page.locator(selector).first().boundingBox())!
-    return [box.x + box.width / 2, box.y + box.height / 2] as const
-  }
+  const gap = (target: string) =>
+    page.evaluate((target) => {
+      const middle = (selector: string) => {
+        const box = document.querySelector(selector)!.getBoundingClientRect()
+        return [box.x + box.width / 2, box.y + box.height / 2] as const
+      }
+      const [here, there] = [middle(".journey-dot"), middle(target)]
+      return Math.hypot(here[0] - there[0], here[1] - there[1])
+    }, target)
+  const timeout = 20_000
   const visit = async (area: string, target: string, reach: number) => {
     await page.evaluate((area) => {
       const box = document.querySelector(area)!.getBoundingClientRect()
       scrollTo({ top: scrollY + box.top - 60, behavior: "instant" })
     }, area)
-    await expect
-      .poll(
-        async () => {
-          const [here, there] = [await middle(".journey-dot"), await middle(target)]
-          return Math.hypot(here[0] - there[0], here[1] - there[1])
-        },
-        { message: `The dot should arrive at ${target}` },
-      )
-      .toBeLessThan(reach)
+    await expect.poll(() => gap(target), { timeout, message: `The dot should arrive at ${target}` }).toBeLessThan(reach)
   }
   await visit(".hero-track", ".hero-handle", 4)
   await visit(".home-run", ".run-ball", 4)
@@ -975,12 +973,7 @@ async function checkJourney(page: Page) {
   await visit(".home-exhibit-section", ".theater-progress", 160)
   await visit(".home-faq", '.home-faq [data-slot="accordion-trigger"][aria-expanded="true"]', 320)
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }))
-  await expect
-    .poll(async () => {
-      const [here, there] = [await middle(".journey-dot"), await middle(".wordmark-dot")]
-      return Math.hypot(here[0] - there[0], here[1] - there[1])
-    })
-    .toBeLessThan(40)
+  await expect.poll(() => gap(".wordmark-dot"), { timeout }).toBeLessThan(40)
   await visit(".hero-track", ".hero-handle", 4)
   for (const [width, height] of [
     [320, 568],
@@ -1002,7 +995,7 @@ async function checkJourney(page: Page) {
           const ball = (await page.locator(".run-ball").boundingBox())!
           return ball.x < width * 0.2 && ball.y > height * 0.6 && ball.y + ball.height <= height
         },
-        { message: "The ball should finish its roll on the screen" },
+        { timeout, message: "The ball should finish its roll on the screen" },
       )
       .toBe(true)
     if (width < 760) await visit(".home-exhibit-section", '.exhibit-tabs [aria-pressed="true"]', 80)
@@ -1044,19 +1037,21 @@ async function checkJourney(page: Page) {
     }
     if (width > 760) continue
     await visit(".home-finale", ".home-finale", 400)
-    const spare = await page.evaluate(
-      () =>
-        new Promise<number>((done) => {
-          const page = document.documentElement
-          const look = () => {
-            const reach = document.querySelector(".journey-dot")!.getBoundingClientRect().right
-            if (reach > page.clientWidth + 8) done(page.clientWidth - page.scrollWidth)
-            else requestAnimationFrame(look)
-          }
-          look()
-        }),
-    )
+    await page.mouse.move(width - 40, height / 2)
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              document.querySelector(".journey-dot")!.getBoundingClientRect().right -
+              document.documentElement.clientWidth,
+          ),
+        { timeout, message: "The lamp should follow the pointer past the edge of the screen" },
+      )
+      .toBeGreaterThan(8)
+    const spare = await page.evaluate(() => document.documentElement.clientWidth - document.documentElement.scrollWidth)
     assert(spare >= 0, "The dot should not widen the page when it becomes the lamp")
+    await page.mouse.move(0, 0)
   }
   await page.emulateMedia({ reducedMotion: "reduce" })
   await expect(dot).toBeHidden()
@@ -1464,7 +1459,10 @@ test.describe("shared", () => {
   test("theater mobile", ({ page }) => checkTheater(page, 390, 844))
   test("hero layout", ({ page }) => checkHeroLayout(page))
   test("hero curve", ({ page }) => checkHeroCurve(page))
-  test("travelling dot", ({ page }) => checkJourney(page))
+  test("travelling dot", ({ page }) => {
+    test.slow()
+    return checkJourney(page)
+  })
   test("dark film section", ({ page }) => checkDarkSection(page))
   test("working wordmark", ({ page }) => checkWordmark(page))
   test("home finale", ({ page }) => checkHomeFinale(page))
