@@ -12,21 +12,38 @@ import { trackRecentPages } from "./lib/recent"
 import { applyHead, pageMeta, warmStructuredData } from "./lib/head"
 import { WorkingWordmark } from "./lib/working-wordmark"
 
-const GuidePage = lazy(() => import("./pages/guides").then((m) => ({ default: m.GuidePage })))
-const ComponentPage = lazy(() => import("./pages/component").then((m) => ({ default: m.ComponentPage })))
-const PrimitivePage = lazy(() => import("./pages/primitive"))
-const Shelf = lazy(() => import("./pages/shelf"))
 const BenchList = lazy(() => import("./lib/bench-list"))
-const Frames = lazy(() => import("./pages/frames"))
+const Sidebar = lazy(() => import("./lib/sidebar"))
+const Toc = lazy(() => import("./lib/toc").then((m) => ({ default: m.Toc })))
+
+async function beside<T>(page: Promise<T>, ...parts: { preload: () => Promise<unknown> }[]) {
+  const [loaded] = await Promise.all([page, ...parts.map((part) => part.preload())])
+  return loaded
+}
+
+const GuidePage = lazy(() =>
+  beside(
+    import("./pages/guides").then((m) => ({ default: m.GuidePage })),
+    Sidebar,
+    Toc,
+  ),
+)
+const ComponentPage = lazy(() =>
+  beside(
+    import("./pages/component").then((m) => ({ default: m.ComponentPage })),
+    BenchList,
+  ),
+)
+const PrimitivePage = lazy(() => beside(import("./pages/primitive"), BenchList))
+const Shelf = lazy(() => import("./pages/shelf"))
+const Frames = lazy(() => beside(import("./pages/frames"), BenchList))
 const Home = lazy(() => import("./pages/home").then((m) => ({ default: m.Home })))
 const Recipes = lazy(() => import("./pages/recipes").then((m) => ({ default: m.Recipes })))
 const Playground = lazy(() => import("./pages/playground").then((m) => ({ default: m.Playground })))
 const WorkPage = lazy(() => import("./pages/playground").then((m) => ({ default: m.WorkPage })))
 const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
-const Sidebar = lazy(() => import("./lib/sidebar"))
-const Toc = lazy(() => import("./lib/toc").then((m) => ({ default: m.Toc })))
-const NotFound = lazy(() => import("./lib/not-found"))
+const NotFound = lazy(() => beside(import("./lib/not-found"), Sidebar, Toc))
 
 const prefetchedRoutes = new Set<string>()
 
@@ -34,20 +51,19 @@ function preloadRoute(href: string): Promise<unknown> {
   const clean = href.split(/[?#]/, 1)[0]!.replace(/\/+$/, "") || "/"
   if (clean === "/") return Home.preload()
   if (isShelf(clean)) return Shelf.preload()
-  if (isFrames(clean)) return Promise.all([Frames.preload(), BenchList.preload()])
+  if (isFrames(clean)) return Frames.preload()
   if (clean === "/recipes" || clean.startsWith("/recipes/")) return Recipes.preload()
   if (clean === "/playground") return Playground.preload()
   if (clean.startsWith("/playground/")) return WorkPage.preload()
   if (clean === "/brand") return BrandPage.preload()
-  if (clean === "/docs" || clean.startsWith("/docs/"))
-    return Promise.all([GuidePage.preload(), Sidebar.preload(), Toc.preload()])
-  if (clean.startsWith("/primitives/")) return Promise.all([PrimitivePage.preload(), BenchList.preload()])
+  if (clean === "/docs" || clean.startsWith("/docs/")) return GuidePage.preload()
+  if (clean.startsWith("/primitives/")) return PrimitivePage.preload()
   const itemMatch = clean.match(/^\/(?:components|blocks|templates)\/([\w-]+)$/)
   if (itemMatch) {
     prefetchComponent(itemMatch[1]!)
-    return Promise.all([ComponentPage.preload(), BenchList.preload()])
+    return ComponentPage.preload()
   }
-  return Promise.all([NotFound.preload(), Sidebar.preload(), Toc.preload()])
+  return NotFound.preload()
 }
 
 function prefetchRoute(href: string) {

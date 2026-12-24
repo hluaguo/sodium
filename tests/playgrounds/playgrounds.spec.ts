@@ -2478,6 +2478,26 @@ const it = test.extend<{ fresh: PreviewPage; reused: PreviewPage }, { workerPage
   fresh: async ({ page }, use) => use(await watch(page)),
 })
 
+async function checkLateList(page: Page) {
+  let releaseList!: () => void
+  const listReleased = new Promise<void>((resolve) => (releaseList = resolve))
+  await page.route(/\/bench-list-[^/]+\.js$/, async (route) => {
+    await listReleased
+    await route.continue()
+  })
+  const pageLoaded = page.waitForResponse(/\/component-docs-[^/]+\.js$/)
+  await page.goto(siteUrl + "/components/resizable", { waitUntil: "commit" })
+  await (await pageLoaded).finished()
+  await page.evaluate(async () => {
+    for (let i = 0; i < 60; i++) await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  })
+  releaseList()
+  await expect(stage(page).getByRole("separator", { name: "Resize files panel" })).toHaveAttribute(
+    "aria-valuenow",
+    "35",
+  )
+}
+
 it.use({ reducedMotion: "reduce" })
 
 const withoutErrors =
@@ -2525,6 +2545,7 @@ it.describe("shared", () => {
       }
       await context.close()
     })
+  it("item demos work when the library list loads last", withoutErrors(checkLateList))
   it("shelf", withoutErrors(checkShelf))
   it("basket", withoutErrors(checkBasket))
   it("bar", withoutErrors(checkBar))
