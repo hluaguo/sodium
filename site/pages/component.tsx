@@ -1,5 +1,5 @@
 import { addCommand } from "../lib/add-command"
-import { BenchHead } from "./bench-head"
+import { BenchPage } from "./bench-head"
 import { createEffect, createMemo, createSignal, Errored, For, Loading, onSettled, Show } from "solid-js"
 import { createStore } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
@@ -22,7 +22,6 @@ import { Select, SelectContent, SelectItem, SelectLabel, SelectTrigger } from "@
 import { Switch } from "@/components/ui/switch"
 import { agent } from "../agent"
 import { usePageCommands } from "../lib/commands"
-import { sourceHref } from "../lib/repository"
 import { inviteStar, notifyCopy } from "../lib/notify"
 import { TextBlock } from "../lib/text-block"
 import { CodeBlock, LoadFallback, SourceFile } from "../lib/code"
@@ -101,7 +100,6 @@ function ComponentDocs(props: { item: RegistryItem }) {
   const recipes = createMemo(() => recipesFor(props.item.name))
   const scenes = createMemo(() => works.filter((work) => work.component === props.item.name))
   const play = usePlay(() => props.item)
-  const split = () => !props.item.showcase && props.item.viewport !== "desktop"
 
   usePageCommands(() => [
     {
@@ -121,212 +119,196 @@ function ComponentDocs(props: { item: RegistryItem }) {
   ])
 
   return (
-    <article
-      data-viewport={props.item.viewport}
-      data-layer={props.item.layer ?? undefined}
-      class={["doc", "component-doc", { "doc-block": !!props.item.showcase, "bench-split": split() }]}
-    >
-      <div class="bench-side">
-        <BenchHead item={props.item}>
-          <a
-            class="component-source-link"
-            href={sourceHref(props.item.name, framework())}
-            target="_blank"
-            rel="noopener"
-          >
-            Source <ArrowIcon />
-          </a>
-        </BenchHead>
+    <BenchPage
+      item={props.item}
+      controls={
         <Show when={play.hasControls()}>
           <Inspector item={props.item} play={play} />
         </Show>
-      </div>
-      <div class="bench-work">
-        <Show
-          when={playgrounds[props.item.name]}
-          fallback={
-            <div class="playground">
-              <CodeInstallPanel item={props.item} api={api()} failed={failed()} retry={retry} />
-            </div>
-          }
-        >
-          {(pg) => (
-            <PlaygroundView item={props.item} pg={pg()} play={play} api={api()} failed={failed()} retry={retry} />
-          )}
-        </Show>
+      }
+    >
+      <Show
+        when={playgrounds[props.item.name]}
+        fallback={
+          <div class="playground">
+            <CodeInstallPanel item={props.item} api={api()} failed={failed()} retry={retry} />
+          </div>
+        }
+      >
+        {(pg) => <PlaygroundView item={props.item} pg={pg()} play={play} api={api()} failed={failed()} retry={retry} />}
+      </Show>
 
-        <Show when={variants().length}>
-          <section id="variants" class="reveal">
-            <h2 data-agent-hidden>Variants</h2>
-            <div class="variants">
-              <For each={variants()}>
-                {(variant) => (
-                  <VariantView
-                    layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
-                    reflow={!!props.item.showcase}
-                    item={props.item}
-                    variant={variant}
-                    load={docs()?.variants[variant.name]}
-                    failed={failed()}
-                    retry={retry}
-                  />
-                )}
-              </For>
-            </div>
-          </section>
-        </Show>
-
-        <Show when={scenes().length}>
-          <section id="playground" data-agent-hidden>
-            <h2>Playground</h2>
-            <For each={scenes()}>
-              {(work) => (
-                <a class="component-recipe" href={workHref(work)}>
-                  <strong>{work.title}</strong>
-                  <ArrowRightIcon />
-                  <span>{work.summary}</span>
-                </a>
+      <Show when={variants().length}>
+        <section id="variants" class="reveal">
+          <h2 data-agent-hidden>Variants</h2>
+          <div class="variants">
+            <For each={variants()}>
+              {(variant) => (
+                <VariantView
+                  layoutWidth={props.item.name === "navbar" ? 48 * 16 : 34 * 16}
+                  reflow={!!props.item.showcase}
+                  item={props.item}
+                  variant={variant}
+                  load={docs()?.variants[variant.name]}
+                  failed={failed()}
+                  retry={retry}
+                />
               )}
             </For>
-          </section>
-        </Show>
-        <Show when={recipes().length}>
-          <section id="recipes" data-agent-hidden>
-            <h2>Recipes</h2>
-            <For each={recipes()}>
-              {(recipe) => (
-                <a class="component-recipe" href={recipeHref(recipe)}>
-                  <strong>{recipe.title}</strong>
-                  <ArrowRightIcon />
-                  <span>{recipe.summary}</span>
+          </div>
+        </section>
+      </Show>
+
+      <Show when={scenes().length}>
+        <section id="playground" data-agent-hidden>
+          <h2>Playground</h2>
+          <For each={scenes()}>
+            {(work) => (
+              <a class="component-recipe" href={workHref(work)}>
+                <strong>{work.title}</strong>
+                <ArrowRightIcon />
+                <span>{work.summary}</span>
+              </a>
+            )}
+          </For>
+        </section>
+      </Show>
+      <Show when={recipes().length}>
+        <section id="recipes" data-agent-hidden>
+          <h2>Recipes</h2>
+          <For each={recipes()}>
+            {(recipe) => (
+              <a class="component-recipe" href={recipeHref(recipe)}>
+                <strong>{recipe.title}</strong>
+                <ArrowRightIcon />
+                <span>{recipe.summary}</span>
+              </a>
+            )}
+          </For>
+        </section>
+      </Show>
+      <Show when={failed() && !api()}>
+        <LoadFallback failed retry={retry} />
+      </Show>
+      <Show when={api()?.props?.length || api()?.attributes?.length || api()?.agent || api()?.keyboard?.length}>
+        <section id="api" class="component-api" data-agent-hidden>
+          <h2>API</h2>
+
+          <Show when={api()?.props?.length}>
+            <section id="props" class="api-part">
+              <h3>Props</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Prop</th>
+                      <th>Type</th>
+                      <th>Default</th>
+                      <th>Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <For each={api()?.props}>
+                      {(p) => (
+                        <tr>
+                          <td>
+                            <code class="prop-name">{p.name}</code>
+                            <Show when={p.part}>
+                              <div class="muted small">{p.part}</div>
+                            </Show>
+                          </td>
+                          <td>
+                            <code class="prop-type">{p.type}</code>
+                          </td>
+                          <td class="prop-default">
+                            {p.default ? <code>{p.default}</code> : <span class="muted">–</span>}
+                          </td>
+                          <td>{p.description}</td>
+                        </tr>
+                      )}
+                    </For>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </Show>
+
+          <Show when={api()?.attributes?.length}>
+            <section id="styling" class="api-part">
+              <h3>Styling</h3>
+              <p class="small muted">
+                <code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a>
+              </p>
+              <ul class="attr-list">
+                <For each={api()?.attributes}>
+                  {(a) => (
+                    <li>
+                      <code>[data-slot="{a.part}"]</code>
+                      <span>
+                        <For each={a.attrs}>{(attr) => <code class="attr">{attr}</code>}</For>
+                      </span>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </section>
+          </Show>
+
+          <Show when={api()?.agent}>
+            {(agentInfo) => (
+              <section id="agents" class="api-part">
+                <h3>Agent</h3>
+                <dl class="agent-api">
+                  <dt>Reads</dt>
+                  <dd>{agentInfo().reads.join(", ") || "—"}</dd>
+                  <dt>Actions</dt>
+                  <dd>
+                    <Show when={agentInfo().actions.length} fallback="Read-only">
+                      <For each={agentInfo().actions}>
+                        {(a, i) => (
+                          <>
+                            {i() > 0 ? ", " : ""}
+                            <code>{a}</code>
+                          </>
+                        )}
+                      </For>
+                    </Show>
+                  </dd>
+                </dl>
+                <a class="small muted" href="/docs/agents">
+                  Agent bridge reference
                 </a>
-              )}
-            </For>
-          </section>
-        </Show>
-        <Show when={failed() && !api()}>
-          <LoadFallback failed retry={retry} />
-        </Show>
-        <Show when={api()?.props?.length || api()?.attributes?.length || api()?.agent || api()?.keyboard?.length}>
-          <section id="api" class="component-api" data-agent-hidden>
-            <h2>API</h2>
-
-            <Show when={api()?.props?.length}>
-              <section id="props" class="api-part">
-                <h3>Props</h3>
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Prop</th>
-                        <th>Type</th>
-                        <th>Default</th>
-                        <th>Description</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <For each={api()?.props}>
-                        {(p) => (
-                          <tr>
-                            <td>
-                              <code class="prop-name">{p.name}</code>
-                              <Show when={p.part}>
-                                <div class="muted small">{p.part}</div>
-                              </Show>
-                            </td>
-                            <td>
-                              <code class="prop-type">{p.type}</code>
-                            </td>
-                            <td class="prop-default">
-                              {p.default ? <code>{p.default}</code> : <span class="muted">–</span>}
-                            </td>
-                            <td>{p.description}</td>
-                          </tr>
-                        )}
-                      </For>
-                    </tbody>
-                  </table>
-                </div>
+                <Show when={agentInfo().note}>
+                  <p class="note">{agentInfo().note}</p>
+                </Show>
               </section>
-            </Show>
+            )}
+          </Show>
 
-            <Show when={api()?.attributes?.length}>
-              <section id="styling" class="api-part">
-                <h3>Styling</h3>
-                <p class="small muted">
-                  <code>@layer sodium</code> · <a href="/docs#theming">Theme and customization</a>
-                </p>
-                <ul class="attr-list">
-                  <For each={api()?.attributes}>
-                    {(a) => (
-                      <li>
-                        <code>[data-slot="{a.part}"]</code>
-                        <span>
-                          <For each={a.attrs}>{(attr) => <code class="attr">{attr}</code>}</For>
-                        </span>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </section>
-            </Show>
-
-            <Show when={api()?.agent}>
-              {(agentInfo) => (
-                <section id="agents" class="api-part">
-                  <h3>Agent</h3>
-                  <dl class="agent-api">
-                    <dt>Reads</dt>
-                    <dd>{agentInfo().reads.join(", ") || "—"}</dd>
-                    <dt>Actions</dt>
-                    <dd>
-                      <Show when={agentInfo().actions.length} fallback="Read-only">
-                        <For each={agentInfo().actions}>
-                          {(a, i) => (
-                            <>
-                              {i() > 0 ? ", " : ""}
-                              <code>{a}</code>
-                            </>
-                          )}
-                        </For>
-                      </Show>
-                    </dd>
-                  </dl>
-                  <a class="small muted" href="/docs/agents">
-                    Agent bridge reference
-                  </a>
-                  <Show when={agentInfo().note}>
-                    <p class="note">{agentInfo().note}</p>
-                  </Show>
-                </section>
-              )}
-            </Show>
-
-            <Show when={api()?.keyboard?.length}>
-              <section id="keyboard" class="api-part">
-                <h3>Keyboard</h3>
-                <div class="table-wrap">
-                  <table class="keys">
-                    <tbody>
-                      <For each={api()?.keyboard}>
-                        {([keys, action]) => (
-                          <tr>
-                            <td>
-                              <kbd>{keys}</kbd>
-                            </td>
-                            <td>{action}</td>
-                          </tr>
-                        )}
-                      </For>
-                    </tbody>
-                  </table>
-                </div>
-              </section>
-            </Show>
-          </section>
-        </Show>
-      </div>
-    </article>
+          <Show when={api()?.keyboard?.length}>
+            <section id="keyboard" class="api-part">
+              <h3>Keyboard</h3>
+              <div class="table-wrap">
+                <table class="keys">
+                  <tbody>
+                    <For each={api()?.keyboard}>
+                      {([keys, action]) => (
+                        <tr>
+                          <td>
+                            <kbd>{keys}</kbd>
+                          </td>
+                          <td>{action}</td>
+                        </tr>
+                      )}
+                    </For>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </Show>
+        </section>
+      </Show>
+    </BenchPage>
   )
 }
 

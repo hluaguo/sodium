@@ -122,4 +122,7 @@
   .bench-take {
     order: 2;
   }
+  .main[aria-busy="true"] .bench-take {
+    visibility: hidden;
+  }
 }

@@ -156,7 +156,7 @@ span.bench-step {
 }
 @media (max-width: 1639px) {
   .bench:has([data-viewport="desktop"], [data-layer="template"]) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: auto 1fr / minmax(0, 1fr);
     gap: 0;
   }
   .bench:has([data-viewport="desktop"], [data-layer="template"]) > .bench-list {
@@ -170,7 +170,7 @@ span.bench-step {
 }
 @media (max-width: 960px) {
   .bench {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: auto 1fr / minmax(0, 1fr);
     gap: 0;
     padding-inline: 1rem;
   }

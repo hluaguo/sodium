@@ -1,6 +1,7 @@
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js"
 import { path } from "../router"
 import { prefersReducedMotion } from "./motion"
+import { PageTools } from "./page-tools"
 
 type Heading = { id: string; text: string }
 
@@ -33,6 +34,7 @@ function readHeadings(main: HTMLElement): Heading[] {
 
 function Toc() {
   const [headings, setHeadings] = createSignal<Heading[]>([])
+  const [title, setTitle] = createSignal("")
   const [active, setActive] = createSignal<string | null>(null)
   const [showTop, setShowTop] = createSignal(false)
   const [longPage, setLongPage] = createSignal(false)
@@ -50,6 +52,7 @@ function Toc() {
         const prev = headings()
         if (next.length !== prev.length || next.some((h, i) => h.id !== prev[i]?.id || h.text !== prev[i]?.text))
           setHeadings(next)
+        setTitle(main.querySelector("h1")?.textContent?.trim() ?? "")
         setLongPage(main.scrollHeight > innerHeight * 2)
         spy(next)
       })
@@ -119,39 +122,48 @@ function Toc() {
     },
   )
 
+  const section = () => headings().find(({ id }) => id === active())?.text ?? title()
+  const goTop = () => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" })
   return (
-    <aside
-      class="toc"
-      aria-label="On this page"
-      aria-hidden={headings().length < 3 || !longPage() ? "true" : undefined}
-      data-agent-hidden
-    >
-      <Show when={headings().length >= 3 && longPage()}>
-        <p class="toc-title">On this page</p>
-        <div class="toc-body" ref={list}>
-          <span class="toc-marker" ref={marker} aria-hidden="true" />
-          <ol class="toc-list">
-            <For each={headings()} keyed={(h) => h.id}>
-              {(h) => (
-                <li>
-                  <a href={`#${h().id}`} aria-current={active() === h().id ? "location" : undefined}>
-                    {h().text}
-                  </a>
-                </li>
-              )}
-            </For>
-          </ol>
-        </div>
-        <button
-          type="button"
-          class={["toc-top", { visible: showTop() }]}
-          tabindex={showTop() ? 0 : -1}
-          onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" })}
-        >
-          Back to top ↑
+    <>
+      <PageTools mark={() => document.querySelector(".main h1")}>
+        <button type="button" class="bar-title" aria-label={`${section()}, back to top`} data-dot onClick={goTop}>
+          <span>{section()}</span>
         </button>
-      </Show>
-    </aside>
+      </PageTools>
+      <aside
+        class="toc"
+        aria-label="On this page"
+        aria-hidden={headings().length < 3 || !longPage() ? "true" : undefined}
+        data-agent-hidden
+      >
+        <Show when={headings().length >= 3 && longPage()}>
+          <p class="toc-title">On this page</p>
+          <div class="toc-body" ref={list}>
+            <span class="toc-marker" ref={marker} aria-hidden="true" />
+            <ol class="toc-list">
+              <For each={headings()} keyed={(h) => h.id}>
+                {(h) => (
+                  <li>
+                    <a href={`#${h().id}`} aria-current={active() === h().id ? "location" : undefined}>
+                      {h().text}
+                    </a>
+                  </li>
+                )}
+              </For>
+            </ol>
+          </div>
+          <button
+            type="button"
+            class={["toc-top", { visible: showTop() }]}
+            tabindex={showTop() ? 0 : -1}
+            onClick={goTop}
+          >
+            Back to top ↑
+          </button>
+        </Show>
+      </aside>
+    </>
   )
 }
 

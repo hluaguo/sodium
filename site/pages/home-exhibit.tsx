@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web"
 import { getItem } from "../lib/catalog.ts"
 import { ArrowIcon, ArrowLeftIcon, ArrowRightIcon } from "../lib/icons"
 import { joinJourney } from "../lib/journey"
+import { mountTurn } from "../lib/mount-nearby"
 import { prefersReducedMotion, useSegmentedIndicator } from "../lib/motion"
 import { clamp } from "../lib/scene"
 import { LiveExample, DemoSkeleton, FitPreview, preloadExample, usePreviewVisibility } from "./home-showcase"
@@ -69,11 +70,13 @@ function HomeExhibit() {
     ),
   )
   const [ready, setReady] = createSignal(new Set<number>())
+  const [mounted, setMounted] = createSignal(new Set<number>())
+  const [leaving, setLeaving] = createSignal(false)
   let selection = 0
   const [drag, setDrag] = createSignal(0)
   const [dragging, setDragging] = createSignal(false)
   const [mobile, setMobile] = createSignal(false)
-  const { near, autoplay } = usePreviewVisibility(() => root)
+  const { near, visible, autoplay } = usePreviewVisibility(() => root)
   const [stopped, setStopped] = createSignal(false)
   const [hovered, setHovered] = createSignal(false)
   const [focused, setFocused] = createSignal(false)
@@ -82,10 +85,11 @@ function HomeExhibit() {
   let programmatic = false
   let scrollTimer: ReturnType<typeof setTimeout> | undefined
   let dragState: { id: number; start: number; startY: number; last: number; time: number; velocity: number } | undefined
-  const distance = (index: number) => {
-    const raw = index - active()
+  const apart = (index: number, from: number) => {
+    const raw = index - from
     return raw > BLOCKS.length / 2 ? raw - BLOCKS.length : raw < -BLOCKS.length / 2 ? raw + BLOCKS.length : raw
   }
+  const distance = (index: number) => apart(index, active())
   const stop = () => {
     setStopped(true)
     automaticFocusUntil = 0
@@ -132,6 +136,7 @@ function HomeExhibit() {
       demoStep = 0
       if (progress) progress.style.transform = "scaleX(0)"
       setActive(next)
+      setLeaving(false)
       if (scroll) scrollTo(next)
       if (mobile()) requestAnimationFrame(() => showTab(next))
     }
@@ -139,11 +144,23 @@ function HomeExhibit() {
     else void warm(next).then(commit, commit)
   }
   createEffect(
-    () => (near() ? active() : null),
-    (current) => {
+    () => ({ current: near() ? active() : null, sides: !mobile() || stopped() || leaving() }),
+    ({ current, sides }) => {
+      setMounted((old) => new Set([...old].filter((index) => current !== null && Math.abs(apart(index, current)) <= 1)))
       if (current === null) return
-      for (const offset of [0, 1, -1]) {
-        void warm((current + offset + BLOCKS.length) % BLOCKS.length).catch(() => undefined)
+      let live = true
+      const fill = async () => {
+        for (const offset of sides ? [0, 1, -1] : [0]) {
+          const index = (current + offset + BLOCKS.length) % BLOCKS.length
+          await warm(index).catch(() => undefined)
+          if (live && !mounted().has(index)) await mountTurn(() => !live || (!offset && visible()))
+          if (!live) return
+          setMounted((old) => new Set([...old, index]))
+        }
+      }
+      void fill()
+      return () => {
+        live = false
       }
     },
   )
@@ -171,6 +188,7 @@ function HomeExhibit() {
             demoStep++
           }
         }
+        if (elapsed >= 7500 && !leaving()) setLeaving(true)
         if (elapsed >= 9500) select(active() + 1, false)
         progress.style.transform = `scaleX(${Math.min(1, elapsed / 9500)})`
         journey?.nudge()
@@ -370,10 +388,7 @@ function HomeExhibit() {
                 data-agent-hidden={active() !== index() ? "" : undefined}
               >
                 <FitPreview block item={item.name}>
-                  <Show
-                    when={near() && ready().has(index()) && Math.abs(distance(index())) <= 1}
-                    fallback={<DemoSkeleton block />}
-                  >
+                  <Show when={mounted().has(index())} fallback={<DemoSkeleton block />}>
                     <LiveExample item={item} block />
                   </Show>
                 </FitPreview>

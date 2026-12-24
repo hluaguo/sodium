@@ -37,11 +37,16 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .home-request {
-    height: 480svh;
+    height: calc((1 + var(--screens)) * 100svh);
   }
   .request-view {
     position: sticky;
     top: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-width: 759px) and (orientation: portrait) {
+  .home-request {
+    height: calc((1 + var(--phone-screens)) * 100svh);
   }
 }
 @media (prefers-reduced-motion: reduce) and (orientation: landscape) {

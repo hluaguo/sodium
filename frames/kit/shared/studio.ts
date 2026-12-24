@@ -170,14 +170,14 @@ export const blend = (a: string, b: string, t: number) => {
   return "rgb(" + x.map((v, i) => Math.round(mix(v, y[i], t))).join(" ") + ")"
 }
 /** Coordinates stay in the 1600 by 900 scene at any resolution. */
-export function pixels(scale: number, shader: (x: number, y: number) => readonly number[]) {
-  const w = Math.round(1600 * scale),
-    h = Math.round(900 * scale)
+export function pixels(scale: number, shader: (x: number, y: number) => readonly number[], [left, top, width, height] = [0, 0, 1600, 900]) {
+  const w = Math.round(width * scale),
+    h = Math.round(height * scale)
   const [canvas, c] = sheet(w, h)
   const image = c.createImageData(w, h)
   for (let j = 0, i = 0; j < h; j++)
     for (let k = 0; k < w; k++, i += 4) {
-      const v = shader(k / scale, j / scale)
+      const v = shader(left + k / scale, top + j / scale)
       image.data[i] = v[0]
       image.data[i + 1] = v[1]
       image.data[i + 2] = v[2]

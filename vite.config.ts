@@ -422,6 +422,7 @@ export default defineConfig({
                 return (
                   id.includes("/site/lib/") ||
                   id.includes("/site/router") ||
+                  id.includes("/frames/kit/library/saved") ||
                   id.includes("/site/agent") ||
                   id.includes("/skills/registry") ||
                   id.includes("/sodium/registry/solid/") ||

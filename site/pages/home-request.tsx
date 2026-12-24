@@ -9,27 +9,65 @@ import {
   clamp,
   coverInto,
   createScene,
+  cruise,
   fitCanvas,
   follow,
-  glide,
   layer,
   mix,
-  scrollRest,
-  settle,
-  spring,
+  scrollScript,
+  scrub,
   tokens,
 } from "../lib/scene"
 import "./home-request.css"
 
+const opening = 0.13
 type Spot = [x: number, y: number]
 const request = "Make the switch spring."
-const beats = { type: 0.03, sent: 0.17, plot: 0.3, bent: 0.45, thrown: 0.61, film: 0.73, cut: 0.97 }
+const wide = scrollScript({
+  open: 0.2,
+  type: 0.8,
+  send: 0.8,
+  land: 0.2,
+  bend: 0.35,
+  drop: 0.5,
+  run: 0.6,
+  leave: 0.3,
+  turn: 0.7,
+  play: 1.2,
+  hold: 0.25,
+})
+const slim = scrollScript({
+  open: 0.2,
+  type: 1.5,
+  send: 0.4,
+  land: 0.15,
+  bend: 0.25,
+  drop: 0.35,
+  run: 0.45,
+  leave: 0.2,
+  turn: 0.4,
+  play: 0.7,
+  hold: 0.2,
+})
+const upright = matchMedia("(max-width: 759px) and (orientation: portrait)")
 const bezier = (a: number, b: number, c: number, d: number, u: number) =>
   (1 - u) ** 3 * a + 3 * (1 - u) ** 2 * u * b + 3 * (1 - u) * u * u * c + u ** 3 * d
 const lob = (from: Spot, to: Spot, u: number, height: number): Spot => [
   mix(from[0], to[0], u),
   mix(from[1], to[1], u) - height * Math.sin(Math.PI * u),
 ]
+const stem: Spot = [0.22, 0.02]
+const arc = (x: number, y: number, u: number): Spot => [bezier(0, stem[0], x, 1, u), bezier(0, stem[1], y, 1, u)]
+const eased = (x: number, y: number, time: number): Spot => {
+  let low = 0
+  let high = 1
+  for (let i = 0; i < 24; i++) {
+    const middle = (low + high) / 2
+    if (arc(x, y, middle)[0] < time) low = middle
+    else high = middle
+  }
+  return arc(x, y, high)
+}
 
 export function HomeRequest() {
   let track!: HTMLElement
@@ -47,7 +85,8 @@ export function HomeRequest() {
     let progress = 0
     let live = true
     let color = tokens(view, ["--sd-fg", "--site-canvas", "--site-line", "--site-signal", "--site-well"])
-    let rows: { text: string; from: number; ends: number[] }[] = []
+    let beats = wide.at
+    let rows: { text: string; ends: number[]; typed: [number, number] }[] = []
     let words = { x: 0, y: 0, size: 0 }
     let plot = { x: 0, y: 0, size: 0 }
     let pill = { x: 0, y: 0, width: 0 }
@@ -56,49 +95,93 @@ export function HomeRequest() {
     let wake: [number, number, number, number][] = []
     const at = ([x, y]: Spot): Spot => [plot.x + x * plot.size, plot.y + (1.42 - y) * (plot.size / 1.6)]
     const handle = (p: number): Spot => {
-      const u = spring(between(p, beats.plot, beats.bent))
+      const u = cruise(between(p, beats.land[0], beats.bend[1]))
       return [mix(0.74, 0.46, u), mix(0.72, 1.36, u)]
     }
-    const curve = (p: number, u: number): Spot => {
-      const [x, y] = handle(p)
-      return [bezier(0, 0.22, x, 1, u), bezier(0, 0.02, y, 1, u)]
-    }
+    const running = (p: number) => cruise(between(p, beats.run[0], beats.leave[1]))
     const pan = (p: number, width: number) =>
-      width * (glide(between(p, beats.sent, beats.plot)) + glide(between(p, beats.thrown, beats.film)))
-    const typed = (p: number) => Math.round(request.length * between(p, beats.type, beats.sent - 0.02))
-    const pose = (p: number, width: number): [number, number, number, number] => {
-      const count = typed(p)
+      width * (cruise(between(p, beats.send[0], beats.land[1])) + cruise(between(p, beats.leave[0], beats.turn[1])))
+    const write = (p: number) => {
+      const u = between(p, ...beats.type)
       const line = Math.max(
         0,
-        rows.findLastIndex((row) => count > row.from),
+        rows.findLastIndex((row) => u >= row.typed[0]),
       )
       const row = rows[line]!
-      const caret: Spot = [
-        words.x + row.ends[Math.min(count - row.from, row.text.length)]!,
-        words.y + words.size * (line - 0.34),
-      ]
+      const reach = mix(row.ends[0]!, row.ends.at(-1)!, between(u, ...row.typed))
+      const next = rows[line + 1]
+      return { line, reach, sweep: next ? between(u, row.typed[1], next.typed[0]) : 0 }
+    }
+    const caret = (p: number): [number, number, number, number] => {
+      const { line, reach, sweep } = write(p)
+      const across = cruise(between(sweep, 0.2, 0.8))
+      const down = (cruise(between(sweep, 0, 0.35)) + cruise(between(sweep, 0.65, 1))) / 2
+      const ball = cruise(between(sweep, 0, 0.2)) - cruise(between(sweep, 0.8, 1))
+      const small = words.size * 0.18
       const tall = words.size * 1.12
-      if (p < beats.sent) return [...caret, 4, tall]
-      if (p < beats.bent) {
-        const u = glide(between(p, beats.sent, beats.plot))
-        const [hx, hy] = at(handle(p))
-        const shape = glide(between(p, beats.sent, beats.sent + 0.03))
-        return [...lob(caret, [width + hx, hy], u, plot.size * 0.24), mix(4, dot, shape), mix(tall, dot, shape)]
+      return [
+        words.x + mix(reach, rows[line]!.ends[0]!, across),
+        words.y + words.size * (line - 0.34 + down),
+        mix(4, small, ball),
+        mix(tall, small, ball),
+      ]
+    }
+    const pose = (p: number, width: number): [number, number, number, number] => {
+      if (p < beats.send[0]) return caret(p)
+      const [hx, hy] = at(handle(p))
+      if (p < beats.send[1]) {
+        const [x, y, w, h] = caret(p)
+        const shape = cruise(between(p, beats.send[0], mix(...beats.send, 0.2)))
+        const flight = cruise(between(p, ...beats.send))
+        return [...lob([x, y], [width + hx, hy], flight, plot.size * 0.24), mix(w, dot, shape), mix(h, dot, shape)]
       }
-      const run = between(p, beats.bent + 0.015, beats.thrown)
-      if (p < beats.thrown) {
-        const [hx, hy] = at(handle(p))
-        const [sx, sy] = at(curve(p, 0))
-        const hop = settle(between(p, beats.bent, beats.bent + 0.015))
-        const [cx, cy] = at(curve(p, run))
-        return run > 0 ? [width + cx, cy, dot, dot] : [width + mix(hx, sx, hop), mix(hy, sy, hop), dot, dot]
+      if (p < beats.run[0]) {
+        const [sx, sy] = at([0, 0])
+        const u = cruise(between(p, ...beats.drop))
+        return [width + mix(hx, sx, u), mix(hy, sy, u), dot, dot]
+      }
+      if (p < beats.turn[0]) {
+        const [x, y] = at(eased(...handle(p), running(p)))
+        return [width + x, y, dot, dot]
       }
       const [ex, ey] = at([1, 1])
-      const u = glide(between(p, beats.thrown, beats.film))
-      const head: Spot = [2 * width + bar.x + bar.width * between(p, beats.film, beats.cut), bar.y]
-      const [x, y] = lob([width + ex, ey], head, u, plot.size * 0.16)
-      return [x, y, dot, dot]
+      const head: Spot = [2 * width + bar.x + bar.width * cruise(between(p, ...beats.play)), bar.y]
+      return [...lob([width + ex, ey], head, cruise(between(p, ...beats.turn)), plot.size * 0.16), dot, dot]
     }
+    const show = (reel: number) => {
+      if (!motion || shown === reel) return
+      try {
+        paint(film, motion, reel)
+      } catch {
+        film.drawImage(still, 0, 0, 1600, 900)
+        motion = undefined
+      }
+      shown = reel
+    }
+    let asked = false
+    const prepare = async () => {
+      if (asked) return
+      asked = true
+      try {
+        const [{ default: loaded }] = await Promise.all([
+          import("../../frames/kit/sculptures/wall-switch"),
+          filmFonts("times"),
+        ])
+        await loaded.prepare?.()
+        if (!live) return
+        motion = loaded
+        if (progress < beats.leave[0]) show(opening)
+        scene.wake()
+      } catch {
+        asked = false
+      }
+    }
+    const events = new AbortController()
+    const early = () => {
+      if (typeof requestIdleCallback === "function") requestIdleCallback(() => live && void prepare())
+    }
+    if (document.readyState === "complete") early()
+    else window.addEventListener("load", early, { once: true, signal: events.signal })
     const journey = joinJourney(view, { area: track, pinned: true })
     const scene = createScene(view, {
       track,
@@ -109,35 +192,28 @@ export function HomeRequest() {
           film.drawImage(still, 0, 0, 1600, 900)
           scene.wake()
         })
-        void import("../../frames/kit/sculptures/wall-switch")
-          .then(async ({ default: loaded }) => {
-            await scrollRest(() => !live || progress > beats.bent)
-            await Promise.all([loaded.prepare?.(), filmFonts("times")])
-            if (!live) return
-            motion = loaded
-            scene.wake()
-          })
-          .catch(() => undefined)
+        void prepare()
       },
-      resize({ width, height }) {
+      resize({ width, height, still: calm }) {
         pen = fitCanvas(canvas, width, height)
         color = tokens(view, ["--sd-fg", "--site-canvas", "--site-line", "--site-signal", "--site-well"])
-        const wide = width > height
+        const broad = width > height
         const box = view.getBoundingClientRect()
         const heading = title.getBoundingClientRect()
         const left = title.offsetLeft
-        const phone = width < 760 && !wide
+        const phone = upright.matches
+        beats = (phone ? slim : wide).at
         const chrome = Number.parseFloat(getComputedStyle(view).scrollMarginTop)
         const top = heading.bottom - box.top
         words = phone
           ? { x: left, y: 0, size: Math.min((width - 2 * left) * 0.235, height * 0.12) }
           : { x: left, y: top + Math.min(110, height * 0.12), size: clamp(width / 34, 22, 44) }
-        if (phone) words.y = mix(top, height, 0.46) - words.size * 0.7
-        const size = wide ? Math.min(width * 0.42, (height - chrome) * 0.94) : Math.min(width * 0.8, height * 0.5)
-        plot = wide
+        if (phone) words.y = calm ? top + words.size * 0.95 : mix(top, height, 0.46) - words.size * 0.7
+        const size = broad ? Math.min(width * 0.42, (height - chrome) * 0.94) : Math.min(width * 0.8, height * 0.5)
+        plot = broad
           ? { x: width * 0.12, y: chrome + (height - chrome - size * 0.94) / 2, size }
           : { x: (width - size) / 2, y: chrome + (height - chrome - size * 1.62) * 0.46, size }
-        pill = wide
+        pill = broad
           ? { x: width * 0.76, y: plot.y + size * 0.52, width: Math.min(width * 0.25, height * 0.5) }
           : { x: width / 2, y: plot.y + size * 1.42, width: size * 0.74 }
         bar = { x: left, y: height - Math.max(28, height * 0.06), width: width - 2 * left }
@@ -146,15 +222,23 @@ export function HomeRequest() {
         pen.font = `500 ${words.size}px ${getComputedStyle(view).fontFamily}`
         pen.letterSpacing = "-0.03em"
         const parts = phone ? ["Make the ", "switch ", "spring."] : [request]
-        rows = parts.map((text, i) => ({
-          text,
-          from: parts.slice(0, i).join("").length,
-          ends: Array.from({ length: text.length + 1 }, (_, n) => pen.measureText(text.slice(0, n)).width + 3),
-        }))
+        const lengths = parts.map((text) => pen.measureText(text).width)
+        const total = lengths.reduce((sum, length) => sum + length, 0) * 2 - lengths.at(-1)!
+        let used = 0
+        rows = parts.map((text, i) => {
+          const from = used / total
+          const to = (used + lengths[i]!) / total
+          used += lengths[i]! * 2
+          return {
+            text,
+            ends: Array.from({ length: text.length + 1 }, (_, n) => pen.measureText(text.slice(0, n)).width + 3),
+            typed: [from, to],
+          }
+        })
       },
       draw({ width, height, scroll, still: calm }, dt) {
-        const target = calm ? 0.16 : scroll
-        progress = dt ? follow(progress, target, dt, 12) : target
+        const target = calm ? beats.send[0] : scroll
+        progress = dt ? follow(progress, target, dt, scrub) : target
         const p = progress
         const camera = pan(p, width)
         pen.globalAlpha = 1
@@ -165,15 +249,20 @@ export function HomeRequest() {
           pen.fillStyle = color["--sd-fg"]
           pen.font = `500 ${words.size}px ${getComputedStyle(view).fontFamily}`
           pen.letterSpacing = "-0.03em"
-          rows.forEach((row, i) =>
-            pen.fillText(
-              row.text.slice(0, Math.max(0, typed(p) - row.from)),
-              words.x - camera,
-              words.y + i * words.size,
-            ),
-          )
+          const { line, reach } = write(p)
+          rows.slice(0, line + 1).forEach(({ text }, i) => {
+            const y = words.y + i * words.size
+            pen.save()
+            if (i === line && p < beats.type[1]) {
+              pen.beginPath()
+              pen.rect(0, y - words.size, words.x + reach, words.size * 1.5)
+              pen.clip()
+            }
+            pen.fillText(text, words.x - camera, y)
+            pen.restore()
+          })
         }
-        const run = between(p, beats.bent + 0.015, beats.thrown)
+        const run = running(p)
         if (camera > 0 && camera < 2 * width) {
           pen.save()
           pen.translate(width - camera, 0)
@@ -193,7 +282,7 @@ export function HomeRequest() {
           pen.stroke()
           const start = at([0, 0])
           const end = at([1, 1])
-          const one = at([0.22, 0.02])
+          const one = at(stem)
           const two = at(handle(p))
           pen.strokeStyle = pen.fillStyle = color["--sd-fg"]
           pen.lineWidth = 1.5
@@ -214,12 +303,12 @@ export function HomeRequest() {
             pen.arc(x, y, 8, 0, 7)
             pen.fill()
           }
-          if (run > 0) {
+          if (p > beats.drop[0]) {
             pen.beginPath()
             pen.arc(two[0], two[1], 8, 0, 7)
             pen.fill()
           }
-          const value = run > 0 ? curve(p, run)[1] : 0
+          const value = run > 0 ? eased(...handle(p), run)[1] : 0
           const high = pill.width * 0.54
           const inset = high * 0.08
           const knob = high - 2 * inset
@@ -237,19 +326,11 @@ export function HomeRequest() {
           pen.fill()
           pen.restore()
         }
-        const reel = calm ? 0.42 : mix(0.13, 0.93, between(p, beats.film, beats.cut))
+        const reel = calm ? 0.42 : mix(opening, 0.93, cruise(between(p, ...beats.play)))
         if (camera > width || calm) {
-          if (motion && shown !== reel) {
-            try {
-              paint(film, motion, reel)
-            } catch {
-              film.drawImage(still, 0, 0, 1600, 900)
-              motion = undefined
-            }
-            shown = reel
-          }
-          const wide = width > height
-          if (calm && wide) coverInto(pen, screen, width * 0.58, 0, width * 0.42, height)
+          show(reel)
+          const broad = width > height
+          if (calm && broad) coverInto(pen, screen, width * 0.58, 0, width * 0.42, height)
           else if (calm) coverInto(pen, screen, 0, height * 0.62, width, height * 0.38)
           else {
             const lift = clamp((width * 9) / 16 - height, 0, 48)
@@ -262,7 +343,10 @@ export function HomeRequest() {
         const now: [number, number, number, number] = [x - camera, y, w, h]
         journey.move({ x: now[0], y, width: w, height: h })
         const leap = wake[0] ? Math.hypot(wake[0][0] - now[0], wake[0][1] - now[1]) : 0
-        wake = leap > width * 0.25 || (travelling() && journey.weight() < 1) ? [now] : [now, ...wake].slice(0, 14)
+        wake =
+          p < beats.send[0] || leap > width * 0.25 || (travelling() && journey.weight() < 1)
+            ? [now]
+            : [now, ...wake].slice(0, 14)
         pen.fillStyle = color["--site-signal"]
         pen.strokeStyle = color["--site-signal"]
         pen.lineCap = "butt"
@@ -284,20 +368,27 @@ export function HomeRequest() {
           pen.fill()
         }
         pen.globalAlpha = 1
-        view.style.setProperty("--credit", String(between(p, 0.9, 0.95)))
-        setDone(p > 0.9)
+        view.style.setProperty("--credit", String(between(p, mix(...beats.play, 0.75), mix(...beats.play, 0.95))))
+        setDone(p > mix(...beats.play, 0.75))
         const tail = wake.at(-1)!
         return p !== target || Math.hypot(tail[0] - now[0], tail[1] - now[1]) > 0.5
       },
     })
     return () => {
       live = false
+      events.abort()
       journey.leave()
       scene.dispose()
     }
   })
   return (
-    <section class="home-band home-request" ref={track} aria-labelledby="request-title" data-agent-hidden>
+    <section
+      class="home-band home-request"
+      ref={track}
+      style={{ "--screens": wide.screens, "--phone-screens": slim.screens }}
+      aria-labelledby="request-title"
+      data-agent-hidden
+    >
       <div class="request-view" ref={view}>
         <canvas ref={canvas} aria-hidden="true" />
         <h2 id="request-title" ref={title}>

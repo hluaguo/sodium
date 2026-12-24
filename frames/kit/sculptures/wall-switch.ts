@@ -1,5 +1,5 @@
 import { TAU, mix, range, type Motion } from "../shared/frame.ts"
-import { T, product, label } from "../shared/product.ts"
+import { T, idle, product, label, unhurried } from "../shared/product.ts"
 import { alpha, fbm, fitted, hash, noise, props, random, set, step } from "../shared/studio.ts"
 
 const duration = 9,
@@ -17,9 +17,10 @@ function throwAngle(s: number) {
   return angle * 0.69
 }
 
+let leaves: T.CanvasTexture | undefined
 function foliage() {
   const rand = random(179)
-  return label(1024, 576, (c) => {
+  return (leaves ??= label(1024, 576, (c) => {
     c.fillStyle = "#000"
     c.fillRect(0, 0, 1024, 576)
     c.scale(0.64, 0.64)
@@ -60,7 +61,7 @@ function foliage() {
     c.filter = "blur(9px)"
     sprig(-165, -10, 0.42, 390, 3)
     sprig(1770, -98, 2.15, 388, 3)
-  })
+  }))
 }
 
 const lighting = `
@@ -217,32 +218,22 @@ function* grow(kind: Finish) {
   grains.set(kind, data)
 }
 
-const breathe = () =>
-  new Promise<void>((resolve) => {
-    const { port1, port2 } = new MessageChannel()
-    port1.onmessage = () => {
-      port1.close()
-      resolve()
-    }
-    port2.postMessage(0)
-  })
 let growing: Promise<void> | undefined
 async function growAll() {
-  let since = performance.now()
   for (const kind of finishes) {
-    if (grains.has(kind)) continue
-    for (const _ of grow(kind)) {
-      if (performance.now() - since < 5) continue
-      await breathe()
-      since = performance.now()
-    }
+    if (!grains.has(kind)) await unhurried(grow(kind))
+    await idle()
+    texture(kind)
   }
-  model.geometry(0, defaults)
-  await breathe()
+  await idle()
+  foliage()
   await model.warm(defaults)
 }
 
+const maps = new Map<Finish, T.CanvasTexture>()
 function texture(kind: Finish) {
+  const made = maps.get(kind)
+  if (made) return made
   const size = sizeOf(kind)
   if (!grains.has(kind)) for (const _ of grow(kind));
   const map = label(size, size, (c) => c.putImageData(new ImageData(grains.get(kind)!, size, size), 0, 0))
@@ -250,10 +241,11 @@ function texture(kind: Finish) {
     map.colorSpace = T.NoColorSpace
     map.wrapS = map.wrapT = T.MirroredRepeatWrapping
   }
+  maps.set(kind, map)
   return map
 }
 
-const model = product(({ object, scene, camera, key, rim, fill }) => {
+const model = product(function* ({ object, scene, camera, key, rim, fill }) {
   const uniforms = {
     rooms: { value: new T.Vector4() },
     lightRay: { value: new T.Vector3() },
@@ -337,7 +329,9 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     [0.89, 0.15],
     [0, 0.15],
   ])
+  yield
   wire(0.982, 0.088, 0.004, deep)
+  yield
   turn("Porcelain rose", china, [
     [0.37, 0.15],
     [0.85, 0.15],
@@ -370,7 +364,9 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     [0.37, 0.537],
     [0.37, 0.15],
   ])
+  yield
   wire(0.397, 0.552, 0.009, deep)
+  yield
   turn("Turned brass bezel", brass, [
     [0.249, 0.542],
     [0.378, 0.542],
@@ -387,10 +383,13 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     [0.25, 0.7],
     [0.249, 0.542],
   ])
+  yield
   wire(0.386, 0.585, 0.007, worn)
   wire(0.359, 0.616, 0.005, deep)
+  yield
   wire(0.351, 0.655, 0.006, worn)
   wire(0.279, 0.699, 0.004, deep)
+  yield
   const plate = new T.Shape()
   plate.absarc(0, 0, 0.267, 0, TAU, false)
   const slot = new T.Path()
@@ -409,7 +408,9 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     }).translate(0, 0, 0.667),
     brass,
   )
+  yield
   mount("Socket", new T.CircleGeometry(0.27, 80).translate(0, 0, 0.566), deep)
+  yield
   for (const side of [-1, 1]) {
     const screw = new T.Group()
     object.add(screw)
@@ -433,9 +434,11 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     )
     mount("Drive", new T.BoxGeometry(0.105, 0.012, 0.008).translate(0, 0, 0.014), deep, screw)
   }
+  yield
   const polish = new T.MeshStandardMaterial({ color: "#d9a75c", metalness: 0.92, roughness: 0.19 })
   const bakelite = new T.MeshStandardMaterial({ color: "#21150f", roughness: 0.18, metalness: 0.16 })
   mount("Trunnion", new T.CylinderGeometry(0.081, 0.081, 0.124, 64).rotateZ(Math.PI / 2), bakelite, lever)
+  yield
   turn(
     "Spindle",
     polish,
@@ -456,8 +459,10 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     ],
     lever,
   )
+  yield
   mount("Bakelite grip", new T.SphereGeometry(0.126, 64, 40).translate(0, 0, 0.566), bakelite, lever)
 
+  yield
   const lamps = [
     { ray: [0.84, -0.72, 0.144], color: "#fff0cc", power: 3.48, env: 0.48 },
     { ray: [-1.12, 0.48, 0.51], color: "#ffb362", power: 2.4, env: 0.142 },

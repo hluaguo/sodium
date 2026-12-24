@@ -38,10 +38,11 @@ export function contact(scene:T.Object3D,width:number,depth:number,opacity=.46){
 // and amber cards occupy different sides of the room. The long reflection
 // lines make a turned edge legible even on a dark, polished part.
 let environment:T.DataTexture|undefined
-function lightRoom(){
-  if(environment)return environment
-  const w=768,h=384
-  const data=new Uint16Array(w*h*4)
+const roomWidth=768,roomHeight=384
+let roomData:Uint16Array<ArrayBuffer>|undefined
+let roomRow=0
+function castRow(){
+  const w=roomWidth,h=roomHeight,data=(roomData??=new Uint16Array(w*h*4)),y=roomRow++
   const panels=[
     // longitude, latitude, width, height, radiance, color, angle
     [.125,.4,.7,1.22,4.3,1,.895,.80,-.18],
@@ -55,7 +56,7 @@ function lightRoom(){
     [-.39,1.28,3.84,.25,5.6,1,.98,.94,0],
     [-.52,-.73,1.64,.13,1.21,1,.88,.68,.05],
   ]
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  for(let x=0;x<w;x++){
     const longitude=TAU*((x+.5)/w-.5)
     const latitude=Math.PI*((y+.5)/h-.5)
     const ambient=.04+.126*Math.max(0,Math.sin(latitude))+.04*Math.abs(Math.sin(latitude*3))
@@ -74,7 +75,11 @@ function lightRoom(){
     data[i+2]=T.DataUtils.toHalfFloat(b)
     data[i+3]=T.DataUtils.toHalfFloat(1)
   }
-  const texture=new T.DataTexture(data,w,h,T.RGBAFormat,T.HalfFloatType)
+}
+function lightRoom(){
+  if(environment)return environment
+  while(roomRow<roomHeight)castRow()
+  const texture=new T.DataTexture(roomData!,roomWidth,roomHeight,T.RGBAFormat,T.HalfFloatType)
   texture.mapping=T.EquirectangularReflectionMapping
   texture.colorSpace=T.LinearSRGBColorSpace
   texture.needsUpdate=true
@@ -117,10 +122,54 @@ function screen(){
   return renderer
 }
 
+const wholeRest=50
+export const idle=()=>new Promise<number>(resolve=>{
+  if(typeof requestIdleCallback==="function"){
+    requestIdleCallback(deadline=>resolve(deadline.timeRemaining()),{timeout:500})
+    return
+  }
+  const {port1,port2}=new MessageChannel()
+  port1.onmessage=()=>{
+    port1.close()
+    resolve(wholeRest)
+  }
+  port2.postMessage(0)
+})
+export async function unhurried(job:Iterable<unknown>,slice=5){
+  await idle()
+  let since=performance.now()
+  for(const _ of job){
+    if(performance.now()-since<slice)continue
+    await idle()
+    since=performance.now()
+  }
+}
+function*castRoom(){
+  while(roomRow<roomHeight)yield castRow()
+}
+function patient(tries=120){
+  return async()=>{
+    while(await idle()<wholeRest/2&&tries-->0);
+  }
+}
+async function drained(r:T.WebGLRenderer){
+  const gl=r.getContext() as WebGL2RenderingContext
+  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  gl.flush()
+  if(!fence)return
+  do await idle()
+  while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED)
+  gl.deleteSync(fence)
+}
+const texturesOf=(material:T.Material)=>[
+  ...Object.values(material),
+  ...(material instanceof T.ShaderMaterial?Object.values(material.uniforms).map(({value})=>value):[]),
+].filter((value):value is T.Texture=>value instanceof T.Texture)
+
 /** Author a reusable Three.js object and a deterministic camera move. One
  * transparent WebGL context serves every thumbnail, transition and shot.
  * Calling binary() samples the same pose for an editable glTF 2.0 file. */
-export function product(setup:(rig:Rig)=>Pose,subject?:Holder){
+export function product(setup:(rig:Rig)=>Pose|Generator<unknown,Pose>,subject?:Holder){
   const input=subject&&holder(subject)
   let exposure:((paint:()=>void)=>void)|undefined
   function cast(guest:Motion,settings:ObjectPose&{from:number;to:number}){
@@ -146,13 +195,19 @@ export function product(setup:(rig:Rig)=>Pose,subject?:Holder){
   }
   let rig:Rig|undefined
   let pose:Pose|undefined
+  let building:Generator|undefined
+  function*build(){
+    const next=stage()
+    const made=setup(next)
+    pose=typeof made==="function"?made:yield*made
+    input?.attach(next.object)
+    rig=next
+  }
+  const parts=()=>building??=build()
   function sample(t:number,p:FrameProps){
-    if(!rig){
-      rig=stage()
-      pose=setup(rig)
-      input?.attach(rig.object)
-    }
-    pose!(clamp(t),p)
+    if(!rig)for(const _ of parts());
+    if(!rig||!pose)throw new Error("The 3D object could not be built.")
+    pose(clamp(t),p)
     rig.camera.updateProjectionMatrix()
     rig.scene.updateMatrixWorld(true)
     return rig
@@ -162,12 +217,38 @@ export function product(setup:(rig:Rig)=>Pose,subject?:Holder){
     geometry:(t:number,p:FrameProps)=>sample(t,p).object,
     ...(input?{slot:input.slot,cast}:{}),
     sample,
-    /** Compile the shaders without blocking the page. The first draw is then cheap. */
     async warm(p:FrameProps){
+      const quiet=patient()
+      await unhurried(castRoom())
+      await quiet()
       const r=screen()
-      if(!r?.extensions.has("KHR_parallel_shader_compile"))return
+      if(!r)return
+      await unhurried(parts())
+      await quiet()
       const {scene,camera}=sample(0,p)
-      await r.compileAsync(scene,camera)
+      await quiet()
+      const meshes:T.Mesh[]=[]
+      scene.traverse(node=>{if(node instanceof T.Mesh&&node.visible)meshes.push(node)})
+      const coats=new Set<unknown>()
+      for(const part of meshes){
+        if(coats.has(part.material))continue
+        coats.add(part.material)
+        await r.compileAsync(part,camera,scene)
+        await drained(r)
+      }
+      const textures=new Set(meshes.flatMap(({material})=>[material].flat().flatMap(texturesOf)))
+      for(const texture of textures){
+        r.initTexture(texture)
+        await drained(r)
+      }
+      const cast=meshes.map(part=>part.layers.mask)
+      const only=(shown:(part:T.Mesh)=>boolean)=>meshes.forEach((part,i)=>part.layers.mask=shown(part)?cast[i]:0)
+      if(r.domElement.width!==1600)r.setSize(1600,900,false)
+      for(const part of meshes){
+        only(other=>other===part)
+        try{r.render(scene,camera)}finally{only(()=>true)}
+        await drained(r)
+      }
     },
     draw(c:CanvasRenderingContext2D,t:number,p:FrameProps,still?:Still){
       const r=screen()

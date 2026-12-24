@@ -1,4 +1,4 @@
-import { between, clamp, follow, glide, mix } from "./scene"
+import { between, clamp, cruise, follow, mix, scrub } from "./scene"
 
 export type Spot = { x: number; y: number; width: number; height?: number }
 type Stop = {
@@ -12,18 +12,20 @@ type Stop = {
   locate?: () => Spot | undefined
   held?: Spot
   weight: number
+  fresh: number
   arrive?: (weight: number) => void
 }
 type StopOptions = Partial<Pick<Stop, "area" | "pinned" | "bloom" | "plumb" | "exit" | "locate" | "arrive">>
+type Place = { left: number; top: number; travel: number; title: number; from: number; to: number }
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)")
+const parked = matchMedia("(prefers-reduced-motion: reduce), (max-width: 759px), (pointer: coarse)")
 const stops: Stop[] = []
 let layer: { touch: (stop: Stop, now: boolean) => void } | undefined
 
-export const travelling = () => !!layer && !calm.matches
+export const travelling = () => !!layer && !parked.matches
 
 export function joinJourney(root: HTMLElement, options: StopOptions = {}) {
-  const stop: Stop = { root, area: root, pinned: false, bloom: false, weight: 0, ...options }
+  const stop: Stop = { root, area: root, pinned: false, bloom: false, weight: 0, fresh: 0, ...options }
   stops.push(stop)
   stops.sort((a, b) => (a.area.compareDocumentPosition(b.area) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
   return {
@@ -35,17 +37,27 @@ export function joinJourney(root: HTMLElement, options: StopOptions = {}) {
       layer?.touch(stop, false)
     },
     weight: () => stop.weight,
+    light: () => light(stop),
     leave() {
       stops.splice(stops.indexOf(stop), 1)
     },
   }
 }
 
-const slide = (from: number, to: number, start: number, length: number, at: number) =>
-  mix(from, to, glide(clamp((at - start) / length)))
-
-type Lane = "straight" | "left" | "right"
-const grain = 160
+const light = (stop: Stop) => between(stop.weight, 0.7, 1)
+const carried = 22
+const grain = 40
+const beats = 48
+const moments = Array.from({ length: beats + 1 }, (_, i) => {
+  let low = 0
+  let high = 1
+  for (let n = 0; n < 24; n++) {
+    const middle = (low + high) / 2
+    if (cruise(middle) < i / beats) low = middle
+    else high = middle
+  }
+  return (low + high) / 2
+})
 
 const titled = (root: HTMLElement, x: number) => {
   const title = root.querySelector("h2")
@@ -55,241 +67,325 @@ const titled = (root: HTMLElement, x: number) => {
   return [...text.getClientRects()].some((line) => x > line.left - 24 && x < line.right + 24)
 }
 
+function route(knots: readonly (readonly [x: number, y: number])[]) {
+  const xs = [knots[0]![0]]
+  const ys = [knots[0]![1]]
+  const run = [0]
+  let line = `M${xs[0]!.toFixed(1)} ${ys[0]!.toFixed(1)}`
+  knots.slice(1).forEach(([x, y], i) => {
+    const [px, py] = knots[i]!
+    const half = (py + y) / 2
+    line += `C${px.toFixed(1)} ${half.toFixed(1)} ${x.toFixed(1)} ${half.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`
+    for (let n = 1; n <= grain; n++) {
+      const t = n / grain
+      const bend = t * t * (3 - 2 * t)
+      const at = [mix(px, x, bend), py + (y - py) * (1.5 * t * (1 - t) + t ** 3)] as const
+      run.push(run.at(-1)! + Math.hypot(at[0] - xs.at(-1)!, at[1] - ys.at(-1)!))
+      xs.push(at[0])
+      ys.push(at[1])
+    }
+  })
+  const length = Math.max(0.001, run.at(-1)!)
+  const seek = (list: number[], want: number) => {
+    let low = 0
+    let high = list.length - 1
+    while (high - low > 1) {
+      const middle = (low + high) >> 1
+      if (list[middle]! < want) low = middle
+      else high = middle
+    }
+    return [low, clamp((want - list[low]!) / Math.max(0.001, list[high]! - list[low]!))] as const
+  }
+  return {
+    line,
+    length,
+    along: (k: number) => {
+      const [i, u] = seek(run, k * length)
+      return { x: mix(xs[i]!, xs[i + 1]!, u), y: mix(ys[i]!, ys[i + 1]!, u) }
+    },
+    depth: (y: number) => {
+      const [i, u] = seek(ys, y)
+      return mix(run[i]!, run[i + 1]!, u) / length
+    },
+  }
+}
+
+function pace(depth: (y: number) => number, from: number, to: number, view: number) {
+  const steps = Float64Array.from(moments, (_, i) => i / beats)
+  const least = moments.map((u) => depth(mix(from, to, u) + 110))
+  const most = moments.map((u) => depth(mix(from, to, u) + view - 60))
+  for (let pass = 0; pass < 120; pass++)
+    for (let i = 1; i < beats; i++)
+      steps[i] = clamp(mix(steps[i]!, (steps[i - 1]! + steps[i + 1]!) / 2, 1.8), least[i]!, most[i]!)
+  return (u: number) => {
+    const at = cruise(u) * beats
+    const i = Math.min(beats - 1, Math.floor(at))
+    return mix(steps[i]!, steps[i + 1]!, at - i)
+  }
+}
+
 export function startJourney(dot: HTMLElement, thread: SVGPathElement) {
+  const home = dot.parentElement!
   const events = new AbortController()
   const { signal } = events
   let shown = -1
   let frame = 0
   let last = 0
+  let clock = 0
   let busy = 0
   let drawing = false
-  let before = { x: 0, y: 0 }
-  let pull = 0
-  let heading = 0
+  let stale = true
+  let origin = 0
   let gutter = 0
-  let leg = { at: -1, out: "straight" as Lane, back: "straight" as Lane }
-  const xs = new Float64Array(grain + 1)
-  const ys = new Float64Array(grain + 1)
-  const run = new Float64Array(grain + 1)
+  let view = 0
+  let page = 0
+  let places: Place[] = []
+  let leg:
+    | {
+        at: number
+        first: Spot
+        final: Spot
+        ends: number[]
+        out?: number
+        back?: number
+        path: ReturnType<typeof route>
+        pace: (u: number) => number
+      }
+    | undefined
 
-  const trace = (from: number, to: number, across: (y: number, t: number) => number) => {
-    for (let i = 0; i <= grain; i++) {
-      ys[i] = mix(from, to, i / grain)
-      xs[i] = across(ys[i]!, i / grain)
-      run[i] = i ? run[i - 1]! + Math.hypot(xs[i]! - xs[i - 1]!, ys[i]! - ys[i - 1]!) : 0
-    }
-  }
-  const along = (t: number) => {
-    const want = t * run[grain]!
-    let low = 0
-    let high = grain
-    while (high - low > 1) {
-      const half = (low + high) >> 1
-      if (run[half]! < want) low = half
-      else high = half
-    }
-    const u = clamp((want - run[low]!) / Math.max(0.001, run[high]! - run[low]!))
-    return { x: mix(xs[low]!, xs[high]!, u), y: mix(ys[low]!, ys[high]!, u) }
-  }
-  const depth = (y: number) => {
-    const at = clamp((y - ys[0]!) / (ys[grain]! - ys[0]!)) * grain
-    const i = Math.min(grain - 1, Math.floor(at))
-    return mix(run[i]!, run[i + 1]!, at - i) / run[grain]!
-  }
-  const chart = () => {
-    const view = innerHeight
-    const end = document.documentElement.scrollHeight - view
-    let previous = -1
-    return stops.map(({ area, root, pinned, held, spot }) => {
-      const box = area.getBoundingClientRect()
-      const low = pinned ? -Infinity : root.getBoundingClientRect().top + ((held ?? spot)?.y ?? 0) - view + 56
-      const from = Math.max(previous + 1, Math.min(scrollY + Math.max(box.top - view * 0.22, low), end - 40))
-      const to = Math.max(from, box.bottom + scrollY - view * 0.78)
-      previous = to
-      return [from, to] as const
-    })
-  }
-  const progress = () => {
-    const legs = chart()
-    let at = 0
-    while (at < legs.length - 1 && scrollY >= legs[at + 1]![0]) at++
-    const next = legs[at + 1]
-    return next ? at + clamp((scrollY - legs[at]![1]) / Math.max(1, next[0] - legs[at]![1])) : at
-  }
-  const place = (stop: Stop, dt: number): Spot | undefined => {
+  const refresh = (stop: Stop) => {
+    const spot = stop.locate!()
+    if (!spot) return
     const box = stop.root.getBoundingClientRect()
-    const want = stop.locate ? stop.locate() : stop.spot
-    if (!want) return stop.held && { ...stop.held, x: stop.held.x + box.left, y: stop.held.y + box.top }
-    const goal = stop.locate ? { ...want, x: want.x - box.left, y: want.y - box.top } : want
+    stop.spot = { ...spot, x: spot.x - box.left, y: spot.y - box.top }
+  }
+  const measure = () => {
+    stale = false
+    view = innerHeight
+    page = document.documentElement.clientWidth
+    const frame = home.getBoundingClientRect()
+    origin = frame.top + scrollY
+    gutter = Number.parseFloat(getComputedStyle(home.querySelector(".home-band-inner")!).paddingInlineStart)
+    const end = document.documentElement.scrollHeight - view - origin
+    places = stops.map((stop) => {
+      if (stop.locate) refresh(stop)
+      const area = stop.area.getBoundingClientRect()
+      const root = stop.root.getBoundingClientRect()
+      const top = area.top - frame.top
+      const bottom = area.bottom - frame.top
+      const left = root.left - frame.left
+      const heading = stop.area.querySelector("h2")?.getBoundingClientRect()
+      const title = heading ? heading.bottom - frame.top : top
+      if (stop.pinned) {
+        const travel = Math.max(0, area.height - root.height)
+        return { left, top, travel, title, from: top - view * 0.08, to: top + travel + view * 0.08 }
+      }
+      const y = root.top - frame.top
+      const mark = y + (stop.spot?.y ?? root.height / 2)
+      const from = Math.min(end - 20, Math.max(mark - view * 0.9, Math.min(mark - view * 0.45, top - view * 0.1)))
+      const to = Math.max(from + view * 0.15, view * 0.1, Math.min(mark - view * 0.25, bottom - view * 0.8))
+      return { left, top: y, travel: 0, title, from, to }
+    })
+    for (let i = places.length - 2; i >= 0; i--) {
+      const place = places[i]!
+      if (!stops[i]!.pinned) place.to = Math.max(place.from, Math.min(place.to, places[i + 1]!.from - view * 0.5))
+      places[i + 1]!.from = Math.max(places[i + 1]!.from, place.to + 1)
+      places[i + 1]!.to = Math.max(places[i + 1]!.to, places[i + 1]!.from)
+    }
+  }
+  const settle = (stop: Stop, place: Place, scroll: number, dt: number) => {
+    if (stop.locate && (!stop.spot || clock < stop.fresh)) refresh(stop)
+    const goal = stop.spot
+    if (!goal) return
     const held = stop.held
     stop.held =
       stop.locate && held && dt && stop.weight > 0
         ? {
-            x: follow(held.x, goal.x, dt, 14),
-            y: follow(held.y, goal.y, dt, 14),
-            width: follow(held.width, goal.width, dt, 14),
+            x: follow(held.x, goal.x, dt, 9),
+            y: follow(held.y, goal.y, dt, 9),
+            width: follow(held.width, goal.width, dt, 9),
           }
         : goal
-    if (stop.locate && Math.hypot(stop.held.x - goal.x, stop.held.y - goal.y) > 0.3) busy = Math.max(busy, last + 50)
-    return { ...stop.held, x: stop.held.x + box.left, y: stop.held.y + box.top }
+    if (Math.hypot(stop.held.x - goal.x, stop.held.y - goal.y) > 0.3) busy = Math.max(busy, clock + 50)
+    const slide = clamp(scroll - place.top, 0, place.travel)
+    return { ...stop.held, x: place.left + stop.held.x, y: place.top + slide + stop.held.y }
+  }
+  const lean = (from: Spot, to: Spot, u: number) => ({ ...to, x: mix(from.x, to.x, u), y: mix(from.y, to.y, u) })
+  const plan = (at: number, u: number, live: Spot, goal: Spot) => {
+    const stop = stops[at]!
+    const next = stops[at + 1]!
+    const same = leg?.at === at ? leg : undefined
+    const first = same?.first ?? live
+    const final = same?.final ?? goal
+    const start = lean(live, first, between(u, 0, 0.25))
+    const finish = lean(final, goal, between(u, 0.5, 1))
+    const ends = [start.x, start.y, finish.x, finish.y]
+    if (same && ends.every((value, i) => Math.abs(value - same.ends[i]!) < 0.5)) return same
+    const margin = Math.max(Math.min(48, gutter / 2), gutter - 56)
+    const edge = (x: number) => clamp(Math.min(x, page - x), Math.min(24, margin), margin)
+    const near = (x: number) => (x > page / 2 ? page - edge(x) : edge(x))
+    const inner = (x: number) => Math.min(x, page - x) > page / 4
+    const drops = (plumb: Stop["plumb"], way: "in" | "out") => plumb === way || plumb === "both"
+    let out = same?.out
+    let back = same?.back
+    if (!same) {
+      if (stop.exit) out = stop.exit === "left" ? margin : page - margin
+      else if (!drops(stop.plumb, "out") || !inner(start.x))
+        out = near(inner(start.x) && !inner(finish.x) ? finish.x : start.x)
+      if (!next.bloom && !(inner(finish.x) && drops(next.plumb, "in") && !titled(next.root, finish.x)))
+        back = inner(finish.x)
+          ? (out ?? near(finish.x))
+          : out !== undefined && out > page / 2 === finish.x > page / 2
+            ? out
+            : near(finish.x)
+    }
+    const drop = finish.y - start.y
+    const lane = out ?? start.x
+    const home = back ?? finish.x
+    const from = places[at]!.to
+    const to = places[at + 1]!.from
+    let path: ReturnType<typeof route>
+    if (drop > 0) {
+      const turn = Math.min(Math.max(48, Math.abs(lane - start.x) * 0.4), drop / 4)
+      const land = Math.min(
+        Math.max(32, Math.min(Math.abs(finish.x - home) * 0.4, finish.y - places[at + 1]!.title - 24)),
+        drop / 4,
+      )
+      const cross = Math.min(clamp(page / 10, 72, 180), drop / 3)
+      const foot = places[at]!.top + places[at]!.travel + stop.root.offsetHeight
+      const gap = clamp(
+        (foot + places[at + 1]!.top) / 2 - cross * (next.bloom ? 0.3 : 0.8),
+        start.y + turn,
+        Math.max(start.y + turn, finish.y - land - cross),
+      )
+      path = route([
+        [start.x, start.y],
+        [lane, start.y + turn],
+        [lane, gap],
+        [home, gap + cross],
+        [home, finish.y - land],
+        [finish.x, finish.y],
+      ])
+    } else
+      path = route([
+        [start.x, start.y],
+        [finish.x, finish.y],
+      ])
+    leg = { at, first, final, ends, out, back, path, pace: drop > 0 ? pace(path.depth, from, to, view) : cruise }
+    thread.setAttribute("d", path.line)
+    return leg
   }
   const draw = (dt: number) => {
     if (!stops.length || drawing) return
     drawing = true
-    const target = progress()
+    if (stale || places.length !== stops.length) measure()
+    const scroll = scrollY - origin
+    let near = 0
+    while (near < places.length - 1 && scroll >= places[near + 1]!.from) near++
+    const ahead = places[near + 1]
+    const target = ahead ? near + clamp((scroll - places[near]!.to) / (ahead.from - places[near]!.to)) : near
     if (shown < 0) shown = target
     shown = clamp(shown, target - 1, target + 1)
-    shown = dt ? follow(shown, target, dt, 12) : shown
+    if (dt) shown = follow(shown, target, dt, scrub)
     const at = Math.min(stops.length - 1, Math.floor(shown))
     const u = shown - at
     stops.forEach((stop, i) => {
       const weight = clamp(1 - Math.abs(shown - i))
       if (weight === stop.weight) return
+      if (!stop.weight) stop.fresh = clock + 700
       stop.weight = weight
       stop.arrive?.(weight)
     })
     const stop = stops[at]!
+    const place = places[at]!
     const next = u > 0 ? stops[at + 1] : undefined
-    const from = place(stop, dt)
-    const to = next && place(next, dt)
+    const from = settle(stop, place, scroll, dt)
+    const to = next && settle(next, places[at + 1]!, scroll, dt)
     const start = from ?? to
+    dot.hidden = !start
     if (!start) {
-      dot.hidden = true
+      thread.style.opacity = "0"
       drawing = false
       return
     }
-    dot.hidden = false
     const finish = to ?? start
-    const bow = Math.sin(Math.PI * u)
-    const page = document.documentElement.clientWidth
-    const drop = finish.y - start.y
-    const margin = Math.min(48, gutter / 2)
-    if (!u) leg.at = -1
-    else if (leg.at !== at) {
-      const inner = (x: number) => Math.min(x, page - x) > page / 4
-      const near = (x: number): Lane => (x > page / 2 ? "right" : "left")
-      const drops = (plumb: Stop["plumb"], way: "in" | "out") => plumb === way || plumb === "both"
-      const out = stop.exit ?? (drops(stop.plumb, "out") && inner(start.x) ? "straight" : near(start.x))
-      const back = !inner(finish.x)
-        ? near(finish.x)
-        : drops(next!.plumb, "in") && !titled(next!.root, finish.x)
-          ? "straight"
-          : out === "straight"
-            ? near(finish.x)
-            : out
-      leg = { at, out, back }
-    }
-    if (next && drop > 0) {
-      const turn = Math.min(clamp(page / 12, 48, 112), drop / 4)
-      const land = Math.min(clamp(page / 24, 32, 56), drop / 4)
-      const cross = Math.min(clamp(page / 10, 72, 180), drop / 3)
-      const gap = clamp(
-        (stop.area.getBoundingClientRect().bottom + next.area.getBoundingClientRect().top) / 2 - cross * 0.8,
-        start.y + turn,
-        Math.max(start.y + turn, finish.y - land - cross),
+    let { x, y } = start
+    let width = start.width
+    let height = start.height ?? start.width
+    if (next && from && to) {
+      const { path, pace } = plan(at, u, start, finish)
+      const k = pace(u)
+      ;({ x, y } = path.along(k))
+      const first = between(u, 0, 0.15)
+      const final = between(u, 0.85, 1)
+      width = mix(mix(stop.bloom ? carried : width, carried, first), next.bloom ? carried : finish.width, final)
+      height = mix(
+        mix(stop.bloom ? carried : height, carried, first),
+        next.bloom ? carried : (finish.height ?? finish.width),
+        final,
       )
-      const side = (lane: Lane, x: number) => (lane === "straight" ? x : lane === "left" ? margin : page - margin)
-      const out = side(leg.out, start.x)
-      const back = next.bloom ? finish.x : side(leg.back, finish.x)
-      trace(start.y, finish.y, (y) =>
-        y < gap
-          ? slide(start.x, out, start.y, turn, y)
-          : y < finish.y - land
-            ? slide(out, back, gap, cross, y)
-            : slide(back, finish.x, finish.y - land, land, y),
-      )
-    } else if (next) trace(start.y, finish.y, (_, t) => mix(start.x, finish.x, t))
-    const most = Math.min(32, margin + 4)
-    const slim = Math.min(24, most)
-    let k = glide(u)
-    if (next && drop > 0) {
-      const top = depth(120)
-      const seen = clamp(k, top, Math.max(top, depth(innerHeight - 48)))
-      k = mix(k, seen, clamp(u * 6) * clamp((1 - u) * 6))
-    }
-    let { x, y } = next ? along(k) : start
-    let width = mix(start.width, finish.width, k)
-    let height = mix(start.height ?? start.width, finish.height ?? finish.width, k)
-    let alpha = 1
-    if (u > 0) {
-      width = mix(width, clamp(width, slim, most), Math.min(1, bow * 1.6))
-      height = mix(height, clamp(height, slim, most), Math.min(1, bow * 1.6))
-    }
-    const bloom = stop.bloom ? 1 - between(u, 0, 0.3) : next?.bloom ? between(u, 0.7, 1) : 0
-    if (bloom) {
-      const light = stop.bloom ? start : finish
-      width = height = mix(28, light.width, bloom)
-      alpha = (1 - bloom) ** 2
-    } else if (stop.bloom || next?.bloom) width = height = Math.min(width, 28)
-    const tail = k * glide(between(u, 0.3, 1))
-    let line = ""
-    if (k - tail > 0.002)
-      for (let i = 0; i <= 96; i++) {
-        const point = along(mix(tail, k, i / 96))
-        line += `${i ? "L" : "M"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`
-      }
-    thread.setAttribute("d", line)
-    thread.style.opacity = (1 - bloom).toFixed(3)
-    const pinned = u > 0 || stop.pinned
-    const speed = dt ? Math.hypot(x - before.x, y - before.y) / dt : 0
-    pull = u > 0 && dt ? follow(pull, Math.min(0.7, speed / 2600) * bow, dt, 12) : 0
-    if (speed > 60) heading = Math.atan2(y - before.y, x - before.x)
-    before = { x, y }
-    if (!pinned) {
-      const frame = dot.parentElement!.getBoundingClientRect()
-      x -= frame.left
-      y -= frame.top
-    }
-    dot.dataset.pinned = String(pinned)
+      thread.style.strokeDasharray = `${(k * path.length).toFixed(1)} ${Math.ceil(path.length + 9)}`
+      thread.style.opacity = Math.min(between(u, 0, 0.05), 1 - between(u, 0.7, 0.95)).toFixed(3)
+    } else thread.style.opacity = "0"
+    const bloom = stop.bloom ? light(stop) : next?.bloom ? light(next) : 0
+    if (bloom) width = height = mix(carried, (stop.bloom ? start : finish).width, bloom)
+    const host = u > 0.5 ? places[at + 1]! : place
+    const slide = scroll - host.top
+    const stuck = host.travel > 0 && slide >= 0 && slide <= host.travel
+    if (stuck) y -= scroll
+    dot.dataset.pinned = String(stuck)
     dot.style.width = `${width.toFixed(1)}px`
     dot.style.height = `${height.toFixed(1)}px`
-    dot.style.opacity = alpha.toFixed(3)
-    const stretch =
-      pull > 0.01 && Math.abs(width - height) < 3
-        ? ` rotate(${heading.toFixed(3)}rad) scale(${1 + pull}, ${1 / (1 + pull * 0.6)})`
-        : ""
-    dot.style.transform = `translate(${(x - width / 2).toFixed(1)}px, ${(y - height / 2).toFixed(1)}px)${stretch}`
+    dot.style.opacity = ((1 - bloom) ** 2).toFixed(3)
+    dot.style.transform = `translate(${(x - width / 2).toFixed(1)}px, ${(y - height / 2).toFixed(1)}px)`
     drawing = false
-    if (shown !== target || pull > 0.01) busy = Math.max(busy, last + 50)
+    if (shown !== target) busy = Math.max(busy, clock + 50)
   }
   const tick = (now: number) => {
     frame = 0
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60
-    last = now
+    last = clock = now
     draw(dt)
     if (now < busy) wake()
     else last = 0
   }
   const wake = () => {
-    if (!frame && !calm.matches && !document.hidden) frame = requestAnimationFrame(tick)
+    if (!frame && !parked.matches && !document.hidden) frame = requestAnimationFrame(tick)
+  }
+  const refit = () => {
+    stale = true
+    leg = undefined
+    wake()
   }
   const sync = () => {
-    document.documentElement.toggleAttribute("data-journey", !calm.matches)
-    if (calm.matches) {
+    document.documentElement.toggleAttribute("data-journey", !parked.matches)
+    if (parked.matches) {
       cancelAnimationFrame(frame)
       frame = 0
-    } else wake()
+      last = 0
+      shown = -1
+      dot.hidden = true
+      thread.style.opacity = "0"
+    } else refit()
+    for (const stop of stops) stop.arrive?.(stop.weight)
   }
   layer = {
     touch(stop, now) {
-      if (calm.matches || (shown >= 0 && Math.abs(stops.indexOf(stop) - shown) >= 1)) return
+      if (parked.matches) return
+      if (!now) stop.fresh = performance.now() + 700
+      if (shown >= 0 && Math.abs(stops.indexOf(stop) - shown) >= 1) return
       if (now && !frame) draw(0)
       else {
-        busy = performance.now() + 700
+        if (!now) busy = Math.max(busy, stop.fresh)
         wake()
       }
     },
   }
   window.addEventListener("scroll", wake, { signal, passive: true })
-  window.addEventListener("resize", wake, { signal })
+  window.addEventListener("resize", refit, { signal })
   document.addEventListener("visibilitychange", wake, { signal })
-  calm.addEventListener("change", sync, { signal })
-  const size = new ResizeObserver(() => {
-    const row = dot.parentElement!.querySelector(".home-band-inner")!
-    gutter = Number.parseFloat(getComputedStyle(row).paddingInlineStart)
-    leg.at = -1
-    wake()
-  })
+  parked.addEventListener("change", sync, { signal })
+  const size = new ResizeObserver(refit)
   size.observe(document.body)
   sync()
   return () => {

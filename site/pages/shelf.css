@@ -2,16 +2,11 @@
   overflow-x: clip;
 }
 .shelf-bar {
-  position: sticky;
-  top: var(--chrome-top);
-  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  margin-inline: -1.5rem;
-  padding: 0.75rem 1.5rem;
-  background: var(--site-canvas);
+  padding-block: 0.75rem;
 }
 .shelf-bar .segmented {
   white-space: nowrap;
@@ -87,7 +82,9 @@
 }
 .shelf-stage {
   display: grid;
+  align-content: start;
   gap: 3rem;
+  min-height: calc(100svh - var(--chrome-top));
   margin-top: 1rem;
 }
 .shelf .ask-wall {
@@ -253,9 +250,7 @@
 }
 @media (max-width: 760px) {
   .shelf-bar {
-    position: static;
-    margin-inline: -1rem;
-    padding: 0 1rem;
+    padding: 0;
     gap: 0.5rem;
   }
   .shelf-bar > .segmented:first-child {

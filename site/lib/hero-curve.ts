@@ -1,9 +1,6 @@
-import film from "../../frames/kit/transitions/through-letter"
-import { paint } from "../../frames/kit/shared/frame"
-import { filmFonts } from "./film-fonts"
 import type { BezierCurve } from "@/lib/sodium-cubic-bezier"
 import { joinJourney } from "./journey"
-import { between, clamp, createScene, fitCanvas, glide, layer, mix, settle, tokens } from "./scene"
+import { between, clamp, createScene, fitCanvas, mix, settle, tokens } from "./scene"
 
 const wideCurves: BezierCurve[] = [
   [0.7, 0, 0.3, 1],
@@ -23,24 +20,19 @@ const tour = [
   { at: 7.4, to: 1 },
 ]
 const steps = 200
-const wordTime = 0.4
 const cubic = (a: number, b: number, c: number, d: number, t: number) =>
   (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d
 
 export function createHeroCurve(options: {
-  track: HTMLElement
   view: HTMLElement
   canvas: HTMLCanvasElement
   handle: HTMLElement
   edge: HTMLElement
   onCurve: (curve: BezierCurve) => void
-  onProgress: (progress: number) => void
 }) {
-  const { track, view, canvas, handle, edge } = options
+  const { view, canvas, handle, edge } = options
   const events = new AbortController()
   const { signal } = events
-  const picture = layer(1600, 900)
-  const screen = picture.getContext("2d")!
   let pen: CanvasRenderingContext2D
   let color = tokens(view, ["--hero-ground", "--hero-type", "--hero-type-sunk", "--site-signal"])
   let font = ""
@@ -56,30 +48,14 @@ export function createHeroCurve(options: {
   let touched = false
   let now: [number, number, number, number] = [...presets[0]!]
   const speed = [0, 0, 0, 0]
-  let progress = 0
-  let ready = false
-  let asked = false
-  let loaded = document.readyState === "complete"
-  let frame = -1
   const xs = new Float64Array(steps + 1)
   const ys = new Float64Array(steps + 1)
   const arc = new Float64Array(steps + 1)
 
-  const journey = joinJourney(view, { area: track, pinned: true })
+  const journey = joinJourney(view)
   const pick = (index: number) => {
     chosen = index % presets.length
     goal = presets[chosen]!
-  }
-  const ask = () => {
-    if (asked || signal.aborted || track.clientHeight <= view.clientHeight + 1) return
-    asked = true
-    void Promise.all([film.prepare!(), filmFonts("swiss")])
-      .then(() => {
-        if (signal.aborted) return
-        ready = true
-        scene.wake()
-      })
-      .catch(() => undefined)
   }
   const trace = (width: number) => {
     const [x1, y1, x2, y2] = now
@@ -95,12 +71,12 @@ export function createHeroCurve(options: {
     while (i < steps - 1 && xs[i + 1]! < x) i++
     return mix(arc[i]!, arc[i + 1]!, clamp((x - xs[i]!) / Math.max(0.001, xs[i + 1]! - xs[i]!)))
   }
-  const hill = (width: number, height: number, shift: number) => {
+  const hill = (width: number, height: number) => {
     pen.beginPath()
     pen.moveTo(-1, height + 1)
-    pen.lineTo(-1, ys[0]! + shift)
-    for (let i = 0; i <= steps; i++) pen.lineTo(xs[i]!, ys[i]! + shift)
-    pen.lineTo(width + 1, ys[steps]! + shift)
+    pen.lineTo(-1, ys[0]!)
+    for (let i = 0; i <= steps; i++) pen.lineTo(xs[i]!, ys[i]!)
+    pen.lineTo(width + 1, ys[steps]!)
     pen.lineTo(width + 1, height + 1)
     pen.closePath()
   }
@@ -128,17 +104,8 @@ export function createHeroCurve(options: {
       })
     })
   }
-  const show = (width: number, height: number, fill: number) => {
-    const scale = mix(Math.min(width / 1600, height / 900), Math.max(width / 1600, height / 900), fill)
-    pen.fillStyle = film.defaults.paper
-    pen.fillRect(0, 0, width, height)
-    pen.drawImage(picture, (width - 1600 * scale) / 2, (height - 900 * scale) / 2, 1600 * scale, 900 * scale)
-  }
-
   const scene = createScene(view, {
-    track,
     resize({ width, height }) {
-      if (loaded) ask()
       pen = fitCanvas(canvas, width, height)
       color = tokens(view, ["--hero-ground", "--hero-type", "--hero-type-sunk", "--site-signal"])
       const wide = width / height > 1.15
@@ -180,90 +147,47 @@ export function createHeroCurve(options: {
         if (Math.abs(goal[i]! - now[i]!) > 0.0005 || Math.abs(speed[i]!) > 0.002) moving = true
         else now[i] = goal[i]!
       }
-      const target = still || track.offsetHeight <= view.offsetHeight + 1 ? 0 : state.scroll
-      progress = dt ? mix(progress, target, 1 - Math.exp(-dt * 14)) : target
-      if (Math.abs(progress - target) < 0.0004) progress = target
-      const p = progress
-      const bar = height - Math.max(28, height * 0.06)
-      options.onProgress(p)
       trace(width)
       const enter = still ? 0 : 1 - settle(between(time, 0.1, 1.3))
-      const shift = -height * 1.02 * glide(between(p, 0, 0.44))
       pen.clearRect(0, 0, width, height)
       pen.font = font
       pen.letterSpacing = "-5px"
       const x = width * now[2]
-      const y = low - rise * now[3] + shift
-      const held = 1 - between(p, 0.04, 0.12)
+      const y = low - rise * now[3]
       const pull = () => {
-        pen.globalAlpha = held
         pen.strokeStyle = color["--site-signal"]
         pen.lineWidth = 2
         pen.beginPath()
         pen.moveTo(x, y)
-        pen.lineTo(width, ys[steps]! + shift)
+        pen.lineTo(width, ys[steps]!)
         pen.stroke()
-        pen.globalAlpha = 1
       }
-      if (shift > -height) {
-        pull()
-        pen.save()
-        pen.translate(0, shift)
-        pen.fillStyle = color["--hero-type"]
-        write(enter, width)
-        pen.restore()
-      }
-      hill(width, height, shift)
+      pull()
+      pen.fillStyle = color["--hero-type"]
+      write(enter, width)
+      hill(width, height)
       pen.fillStyle = color["--hero-ground"]
       pen.fill()
-      if (shift > -height) {
-        pen.save()
-        pen.clip()
-        pull()
-        pen.translate(0, shift)
-        pen.fillStyle = color["--hero-type-sunk"]
-        write(enter, width)
-        pen.restore()
-      }
-      if (p > 0 && ready) {
-        const at = mix(wordTime, 0.96, between(p, 0.46, 0.95))
-        if (frame !== at) {
-          paint(screen, film, at)
-          frame = at
-        }
-        const second = height * mix(0.7, -1.02, glide(between(p, 0.04, 0.54)))
-        pen.save()
-        if (second > -height) {
-          hill(width, height, second)
-          pen.clip()
-        }
-        show(width, height, glide(between(p, 0.46, 0.62)))
-        pen.restore()
-        pen.globalAlpha = between(p, 0.38, 0.46)
-        pen.fillStyle = "rgb(0 0 0 / 0.22)"
-        pen.fillRect(gutter, bar - 1.5, width - 2 * gutter, 3)
-        pen.globalAlpha = 1
-      }
-      const land = glide(between(p, 0.06, 0.42))
-      journey.move({
-        x: mix(x, gutter + (width - 2 * gutter) * between(p, 0.46, 0.95), land),
-        y: mix(y, bar, land),
-        width: mix(36, 28, land),
-      })
+      pen.save()
+      pen.clip()
+      pull()
+      pen.fillStyle = color["--hero-type-sunk"]
+      write(enter, width)
+      pen.restore()
+      journey.move({ x, y, width: 36 })
       handle.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
       let near = 0
       while (near < steps && xs[near]! < x) near++
-      const sunk = y > ys[near]! + shift
-      let clear = x > 320 && held === 1
+      const sunk = y > ys[near]!
+      let clear = x > 320
       for (let i = near; clear && i >= 0 && xs[i]! > x - 320; i--) {
-        const gap = y - ys[i]! - shift
+        const gap = y - ys[i]!
         clear = sunk ? gap > 32 : gap < -letter - 16
       }
       handle.dataset.on = sunk ? "ground" : "sky"
       handle.dataset.clear = String(clear)
       options.onCurve(now)
-      edge.style.transform = `translateY(${shift.toFixed(1)}px)`
-      return moving || progress !== target || time < 1.4 || (!touched && stop < tour.length)
+      return moving || time < 1.4 || (!touched && stop < tour.length)
     },
   })
 
@@ -303,15 +227,6 @@ export function createHeroCurve(options: {
   }
   handle.addEventListener("pointerup", release, { signal })
   handle.addEventListener("pointercancel", release, { signal })
-  if (!loaded)
-    window.addEventListener(
-      "load",
-      () => {
-        loaded = true
-        ask()
-      },
-      { once: true, signal },
-    )
   return {
     next() {
       if (dragged) {

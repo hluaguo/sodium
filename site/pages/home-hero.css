@@ -95,15 +95,6 @@
     transition: opacity var(--sd-duration-fast) var(--sd-ease);
   }
 }
-@media (min-width: 1000px) and (min-height: 640px) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .hero-track {
-    height: 300svh;
-  }
-  .hero-track > .home-hero {
-    position: sticky;
-    top: 0;
-  }
-}
 @media (max-width: 759px) {
   .hero-handle > span {
     display: none;
@@ -111,7 +102,4 @@
   .home-hero .home-actions :is(.home-cta, .home-pill) {
     min-height: 2.75rem;
   }
-}
-.home-hero .film-credit {
-  bottom: calc(max(1.75rem, 6svh) + 1.75rem);
 }
