@@ -39,7 +39,7 @@ export function CollapseIcon() {
 
 export function FullPageStage(props: {
   expanded: boolean
-  item: Pick<RegistryItem, "name" | "title" | "viewport">
+  item: Pick<RegistryItem, "name" | "title">
   settings?: string
   onClose: () => void
   children: JSX.Element
@@ -80,12 +80,7 @@ export function FullPageStage(props: {
     >
       <Show when={props.expanded}>
         <div class="full-page-bar" data-agent-hidden>
-          <span class="full-page-title">
-            {props.item.title}
-            <Show when={props.item.viewport === "desktop"}>
-              <span class="desktop-badge">Desktop</span>
-            </Show>
-          </span>
+          <span class="full-page-title">{props.item.title}</span>
           <div class="full-page-actions">
             <a
               class="full-page-action"

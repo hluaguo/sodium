@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { cover, type Motion } from "../shared/frame.ts"
+import { cover, piece } from "../shared/frame.ts"
 import { fitted, ground, props, set, step } from "../shared/studio.ts"
 
 const length = 8
@@ -17,7 +17,7 @@ const plates = {
 }
 const photos = artwork(plates)
 const media = Object.keys(plates)
-const motion: Motion = {
+const motion = piece({
   id: "same-curve",
   name: "Same Curve",
   layer: "Motions",
@@ -65,5 +65,5 @@ const motion: Motion = {
       set(c, p.title, 800, 207 + size * 0.31, size, p.ink, type)
     }
   },
-}
+})
 export default motion

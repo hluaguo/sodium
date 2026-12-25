@@ -13,11 +13,41 @@ import confirm from "@registry/shared/styles/sodium-confirm.css?inline"
 import refuse from "@registry/shared/styles/sodium-refuse.css?inline"
 import leave from "@registry/shared/styles/sodium-leave.css?inline"
 import hold from "@registry/shared/styles/sodium-hold.css?inline"
+import snap from "@registry/shared/styles/sodium-snap.css?inline"
+import pull from "@registry/shared/styles/sodium-pull.css?inline"
+import drop from "@registry/shared/styles/sodium-drop.css?inline"
+import unfold from "@registry/shared/styles/sodium-unfold.css?inline"
+import arrive from "@registry/shared/styles/sodium-arrive.css?inline"
+import send from "@registry/shared/styles/sodium-send.css?inline"
+import reply from "@registry/shared/styles/sodium-reply.css?inline"
+import tally from "@registry/shared/styles/sodium-tally.css?inline"
+import turn from "@registry/shared/styles/sodium-turn.css?inline"
+import ring from "@registry/shared/styles/sodium-ring.css?inline"
 import clothes from "./motion-scene.css?inline"
 import { scenes } from "./motion-scenes"
 import "./motion-stage.css"
 
-const styles = [flapTile, flick, glide, grow, confirm, refuse, leave, hold, clothes].join("\n")
+const styles = [
+  flapTile,
+  flick,
+  glide,
+  grow,
+  confirm,
+  refuse,
+  leave,
+  hold,
+  snap,
+  pull,
+  drop,
+  unfold,
+  arrive,
+  send,
+  reply,
+  tally,
+  turn,
+  ring,
+  clothes,
+].join("\n")
 
 function ComponentScene(props: { trigger?: () => HTMLElement }) {
   let host!: HTMLDivElement

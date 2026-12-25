@@ -1,11 +1,11 @@
 import { ground, set } from "../shared/studio.ts"
 import { slide } from "../shared/layout.ts"
 import { fonts } from "../shared/fonts.ts"
-import { TAU, smooth, type Motion, mix, type Cue } from "../shared/frame.ts"
+import { type Cue, TAU, smooth, mix, piece } from "../shared/frame.ts"
 import { T, product, label, contact } from "../shared/product.ts"
 const solid = (color: number | string, roughness = 0.5, metalness = 0) =>
   new T.MeshStandardMaterial({ color, roughness, metalness })
-function piece(
+function attach(
   parent: T.Object3D,
   name: string,
   g: T.BufferGeometry,
@@ -38,7 +38,7 @@ function spun(
   z = 0,
   n = 64,
 ) {
-  return piece(
+  return attach(
     parent,
     name,
     new T.LatheGeometry(
@@ -54,7 +54,7 @@ function spun(
 function unite(parent: T.Object3D, name: string, parts: T.BufferGeometry[], material: T.Material) {
   const geo = T.mergeGeometries(parts)
   for (const part of parts) part.dispose()
-  return piece(parent, name, geo, material)
+  return attach(parent, name, geo, material)
 }
 
 const beats = [0.213, 0.302, 0.368, 0.511, 0.601, 0.67, 0.722, 0.818]
@@ -202,9 +202,9 @@ function diaphragm(group: T.Group, dark: T.Material, trim: T.Material) {
       }
   })
   const cap = new T.MeshStandardMaterial({ map: weave, bumpMap: weave, bumpScale: 0.012, roughness: 0.34 })
-  const dust = piece(cone, "Woven dust cap", new T.SphereGeometry(0.281, 56, 28), cap, 0, 0.089, 0)
+  const dust = attach(cone, "Woven dust cap", new T.SphereGeometry(0.281, 56, 28), cap, 0, 0.089, 0)
   dust.scale.y = 0.55
-  const gasket = piece(basket, "Rubber seal", new T.TorusGeometry(0.821, 0.005, 7, 94), black, 0, 0.088)
+  const gasket = attach(basket, "Rubber seal", new T.TorusGeometry(0.821, 0.005, 7, 94), black, 0, 0.088)
   gasket.rotation.x = Math.PI / 2
   const bolts: T.BufferGeometry[] = []
   for (let i = 0; i < 8; i++) {
@@ -212,7 +212,7 @@ function diaphragm(group: T.Group, dark: T.Material, trim: T.Material) {
     const x = 0.843 * Math.sin(a),
       z = 0.843 * Math.cos(a)
     bolts.push(new T.CylinderGeometry(0.031, 0.034, 0.035, 24).translate(x, 0.089, z))
-    const bolt = piece(basket, "Allen key well", new T.CylinderGeometry(0.018, 0.017, 0.003, 6), black, x, 0.108, z)
+    const bolt = attach(basket, "Allen key well", new T.CylinderGeometry(0.018, 0.017, 0.003, 6), black, x, 0.108, z)
     bolt.rotation.y = a
   }
   unite(basket, "Socket heads", bolts, solid(0x696e70, 0.325, 0.88))
@@ -232,10 +232,10 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
   const seam = solid(0x585144, 0.81)
   const recess = solid(0x312e28, 0.92)
   const wall = solid(0x8d8779, 0.91)
-  piece(object, "Aggregate core", new T.RoundedBoxGeometry(2.06, 3.09, 1.57, 3, 0.024), cast)
+  attach(object, "Aggregate core", new T.RoundedBoxGeometry(2.06, 3.09, 1.57, 3, 0.024), cast)
   for (const x of [-0.817, 0.817])
     for (const z of [-0.553, 0.553])
-      piece(object, "Isolation foot", new T.CylinderGeometry(0.171, 0.146, 0.079, 32), rubber, x, -1.544, z)
+      attach(object, "Isolation foot", new T.CylinderGeometry(0.171, 0.146, 0.079, 32), rubber, x, -1.544, z)
   for (let i = 0; i < 4; i++) {
     const face = part(object, "Formwork face")
     face.rotation.y = (i * Math.PI) / 2
@@ -269,14 +269,14 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
           0,
           32,
         )
-        piece(plug, "Blind end", new T.CylinderGeometry(0.051, 0.051, 0.004, 32), recess, 0, -0.061)
+        attach(plug, "Blind end", new T.CylinderGeometry(0.051, 0.051, 0.004, 32), recess, 0, -0.061)
       }
     const slab = new T.ShapeGeometry(outline, 16)
     const { position, uv } = slab.attributes
     for (let k = 0; k < position.count; k++)
       uv.setXY(k, 0.5 + position.getX(k) / (2 * w), 0.5 + position.getY(k) / 3.094)
-    piece(face, "Poured concrete", slab, cast, 0, 0, d)
-    if (i % 2) piece(face, "Mould seam", new T.BoxGeometry(0.005, 3.055, 0.001), seam, 0.415, 0, d)
+    attach(face, "Poured concrete", slab, cast, 0, 0, d)
+    if (i % 2) attach(face, "Mould seam", new T.BoxGeometry(0.005, 3.055, 0.001), seam, 0.415, 0, d)
   }
   const topCast = cast.clone()
   topCast.map = label(768, 768, (c, w, h) => {
@@ -290,20 +290,20 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
     c.fillRect(0, 0, w, h)
   })
   for (const y of [1.546, -1.546])
-    piece(object, "End grain", new T.BoxGeometry(2.253, 0.002, front * 2), y > 0 ? topCast : cast, 0, y)
+    attach(object, "End grain", new T.BoxGeometry(2.253, 0.002, front * 2), y > 0 ? topCast : cast, 0, y)
   const move = diaphragm(object, solid(0x34363a, 0.55), metal)
   const port = part(object, "Bass reflex slot", 0, -1.331, front)
-  piece(port, "Lower ledge", new T.RoundedBoxGeometry(1.339, 0.188, 0.073, 3, 0.018), metal)
-  piece(port, "Port", new T.RoundedBoxGeometry(1.295, 0.137, 0.018, 2, 0.008), rubber, 0, 0, 0.035)
+  attach(port, "Lower ledge", new T.RoundedBoxGeometry(1.339, 0.188, 0.073, 3, 0.018), metal)
+  attach(port, "Port", new T.RoundedBoxGeometry(1.295, 0.137, 0.018, 2, 0.008), rubber, 0, 0, 0.035)
   const ribs = Array.from({ length: 19 }, (_, i) =>
     new T.BoxGeometry(0.011, 0.141, 0.034).translate((i - 9) * 0.063, 0, 0.047),
   )
   unite(port, "Damping fins", ribs, coal)
   const top = part(object, "Horn and amplifier", 0, 0.98, front + 0.022)
-  piece(top, "Upper bezel", new T.RoundedBoxGeometry(1.756, 0.622, 0.142, 3, 0.026), coal)
-  piece(top, "Waveguide", new T.RoundedBoxGeometry(1.053, 0.513, 0.158, 4, 0.056), rubber, -0.308, 0.004, 0.024)
+  attach(top, "Upper bezel", new T.RoundedBoxGeometry(1.756, 0.622, 0.142, 3, 0.026), coal)
+  attach(top, "Waveguide", new T.RoundedBoxGeometry(1.053, 0.513, 0.158, 4, 0.056), rubber, -0.308, 0.004, 0.024)
   for (let j = 0; j < 6; j++)
-    piece(
+    attach(
       top,
       "Waveguide step",
       new T.RoundedBoxGeometry(0.992 - 0.101 * j, 0.45 - 0.045 * j, 0.014, 2, 0.006),
@@ -312,13 +312,13 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
       0.005,
       0.106 + 0.014 * j,
     )
-  const tweeter = piece(top, "Silk dome", new T.SphereGeometry(0.129, 43, 21), metal, -0.307, 0.006, 0.158)
+  const tweeter = attach(top, "Silk dome", new T.SphereGeometry(0.129, 43, 21), metal, -0.307, 0.006, 0.158)
   tweeter.scale.z = 0.763
   const card = label(512, 448, () => {})
   const cardMaterial = new T.MeshStandardMaterial({ map: card, roughness: 0.48 })
-  piece(top, "Amplifier plaque", new T.PlaneGeometry(0.544, 0.519), cardMaterial, 0.54, 0, 0.074)
+  attach(top, "Amplifier plaque", new T.PlaneGeometry(0.544, 0.519), cardMaterial, 0.54, 0, 0.074)
   const light = solid(0xff4505, 0.31)
-  const bolt = piece(
+  const bolt = attach(
     top,
     "Latch switch",
     new T.RoundedBoxGeometry(0.139, 0.075, 0.06, 3, 0.012),
@@ -327,9 +327,9 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
     -0.15,
     0.095,
   )
-  const diode = piece(top, "Signal light", new T.SphereGeometry(0.032, 24, 12), light, 0.711, -0.15, 0.086)
+  const diode = attach(top, "Signal light", new T.SphereGeometry(0.032, 24, 12), light, 0.711, -0.15, 0.086)
   diode.scale.z = 0.54
-  piece(port, "Folded sill", new T.RoundedBoxGeometry(1.324, 0.029, 0.145, 2, 0.006), metal, 0, -0.074, 0.09)
+  attach(port, "Folded sill", new T.RoundedBoxGeometry(1.324, 0.029, 0.145, 2, 0.006), metal, 0, -0.074, 0.09)
   const motes = 710
   const chip = new T.IcosahedronGeometry(1, 0)
   const vertices = chip.attributes.position
@@ -373,7 +373,7 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
     c.filter = "blur(17px)"
     c.fillRect(95, 33, 384, 315)
   })
-  piece(
+  attach(
     scene,
     "Cabinet shadow",
     new T.PlaneGeometry(2.91, 2.47),
@@ -449,7 +449,7 @@ const model = product(({ object, camera, scene, rim, key, fill }) => {
   }
 })
 
-const motion: Motion = {
+const motion = piece({
   id: "concrete-speaker",
   name: "Concrete Speaker",
   layer: "Sculptures",
@@ -495,5 +495,5 @@ const motion: Motion = {
     set(c, p.title, 80, 846, 56, p.ink, { font: "display", weight: 900, track: -1.5 })
     set(c, p.subtitle, 1520, 846, 24, p.ink, { font: "display", weight: 600, align: "right" })
   },
-}
+})
 export default motion

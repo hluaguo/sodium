@@ -1,11 +1,11 @@
 import { ground, set } from "../shared/studio.ts"
 import { slide } from "../shared/layout.ts"
 import { fonts } from "../shared/fonts.ts"
-import { TAU, range, type Motion, type Cue } from "../shared/frame.ts"
+import { type Cue, TAU, range, piece } from "../shared/frame.ts"
 import { T, product, label, contact } from "../shared/product.ts"
 const solid = (color: number | string, roughness = 0.5, metalness = 0) =>
   new T.MeshStandardMaterial({ color, roughness, metalness })
-function piece(
+function attach(
   parent: T.Object3D,
   name: string,
   g: T.BufferGeometry,
@@ -38,7 +38,7 @@ function spun(
   z = 0,
   n = 64,
 ) {
-  return piece(
+  return attach(
     parent,
     name,
     new T.LatheGeometry(
@@ -54,7 +54,7 @@ function spun(
 function unite(parent: T.Object3D, name: string, parts: T.BufferGeometry[], material: T.Material) {
   const geo = T.mergeGeometries(parts)
   for (const part of parts) part.dispose()
-  return piece(parent, name, geo, material)
+  return attach(parent, name, geo, material)
 }
 
 type Mat = T.Material
@@ -74,7 +74,7 @@ const pepper = [
   [0.111, 0.082, 0.044],
 ]
 function hardware(parent: T.Group, name: string, r: number, y: number, w: number, m: Mat) {
-  const hoop = piece(parent, name, new T.TorusGeometry(r, w, 9, 72), m, 0, y)
+  const hoop = attach(parent, name, new T.TorusGeometry(r, w, 9, 72), m, 0, y)
   hoop.rotation.x = PI / 2
   return hoop
 }
@@ -125,7 +125,7 @@ function grinders(object: T.Group, ceramic: Mat, steel: Mat, gasket: Mat, accent
   const fluted = ceramic.clone()
   fluted.vertexColors = true
   const fixed = part(object, "Fixed burr")
-  piece(fixed, "Stationary ceramic race", burr(false), fluted)
+  attach(fixed, "Stationary ceramic race", burr(false), fluted)
   spun(
     fixed,
     "Sintered jacket",
@@ -146,7 +146,7 @@ function grinders(object: T.Group, ceramic: Mat, steel: Mat, gasket: Mat, accent
   unite(fixed, "Anti-rotation keys", slots, ceramic)
   hardware(fixed, "O-ring", 0.501, 0.109, 0.024, gasket)
   const moving = part(object, "Rotating burr")
-  piece(moving, "Fluted ceramic rotor", burr(true), fluted)
+  attach(moving, "Fluted ceramic rotor", burr(true), fluted)
   spun(
     moving,
     "Cone base",
@@ -171,7 +171,7 @@ function grinders(object: T.Group, ceramic: Mat, steel: Mat, gasket: Mat, accent
     ],
     ceramic,
   )
-  piece(moving, "Hex bore", new T.CylinderGeometry(0.064, 0.064, 0.434, 6), steel, 0, 0.014)
+  attach(moving, "Hex bore", new T.CylinderGeometry(0.064, 0.064, 0.434, 6), steel, 0, 0.014)
   hardware(moving, "Seat", 0.129, 0.226, 0.016, steel)
   const lower = part(object, "Adjustment ring")
   spun(
@@ -219,7 +219,7 @@ function grinders(object: T.Group, ceramic: Mat, steel: Mat, gasket: Mat, accent
     new T.BoxGeometry(0.008, 0.062, 0.01).translate(0, -0.093, 0.126).rotateY((i * TAU) / 32),
   )
   unite(lower, "Knurl", knurl, gasket)
-  const spring = piece(
+  const spring = attach(
     object,
     "Spring",
     new T.TubeGeometry(
@@ -311,9 +311,9 @@ function lid(object: T.Group, red: Mat, yellow: Mat, metal: Mat, dark: Mat) {
   for (let i = 0; i < 12; i++)
     grips.push(new T.CapsuleGeometry(0.02, 0.057, 4, 9).translate(0, 1.617, 0.157).rotateY((i * TAU) / 12))
   unite(cap, "Scalloped grip", grips, yellow)
-  piece(cap, "Winding slot", new T.RoundedBoxGeometry(0.171, 0.012, 0.031, 2, 0.006), dark, 0, 1.688)
+  attach(cap, "Winding slot", new T.RoundedBoxGeometry(0.171, 0.012, 0.031, 2, 0.006), dark, 0, 1.688)
   const spindle = part(object, "Spindle")
-  piece(spindle, "Hexagonal shaft", new T.CylinderGeometry(0.055, 0.055, 2.19, 6), metal, 0, -0.09)
+  attach(spindle, "Hexagonal shaft", new T.CylinderGeometry(0.055, 0.055, 2.19, 6), metal, 0, -0.09)
   spun(
     spindle,
     "Flange",
@@ -384,7 +384,7 @@ function hopper(object: T.Group, red: Mat, yellow: Mat, metal: Mat, dark: Mat, s
   for (const y of [-0.354, 0.078]) hardware(body, "Chrome seal", 0.526, y, 0.022, metal)
   for (let i = 0; i < 4; i++) {
     const a = (i * PI) / 2 + 0.729
-    piece(
+    attach(
       body,
       "Vertical stay",
       new T.CylinderGeometry(0.025, 0.025, 0.482, 13),
@@ -425,9 +425,9 @@ function hopper(object: T.Group, red: Mat, yellow: Mat, metal: Mat, dark: Mat, s
     [-0.449, 0.558],
   ])
     hardware(body, "Pinstripe", r, y, 0.009, yellow)
-  const emblem = piece(body, "Citrus badge", new T.CylinderGeometry(0.232, 0.232, 0.073, 53), metal, 0, -0.738, 0.568)
+  const emblem = attach(body, "Citrus badge", new T.CylinderGeometry(0.232, 0.232, 0.073, 53), metal, 0, -0.738, 0.568)
   emblem.rotation.x = PI / 2
-  piece(body, "Maker’s mark", new T.CircleGeometry(0.204, 48), stamp, 0, -0.738, 0.606)
+  attach(body, "Maker’s mark", new T.CircleGeometry(0.204, 48), stamp, 0, -0.738, 0.606)
   const seeds: T.BufferGeometry[] = []
   const seed = new T.IcosahedronGeometry(1, 1)
   for (let i = 0; i < 168; i++) {
@@ -496,7 +496,7 @@ function spices(scene: T.Scene, mill: T.Group) {
     v.setXYZ(j, v.getX(j) * factor, v.getY(j) * factor, v.getZ(j) * factor)
   }
   g.computeVertexNormals()
-  piece(nut, "Wrinkled hull", g, shell)
+  attach(nut, "Wrinkled hull", g, shell)
   const origin = new T.Group()
   pose(origin, crack)
   origin.updateMatrixWorld()
@@ -649,7 +649,7 @@ const model = product(({ object, scene, camera, fill, key, rim }) => {
     scene.environmentRotation.y = 0.073 + 2.71 * t
   }
 })
-const motion: Motion = {
+const motion = piece({
   id: "citrus-mill",
   name: "Citrus Mill",
   layer: "Sculptures",
@@ -693,5 +693,5 @@ const motion: Motion = {
     set(c, p.title, 800, 812, 32, p.ink, { font: "geometric", weight: 700, align: "center" })
     set(c, p.subtitle, 800, 842, 21, p.ink, { font: "geometric", align: "center" })
   },
-}
+})
 export default motion

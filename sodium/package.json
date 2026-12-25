@@ -7,10 +7,10 @@
   "scripts": {
     "registry": "node scripts/build-registry.ts",
     "build": "node scripts/build-registry.ts --production",
-    "test:install": "node scripts/build-registry.ts && node tests/install.ts",
-    "test:install:built": "node tests/install.ts",
+    "test:install": "node scripts/build-registry.ts && pnpm test:install:built",
+    "test:install:built": "node tests/install.ts && node tests/fresh-app.ts",
     "test:registry": "node scripts/build-registry.ts && pnpm test:registry:built",
-    "test:registry:built": "node --import ./tests/bundler-resolution.ts --test tests/registry.test.ts tests/house-rules.test.ts",
+    "test:registry:built": "node --import ./tests/bundler-resolution.ts --test tests/registry.test.ts tests/ai-chat.test.ts tests/year-in-review.test.ts tests/house-rules.test.ts",
     "lint": "oxlint --type-aware --type-check --deny-warnings && node scripts/house-rules.ts --scope=sodium",
     "rules": "node scripts/house-rules.ts --scope=sodium",
     "lint:fix": "oxlint --type-aware --fix",

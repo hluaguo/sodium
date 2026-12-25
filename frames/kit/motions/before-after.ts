@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
 import { alpha, baked, disc, ground, props, set, shade, sheet, soft } from "../shared/studio.ts"
 
 const length = 6
@@ -10,7 +10,7 @@ const faded = baked((_: string) => {
   if (photos.images.cabins) cover(c, photos.images.cabins)
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "before-after",
   name: "Before and After",
   layer: "Motions",
@@ -61,5 +61,5 @@ const motion: Motion = {
     alpha(c, clamp((x - 190) / 120), () => shade(c, "#0009", 9, 1, () => set(c, p.title, 48, 850, 25, p.ink, type)))
     alpha(c, clamp((1390 - x) / 120), () => shade(c, "#0009", 9, 1, () => set(c, p.subtitle, 1552, 850, 25, p.ink, { ...type, align: "right" })))
   },
-}
+})
 export default motion

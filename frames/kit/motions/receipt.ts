@@ -1,4 +1,4 @@
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { baked, ground, hash, pixels, props, set, shade, sheet } from "../shared/studio.ts"
 
 const length = 8
@@ -39,7 +39,7 @@ const print = baked((title: string, subtitle: string, ink: string) => {
   set(c, subtitle, mid, y + 84, 15, ink, { ...type, align: "center" })
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "receipt",
   name: "Receipt",
   layer: "Motions",
@@ -93,5 +93,5 @@ const motion: Motion = {
     c.fillStyle = "#33211c"
     c.fillRect(x - 26, slot, W + 52, 11)
   },
-}
+})
 export default motion

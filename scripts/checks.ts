@@ -69,6 +69,7 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
     } else if (file === "tests/mcp/smoke.spec.ts" || /^sodium-mcp\/(src|tests)\//.test(file)) {
       mcpChanged = true
       if (file.startsWith("sodium-mcp/")) select("mcp")
+      if (file === "sodium-mcp/src/cli-add.ts") select("install")
       select("site", "smoke")
     } else if (file.startsWith("tests/motion/") || file.startsWith("tests/playgrounds/")) {
       select("site", "build", file.startsWith("tests/motion/") ? "motion" : "playgrounds")
@@ -80,7 +81,7 @@ export function affectedPlan(files: string[], changes?: (path: string) => string
         select("parity")
         allPreviews = true
       }
-      if (file === "sodium/tests/install.ts") select("install")
+      if (file === "sodium/tests/install.ts" || file === "sodium/tests/fresh-app.ts") select("install")
     } else if (file.startsWith("sodium/registry/")) {
       select("registry", "install", "parity", "site", "smoke", "motion", "playgrounds")
       const path = file.slice("sodium/registry/".length)

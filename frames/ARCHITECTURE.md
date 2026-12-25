@@ -18,6 +18,8 @@ The [backbone API](./kit/shared/backbone.ts) names the action boundaries of a pi
 
 ## One clock for the film
 
+[Film](./kit/shared/film.ts) is the way people write one. `film()` places shots after each other, turns media into named inputs, plates and takes, and compiles to a [FilmPlan](./kit/shared/direct.ts). The JSON commands write the same plan, so both forms share everything below. Each piece is wrapped in `piece()`, which keeps its words, media names, samples and action marks as types.
+
 1. `draft` converts an ordered selection into editable shots. Transitions receive handles from both neighbors. The film clock resolves marks, beat offsets, frame offsets and seconds.
 2. `direct` resolves each source by ID and compiles its pins, camera and cue times. The camera follows the shot in both directions. The still on a card can reuse the exact frame of a moving product.
 3. A plate can hold one source pose, capture a framed shot at a film instant or keep its own clock across multiple shots. `@name` uses a named visual directly. A supplied input of the same name replaces the built-in illustration. Layers have their own timing, placement, masking and blending.
@@ -34,7 +36,7 @@ The [backbone API](./kit/shared/backbone.ts) names the action boundaries of a pi
 
 The [sound engine](./kit/shared/sound.ts) synthesizes timed effects and musical cues at 48 kHz. [Music frameworks](./kit/shared/music.ts) derive onsets from the supplied musical brief. Cues carry role, pitch, timing, spatial movement and room send. A film can export individual stems, stereo WAV or [MIDI](./kit/shared/midi.ts). A rule has no packaged soundtrack.
 
-The [browser adapters](./kit/adapters/) mux local media in a supported browser. The [CLI renderer](./kit/scripts/render.mjs) writes a self-contained preview, paints each sample in Chromium and sends frames to FFmpeg. A matching `--cache` folder allows a stopped movie render to reuse finished frames.
+The [browser adapters](./kit/adapters/) mux local media in a supported browser. The [CLI renderer](./kit/scripts/render.mjs) reads a film in TypeScript or JSON. It follows the film's imports, uses the kit beside the film and writes a self-contained page, paints each sample in Chromium and sends frames to FFmpeg. The [preview](./kit/scripts/preview.mjs) rebuilds that page when a file changes. A matching `--cache` folder allows a stopped movie render to reuse finished frames.
 
 ## Distribution
 

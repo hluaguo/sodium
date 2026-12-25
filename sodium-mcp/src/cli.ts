@@ -42,6 +42,10 @@ async function serve(args: string[]) {
   const { createContext, createServer, parseToolset } = await import("./server.ts")
   const { serveStdio } = await import("@modelcontextprotocol/server/stdio")
   const toolset = parseToolset(values.tools)
+  if (process.stdin.isTTY)
+    console.error(
+      "Sodium MCP is waiting for an agent to connect. Press Ctrl+C to stop, or run sodium --help for commands.",
+    )
   const context = createContext()
   const handle = serveStdio(() => createServer(context, toolset), {
     onerror: (error) => console.error("sodium-mcp:", error.message),

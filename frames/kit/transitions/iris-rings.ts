@@ -1,11 +1,11 @@
 import { pair } from "../shared/pair.ts"
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { disc } from "../shared/studio.ts"
 
 const length = 2.4
 const shots = pair(new URL("../assets/photos/poppies.webp", import.meta.url), new URL("../assets/photos/dive.webp", import.meta.url))
 const rings = ["#f7b733", "#fc4a1a", "#e9e4d4", "#1c5d75"]
-const motion: Motion = {
+const motion = piece({
   id: "iris-rings",
   name: "Iris Rings",
   layer: "Transitions",
@@ -38,5 +38,5 @@ const motion: Motion = {
     c.clip()
     shots.to(c, p, 1 + 0.08 * (1 - clamp((s - 0.9) / 1.2)))
   },
-}
+})
 export default motion

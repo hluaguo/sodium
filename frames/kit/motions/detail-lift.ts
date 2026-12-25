@@ -1,11 +1,11 @@
 import { artwork } from "../shared/artwork.ts"
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { screenBounds } from "../shared/focus.ts"
 import { alpha, at, clipped, dimensions, ground, props, rule, set, shade, soft, step } from "../shared/studio.ts"
 
 const length = 5
 const photos = artwork({ alps: new URL("../assets/photos/alps.webp", import.meta.url) })
-const motion: Motion = {
+const motion = piece({
   id: "detail-lift",
   name: "Detail Lift",
   layer: "Motions",
@@ -66,5 +66,5 @@ const motion: Motion = {
       rule(c, L, y2 + 20, L + (R - L) * soft((s - 1.6) / 1), y2 + 20, p.ink + "80", 1)
     })
   },
-}
+})
 export default motion

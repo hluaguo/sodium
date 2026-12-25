@@ -2082,6 +2082,11 @@ export const controls: RegistryItem[] = [
           "Optional minimum and maximum for comparing several sparklines. Values outside the domain are clamped.",
       },
       {
+        name: "active",
+        type: "number",
+        description: "Index of a bar to highlight, for example while someone points at it.",
+      },
+      {
         name: "variant",
         type: '"line" | "bar"',
         default: '"line"',
@@ -3390,7 +3395,7 @@ export const controls: RegistryItem[] = [
     category: "Input",
     description:
       "A private password field with a four-criterion checklist and animated score meter. Use it during sign-up or password changes to guide strength.",
-    ...section("password-strength", ["password-strength"]),
+    ...ui("password-strength", ["password-strength"]),
     features: ["Private password entry", "Requirements checklist", "Live strength meter"],
     dependencies: deps,
     registryDependencies: ["theme", "password-input", "meter", "status-glyph"],
@@ -4080,43 +4085,57 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A file-transfer card with state-specific feedback, accessible progress, cancel and retry actions. Use it for uploads and downloads in progress.",
-    ...section("upload-progress-card"),
-    features: ["File status", "Upload progress", "Cancel and retry"],
+      "A list of uploading files with a drop zone, progress for each one, and cancel, retry and remove. Use it wherever people send several files at once.",
+    ...section("upload-progress-card", ["upload-progress-card"]),
+    features: ["Several files at once", "Drop or browse", "Cancel, retry and remove", "A single-file card"],
     dependencies: deps,
-    registryDependencies: ["theme", "progress", "button", "status-glyph"],
-    parts: ["UploadProgressCard"],
-    usage: `<UploadProgressCard name="project-brief.pdf" size="2.4 MB" progress={64} status="uploading" onCancel={() => cancel()} />`,
+    registryDependencies: ["theme", "progress", "button", "status-glyph", "file-input", "flip"],
+    parts: ["UploadQueue", "UploadProgressCard"],
+    usage: `<UploadQueue label="Launch files" files={files} onAdd={start} onCancel={cancel} onRetry={retry} onRemove={remove} />`,
     props: [
-      { name: "name", type: "string", description: "File display name." },
-      { name: "size", type: "string", description: "Optional formatted size." },
-      { name: "progress", type: "number", description: "Percentage from 0 to 100." },
+      {
+        name: "files",
+        type: "UploadFile[]",
+        description:
+          "UploadQueue: records with id, name, size in bytes, progress, status and an optional error message.",
+      },
+      { name: "label", type: "string", description: "UploadQueue: heading and accessible name." },
+      {
+        name: "accept / maxSize",
+        type: "string / number",
+        description:
+          "UploadQueue: allowed file types and the largest size in bytes. Refused files are named with the reason.",
+      },
+      { name: "disabled", type: "boolean", description: "UploadQueue: stop accepting new files." },
+      {
+        name: "onAdd",
+        type: "(files: File[]) => void",
+        description: "UploadQueue: receives dropped or chosen files. The app starts the transfer.",
+      },
+      {
+        name: "onCancel / onRetry / onRemove",
+        type: "(id: string) => void",
+        description: "UploadQueue: a button appears for each callback when the file's status allows it.",
+      },
+      { name: "name / size", type: "string", description: "UploadProgressCard: file name and formatted size." },
+      { name: "progress", type: "number", description: "UploadProgressCard: percentage from 0 to 100." },
       {
         name: "status",
         type: '"uploading" | "complete" | "error" | "paused" | "canceled"',
-        description: "Current upload state; inferred from progress if omitted.",
+        description: "UploadProgressCard: current state; inferred from progress if omitted.",
       },
       {
         name: "onCancel / onRetry",
         type: "() => void",
-        description: "Optional callbacks for the appropriate action. The app owns the actual transfer.",
+        description: "UploadProgressCard: optional callbacks. The app owns the actual transfer.",
       },
     ],
     attributes: [{ part: "upload-progress-card", attrs: ["data-status"] }],
     agent: {
-      actions: ["press"],
+      actions: ["press", "addFiles", "removeFile", "clear", "open"],
       reads: ["label", "value", "min", "max"],
-      note: "The progress bar is read-only; when callbacks are supplied, the Cancel upload and Retry upload buttons expose press. Your application owns the file transfer.",
+      note: "Each file has labelled Cancel, Retry and Remove buttons. The progress bars are read-only and your application owns the transfer.",
     },
-    controls: [
-      { name: "progress", kind: "select", options: ["0", "25", "60", "64", "100"], default: "64" },
-      {
-        name: "status",
-        kind: "select",
-        options: ["uploading", "paused", "complete", "error", "canceled"],
-        default: "uploading",
-      },
-    ],
   },
   {
     name: "interactive-metric-card",
@@ -4124,21 +4143,30 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A live metric with rolling numbers, a compact bar history and a keyboard-accessible details disclosure. Use it for analytics dashboards and KPI cards.",
+      "A total with the bars behind it. Point at a bar, drag across or use the arrow keys to read each value. Use it in dashboards for one number at a time.",
     ...section("interactive-metric-card"),
-    features: ["Animated total", "Recent measurements", "Expandable details"],
+    features: ["Animated total", "Read each bar", "Expandable details"],
     dependencies: deps,
     registryDependencies: ["theme", "animated-number", "collapsible", "sparkline"],
     parts: ["InteractiveMetricCard"],
-    usage: `<InteractiveMetricCard label="Completed runs" value={1284} change="+12.4%" trend="up" series={[22, 34, 28, 43, 65, 92] } detail="Compared with the previous seven days." />`,
+    usage: `<InteractiveMetricCard label="Completed runs" value={1284} change="+12.4%" trend="up" series={runs} labels={days} detail="The 7 days before had 1,142 runs." />`,
     props: [
       { name: "label", type: "string", description: "Metric name." },
       { name: "value", type: "number", description: "Current metric." },
       { name: "change", type: "string", description: "Formatted comparison label." },
       { name: "trend", type: '"up" | "down" | "neutral"', description: "Semantic comparison direction." },
       { name: "series", type: "readonly number[]", description: "Recent measurements, including negative values." },
-      { name: "seriesLabel", type: "string", description: "Accessible summary of the trend." },
-      { name: "detail", type: "string", description: "Additional context shown when expanded." },
+      {
+        name: "labels",
+        type: "readonly string[]",
+        description: "A name for each bar, such as its day. With labels, people can read the bars one by one.",
+      },
+      { name: "seriesLabel", type: "string", description: "Accessible name of the chart." },
+      {
+        name: "detail",
+        type: "string",
+        description: "Additional context shown when expanded. Without it, the disclosure is left out.",
+      },
       { name: "prefix / suffix", type: "string", description: "Optional unit or currency text." },
       { name: "fractionDigits", type: "number", description: "Decimal places." },
       { name: "defaultOpen", type: "boolean", description: "Show details initially." },
@@ -4152,11 +4180,11 @@ export const controls: RegistryItem[] = [
       reads: ["label", "value", "open"],
       note: "The animated number is read-only. The details Collapsible exposes setOpen and press.",
     },
-    controls: [
-      { name: "value", kind: "select", options: ["1024", "1284", "1536", "2048"], default: "1284" },
-      { name: "trend", kind: "select", options: ["up", "down", "neutral"], default: "up" },
+    keyboard: [
+      ["Arrow keys", "Read the bar before or after."],
+      ["Home / End", "Read the first or last bar."],
+      ["Space / Enter", "Expand or collapse details."],
     ],
-    keyboard: [["Space / Enter", "Expand or collapse details."]],
   },
   {
     name: "expandable-notification",
@@ -4263,9 +4291,9 @@ export const controls: RegistryItem[] = [
     type: "registry:ui",
     category: "Interaction",
     description:
-      "A checklist with spatially continuous row reordering, completion toggles and keyboard shortcuts. Use it for ordered task lists and sortable steps.",
-    ...section("reorder-list"),
-    features: ["Task completion", "Keyboard reordering", "Move controls"],
+      "A checklist people reorder by dragging, with buttons or from the keyboard, and tick off as they go. Use it for ordered tasks and sortable steps.",
+    ...section("reorder-list", ["reorder-list"]),
+    features: ["Drag to reorder", "Move buttons", "Keyboard reordering", "Task completion"],
     dependencies: deps,
     registryDependencies: ["theme", "button", "checkbox", "flip", "reorder"],
     parts: ["ReorderList"],
@@ -4281,7 +4309,7 @@ export const controls: RegistryItem[] = [
         type: "(items: ReorderItem[]) => void",
         description: "Receives the new order or checked state.",
       },
-      { name: "label", type: "string", description: "Accessible list name." },
+      { name: "label", type: "string", description: "Heading and accessible list name." },
     ],
     attributes: [{ part: "reorder-list-item", attrs: ["data-id", "data-checked"] }],
     agent: {
@@ -4289,7 +4317,10 @@ export const controls: RegistryItem[] = [
       reads: ["label", "checked", "disabled", "row"],
       note: "Use the labelled row buttons to reorder and setChecked to complete an item.",
     },
-    keyboard: [["Alt + ArrowUp / ArrowDown", "Move the focused row one position."]],
+    keyboard: [
+      ["Alt + ArrowUp / ArrowDown", "Move the focused row one position."],
+      ["Escape", "Put a dragged row back."],
+    ],
   },
   {
     name: "progress-ring",
@@ -4333,20 +4364,34 @@ export const controls: RegistryItem[] = [
     description:
       "A compact layered notification deck that opens into a dismissible list. Use it to group notifications before revealing each one.",
     ...section("collapsible-stack"),
-    features: ["Notification stack", "Individual dismissal", "Clear all"],
+    features: ["Notification stack", "One action per notification", "Dismiss or clear all", "Undo"],
     dependencies: deps,
     registryDependencies: ["theme", "button", "animated-number", "flip"],
     parts: ["CollapsibleStack"],
     usage: `<CollapsibleStack items={alerts} label="Workspace alerts" />`,
     props: [
-      { name: "items", type: "StackItem[]", description: "Records with unique id, title and optional detail." },
+      {
+        name: "items",
+        type: "StackItem[]",
+        description: "Records with unique id and title, plus optional detail, time, tone and the name of an action.",
+      },
       { name: "label", type: "string", description: "Heading and accessible group name." },
+      {
+        name: "onAction",
+        type: "(id: string) => void",
+        description: "Runs when someone presses a notification's action. The notification is then dismissed.",
+      },
+      {
+        name: "onDismiss / onRestore",
+        type: "(ids: string[]) => void",
+        description: "Receives the ids that were dismissed, or brought back with Undo.",
+      },
     ],
     attributes: [{ part: "collapsible-stack", attrs: ["data-expanded"] }],
     agent: {
       actions: ["press"],
       reads: ["label", "disabled", "row", "value"],
-      note: "Read Remaining notifications, press Expand to reveal every dismiss action, then Clear all or Restore.",
+      note: "Read Remaining notifications, press Expand to reveal every dismiss action, then Clear all. Undo brings back the last dismissal.",
     },
   },
   {
@@ -4894,7 +4939,6 @@ export const controls: RegistryItem[] = [
   },
   {
     name: "diff-review",
-    viewport: "desktop",
     title: "Diff Review",
     type: "registry:ui",
     category: "Agent",

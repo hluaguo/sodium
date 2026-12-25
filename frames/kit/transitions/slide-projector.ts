@@ -1,5 +1,5 @@
 import { pair } from "../shared/pair.ts"
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, disc, ground, hash, random, sheet, soft } from "../shared/studio.ts"
 
 const length = 2.4
@@ -13,7 +13,7 @@ const dust = baked(() => {
   }
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "slide-projector",
   name: "Slide Projector",
   layer: "Transitions",
@@ -69,5 +69,5 @@ const motion: Motion = {
     c.fillStyle = `rgb(255 240 210 / ${0.03 * hash(Math.floor(s * 24), 3)})`
     c.fillRect(0, 0, 1600, 900)
   },
-}
+})
 export default motion

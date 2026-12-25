@@ -5,7 +5,6 @@ import { isCustomization } from "./lib/playground-settings"
 import examples from "virtual:sodium-docs/examples"
 import "./fonts-preview.css"
 import "@registry/shared/styles/theme.css"
-import { DesktopPreview } from "./lib/desktop-preview"
 import "./preview.css"
 import "./agent"
 
@@ -41,17 +40,15 @@ if (Object.hasOwn(examples, id)) {
           </div>
         )}
       >
-        <DesktopPreview viewport={example.viewport}>
-          <Loading
-            fallback={
-              <span class="preview-message" role="status" data-agent-hidden>
-                Loading example…
-              </span>
-            }
-          >
-            <Example />
-          </Loading>
-        </DesktopPreview>
+        <Loading
+          fallback={
+            <span class="preview-message" role="status" data-agent-hidden>
+              Loading example…
+            </span>
+          }
+        >
+          <Example />
+        </Loading>
       </Errored>
     ),
     root,

@@ -1,0 +1,15 @@
+@layer sodium {
+  [data-motion="snap"] > :last-child {
+    translate: calc(var(--snap, 0) * 100%) 0;
+    transition: translate var(--sd-duration-spring, 300ms) var(--sd-spring, cubic-bezier(0.3, 1.25, 0.5, 1));
+  }
+  [data-motion="snap"][data-snapping] > :last-child {
+    transition: translate calc(var(--sd-duration-fast, 150ms) / 3) linear;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="snap"] > :last-child,
+    [data-motion="snap"][data-snapping] > :last-child {
+      transition: none;
+    }
+  }
+}

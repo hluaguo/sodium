@@ -1,5 +1,5 @@
 import { blend, ground, set } from "../shared/studio.ts"
-import { clamp, cover, isStaticImage, mix, range, smooth, TAU, type FrameProps, type Motion } from "../shared/frame.ts"
+import { type FrameProps, clamp, cover, isStaticImage, mix, range, smooth, TAU, piece } from "../shared/frame.ts"
 import { T, label, product } from "../shared/product.ts"
 
 // Local +Z is the crystal normal. +Y points at 12, +X at the crown.
@@ -937,7 +937,7 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
   }
 })
 
-const motion: Motion = {
+const motion = piece({
   id: "dive-timer",
   name: "Dive Timer",
   layer: "Sculptures",
@@ -1001,5 +1001,5 @@ const motion: Motion = {
     set(c, p.title, 84, 824, 27, tone, { font: "swiss", weight: 600 })
     set(c, p.subtitle, 1516, 824, 27, tone, { font: "swiss", weight: 600, align: "right" })
   },
-}
+})
 export default motion

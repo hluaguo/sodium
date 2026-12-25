@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { at, baked, ground, hash, path, props, random, type Pen } from "../shared/studio.ts"
 
 const length = 9
@@ -36,7 +36,7 @@ function write(c: Pen, text: string, x: number, y: number, k: number, color: str
     }
 }
 const ship = ["-9,-4 -9,-14 -4,-20 4,-20 9,-14 9,-4 -9,-4", "-9,-4 -12,2 12,2 9,-4", "-10,2 -17,14", "10,2 17,14", "-21,14 -13,14", "21,14 13,14", "-4,2 -6,8 6,8 4,2"]
-const motion: Motion = {
+const motion = piece({
   id: "vector-lander",
   name: "Vector Lander",
   layer: "Sequences",
@@ -99,5 +99,5 @@ const motion: Motion = {
     }
     c.globalAlpha = 1
   },
-}
+})
 export default motion

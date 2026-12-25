@@ -1,4 +1,4 @@
-import { type Motion } from "../shared/frame.ts"
+import { piece } from "../shared/frame.ts"
 import { baked, fitted, ground, props, rgb, set, shader, sheet } from "../shared/studio.ts"
 
 const length = 6
@@ -50,7 +50,7 @@ const distance = baked((title: string) => {
   return { w, h, data: out.map((v, i) => (v > 0 ? Math.sqrt(v) - 0.5 : 0.5 - Math.sqrt(into[i]))) }
 })
 const lines = shader(`uniform vec3 A,B,C;void main(){vec2 u=gl_FragCoord.xy/R;float d=texture(M,u).r;float s=d/11.-T*smoothstep(0.,22.,d);float f=abs(fract(s)-.5)*2.;float w=min(fwidth(s)*2.,.6);float k=smoothstep(.5-w,.5+w,f);vec3 c=mix(B,A,k);o=vec4(mix(C,c,smoothstep(-.4,.4,d)),1);}`)
-const motion: Motion = {
+const motion = piece({
   id: "line-lettering",
   name: "Line Lettering",
   layer: "Primitives",
@@ -72,5 +72,5 @@ const motion: Motion = {
   draw(c, t, p) {
     if (!lines(c, t * 3, { A: rgb(p.paper), B: rgb(p.ink), C: rgb(p.accent) }, 1600, distance(p.title))) ground(c, p.paper)
   },
-}
+})
 export default motion

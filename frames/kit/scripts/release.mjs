@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs"
 import { extname, resolve } from "node:path"
 import { folders } from "../shared/layers.ts"
 import { digest, read, root } from "./portable.mjs"
-import { assets, node } from "./project.mjs"
+import { assets, library, node } from "./project.mjs"
 
 const binary=new Set([".webp",".png",".woff2"])
 
@@ -16,7 +16,7 @@ export function kitFiles(){
       scripts:{frames:node+"kit/scripts/frames.mjs",render:node+"kit/scripts/render.mjs"},
     },null,2)+"\n",
   }))
-  for(const name of ["registry.ts","collections.ts","index.ts"])files.set("kit/"+name,read("kit/"+name))
+  for(const path of ["kit/registry.ts","kit/collections.ts",...library])files.set(path,read(path))
   for(const folder of [...folders,"shared","adapters","assets","films","vendor"]){
     for(const item of readdirSync(resolve(root,"kit",folder),{recursive:true,withFileTypes:true})){
       if(!item.isFile())continue

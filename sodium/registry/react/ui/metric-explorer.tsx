@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useState, type KeyboardEvent, type PointerEvent } from "react"
+import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible"
@@ -16,6 +16,7 @@ import {
   findNearestPointIndex,
   formatMetricValue,
   metricPointKey,
+  observePlotWidth,
   sliceMetricPoints,
   type MetricChartMode,
   type MetricDataPoint,
@@ -47,6 +48,9 @@ export function MetricExplorer(props: MetricExplorerProps) {
   const [internalMode, setInternalMode] = useState<MetricChartMode | null>(null)
   const [internalPointKey, setInternalPointKey] = useState<string | null>(null)
   const [compareBaselineOverride, setCompareBaselineOverride] = useState<boolean | null>(null)
+
+  const [plotWidth, setPlotWidth] = useState(640)
+  const plot = useCallback((el: HTMLDivElement) => observePlotWidth(el, setPlotWidth), [])
 
   const title = props.title ?? "Metrics"
   const periods = props.periods?.length ? props.periods : DEFAULT_METRIC_PERIODS
@@ -96,8 +100,8 @@ export function MetricExplorer(props: MetricExplorerProps) {
 
   const geometry = useMemo(() => {
     if (!activeMetric) return buildChartGeometry([], { id: "", label: "", points: [] }, false)
-    return buildChartGeometry(visiblePoints, activeMetric, compareBaseline, undefined, undefined, chartMode)
-  }, [visiblePoints, activeMetric, compareBaseline, chartMode])
+    return buildChartGeometry(visiblePoints, activeMetric, compareBaseline, plotWidth, undefined, chartMode)
+  }, [visiblePoints, activeMetric, compareBaseline, plotWidth, chartMode])
 
   const activePointIndex = useMemo(() => {
     if (!visiblePoints.length) return -1
@@ -349,6 +353,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
 
           <div data-me-chart-wrap="">
             <div
+              ref={plot}
               data-me-plot=""
               tabIndex={0}
               role="group"

@@ -1,0 +1,41 @@
+@layer sodium {
+  [data-motion="arrive"] {
+    position: relative;
+  }
+  [data-motion="arrive"][data-arriving] {
+    animation:
+      sd-arrive-move var(--sd-duration-slow, 300ms) var(--sd-spring-soft, cubic-bezier(0.32, 0.72, 0, 1)),
+      sd-arrive-fade var(--sd-duration-fast, 150ms) ease-out;
+  }
+  [data-motion="arrive"][data-arrived]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--arrive-wash, color-mix(in oklab, currentColor 14%, transparent));
+    opacity: 0;
+    pointer-events: none;
+    animation: sd-arrive-wash var(--sd-duration-pulse, 1400ms) ease-out;
+  }
+  @keyframes sd-arrive-move {
+    from {
+      translate: 0 -100%;
+    }
+  }
+  @keyframes sd-arrive-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sd-arrive-wash {
+    from,
+    25% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="arrive"][data-arriving] {
+      animation: sd-arrive-fade var(--sd-duration-fast, 150ms) ease-out;
+    }
+  }
+}

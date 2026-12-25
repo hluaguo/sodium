@@ -1,10 +1,10 @@
 import { artwork } from "../shared/artwork.ts"
-import { cover, mix, type Motion } from "../shared/frame.ts"
+import { cover, mix, piece } from "../shared/frame.ts"
 import { alpha, ground, props, set, shade, step } from "../shared/studio.ts"
 
 const length = 9
 const photos = artwork({ rooftops: new URL("../assets/photos/rooftops.webp", import.meta.url), neon: new URL("../assets/photos/neon.webp", import.meta.url), lamp: new URL("../assets/photos/lamp.webp", import.meta.url) })
-const motion: Motion = {
+const motion = piece({
   id: "photo-essay",
   name: "Photo Essay",
   layer: "Sequences",
@@ -45,5 +45,5 @@ const motion: Motion = {
     c.fillRect(0, 640, 1600, 260)
     alpha(c, step(s % 3, 0.35, 0.95), () => shade(c, "#000000c0", 14, 1, () => set(c, line, 72, 832, 36, p.ink, { font: "serif", weight: 400, italic: true })))
   },
-}
+})
 export default motion

@@ -1,4 +1,4 @@
-import { TAU, clamp, mix, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, mix, piece } from "../shared/frame.ts"
 import { alpha, baked, disc, ground, path, props, random, rule, set, sheet, step } from "../shared/studio.ts"
 
 const length = 10
@@ -46,7 +46,7 @@ const plate = baked((ink: string, blue: string) => {
   }
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "star-atlas",
   name: "Star Atlas",
   layer: "Motions",
@@ -98,5 +98,5 @@ const motion: Motion = {
       set(c, p.subtitle, 1220, 506, 18, p.accent, { font: "swiss", weight: 500 })
     })
   },
-}
+})
 export default motion

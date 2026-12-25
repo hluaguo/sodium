@@ -1,4 +1,4 @@
-import { TAU, clamp, mix, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, mix, piece } from "../shared/frame.ts"
 import { fonts } from "../shared/fonts.ts"
 import { baked, fbm, hash, noise, props, rgb, sheet, soft } from "../shared/studio.ts"
 
@@ -44,7 +44,7 @@ const night = baked((step: number) => {
   return image
 })
 const cursor = ["X", "XX", "X.X", "X..X", "X...X", "X....X", "X.....X", "X......X", "X.......X", "X.....XXXXX", "X..X..X", "X.X X..X", "XX  X..X", "X    X..X", "     X..X", "      XX"]
-const motion: Motion = {
+const motion = piece({
   id: "one-bit",
   name: "One Bit",
   layer: "Motions",
@@ -125,5 +125,5 @@ const motion: Motion = {
     c.imageSmoothingEnabled = false
     c.drawImage(canvas, 0, 0, 1600, 900)
   },
-}
+})
 export default motion

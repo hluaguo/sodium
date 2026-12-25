@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, ground, measure, props, set, sheet, soft } from "../shared/studio.ts"
 
 const length = 10
@@ -21,7 +21,7 @@ const row = baked((text: string, ink: string) => {
     return [canvas, top, base] as const
   })
 })
-const motion: Motion = {
+const motion = piece({
   id: "fillmore",
   name: "Dance Hall",
   layer: "Motions",
@@ -73,5 +73,5 @@ const motion: Motion = {
       }
     }
   },
-}
+})
 export default motion

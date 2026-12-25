@@ -1,4 +1,4 @@
-import { TAU, type Motion } from "../shared/frame.ts"
+import { TAU, piece } from "../shared/frame.ts"
 import { alpha, at, ground, path, props, rule, set, spring, step } from "../shared/studio.ts"
 
 const length = 8
@@ -17,7 +17,7 @@ function bicycle(c: CanvasRenderingContext2D, ink: string, frame: string) {
   path(c, [[17, 8], [10, -13], [15, -15]], frame, 3)
   rule(c, -14, -13, -5, -13, ink, 4)
 }
-const motion: Motion = {
+const motion = piece({
   id: "picture-rows",
   name: "Picture Rows",
   layer: "Motions",
@@ -56,5 +56,5 @@ const motion: Motion = {
       alpha(c, step(s, start + n * 0.16 + 0.2, start + n * 0.16 + 0.5), () => set(c, n + "0,000", 1340, y + 9, 24, row === 3 ? p.accent : p.ink, { ...type, align: "right" }))
     }
   },
-}
+})
 export default motion

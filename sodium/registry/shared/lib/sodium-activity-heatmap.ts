@@ -262,21 +262,13 @@ export function buildHeatmapGrid(
   }
 
   const months: HeatmapMonthLabel[] = []
-  let lastMonth = -1
-  let lastWeekLabeled = -4
-  for (let wi = 0; wi < weeks.length; wi++) {
-    const firstInRange = weeks[wi].find((cell) => cell.inRange)
-    if (!firstInRange) continue
-    const monthIndex = new Date(parseIsoDate(firstInRange.date)).getUTCMonth()
-    const hasFirstOfMonth = weeks[wi].some(
-      (cell) => cell.inRange && new Date(parseIsoDate(cell.date)).getUTCDate() === 1,
-    )
-    if ((wi === 0 || (hasFirstOfMonth && monthIndex !== lastMonth)) && wi - lastWeekLabeled >= 3) {
-      months.push({ label: SHORT_MONTHS[monthIndex], weekIndex: wi })
-      lastMonth = monthIndex
-      lastWeekLabeled = wi
-    }
-  }
+  weeks.forEach((week, weekIndex) => {
+    const days = week.filter((cell) => cell.inRange)
+    const starting = days.find((cell) => cell.date.endsWith("-01")) ?? (weekIndex === 0 ? days[0] : undefined)
+    if (!starting) return
+    if (months.length && weekIndex - months.at(-1)!.weekIndex < 3) months.pop()
+    months.push({ label: SHORT_MONTHS[new Date(parseIsoDate(starting.date)).getUTCMonth()], weekIndex })
+  })
 
   let total = 0
   let activeDays = 0

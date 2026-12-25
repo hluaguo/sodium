@@ -1,0 +1,19 @@
+@layer sodium {
+  [data-motion="send"][data-sent] {
+    animation: sd-send var(--sd-duration-scene, 420ms) var(--sd-spring-soft, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  @keyframes sd-send {
+    from {
+      translate: var(--send-x) var(--send-y);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="send"][data-sent] {
+      animation: none;
+      transition: opacity var(--sd-duration-fast, 150ms);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+  }
+}

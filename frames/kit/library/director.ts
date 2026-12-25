@@ -34,14 +34,14 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
   const selected=campaigns.find(({plan})=>plan.id===query.get("film"))??campaigns[0]
   const {plan,cut,start,edit,handoff,notes}=selected
   const film=compile(plan)
-  const input="kit/films/"+plan.id+".json"
+  const input="film.ts"
   const names=Object.keys(film.marks).sort((a,b)=>film.marks[a]-film.marks[b])
   const initial=names.find(name=>name===query.get("at"))
   let ratio:Ratio=ratios.find(r=>r===query.get("ratio"))??"16:9"
   let captions=query.get("cc")==="1"
   const framing=()=>({ratio,captions})
   let formatted=present(film,framing())
-  const item:Entry={...film,path:input,draw:(...args)=>formatted.draw(...args)}
+  const item:Entry={...film,path:"kit/films/"+plan.id+".ts",draw:(...args)=>formatted.draw(...args)}
   await Promise.all([typography,film.prepare?.()])
   if(signal.aborted)return
   const example=[...new Set(plan.shots.flatMap(shot=>[shot.enter?.use,shot.use]).flatMap(id=>{
@@ -56,11 +56,11 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
   const actor=product?" --cast "+product.use+" --pose "+JSON.stringify(product.frame??"poster")+" --turn "+(product.turn??0)+" --scale "+(product.scale??1):""
   const slot=film.media?.[0]
   const prompt=[
-    "Direct a product film with Sodium Frames. Run "+cli+" init "+film.id+". Inside that folder read skills/sodium-frames/SKILL.md and "+input+".",
+    "Direct a product film with Sodium Frames. Run "+cli+" init "+film.id+". Inside that folder read skills/sodium-frames/SKILL.md and film.ts.",
     "Use "+film.name+" as an editable example. "+handoff,
     "Make one product change legible with the sound off. Use "+cli+" find, then "+cli+" show to pick named moments. Tie one gesture to the cut. Preserve that action when adapting the camera for portrait.",
     "Replace the example brand, words and media with my product. Keep its sounds. If music helps, give a BGM rule my own motif or cuts to generate one part.",
-    "Inspect the turning point, render a six-frame board and a clean MP4, and keep the source and media with the editable brief.",
+    "Inspect the turning point, render a six-frame board and a clean MP4, and keep film.ts, its source and its media together.",
   ].join("\n")
   root.innerHTML=
     '<article class="guide direction"><div class="above"><a href="'+to()+'" class="back">'+icon("back")+'All Frames</a>'+
@@ -82,20 +82,20 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
     '<button data-vtt>'+icon("download")+'Captions</button></div>'+
     '<details class="campaign-options"><summary>Try your own artwork '+icon("next")+'</summary><div class="tester"></div></details>'+
     '</aside></div>'+
-    '<section class="steps"><h2>From a brief to a film</h2>'+
-    '<p>Start with '+esc(film.name)+' using the Sodium CLI and Node 22.18 or newer. Open <code>'+film.id+'/index.html</code> offline, then run these examples from the new folder.</p>'+
+    '<section class="steps"><h2>From one file to a film</h2>'+
+    '<p>Start with '+esc(film.name)+' using the Sodium CLI and Node 22.18 or newer. The film is <code>film.ts</code>. Run <code>npm run preview</code> to watch it while you edit, and run these examples from the new folder.</p>'+
     command(["init "+film.id])+
     '<div class="step"><span>01</span><div><h3>Name the gesture</h3>'+
     '<p>Find a starting piece by purpose, duration or number of media inputs. Read its six named moments. Use one to pin down the instant when the product changes.</p>'+
     command(["find "+start+" --limit 3 --json","show "+start])+
-    '<p>To make a new brief, list your pieces in order. A transition between two shots receives both moving frames.</p>'+
+    '<p>For a first draft as JSON, list your pieces in order. A transition between two shots receives both moving frames.</p>'+
     command([film.id==="release-day"?"focus detail-lift --over year-sheet --target 0.19,0.6,0.14,0.1 --mark read=1.7s > launch.json":"brief "+sequence.join(" ")+actor+" --duration 9 > launch.json"])+'</div></div>'+
     '<div class="step"><span>02</span><div><h3>Move the cut</h3>'+
     '<p>Open <code>'+input+'</code>. '+esc(edit)+'</p>'+
     command(["inspect "+input+" --at "+cut,"render "+input+" proof.html"])+
     '<p>Use seconds, beats, frames or offsets. Inspect <code>'+cut+'-6f</code> to see what the camera sees six frames before the mark.</p></div></div>'+
     '<div class="step"><span>03</span><div><h3>Carry an image forward</h3>'+
-    '<p>'+esc(handoff)+' In <code>plates</code>, use <code>capture</code> to reuse a shot, <code>frame</code> for a still or <code>play</code> for a moving surface.</p>'+
+    '<p>'+esc(handoff)+' Fill a <code>media</code> slot with a file, another piece, a <code>shot()</code> held on one <code>frame</code>, or <code>{ capture }</code> to reuse a shot of this film.</p>'+
     (film.objects?command(["render "+input+" my-product.html --object product.glb --turn 12"]):
       slot?command(['render '+input+' my-product.html --media "'+slot+'='+'photo.jpg"']):'')+
     '<p>Layer a second subject over a cut with its own mask, motion and blend mode. To use a real interface action, start from a Sodium capture report. Add the screen recording when rendering.</p>'+
@@ -110,8 +110,8 @@ export async function director(root:HTMLElement,signal:AbortSignal,query:URLSear
     '<p>This example uses the sounds of the objects. To add percussion with the full kit, try a rule that listens to the cut times.</p>'+command(["render "+input+" rhythm.mid --bgm cut-accents"]))+
     '</div></div>'+
     '<div class="step"><span>05</span><div><h3>Hand off the edit</h3>'+
-    '<p>Use Playwright Core and Chromium for PNG and MP4. Install FFmpeg with H.264 and AAC for video. See <a href="'+to("guide")+'">Quick start</a> for setup. Use init on your edited brief to create a new folder with its dependencies, captions and offline preview.</p>'+
-    command(["render "+input+" board.png --board","render "+input+" vertical.mp4 --ratio 9:16 --no-captions","render "+input+" captions.srt","init "+input+" --to ../handoff --props inputs.json"])+'</div></div>'+
+    '<p>Use Playwright Core and Chromium for PNG and MP4. Install FFmpeg with H.264 and AAC for video. See <a href="'+to("guide")+'">Quick start</a> for setup. Use init on your edited film to create a new folder with its dependencies, captions and offline preview.</p>'+
+    command(["render "+input+" board.png --board","render "+input+" vertical.mp4 --ratio 9:16 --no-captions","render "+input+" captions.srt","init "+input+" --to ../handoff"])+'</div></div>'+
     '</section>'+
     '<section class="get"><h2>Start with any piece</h2>'+
     '<p>Use the Film JSON tab on a visual piece to keep your copy, palette, input names and music rules. These sequences also expose their full shot lists.</p>'+

@@ -89,8 +89,12 @@ function agentView() {
               .map(([k, x]) => [k, strip(x)]),
           )
         : v
-  const agent = (window as unknown as { agent: { snapshot(): unknown } }).agent
-  return JSON.stringify(strip(agent.snapshot()), null, 1)
+  const agent = (window as unknown as { agent: { snapshot(): { offPage?: boolean }[] } }).agent
+  const entries = agent.snapshot()
+  const inUnmountOrder = entries.filter((entry) => entry.offPage).map((entry) => JSON.stringify(strip(entry)))
+  return [JSON.stringify(strip(entries.filter((entry) => !entry.offPage)), null, 1), ...inUnmountOrder.toSorted()].join(
+    "\n",
+  )
 }
 
 type Announcing = { pendingAnnouncements: Set<Node> }
@@ -228,6 +232,16 @@ async function open(page: Page, name: string) {
       return agent.act({ steps })
     }, steps)
     assert.ok(result.ok, `${name}: ${result.error?.message}`)
+    if (name === "ai-chat") {
+      await section.getByText("it looks like night").waitFor()
+      await section.locator('[aria-busy="true"]').waitFor({ state: "detached" })
+      await section.getByRole("button", { name: "Letter about my deposit Failed" }).click()
+      await section.getByRole("alert").getByText("The connection closed").waitFor()
+      await section.getByRole("button", { name: "The 2027 eclipse Needs your approval" }).click()
+      await section.getByRole("button", { name: "Deny: Save eclipse-tarifa.ics" }).click()
+      await section.getByText("look up at 10:44").waitFor()
+      await section.locator('[aria-busy="true"]').waitFor({ state: "detached" })
+    }
     if (name === "saas-landing") {
       await section.getByRole("button", { name: "Confirm plan" }).click()
       await section.getByText(/Team selected for annual billing/).waitFor()
@@ -407,6 +421,12 @@ async function open(page: Page, name: string) {
     }
     if (name === "agent-composer") {
       await section.locator('[data-slot="status-indicator"][data-status="success"]').waitFor()
+    }
+    if (name === "workflow-editor") {
+      await section.getByRole("button", { name: "Send back", exact: true }).click()
+      await section.locator('[data-run="running"]').waitFor()
+      await section.getByRole("button", { name: "Approve", exact: true }).click()
+      await section.getByRole("status").getByText("Preview finished").waitFor()
     }
     if (name === "fleet-board") {
       const button = (name: string) => section.getByRole("button", { name, exact: true })
@@ -873,12 +893,12 @@ async function open(page: Page, name: string) {
       return true
     case "collapsible-stack":
       await section.getByRole("button", { name: "Expand" }).click()
-      await section.getByRole("button", { name: "Dismiss: Build completed" }).click()
+      await section.getByRole("button", { name: "Dismiss: Build failed" }).click()
       assert.equal(await section.locator('[data-slot="collapsible-stack-item"]').count(), 3)
       await section.getByRole("button", { name: "Clear all" }).click()
       await section.getByText("All caught up").waitFor()
-      await section.getByRole("button", { name: "Restore" }).click()
-      assert.equal(await section.locator('[data-slot="collapsible-stack-item"]').count(), 4)
+      await section.getByRole("button", { name: "Undo" }).click()
+      assert.equal(await section.locator('[data-slot="collapsible-stack-item"]').count(), 3)
       return true
     case "reaction-bar":
       await section.getByRole("button", { name: "Like" }).click()
@@ -938,9 +958,11 @@ async function open(page: Page, name: string) {
       await section.locator("[data-sd-tag]").filter({ hasText: "Frontend" }).waitFor()
       return true
     case "upload-progress-card":
-      await section.getByRole("button", { name: "Cancel upload" }).click()
+      await section.getByRole("button", { name: "Retry launch-film.mp4" }).click()
+      await section.getByRole("button", { name: "Cancel launch-film.mp4" }).click()
       await section.getByText("Canceled", { exact: false }).first().waitFor()
-      await section.getByRole("button", { name: "Retry upload" }).waitFor()
+      await section.getByRole("button", { name: "Remove launch-film.mp4" }).click()
+      await section.getByText("2 of 2 uploaded").waitFor()
       return true
     case "command":
       await section.locator('[data-slot="command-input"]').fill("settings")
@@ -1210,15 +1232,11 @@ async function checkUpdates(page: Page, fw: Framework, name: string) {
 }
 
 async function run(browser: Browser, fw: Framework, name: string) {
-  const item = getItem(name === "execution-inspector/parallel-agents" ? "execution-inspector" : name)
   const desktop =
-    name === "agent-studio" || name === "execution-inspector"
-      ? { width: 1920, height: 1080 }
-      : name === "execution-inspector/parallel-agents"
-        ? { width: 1280, height: 800 }
-        : { width: 1440, height: 810 }
+    name === "execution-inspector/parallel-agents" ? { width: 1280, height: 800 } : { width: 1920, height: 1080 }
+  const wide = name === "agent-studio" || name.startsWith("execution-inspector")
   const context = await browser.newContext({
-    viewport: item?.viewport === "desktop" ? desktop : { width: 900, height: 700 },
+    viewport: wide ? desktop : { width: 900, height: 700 },
     reducedMotion: "reduce",
     deviceScaleFactor: 1,
   })
@@ -1239,7 +1257,7 @@ async function run(browser: Browser, fw: Framework, name: string) {
   await page.goto(`${base}/${fw}/index.html?only=${name}`, { waitUntil: "load" })
   if (name === "progress") await page.clock.runFor(100)
   await page.locator(`[data-example="${name}"]`).waitFor({ state: "attached" })
-  if (item?.viewport === "desktop")
+  if (wide)
     await page.locator("[data-example]").evaluate((node) => {
       node.style.width = "100%"
     })

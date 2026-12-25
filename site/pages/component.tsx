@@ -42,7 +42,6 @@ import { LAYER_LABELS, itemHref } from "../lib/discovery"
 import { ArrowIcon, ArrowRightIcon, CodeIcon, ResetIcon } from "../lib/icons"
 import { useSegmentedIndicator } from "../lib/motion"
 import { playgrounds } from "../playgrounds"
-import { DesktopPreview } from "../lib/desktop-preview"
 import { ExpandIcon, FullPageStage } from "../lib/full-page-stage"
 import { TemplateViewport } from "../lib/template-viewport"
 import "./showcase.css"
@@ -568,22 +567,20 @@ function PlaygroundView(props: {
                       settings={props.play.settings()}
                       onClose={closeExpanded}
                     >
-                      <DesktopPreview viewport={props.item.viewport}>
-                        <Show
-                          when={isTemplate()}
-                          fallback={
-                            <Loading fallback={<StageSkeleton item={props.item} />}>
-                              <Dynamic component={props.pg.Demo} v={props.play.values} />
-                            </Loading>
-                          }
-                        >
-                          <TemplateViewport expanded={expanded()}>
-                            <Loading fallback={<StageSkeleton item={props.item} />}>
-                              <Dynamic component={props.pg.Demo} v={props.play.values} />
-                            </Loading>
-                          </TemplateViewport>
-                        </Show>
-                      </DesktopPreview>
+                      <Show
+                        when={isTemplate()}
+                        fallback={
+                          <Loading fallback={<StageSkeleton item={props.item} />}>
+                            <Dynamic component={props.pg.Demo} v={props.play.values} />
+                          </Loading>
+                        }
+                      >
+                        <TemplateViewport expanded={expanded()}>
+                          <Loading fallback={<StageSkeleton item={props.item} />}>
+                            <Dynamic component={props.pg.Demo} v={props.play.values} />
+                          </Loading>
+                        </TemplateViewport>
+                      </Show>
                     </FullPageStage>
                   </Errored>
                 )}

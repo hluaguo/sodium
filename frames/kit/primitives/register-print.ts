@@ -1,4 +1,4 @@
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
 import { at, baked, fbm, multiply, props, rule, set, sheet, spring, stock, type Pen } from "../shared/studio.ts"
 
 const length = 8
@@ -64,7 +64,7 @@ const own = baked(() => {
   return separate(canvas)
 })
 const supplied = new WeakMap<object, HTMLCanvasElement[]>()
-const motion: Motion = {
+const motion = piece({
   id: "register-print",
   name: "Register Print",
   layer: "Primitives",
@@ -136,5 +136,5 @@ const motion: Motion = {
     set(c, p.title, 580, 746, 19, p.ink, { font: "swiss", weight: 500 })
     set(c, p.subtitle, 1020, 746, 19, p.ink + "a0", { font: "swiss", weight: 500, align: "right" })
   },
-}
+})
 export default motion

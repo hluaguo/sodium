@@ -155,16 +155,16 @@ span.bench-step {
   padding: 0.5rem 0.75rem;
 }
 @media (max-width: 1639px) {
-  .bench:has([data-viewport="desktop"], [data-layer="template"]) {
+  .bench:has([data-layer="template"]) {
     grid-template: auto 1fr / minmax(0, 1fr);
     gap: 0;
   }
-  .bench:has([data-viewport="desktop"], [data-layer="template"]) > .bench-list {
+  .bench:has([data-layer="template"]) > .bench-list {
     position: static;
     height: auto;
     padding-top: 0.75rem;
   }
-  .bench:has([data-viewport="desktop"], [data-layer="template"]) :is(.bench-find, .bench-items) {
+  .bench:has([data-layer="template"]) :is(.bench-find, .bench-items) {
     display: none;
   }
 }

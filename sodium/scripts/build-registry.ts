@@ -61,7 +61,7 @@ for (const framework of FRAMEWORKS) {
       type: item.type,
       title: item.title,
       description: item.description,
-      meta: { layer: item.meta.layer, viewport: item.meta.viewport },
+      meta: { layer: item.meta.layer },
     }
     catalogItems.push({ ...summary, files: item.files.map(({ path, type, target }) => ({ path, type, target })) })
     const keywords = [...aliasesFor(item.name), ...(item.meta.features ?? [])]
@@ -105,6 +105,16 @@ for (const framework of FRAMEWORKS) {
     page: recipeHref(recipe),
     docs: recipeDocs(recipe),
   }))
+  const components = {
+    $schema: "https://ui.shadcn.com/schema.json",
+    style: "new-york",
+    rsc: framework === "react",
+    tsx: true,
+    tailwind: { css: "src/App.css", baseColor: "neutral" },
+    aliases: { components: "@/components", utils: "@/lib/utils" },
+    registries: { "@sodium": `${SITE_URL}/r/${framework}/{name}.json` },
+  }
+  await write("components.json", JSON.stringify(components, null, 2) + "\n")
   await write("index.json", JSON.stringify({ ...catalog, snapshot, items: index, recipes: guides }, null, 2) + "\n")
   await write("llms-full.txt", docs.join("\n\n---\n\n"))
   await removeStaleEntries(dir, written)

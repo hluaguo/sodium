@@ -1,6 +1,6 @@
 import { clamp, type FrameProps, type Motion } from "./frame.ts"
 
-type MediaFile=File|string|null|undefined
+type MediaFile=File|URL|string|null|undefined
 type Movie = {
   seek:(seconds:number)=>Promise<void>
   hold:(at:number)=>HTMLCanvasElement|undefined
@@ -48,8 +48,9 @@ function wait(video:HTMLVideoElement,event:"loadeddata"|"seeked",signal:AbortSig
 export async function openMedia(motion:Motion,files:readonly MediaFile[]){
   const images:CanvasImageSource[]=[]
   try {
-    for(const [i,file]of files.entries()){
-      if(!file)continue
+    for(const [i,given]of files.entries()){
+      if(!given)continue
+      const file=given instanceof URL?given.href:given
       const local=typeof file!=="string"
       const src=local?URL.createObjectURL(file):file
       const clip=local?file.type.startsWith("video/")||/\.(mp4|webm|m4v)$/i.test(file.name):

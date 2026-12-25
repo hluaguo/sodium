@@ -1,5 +1,6 @@
 @layer sodium {
   [data-slot="sign-in"] {
+    text-align: start;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;

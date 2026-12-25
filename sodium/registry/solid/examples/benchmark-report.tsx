@@ -55,7 +55,7 @@ const releases: BenchmarkRelease[] = [
       rate: sample(963, 38),
     },
     findings: [
-      "Parallel parsing trimmed 6.6 s from the median build. At P99, the saving narrowed to 3.3 s.",
+      "Parallel parsing trimmed 6.6 s from the median build. At P99, it finished 6.4% faster than v1.0.",
       "Deferring plugin discovery brought median startup down from 186 ms to 148 ms.",
       "Peak memory fell by 18 MB at the median and stayed below 280 MB at P95.",
       "The parser sustained 963 files/s at the median and crossed 1,000 files/s at P90.",

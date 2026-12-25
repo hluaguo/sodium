@@ -1,22 +1,36 @@
-import { VoiceSession } from "@/components/ui/voice-session"
+import { VoiceSession, type VoiceTurn } from "@/components/ui/voice-session"
 
 function respond(utterance: string) {
   const text = utterance.toLowerCase()
-  if (text.includes("friday")) return "Sure. I have Friday at 10:30 or at 2:15. Which works for you?"
-  if (text.includes("10:30") || text.includes("2:15")) {
-    const time = text.includes("2:15") ? "2:15" : "10:30"
-    return `Done. Your cleaning is now Friday at ${time} with Dr. Okafor, and I've texted you a confirmation.`
-  }
-  if (text.includes("thanks") || text.includes("all")) return "You're welcome. See you on Friday!"
-  return "I can help you move your cleaning. Which day suits you better?"
+  const time = text.match(/10:30|2:15/)?.[0]
+  if (time) return `Done. Your cleaning is on Friday at ${time} with Dr. Okafor. I sent the details to your phone.`
+  if (/friday|cleaning|move/.test(text)) return "Sure. I have Friday at 10:30 or 2:15. Which suits you?"
+  if (/park/.test(text)) return "Yes. There are six free spaces behind the clinic. Can I help with anything else?"
+  if (/open|saturday/.test(text)) return "We’re open Monday to Friday, 8 to 6. Would you like to book a visit?"
+  if (/thank|bye|all/.test(text)) return "You’re welcome. Have a good day."
+  return "I can move a visit, or tell you about parking and opening hours."
+}
+
+function suggestions(turns: readonly VoiceTurn[]) {
+  const last = turns.findLast((turn) => turn.speaker === "agent")?.text ?? ""
+  if (last.includes("Which suits you")) return ["10:30 works", "Can I have 2:15?"]
+  if (last.startsWith("Done")) return ["Is there parking?", "That’s all, thanks"]
+  return ["Move my cleaning to Friday", "Is there parking?", "Are you open on Saturday?"]
+}
+
+function summary(turns: readonly VoiceTurn[]) {
+  const time = turns.findLast((turn) => turn.text.startsWith("Done"))?.text.match(/10:30|2:15/)?.[0]
+  return time ? `Your cleaning is on Friday at ${time} with Dr. Okafor.` : undefined
 }
 
 export function Example() {
   return (
     <VoiceSession
-      title="Harbor Dental"
-      greeting="Hi, this is Harbor Dental. How can I help you today?"
-      suggestions={["Move my cleaning to Friday", "10:30 works", "That's all, thanks"]}
+      title="Dental clinic"
+      description="Move a visit or ask a question. Pick a line below to start the call with it."
+      greeting="Hello, this is the dental clinic. How can I help?"
+      suggestions={suggestions}
+      summary={summary}
       respond={respond}
     />
   )

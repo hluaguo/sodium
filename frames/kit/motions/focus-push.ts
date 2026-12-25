@@ -1,11 +1,11 @@
 import { artwork } from "../shared/artwork.ts"
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { screenBounds } from "../shared/focus.ts"
 import { alpha, dimensions, ground, props, set, shade, soft, step } from "../shared/studio.ts"
 
 const length = 6
 const photos = artwork({ rooftops: new URL("../assets/photos/rooftops.webp", import.meta.url) })
-const motion: Motion = {
+const motion = piece({
   id: "focus-push",
   name: "Focus Push",
   layer: "Motions",
@@ -68,5 +68,5 @@ const motion: Motion = {
     line(p.title, 0.3, 2.4)
     line(p.subtitle, 3.7, 5.8)
   },
-}
+})
 export default motion

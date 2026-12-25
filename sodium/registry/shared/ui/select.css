@@ -1,5 +1,6 @@
 @layer sodium {
   [data-slot="select-label"] {
+    text-align: start;
     display: block;
     margin-bottom: 0.5rem;
     font-size: var(--sd-text-md);

@@ -1,0 +1,66 @@
+@scope (.frames-kit) {
+.make fieldset{border:0;min-width:0}
+.make-desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(19rem,25vw,23rem);grid-template-rows:auto 1fr auto;grid-template-areas:"stage words" "stage out" "films out";gap:1.75rem clamp(2rem,4vw,4rem);align-items:start}
+.make .stage{grid-area:stage;min-width:0}
+.make .stage :is(.contact,.chapters,.rate,[data-loop]){display:none}
+.make .frame-view,.make .make-films canvas{box-shadow:0 0 0 1px var(--edge)}
+.make .transport{height:3.75rem}
+.make-words{grid-area:words}
+.make-films{grid-area:films}
+.make-out{grid-area:out}
+.make-words,.make-out{display:grid;gap:1.125rem;min-width:0}
+.make-words>label{display:grid;gap:.5rem}
+.make-words>label>span,.make legend{font-size:.92rem;font-weight:570;letter-spacing:-.025em;padding:0}
+.make-words input[name]{width:100%;min-width:0;height:2.875rem;padding:0 .875rem;font-size:1rem;letter-spacing:-.02em;color:var(--ink);background:var(--mute);border:0;border-radius:.7rem}
+.make-words input::placeholder{color:var(--sub);opacity:1}
+.make-words input[name]:focus-visible{outline-offset:1px}
+.guide #make-privacy,.guide .make-out p{font-size:.875rem;line-height:1.45;letter-spacing:-.015em}
+.make-drop{position:relative;display:flex;align-items:center;gap:.875rem;padding:1rem;border:1px dashed color-mix(in oklab,var(--sub) 65%,var(--edge));border-radius:.875rem;cursor:pointer}
+.make-drop:hover,.make[data-over] .make-drop{background:var(--mute)}
+.make[data-over] .make-drop{border-style:solid;border-color:var(--ink)}
+.make-drop:focus-within{outline:2px solid var(--ink);outline-offset:2px}
+.make-drop strong,.make-drop small,.make-films strong,.make-films small{display:block}
+.make-drop strong,.make-films strong{font-size:.95rem;font-weight:570;letter-spacing:-.03em}
+.make-drop small,.make-films small{font-size:.8125rem;line-height:1.35;color:var(--sub);letter-spacing:-.015em;margin-top:.1875rem}
+.make-drop input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:1rem}
+.make-drop input::file-selector-button{cursor:pointer}
+.make-shots ul{list-style:none;display:grid;gap:.5rem}
+.make-shots ul:not(:empty)+*,.make-drop:not([hidden])+ul:not(:empty){margin-top:.625rem}
+.make-shots li{display:flex;align-items:center;gap:.75rem;padding:.5rem;background:var(--mute);border-radius:.75rem}
+.make-shots img{width:3rem;height:2.5rem;object-fit:cover;object-position:top;border-radius:.375rem;flex:none}
+.make-shots li span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.875rem;letter-spacing:-.02em}
+.make-shots li button{font-size:.8125rem;font-weight:530;padding:.625rem;border-radius:.5rem}
+.make-shots li button:hover{text-decoration:underline;text-underline-offset:3px}
+.make-films>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:.75rem}
+.make-films label,.make-shapes label{position:relative;cursor:pointer}
+.make-films input,.make-shapes input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.make .make-films canvas{width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:var(--mute);border-radius:.75rem;margin-bottom:.625rem}
+.make-films input:checked+canvas{outline:2px solid var(--ink);outline-offset:3px}
+.make-films input:focus-visible+canvas{outline:4px solid var(--ink);outline-offset:3px}
+.make-shapes>div{display:flex;gap:.25rem;padding:.25rem;margin-top:.625rem;background:var(--mute);border-radius:999px}
+.make-shapes label{flex:1}
+.make-shapes span{display:grid;place-items:center;min-height:2.25rem;border-radius:999px;font-size:.875rem;font-weight:540;letter-spacing:-.025em}
+.make-shapes input:checked+span{background:var(--ink);color:var(--paper)}
+.make-shapes input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
+.make input:disabled,.make input:disabled~*{cursor:default;opacity:.5}
+.make-films input,.make-shapes input,.make-drop input{opacity:0!important}
+.make-save{display:grid;gap:.75rem}
+.make-save .pill{width:100%;min-height:3rem;font-size:.975rem;font-variant-numeric:tabular-nums}
+.make-save progress{display:block;width:100%;height:.375rem;accent-color:var(--ink)}
+.make-save p:empty{display:none}
+.make-done{padding:1.125rem;border:1px solid var(--edge);border-radius:.875rem}
+.guide .make-done h2{font:590 1rem/1.35 var(--font);letter-spacing:-.03em;margin:0 0 .25rem;overflow-wrap:anywhere}
+.make-done .pill{font-size:.8125rem;min-height:2.375rem;padding-inline:.875rem}
+.make-done .pill svg{width:1rem}
+.make-done [data-brief]{margin-top:.875rem}
+.make-next{display:flex;flex-wrap:wrap;gap:.5rem;margin:.875rem 0}
+.guide .make-done .example{flex-direction:column;align-items:flex-start;gap:.75rem;padding:.875rem;margin:.75rem 0}
+@media(max-width:1100px){.make-films>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){
+  .make-desk{display:flex;flex-direction:column;align-items:stretch;gap:1.5rem}
+  .make .stage{position:sticky;top:var(--chrome-top,0);z-index:2;margin-inline:-1rem;padding:.5rem 1rem 0;background:var(--paper)}
+  .make .transport{height:3rem}
+}
+@media(max-height:560px){.make .stage{position:static}}
+@media(max-width:540px){.make-films small{font-size:.75rem}.make-films>div{gap:.875rem .75rem}}
+}

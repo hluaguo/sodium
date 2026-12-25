@@ -1,10 +1,10 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { ground, measure, multiply, props, set, soft, step } from "../shared/studio.ts"
 
 const length = 8
 const colors = ["#00a3d9", "#ffd400", "#ef3e6d", "#3fae49"]
 const type = { font: "swiss", weight: 700 } as const
-const motion: Motion = {
+const motion = piece({
   id: "letter-overlap",
   name: "Letter Overlap",
   layer: "Motions",
@@ -48,5 +48,5 @@ const motion: Motion = {
     set(c, p.subtitle, 46, 858, 25, p.ink, { font: "swiss", weight: 600, track: -0.4 })
     c.globalAlpha = 1
   },
-}
+})
 export default motion

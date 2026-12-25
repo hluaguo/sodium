@@ -1,52 +1,149 @@
 "use client"
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import type { CSSProperties } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@/components/ui/file-input"
-import { validFields, type DocumentRecord, type FieldValues } from "@/lib/sodium-document-processing-desk"
+import {
+  documentFields,
+  flaggedField,
+  invalidFields,
+  nextToCheck,
+  pageFocus,
+  readDocument,
+  validField,
+  type DocumentPage,
+  type DocumentRecord,
+  type FieldName,
+} from "@/lib/sodium-document-processing-desk"
 import { downloadText } from "@/lib/sodium-download-text"
 import "./block-layout.css"
 import "./document-processing-desk.css"
 
-export type { DocumentRecord } from "@/lib/sodium-document-processing-desk"
-
-function useBlockState<T>(initial: () => T) {
-  const [value, set] = useState(initial)
-  return [() => value, set] as const
-}
+export type { DocumentPage, DocumentRecord } from "@/lib/sodium-document-processing-desk"
 
 export type DocumentProcessingDeskProps = {
+  title?: string
   initialDocuments?: DocumentRecord[]
   onExtract?: (file: File) => Promise<Omit<DocumentRecord, "id">>
   onValidate?: (record: DocumentRecord) => void
 }
 
-const pairFields = [
-  { key: "reference", label: "Invoice number" },
-  { key: "date", label: "Invoice date" },
-] as const
-
-const fullFields = [
-  { key: "vendor", label: "Vendor" },
-  { key: "total", label: "Total amount" },
-] as const
+function DocumentSheet({
+  name,
+  page,
+  notes,
+  field,
+  onPick,
+}: {
+  name: string
+  page: DocumentPage
+  notes: DocumentRecord["notes"]
+  field: FieldName | null
+  onPick: (field: FieldName) => void
+}) {
+  return (
+    <div
+      data-block-document=""
+      data-focused={field && page.regions?.[field] ? "" : undefined}
+      style={pageFocus(page, field) as CSSProperties}
+    >
+      <svg data-block-document-page="" viewBox={`0 0 ${page.width} ${page.height}`} role="img" aria-label={name}>
+        {page.image ? <image href={page.image} width={page.width} height={page.height} /> : null}
+        {page.rules?.map((rule, index) => (
+          <path key={index} data-block-document-rule="" d={`M${rule.x} ${rule.y}h${rule.width}`} />
+        ))}
+        {documentFields.map(({ key }) => {
+          const region = page.regions?.[key]
+          return region ? (
+            <rect
+              key={key}
+              data-block-document-region={key}
+              data-current={field === key ? "" : undefined}
+              data-flagged={notes?.[key] ? "" : undefined}
+              x={region.x}
+              y={region.y}
+              width={region.width}
+              height={region.height}
+              rx="4"
+              onClick={() => onPick(key)}
+            />
+          ) : null
+        })}
+        {page.text?.map((line, index) => (
+          <text
+            key={index}
+            x={line.x}
+            y={line.y}
+            fontSize={line.size ?? 11}
+            fontWeight={line.bold ? 600 : 400}
+            textAnchor={line.end ? "end" : "start"}
+            data-muted={line.muted ? "" : undefined}
+          >
+            {line.text}
+          </text>
+        ))}
+        {page.stamp ? (
+          <g
+            data-block-document-stamp=""
+            transform={`translate(${page.stamp.x} ${page.stamp.y}) rotate(${page.stamp.rotate ?? 0})`}
+          >
+            <rect x="-62" y="-24" width="124" height="48" rx="6" />
+            {page.stamp.lines.map((line, index) => (
+              <text key={index} y={index * 18 - 3} textAnchor="middle">
+                {line}
+              </text>
+            ))}
+          </g>
+        ) : null}
+      </svg>
+    </div>
+  )
+}
 
 export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) {
-  const [items, setItems] = useBlockState(() => props.initialDocuments ?? [])
-  const [selected, setSelected] = useBlockState(() => "")
-  const [uploaded, setUploaded] = useBlockState<File[]>(() => [])
-  const [error, setError] = useBlockState(() => "")
-  const [busy, setBusy] = useBlockState(() => false)
+  const [items, setItems] = useState(() => props.initialDocuments ?? [])
+  const [selected, setSelected] = useState("")
+  const [field, setField] = useState<FieldName | null>(null)
+  const [tried, setTried] = useState("")
+  const [uploaded, setUploaded] = useState<File[]>([])
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
   const counter = useRef(0)
+  const images = useRef<string[]>([])
+  const root = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const created = images.current
+    return () => created.forEach((image) => URL.revokeObjectURL(image))
+  }, [])
 
-  const current = () => items().find((item) => item.id === selected()) ?? items()[0]
-  const validatedCount = () => items().filter((item) => item.validated).length
+  const current = items.find((item) => item.id === selected) ?? items[0]
+  const checked = items.filter((item) => item.validated).length
+  const next = nextToCheck(items, current?.id ?? "")
+  const invalid = (key: FieldName) => !!current && tried === current.id && !validField(key, current.fields[key])
 
-  function edit(key: keyof FieldValues, value: string) {
-    const id = current()?.id
+  const focusField = (key: FieldName) =>
+    root.current?.querySelector<HTMLElement>(`[data-block-source="${key}"] input`)?.focus()
+
+  function select(id: string) {
+    setSelected(id)
+    setField(flaggedField(items.find((item) => item.id === id)))
+    setTried("")
+    setError("")
+  }
+
+  function edit(key: FieldName, value: string) {
+    const id = current?.id
     setItems((old) =>
       old.map((record) =>
-        record.id === id ? { ...record, validated: false, fields: { ...record.fields, [key]: value } } : record,
+        record.id === id
+          ? {
+              ...record,
+              validated: false,
+              fields: { ...record.fields, [key]: value },
+              notes: { ...record.notes, [key]: undefined },
+            }
+          : record,
       ),
     )
     setError("")
@@ -61,20 +158,14 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
     let id: string
     do {
       id = "upload-" + ++counter.current
-    } while (items().some((item) => item.id === id))
+    } while (items.some((item) => item.id === id))
     try {
-      const result = props.onExtract
-        ? await props.onExtract(file)
-        : {
-            name: file.name,
-            text: "Uploaded document — enter the fields manually or connect an extraction service.",
-            fields: { reference: "", vendor: "", date: "", total: "" },
-            validated: false,
-          }
+      const result = await (props.onExtract ?? readDocument)(file)
+      if (!props.onExtract && result.page?.image) images.current.push(result.page.image)
       setItems((old) => [...old, { ...result, id, validated: false }])
-      setSelected(id)
+      select(id)
     } catch {
-      setError("Could not read the document. Try again.")
+      setError("Couldn’t read that file. Try a PDF, a photo or a text file.")
     } finally {
       setBusy(false)
       setUploaded([])
@@ -82,136 +173,160 @@ export function DocumentProcessingDesk(props: DocumentProcessingDeskProps = {}) 
   }
 
   function validate() {
-    const record = current()
-    if (!record) return
-    if (!validFields(record.fields)) {
-      setError("Complete all fields with a valid date and nonnegative amount.")
+    if (!current) return
+    const [first] = invalidFields(current.fields)
+    setTried(current.id)
+    if (first) {
+      focusField(first)
       return
     }
-    const saved = { ...record, validated: true }
+    const saved = { ...current, notes: undefined, validated: true }
     props.onValidate?.(saved)
     setItems((old) => old.map((item) => (item.id === saved.id ? saved : item)))
+    setField(null)
     setError("")
   }
 
   function exportRecord() {
-    const record = current()
-    if (record?.validated) {
+    if (current?.validated) {
       downloadText(
-        record.name.replace(/\.[^.]+$/, "") + ".json",
-        JSON.stringify(record.fields, null, 2),
+        current.name.replace(/\.[^.]+$/, "") + ".json",
+        JSON.stringify(current.fields, null, 2),
         "application/json",
       )
     }
   }
 
   return (
-    <section data-sodium-block="document-processing-desk" data-block-shell="" aria-label="Document processing desk">
+    <section
+      ref={root}
+      data-sodium-block="document-processing-desk"
+      data-block-shell=""
+      aria-label="Document processing desk"
+    >
       <header data-block-topbar="">
         <div data-block-title-group="">
-          <h2>Document review</h2>
-          <span data-block-mono="" data-block-xs="">{`${validatedCount()}/${items().length} validated`}</span>
+          <h2>{props.title ?? "Document review"}</h2>
+          <span data-block-xs="">{`${checked} of ${items.length} checked`}</span>
         </div>
         <FileInput
           aria-label="Add document"
           accept={[".pdf", "image/*", "text/plain"]}
-          value={uploaded()}
-          disabled={busy()}
+          value={uploaded}
+          disabled={busy}
           onValueChange={load}
           maxSize={10_000_000}
-          onReject={() => setError("Choose a supported file under 10 MB.")}
+          onReject={() => setError("Choose a PDF, a photo or a text file under 10 MB.")}
         >
           <FileInputDropzone>
-            <FileInputTrigger>{busy() ? "Reading…" : "Add document"}</FileInputTrigger>
+            <FileInputTrigger>{busy ? "Reading…" : "Add document"}</FileInputTrigger>
           </FileInputDropzone>
         </FileInput>
       </header>
 
-      <div data-block-tabs="">
-        {items().map((item) => (
-          <Button
-            key={item.id}
-            variant="ghost"
-            aria-label={`Select ${item.name}, ${item.validated ? "validated" : "needs validation"}`}
-            aria-current={current()?.id === item.id ? "true" : undefined}
-            data-current={current()?.id === item.id ? "" : undefined}
-            onClick={() => {
-              setSelected(item.id)
-              setError("")
-            }}
-          >
-            <span data-block-dot={item.validated ? "success" : "warning"} aria-hidden="true" />
-            <span>{item.name}</span>
-          </Button>
-        ))}
-      </div>
-
-      <div data-block-split="">
-        <div data-block-pane="rail-start">
-          {current() ? (
-            <pre data-block-pre="">{current()!.text}</pre>
-          ) : (
-            <p data-block-muted="">No document selected.</p>
-          )}
+      {items.length ? (
+        <div data-block-tabs="">
+          {items.map((item) => (
+            <Button
+              key={item.id}
+              variant="ghost"
+              aria-label={`Select ${item.name}, ${item.validated ? "checked" : "to check"}`}
+              aria-current={current?.id === item.id ? "true" : undefined}
+              data-current={current?.id === item.id ? "" : undefined}
+              onClick={() => select(item.id)}
+            >
+              <span data-block-dot={item.validated ? "success" : "warning"} aria-hidden="true" />
+              <span>{item.name}</span>
+            </Button>
+          ))}
         </div>
+      ) : null}
 
-        <div data-block-pane="">
-          {current() ? (
+      {error ? (
+        <p role="alert" data-block-danger="" data-block-document-error="">
+          {error}
+        </p>
+      ) : null}
+
+      {current ? (
+        <div data-block-split="">
+          <div data-block-pane="rail-start">
+            {current.page ? (
+              <DocumentSheet
+                name={current.name}
+                page={current.page}
+                notes={current.notes}
+                field={field}
+                onPick={focusField}
+              />
+            ) : (
+              <pre data-block-pre="">{current.text}</pre>
+            )}
+          </div>
+
+          <div data-block-pane="">
             <div data-block-inspector="">
               <div data-block-field-grid="">
-                {pairFields.map((field) => (
-                  <div key={field.key} data-block-field="">
-                    <label>{field.label}</label>
+                {documentFields.map((item) => (
+                  <div
+                    key={item.key}
+                    data-block-field=""
+                    data-block-source={item.key}
+                    data-flagged={current.notes?.[item.key] ? "" : undefined}
+                  >
+                    <span data-block-document-label="" aria-hidden="true">
+                      {item.label}
+                    </span>
                     <Input
-                      aria-label={field.label}
-                      value={current()!.fields[field.key]}
-                      onValueChange={(value) => edit(field.key, value)}
+                      aria-label={item.label}
+                      aria-invalid={invalid(item.key) ? "true" : undefined}
+                      inputMode={item.key === "total" ? "decimal" : undefined}
+                      value={current.fields[item.key]}
+                      onValueChange={(value) => edit(item.key, value)}
+                      onFocus={() => setField(item.key)}
+                      onBlur={() => setField(null)}
                     />
+                    {invalid(item.key) ? (
+                      <p role="alert" data-block-xs="" data-block-danger="">
+                        {item.error}
+                      </p>
+                    ) : current.notes?.[item.key] ? (
+                      <p data-block-document-note="">{current.notes[item.key]}</p>
+                    ) : null}
                   </div>
                 ))}
               </div>
 
-              {fullFields.map((field) => (
-                <div key={field.key} data-block-field="">
-                  <label>{field.label}</label>
-                  <Input
-                    aria-label={field.label}
-                    value={current()!.fields[field.key]}
-                    onValueChange={(value) => edit(field.key, value)}
-                  />
-                </div>
-              ))}
-
-              {error() ? (
-                <div data-block-note="danger">
-                  <p role="alert" data-block-danger="">
-                    {error()}
-                  </p>
-                </div>
-              ) : null}
-
-              {current()!.validated ? (
-                <div data-block-note="success">
-                  <p role="status" data-block-success="">
-                    Document validated.
-                  </p>
-                </div>
+              {current.validated ? (
+                <p role="status" data-block-document-done="">
+                  {next ? "Checked and ready to export." : "Everything is checked and ready to export."}
+                </p>
               ) : null}
 
               <div data-block-actions="">
-                <Button variant="outline" size="sm" disabled={!current()!.validated} onClick={exportRecord}>
-                  Export JSON
-                </Button>
-                <Button size="sm" onClick={validate} disabled={current()!.validated}>
-                  Validate document
-                </Button>
+                {current.validated ? (
+                  <>
+                    <Button variant="outline" size="sm" onClick={exportRecord}>
+                      Export JSON
+                    </Button>
+                    {next ? (
+                      <Button size="sm" onClick={() => select(next.id)}>
+                        Next document
+                      </Button>
+                    ) : null}
+                  </>
+                ) : (
+                  <Button size="sm" onClick={validate}>
+                    Validate document
+                  </Button>
+                )}
               </div>
             </div>
-          ) : (
-            <p data-block-muted="">Add a document to review.</p>
-          )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <p data-block-document-empty="">Add a PDF, a photo or a text file to check it.</p>
+      )}
     </section>
   )
 }

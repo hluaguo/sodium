@@ -124,6 +124,9 @@
     font-family: var(--sd-font-mono);
     font-variant-numeric: tabular-nums;
   }
+  [aria-pressed="true"] > [data-sd-recon-count] {
+    color: inherit;
+  }
   [data-slot="reconciliation-desk-transactions"] {
     display: grid;
     gap: 0.25rem;

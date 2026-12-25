@@ -1,0 +1,41 @@
+@layer sodium {
+  [data-motion="turn"] {
+    display: grid;
+    perspective: var(--turn-depth, 48rem);
+  }
+  [data-motion="turn"] > * {
+    position: relative;
+    grid-area: 1 / 1;
+    transform-origin: left;
+    backface-visibility: hidden;
+    transition: transform calc(var(--sd-duration-scene, 420ms) * 1.5) cubic-bezier(0.3, 0.2, 0.4, 1);
+  }
+  [data-motion="turn"] > ::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to right, rgb(0 0 0 / 0.34), rgb(0 0 0 / 0.06));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity calc(var(--sd-duration-scene, 420ms) * 0.75) linear;
+  }
+  [data-motion="turn"] > [data-turned] {
+    transform: rotateY(-180deg);
+  }
+  [data-motion="turn"] > [data-turned]::after {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="turn"] > * {
+      transition: opacity var(--sd-duration-fast, 150ms);
+    }
+    [data-motion="turn"] > [data-turned] {
+      opacity: 0;
+      transform: none;
+    }
+    [data-motion="turn"] > ::after {
+      display: none;
+    }
+  }
+}

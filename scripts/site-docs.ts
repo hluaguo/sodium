@@ -13,7 +13,8 @@ import {
 } from "../site/lib/foundations.ts"
 import { defaultTheme, themePresets, themeUrl } from "../site/lib/theme-settings.ts"
 import { GUIDE_META } from "../site/lib/guide-list.ts"
-import { absoluteUrl } from "../site/lib/seo.ts"
+import { absoluteUrl, SITE_ORIGIN } from "../site/lib/seo.ts"
+import { SOLID_INTRO, SOLID_TITLE, solidNotes, solidSteps, solidUse } from "../site/lib/solid-setup.ts"
 import { recipeDocs, recipeHref, recipes } from "../sodium/registry/recipes.ts"
 import {
   FRAMEWORKS,
@@ -76,6 +77,26 @@ for (const recipe of recipes) {
   }
   await writeFile(new URL("../public" + recipeDocs(recipe), import.meta.url), parts.join("\n\n") + "\n")
 }
+const solidGuide = (tokens: "css" | "tailwind") =>
+  solidSteps(SITE_ORIGIN, tokens).flatMap((step, i) => [
+    `${i + 1}. ${step.title}`,
+    ...step.blocks.flatMap(({ file, text }) => [...(file ? [`\`${file}\``] : []), "```\n" + text + "\n```"]),
+  ])
+await writeFile(
+  new URL("../public/docs/solid.md", import.meta.url),
+  [
+    `# ${SOLID_TITLE}`,
+    SOLID_INTRO,
+    `[Page with live examples](${absoluteUrl("/solid")})`,
+    "## Set up with plain CSS",
+    ...solidGuide("css"),
+    "## Set up with Tailwind CSS 4",
+    ...solidGuide("tailwind"),
+    "## Then use it",
+    "```tsx\n" + solidUse + "\n```",
+    ...solidNotes.flatMap((note) => [`## ${note.title}`, note.text]),
+  ].join("\n\n") + "\n",
+)
 await writeFile(new URL("../public/docs/recipes.md", import.meta.url), recipeIndex.join("\n\n") + "\n")
 const row = (values: string[]) => `| ${values.join(" | ")} |`
 for (const guide of GUIDE_META) {

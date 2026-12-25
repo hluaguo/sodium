@@ -35,7 +35,7 @@ export function usage(section: HTMLElement, piece: Entry, player: Player, files:
     save.hidden=current!=="Film JSON"
     const object=cast()
     code.textContent = current === "Film JSON" ? JSON.stringify(draft([piece],{props:player.props,mix:player.mix,object}),null,2) :
-      current === "Source" ? source : recipe(piece,current,player.props,files(),player.mix,object&&{spec:object,path:byId.get(object.use)!.path})+
+      current === "Source" ? source : recipe(piece,current,player.props,files(),player.mix,object&&{spec:object,guest:byId.get(object.use)!})+
         (current==="Prompt"&&piece.backbone?"\n\nStart with "+piece.backbone.command+". Retain these actions as named pins.\n"+JSON.stringify(piece.backbone.marks,null,2):"")
     hint.textContent = current === "Film JSON" ?
       "Save the brief and run "+cli+" render "+piece.id+".json film.mp4"+
@@ -146,7 +146,7 @@ export function tryProps(
   }
   signal.addEventListener("abort",()=>releaseMedia(images))
   el("[data-reset]",form).onclick = () => {
-    for(const input of inputs) input.value=piece.defaults[input.dataset.prop as keyof Omit<typeof props,"images">]??""
+    for(const input of inputs) input.value=piece.defaults[input.dataset.prop as keyof Omit<typeof props,"images"|"span">]??""
     for(const i of rows.keys())resetSlot(i)
     if(labels.length)prompt.textContent=hint
     player.update({...piece.defaults,images:original})

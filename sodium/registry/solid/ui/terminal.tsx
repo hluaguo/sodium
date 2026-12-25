@@ -25,7 +25,7 @@ export function Terminal(props: TerminalProps) {
     (props.output ?? "")
       .replace(/\n$/, "")
       .split("\n")
-      .filter((line, index, all) => line || all.length > 1),
+      .filter((line, _, all) => line || all.length > 1),
   )
   const hidden = () => (expanded() ? 0 : Math.max(0, lines().length - (props.maxLines ?? 12)))
   const visible = () => Array.from({ length: lines().length - hidden() }, (_, index) => hidden() + index)

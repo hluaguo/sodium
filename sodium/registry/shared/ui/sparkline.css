@@ -51,9 +51,12 @@
       &:hover {
         opacity: 0.65;
       }
-      &[data-end] {
+      &:is([data-end], [data-active]) {
         opacity: 1;
       }
+    }
+    &:has([data-active]) [data-end]:not([data-active]) {
+      opacity: 0.32;
     }
     &[data-empty]::after {
       content: "";

@@ -35,9 +35,6 @@ function BenchHead(props: { item: RegistryItem }) {
               {familyOf(props.item)}
             </a>
           </Show>
-          <Show when={props.item.viewport === "desktop"}>
-            <span class="desktop-badge">Desktop</span>
-          </Show>
         </p>
         <h1>{props.item.title}</h1>
         <p class="lede">{props.item.description}</p>
@@ -96,10 +93,9 @@ function BenchHead(props: { item: RegistryItem }) {
 
 export function BenchPage(props: { item: RegistryItem; controls?: JSX.Element; children?: JSX.Element }) {
   const primitive = () => props.item.layer === "primitive"
-  const split = () => !props.item.showcase && props.item.viewport !== "desktop"
+  const split = () => !props.item.showcase
   return (
     <article
-      data-viewport={props.item.viewport}
       data-layer={props.item.layer ?? undefined}
       data-agent-hidden={primitive() ? "" : undefined}
       class={[

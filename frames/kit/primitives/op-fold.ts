@@ -1,4 +1,4 @@
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { ground, pill, props, rgb, set, shader, soft } from "../shared/studio.ts"
 
 const length = 10
@@ -14,7 +14,7 @@ void main(){vec2 q=gl_FragCoord.xy/R.y;float x=q.x,y=q.y;
  float k=mix(e.x,1.-e.x,e.y);
  k=mix(k,.5,smoothstep(.6,1.4,max(w.x,w.y)));
  o=vec4(pow(mix(pow(K,vec3(2.2)),pow(P,vec3(2.2)),k),vec3(1./2.2)),1);}`)
-const motion: Motion = {
+const motion = piece({
   id: "op-fold",
   name: "Op Fold",
   layer: "Primitives",
@@ -41,5 +41,5 @@ const motion: Motion = {
     pill(c, 0, 825, 262, 75, 0, p.paper)
     set(c, p.title, 24, 870, 22, p.ink, { font: "swiss", weight: 600, track: -0.3 })
   },
-}
+})
 export default motion

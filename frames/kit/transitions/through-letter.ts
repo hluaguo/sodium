@@ -1,5 +1,5 @@
 import { pair } from "../shared/pair.ts"
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, ground, measure, set, sheet, soft, type Pen } from "../shared/studio.ts"
 
 const length = 3
@@ -17,7 +17,7 @@ function letters(c: Pen, title: string) {
   set(c, title, 800, 450 + size * 0.35, size, "#000", { ...type, track: -size * 0.026, align: "center" })
   return size
 }
-const motion: Motion = {
+const motion = piece({
   id: "through-letter",
   name: "Through the Letter",
   layer: "Transitions",
@@ -76,7 +76,7 @@ const motion: Motion = {
     }
     c.restore()
   },
-}
+})
 const big = baked(() => sheet())
 const focus = baked((title: string) => {
   const [, c] = sheet(),

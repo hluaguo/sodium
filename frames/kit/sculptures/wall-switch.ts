@@ -1,4 +1,4 @@
-import { TAU, mix, range, type Motion } from "../shared/frame.ts"
+import { TAU, mix, range, piece } from "../shared/frame.ts"
 import { T, idle, product, label, unhurried } from "../shared/product.ts"
 import { alpha, fbm, fitted, hash, noise, props, random, set, step } from "../shared/studio.ts"
 
@@ -514,7 +514,7 @@ const model = product(function* ({ object, scene, camera, key, rim, fill }) {
 
 const defaults = props("House Light", "", "#efe2cb", "#2b140b", "#dca483")
 
-const motion: Motion = {
+const motion = piece({
   id: "wall-switch",
   name: "Wall Switch",
   layer: "Sculptures",
@@ -550,5 +550,5 @@ const motion: Motion = {
       set(c, p.title, 800, 774, fitted(c, p.title, 38, 640, type), p.ink, type),
     )
   },
-}
+})
 export default motion

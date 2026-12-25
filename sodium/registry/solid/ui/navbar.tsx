@@ -16,13 +16,14 @@ import {
   navigateWith,
   panelScale,
   placePill,
+  previewedLink,
   sectionHasCurrent,
   watchNavbarScroll,
   type NavbarAction,
-  type NavbarItem,
-  type NavbarLink,
+  type NavbarItem as Item,
+  type NavbarLink as Link,
   type NavbarMotion,
-  type NavbarSection,
+  type NavbarSection as Section,
 } from "@/lib/sodium-navbar"
 import { hoverCollection } from "@/lib/sodium-hover-collection"
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar"
@@ -33,7 +34,10 @@ import { StatusIndicator, type Status } from "./status-indicator"
 import { ThemeSwitch } from "./theme-switch"
 import "./navbar.css"
 
-export type { NavbarAction, NavbarItem, NavbarLink, NavbarMotion, NavbarSection } from "@/lib/sodium-navbar"
+export type { NavbarAction, NavbarMotion } from "@/lib/sodium-navbar"
+export type NavbarItem = Item<JSX.Element>
+export type NavbarLink = Link<JSX.Element>
+export type NavbarSection = Section<JSX.Element>
 export type NavbarProps = {
   name: string
   href?: string
@@ -67,6 +71,7 @@ const Chevron = () => (
 export function Navbar(props: NavbarProps) {
   const [open, setOpen] = createSignal<string | null>(null)
   const [menu, setMenu] = createSignal(false)
+  const [pointed, setPointed] = createSignal<string>()
   const [scrolled, setScrolled] = createSignal(false)
   const [hidden, setHidden] = createSignal(false)
   const heights = new Map<string, number>()
@@ -92,8 +97,7 @@ export function Navbar(props: NavbarProps) {
     syncPill()
   })
 
-  const syncPanel = () => {
-    const id = open()
+  const syncPanel = (id: string | null) => {
     root.style.setProperty("--_navbar-panel-scale", String(panelScale(id ? (heights.get(id) ?? 0) : 0)))
   }
   const observePanel = (el: HTMLElement) => panels?.observe(el)
@@ -108,7 +112,7 @@ export function Navbar(props: NavbarProps) {
         const el = entry.target as HTMLElement
         if (el.isConnected) heights.set(el.dataset.section!, el.offsetHeight)
       }
-      syncPanel()
+      syncPanel(open())
     })
     const island = new ResizeObserver(() => {
       if (frame && cap) measureIsland(root, frame, cap)
@@ -121,10 +125,13 @@ export function Navbar(props: NavbarProps) {
       island.disconnect()
     }
   })
-  createEffect(open, () => {
-    if (props.motion === "expand") syncPanel()
-    syncPill()
-  })
+  createEffect(
+    () => ({ id: open(), motion: props.motion }),
+    (state) => {
+      if (state.motion === "expand") syncPanel(state.id)
+      syncPill()
+    },
+  )
   createEffect(
     () => props.current,
     () => syncPill(),
@@ -135,26 +142,50 @@ export function Navbar(props: NavbarProps) {
   const linkCurrent = (link: NavbarLink) => (props.current === link.id ? currentKind(link) : undefined)
   const go = (link: NavbarLink, event: MouseEvent) => navigateWith(props.onNavigate, link.id, event)
 
-  const SectionLinks = (sectionProps: { section: NavbarSection }) => (
-    <ul data-slot="navbar-section-links">
-      <For each={sectionProps.section.links}>
-        {(link) => (
-          <li>
-            <NavigationMenuLink
-              href={link.href}
-              current={props.current === link.id}
-              onClick={(event: MouseEvent) => go(link, event)}
-            >
-              <span data-slot="navbar-link-label">{link.label}</span>
-              <Show when={link.description}>
-                <span data-slot="navbar-link-description">{link.description}</span>
-              </Show>
-            </NavigationMenuLink>
-          </li>
-        )}
-      </For>
-    </ul>
-  )
+  const openSection = (id: string | null) => {
+    setPointed(undefined)
+    setOpen(id)
+  }
+  const point = (event: Event) =>
+    setPointed((event.target as Element).closest<HTMLElement>("[data-sd-navbar-link]")?.dataset.sdNavbarLink)
+
+  const SectionLinks = (sectionProps: { section: NavbarSection }) => {
+    const previewed = () => previewedLink(sectionProps.section, pointed(), props.current)
+    return (
+      <div data-slot="navbar-section" data-preview={previewed() ? "" : undefined}>
+        <ul data-slot="navbar-section-links" onPointerOver={point} onFocusIn={point}>
+          <For each={sectionProps.section.links}>
+            {(link) => (
+              <li data-sd-navbar-link={link.id} data-previewed={previewed() === link.id ? "" : undefined}>
+                <NavigationMenuLink
+                  href={link.href}
+                  current={props.current === link.id}
+                  onClick={(event: MouseEvent) => go(link, event)}
+                >
+                  <Show when={link.icon}>
+                    <span data-slot="navbar-link-icon" aria-hidden="true">
+                      {link.icon!()}
+                    </span>
+                  </Show>
+                  <span data-slot="navbar-link-label">{link.label}</span>
+                  <Show when={link.description}>
+                    <span data-slot="navbar-link-description">{link.description}</span>
+                  </Show>
+                </NavigationMenuLink>
+              </li>
+            )}
+          </For>
+        </ul>
+        <Show when={previewed()}>
+          <div data-slot="navbar-section-preview" aria-hidden="true" inert>
+            <For each={sectionProps.section.links.filter((link) => link.preview)}>
+              {(link) => <div data-shown={previewed() === link.id ? "" : undefined}>{link.preview!()}</div>}
+            </For>
+          </div>
+        </Show>
+      </div>
+    )
+  }
 
   const MenuLink = (linkProps: { link: NavbarLink }) => (
     <a
@@ -166,6 +197,11 @@ export function Navbar(props: NavbarProps) {
         setMenu(false)
       }}
     >
+      <Show when={linkProps.link.icon}>
+        <span data-slot="navbar-link-icon" aria-hidden="true">
+          {linkProps.link.icon!()}
+        </span>
+      </Show>
       {linkProps.link.label}
     </a>
   )
@@ -243,7 +279,7 @@ export function Navbar(props: NavbarProps) {
               <i data-piece="end" />
             </div>
           </Show>
-          <NavigationMenu aria-label={props.label ?? "Site"} value={open()} onValueChange={setOpen}>
+          <NavigationMenu aria-label={props.label ?? "Site"} value={open()} onValueChange={openSection}>
             <NavigationMenuList {...hover}>
               <For each={props.items}>
                 {(item) => (
@@ -309,7 +345,7 @@ export function Navbar(props: NavbarProps) {
                           {isSection(item) ? (
                             <>
                               <span data-slot="navbar-sheet-heading">{item.label}</span>
-                              <ul>
+                              <ul data-icons={item.links.some((link) => link.icon) ? "" : undefined}>
                                 <For each={item.links}>
                                   {(link) => (
                                     <li>

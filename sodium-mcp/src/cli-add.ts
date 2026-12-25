@@ -74,15 +74,52 @@ async function collect(client: RegistryClient, framework: Framework, names: stri
   return [...items.values()]
 }
 
+const ENTRIES = ["main.tsx", "index.tsx", "main.jsx", "index.jsx", "app/layout.tsx", "App.tsx", "App.jsx"]
+
+function relativeImports(content: string, path: string, source: string) {
+  return content.replace(
+    /(\b(?:from|import)\s*\(?\s*)(["'])@\/([^"']+)\2/g,
+    (_, start: string, quote: string, to: string) => {
+      const file = relative(dirname(path), join(source, to)).replaceAll("\\", "/")
+      return `${start}${quote}${file.startsWith(".") ? file : "./" + file}${quote}`
+    },
+  )
+}
+
+const CORE_SETTING = 'optimizeDeps: { exclude: ["@ui-sdk/core"] },'
+
+async function shareCore(project: string): Promise<{ configured?: string; step?: string }> {
+  const path = ["ts", "mts", "js", "mjs"].map((type) => join(project, `vite.config.${type}`)).find(existsSync)
+  if (!path) return {}
+  const config = await readFile(path, "utf8")
+  if (config.includes("@ui-sdk/core")) return {}
+  if (config.includes("optimizeDeps") || config.split("defineConfig({").length !== 2)
+    return {
+      step: `Add this to ${relative(process.cwd(), path)}, or pieces can crash in development\n  ${CORE_SETTING}`,
+    }
+  await writeFile(path, config.replace("defineConfig({", `defineConfig({\n  ${CORE_SETTING}`))
+  return { configured: path }
+}
+
+function themeStep(theme: string, source: string) {
+  if (theme.endsWith("sodium-tailwind.css"))
+    return 'In your main CSS file, replace @import "tailwindcss" with\n  @import "./styles/sodium-tailwind.css";'
+  const entry = ENTRIES.map((name) => join(source, name)).find(existsSync)
+  const from = entry ? dirname(entry) : source
+  const path = relative(from, theme).replaceAll("\\", "/")
+  return `Import the theme once, at the top of ${entry ? relative(process.cwd(), entry) : "your entry file"}\n  import "${path.startsWith(".") ? path : "./" + path}"`
+}
+
 async function writeSource(items: RegistryItem[], source: string, overwrite: boolean) {
   const added: string[] = []
   const kept: string[] = []
-  for (const { target, content } of items.flatMap((item) => item.files ?? [])) {
-    if (!target?.startsWith("src/") || content === undefined) throw new Error(`Unexpected registry file ${target}.`)
+  for (const { target, content: published } of items.flatMap((item) => item.files ?? [])) {
+    if (!target?.startsWith("src/") || published === undefined) throw new Error(`Unexpected registry file ${target}.`)
     const path = join(source, target.slice(4))
     if (relative(source, path).startsWith("..")) throw new Error(`Unexpected registry file ${target}.`)
+    const content = relativeImports(published, path, source)
     if (existsSync(path)) {
-      if ((await readFile(path, "utf8")) === content) continue
+      if ([content, published].includes(await readFile(path, "utf8"))) continue
       if (!overwrite) {
         kept.push(path)
         continue
@@ -126,16 +163,19 @@ export async function add(args: string[]) {
     )
     const manager = Object.entries(LOCKFILES).find(([file]) => nearest(file, dirname(source)))?.[1] ?? "npm install"
     const install = packages.length ? `${manager} ${packages.join(" ")}` : null
-    Object.assign(report, { framework, tokens, items: names, added, kept, install })
+    const { configured, step } = framework === "solid" ? await shareCore(dirname(source)) : {}
+    const theme = added.find((path) => /[\\/]styles[\\/]sodium(-tailwind)?\.css$/.test(path))
+    const steps = [step, theme && themeStep(theme, source)].filter((text) => text !== undefined)
+    Object.assign(report, { framework, tokens, items: names, added, kept, configured, install, steps })
     if (!values.json) {
-      const theme = added.find((path) => /[\\/]styles[\\/]sodium(-tailwind)?\.css$/.test(path))
       const shown = (path: string) => relative(process.cwd(), path)
       console.log(added.length ? `Added ${added.length} files for ${framework}` : "No new files to add")
       for (const path of added) console.log("  " + shown(path))
       if (kept.length) console.log("Kept your edited copies. Use --overwrite to replace them")
       for (const path of kept) console.log("  " + shown(path))
+      if (configured) console.log(`Updated ${shown(configured)} so UI SDK loads once in development`)
       if (install) console.log("Install the packages\n  " + install)
-      if (theme) console.log(`Import ${shown(theme)} once in your app. Setup: ${client.baseUrl}/docs`)
+      for (const text of steps) console.log(text)
     }
   }
   if (films.length) {

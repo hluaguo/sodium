@@ -113,6 +113,7 @@ export function present<T extends Motion>(motion:T,settings:Framing={}):Framed<T
   const picture=film.picture??motion.draw
   const {width:w,height:h}=dimensions(ratio,ratio==="16:9"?1600:1080)
   const original=ratio==="16:9"&&!style.camera?.length
+  const span=fit==="cover"?Math.min(1600,900*w/h):1600
   let frame:HTMLCanvasElement|undefined
   return {
     ...motion,ratio,picture,
@@ -130,7 +131,7 @@ export function present<T extends Motion>(motion:T,settings:Framing={}):Framed<T
         try{
           a.setTransform(density/1600,0,0,density/1600,0,0)
           a.clearRect(0,0,1600,900)
-          picture(a,t,p)
+          picture(a,t,{...p,span})
         }finally{a.restore()}
         c.save()
         c.scale(1600/w,900/h)

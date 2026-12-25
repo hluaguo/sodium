@@ -1,9 +1,9 @@
-import { TAU, type Motion } from "../shared/frame.ts"
+import { TAU, piece } from "../shared/frame.ts"
 import { ground, props, set, soft } from "../shared/studio.ts"
 
 const length = 9
 const rings = [[42, 4.5, 3, 9], [56, 4.5, 13, 8], [56, 4.5, 26, 4], [74, 9, 6, 12], [74, 9, 22, 5], [101, 18, 0, 7], [101, 18, 11, 10], [146, 36, 4, 9], [146, 36, 18, 8], [227, 72, 9, 6], [227, 72, 21, 5]]
-const motion: Motion = {
+const motion = piece({
   id: "swiss-arcs",
   name: "Swiss Arcs",
   layer: "Motions",
@@ -44,5 +44,5 @@ const motion: Motion = {
       set(c, value, 390, 774 + i * 32, 24, p.ink, { ...type, align: "right" })
     }
   },
-}
+})
 export default motion

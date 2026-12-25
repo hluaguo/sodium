@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node ../node_modules/vite/bin/vite.js",
     "build": "node ../node_modules/vite/bin/vite.js build && node ../node_modules/vite/bin/vite.js build --mode offline && node kit/scripts/build.ts",
+    "scores": "node kit/scripts/scores.ts",
     "posters": "node kit/scripts/posters.mjs",
     "preview": "node ../node_modules/vite/bin/vite.js preview",
     "frames": "node kit/scripts/frames.mjs",

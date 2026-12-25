@@ -1,6 +1,5 @@
 import { blend, ground, set } from "../shared/studio.ts"
-import {  } from "../shared/fonts.ts"
-import { clamp, mix, TAU, type Motion } from "../shared/frame.ts"
+import { clamp, mix, TAU, piece } from "../shared/frame.ts"
 import { slide, surfaceRect as rect } from "../shared/layout.ts"
 import { T, product, contact, label } from "../shared/product.ts"
 
@@ -323,7 +322,7 @@ const model = product(({ object, camera, scene, key, rim, fill }) => {
   }
 })
 
-const piece: Motion = {
+const motion = piece({
   id: "shell-form",
   name: "Shell Form",
   layer: "Sculptures",
@@ -363,5 +362,5 @@ const piece: Motion = {
     set(c, p.title, 250, 474, 46, blend("#2a211c", "#f0dcc0", on), { font: "book" })
     set(c, p.subtitle, 251, 508, 24, blend("#2a211c", "#f0dcc0", on), { font: "book", italic: true })
   },
-}
-export default piece
+})
+export default motion

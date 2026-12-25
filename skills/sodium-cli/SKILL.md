@@ -25,7 +25,7 @@ npx sodium-mcp add copy-button
 npx sodium-mcp add sign-in curve-editor --framework react --tokens tailwind --json
 ```
 
-`add` copies components, blocks, templates, primitives and frames with their dependencies into `./src`. Set another folder with `--to`. Check `kept` in the JSON for files the user edited and leave them alone unless asked to use `--overwrite`. Run the `install` command from the report. If `--help` does not list `add`, run `npx sodium-mcp@latest`.
+`add` copies components, blocks, templates, primitives and frames with their dependencies into `./src`. Set another folder with `--to`. Check `kept` in the JSON for files the user edited and leave them alone unless asked to use `--overwrite`. Run the `install` command from the report, then follow each entry in `steps`. If `--help` does not list `add`, run `npx sodium-mcp@latest`.
 
 ## Check a running page
 

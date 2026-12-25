@@ -1,5 +1,5 @@
 import { ground, set } from "../shared/studio.ts"
-import { TAU, cover, isStaticImage, mix, type Motion, type FrameProps } from "../shared/frame.ts"
+import { type FrameProps, TAU, cover, isStaticImage, mix, piece } from "../shared/frame.ts"
 import { slide, type Pen as C } from "../shared/layout.ts"
 import { fonts } from "../shared/fonts.ts"
 import { T, product, label } from "../shared/product.ts"
@@ -306,7 +306,7 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     scene.environmentRotation.y = 1.82 + 0.95 * extend + t * 0.42
   }
 })
-const motion: Motion = {
+const motion = piece({
   id: "brass-telescope",
   name: "Brass Telescope",
   layer: "Sculptures",
@@ -345,5 +345,5 @@ const motion: Motion = {
     set(c, p.title, 100, 118, 34, p.ink, { font: "fell" })
     set(c, p.subtitle, 100, 148, 23, p.ink, { font: "fell", italic: true })
   },
-}
+})
 export default motion

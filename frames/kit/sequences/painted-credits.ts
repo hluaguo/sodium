@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { cover, mix, type Motion } from "../shared/frame.ts"
+import { cover, mix, piece } from "../shared/frame.ts"
 import { alpha, at, baked, clipped, disc, fitted, ground, hash, props, set, sheet, step, type Pen } from "../shared/studio.ts"
 
 const art = artwork({
@@ -68,7 +68,7 @@ function reflections(c: Pen, s: number, left: number, color: string) {
   }
 }
 
-const motion: Motion = {
+const motion = piece({
   id: "painted-credits",
   name: "Painted Credits",
   layer: "Sequences",
@@ -137,5 +137,5 @@ const motion: Motion = {
     c.fillRect(0, 0, 1600, bar)
     c.fillRect(0, 900 - bar, 1600, bar)
   },
-}
+})
 export default motion

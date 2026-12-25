@@ -12,20 +12,17 @@
     background: var(--sd-muted);
     color: var(--sd-fg);
     font-size: var(--sd-text-sm);
-    max-width: 80%;
+    max-width: 85%;
     justify-self: end;
+    overflow-wrap: anywhere;
   }
 
   [data-block-response] {
     display: grid;
-    gap: 0.25rem;
-    max-width: 88%;
-  }
-
-  [data-block-response] strong {
-    font-size: var(--sd-text-xs);
-    font-weight: 600;
-    color: var(--sd-muted-fg);
+    gap: 0.75rem;
+    max-width: 40rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   [data-block-response] p {
@@ -45,6 +42,8 @@
 
   [data-block-dock]:focus-within {
     border-color: var(--sd-ring);
+  }
+  [data-block-dock]:has([data-slot="token-input-editor"]:focus-visible, [data-slot="textarea"]:focus-visible) {
     outline: 2px solid var(--sd-ring);
     outline-offset: 2px;
   }
@@ -52,33 +51,8 @@
   [data-block-dock-bar] {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-    padding: 0.5rem 0.75rem;
-  }
-
-  [data-sodium-block="agent-composer"] [data-block-dock-bar] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.25rem;
-    align-items: end;
-  }
-  [data-sodium-block="agent-composer"] [data-block-dock-bar] > [data-block-actions] {
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    gap: 0.25rem;
-  }
-  [data-sodium-block="agent-composer"] [data-block-clear-request] {
-    padding-inline: 0.5rem;
-  }
-  [data-sodium-block="agent-composer"] [data-block-send-request] {
-    min-width: 6.5rem;
-  }
-  @container sd-agent-composer (max-width: 23rem) {
-    [data-sodium-block="agent-composer"] [data-block-dock-bar] {
-      grid-template-columns: minmax(0, 1fr);
-      align-items: start;
-    }
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.5rem;
   }
 }

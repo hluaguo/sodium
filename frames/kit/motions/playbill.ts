@@ -1,4 +1,4 @@
-import { type Motion } from "../shared/frame.ts"
+import { piece } from "../shared/frame.ts"
 import { baked, fitted, ground, hash, multiply, pixels, press, props, rgb, rule, set, shade, sheet, step } from "../shared/studio.ts"
 
 const length = 9
@@ -41,7 +41,7 @@ const bill = baked((ink: string, accent: string, title: string, subtitle: string
     return press(canvas, kind === "slab" || kind === "tall" ? 0.5 : 0.24, i + 2)
   })
 })
-const motion: Motion = {
+const motion = piece({
   id: "playbill",
   name: "Playbill",
   layer: "Motions",
@@ -81,5 +81,5 @@ const motion: Motion = {
       }
     })
   },
-}
+})
 export default motion

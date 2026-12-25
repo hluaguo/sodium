@@ -277,24 +277,38 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
                   </dl>
                 </div>
                 <div data-sd-analytics-insights="">
-                  <section data-slot="site-analytics-funnel">
-                    <h2 data-slot="site-analytics-subtitle">Conversion funnel</h2>
-                    <ol>
-                      <For each={report().summary} keyed={(metric) => metric.id}>
-                        {(metric) => (
-                          <li data-current={metric().id === view().metric ? "" : undefined}>
-                            <span data-sd-analytics-step="">
-                              <span>{metric().label}</span>
-                              <span data-sd-analytics-ratio="">{metric().ratio}</span>
-                              <AnimatedNumber label={metric().label + " in funnel"} value={metric().value} />
-                            </span>
-                            <span data-sd-analytics-track="" aria-hidden="true">
-                              <span style={{ transform: "scaleX(" + metric().weight + ")" }} />
-                            </span>
-                          </li>
-                        )}
-                      </For>
-                    </ol>
+                  <section data-slot="site-analytics-conversion">
+                    <header>
+                      <h2 data-slot="site-analytics-subtitle">Conversion by source</h2>
+                      <Show when={report().conversion.average}>
+                        <span>Average {report().conversion.average}</span>
+                      </Show>
+                    </header>
+                    <Show
+                      when={report().conversion.rows.length}
+                      fallback={<p data-sd-analytics-empty="">No visits in this period.</p>}
+                    >
+                      <ol
+                        data-filtered={view().source ? "" : undefined}
+                        style={{ "--_average": report().conversion.averageWeight }}
+                      >
+                        <For each={report().conversion.rows} keyed={(row) => row.id}>
+                          {(row) => (
+                            <li
+                              data-above={row().above ? "" : undefined}
+                              data-current={row().id === view().source ? "" : undefined}
+                              title={row().detail}
+                            >
+                              <span>{row().id}</span>
+                              <span data-sd-analytics-track="" aria-hidden="true">
+                                <span style={{ transform: "scaleX(" + row().weight + ")" }} />
+                              </span>
+                              <span>{row().rate}</span>
+                            </li>
+                          )}
+                        </For>
+                      </ol>
+                    </Show>
                   </section>
                   <section data-slot="site-analytics-rhythm">
                     <header>

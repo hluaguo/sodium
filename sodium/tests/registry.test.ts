@@ -1,4 +1,5 @@
-import { projectItem } from "../registry/contracts.ts"
+import { createWorkflowRun, type Step } from "../registry/shared/lib/sodium-workflow-editor.ts"
+import { createVoiceSession } from "../registry/shared/lib/sodium-voice-session.ts"
 import { compileDistribution, digest } from "../scripts/distribution.ts"
 import { createCatalog } from "../registry/graph.ts"
 import assert from "node:assert/strict"
@@ -377,15 +378,6 @@ test("Agent Studio filters turns without losing decisions or merging repeated fi
     const steps = [...turns[1].steps, { id: "check", title: "Check build", status }]
     assert.equal(threadSummary({ ...thread, turns: [{ ...turns[1], steps }] }).status, status)
   }
-})
-
-test("The site catalog applies the desktop viewport only to items that opt in", () => {
-  const studio = projectItem(registry.find((entry) => entry.name === "agent-studio")!)
-  const fleet = projectItem(registry.find((entry) => entry.name === "fleet-board")!)
-  assert.equal(studio.viewport, "desktop")
-  assert.equal(projectItem(registry.find((entry) => entry.name === "execution-inspector")!).viewport, "desktop")
-  assert.equal(fleet.viewport, "desktop")
-  assert.equal(projectItem(registry.find((entry) => entry.name === "project-board")!).viewport, undefined)
 })
 
 const previewPin: DesignPin = {
@@ -828,13 +820,13 @@ test("each block installs its own styles alongside the common shell", () => {
 
 test("block examples own their sample records and simulated replies", () => {
   const fixtures = {
-    "agent-composer": "Draft prepared. Review the project milestones",
-    "agent-workspace": "Summarize the brief.",
+    "agent-composer": "opening-hours.test.ts",
+    "agent-workspace": "Pottery demonstration",
     "execution-inspector": "RUN-0248",
     "approval-inbox": "AR-104",
     "evaluation-dashboard": "EV-01",
-    "document-processing-desk": "invoice-1042.pdf",
-    "usage-dashboard": "684000",
+    "document-processing-desk": "concert-catering.pdf",
+    "usage-dashboard": "Re-index the help center",
     "workflow-editor": "Receive request",
     "audit-log": "evt_8f2a41",
     "account-settings": "Firefox on macOS",
@@ -856,6 +848,16 @@ test("block examples own their sample records and simulated replies", () => {
       for (const record of Object.values(fixtures))
         assert.ok(!code.includes(record), `${path} contains fixture ${record}`)
     }
+  }
+})
+
+test("each framework publishes shadcn settings that point @sodium at its own registry", () => {
+  for (const framework of FRAMEWORKS) {
+    const { registries } = json(`r/${framework}/components.json`)
+    assert.ok(
+      registries["@sodium"].endsWith(`/r/${framework}/{name}.json`),
+      "shadcn resolves @sodium to the React registry unless a project says otherwise",
+    )
   }
 })
 
@@ -1018,7 +1020,7 @@ for (const framework of FRAMEWORKS) {
         type: item.type,
         title: item.title,
         description: item.description,
-        meta: { layer: item.layer, ...(item.viewport && { viewport: item.viewport }) },
+        meta: { layer: item.layer },
         files: filesFor(item, framework).map(({ path, target }) => ({
           path: `registry/${path}`,
           type: item.type,
@@ -1030,13 +1032,13 @@ for (const framework of FRAMEWORKS) {
       index.items.map((item: { name: string; meta: { layer: string | null; viewport?: string } }) => [
         item.name,
         item.meta.layer,
-        item.meta.viewport,
       ]),
-      registry.map((item) => [item.name, item.layer, item.viewport]),
+      registry.map((item) => [item.name, item.layer]),
     )
     const expectedFiles = [
       "registry.json",
       "index.json",
+      "components.json",
       "llms-full.txt",
       ...registry.map((item) => `${item.name}.json`),
       ...registry.filter((item) => item.layer).map((item) => `${item.name}.md`),
@@ -1045,7 +1047,6 @@ for (const framework of FRAMEWORKS) {
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
       assert.equal(generated.meta.layer, item.layer)
-      assert.equal(generated.meta.viewport, item.viewport)
       assert.deepEqual(generated.dependencies, dependenciesFor(item, framework))
       if (item.type === "registry:ui") {
         assert.ok(resolveDependencies(item.name).some((dep) => dep.name === "theme"))
@@ -1308,4 +1309,61 @@ test("compiled releases are reproducible and example installation plans stay sep
     assert.ok(!dialog.registryDependencies.some((url: string) => url.endsWith("/input.json")))
     assert.deepEqual(json(`r/${fw}/input.json`).meta.demos.variants["with-button"], ["button"])
   }
+})
+
+test("voice session leaves the connecting state when the call cannot connect", async () => {
+  const session = createVoiceSession(
+    () => ({ respond: () => "", connect: () => Promise.reject(new Error("offline")) }),
+    () => {},
+  )
+  session.start()
+  session.say("Hello")
+  await new Promise(setImmediate)
+  const { state, failed, turns } = session.snapshot()
+  assert.deepEqual({ state, failed, turns }, { state: "disconnected", failed: true, turns: [] })
+})
+
+test("workflow preview waits at review, returns to the writer and finishes after approval", async () => {
+  const step = (id: string, kind: Step["kind"]): Step => ({ id, name: id, kind, instruction: id })
+  const steps = [step("ask", "input"), step("draft", "transform"), step("check", "review"), step("send", "output")]
+  const calls: string[] = []
+  const run = createWorkflowRun(() => {})
+  const settle = () => new Promise(setImmediate)
+  run.start(steps, ({ id }, { revision }) => {
+    calls.push(id + revision)
+    return id
+  })
+  await settle()
+  assert.equal(run.snapshot().status, "waiting")
+  run.sendBack()
+  await settle()
+  assert.deepEqual(calls, ["ask0", "draft0", "draft1"])
+  run.approve()
+  run.approve()
+  await settle()
+  assert.equal(run.snapshot().status, "done")
+  assert.deepEqual(calls, ["ask0", "draft0", "draft1", "send1"])
+})
+
+test("heatmap labels every month at the week holding its first day", async () => {
+  const { buildHeatmapGrid } = await import("../registry/shared/lib/sodium-activity-heatmap.ts")
+  const data = Array.from({ length: 180 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 5, 4 + index)).toISOString().slice(0, 10),
+    count: index % 5,
+  }))
+  const grid = buildHeatmapGrid(data, { value: "180d", label: "180d", days: 180 })
+  assert.deepEqual(
+    grid.months.map((month) => month.label),
+    ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"],
+  )
+  for (const month of grid.months.slice(1))
+    assert.ok(grid.weeks[month.weekIndex]!.some((cell) => cell.date.endsWith("-01")))
+})
+
+test("a degraded service never reports full uptime", async () => {
+  const { uptime } = await import("../registry/shared/lib/sodium-status-page.ts")
+  const incident = { id: "slow", service: "hooks", title: "Slow", impact: "degraded" as const, date: "", updates: [] }
+  const service = { id: "hooks", name: "Webhooks" }
+  assert.ok(uptime(service, [{ ...incident, daysAgo: 0, minutes: 1 }], "90") < 100)
+  assert.equal(uptime(service, [], "90"), 100)
 })

@@ -8,7 +8,7 @@ export type BackboneOptions = {
   name?: string
   duration?: number
   fps?: number
-  props?: Partial<Omit<FrameProps, "images">>
+  props?: Partial<Omit<FrameProps, "images" | "span">>
   /** Move gestures in film time. Offsets can refer to other gestures. */
   marks?: Record<string, Time>
   /** Play another piece inside a named recording slot for the life of that slot. */

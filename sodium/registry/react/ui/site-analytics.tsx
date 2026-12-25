@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useState } from "react"
+import { useMemo, useState, type CSSProperties } from "react"
 import { downloadText } from "@/lib/sodium-download-text"
 import {
   csvHeader,
@@ -260,22 +260,34 @@ export function SiteAnalytics(props: SiteAnalyticsProps = {}) {
                 </dl>
               </div>
               <div data-sd-analytics-insights="">
-                <section data-slot="site-analytics-funnel">
-                  <h2 data-slot="site-analytics-subtitle">Conversion funnel</h2>
-                  <ol>
-                    {report.summary.map((metric) => (
-                      <li key={metric.id} data-current={metric.id === view.metric ? "" : undefined}>
-                        <span data-sd-analytics-step="">
-                          <span>{metric.label}</span>
-                          <span data-sd-analytics-ratio="">{metric.ratio}</span>
-                          <AnimatedNumber label={metric.label + " in funnel"} value={metric.value} />
-                        </span>
-                        <span data-sd-analytics-track="" aria-hidden="true">
-                          <span style={{ transform: "scaleX(" + metric.weight + ")" }} />
-                        </span>
-                      </li>
-                    ))}
-                  </ol>
+                <section data-slot="site-analytics-conversion">
+                  <header>
+                    <h2 data-slot="site-analytics-subtitle">Conversion by source</h2>
+                    {report.conversion.average && <span>Average {report.conversion.average}</span>}
+                  </header>
+                  {report.conversion.rows.length ? (
+                    <ol
+                      data-filtered={view.source ? "" : undefined}
+                      style={{ "--_average": report.conversion.averageWeight } as CSSProperties}
+                    >
+                      {report.conversion.rows.map((row) => (
+                        <li
+                          key={row.id}
+                          data-above={row.above ? "" : undefined}
+                          data-current={row.id === view.source ? "" : undefined}
+                          title={row.detail}
+                        >
+                          <span>{row.id}</span>
+                          <span data-sd-analytics-track="" aria-hidden="true">
+                            <span style={{ transform: "scaleX(" + row.weight + ")" }} />
+                          </span>
+                          <span>{row.rate}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p data-sd-analytics-empty="">No visits in this period.</p>
+                  )}
                 </section>
                 <section data-slot="site-analytics-rhythm">
                   <header>

@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
 import { ground, measure, props, set } from "../shared/studio.ts"
 
 const length = 8
@@ -9,7 +9,7 @@ const photos = artwork({
   coat: new URL("../assets/photos/coat.webp", import.meta.url),
 })
 const type = { font: "swiss", weight: 500 } as const
-const motion: Motion = {
+const motion = piece({
   id: "picture-headline",
   name: "Picture Headline",
   layer: "Motions",
@@ -35,18 +35,19 @@ const motion: Motion = {
     const s = t * length,
       own = [photos.images.dive, photos.images.poppies, photos.images.coat],
       lines = p.title.split("|").map((line) => line.trim().split("/").map((part) => part.trim())),
-      gap = 26
+      gap = 26,
+      span = p.span ?? 1600
     let size = 216
     const picture = (k: number) => size * k
     const total = (line: string[]) => line.reduce((n, part) => n + measure(c, part, size, { ...type, track: -size * 0.045 }), 0) + (line.length - 1) * (picture(1.5) + gap * 2)
-    size *= Math.min(1, 1500 / Math.max(...lines.map(total)))
+    size *= Math.min(1, (span - 100) / Math.max(...lines.map(total)))
     const track = -size * 0.045,
       lead = size * 1.06,
       top = 450 - (lines.length * lead) / 2 + size * 0.83
     ground(c, p.paper)
     let n = 0
     for (const [row, line] of lines.entries()) {
-      let x = 50
+      let x = 850 - span / 2
       const y = top + row * lead
       for (const [i, part] of line.entries()) {
         if (i) {
@@ -73,5 +74,5 @@ const motion: Motion = {
       }
     }
   },
-}
+})
 export default motion

@@ -11,7 +11,7 @@ html[data-template-expanded] .site-chrome {
   min-width: 0;
 }
 
-.fit-preview-frame :is(.full-page-body, .desktop-canvas) {
+.fit-preview-frame .full-page-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
@@ -131,12 +131,4 @@ html[data-template-expanded] .site-chrome {
 
 .full-page-host[data-expanded] [data-sd-agent-shell] {
   border: 0;
-}
-
-.full-page-host[data-expanded] .desktop-notice:not([data-open]) {
-  min-height: calc(100dvh - 2.5rem);
-}
-
-.full-page-host[data-expanded] .desktop-notice[data-open] + .desktop-scroll .desktop-canvas {
-  --sd-agent-height: calc(100dvh - 6.25rem);
 }

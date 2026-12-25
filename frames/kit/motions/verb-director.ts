@@ -1,4 +1,4 @@
-import { TAU, clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, cover, mix, piece } from "../shared/frame.ts"
 import { alpha, at, baked, clipped, disc, fbm, ground, path, pixels, props, rule, set, soft, step, type Pen } from "../shared/studio.ts"
 
 const frames = 80
@@ -87,7 +87,7 @@ const drawings = [
     c.restore()
   },
 ]
-const motion: Motion = {
+const motion = piece({
   id: "verb-director",
   name: "Verb Director",
   layer: "Motions",
@@ -130,5 +130,5 @@ const motion: Motion = {
     disc(c, 240, 410 + picked * 44, 5, p.accent)
     set(c, p.subtitle, 236, 700, 21, p.ink, { ...type, italic: true })
   },
-}
+})
 export default motion

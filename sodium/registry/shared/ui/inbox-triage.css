@@ -110,6 +110,9 @@
     font-variant-numeric: tabular-nums;
     text-align: end;
   }
+  [aria-pressed="true"] > [data-sd-inbox-filter-count] {
+    color: inherit;
+  }
 
   [data-slot="inbox-triage-body"] {
     display: grid;

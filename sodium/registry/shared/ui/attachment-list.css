@@ -31,6 +31,15 @@
       color: var(--sd-muted-fg);
       transition: opacity var(--sd-duration-fast) var(--sd-ease);
     }
+    & > img {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+      margin-inline-start: -0.125rem;
+      border-radius: 0.25rem;
+      object-fit: cover;
+      transition: opacity var(--sd-duration-fast) var(--sd-ease);
+    }
     & > span {
       overflow: hidden;
       font-weight: 500;
@@ -80,7 +89,7 @@
     inset-inline-start: 0.25rem;
     margin-block: auto;
   }
-  [data-slot="attachment-list-item"]:has(> [data-slot="button"]):is(:hover, :focus-within) > svg {
+  [data-slot="attachment-list-item"]:has(> [data-slot="button"]):is(:hover, :focus-within) > :is(svg, img) {
     opacity: 0;
   }
 
@@ -95,7 +104,7 @@
     [data-slot="attachment-list"] [data-slot="button"] {
       opacity: 1;
     }
-    [data-slot="attachment-list-item"]:has(> [data-slot="button"]) > svg {
+    [data-slot="attachment-list-item"]:has(> [data-slot="button"]) > :is(svg, img) {
       opacity: 0;
     }
   }

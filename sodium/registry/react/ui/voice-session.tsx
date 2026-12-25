@@ -3,9 +3,11 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import {
   createVoiceSession,
   formatCallTime,
+  suggestedLines,
   type VoiceSession as VoiceSessionEngine,
   type VoiceSessionOptions,
   type VoiceSessionSnapshot,
+  type VoiceSuggestions,
   type VoiceTurn,
 } from "@/lib/sodium-voice-session"
 import { Button } from "./button"
@@ -19,7 +21,9 @@ export type { VoiceTurn }
 
 export type VoiceSessionProps = Pick<VoiceSessionOptions, "greeting" | "respond" | "connect" | "onStart" | "onEnd"> & {
   title?: string
-  suggestions?: string[]
+  description?: string
+  suggestions?: VoiceSuggestions
+  summary?: (turns: readonly VoiceTurn[]) => string | undefined
   defaultTranscriptOpen?: boolean
 }
 
@@ -52,16 +56,22 @@ export function VoiceSession(props: VoiceSessionProps) {
   const live = snap.state !== "disconnected"
   const name = props.title ?? "Voice agent"
   const last = snap.turns.findLast((turn) => turn.shown !== "")
-  const caption =
-    snap.state === "connecting" && !last
-      ? "Connecting"
+  const caption = snap.failed
+    ? "The call did not connect. Try again."
+    : snap.state === "connecting" && !last
+      ? "Connecting…"
       : !live
         ? snap.ended
-          ? "Call ended"
-          : "Ready to call"
+          ? (props.summary?.(snap.turns) ?? "Call ended")
+          : (props.description ?? "Ask a question out loud.")
         : last
           ? last.shown + (last.interrupted ? "…" : "")
           : ""
+  const lines = snap.ended ? [] : suggestedLines(props.suggestions, snap.turns)
+  const speak = (line: string) => {
+    if (!live) engine.start()
+    engine.say(line, true)
+  }
   const send = (event: FormEvent) => {
     event.preventDefault()
     engine.say(draft)
@@ -72,6 +82,8 @@ export function VoiceSession(props: VoiceSessionProps) {
     <section
       data-slot="voice-session"
       data-state={snap.state}
+      data-hearing={snap.hearing ? "" : undefined}
+      data-ended={!live && snap.ended ? "" : undefined}
       data-transcript={open ? "open" : "closed"}
       aria-labelledby={`${id}-title`}
     >
@@ -80,13 +92,14 @@ export function VoiceSession(props: VoiceSessionProps) {
           {name}
         </h2>
         <span data-slot="voice-session-time">
-          {live && snap.state !== "connecting" ? formatCallTime(snap.elapsed) : snap.ended ? "Ended" : ""}
+          {live && snap.state !== "connecting" ? formatCallTime(snap.elapsed) : ""}
+          {!live && snap.ended ? `Call ended, ${formatCallTime(snap.elapsed)}` : ""}
         </span>
       </header>
 
       <div data-slot="voice-session-stage">
         <div data-slot="voice-session-orb">
-          <VoiceVisualizer state={snap.state} levels={snap.levels} size="lg" label={name} />
+          <VoiceVisualizer state={snap.state} levels={snap.levels} bars={snap.levels.length} size="lg" label={name} />
         </div>
         <p
           data-slot="voice-session-caption"
@@ -110,33 +123,29 @@ export function VoiceSession(props: VoiceSessionProps) {
                 ))}
             </ol>
           </Conversation>
-          <form data-slot="voice-session-compose" onSubmit={send}>
-            <Input
-              aria-label="Message"
-              placeholder="Type instead"
-              value={draft}
-              onValueChange={(value) => setDraft(value)}
-              disabled={!live}
-            />
-            <Button type="submit" size="icon" variant="ghost" aria-label="Send message" disabled={!live}>
-              <svg viewBox="0 0 16 16" {...icon}>
-                <path d="M8 13V3m-4 4 4-4 4 4" />
-              </svg>
-            </Button>
-          </form>
+          {snap.ended ? null : (
+            <form data-slot="voice-session-compose" onSubmit={send}>
+              <Input
+                aria-label="Message"
+                placeholder="Type instead"
+                value={draft}
+                onValueChange={(value) => setDraft(value)}
+                disabled={!live}
+              />
+              <Button type="submit" size="icon" variant="ghost" aria-label="Send message" disabled={!live}>
+                <svg viewBox="0 0 16 16" {...icon}>
+                  <path d="M8 13V3m-4 4 4-4 4 4" />
+                </svg>
+              </Button>
+            </form>
+          )}
         </div>
       </div>
 
-      {props.suggestions?.length ? (
-        <div
-          data-slot="voice-session-say"
-          role="group"
-          aria-label="Say"
-          inert={!live}
-          aria-hidden={live ? undefined : "true"}
-        >
-          {props.suggestions.map((line) => (
-            <Button key={line} variant="outline" size="sm" disabled={snap.muted} onClick={() => engine.say(line)}>
+      {props.suggestions ? (
+        <div data-slot="voice-session-say" role="group" aria-label="Say">
+          {lines.map((line) => (
+            <Button key={line} variant="secondary" size="sm" disabled={snap.muted} onClick={() => speak(line)}>
               {line}
             </Button>
           ))}
@@ -148,7 +157,6 @@ export function VoiceSession(props: VoiceSessionProps) {
           variant="outline"
           aria-label="Microphone"
           pressed={!snap.muted}
-          disabled={!live}
           onPressedChange={(pressed) => engine.setMuted(!pressed)}
         >
           <svg viewBox="0 0 16 16" {...icon}>
@@ -157,22 +165,27 @@ export function VoiceSession(props: VoiceSessionProps) {
             {snap.muted ? <path d="m2.5 2.5 11 11" /> : null}
           </svg>
         </Toggle>
-        <Toggle
-          variant="outline"
-          aria-label="Transcript"
-          pressed={open}
-          onPressedChange={(pressed) => setOpen(pressed)}
-        >
-          <svg viewBox="0 0 16 16" {...icon}>
-            <path d="M3 4.5h10M3 8h10M3 11.5h6" />
-          </svg>
-        </Toggle>
+        {live || snap.ended ? (
+          <Toggle
+            variant="outline"
+            aria-label="Transcript"
+            pressed={open}
+            onPressedChange={(pressed) => setOpen(pressed)}
+          >
+            <svg viewBox="0 0 16 16" {...icon}>
+              <path d="M3 4.5h10M3 8h10M3 11.5h6" />
+            </svg>
+          </Toggle>
+        ) : null}
         <Button
           data-sd-voice-call=""
           variant={live ? "danger" : "primary"}
           onClick={() => (live ? engine.end() : engine.start())}
         >
-          {live ? "End call" : "Start call"}
+          <svg viewBox="0 0 16 16" data-sd-voice-phone="" {...icon}>
+            <path d="M5.6 2.5H3.7c-.7 0-1.2.6-1.2 1.3 0 5.4 4.3 9.7 9.7 9.7.7 0 1.3-.5 1.3-1.2v-1.9l-3-1.2-1.2 1.4a8.3 8.3 0 0 1-3.9-3.9l1.4-1.2z" />
+          </svg>
+          {live ? "End call" : snap.ended ? "Call again" : "Start call"}
         </Button>
       </div>
     </section>

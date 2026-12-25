@@ -35,7 +35,6 @@ export function compileDistribution(framework: Framework) {
       files,
       meta: {
         layer: item.layer,
-        viewport: item.viewport,
         category: item.category,
         uiSdk: uiSdk.length ? uiSdk : undefined,
         framework: framework === "react" ? "react@19" : "solid@2",

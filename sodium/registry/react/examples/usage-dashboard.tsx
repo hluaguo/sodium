@@ -1,41 +1,74 @@
 "use client"
-import { UsageDashboard, type UsageData } from "@/components/ui/usage-dashboard"
+import { UsageDashboard, type UsageData, type UsageJob, type UsagePeriod } from "@/components/ui/usage-dashboard"
 
-const dailyUsage = [
-  61, 75, 83, 68, 92, 84, 58, 67, 102, 94, 87, 78, 95, 72, 310, 105, 98, 81, 66, 94, 82, 79, 125, 82, 90, 96, 102, 108,
-  88, 118,
-].map((tokens, index) => ({
-  date: new Date(Date.UTC(2026, 10, 7 + index)).toISOString().slice(0, 10),
-  tokens: tokens * 1000,
-}))
+const prices = { Swift: 9.6, Atlas: 19, Deep: 32 }
+type Model = keyof typeof prices
+const models: Model[] = ["Swift", "Atlas", "Deep"]
+
+const work: { name: string; model: Model; weekday: number; weekend: number }[] = [
+  { name: "Support replies", model: "Swift", weekday: 34, weekend: 21 },
+  { name: "Code review", model: "Atlas", weekday: 41, weekend: 6 },
+  { name: "Meeting summaries", model: "Atlas", weekday: 17, weekend: 0 },
+  { name: "Weekly report", model: "Deep", weekday: 9, weekend: 0 },
+]
+const busy = [4, 9, 2, 7, 11, 3, 6, 1, 8, 5, 10, 0, 7, 3, 9, 6, 2, 12, 4, 8, 1, 5, 10, 3, 7, 13, 9, 15, 6, 11]
+
+const jobs: UsageJob[] = busy.flatMap((extra, index) => {
+  const time = Date.UTC(2026, 10, 7 + index)
+  const date = new Date(time).toISOString().slice(0, 10)
+  const weekend = [0, 6].includes(new Date(time).getUTCDay())
+  const daily = work
+    .map(({ name, model, ...tokens }, row) => ({
+      date,
+      name,
+      model,
+      tokens: ((weekend ? tokens.weekend : tokens.weekday) + (row < 2 ? extra : 0)) * 1000,
+    }))
+    .filter((job) => job.tokens > 0)
+  return date === "2026-11-21"
+    ? [...daily, { date, name: "Re-index the help center", model: "Deep", tokens: 214_000 }]
+    : daily
+})
+
+const sum = (list: UsageJob[]) => list.reduce((total, job) => total + job.tokens, 0)
+const dates = [...new Set(jobs.map((job) => job.date))]
+
+function period(days: number, runs: number, quota: number): UsagePeriod {
+  const shown = dates.slice(-days)
+  const breakdown = models.map((label) => {
+    const tokens = sum(jobs.filter((job) => job.model === label && shown.includes(job.date)))
+    return { label, tokens, cost: (tokens / 1_000_000) * prices[label] }
+  })
+  return {
+    tokens: breakdown.reduce((total, row) => total + row.tokens, 0),
+    cost: breakdown.reduce((total, row) => total + row.cost, 0),
+    runs,
+    quota,
+    breakdown,
+    series: shown.map((date) => {
+      const day = jobs.filter((job) => job.date === date)
+      return {
+        date,
+        tokens: sum(day),
+        models: Object.fromEntries(models.map((label) => [label, sum(day.filter((job) => job.model === label))])),
+      }
+    }),
+  }
+}
 
 const usage: UsageData = {
-  "7": {
-    tokens: 684000,
-    cost: 12.48,
-    runs: 1284,
-    quota: 1000000,
-    series: dailyUsage.slice(-7),
-    breakdown: [
-      { label: "Swift", tokens: 220000, cost: 2.12 },
-      { label: "Atlas", tokens: 352000, cost: 6.72 },
-      { label: "Deep", tokens: 112000, cost: 3.64 },
-    ],
-  },
-  "30": {
-    tokens: 2840000,
-    cost: 49.62,
-    runs: 4920,
-    quota: 4000000,
-    series: dailyUsage,
-    breakdown: [
-      { label: "Swift", tokens: 940000, cost: 8.4 },
-      { label: "Atlas", tokens: 1500000, cost: 29.22 },
-      { label: "Deep", tokens: 400000, cost: 12.0 },
-    ],
+  "7": period(7, 1284, 1_000_000),
+  "30": period(30, 4920, 4_000_000),
+  jobs,
+  budget: {
+    label: "December limit",
+    limit: 2_500_000,
+    used: sum(jobs.filter((job) => job.date >= "2026-12-01")),
+    start: "2026-12-01",
+    end: "2027-01-01",
   },
 }
 
 export function Example() {
-  return <UsageDashboard data={usage} />
+  return <UsageDashboard data={usage} defaultPeriod="30" />
 }

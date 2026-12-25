@@ -33,6 +33,8 @@ const items = [
   "product-landing",
   "saas-landing",
   "event-landing",
+  "ai-chat",
+  "year-in-review",
 ]
 const root = new URL("../site/stills/", import.meta.url)
 const posters = new URL("../frames/kit/library/posters/", import.meta.url)
@@ -59,10 +61,10 @@ const page = await browser.newPage({
   colorScheme: "light",
   deviceScaleFactor: 1.5,
 })
-await page.goto(origin + "/library")
 for (const name of items) {
+  await page.goto(`${origin}/library?q=${name}`)
   const card = page
-    .locator(`.library-items > li[data-collection-key$=":${name}"]:not([data-collection-key^="frame"]) .library-media`)
+    .locator(`li[data-collection-key$=":${name}"]:not([data-collection-key^="frame"]) .shelf-media`)
     .first()
   await card.scrollIntoViewIfNeeded()
   await card.locator("[data-fit-ready]").waitFor()

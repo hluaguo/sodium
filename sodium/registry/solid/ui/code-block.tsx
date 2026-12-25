@@ -42,10 +42,12 @@ export function CodeBlock(props: CodeBlockProps) {
                   <For each={shown()} keyed={false}>
                     {(line, index) => (
                       <span data-sd-code-line="" data-highlighted={marked().has(index + 1) ? "" : undefined}>
-                        <For each={line()}>
-                          {(token) =>
-                            token.kind === "plain" ? token.text : <span data-token={token.kind}>{token.text}</span>
-                          }
+                        <For each={line()} keyed={false}>
+                          {(token) => (
+                            <Show when={token().kind !== "plain"} fallback={token().text}>
+                              <span data-token={token().kind}>{token().text}</span>
+                            </Show>
+                          )}
                         </For>
                       </span>
                     )}

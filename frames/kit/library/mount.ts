@@ -27,7 +27,7 @@ export function mountLibrary(main: HTMLElement, host: HTMLElement, { base, uiFor
     const signal = active.signal
     const back = previous !== undefined
     previous = slug
-    if (base === undefined) document.title = (piece?.name ?? (slug === "guide" ? "Quick start" : slug==="films"?"Direct with code":slug==="styles"?"Style index":"Motion library")) + " · Sodium Frames"
+    if (base === undefined) document.title = (piece?.name ?? (slug === "guide" ? "Quick start" : slug==="films"?"Direct with code":slug==="styles"?"Style index":slug==="make"?"Make a launch video":"Motion library")) + " · Sodium Frames"
     main.replaceChildren()
     host.dataset.page=piece?"piece":slug||"gallery"
     if (piece) {
@@ -40,6 +40,9 @@ export function mountLibrary(main: HTMLElement, host: HTMLElement, { base, uiFor
     } else if (slug === "styles") {
       const { styles } = await import("./styles.ts")
       if (!signal.aborted) await styles(main,signal,query)
+    } else if (slug === "make") {
+      const { make } = await import("./make.ts")
+      if (!signal.aborted) await make(main,signal,query)
     } else if (slug === "guide") {
       const { guide } = await import("./guide.ts")
       if (!signal.aborted) guide(main,signal)

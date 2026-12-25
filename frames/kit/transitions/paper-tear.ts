@@ -1,12 +1,12 @@
 import { pair } from "../shared/pair.ts"
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, fbm, hash, soft } from "../shared/studio.ts"
 
 const length = 2.4
 const shots = pair(new URL("../assets/photos/rooftops.webp", import.meta.url), new URL("../assets/photos/groyne.webp", import.meta.url))
 const tear = baked(() => Array.from({ length: 201 }, (_, i) => [900 * (i / 200), 780 + 90 * (fbm(i / 26, 3) - 0.5) + 34 * (fbm(i / 6, 9) - 0.5) + 5 * (hash(i, 2) - 0.5)] as const))
 const rim = baked(() => Array.from({ length: 201 }, (_, i) => 13 + 34 * fbm(i / 9, 21) + 9 * hash(i, 5)))
-const motion: Motion = {
+const motion = piece({
   id: "paper-tear",
   name: "Paper Tear",
   layer: "Transitions",
@@ -67,5 +67,5 @@ const motion: Motion = {
       c.restore()
     }
   },
-}
+})
 export default motion

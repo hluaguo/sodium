@@ -1,18 +1,55 @@
 import { useEffect, useState } from "react"
-import { UploadProgressCard, type UploadState } from "@/components/ui/upload-progress-card"
+import { UploadQueue, type UploadFile } from "@/components/ui/upload-progress-card"
 
-export function Example(props: { progress?: number; status?: UploadState } = {}) {
-  const [status, setStatus] = useState<UploadState>(props.status ?? "uploading")
-  useEffect(() => setStatus(props.status ?? "uploading"), [props.status])
+const initial: UploadFile[] = [
+  { id: "film", name: "launch-film.mp4", size: 184_000_000, progress: 62, status: "error", error: "Connection lost" },
+  { id: "photos", name: "press-photos.zip", size: 48_600_000, progress: 100 },
+  { id: "guidelines", name: "brand-guidelines.pdf", size: 6_200_000, progress: 100 },
+]
+
+export function Example() {
+  const [files, setFiles] = useState(initial)
+  const update = (id: string, change: Partial<UploadFile>) =>
+    setFiles((list) => list.map((file) => (file.id === id ? { ...file, ...change } : file)))
+
+  const sending = files.some((file) => file.status === "uploading")
+  useEffect(() => {
+    if (!sending) return
+    const timer = setInterval(
+      () =>
+        setFiles((list) =>
+          list.map((file) => {
+            if (file.status !== "uploading") return file
+            const progress = Math.min(100, file.progress + 1.5)
+            return { ...file, progress, status: progress === 100 ? "complete" : "uploading" }
+          }),
+        ),
+      100,
+    )
+    return () => clearInterval(timer)
+  }, [sending])
+
   return (
-    <div style={{ width: "min(100%, 20rem)", minWidth: 0 }}>
-      <UploadProgressCard
-        name="project-brief.pdf"
-        size="2.4 MB"
-        progress={props.progress ?? 64}
-        status={status}
-        onCancel={() => setStatus("canceled")}
-        onRetry={() => setStatus("uploading")}
+    <div style={{ width: "min(100%, 32rem)", minWidth: "0" }}>
+      <UploadQueue
+        label="Launch files"
+        files={files}
+        maxSize={500_000_000}
+        onAdd={(added) =>
+          setFiles((list) => [
+            ...added.map<UploadFile>((file) => ({
+              id: crypto.randomUUID(),
+              name: file.name,
+              size: file.size,
+              progress: 0,
+              status: "uploading",
+            })),
+            ...list,
+          ])
+        }
+        onCancel={(id) => update(id, { status: "canceled" })}
+        onRetry={(id) => update(id, { status: "uploading", error: undefined })}
+        onRemove={(id) => setFiles((list) => list.filter((file) => file.id !== id))}
       />
     </div>
   )

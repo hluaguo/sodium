@@ -37,25 +37,12 @@ function readStageText() {
   return parts.join("\n")
 }
 
-const desktopViewport = (name: string) =>
-  name === "agent-studio" || name === "execution-inspector"
-    ? { width: 1920, height: 1080 }
-    : { width: 1440, height: 810 }
+const studioViewport = { width: 1920, height: 1080 }
 
 async function checkBlockLayout(page: Page, item: (typeof components)[number]) {
-  const { name, viewport } = item
-  const desktop = viewport === "desktop"
-  const wide = desktopViewport(name)
-  const layouts = desktop
-    ? ([
-        [wide.width, "light"],
-        [wide.width, "dark"],
-        [1280, "light"],
-        [1280, "dark"],
-      ] as const)
-    : blockLayouts(name)
-  for (const [width, theme] of layouts) {
-    await page.setViewportSize({ width, height: desktop ? (width === wide.width ? wide.height : 800) : 900 })
+  const { name } = item
+  for (const [width, theme] of blockLayouts(name)) {
+    await page.setViewportSize({ width, height: 900 })
     await page.evaluate((theme) => {
       document.documentElement.dataset.theme = theme
     }, theme)
@@ -164,7 +151,7 @@ async function checkBlockLayout(page: Page, item: (typeof components)[number]) {
     restingExpanded,
   )
   await page.emulateMedia({ reducedMotion: "reduce" })
-  await page.setViewportSize({ width: 1280, height: desktop ? 800 : 900 })
+  await page.setViewportSize({ width: 1280, height: 900 })
   await page.evaluate(() => window.scrollTo(0, 0))
 }
 
@@ -740,61 +727,33 @@ async function checkAgentStudio(page: Page) {
   await button("Commit").press("Space")
   await expect(review).toContainText("Kept changes committed.")
 
-  await page.setViewportSize(desktopViewport("agent-studio"))
+  await page.setViewportSize(studioViewport)
   await expect(studio).toBeVisible()
 }
 
-async function checkDesktopNotice(page: Page, root: ReturnType<Page["locator"]> | Page = page) {
-  const notice = root.getByText("Designed for desktop (1024px+)", { exact: true })
-  const app = root.locator('[data-slot="agent-studio"]')
-  const peek = root.getByRole("button", { name: "Preview anyway" })
-  await expect(notice).toBeVisible()
-  await expect(app).toBeHidden()
-  await expect(peek).toHaveAttribute("aria-expanded", "false")
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await peek.press("Enter")
-  const hide = root.getByRole("button", { name: "Hide preview" })
-  await expect(hide).toHaveAttribute("aria-expanded", "true")
-  await expect(app).toBeVisible()
-  const scroll = root.getByRole("region", { name: /Desktop preview, scroll/ })
-  await hide.press("Tab")
-  await expect(scroll).toBeFocused()
-  await scroll.press("ArrowRight")
-  await expect.poll(() => scroll.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0)
-  assert.ok(await app.evaluate((node) => node.clientWidth >= 1024))
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  await hide.press("Space")
-  await expect(peek).toBeFocused()
-  await expect(app).toBeHidden()
-}
-
-async function checkDesktopPreview(page: Page) {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto("/templates/agent-studio")
-  await expect(page.locator(".component-doc .desktop-badge")).toHaveText("Desktop")
-  await expect(page.getByRole("button", { name: "Preview anyway" })).toBeVisible()
-  await page.evaluate(() => document.fonts.ready)
-  const copy = await page.getByRole("button", { name: "Copy code", exact: true }).boundingBox()
-  const chrome = await page.locator(".site-chrome").boundingBox()
-  assert.ok(copy && chrome && copy.y >= chrome.y + chrome.height, "The header covers the desktop demo's copy controls")
-  assert.ok(
-    await page
-      .locator(".footer-inner a")
-      .evaluateAll((links) => links.every((link) => link.getBoundingClientRect().height >= 24)),
-  )
+async function checkStudioPhone(page: Page) {
+  await page.setViewportSize({ width: 360, height: 740 })
   await page.goto("/preview?example=agent-studio")
-  await checkDesktopNotice(page)
-  await page.setViewportSize({ width: 1024, height: 800 })
   const studio = page.locator('[data-slot="agent-studio"]')
-  await expect(studio).toBeVisible()
-  await expect(page.locator(".desktop-notice")).toHaveCount(0)
-  await page.setViewportSize({ width: 1023, height: 800 })
-  await expect(page.getByRole("button", { name: "Preview anyway" })).toBeVisible()
+  await expect(studio.locator("[data-sd-agent-shell]")).toHaveAttribute("data-layout", "phone")
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await studio.locator("[data-sd-approval-actions] button").last().click()
+  await expect(studio.locator("[data-sd-approval-actions]")).toHaveCount(0)
+  await studio.getByRole("button", { name: "Toggle sidebar" }).click()
+  const close = studio.getByRole("button", { name: "Close sidebar" })
+  await expect(close).toBeFocused()
+  await close.press("Enter")
+  await expect(close).toHaveCount(0)
+  await expect(studio.getByRole("button", { name: "Toggle sidebar" })).toBeFocused()
+}
+
+async function checkTemplateStage(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto("/templates/agent-studio")
-  await checkDesktopNotice(page, page.locator(".component-doc"))
+  const canvas = page.locator(".template-viewport-canvas")
+  await expect.poll(() => canvas.evaluate((node) => (node as HTMLElement).offsetWidth)).toBe(390)
   await page.setViewportSize({ width: 1280, height: 800 })
-  await expect(studio).toBeVisible()
+  await expect.poll(() => canvas.evaluate((node) => (node as HTMLElement).offsetWidth)).toBe(1920)
   const expand = page.getByRole("button", { name: "Expand Agent Studio full page" })
   await expand.click()
   const region = page.getByRole("region", { name: "Agent Studio full page" })
@@ -817,7 +776,7 @@ async function checkDesktopPreview(page: Page) {
 }
 
 async function checkStudioActivity(page: Page) {
-  await page.setViewportSize(desktopViewport("agent-studio"))
+  await page.setViewportSize(studioViewport)
   await page.emulateMedia({ reducedMotion: "no-preference" })
   await page.goto("/preview?example=agent-studio")
   const studio = page.locator('[data-slot="agent-studio"]')
@@ -878,7 +837,7 @@ async function checkStudioActivity(page: Page) {
 }
 
 async function checkStudioTrace(page: Page) {
-  await page.setViewportSize(desktopViewport("agent-studio"))
+  await page.setViewportSize(studioViewport)
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/preview?example=agent-studio")
   const studio = page.locator('[data-slot="agent-studio"]')
@@ -1091,7 +1050,6 @@ async function checkStudioStarters(page: Page) {
   await page.goto("/preview?example=agent-studio")
   const studio = page.locator('[data-slot="agent-studio"]')
   await expect(studio).toBeVisible()
-  await expect(page.locator(".desktop-notice")).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: "reduce" })
   await studio.getByRole("button", { name: "New thread" }).click()
   assert.equal(await studio.evaluate(runningAnimations), 0)
@@ -1479,7 +1437,7 @@ type PreviewPage = { page: Page; errors: string[] }
 
 async function checkPreview({ page, errors }: PreviewPage, item: (typeof components)[number]) {
   if (usesClipboard(item.name)) await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
-  if (item.viewport === "desktop") await page.setViewportSize(desktopViewport(item.name))
+  if (item.name === "agent-studio") await page.setViewportSize(studioViewport)
   await page.goto(itemHref(item), { waitUntil: "domcontentloaded" })
   const demoPart = stage(page).locator("[data-slot]").first()
   await demoPart.waitFor({ state: "attached" })
@@ -1658,6 +1616,30 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     )
     assert.equal(await stage(page).getByRole("checkbox", { name: "Run tests" }).getAttribute("aria-checked"), "true")
   }
+  if (item.name === "reorder-list") {
+    const grip = await stage(page).locator("[data-sd-reorder-grip]").first().boundingBox()
+    const last = await stage(page).locator('[data-slot="reorder-list-item"]').last().boundingBox()
+    await page.mouse.move(grip!.x + grip!.width / 2, grip!.y + grip!.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(grip!.x + grip!.width / 2, last!.y + last!.height / 2 + 4, { steps: 8 })
+    await page.mouse.up()
+    await expect(stage(page).locator('[data-slot="reorder-list-item"]').last()).toHaveAttribute("data-id", "test")
+  }
+  if (item.name === "interactive-metric-card") {
+    const metric = stage(page).locator('[data-slot="animated-number"] [data-sd-number-readable]')
+    const total = Number((await metric.textContent())!.replaceAll(",", ""))
+    const chart = stage(page).getByRole("slider", { name: "Completed runs by day" })
+    await chart.focus()
+    await chart.press("Home")
+    let sum = 0
+    for (let day = 0; day < 7; day++) {
+      sum += Number(await metric.textContent())
+      await chart.press("ArrowRight")
+    }
+    assert.equal(sum, total, "The bars must add up to the headline")
+    await chart.blur()
+    await expect(metric).toHaveText("1,284")
+  }
   if (item.name === "image-compare") {
     const compare = stage(page).locator("[data-sd-image-compare-stage]")
     const slider = compare.getByRole("slider", { name: "Comparison position" })
@@ -1718,7 +1700,7 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
   }
   if (item.name === "collapsible-stack") {
     assert.equal(await stage(page).locator('[data-slot="collapsible-stack-item"]').count(), 3)
-    assert.ok(await stage(page).getByRole("button", { name: "Restore" }).isVisible())
+    assert.ok(await stage(page).getByRole("button", { name: "Undo" }).isVisible())
   }
   if (item.name === "reaction-bar") {
     assert.equal(await stage(page).getByRole("button", { name: "Like" }).getAttribute("aria-pressed"), "true")
@@ -1749,11 +1731,16 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
     assert.deepEqual(await stage(page).locator("[data-sd-tag]").allTextContents(), ["Design", "Frontend"])
   }
   if (item.name === "upload-progress-card") {
-    assert.equal(
-      await stage(page).locator('[data-slot="upload-progress-card"]').getAttribute("data-status"),
-      "uploading",
-    )
-    assert.ok(await stage(page).getByRole("button", { name: "Cancel upload" }).isVisible())
+    const queue = stage(page)
+    assert.ok(await queue.getByRole("button", { name: "Retry launch-film.mp4" }).isVisible())
+    await queue.locator('input[type="file"]').setInputFiles([
+      { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") },
+      { name: "cover.txt", mimeType: "text/plain", buffer: Buffer.from("cover") },
+    ])
+    await queue.getByRole("button", { name: "Cancel notes.txt" }).click()
+    await queue.getByRole("button", { name: "Remove notes.txt" }).click()
+    await expect(queue.getByRole("progressbar", { name: /cover\.txt/ })).toBeVisible()
+    await expect(queue.getByText("notes.txt")).toHaveCount(0)
   }
   if (item.name === "mosaic-reveal") await checkMosaicReveal(page)
   if (item.name === "git-history") await checkGitHistory(page)
@@ -1765,10 +1752,9 @@ async function checkPreview({ page, errors }: PreviewPage, item: (typeof compone
   if (item.name === "avatar") await checkCollaboratorAvatars(page)
   if (item.name === "execution-inspector") await checkParallelExecution(page)
   if (item.name === "context-usage-meter") await checkContextCompaction(page)
-  if (item.name === "progress" || item.name === "upload-progress-card") {
-    const label = item.name === "progress" ? "value" : "progress"
+  if (item.name === "progress") {
     for (const value of [0, 25, 60, 100]) {
-      await page.locator(`.inspector [aria-label="${label}"]`).click()
+      await page.locator('.inspector [aria-label="value"]').click()
       await page.getByRole("option", { name: String(value), exact: true }).click()
       const bar = stage(page).getByRole("progressbar")
       assert.equal(await bar.getAttribute("aria-valuenow"), String(value))
@@ -2120,7 +2106,7 @@ async function checkPrimitives(page: Page) {
   await expect(page).toHaveURL("/components/copy-button")
 }
 
-async function checkMotions(page: Page) {
+async function countSounds(page: Page) {
   await page.addInitScript(() => {
     let played = 0
     const node = AudioBufferSourceNode.prototype
@@ -2131,13 +2117,17 @@ async function checkMotions(page: Page) {
     }
   })
   const played = () => page.evaluate(() => (window as unknown as { played?: number }).played ?? 0)
-  const example = page.locator(".motion-stage")
   const heard = async (count: number, act: () => Promise<unknown>) => {
     const before = await played()
     await act()
     await expect.poll(async () => (await played()) - before).toBe(count)
   }
+  return { played, heard }
+}
 
+async function checkMotions(page: Page) {
+  const { played, heard } = await countSounds(page)
+  const example = page.locator(".motion-stage")
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion })
     await page.goto("/motion")
@@ -2209,6 +2199,185 @@ async function checkMotions(page: Page) {
     await example.getByRole("button", { name: "Next message" }).click()
     await expect(example.getByRole("img")).toHaveAccessibleName("BUILD PASSED")
     await expect.poll(played).toBeGreaterThan(reducedMotion === "reduce" ? 0 : 8)
+  }
+}
+
+async function checkCarriedMotions(page: Page) {
+  const { heard } = await countSounds(page)
+  const example = page.locator(".motion-stage")
+  const middle = async (target: Locator) => {
+    const { x, y, width, height } = (await target.boundingBox())!
+    return { x: x + width / 2, y: y + height / 2 }
+  }
+
+  const repeatMidway = async (button: Locator, newest: "first" | "last") => {
+    const jump = await button.evaluate(async (control: HTMLElement, edge) => {
+      const list = control.getRootNode() as ShadowRoot
+      const press = () => {
+        const input = control.closest("form")?.querySelector("input")
+        if (input) input.value = "Once more"
+        control.click()
+      }
+      press()
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame)
+      const row = list.querySelector(`li:${edge}-child`)!
+      const before = row.getBoundingClientRect()
+      press()
+      await Promise.resolve()
+      const after = row.getBoundingClientRect()
+      return Math.hypot(after.x - before.x, after.y - before.y)
+    }, newest)
+    assert.ok(jump < 1.5, `A row jumped ${jump}px when the next one came early`)
+  }
+
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    const moves = reducedMotion === "no-preference"
+    await page.emulateMedia({ reducedMotion })
+
+    await page.goto("/primitives/snap")
+    const size = example.getByRole("slider", { name: "Text size" })
+    await size.focus()
+    await heard(1, () => page.keyboard.press("ArrowLeft"))
+    await expect(example.getByRole("status")).toHaveText("Small")
+    const knob = example.locator(".track i")
+    const rail = example.locator(".track > div")
+    await expect.poll(() => rail.evaluate((el) => el.getAnimations().length)).toBe(0)
+    const held = await middle(knob)
+    await page.mouse.move(held.x, held.y)
+    await heard(3, async () => {
+      await page.mouse.down()
+      await page.mouse.move(held.x + 125, held.y, { steps: 12 })
+      await page.mouse.up()
+    })
+    await expect(example.getByRole("status")).toHaveText("Large")
+    await expect.poll(async () => Math.round((await middle(knob)).x - held.x)).toBe(116)
+
+    await page.goto("/primitives/pull")
+    const sheet = example.getByRole("group", { name: "Your seat" })
+    const handle = example.getByRole("button", { name: "Close" })
+    await heard(1, () => example.getByRole("button", { name: "Your seat" }).click())
+    await expect(handle).toBeFocused()
+    const settled = () => sheet.evaluate((el) => el.getAnimations().length === 0)
+    await expect.poll(settled).toBe(true)
+    const grip = await middle(handle)
+    await page.mouse.move(grip.x, grip.y)
+    await page.mouse.down()
+    await page.mouse.move(grip.x, grip.y + 20, { steps: 4 })
+    await page.waitForTimeout(120)
+    await heard(0, () => page.mouse.up())
+    await expect(sheet).toHaveAttribute("data-open")
+    await expect.poll(async () => Math.round((await middle(handle)).y - grip.y)).toBe(0)
+    await page.mouse.move(grip.x, grip.y)
+    await page.mouse.down()
+    await page.mouse.move(grip.x, grip.y + 80, { steps: 4 })
+    await heard(1, () => page.mouse.up())
+    await expect(sheet).toBeHidden()
+    await expect(example.getByRole("button", { name: "Your seat" })).toBeFocused()
+
+    await page.goto("/primitives/drop")
+    const receipt = example.getByRole("button", { name: "Receipt" })
+    const march = example.locator(".place").nth(1)
+    const from = await middle(receipt)
+    const to = await middle(march)
+    await page.mouse.move(from.x, from.y)
+    await heard(2, async () => {
+      await page.mouse.down()
+      await page.mouse.move(to.x, to.y, { steps: 6 })
+      await page.mouse.up()
+    })
+    await expect(example.getByRole("status")).toHaveText("Filed in March")
+    await expect(march.getByRole("button", { name: "Receipt" })).toBeFocused()
+    await heard(1, () => page.keyboard.press("Enter"))
+    await expect(example.getByRole("status")).toHaveText("Back in the inbox")
+    if (moves) {
+      const caught = await receipt.evaluate((item: HTMLElement) => {
+        item.click()
+        const fall = item.getAnimations().find((animation) => "animationName" in animation)!
+        fall.pause()
+        fall.currentTime = Number(fall.effect!.getComputedTiming().duration) * 0.8
+        const before = item.getBoundingClientRect()
+        const x = before.x + before.width / 2
+        const y = before.y + before.height / 2
+        item.setPointerCapture = () => {}
+        item.dispatchEvent(new PointerEvent("pointerdown", { clientX: x, clientY: y, bubbles: true }))
+        const after = item.getBoundingClientRect()
+        return Math.hypot(after.x + after.width / 2 - x, after.y + after.height / 2 - y)
+      })
+      assert.ok(caught < 1.5, `A receipt caught in the air jumped ${caught}px`)
+    }
+
+    await page.goto("/primitives/unfold")
+    const delivery = example.getByRole("button", { name: "Delivery" })
+    await heard(1, () => delivery.click())
+    await expect(example.getByText("Arrives Thursday")).toBeVisible()
+    await heard(3, () => delivery.click({ clickCount: 3 }))
+    await expect(delivery).toHaveAttribute("aria-expanded", "false")
+    await expect(example.getByText("Arrives Thursday")).toBeHidden()
+
+    await page.goto("/primitives/arrive")
+    await heard(1, () => example.getByRole("button", { name: "Check mail" }).click())
+    await expect(example.getByRole("listitem").first()).toHaveText("Lunch moved to one")
+
+    if (moves) await repeatMidway(example.getByRole("button", { name: "Check mail" }), "first")
+
+    await page.goto("/primitives/send")
+    const message = example.getByRole("textbox", { name: "Message" })
+    await message.fill("Hello")
+    await heard(1, () => message.press("Enter"))
+    await message.fill("Again")
+    await heard(1, () => message.press("Enter"))
+    await expect(message).toBeFocused()
+    await expect(example.getByRole("listitem").nth(2)).toHaveText("Hello")
+    await expect(example.getByRole("listitem").nth(3)).toHaveText("Again")
+    if (moves) await repeatMidway(example.getByRole("button", { name: "Send" }), "last")
+
+    await page.goto("/primitives/reply")
+    await heard(2, async () => {
+      await example.getByRole("button", { name: "Ask" }).click()
+      await expect(example.getByRole("img", { name: "Typing" })).toBeVisible()
+      await expect(example.getByText("Until ten.")).toBeVisible()
+    })
+    await expect(example.getByRole("img", { name: "Typing" })).toHaveCount(0)
+
+    await page.goto("/primitives/tally")
+    const total = example.getByRole("img")
+    await heard(4, async () => {
+      await example.getByRole("button", { name: "Give $25" }).click({ clickCount: 3 })
+      await example.getByRole("button", { name: "Undo" }).click()
+    })
+    await expect(total).toHaveAccessibleName("$1,334")
+    const shown = () =>
+      total.evaluate((root) =>
+        [...root.children]
+          .map((cell) => {
+            const strip = cell.firstElementChild
+            if (!strip) return cell.textContent
+            const { top, height } = cell.getBoundingClientRect()
+            return String(((top - strip.getBoundingClientRect().top) / height).toFixed(1)).replace(/^1?(\d)\.0$/, "$1")
+          })
+          .join(""),
+      )
+    await expect.poll(shown).toBe("$1,334")
+
+    await page.goto("/primitives/turn")
+    await heard(1, () => example.getByRole("button", { name: "Next" }).click())
+    await expect(example.locator("article").first()).toHaveAttribute("inert")
+    await heard(1, () => example.getByRole("button", { name: "Back" }).click())
+    await heard(0, () => example.getByRole("button", { name: "Back" }).click({ force: true }))
+    await expect(example.locator("article").first()).not.toHaveAttribute("inert")
+
+    await page.goto("/primitives/ring")
+    await heard(0, async () => {
+      await example.getByRole("button", { name: "Start" }).click()
+      await example.getByRole("button", { name: "Pause" }).click()
+    })
+    await expect(example.getByRole("status")).toHaveText("Paused")
+    const drain = () => example.locator("circle").evaluate((circle) => circle.getAnimations()[0]!.playState)
+    assert.equal(await drain(), "paused")
+    await heard(1, async () => {
+      await example.getByRole("button", { name: "Resume" }).click()
+      await expect(example.getByRole("status")).toHaveText("Tea is ready")
+    })
   }
 }
 
@@ -2552,7 +2721,9 @@ it.describe("shared", () => {
   it("bench", withoutErrors(checkBench))
   it("primitives", withoutErrors(checkPrimitives))
   it("motion recipes", withoutErrors(checkMotions))
-  it("desktop preview", withoutErrors(checkDesktopPreview))
+  it("agent studio phone", withoutErrors(checkStudioPhone))
+  it("template stage", withoutErrors(checkTemplateStage))
+  it("motion recipes in use", withoutErrors(checkCarriedMotions))
   it("recipes", withoutErrors(checkRecipes))
   it(
     "foundations",

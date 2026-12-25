@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
 import { alpha, clipped, ground, props, set, soft, step } from "../shared/studio.ts"
 
 const length = 6
@@ -10,7 +10,7 @@ const shapes = [
   [[860, 420, 432, 540], [0.02, 1]],
   [[1240, 420, 270, 270], [1, 0]],
 ] as const
-const motion: Motion = {
+const motion = piece({
   id: "three-crops",
   name: "Three Crops",
   layer: "Motions",
@@ -57,5 +57,5 @@ const motion: Motion = {
       })
     }
   },
-}
+})
 export default motion

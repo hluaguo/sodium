@@ -1,11 +1,11 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
-import { alpha, clipped, disc, ground, measure, pill, props, set, shade, soft, spring, step } from "../shared/studio.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
+import { alpha, clipped, disc, fitted, ground, measure, pill, props, set, shade, soft, spring, step, wrapped } from "../shared/studio.ts"
 
 const length = 6
 const photos = artwork({ sky: new URL("../assets/photos/poppies.webp", import.meta.url) })
 const type = { font: "serif", weight: 380, track: -5 } as const
-const motion: Motion = {
+const motion = piece({
   id: "out-of-office",
   name: "Out of Office",
   layer: "Motions",
@@ -33,27 +33,37 @@ const motion: Motion = {
   draw(c, t, p) {
     const s = t * length,
       [lead, rest = ""] = p.title.split("/").map((part) => part.trim()),
-      size = Math.min(158, (1360 / (measure(c, lead + rest, 158, type) + 360)) * 158),
+      span = p.span ?? 1600,
+      line = Math.min(158, ((span < 1200 ? span - 60 : 1360) / (measure(c, lead + rest, 158, type) + 360)) * 158),
+      stacked = span < 1200 && line < 90,
+      size = stacked ? 108 : line,
       set1 = { ...type, track: size * -0.03 },
       gap = size * 0.24,
       th = size * 0.72,
       tw = th * 1.78,
       one = measure(c, lead, size, set1),
-      two = measure(c, rest, size, set1),
+      rows = stacked ? wrapped(c, rest, size, span - 60, set1) : [rest],
+      below = Math.min(...rows.map((row) => fitted(c, row, size, span - 60, set1))),
+      two = stacked ? 0 : measure(c, rest, size, set1),
       show = clamp((s - 0.55) / 0.42),
       on = soft((s - 1.6) / 0.42),
       word = 1 - (1 - clamp((s - 1.72) / 0.55)) ** 3,
       open = clamp((s - 1.95) / 1.05),
       bloom = open < 0.5 ? 8 * open ** 4 : 1 - (-2 * open + 2) ** 4 / 2,
-      total = one + soft(show) * (gap + tw) + word * (gap + two),
+      total = one + soft(show) * (gap + tw) + word * (stacked ? 0 : gap + two),
       x = 800 - total / 2,
-      y = 450 + size * 0.24,
+      y = 450 + size * 0.24 - (stacked ? word * rows.length * below * 0.55 : 0),
       sx = x + one + gap,
       sy = y - size * 0.3 - th / 2,
       image = p.images?.[0] ?? photos.images.sky
     const words = (color: string) => {
       alpha(c, step(s, 0.02, 0.3), () => set(c, lead, x, y, size, color, set1))
       if (!word) return
+      if (stacked)
+        return alpha(c, word, () => {
+          for (const [i, row] of rows.entries())
+            set(c, row, 800, y + (i + 1) * below * 1.08 + (1 - word) * 40, below, color, { ...type, track: below * -0.03, align: "center" })
+        })
       c.save()
       c.beginPath()
       c.rect(sx + tw - th * 0.14, 0, 1600, 900)
@@ -70,7 +80,7 @@ const motion: Motion = {
         d = mix(sy + th, 940, bloom),
         z = mix(1.42, 1.22, soft((s - 1.95) / 1.6)) + 0.012 * Math.max(0, s - 3)
       clipped(c, l, u, r - l, d - u, mix(th / 2, 60, bloom), () => {
-        cover(c, image, 800 - 800 * z, 450 - 450 * z, 1600 * z, 900 * z)
+        cover(c, image, 800 - (span / 2) * z, 450 - 450 * z, span * z, 900 * z, span < 1200 ? 0.28 : 0.5)
         words("#fff")
       })
     }
@@ -94,10 +104,17 @@ const motion: Motion = {
     })
     const note = step(s, 3.3, 3.8)
     alpha(c, note, () => {
-      const wide = measure(c, p.subtitle, 36, { font: "serif", weight: 420 })
-      disc(c, 800 - wide / 2 - 9, 800 - 10 * note, 5.5, p.accent)
-      shade(c, "#00000099", 16, 1, () => set(c, p.subtitle, 800 - wide / 2 + 12, 811 - 10 * note, 36, "#fff", { font: "serif", weight: 420 }))
+      const face = { font: "serif", weight: 420 } as const,
+        above = span < 1200 || measure(c, p.subtitle, 36, face) > 340,
+        lines = wrapped(c, p.subtitle, 36, Math.min(span - 120, above ? 640 : 1480), face),
+        first = above ? Math.min(180, y - size * 0.95 - lines.length * 44) - 800 : (1 - lines.length) * 44
+      for (const [i, line] of lines.entries()) {
+        const wide = measure(c, line, 36, face),
+          low = first + i * 44 - 10 * note
+        if (!i && line) disc(c, 800 - wide / 2 - 9, 800 + low, 5.5, p.accent)
+        shade(c, "#00000099", 16, 1, () => set(c, line, 800 - wide / 2 + 12, 811 + low, 36, "#fff", face))
+      }
     })
   },
-}
+})
 export default motion

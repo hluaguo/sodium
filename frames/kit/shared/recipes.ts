@@ -1,6 +1,7 @@
 import type { Product } from "./direct.ts"
 import type { Mix } from "./sound.ts"
 import type { FrameProps, Motion } from "./frame.ts"
+import { shot } from "./film.ts"
 
 export const platforms = ["Canvas", "React", "Solid 2", "Prompt"] as const
 export type Platform = typeof platforms[number]
@@ -12,10 +13,66 @@ export function settings(props: FrameProps) {
   return { ...Object.fromEntries(fields.map((key)=>[key,props[key]])) as TextProps, ...(props.target?{target:props.target}:{}) }
 }
 
-function embed(props: FrameProps) {
-  const values = fields.map(key => "  " + key + ": " + JSON.stringify(props[key]) + ",")
-  if(props.target)values.push("  target: "+JSON.stringify(props.target)+",")
-  return "{\n" + values.join("\n") + "\n}"
+const variable = (id: string) => id.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
+const word = (name: string) => (/^(?:[a-z_$][\w$]*|\d+)$/i.test(name) ? name : JSON.stringify(name))
+const folder = (path: string) => "./kit/" + path.replace(/^(?:\.\.\/|\.\/|kit\/)/, "")
+type Placed = Motion & { path: string }
+
+export function pieceFilm(piece: Placed, { props = piece.defaults, media = {}, mix = {}, object }: {
+  props?: Partial<FrameProps>
+  media?: Record<string, string>
+  mix?: Mix
+  object?: Omit<Product, "use"> & { use: Placed }
+} = {}) {
+  const names = [...(piece.fields ?? fields), ...(piece.defaults.target ? ["target" as const] : [])]
+  const look = names.flatMap((name) => {
+    const value = props[name] ?? piece.defaults[name]
+    return value === undefined ? [] : [[name, value]]
+  })
+  const { rules = [], level, effects } = mix
+  return {
+    name: piece.name,
+    shots: {
+      [variable(piece.id)]: shot(piece, {
+        ...Object.fromEntries(look),
+        media: Object.keys(media).length ? media : undefined,
+        object: object && { use: object.use, frame: object.frame, turn: object.turn, scale: object.scale },
+      }),
+    },
+    music: rules.length
+      ? {
+          rules,
+          level: level ?? 0.57,
+          cuts: (piece.chapters ?? piece.samples).map(([at]) => Number((at * piece.duration).toFixed(3))),
+        }
+      : undefined,
+    musicGain: rules.length || level === 1 ? undefined : level,
+    effects: effects === 1 ? undefined : effects,
+  }
+}
+
+export function filmCode(options: object, lead = "export default ", also: string[] = []) {
+  const used = new Map<string, string>()
+  const print = (value: unknown, pad = ""): string => {
+    if (Array.isArray(value)) return "[" + value.map((item) => print(item, pad)).join(", ") + "]"
+    if (typeof value !== "object" || !value) return JSON.stringify(value)
+    if ("draw" in value) {
+      const { id, path } = value as Placed
+      used.set(variable(id), folder(path))
+      return variable(id)
+    }
+    if ("use" in value && "options" in value) return "shot(" + print(value.use) + ", " + print(value.options, pad) + ")"
+    const rows = Object.entries(value).filter(([, item]) => item !== undefined)
+    return "{\n" + rows.map(([name, item]) => pad + "  " + word(name) + ": " + print(item, pad + "  ") + ",\n").join("") + pad + "}"
+  }
+  const body = print(options)
+  return {
+    imports: [
+      "import { " + ["film", ...also, "shot"].join(", ") + ' } from "./kit/index.ts"',
+      ...Array.from(used, ([name, path]) => "import " + name + ' from "' + path + '"'),
+    ],
+    code: lead + "film(" + body + ")",
+  }
 }
 
 function indent(text: string, n: number) {
@@ -29,36 +86,23 @@ export function recipe(
   props: FrameProps = motion.defaults,
   files: readonly string[] = [],
   mix:Mix={},
-  casting?:{spec:Product;path:string},
+  casting?:{spec:Product;guest:Placed},
 ) {
   const module = "./kit/" + motion.path.replace(/^(?:\.\.\/|\.\/|kit\/)/,"")
   if(motion.music)return platform==="Prompt"?motion.music.prompt:[
     'import rule from "'+module+'"',
-    'import { arrange, type Brief } from "./kit/shared/music.ts"',
-    'import { score, waveFile } from "./kit/shared/sound.ts"',
+    'import { arrange, score, waveFile, type Brief } from "./kit/music.ts"',
     "",
-    "// Use your product’s scale degrees, tempo and cut times.",
     "export function writePart(brief: Brief) {",
     "  const part = arrange(brief, [rule])",
     "  return { cues: part.cues, wav: waveFile(score(part)) }",
     "}",
   ].join("\n")
   const rules=mix.rules??[]
-  const component = motion.id.split("-").map(word=>word[0].toUpperCase()+word.slice(1)).join("")+"Film"
-  const imports = [
-    'import '+(casting?'stage':'piece')+' from "'+module+'"',
-    ...(casting?[
-      'import guest from "./kit/'+casting.path.replace(/^(?:\.\.\/|\.\/|kit\/)/,"")+'"',
-      'import { direct, draft } from "./kit/index.ts"',
-    ]:[]),
-    ...rules.map((rule,i)=>'import rule'+i+' from "./kit/bgm/'+rule.id+'.ts"'),
-    'import { mount } from "./kit/shared/playback.ts"',
-  ]
-  const media = files.length ? ", files: " + JSON.stringify(files.map(name=>name||null)) : ""
-  const values = (casting?'const piece = direct(draft([stage], { object: '+JSON.stringify(casting.spec)+' }), [stage, guest])\n':"")+"const props = " + embed(props)
-  const custom=rules.length||mix.effects!==undefined&&mix.effects!==1||mix.level!==undefined&&mix.level!==1
-  const audio=custom?", mix: { rules: ["+rules.map((_,i)=>"rule"+i).join(", ")+"], level: "+(mix.level??1)+", effects: "+(mix.effects??1)+" }":""
-  const start = "mount(canvas, piece, { props"+media+audio+" })"
+  const media=Object.fromEntries((motion.media??[]).flatMap((slot,i)=>files[i]?[[slot,files[i]]]:[]))
+  const options=pieceFilm(motion,{props,media,mix,object:casting&&{...casting.spec,use:casting.guest}})
+  const {imports,code}=filmCode(options,"const clip = ",["mount"])
+  const component=motion.id.split("-").map(word=>word[0].toUpperCase()+word.slice(1)).join("")+"Film"
   if (platform === "Prompt") {
     const shots = motion.samples.map(([at, label]) => (at * motion.duration).toFixed(2) + "s · " + label).join("\n")
     return [
@@ -66,42 +110,32 @@ export function recipe(
       motion.description, "",
       ...(casting?["Set the shot’s object to "+JSON.stringify(casting.spec)+".",""]:[]),
       "Keep the original gesture, pacing and material. Use these props.", JSON.stringify(settings(props), null, 2), "",
-      ...(files.length ? ["Load these local inputs with openMedia().",...files.map((file,i)=>(motion.media?.[i]??"Input "+(i+1))+" · "+(file||"Keep original")),""] : []),
+      ...(files.length ? ["Set these files in media on the shot.",...files.map((file,i)=>(motion.media?.[i]??"Input "+(i+1))+" · "+(file||"Keep original")),""] : []),
       ...rules.flatMap(rule=>["Use the "+rule.name+" BGM framework.",rule.music!.prompt,""]),
       "Land these six moments.", shots, "",
-      "Use paint() in kit/shared/frame.ts for exact frames and score() in kit/shared/sound.ts for stereo audio. Keep the title legible at phone size. Include the editable source with the render.",
+      "Write film.ts with film() and shot() from kit/index.ts, then render it with sodium frames render film.ts film.mp4. Keep the title legible at phone size. Include the editable source with the render.",
     ].join("\n")
   }
   if (platform === "Canvas") return [
-    ...imports,"",
+    ...imports,'import "./kit/fonts.css"',"",code,"",
     'const canvas = document.createElement("canvas")',
-    "canvas.width = 1600", "canvas.height = 900",
-    'canvas.style.cssText = "display:block;width:100%;height:auto"',
+    'canvas.style.width = "100%"',
     "document.body.append(canvas)",
-    values,"",
-    "const dispose = " + start,
-    "// Click once to enable sound, then click to pause or resume.",
-    "// Call dispose() when removing the canvas.",
+    "const stop = mount(canvas, clip)",
   ].join("\n")
   const react = platform === "React"
-  const setup=[values,"return "+start]
   return [
     ...(react ? ['"use client"','import { useEffect, useRef } from "react"'] : ['import { onSettled } from "solid-js"']),
-    ...imports, "",
+    ...imports,'import "./kit/fonts.css"',"",code,"",
     "export function "+component+"() {",
     ...(react ? [
-      "  const ref = useRef<HTMLCanvasElement>(null)",
-      "  useEffect(() => {",
-      "    const canvas = ref.current!",
+      "  const canvas = useRef<HTMLCanvasElement>(null)",
+      "  useEffect(() => mount(canvas.current!, clip), [])",
     ] : [
       "  let canvas!: HTMLCanvasElement",
-      "  onSettled(() => {",
+      "  onSettled(() => mount(canvas, clip))",
     ]),
-    indent(setup.join("\n"),4),
-    react ? "  }, [])" : "  })",
-    '  return <canvas ref={'+(react ? "ref" : "canvas")+'} width={1600} height={900}',
-    '    role="button" aria-label={piece.name}',
-    '    style={{ width: "100%", height: "auto" }} />',
+    '  return <canvas ref={canvas} role="button" aria-label={clip.name} style={{ width: "100%" }} />',
     "}",
   ].join("\n")
 }

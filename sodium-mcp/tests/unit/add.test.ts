@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFile } from "node:child_process"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
 import { tmpdir } from "node:os"
@@ -27,6 +27,18 @@ const items: Record<string, object> = {
     files: [file("src/components/ui/dial.tsx", "dial")],
   },
   turn: { name: "turn", type: "registry:lib", files: [file("src/lib/turn.ts", "turn")] },
+  knob: {
+    name: "knob",
+    type: "registry:ui",
+    dependencies: ["solid-js@^2.0.4", "@ui-sdk/core@1.0.0"],
+    registryDependencies: ["https://sodium-ui.dev/r/solid/theme.json", "https://sodium-ui.dev/r/solid/turn.json"],
+    files: [
+      file(
+        "src/components/ui/knob.tsx",
+        'import { turn } from "@/lib/turn"\nimport "@/components/ui/knob.css"\nimport { signal } from "@acme/kit"\n',
+      ),
+    ],
+  },
   escape: { name: "escape", type: "registry:ui", files: [file("src/../../outside.ts", "no")] },
 }
 
@@ -36,12 +48,17 @@ test("add copies an item with its dependencies and keeps edited files", async (t
       items: [
         entry("component:dial", "Components"),
         entry("component:flap", "Components"),
+        entry("component:knob", "Components"),
         entry("frame:flap", "Frames"),
         entry("component:escape", "Components"),
       ],
     },
-    "/r/react/index.json": { items: Object.values(items) },
-    ...Object.fromEntries(Object.entries(items).map(([name, item]) => [`/r/react/${name}.json`, item])),
+    ...Object.fromEntries(
+      ["react", "solid"].flatMap((framework) => [
+        [`/r/${framework}/index.json`, { items: Object.values(items) }],
+        ...Object.entries(items).map(([name, item]) => [`/r/${framework}/${name}.json`, item]),
+      ]),
+    ),
   }
   const server = createServer((request, response) => {
     const body = routes[request.url!]
@@ -91,4 +108,31 @@ test("add copies an item with its dependencies and keeps edited files", async (t
   assert.match((await add("flap")).stderr, /component:flap or frame:flap/)
   assert.match((await add("nothing")).stderr, /Nothing in the library is called nothing/)
   assert.match((await add("escape")).stderr, /Unexpected registry file/)
+
+  const solid = join(folder, "solid")
+  await mkdir(join(solid, "src"), { recursive: true })
+  await writeFile(join(solid, "package.json"), JSON.stringify({ dependencies: { "solid-js": "2" } }))
+  await writeFile(join(solid, "src/App.tsx"), "")
+  await writeFile(join(solid, "vite.config.ts"), "export default defineConfig({\n  plugins: [solid()],\n})\n")
+  const fresh = await add("knob", "--to", "solid/src")
+  assert.equal(fresh.code, 0, fresh.stderr)
+  assert.equal(
+    await read("solid/src/components/ui/knob.tsx"),
+    'import { turn } from "../../lib/turn"\nimport "./knob.css"\nimport { signal } from "@acme/kit"\n',
+    "a fresh app has no @/ alias, so copied files must import each other by relative path",
+  )
+  assert.match(
+    await read("solid/vite.config.ts"),
+    /defineConfig\(\{\n {2}optimizeDeps: \{ exclude: \["@ui-sdk\/core"\] \},\n {2}plugins/,
+    "Vite loads two copies of UI SDK in development without this line and the page goes blank",
+  )
+  assert.match(fresh.stdout, /at the top of solid\/src\/App\.tsx\n {2}import "\.\/styles\/sodium\.css"/)
+
+  const configured = await read("solid/vite.config.ts")
+  assert.match((await add("knob", "--to", "solid/src")).stdout, /^No new files to add/)
+  assert.equal(await read("solid/vite.config.ts"), configured)
+
+  await writeFile(join(solid, "vite.config.ts"), "export default defineConfig({ optimizeDeps: {} })\n")
+  assert.match((await add("knob", "--to", "solid/src")).stdout, /Add this to solid\/vite\.config\.ts/)
+  assert.equal(await read("solid/vite.config.ts"), "export default defineConfig({ optimizeDeps: {} })\n")
 })

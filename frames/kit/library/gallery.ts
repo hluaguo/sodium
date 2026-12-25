@@ -157,6 +157,7 @@ export function gallery(root: HTMLElement, signal: AbortSignal, fromPiece: boole
     '<kbd>/</kbd></label></div>'+
     '<nav class="software-links" aria-label="Featured collections">'+
     sets.map(name=>'<a href="'+to("","set="+setSlug(name))+'">'+setLabel(name)+'</a>').join("")+
+    '<a class="launch-link" href="'+to("make")+'">'+icon("film")+' Make a launch video</a>'+
     '<a class="launch-link" href="'+to("films","film=release-day")+'">'+icon("play")+' Release Day · 14s</a></nav>'+
     '<div class="shelf"><nav aria-label="Layers" class="layers">'+
     categories.map((name) => '<button type="button" data-layer="'+name+'">'+name+'</button>').join("")+

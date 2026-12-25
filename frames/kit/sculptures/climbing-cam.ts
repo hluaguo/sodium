@@ -1,5 +1,5 @@
 import { ground, set } from "../shared/studio.ts"
-import { TAU, type Motion } from "../shared/frame.ts"
+import { TAU, piece } from "../shared/frame.ts"
 import { T, label, product } from "../shared/product.ts"
 import { fonts } from "../shared/fonts.ts"
 import { slide, type Pen } from "../shared/layout.ts"
@@ -193,7 +193,7 @@ const model = product(({ object, camera, key, fill, rim, scene }) => {
     }
   }
 })
-const motion: Motion = {
+const motion = piece({
   id: "climbing-cam",
   name: "Climbing Cam",
   layer: "Sculptures",
@@ -226,5 +226,5 @@ const motion: Motion = {
     set(c, p.title, 1512, 838, 22, p.ink, { font: "mono", weight: 500, align: "right" })
     set(c, "Size " + p.subtitle, 88, 838, 22, p.ink, { font: "mono", weight: 500 })
   },
-}
+})
 export default motion

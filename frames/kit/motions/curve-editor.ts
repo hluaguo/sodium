@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { alpha, disc, ground, path, pill, pointer, props, rule, set, soft, step } from "../shared/studio.ts"
 
 const length = 5
@@ -13,7 +13,7 @@ const bezier = (u: number, y1: number, y2: number) => {
   }
   return 3 * (1 - low) ** 2 * low * y1 + 3 * (1 - low) * low * low * y2 + low ** 3
 }
-const motion: Motion = {
+const motion = piece({
   id: "curve-editor",
   name: "Curve Editor",
   layer: "Motions",
@@ -77,5 +77,5 @@ const motion: Motion = {
       away = soft((s - 1.9) / 0.6)
     pointer(c, mix(980, hx + 3, go) + away * 90, mix(620, hy + 3, go) + away * 130, step(s, 0.5, 0.6) - step(s, 1.7, 1.8), 1.3)
   },
-}
+})
 export default motion

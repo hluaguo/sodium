@@ -31,6 +31,10 @@ function GetStarted() {
         <p>
           Copy the theme and component source into your app. Choose your framework above, then follow the setup steps
           below. For working examples, browse the <a href="/recipes">recipes</a>.
+          <Show when={!isReact()}>
+            {" "}
+            Starting a Solid 2 app? Follow the <a href="/solid">Solid 2 setup</a>.
+          </Show>
         </p>
       </header>
 

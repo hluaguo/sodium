@@ -1,9 +1,9 @@
-import release from "../films/release-day.json"
-import tide from "../films/high-tide.json"
-import market from "../films/night-market.json"
-import kite from "../films/kite-launch.json"
-import casa from "../films/casa-tufo.json"
-import isobar from "../films/isobar.json"
+import release from "../films/release-day.ts"
+import tide from "../films/high-tide.ts"
+import market from "../films/night-market.ts"
+import kite from "../films/kite-launch.ts"
+import casa from "../films/casa-tufo.ts"
+import isobar from "../films/isobar.ts"
 import type { FilmPlan } from "../shared/direct.ts"
 
 type Campaign = {
@@ -17,13 +17,14 @@ type Campaign = {
 }
 export const campaigns: Campaign[] = [
   {
-    plan: release as unknown as FilmPlan,
+    plan: release.plan,
     tag: "Software",
     start: "canary-rollout",
     cut: "half",
     handoff: "The version typed in the terminal is the one that fills the servers and the one the station board spells out.",
-    edit: "Set half to ten+2s to make everybody wait. The last servers and the board keep their distance from it.",
+    edit: "Set half to ten+2s to make everybody wait. The last servers and the board keep their distance from it, so the film grows by a second.",
     notes: {
+      terminal: "An empty prompt.",
       type: "The first key goes down. The terminal is otherwise empty.",
       run: "Return. The log starts to scroll.",
       done: "The build reports its time and the picture holds for half a second.",
@@ -36,13 +37,14 @@ export const campaigns: Campaign[] = [
     },
   },
   {
-    plan: tide as unknown as FilmPlan,
+    plan: tide.plan,
     tag: "Data",
     start: "question-field",
     cut: "crest",
     handoff: "The answer to the question is 5.3 m at 14:38. The same height stops the water and marks one day in the year.",
     edit: "Move crest and the water takes longer to arrive. The number counts to the same height either way.",
     notes: {
+      question: "A white frame and an empty field.",
       ask: "Typing starts in a field a hundred pixels tall. The rest of the frame stays white.",
       send: "The box opens by one line to make room for the answer.",
       rise: "The answer becomes the picture. The water starts low.",
@@ -54,13 +56,14 @@ export const campaigns: Campaign[] = [
     },
   },
   {
-    plan: market as unknown as FilmPlan,
+    plan: market.plan,
     tag: "Print",
     start: "playbill",
     cut: "tear",
     handoff: "The telegram announces the stalls, the playbill gives the date and the poster torn out from under it shouts the hour.",
     edit: "Set headline to bill+2b to print the big line sooner. The date waits for its own mark.",
     notes: {
+      telegram: "The blank form.",
       wire: "The first strip of tape goes down on the form.",
       stamp: "The office stamps the date, a little crooked.",
       bill: "An empty sheet, pinned up.",
@@ -71,7 +74,7 @@ export const campaigns: Campaign[] = [
     },
   },
   {
-    plan: kite as unknown as FilmPlan,
+    plan: kite.plan,
     tag: "Product",
     start: "instant-sole",
     cut: "apart",
@@ -87,13 +90,14 @@ export const campaigns: Campaign[] = [
     },
   },
   {
-    plan: casa as unknown as FilmPlan,
+    plan: casa.plan,
     tag: "Places",
     start: "picture-headline",
     cut: "word",
     handoff: "The steps, the roofs and the lamp return as three small pictures inside the last sentence. Replace House, Roofs and Room once and they change everywhere.",
     edit: "Set last to first+1s to open the three gaps faster.",
     notes: {
+      house: "The front steps, close up.",
       word: "The yellow card has closed over the steps. The way out is through the O.",
       browse: "The same house, now on its web page.",
       scroll: "The page starts to move at reading speed.",
@@ -104,13 +108,14 @@ export const campaigns: Campaign[] = [
     },
   },
   {
-    plan: isobar as unknown as FilmPlan,
+    plan: isobar.plan,
     tag: "Product",
     start: "kiln-turn",
     cut: "turn",
     handoff: "The chart gives depths in meters, the watch is rated in them and the water stops at the number. The watch stands on another piece’s turntable.",
     edit: "Set turn to water-1s to keep the dial in view until the cut.",
     notes: {
+      map: "Close on the compass.",
       chart: "The camera is still leaving the compass.",
       watch: "The back of the watch comes round first.",
       dial: "Calipers take the width of the case.",

@@ -1,0 +1,23 @@
+@layer sodium {
+  [data-motion="ring"] circle {
+    stroke-dasharray: 1;
+  }
+  [data-motion="ring"][data-rung] {
+    animation: sd-ring calc(var(--sd-duration-scene, 420ms) / 4) ease-in-out 4;
+  }
+  @keyframes sd-ring {
+    25% {
+      translate: -1px -2px;
+      rotate: calc(var(--ring-swing, 7deg) * -1);
+    }
+    75% {
+      translate: 1px -2px;
+      rotate: var(--ring-swing, 7deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="ring"][data-rung] {
+      animation: none;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, blend, disc, fitted, ground, hash, pixels, props, rgb, set, soft, type Pen } from "../shared/studio.ts"
 
 const length = 9
@@ -14,7 +14,7 @@ const slope = (c: Pen, x: number, y: number, x2: number, y2: number, ...colors: 
   for (const [i, color] of colors.entries()) g.addColorStop(i / (colors.length - 1), color)
   return g
 }
-const motion: Motion = {
+const motion = piece({
   id: "ocean-liner",
   name: "Ocean Liner",
   layer: "Motions",
@@ -106,5 +106,5 @@ const motion: Motion = {
     set(c, p.subtitle, 1540, 850, 24, light, { font: "geometric", weight: 400, align: "right", track: 0.6 })
     c.globalAlpha = 1
   },
-}
+})
 export default motion

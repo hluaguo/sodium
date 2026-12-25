@@ -82,8 +82,11 @@ export function sheetCoverage(rows: RecordRow[], columnCount: number, total: num
   }
 }
 
+const largeNumber = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 })
+
 export function statValue(value?: number) {
-  return value === undefined ? "—" : profileNumber(value)
+  if (value === undefined) return "—"
+  return Math.abs(value) >= 1e6 && Math.abs(value) < 1e12 ? largeNumber.format(value) : profileNumber(value)
 }
 
 export function fieldStats(rows: RecordRow[], column: number, numeric: boolean) {
@@ -98,7 +101,7 @@ export function fieldStats(rows: RecordRow[], column: number, numeric: boolean) 
     min: numbers?.min,
     median: numbers?.percentile(50),
     max: numbers?.max,
-    mean: mean && Math.abs(mean) < 0.01 ? profileNumber(mean) : mean,
+    mean: mean && (Math.abs(mean) < 0.01 || Math.abs(mean) >= 1e5) ? statValue(mean) : mean,
     top: frequent[0]?.value,
     share: populated && frequent.length ? (100 * frequent[0].count) / populated : undefined,
     bars: counts.map((count) => count / peak),
@@ -131,6 +134,18 @@ export function trackExplorerMetric(
   const axis = (offset: number, size: number) => String(Math.max(-1, Math.min(1, (offset * 2) / Math.max(1, size) - 1)))
   card.style.setProperty("--_explorer-x", axis(event.clientX - rect.left, rect.width))
   card.style.setProperty("--_explorer-y", axis(event.clientY - rect.top, rect.height))
+}
+
+export function revealColumn(root: HTMLElement | undefined | null, column: number) {
+  const chip = root?.querySelectorAll<HTMLElement>("[data-sd-explorer-schema] > button")[column]
+  const heading = root?.querySelectorAll<HTMLElement>("thead th:not([data-sd-table-check])")[column]
+  for (const item of [chip, heading]) {
+    const strip = item?.closest<HTMLElement>("[data-sd-explorer-schema], [data-slot='data-table-scroll']")
+    if (!item || !strip || strip.scrollWidth <= strip.clientWidth) continue
+    const [edge, peek] =
+      getComputedStyle(strip).direction === "rtl" ? (["left", -24] as const) : (["right", 24] as const)
+    strip.scrollLeft += item.getBoundingClientRect()[edge] - strip.getBoundingClientRect()[edge] + peek
+  }
 }
 
 export function exportSheet(

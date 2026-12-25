@@ -1,7 +1,7 @@
 import { ground, set } from "../shared/studio.ts"
 import { slide as step } from "../shared/layout.ts"
 import { fonts } from "../shared/fonts.ts"
-import { clamp, cover, isStaticImage, mix, range, TAU, type FrameProps, type Motion } from "../shared/frame.ts"
+import { type FrameProps, clamp, cover, isStaticImage, mix, range, TAU, piece } from "../shared/frame.ts"
 import { T, contact, label, product } from "../shared/product.ts"
 
 type Point = T.Vector3
@@ -802,7 +802,7 @@ const model = product(({ object, scene, camera, key, rim, fill }) => {
     pad.material.opacity = 0.694 * (1 - lift)
   }
 })
-const motion: Motion = {
+const motion = piece({
   id: "instant-sole",
   name: "Instant Sole",
   layer: "Sculptures",
@@ -845,5 +845,5 @@ const motion: Motion = {
     model.draw(c, t, p, { at: 0.486, zoom: 0.86, x: 800, y: 440 })
     set(c, p.title + " " + p.subtitle, 800, 846, 23, p.ink, { font: "quiet", weight: 500, align: "center" })
   },
-}
+})
 export default motion

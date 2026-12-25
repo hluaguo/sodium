@@ -1,6 +1,8 @@
 {
   "sodium/bench/shared.ts": 1,
   "sodium/registry/react/examples/agent-composer.tsx": 1,
+  "sodium/registry/react/examples/agent-workspace.tsx": 1,
+  "sodium/registry/react/examples/ai-chat.tsx": 1,
   "sodium/registry/react/examples/availability-grid.tsx": 1,
   "sodium/registry/react/examples/button.tsx": 1,
   "sodium/registry/react/examples/conversation.tsx": 1,
@@ -11,7 +13,9 @@
   "sodium/registry/react/examples/progress.tsx": 1,
   "sodium/registry/react/examples/prompt-composer.tsx": 1,
   "sodium/registry/react/examples/stateful-button.tsx": 1,
+  "sodium/registry/react/examples/upload-progress-card.tsx": 1,
   "sodium/registry/react/examples/voice-visualizer.tsx": 1,
+  "sodium/registry/react/examples/workflow-editor.tsx": 1,
   "sodium/registry/react/variants/dot-matrix/in-a-button.tsx": 1,
   "sodium/registry/react/variants/dot-matrix/resolve.tsx": 1,
   "sodium/registry/shared/lib/sodium-clock.ts": 1,
@@ -24,6 +28,8 @@
   "sodium/registry/shared/lib/sodium-split-flap.ts": 1,
   "sodium/registry/shared/lib/sodium-voice-session.ts": 4,
   "sodium/registry/solid/examples/agent-composer.tsx": 1,
+  "sodium/registry/solid/examples/agent-workspace.tsx": 1,
+  "sodium/registry/solid/examples/ai-chat.tsx": 1,
   "sodium/registry/solid/examples/availability-grid.tsx": 1,
   "sodium/registry/solid/examples/button.tsx": 1,
   "sodium/registry/solid/examples/conversation.tsx": 1,
@@ -34,7 +40,9 @@
   "sodium/registry/solid/examples/progress.tsx": 1,
   "sodium/registry/solid/examples/prompt-composer.tsx": 1,
   "sodium/registry/solid/examples/stateful-button.tsx": 1,
+  "sodium/registry/solid/examples/upload-progress-card.tsx": 1,
   "sodium/registry/solid/examples/voice-visualizer.tsx": 1,
+  "sodium/registry/solid/examples/workflow-editor.tsx": 1,
   "sodium/registry/solid/variants/dot-matrix/in-a-button.tsx": 1,
   "sodium/registry/solid/variants/dot-matrix/resolve.tsx": 1
 }

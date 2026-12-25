@@ -1,9 +1,9 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { ground, measure, props, set, soft } from "../shared/studio.ts"
 
 const length = 8
 const type = { font: "book", weight: 500, track: -1.6 } as const
-const motion: Motion = {
+const motion = piece({
   id: "word-swap",
   name: "Word Swap",
   layer: "Motions",
@@ -55,5 +55,5 @@ const motion: Motion = {
     }
     c.restore()
   },
-}
+})
 export default motion

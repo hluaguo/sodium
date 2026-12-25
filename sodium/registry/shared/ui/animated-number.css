@@ -9,6 +9,10 @@
     white-space: nowrap;
   }
 
+  [data-slot="button"] > [data-slot="animated-number"] {
+    color: inherit;
+  }
+
   [data-sd-number-readable] {
     position: absolute;
     width: 1px;
@@ -26,7 +30,7 @@
   [data-sd-digit] {
     display: inline-block;
     width: 0.64em;
-    height: 1.2em;
+    height: round(1.2em, 1px);
     overflow: clip;
     vertical-align: bottom;
   }
@@ -34,15 +38,15 @@
   [data-sd-digit-track] {
     display: flex;
     flex-direction: column;
-    translate: 0 calc(var(--sd-digit, 0) * -1.2em);
+    translate: 0 calc(var(--sd-digit, 0) * -1 * round(1.2em, 1px));
     transition: translate var(--sd-duration-slow) var(--sd-ease);
 
     & > span {
       display: grid;
       place-items: center;
       flex: none;
-      height: 1.2em;
-      line-height: 1.2;
+      height: round(1.2em, 1px);
+      line-height: round(1.2em, 1px);
     }
   }
 

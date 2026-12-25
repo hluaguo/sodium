@@ -761,14 +761,10 @@ export const playgrounds: Record<string, Playground> = {
       `<ContextUsageMeter capacity={${v.capacity}} segments={[{ label: "System", tokens: 12000 }, { label: "Messages", tokens: 38000 }, { label: "Tool results", tokens: 18000 }]} />`,
   },
   "upload-progress-card": {
-    Demo: (props) => <UploadProgressCardDemo progress={Number(props.v.progress)} status={props.v.status} />,
-    snippet: (v) =>
-      `<UploadProgressCard name="project-brief.pdf" size="2.4 MB" progress={${v.progress}} status="${v.status}" />`,
+    Demo: () => <UploadProgressCardDemo />,
   },
   "interactive-metric-card": {
-    Demo: (props) => <InteractiveMetricCardDemo value={Number(props.v.value)} trend={props.v.trend} />,
-    snippet: (v) =>
-      `<InteractiveMetricCard label="Completed runs" value={${v.value}} change="${v.trend === "down" ? "−8.2%" : v.trend === "neutral" ? "0%" : "+12.4%"}" trend="${v.trend}" series={[22, 34, 28, 43, 65, 92]} detail="Compared with the previous seven days." />`,
+    Demo: () => <InteractiveMetricCardDemo />,
   },
   "expandable-notification": {
     Demo: (props) => <ExpandableNotificationDemo tone={props.v.tone} />,

@@ -19,7 +19,7 @@ import { subtitles } from "../shared/captions.ts"
 import { midi } from "../shared/midi.ts"
 
 const help = `Sodium Frames
-  sodium frames render <piece|campaign|film.json> <output.mp4|png|wav|mid|html|vtt|srt|glb> [options]
+  sodium frames render <piece|campaign|film.ts|film.json> <output.mp4|png|wav|mid|html|vtt|srt|glb> [options]
 
   --title TEXT       Replace the title
   --subtitle TEXT    Replace the secondary line
@@ -148,7 +148,9 @@ async function video(page, dir, piece, mix, html, width, height) {
   }
   const encoder=spawn(process.env.FFMPEG_PATH ?? "ffmpeg",[
     "-y","-hide_banner","-loglevel","error",...input,
-    "-c:v","libx264","-threads","4","-crf","16","-pix_fmt","yuv420p","-movflags","+faststart","-t",String(duration),output,
+    "-c:v","libx264","-threads","4","-crf","16",
+    "-vf","scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+    "-color_range","tv","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-movflags","+faststart","-t",String(duration),output,
   ],{stdio:["pipe","inherit","inherit"]})
   let failure
   const done=once(encoder,"close").catch(error=>{failure=error;return [-1]})
@@ -221,9 +223,11 @@ async function render() {
     await writeFile(screen,html)
     browser=await openChromium()
     const page=await browser.newPage({offline:true})
-    page.on("pageerror",e=>console.error(e.message.slice(0,240)))
+    const crashed=page.waitForEvent("pageerror",{timeout:0}).then(error=>{throw error})
+    crashed.catch(()=>{})
     await page.goto(pathToFileURL(screen).href)
-    await page.waitForFunction(()=>!!window.framesPiece||!!window.framesError)
+    await Promise.race([crashed,page.waitForFunction(()=>!!window.framesPiece||!!window.framesError)])
+    page.on("pageerror",e=>console.error(e.message.slice(0,240)))
     const issue=await page.evaluate(()=>window.framesError)
     if(issue)throw new Error(issue)
     const {duration,poster}=await page.evaluate(({width,height})=>{

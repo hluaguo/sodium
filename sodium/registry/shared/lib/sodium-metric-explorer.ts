@@ -397,7 +397,7 @@ export function buildChartGeometry(
     { value: yMin, label: formatAxisValue(yMin, metric), y: plotBottom },
   ]
 
-  const maxTicks = Math.min(count, 5)
+  const maxTicks = Math.min(count, Math.max(2, Math.min(5, Math.floor(plotWidth / 72))))
   const xTickIndices = new Set<number>()
   if (count === 1) {
     xTickIndices.add(0)
@@ -433,6 +433,16 @@ export function buildChartGeometry(
     yTicks,
     xTicks,
   }
+}
+
+export function observePlotWidth(el: HTMLElement, onWidth: (width: number) => void) {
+  const measure = () => {
+    if (el.clientWidth) onWidth(Math.max(240, Math.round(el.clientWidth)))
+  }
+  measure()
+  const observer = new ResizeObserver(measure)
+  observer.observe(el)
+  return () => observer.disconnect()
 }
 
 export function findNearestPointIndex(geometry: MetricChartGeometry, svgX: number, mode: MetricChartMode): number {

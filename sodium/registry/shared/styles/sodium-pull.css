@@ -1,0 +1,33 @@
+@layer sodium {
+  [data-motion="pull"] {
+    visibility: hidden;
+    translate: 0 100%;
+    transition-property: translate, visibility;
+    transition-duration: var(--sd-duration, 220ms), 0s;
+    transition-delay: 0s, var(--sd-duration, 220ms);
+    transition-timing-function: var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  [data-motion="pull"][data-open] {
+    visibility: visible;
+    translate: 0 var(--pull, 0px);
+    transition-duration: var(--sd-duration-scene, 420ms), 0s;
+    transition-delay: 0s;
+  }
+  [data-motion="pull"][data-pulling] {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="pull"] {
+      opacity: 0;
+      translate: 0 var(--pull, 0px);
+      transition-property: opacity, visibility;
+      transition-duration: var(--sd-duration-fast, 150ms), 0s;
+      transition-delay: 0s, var(--sd-duration-fast, 150ms);
+    }
+    [data-motion="pull"][data-open] {
+      opacity: 1;
+      transition-duration: var(--sd-duration-fast, 150ms), 0s;
+      transition-delay: 0s;
+    }
+  }
+}

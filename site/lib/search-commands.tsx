@@ -124,6 +124,20 @@ const RESOURCES: Entry[] = [
     keywords: ["all", "library", "UI", "motion", "frames"],
   },
   {
+    href: "/fix",
+    title: "Fix clunky UI",
+    detail: "Feel six motion faults and fix them in your project",
+    kind: "Guide",
+    keywords: ["fix", "clunky", "janky", "slow", "motion", "animation", "before", "after", "review-motion", "agent"],
+  },
+  {
+    href: "/frames/make",
+    title: "Make a launch video",
+    detail: "Type a name, add a screenshot, download a video",
+    kind: "Tool",
+    keywords: ["frames", "launch", "video", "mp4", "screenshot", "maker"],
+  },
+  {
     href: "/frames/films",
     title: "Direct a film",
     detail: "Inspect and edit campaigns",
@@ -165,6 +179,13 @@ const RESOURCES: Entry[] = [
     kind: "Playground",
     keywords: ["playground", work.slug, work.component, work.summary],
   })),
+  {
+    href: "/solid",
+    title: "Solid 2 setup",
+    detail: "Add Sodium to a Solid 2 app",
+    kind: "Guide",
+    keywords: ["solid", "solidjs", "install", "setup", "shadcn", "vite", "ssr", "start"],
+  },
   {
     href: "/brand",
     title: "Brand kit",

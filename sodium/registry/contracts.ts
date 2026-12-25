@@ -91,7 +91,6 @@ export type Composition = {
 export type DemoStep = { ref: string; action: string; args?: unknown[] }
 export type Showcase = {
   category: Category
-  viewport?: "desktop"
   controls?: Control[]
   showcase?: boolean
   features?: string[]
@@ -131,7 +130,6 @@ export function projectItem({
   description,
   layer,
   category,
-  viewport,
   controls,
   showcase,
   features,
@@ -144,7 +142,6 @@ export function projectItem({
     description,
     layer,
     category,
-    viewport,
     controls,
     showcase,
     features,

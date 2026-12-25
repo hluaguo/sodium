@@ -289,6 +289,13 @@
       gap: 0.5rem;
     }
   }
+  @container (max-width: 28rem) {
+    [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] {
+      grid-template-columns: auto auto auto;
+      justify-content: space-between;
+      font-size: var(--sd-text-xs);
+    }
+  }
   @container (max-width: 18rem) {
     [data-slot="deal-pipeline"] [data-slot="deal-pipeline-summary"] {
       gap: 0.5rem;

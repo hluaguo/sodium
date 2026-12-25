@@ -1,8 +1,8 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { alpha, ground, measure, pill, pointer, props, rgb, set, spring, step } from "../shared/studio.ts"
 
 const length = 7
-const motion: Motion = {
+const motion = piece({
   id: "remind-me",
   name: "Remind Me",
   layer: "Motions",
@@ -86,5 +86,5 @@ const motion: Motion = {
     const reach = step(s, 0.5, 1.55)
     alpha(c, 1 - step(s, 2.35, 2.7), () => pointer(c, mix(980, 838, reach), mix(610, 462, reach), down, 1.2))
   },
-}
+})
 export default motion

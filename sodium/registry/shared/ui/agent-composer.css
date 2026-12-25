@@ -1,285 +1,301 @@
 @layer sodium {
-  [data-block-composer-stage] {
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
-    min-height: 18rem;
-    padding: 1.5rem;
-    gap: 1.5rem;
-    background: var(--sd-block-rail);
-  }
-
-  [data-block-composer-inner] {
-    width: 100%;
-    max-width: 48rem;
-    margin-inline: auto;
-    display: grid;
-    align-content: end;
-    gap: 1.5rem;
-    min-width: 0;
-  }
-
-  [data-block-starters] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  [data-block-starter] {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 0;
-    border-radius: 999px;
-    background: var(--sd-surface);
-    color: var(--sd-fg);
-    font: inherit;
-    font-size: var(--sd-text-xs);
-    font-weight: 500;
-    cursor: pointer;
-    transition: scale var(--sd-duration-fast) var(--sd-ease);
-  }
-
-  [data-block-starter]:hover {
-    background: var(--sd-muted);
-  }
-
-  [data-block-starter]:active {
-    scale: 0.97;
-  }
-
-  [data-block-starter]:focus-visible {
-    outline: 2px solid var(--sd-ring);
-    outline-offset: 2px;
-  }
-
-  [data-block-streaming] {
-    display: grid;
-    gap: 0.5rem;
-    max-width: 24rem;
-  }
-
-  [data-block-beam] {
-    position: relative;
-    height: 2px;
-    border-radius: 999px;
-    background: var(--sd-border);
-    overflow: hidden;
-  }
-
-  [data-block-beam]::after {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    width: 40%;
-    border-radius: 999px;
-    background: var(--sd-primary);
-    animation: block-beam var(--sd-duration-hold) var(--sd-ease-in-out) infinite;
-  }
-
-  [data-block-dock] [data-slot="token-input-editor"] {
-    min-height: 5.5rem;
-    padding: 1rem 1.25rem;
-    border: 0;
-    border-radius: calc(var(--sd-radius-lg) - 1px) calc(var(--sd-radius-lg) - 1px) 0 0;
-    background: transparent;
-  }
-
-  [data-block-dock] [data-slot="token-input-editor"]:focus-visible {
-    outline: none;
-  }
-
-  [data-block-dock-left] {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    min-width: 0;
-  }
-
-  [data-block-dock] [data-block-select] {
-    width: 7.5rem;
-  }
-
-  [data-block-dock] [data-slot="file-input"] {
-    width: auto;
-    gap: 0;
-  }
-
-  [data-block-dock] [data-slot="file-input-dropzone"] {
-    border: 0;
-    padding: 0;
-    background: transparent;
-    display: flex;
-    align-items: center;
-  }
-
-  [data-block-dock] [data-slot="file-input-list"] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding: 0 1.25rem 0.75rem;
-  }
-
-  [data-block-dock] [data-slot="file-input-item"] {
-    max-width: 100%;
-    padding: 0.25rem 0.5rem;
-    border-radius: var(--sd-radius-sm);
-    font-size: var(--sd-text-xs);
-  }
-
-  [data-block-dock] [data-slot="model-selector"] [data-slot="select-trigger"] {
-    height: var(--sd-control-sm);
-    border-radius: var(--sd-radius-sm);
-    padding-inline: 0.5rem;
-    font-size: var(--sd-text-xs);
-  }
-
-  [data-block-dock] [data-sd-model-selected] [data-sd-model-mark] {
-    flex: 0 0 1.25rem;
-    height: 1.25rem;
-  }
-
-  [data-block-dock] [data-slot="segmented-control"][data-sd-effort] {
-    padding: 0.25rem;
-    border-radius: var(--sd-radius-sm);
-  }
-
-  [data-block-dock] [data-sd-effort] [data-slot="segmented-control-item"] {
-    min-height: 1.5rem;
-    padding: 0 0.5rem;
-  }
-  [data-block-dock] [data-sd-effort] {
-    & > [data-slot="segmented-control-item"]:first-of-type,
-    &:has([data-slot="segmented-control-item"]:first-of-type[data-checked])
-      > [data-slot="segmented-control-indicator"] {
-      border-start-start-radius: calc(var(--sd-radius-sm) - 0.25rem);
-      border-end-start-radius: calc(var(--sd-radius-sm) - 0.25rem);
-    }
-    & > [data-slot="segmented-control-item"]:last-of-type,
-    &:has([data-slot="segmented-control-item"]:last-of-type[data-checked]) > [data-slot="segmented-control-indicator"] {
-      border-start-end-radius: calc(var(--sd-radius-sm) - 0.25rem);
-      border-end-end-radius: calc(var(--sd-radius-sm) - 0.25rem);
-    }
-  }
-  @keyframes block-beam {
-    0% {
-      transform: translateX(-110%);
-    }
-    100% {
-      transform: translateX(260%);
-    }
-  }
-  @media (max-width: 760px) {
-    [data-block-composer-stage] {
-      padding: 1rem;
-    }
-
-    [data-block-dock] [data-block-select] {
-      width: 100%;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-block-beam]::after {
-      animation: none;
-      width: 100%;
-      opacity: 0.45;
-    }
-  }
-}
-
-@layer sodium {
   [data-block-shell][data-sodium-block="agent-composer"] {
     container: sd-block sd-agent-composer / inline-size;
   }
-  [data-sodium-block="agent-composer"] [data-block-composer-stage] {
-    grid-template-rows: var(--sd-composer-output-height, 10rem) auto;
+
+  [data-block-composer-stage] {
+    display: flex;
+    flex-direction: column;
+    height: var(--sd-composer-height, 34rem);
+    padding: var(--sd-block-padding);
+    background: var(--sd-block-rail);
   }
-  [data-sodium-block="agent-composer"] [data-block-composer-inner] {
-    align-content: safe end;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
+  [data-phase="idle"] > [data-block-composer-stage] {
+    justify-content: center;
+    height: auto;
+    min-height: var(--sd-composer-height, 34rem);
+  }
+
+  [data-block-shell][data-sodium-block="agent-composer"] [data-block-composer-title] {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    letter-spacing: -0.03em;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  [data-block-composer-bar] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 48rem;
+    margin-inline: auto;
+    padding-bottom: 0.5rem;
+  }
+
+  [data-block-composer-inner] {
+    flex: 1;
+    width: 100%;
+    max-width: 48rem;
     min-height: 0;
+    margin-inline: auto;
+    margin-bottom: 1rem;
+
+    & [data-sd-conversation-viewport] {
+      scrollbar-gutter: auto;
+      scrollbar-width: thin;
+    }
+    & [data-sd-conversation-content] {
+      padding-inline: 0;
+    }
+    & [data-block-message] {
+      line-height: 1.75;
+    }
   }
-  [data-sodium-block="agent-composer"] [data-block-message],
-  [data-sodium-block="agent-composer"] [data-block-response] {
-    overflow-wrap: anywhere;
+
+  [data-block-composer-file] {
+    margin-inline: 0.125rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: var(--sd-radius-sm);
+    background: var(--sd-surface);
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
   }
-  [data-sodium-block="agent-composer"] [data-block-dock] [data-slot="file-input-list"]:empty {
-    display: none;
-  }
-  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-attach] {
+
+  [data-block-composer-steps] {
     display: grid;
-    place-items: center;
-    border: 0;
+    gap: 0.5rem;
+    margin: 0;
     padding: 0;
-    min-width: 2rem;
-    min-height: 2rem;
-    width: 2rem;
-    height: 2rem;
-    background: transparent;
-  }
-  [data-sodium-block="agent-composer"] [data-block-attach] svg {
-    width: 1rem;
-    height: 1rem;
-  }
-  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-attach]:hover {
-    background: var(--sd-muted);
-  }
-  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-select] {
-    width: 7.5rem;
-    min-width: 0;
-  }
-  [data-sodium-block="agent-composer"] [data-block-dock] [data-block-clear-request] {
-    opacity: 0;
-    transition: opacity var(--sd-duration-fast) var(--sd-ease);
-  }
-  [data-sodium-block="agent-composer"] [data-block-dock]:is(:hover, :focus-within) [data-block-clear-request],
-  [data-sodium-block="agent-composer"]:has([data-block-message]) [data-block-clear-request] {
-    opacity: 1;
-  }
-  @media (hover: none), (pointer: coarse) {
-    [data-sodium-block="agent-composer"] [data-block-dock] [data-block-clear-request] {
-      opacity: 1;
+    list-style: none;
+    color: var(--sd-muted-fg);
+    font-size: var(--sd-text-sm);
+
+    & li {
+      display: flex;
+      gap: 0.75rem;
+      transition: opacity var(--sd-duration) var(--sd-ease);
+
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    & [data-slot="status-glyph"] {
+      margin-top: 0.125rem;
     }
   }
-  @container sd-agent-composer (max-width: 36rem) {
-    [data-sodium-block="agent-composer"] [data-block-dock-left] {
-      flex: 1 1 auto;
+  [data-block-composer-start] {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--sd-muted-fg);
+  }
+
+  [data-block-composer-files] {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--sd-font-mono);
+    font-size: var(--sd-text-xs);
+
+    & li {
+      display: flex;
       flex-wrap: wrap;
-      gap: 0.25rem;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--sd-radius-sm);
+      background: var(--sd-block-active);
     }
-    [data-sodium-block="agent-composer"] [data-block-dock] [data-block-select] {
+    & span:last-child {
+      color: var(--sd-muted-fg);
+    }
+  }
+
+  [data-block-composer-failure] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+
+    & p {
+      color: var(--sd-danger);
+    }
+  }
+
+  [data-block-starters] {
+    display: grid;
+    width: 100%;
+    max-width: 48rem;
+    margin: 1rem auto 0;
+  }
+
+  [data-block-starter] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: var(--sd-radius);
+    background: transparent;
+    color: var(--sd-fg);
+    font: inherit;
+    font-size: var(--sd-text-sm);
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--sd-block-active);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: -2px;
+    }
+  }
+
+  [data-sodium-block="agent-composer"] [data-block-dock] {
+    & [data-slot="token-input-editor"] {
+      min-height: 4.5rem;
+      max-height: 10rem;
+      overflow-y: auto;
+      padding: 1rem 1rem 0.5rem;
+      border: 0;
+      border-radius: calc(var(--sd-radius-lg) - 1px) calc(var(--sd-radius-lg) - 1px) 0 0;
+      background: transparent;
+    }
+    & [data-slot="token-input-editor"]:focus-visible {
+      outline: none;
+    }
+    & [data-slot="file-input"] {
+      width: auto;
+      gap: 0;
+    }
+    & [data-slot="file-input-dropzone"] {
+      display: flex;
+      flex: none;
+      align-items: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    & [data-slot="file-input-list"] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0 1rem 0.5rem;
+
+      &:empty {
+        display: none;
+      }
+    }
+    & [data-slot="file-input-item"] {
+      max-width: 100%;
+      padding: 0.25rem 0.5rem;
+      border-radius: var(--sd-radius-sm);
+      font-size: var(--sd-text-xs);
+    }
+    & [data-block-attach] {
+      display: grid;
+      place-items: center;
+      width: 2rem;
+      min-width: 2rem;
+      height: 2rem;
+      min-height: 2rem;
+      padding: 0;
+      border: 0;
+      background: transparent;
+
+      &:hover {
+        background: var(--sd-muted);
+      }
+      & svg {
+        width: 1rem;
+        height: 1rem;
+      }
+    }
+    & [data-block-select] {
       flex: 0 1 7.5rem;
       width: auto;
-      min-width: 5rem;
+      min-width: 4.5rem;
     }
-    [data-sodium-block="agent-composer"] [data-sd-effort-label] {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      clip-path: inset(50%);
-      overflow: hidden;
-      white-space: nowrap;
+    & [data-slot="model-selector"] [data-slot="select-trigger"] {
+      height: 2rem;
+      padding-inline: 0.5rem;
+      border-color: transparent;
+      border-radius: var(--sd-radius-sm);
+      background: transparent;
+      font-size: var(--sd-text-xs);
+
+      &:hover {
+        background: var(--sd-muted);
+      }
     }
-    [data-sodium-block="agent-composer"] [data-block-dock] [data-sd-effort] [data-slot="segmented-control-item"] {
-      min-width: 1.75rem;
-      min-height: 1.75rem;
-      padding: 0.25rem;
+    & [data-sd-model-selected] [data-sd-model-mark] {
+      flex: 0 0 1.25rem;
+      height: 1.25rem;
     }
-    [data-sodium-block="agent-composer"] [data-block-dock-bar] {
-      gap: 0.25rem;
-    }
-    [data-sodium-block="agent-composer"] [data-block-dock-bar] > [data-block-actions] {
+    & [data-sd-effort] {
       flex: none;
-      margin-inline-start: auto;
-      justify-content: flex-end;
+      gap: 0;
+      padding: 0.25rem;
+      border-radius: var(--sd-radius-sm);
+
+      & [data-slot="segmented-control-item"] {
+        min-height: 1.5rem;
+        padding: 0 0.5rem;
+        border-radius: 0.25rem;
+      }
+      & [data-slot="segmented-control-indicator"] {
+        border-radius: 0.25rem;
+      }
     }
-    [data-sodium-block="agent-composer"] [data-sd-model-mark] {
+    & [data-block-send-request] {
+      width: 2rem;
+      height: 2rem;
+      margin-inline-start: auto;
+      border-radius: var(--sd-radius-sm);
+    }
+  }
+
+  @container sd-agent-composer (max-width: 36rem) {
+    [data-block-composer-stage] {
+      padding: var(--sd-block-padding-compact);
+    }
+    [data-block-starter] {
+      display: grid;
+      padding-inline: 0.75rem;
+    }
+    [data-sodium-block="agent-composer"] [data-block-dock] {
+      & [data-block-dock-bar] {
+        gap: 0.25rem;
+      }
+      & [data-sd-effort-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      & [data-sd-effort] [data-slot="segmented-control-item"] {
+        min-width: 2rem;
+      }
+    }
+    [data-sodium-block="agent-composer"] [data-block-dock] [data-sd-model-selected] [data-sd-model-mark] {
       display: none;
+    }
+  }
+
+  @media (pointer: coarse) {
+    [data-sodium-block="agent-composer"] [data-block-dock] :is([data-block-attach], [data-block-send-request]) {
+      width: 2.5rem;
+      height: 2.5rem;
     }
   }
 }

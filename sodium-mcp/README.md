@@ -43,7 +43,7 @@ npx sodium-mcp add sign-in --framework react --tokens tailwind --to ./app
 npx sodium-mcp add frame:split-flap
 ```
 
-`add` takes names from the [library](https://sodium-ui.dev/library), for components, blocks, templates, primitives and frames alike. It copies each item and its dependencies into `./src`, or the folder set by `--to`. It reads the framework and token system from your project when it can. Files you have edited stay as they are unless you pass `--overwrite`. It prints the npm packages to install and leaves installing them to you. Use the full ID, such as `component:split-flap`, when two items share a name. `--json` returns the same report for an agent.
+`add` takes names from the [library](https://sodium-ui.dev/library), for components, blocks, templates, primitives and frames alike. It copies each item and its dependencies into `./src`, or the folder set by `--to`. It reads the framework and token system from your project when it can. Files you have edited stay as they are unless you pass `--overwrite`. Copied files import each other by relative path, so a new app needs no `@/` alias. In a Solid app built with Vite, it adds one `optimizeDeps` line to `vite.config.ts` that keeps a single copy of UI SDK in development. It then prints the npm packages to install and where to import the theme, and leaves both to you. Use the full ID, such as `component:split-flap`, when two items share a name. `--json` returns the same report for an agent.
 
 ### Direct a product film
 

@@ -9,7 +9,7 @@ import { isMusic } from "./sound.ts"
 
 export type Time = number | string
 export type SourceFrame = number | string
-type Art = Partial<Omit<FrameProps,"images">>
+type Art = Partial<Omit<FrameProps,"images"|"span">>
 export type Camera = { at:Time; zoom:number; focus?:[number,number]; ease?:"linear"|"smooth" }
 export type Plate = SourcePlate | {
   /** Capture the framed shot at an absolute mark, or its final instant.
@@ -196,7 +196,9 @@ export function sourceFrame(piece:Motion,frame:SourceFrame) {
   const key=String(frame).toLowerCase()
   const point=piece.samples.find(([,label])=>label.toLowerCase()===key)
   if(point)return point[0]
-  return fail("Unknown frame “"+frame+"” on "+piece.id+". Choose start, poster, end, 0–1 or "+piece.samples.map(([,label])=>label).join(", ")+".")
+  const {fps,marks}=piece.timing??{}
+  if(marks&&Object.hasOwn(marks,frame))return clamp(timebase({fps,marks}).read(frame)/piece.duration)
+  return fail("Unknown frame “"+frame+"” on "+piece.id+". Choose start, poster, end, 0–1 or "+[...piece.samples.map(([,label])=>label),...Object.keys(marks??{})].join(", ")+".")
 }
 
 function interpolate(pins:Pin[],at:number) {
@@ -212,6 +214,7 @@ function interpolate(pins:Pin[],at:number) {
 /** One source gesture can be played forward, held, or run in reverse.
  * A held event fires once on arrival, even at a section boundary. */
 function mapSound(piece:Motion,pins:Pin[],volume:number,duration:number,omitMusic:boolean) {
+  if(!volume)return []
   const mapped:Cue[]=[]
   for(const event of piece.cues){
     if(omitMusic&&isMusic(event))continue
@@ -321,7 +324,7 @@ function bind(props:Art|undefined,film:FrameProps):Art {
   const values:Art={}
   for(const [name,value] of Object.entries(props)){
     const key=value.startsWith("$")?value.slice(1):""
-    values[name as keyof Art]=key&&Object.hasOwn(film,key)&&key!=="images"?film[key as keyof Art]:value
+    values[name as keyof Art]=key&&Object.hasOwn(film,key)&&key!=="images"&&key!=="span"?film[key as keyof Art]:value
   }
   return values
 }
@@ -510,7 +513,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
     const start=inFilm(info.at),end=inFilm(info.until)
     if(end<=start)fail("Plate "+key+" must end after it starts.")
     const pins=pinsFor(info,piece,start,end,inFilm)
-    if(info.gain)cues.push(...mapSound(piece,pins,info.gain,duration,replace))
+    cues.push(...mapSound(piece,pins,info.gain??0,duration,replace))
     plates.push({key,piece,inputs,props,position:seconds=>interpolate(pins,seconds),moving:true})
   }
   const overlays=(plan.layers??[]).map(source=>{
@@ -523,7 +526,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
     for(const name of info.images??[])if(!media.includes(name)&&!recipes.has(name))fail("Missing image “"+name+"” for layer "+info.id+".")
     const pins=pinsFor(info,piece,start,end,inFilm)
     const position=placement(info,inFilm)
-    if(info.gain)cues.push(...mapSound(piece,pins,info.gain,duration,replace))
+    cues.push(...mapSound(piece,pins,info.gain??0,duration,replace))
     return {info,piece,pins,position,start,end}
   })
   const visible=(t:number)=>overlays.filter(layer=>t>=layer.start&&(t<layer.end||t===duration&&t===layer.end))
@@ -557,7 +560,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
       ctx.translate(dx*1600,dy*900)
       ctx.scale(zoom,zoom)
       const art=bind(shot.info.props,props)
-      clip(ctx,shot.piece,interpolate(shot.pins,at),{...art,images:slots})
+      clip(ctx,shot.piece,interpolate(shot.pins,at),{...art,images:slots,span:props.span})
       shot.cursor?.paint(ctx,at,art.accent??props.accent)
     }finally{ctx.restore()}
   }
@@ -569,7 +572,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
   const stills=new Map<string,CanvasImageSource>()
   let identity="",inputs:readonly CanvasImageSource[]|undefined
   function resolveImages(props:FrameProps,width:number,seconds:number,visibleSources:FilmShot[]){
-    const next=JSON.stringify([width,props.title,props.subtitle,props.paper,props.ink,props.accent])
+    const next=JSON.stringify([width,props.title,props.subtitle,props.paper,props.ink,props.accent,props.span])
     if(next!==identity||inputs!==props.images||props.images?.some(image=>image&&!isStaticImage(image))){
       stills.clear()
       inputs=props.images
@@ -601,7 +604,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
       if(!draw){draw=texture();textures.set(slot,draw)}
       const surface=draw(width,ctx=>{
         if(capture)paintShot(ctx,capture.shot,frame,props,images)
-        else clip(ctx,plate.piece,plate.position(frame),{...bind(plate.props,props),images:slotsFor(plate.inputs,images)})
+        else clip(ctx,plate.piece,plate.position(frame),{...bind(plate.props,props),images:slotsFor(plate.inputs,images),span:props.span})
       })
       memo.set(slot,surface)
       return surface
