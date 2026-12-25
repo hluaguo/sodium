@@ -7,6 +7,43 @@ import { holdSounds } from "./sodium-hold"
 import { soundEnabled } from "./sodium-sound"
 
 const attributes = ["aria-checked", "aria-pressed", "aria-selected", "aria-expanded", "data-state"]
+const managed = new WeakMap<HTMLElement, symbol>()
+
+export function createConfirmedSound(
+  target: HTMLElement,
+  play: () => void,
+  trace?: (outcome: "accepted" | "suppressed" | "cancelled", token: symbol) => void,
+) {
+  const owner = Symbol()
+  managed.set(target, owner)
+  let live: symbol | undefined
+  const settle = (token: symbol, confirmed: boolean) => {
+    if (!live || live !== token || managed.get(target) !== owner) return trace?.("suppressed", token)
+    live = undefined
+    if (!confirmed) return trace?.("cancelled", token)
+    if (!soundEnabled()) return trace?.("suppressed", token)
+    play()
+    trace?.("accepted", token)
+  }
+  return {
+    begin() {
+      if (live) settle(live, false)
+      live = Symbol()
+      return live
+    },
+    confirm: (token: symbol) => settle(token, true),
+    cancel: (token: symbol) => settle(token, false),
+    dispose() {
+      if (managed.get(target) !== owner) return
+      if (live) settle(live, false)
+      const retired = Symbol()
+      managed.set(target, retired)
+      queueMicrotask(() => {
+        if (managed.get(target) === retired) managed.delete(target)
+      })
+    },
+  }
+}
 
 function chooseSound(el: HTMLElement) {
   const role = el.getAttribute("role")
@@ -21,6 +58,7 @@ export function attachInterfaceSounds(root: Document | HTMLElement = document) {
     const heard = new Map<string, () => unknown>()
     for (const { target, attributeName, oldValue } of records) {
       const el = target as HTMLElement
+      if (managed.has(el)) continue
       const value = el.getAttribute(attributeName!)
       if (value === oldValue) continue
       const role = el.getAttribute("role")
@@ -46,7 +84,7 @@ export function attachInterfaceSounds(root: Document | HTMLElement = document) {
     const { target, animationName } = event as AnimationEvent
     if (!animationName.startsWith("sd-flap-turn")) return
     const tile = (target as Element).closest<HTMLElement>("[data-sd-flap-tile]")
-    if (tile && !tile.closest("[data-sd-flap-board]")) flapSound(tile)
+    if (tile && !managed.has(tile) && !tile.closest("[data-sd-flap-board]")) flapSound(tile)
   }
   observer.observe(root, { subtree: true, attributeFilter: attributes, attributeOldValue: true })
   root.addEventListener("animationstart", onFlap)

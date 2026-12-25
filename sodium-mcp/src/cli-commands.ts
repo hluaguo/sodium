@@ -253,7 +253,8 @@ export async function runCommand(args: string[]) {
     }
     if (video) {
       const { writeVideo } = await import("./cli-video.ts")
-      await writeVideo(video, context.session.captures.get("latest"))
+      const coverage = await writeVideo(video, context.session.captures.get("latest"))
+      if (isRecord(value)) Object.assign(value, coverage)
     }
     if (command.out !== undefined && image) await writeFile(command.out, image, { flag: video ? "wx" : "w" })
     console.log(JSON.stringify(value))

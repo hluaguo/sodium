@@ -4436,7 +4436,7 @@ export const controls: RegistryItem[] = [
       "An in-place confirmation pair with cancellation, pending feedback and retry on failure. Use it for row-level actions that do not need a modal.",
     ...ui("inline-confirm"),
     dependencies: deps,
-    registryDependencies: ["theme", "button"],
+    registryDependencies: ["theme", "button", "pending-action"],
     parts: ["InlineConfirm"],
     usage: `<InlineConfirm label="Revoke API token" danger onConfirm={() => revoke()} />`,
     props: [

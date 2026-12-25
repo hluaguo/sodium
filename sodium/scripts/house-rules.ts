@@ -143,12 +143,14 @@ export function lowerBudget(sources: Source[], budget: Record<string, number>) {
 
 const scriptFile = /\.[cm]?[jt]sx?$/
 
-function delimitedComments(text: string, lineComments: boolean) {
+function delimitedRanges(text: string, lineComments: boolean, includeStrings = false) {
   const ranges: [number, number][] = []
   for (let i = 0; i < text.length; i++) {
     const char = text[i]
     if (char === '"' || char === "'") {
+      const start = i
       for (i++; i < text.length && text[i] !== char; i++) if (text[i] === "\\") i++
+      if (includeStrings) ranges.push([start, i + 1])
     } else if (char === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2)
       const stop = end < 0 ? text.length : end + 2
@@ -166,18 +168,21 @@ function delimitedComments(text: string, lineComments: boolean) {
 
 export function commentRanges(file: string, text: string): [number, number][] {
   if (scriptFile.test(file)) return parseSync(file, text).comments.map((comment) => [comment.start, comment.end])
-  if (file.endsWith(".css")) return delimitedComments(text, false)
-  if (/\.jsonc?$/.test(file)) return delimitedComments(text, true)
+  if (file.endsWith(".css")) return delimitedRanges(text, false)
+  if (/\.jsonc?$/.test(file)) return delimitedRanges(text, true)
   if (file.endsWith(".html"))
     return [...text.matchAll(/<!--[\s\S]*?-->/g)].map((match) => [match.index, match.index + match[0].length])
   return []
 }
 
-function stripComments(text: string, file = "x.css") {
-  let result = text
-  for (const [start, end] of commentRanges(file, text).toReversed())
-    result = result.slice(0, start) + text.slice(start, end).replace(/[^\n]/g, " ") + result.slice(end)
-  return result
+function motionCss(text: string) {
+  let result = ""
+  let cursor = 0
+  for (const [start, end] of delimitedRanges(text, false, true)) {
+    result += text.slice(cursor, start) + text.slice(start, end).replace(/[^\n]/g, " ")
+    cursor = end
+  }
+  return result + text.slice(cursor)
 }
 
 const licenseBanner = `/*!\n${readFileSync(resolve(repoRoot, "sodium/LICENSE"), "utf8").trim()}\n*/`
@@ -199,19 +204,19 @@ export function checkComments({ file, text }: Source): Violation[] {
 
 const motionDeclaration = /(?<![\w-])(transition|animation)(-duration|-delay|-property)?\s*:\s*([^;{}]+)/g
 const layoutProperties =
-  /(?<![\w-])(width|height|min-height|max-height|min-width|max-width|top|right|bottom|left|inset(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|flex-basis|grid-template-(?:rows|columns)|box-shadow|filter|all)(?![\w-])/
+  /(?<![\w-])((?:(?:min|max)-)?(?:width|height|inline-size|block-size)|top|right|bottom|left|inset(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|padding(?:-[a-z-]+)?|flex-basis|grid-template-(?:rows|columns)|box-shadow|filter|all)(?![\w-])/
 const flowDisclosures = new Set(["accordion.css", "collapsible.css", "json-viewer.css"])
 
 export function checkMotionCss({ file, text }: Source): Violation[] {
   const found: Violation[] = []
-  const css = stripComments(text)
+  const css = motionCss(text)
   for (const match of css.matchAll(motionDeclaration)) {
     const [, kind, part = "", value] = match
     const line = lineAt(css, match.index)
-    const values = value.replace(/\bvar\([^)]*\)/g, "var()")
+    const timing = value.replace(/\bvar\([^)]*\)/g, "var()")
     const literal =
-      part !== "-property" && values.match(/(?<![\w.-])(?:\d*\.)?\d+m?s\b/g)?.find((time) => parseFloat(time) !== 0)
-    if (literal && !/sibling-index\(\)|--sd-stagger/.test(values))
+      part !== "-property" && timing.match(/(?<![\w.-])(?:\d*\.)?\d+m?s\b/g)?.find((time) => parseFloat(time) !== 0)
+    if (literal && !/sibling-index\(\)|--sd-stagger/.test(timing))
       found.push({
         rule: "motion-duration",
         file,
@@ -219,7 +224,7 @@ export function checkMotionCss({ file, text }: Source): Violation[] {
         message: `${kind}${part} uses the literal ${literal}. Every duration goes through a --sd-duration* token so reduced motion and users' tuning reach it.`,
       })
     if (kind !== "transition" || part === "-duration" || part === "-delay") continue
-    const property = values.match(layoutProperties)?.[1]
+    const property = value.match(layoutProperties)?.[1]
     if (!property || (property === "height" && flowDisclosures.has(file.split("/").pop()!))) continue
     found.push({
       rule: "motion-property",
@@ -358,7 +363,7 @@ export function checkFontSheets({ file, text }: Source): Violation[] {
 
 export function checkBlockMotion({ file, text }: Source, motionOnly = blockStyles.get(file)): Violation[] {
   if (motionOnly === undefined) return []
-  const css = stripComments(text)
+  const css = motionCss(text)
   const found: Violation[] = []
   const report = (index: number, message: string) =>
     found.push({ rule: "block-motion", file, line: lineAt(css, index), message })

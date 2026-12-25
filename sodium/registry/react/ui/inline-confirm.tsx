@@ -1,5 +1,6 @@
 "use client"
 import { useLayoutEffect, useState, useRef } from "react"
+import { createPendingAction } from "@/lib/sodium-pending-action"
 import { Button } from "./button"
 import "./inline-confirm.css"
 
@@ -16,6 +17,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
   const [confirming, setConfirming] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
+  const [runAction] = useState(() => createPendingAction(setPending, (message) => setError(!!message)))
   const root = useRef<HTMLDivElement>(null)
   const previous = useRef(confirming)
   const cancel = () => {
@@ -31,19 +33,11 @@ export function InlineConfirm(props: InlineConfirmProps) {
         ?.focus()
     previous.current = confirming
   }, [confirming])
-  const confirm = async () => {
-    if (pending) return
-    setPending(true)
-    setError(false)
-    try {
+  const confirm = () =>
+    runAction(async () => {
       await props.onConfirm()
       setConfirming(false)
-    } catch {
-      setError(true)
-    } finally {
-      setPending(false)
-    }
-  }
+    })
   return (
     <div
       ref={root}

@@ -1,4 +1,5 @@
 import { createEffect, createSignal, Show } from "solid-js"
+import { createPendingAction } from "@/lib/sodium-pending-action"
 import { Button } from "./button"
 import "./inline-confirm.css"
 
@@ -15,6 +16,7 @@ export function InlineConfirm(props: InlineConfirmProps) {
   const [confirming, setConfirming] = createSignal(false)
   const [pending, setPending] = createSignal(false)
   const [error, setError] = createSignal(false)
+  const runAction = createPendingAction(setPending, (message) => setError(!!message))
   let root!: HTMLDivElement
   const cancel = () => {
     if (!pending()) {
@@ -29,19 +31,11 @@ export function InlineConfirm(props: InlineConfirmProps) {
         root.querySelector<HTMLElement>(active ? "[data-sd-confirm-cancel]" : "[data-sd-confirm-trigger]")?.focus()
     },
   )
-  const confirm = async () => {
-    if (pending()) return
-    setPending(true)
-    setError(false)
-    try {
+  const confirm = () =>
+    runAction(async () => {
       await props.onConfirm()
       setConfirming(false)
-    } catch {
-      setError(true)
-    } finally {
-      setPending(false)
-    }
-  }
+    })
   return (
     <div
       ref={root}

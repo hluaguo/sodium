@@ -30,7 +30,7 @@ npx sodium-mcp compare --url "$url" --click '#save' --reduced-motion-candidate -
 - `components` (alias `find`) reads the registry without Chromium. Set `SODIUM_REGISTRY_URL` to a local mirror to work offline. Pass `--recipe SLUG` to read a recipe.
 - `inspect` skips screenshots unless you pass `--out page.jpg`. Add `--a11y` for accessibility checks. With `--fail-on-findings`, a positive layout or accessibility total at any width returns exit code 2 and keeps the JSON report. Command errors exit 1.
 - `capture` records a click, hover, focus, keypress or idle motion. Replace `#save` with a unique CSS selector. Use `--out` to save the filmstrip JPEG.
-- `capture --video FILE.mp4` requires `ffmpeg` with `libx264` on your `PATH`. It exports the retained Chromium recording as silent H.264 at 60 fps, repeating frames between screencast timestamps and holding the final state through the end of capture. The browser can deliver fewer than 60 distinct frames per second. `--region` crops both outputs. `--frames` and `--show-cursor` affect the filmstrip only. When using `--video`, choose new, separate paths for the MP4 and optional `--out` JPEG.
+- `capture --video FILE.mp4` requires `ffmpeg` with `libx264` on your `PATH`. It exports the retained Chromium recording as silent H.264 at 60 fps, repeating frames between screencast timestamps and holding the final state through the end of capture. The JSON report lists the zero-based source index for each encoded tick in `videoFrameIndices`. Each tick uses the latest observation at or before it, starting with the first frame. `omittedVideoFrames` lists each observation that received no ticks as `{frameIndex, ms}`, or `[]` if all appeared. These observations reached the recorder and are separate from `discardedFrames`. `--region` crops both outputs. If the requested crop fails, the command exits 1 with `cropBlocked: true` and writes neither file. `--frames` and `--show-cursor` affect the filmstrip only. When using `--video`, choose new, separate paths for the MP4 and optional `--out` JPEG.
 - `compare` repeats the input in fresh browser contexts and reports `visualDiff`, `measurements` and `framePairs`. Use two positional URLs for different builds, or the single-URL form above for reduced motion. Add `--diff` to highlight changes on the JPEG sheet saved by `--out`.
 
 Browser commands need local Chrome or Chromium. Running `sodium-mcp` without a command or with `serve` starts the stdio server.
@@ -39,11 +39,14 @@ Browser commands need local Chrome or Chromium. Running `sodium-mcp` without a c
 
 ```sh
 npx sodium-mcp add copy-button curve-editor
+npx sodium-mcp add dialog --plan
 npx sodium-mcp add sign-in --framework react --tokens tailwind --to ./app
 npx sodium-mcp add frame:split-flap
 ```
 
 `add` takes names from the [library](https://sodium-ui.dev/library), for components, blocks, templates, primitives and frames alike. It copies each item and its dependencies into `./src`, or the folder set by `--to`. It reads the framework and token system from your project when it can. Files you have edited stay as they are unless you pass `--overwrite`. Copied files import each other by relative path, so a new app needs no `@/` alias. In a Solid app built with Vite, it adds one `optimizeDeps` line to `vite.config.ts` that keeps a single copy of UI SDK in development. It then prints the npm packages to install and where to import the theme, and leaves both to you. Use the full ID, such as `component:split-flap`, when two items share a name. `--json` returns the same report for an agent.
+
+Primitives that need no npm packages, such as `cubic-bezier`, `clipboard` and `flick`, install into any TypeScript project without `--framework`. Pass `--plan` (or `--dry-run`) to list every change without writing. If a file you already have lacks a name the new files import, `add` writes nothing, names the missing exports and exits with code 1. Use `--to` with a separate folder to keep both copies. It also reports packages that `package.json` holds at an older or newer version than the files need. The JSON report has `conflicts`, `versions`, the registry `revision`, and `files` with a `status` and SHA-256 `sha256` for each file. `framework` is null when a primitive needs none and none was detected. `--plan` does not cover frames.
 
 ### Direct a product film
 
@@ -90,7 +93,7 @@ codex mcp add sodium-mcp -- npx -y sodium-mcp@0.4.0
 }
 ```
 
-By default, `--tools=all` exposes all 11 tools. To reduce the context sent to your agent, append `--tools=browser` for the 10 browser tools or `--tools=registry` for `sodium_components` alone. In JSON, add the flag as the last entry in `args`. The flag overrides `SODIUM_MCP_TOOLS`. Live registry checks need `all` so you can open a page first.
+By default, `--tools=all` exposes all 11 tools. To reduce the context sent to your agent, append `--tools=browser` for the 10 browser tools or `--tools=registry` for `sodium_components` alone. Registry mode skips loading the browser tools, Playwright and the canvas library. In JSON, add the flag as the last entry in `args`. The flag overrides `SODIUM_MCP_TOOLS`. Live registry checks need `all` so you can open a page first.
 
 **Try a first recording.** Give your agent this prompt:
 
@@ -300,7 +303,7 @@ With or without `viewports`, set `full_region` to include parts of the target be
 
 - `sodium_open` accepts `theme` (`"light"` or `"dark"`), `scroll_y`, viewport dimensions and `reduced_motion`. Its opening `capabilities.browser` gives short call examples for role/name lookup, physical input, motion, focus and CSS inspection. `capabilities.uiSdk` is null on a plain page. When a bridge is present it lists its available methods and whether `refTargets` can resolve mounted elements. The default `snapshot: "auto"` includes full bridge state for up to 15 components and 6,000 serialized characters. Larger snapshots return counts by kind and up to eight refs with labels and supported actions, prioritizing actionable controls. If a ref offers `setValue` and the bridge has `act`, use `sodium_act` to open a panel, then `sodium_capture` with a pointer path to check hover and focus. The URL-only `snapshot: "none"` skips discovery. On plain pages it limits the accessibility snapshot to 2,400 characters and sets `ariaTruncated` when needed.
 - Set `snapshot: "summary"`, `"full"` or `"none"` to choose the level explicitly. Inspection accepts the same three modes and defaults to `"none"`. Call `sodium_snapshot` to request complete state or `sodium_query` to find matching controls.
-- `sodium_capture` defaults to `snapshot: "diff"`. It returns the final `componentCount` and a `stateDiff` keyed by live ref, with added entries, removed refs and changed fields. A removed field appears in `removedFields`. An unchanged capture returns `stateDiff: null`. A plain page has `componentCount: null`.
+- `sodium_capture` defaults to `snapshot: "diff"`. It returns the final `componentCount` and a `stateDiff` keyed by live ref, with added entries, removed refs and changed fields. A removed field appears in `removedFields`. Two unchanged bridge snapshots give `stateDiff: null`. If either snapshot is unavailable, `sodium_capture` and `sodium_act` report `stateDiff: "unavailable"`. A plain page has `componentCount: null`. Use `accessibility: true` on a capture to see changes in the accessibility tree.
 - Set `snapshot: "none"` to skip bridge snapshots or `"full"` to return `before` and `after`.
 - The default `compact: true` summarizes motion alongside findings, action results and frame metadata:
   - Each element is described once in `elements`, keyed by element ID. Events, samples, animations and DOM state changes refer to it by that ID. A broken `aria-labelledby` or `aria-describedby` reference is listed in `brokenRefs`.
@@ -310,7 +313,7 @@ With or without `viewports`, set `full_region` to include parts of the target be
   - The main and named watches keep their first and last samples. `sampleSummary` and each named track include the sample count, rectangle minima and maxima (x, y, width, height), opacity range and `changeWindowsMs`, the first and last observed change time for each changed field. These ranges include intermediate frames, even when the element returns to its initial state.
   - `pointerTrace` previews up to eight points including both endpoints. `pointerTraceCount` gives the original retained count when shortened.
   - The bridge result drops empty lists and keeps `values` only for the components its steps named. Sequence steps leave out a zero `delayMs` and a null `result`. Numbers are rounded to three decimals, and empty arrays and zero `discarded*` counters are omitted.
-  - `recordedFrames` counts the retained frames instead of listing every timestamp in `recordedFrameTimesMs`; `sodium_frame` returns any frame's time. `visualMotion` keeps `firstChangeMs` and `lastChangeMs`, and replaces the per-frame `changes` list with `changedFrames` and the `peak` change. `frameClock` and a `playbackRate` of 1 are left out.
+  - `recordedFrames` counts the retained frames instead of listing every timestamp in `recordedFrameTimesMs`; `sodium_frame` returns any frame's time. `visualMotion` keeps `firstChangeMs`, `lastChangeMs` and any `peak`. It replaces the per-frame `changes` list with the count `changedFrames`. `frameClock` and a `playbackRate` of 1 are left out.
 - Set `compact: false` for the raw trace, for example in trace-processing scripts. Saved captures keep the raw trace, so `sodium_compare` is unaffected.
 
 ## Inspect a button
@@ -457,6 +460,8 @@ Use it for what a screenshot can't show: the query string, `localStorage`, what 
 
 ## Read a capture
 
+`sodium_capture` includes a JPEG filmstrip by default. Set `image: false` to skip building and returning the filmstrip. The recorder still measures visual motion and keeps frames for `sodium_frame` and `sodium_compare`, including when you use `save_as`.
+
 To inspect one component at a larger scale, set `region: "target"` to crop around the interaction target. For actions without a target, or when the moving surface is larger than the control, supply a separate role, CSS or bridge-ref target as `region`.
 
 ```json
@@ -469,7 +474,11 @@ To inspect one component at a larger scale, set `region: "target"` to crop aroun
 }
 ```
 
-The crop stays at the same viewport coordinates throughout the capture, so movement remains visible. Initial bounds are intersected with enclosing overflow clips. `padding` adds 0–240 CSS pixels around those bounds (default 24). A region the action reveals, such as a toast, popover or error message that isn't mounted or visible yet, is located when the recording ends: the report sets `regionResolved: "after"` and crops every frame to its final bounds, and event scoping covers the whole page. If it still can't be found or has no visible bounds, the capture returns the full viewport with `regionUnavailable` giving the reason. `region: "target"` and a region matching several elements still fail up front. Choose a larger surrounding region or omit it when an open popup may extend beyond the crop. The report includes `captureRegion` with its viewport coordinates and dimensions, and `sodium_frame` returns the cropped frame at its original resolution. Events, bridge change notifications and animation telemetry are scoped to that element and its descendants, with enclosing scroll events retained. Bridge state diffs and full snapshots cover the page. Use the same region with a pointer move to inspect hover exit.
+The crop stays at the same viewport coordinates throughout the capture, so movement remains visible. Initial bounds are intersected with enclosing overflow clips. `padding` adds 0–240 CSS pixels around those bounds (default 24). A region the action reveals, such as a toast, popover or error message that isn't mounted or visible yet, is located when the recording ends: the report sets `regionResolved: "after"` and crops every frame to its final bounds, and event scoping covers the whole page.
+
+If the region still cannot be resolved, the action may already have run. The capture fails with `cropBlocked: true`, `error` and `regionUnavailable` giving the reason. It returns no image, stores no recording and leaves previous captures intact. The same protection applies to `image: false` and CLI comparisons. An invalid `region: "target"` or a region matching several elements fails up front.
+
+Choose a larger surrounding region or omit it when an open popup may extend beyond the crop. The report includes `captureRegion` with its viewport coordinates and dimensions, and `sodium_frame` returns the cropped frame at its original resolution. Events, bridge change notifications and animation telemetry are scoped to that element and its descendants, with enclosing scroll events retained. Bridge state diffs and full snapshots cover the page. Use the same region with a pointer move to inspect hover exit.
 
 The recorder subscribes to Chromium's compositor screencast before the interaction. Every delivered image has a browser timestamp on the same time axis as the DOM events and geometry samples. `frames` controls the maximum number of thumbnails in the filmstrip (1–12). One thumbnail shows the last delivered frame. `recordedFrames` counts the retained frames (`compact: false` lists their times in `recordedFrameTimesMs`) and `filmstripFrameIndices` maps each thumbnail to its recording index. Use `sodium_frame` with `{"index":12,"source":"recording"}` to examine any retained frame at original resolution.
 
@@ -481,7 +490,7 @@ Chromium emits frames when the page paints, and delivery may skip paints under l
 
 Telemetry retains up to 600 animation objects, 2400 ordinary/lifecycle events, and 1200 pointer events. `discardedAnimations`, `discardedEvents` and `discardedPointerEvents` report overflow. Settling checks live animations even when the telemetry limit is reached.
 
-`visualMotion` compares consecutive recorded images, including JavaScript-driven motion, scrolling and canvas changes. It reports the first and last detectable visual change, the number of changed frames and the largest change; `compact: false` lists each changed frame's index, timestamp and changed pixel count. Pixels count when any RGB channel changes by more than 12 levels, with at least four changed pixels per frame. These are observed visual differences in the recording, subject to compression, unrelated content updates and frame delivery.
+`visualMotion` compares consecutive recorded images, including JavaScript-driven motion, scrolling and canvas changes. Both raw and compact reports include the first and last detectable change times. When changes occur, both include `peak` as `{frameIndex, ms, changedPixels}` for the earliest frame with the largest changed pixel count. Compact reports give the count in `changedFrames`. Set `compact: false` for the full `changes` list. Pixels count when any RGB channel changes by more than 12 levels, with at least four changed pixels per frame. These are observed visual differences in the recording, subject to compression, unrelated content updates and frame delivery.
 
 The trace records focus, viewport and nested scroll events, ui-sdk change notifications, animation properties, easing and timing. When the bridge labels any in-scope change `source: "virtual"`, `bridgeSourceNote` reports that source and its count, including changes beyond the retained list. Trusted browser pointer events can receive this SDK classification. It samples the physical target's rectangle and computed motion styles on animation frames. Supply a `watch` CSS selector to track another part, such as a dialog that mounts after its trigger is clicked. The full viewport filmstrip includes portaled content.
 

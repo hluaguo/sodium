@@ -47,8 +47,9 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
   let stopped = false
   let task: Promise<unknown> | null = null
   let crop: Crop | null = null
-  let deferred = false
   const fail = (report: Record<string, unknown>): CaptureResult => ({ report, failed: true })
+  const blockCrop = (reason: string, target?: Target) =>
+    fail({ cropBlocked: true, regionUnavailable: reason, error: reason, ...(target ? { target } : {}) })
   try {
     if (watch) await page.evaluate((selector) => document.querySelector(selector) !== null, watch)
     if (watches) {
@@ -66,6 +67,7 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
       try {
         target = await resolve(page, actionTargetSpec)
       } catch (error) {
+        if (region === "target") return blockCrop(errorMessage(error), actionTargetSpec)
         return fail({ error: errorMessage(error), target: actionTargetSpec })
       }
       if (action.kind !== "scroll" || !action.container) {
@@ -74,7 +76,7 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
       }
     }
     if (region === "target" && !target) {
-      return fail({ error: "region='target' requires an action with a target; specify a separate region." })
+      return blockCrop("region='target' requires an action with a target; specify a separate region.")
     }
     if (region !== undefined) {
       try {
@@ -87,12 +89,11 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
           crop = await viewportCrop(page, component, padding)
         }
       } catch (error) {
-        if (!(error instanceof ToolError)) return fail({ error: errorMessage(error) })
-        if (component === target || !error.message.includes("visible bounds")) return fail({ error: error.message })
+        if (!(error instanceof ToolError)) return blockCrop(conciseError(error))
+        if (component === target || !error.message.includes("visible bounds")) return blockCrop(error.message)
         await component?.dispose()
         component = null
       }
-      deferred = component === null
     }
     cdp = await page.context().newCDPSession(page)
     if (options.playback_rate !== 1) {
@@ -169,18 +170,21 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
       telemetry = { note: "Navigation replaced the recorded document." }
     }
     const after: PageState | null = snapshot !== "none" ? await readState(page) : null
-    const regionNote: Record<string, unknown> = {}
+    const deferred = region !== undefined && !crop
     if (deferred) {
       try {
-        component = await present(page, region as Target)
+        component = await present(page, region)
         if (!component) throw new ToolError("No element matches the region after the action.")
         crop = await viewportCrop(page, component, padding)
-        regionNote.regionResolved = "after"
       } catch (error) {
-        regionNote.regionUnavailable = error instanceof ToolError ? error.message : conciseError(error)
+        return blockCrop(conciseError(error))
       }
     }
-    const recording = await cropFrames(recorder.sorted(), crop)
+    let recording = recorder.sorted()
+    if (region !== undefined) {
+      if (!crop) return blockCrop("Capture region unavailable.")
+      recording = await cropFrames(recording, crop)
+    }
     if (!recording.length) throw new Error("The recording retained no frames.")
     const times = recording.map((frame) => frame.ms)
     const nearest = (ms: number) => nearestIndex(times, ms)
@@ -223,7 +227,7 @@ export async function recordCapture(page: Page, store: CaptureStore, options: Ca
       ...telemetry,
     }
     if (crop) report.captureRegion = { x: crop[0], y: crop[1], width: crop[2] - crop[0], height: crop[3] - crop[1] }
-    Object.assign(report, regionNote)
+    if (deferred) report.regionResolved = "after"
     if (snapshot === "full") Object.assign(report, { before, after })
     else if (snapshot === "diff") {
       report.componentCount = componentCount(after!)

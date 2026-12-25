@@ -146,11 +146,12 @@ function fail(message:string):never {throw new Error("Frames direction · "+mess
 
 /** Resolve named events, seconds, zero-based frame numbers and musical beats.
  * Names may refer to other names. E.g. a logo lands at "press+2b". */
-export function timebase(plan:Pick<FilmPlan,"fps"|"bpm"|"marks">) {
+export function timebase(plan:Partial<Pick<FilmPlan,"fps"|"bpm"|"marks"|"takes"|"duration">>) {
   const fps=plan.fps??30, bpm=plan.bpm??120
   if(!Number.isInteger(fps)||fps<=0||fps>120)fail("Choose a frame rate from 1 to 120.")
   if(!Number.isFinite(bpm)||bpm<20||bpm>360)fail("Choose a tempo from 20 to 360 BPM.")
   const defined=plan.marks??{}
+  const recordings=new Map<string,Pin[]>()
   const pending=new Set<string>()
   const cache=new Map<string,number>()
   function read(value:Time):number {
@@ -158,13 +159,27 @@ export function timebase(plan:Pick<FilmPlan,"fps"|"bpm"|"marks">) {
     if(typeof value!=="string")return fail("A time must be seconds, a beat, a frame or a named event.")
     const s=value.trim()
     if(cache.has(s))return cache.get(s)!
+    if(pending.has(s))fail("Circular timing reference at “"+s+"”.")
     if(Object.hasOwn(defined,s)){
-      if(pending.has(s))return fail("Circular timing reference at “"+s+"”.")
       pending.add(s)
       const result=read(defined[s])
       pending.delete(s)
       cache.set(s,result)
       return result
+    }
+    const source=/^([\w-]+)@(\d+(?:\.\d+)?)s(?:#(\d+))?$/.exec(s)
+    if(source){
+      const [,label,second,segment]=source
+      let pins=recordings.get(label)
+      if(!pins){
+        const take=plan.takes?.[label]
+        if(!take)fail("Unknown recording “"+label+"”.")
+        pending.add(s)
+        pins=takePins(label,take,plan.duration,read)
+        pending.delete(s)
+        recordings.set(label,pins)
+      }
+      return presentationTime(pins,Number(second),s,segment===undefined?undefined:Number(segment))
     }
     const relative=/^(.+?)\s*([+-])\s*((?:\d+(?:\.\d+)?|\.\d+)[bfs]?)$/.exec(s)
     if(relative) return read(relative[1])+(relative[2]==="+"?1:-1)*read(relative[3])
@@ -381,21 +396,40 @@ function pictureSource(name:string,defaults:FrameProps):Motion {
   }
 }
 
+function takePins(label:string,take:RecordedTake,duration:Time|undefined,read:(value:Time)=>number){
+  const start=read(take.at??0),end=read(take.until??duration??fail("Give “"+label+"” an end time."))
+  const keys=[
+    {time:start,point:take.from??0,label:"start"},
+    ...(take.pins??[]).map(({on,second})=>({time:read(on),point:second,label:String(on)})).sort((a,b)=>a.time-b.time),
+  ]
+  const previous=keys.at(-1)!
+  keys.push({time:end,point:take.to??previous.point+(end-previous.time),label:"end"})
+  for(const [i,key]of keys.entries()){
+    if(i&&key.time<=keys[i-1].time)fail("Place each recording pin inside “"+label+"” at a distinct film time.")
+    if(!Number.isFinite(key.point)||key.point<0)fail("Use nonnegative source seconds for “"+label+"”.")
+  }
+  return keys
+}
+
+function presentationTime(pins:Pin[],second:number,source:string,segment?:number){
+  let result:number|undefined
+  for(let i=1;i<pins.length;i++){
+    if(segment!==undefined&&segment!==i)continue
+    const a=pins[i-1],b=pins[i]
+    if(second<Math.min(a.point,b.point)||second>Math.max(a.point,b.point))continue
+    if(a.point===b.point)fail("Ambiguous time “"+source+"” during a hold. Choose a film time.")
+    const at=second===a.point?a.time:second===b.point?b.time:mix(a.time,b.time,(second-a.point)/(b.point-a.point))
+    if(result!==undefined&&result!==at)fail("Ambiguous time “"+source+"” during reverse playback. Append # and a segment number starting at 1, or choose a film time.")
+    result=at
+  }
+  return result??fail("Source time “"+source+"” falls outside the recording segment.")
+}
+
 export function takeClock(plan:Pick<FilmPlan,"media"|"takes">,duration:number,read:(value:Time)=>number){
   const clocks=new Map<string,(s:number)=>number>()
   for(const [label,take]of Object.entries(plan.takes??{})){
     if(!plan.media?.includes(label))fail("Add recording “"+label+"” to media.")
-    const start=read(take.at??0),end=read(take.until??duration)
-    const keys=[
-      {time:start,point:take.from??0,label:"start"},
-      ...(take.pins??[]).map(({on,second})=>({time:read(on),point:second,label:String(on)})).sort((a,b)=>a.time-b.time),
-    ]
-    const previous=keys.at(-1)!
-    keys.push({time:end,point:take.to??previous.point+(end-previous.time),label:"end"})
-    for(const [i,key]of keys.entries()){
-      if(i&&key.time<=keys[i-1].time)fail("Place each recording pin inside “"+label+"” at a distinct film time.")
-      if(!Number.isFinite(key.point)||key.point<0)fail("Use nonnegative source seconds for “"+label+"”.")
-    }
+    const keys=takePins(label,take,duration,read)
     clocks.set(label,t=>interpolate(keys,t))
   }
   return (label:string,t:number)=>clocks.get(label)?.(t)??t

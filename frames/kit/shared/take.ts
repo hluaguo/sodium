@@ -4,14 +4,20 @@ import type { Motion } from "./frame.ts"
 /** Only timing and geometry are read. The brief never embeds the URL,
  * selectors, DOM text, machine paths or the rest of a capture report. */
 type Event = {type:string;ms:number;x?:number;y?:number;buttons?:number}
+type VisualChange = {frameIndex?:number;ms:number;changedPixels:number}
 type Report = {
   captureEndedMs?:number
-  actionStartedMs?:number
+  actionStartedMs?:number|null
   frameTimesMs?:number[]
   recordedFrameTimesMs?:number[]
   pointerTrace?:Event[]
   events?:Event[]
-  visualMotion?:{firstChangeMs?:number;lastChangeMs?:number;peak?:{ms:number}}
+  visualMotion?:{
+    firstChangeMs?:number|null
+    lastChangeMs?:number|null
+    peak?:{ms:number;frameIndex?:number;changedPixels?:number}|null
+    changes?:VisualChange[]
+  }
   captureRegion?:{x:number;y:number;width:number;height:number}|null
   viewport?:{width:number;height:number}
   samples?:{rect?:number[]}[]
@@ -30,13 +36,25 @@ export type TakeOptions = {
   bridge?:Motion
 }
 const rounded=(seconds:number)=>Number(seconds.toFixed(6))
+const sourceSecond=(ms:number)=>Math.round(ms*1000)/1_000_000
+const recordingTime=(seconds:number)=>"screen@"+rounded(seconds)+"s"
+
+function peakTime(motion:Report["visualMotion"]){
+  if(motion?.peak)return motion.peak.ms
+  let peak:VisualChange|undefined
+  for(const change of motion?.changes??[]){
+    if(!peak||change.changedPixels>peak.changedPixels||
+      change.changedPixels===peak.changedPixels&&change.ms<peak.ms)peak=change
+  }
+  return peak?.ms
+}
 
 export function fromCapture(source:Report,options:TakeOptions={}):FilmPlan{
   const {open,close,bridge,lead=.55,tail=.5}=options
   const width=source.captureRegion?.width??options.viewport?.[0]??source.viewport?.width
   const height=source.captureRegion?.height??options.viewport?.[1]??source.viewport?.height
   const offsetX=source.captureRegion?.x??0,offsetY=source.captureRegion?.y??0
-  const length=(source.captureEndedMs??source.recordedFrameTimesMs?.at(-1)??source.frameTimesMs?.at(-1)??0)/1000
+  const length=sourceSecond(source.captureEndedMs??source.recordedFrameTimesMs?.at(-1)??source.frameTimesMs?.at(-1)??0)
   if(!(length>0&&Number.isFinite(length)))throw new Error("Supply a Sodium capture report with a recorded duration.")
   if(!(lead>=0&&tail>=0))throw new Error("Use nonnegative lead and tail lengths in seconds.")
   for(const item of [open,close])if(item&&(!item.media?.length||item.music)){
@@ -63,27 +81,27 @@ export function fromCapture(source:Report,options:TakeOptions={}):FilmPlan{
   const shot:FilmShot={id:"recording",at:open?"screen":0,use:"@screen",name:"Play the recording"}
   shots.push(shot)
   const candidates=source.events??[]
-  const events=candidates.filter(e=>["pointerdown","pointerup","click","keydown"].includes(e.type)&&e.ms>=0&&e.ms<length*1000)
+  const events=candidates.filter(e=>["pointerdown","pointerup","click","keydown"].includes(e.type)&&e.ms>=0&&sourceSecond(e.ms)<length)
   const firstContact=events.find(e=>e.type==="click")??events.find(e=>e.type==="pointerdown")??events[0]
-  const firstMove=source.visualMotion?.firstChangeMs
-  const peak=source.visualMotion?.peak?.ms
+  const contactTime=sourceSecond(firstContact?.ms??0)
   const labels=new Map<number,string>()
-  function moment(ms:number|undefined,name:string,bind=false){
-    if(ms===undefined||!Number.isFinite(ms)||ms<0||ms>length*1000)return
+  function moment(ms:number,name:string){
     let key=name,i=2
     while(Object.hasOwn(marks,key))key=name+"-"+i++
-    const seconds=rounded(ms/1000)
+    const seconds=sourceSecond(ms)
     if(labels.has(seconds)){marks[key]=labels.get(seconds)!;return key}
     const at=rounded(start+seconds)
     labels.set(seconds,key)
     marks[key]=at
-    if(at>start&&at<finish&&bind)pins.push({on:key,second:seconds})
+    if(at>start&&at<finish)pins.push({on:key,second:seconds})
     return key
   }
   const eventKeys=new Map<Event,string>()
-  for(const event of events){
-    const name=moment(event.ms,({pointerdown:"press",pointerup:"release",click:"click",keydown:"key"})[event.type]!,true)
-    if(name)eventKeys.set(event,name)
+  const pinOrder=[...events].sort((a,b)=>
+    sourceSecond(a.ms)-sourceSecond(b.ms)||Number(b.type==="click")-Number(a.type==="click"))
+  for(const event of pinOrder){
+    const name=moment(event.ms,({pointerdown:"press",pointerup:"release",click:"click",keydown:"key"})[event.type]!)
+    eventKeys.set(event,name)
   }
   // Preserve the recorded button dwell when the agent moves a click.
   let anchor:Event|undefined
@@ -93,16 +111,23 @@ export function fromCapture(source:Report,options:TakeOptions={}):FilmPlan{
     if(!anchor)continue
     const key=eventKeys.get(event),match=eventKeys.get(anchor)
     if(key&&match&&anchor.ms>event.ms&&typeof marks[key]==="number"&&typeof marks[match]==="number"){
-      marks[key]=match+"-"+rounded((anchor.ms-event.ms)/1000)+"s"
+      marks[key]=match+"-"+rounded(sourceSecond(anchor.ms)-sourceSecond(event.ms))+"s"
     }
     if(event.type==="pointerdown")anchor=undefined
   }
-  moment(source.actionStartedMs,"input")
-  moment(firstMove,"change")
-  moment(peak,"peak")
+  function observation(name:string,ms:number|null|undefined){
+    if(ms==null||!Number.isFinite(ms)||ms<0)return
+    const second=sourceSecond(ms)
+    if(second>length)return
+    marks[name]=recordingTime(second)
+    return second
+  }
+  observation("input",source.actionStartedMs)
+  observation("change",source.visualMotion?.firstChangeMs)
+  const peak=observation("peak",peakTime(source.visualMotion))
   marks.finish=finish
   if(close)marks.result=leave
-  const points=source.pointerTrace?.filter(e=>e.type==="pointermove"&&e.ms>=0&&e.ms<=length*1000)??[]
+  const points=source.pointerTrace?.filter(e=>e.type==="pointermove"&&e.ms>=0&&sourceSecond(e.ms)<=length)??[]
   const borders=events.filter(e=>e.type==="pointerup"||e.type==="pointerdown")
   const trace=[...points,...(borders.length?borders:events.filter(e=>e.type==="click"))].sort((a,b)=>a.ms-b.ms)
   const keys:NonNullable<FilmShot["cursor"]>["keys"]=[]
@@ -112,7 +137,7 @@ export function fromCapture(source:Report,options:TakeOptions={}):FilmPlan{
       if(e.x===undefined||e.y===undefined)continue
       const x=rounded(.5+((e.x-offsetX)-width/2)*scale/1600)
       const y=rounded(.5+((e.y-offsetY)-height/2)*scale/900)
-      const at=eventKeys.get(e)??rounded(start+e.ms/1000)
+      const at=eventKeys.get(e)??recordingTime(sourceSecond(e.ms))
       const down=e.type==="pointerdown"||e.type==="click"?true:e.type==="pointerup"?false:undefined
       keys.push({at,x,y,...(down===undefined?{}:{down})})
     }
@@ -134,9 +159,9 @@ export function fromCapture(source:Report,options:TakeOptions={}):FilmPlan{
       const zoom=target?Math.max(1.04,Math.min(1.72,.94/Math.max(targetWidth,targetHeight))):1.32
       // Reach the action on contact and ease out to the full product.
       // The camera and recording follow the same named click when retimed.
-      const at=rounded(start+Math.min(length*.63,Math.max(length*.33,(firstContact?.ms??0)/1000+.12)))
+      const focusTime=Math.min(length*.63,Math.max(length*.33,contactTime+.12))
       shot.camera=[{at:"screen",zoom:1},{at:aim,focus,zoom:rounded(1+(zoom-1)*.74)}]
-      if(at>start+(firstContact?.ms??0)/1000)shot.camera.push({at,focus,zoom:rounded(zoom)})
+      if(focusTime>contactTime)shot.camera.push({at:recordingTime(focusTime),focus,zoom:rounded(zoom)})
       shot.camera.push({at:"finish",zoom:1})
       if(contact&&shot.cursor&&start-first>.05&&keys.length&&keys[0].at!==first){
         const dx=contact.x>.58?-.13:.13
@@ -153,12 +178,13 @@ export function fromCapture(source:Report,options:TakeOptions={}):FilmPlan{
       ...close.splice?.close})
   }
   const contact=firstContact&&eventKeys.get(firstContact)
-  const sample=(f:number)=>rounded(start+f*length)
   if(!open)samples.push([0,"Before the action"])
   samples.push([contact??"begin",contact?"Contact":"Begin"])
-  const pivot=typeof marks.peak==="number"&&marks.peak>start+(firstContact?.ms??0)/1000?marks.peak:sample(.44)
-  const middle=Math.min(finish,Math.max(pivot,rounded(start+(firstContact?.ms??0)/1000)))
-  samples.push([middle,"See the change"],[rounded((middle+finish)*.5),"Follow through"],["finish","Recorded result"])
+  const observed=peak!==undefined&&peak>=contactTime
+  const pivot=observed?peak:Math.max(contactTime,length*.44)
+  const middle=observed?"peak":recordingTime(pivot)
+  samples.push([middle,observed?"See the change":"See the change (estimate)"],
+    [recordingTime((pivot+length)*.5),"Follow through"],["finish","Recorded result"])
   samples.push(close?[rounded(leave+close.poster*close.duration),"Carry it forward"]:[duration,"Hold the result"])
   const defaults={title:options.name??"Replay",subtitle:"Recorded in Sodium",ink:"#16161a",paper:"#fff8eb",accent:"#f34d27"}
   return {

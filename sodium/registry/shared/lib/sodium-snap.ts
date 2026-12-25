@@ -27,11 +27,11 @@ export function createSnap(track: HTMLElement, input: HTMLInputElement) {
   const steps = Number(input.max) - Number(input.min)
   const events = new AbortController()
   const { signal } = events
-  let held = false
+  let held: number | undefined
   const place = (position: number) => track.style.setProperty("--snap", String(position / steps))
   const step = () => input.valueAsNumber - Number(input.min)
   const follow = (event: PointerEvent) => {
-    if (!held) return
+    if (held === undefined || held !== event.pointerId) return
     const { left, width } = track.getBoundingClientRect()
     const travel = (rail.offsetWidth / track.offsetWidth) * width
     const position = ((event.clientX - left - (width - travel) / 2) / travel) * steps
@@ -39,15 +39,16 @@ export function createSnap(track: HTMLElement, input: HTMLInputElement) {
     track.setAttribute("data-snapping", "")
     place(still ? step() : magnet(Math.max(0, Math.min(steps, position))))
   }
-  const release = () => {
-    if (!held) return
-    held = false
+  const release = (event: PointerEvent) => {
+    if (held === undefined || held !== event.pointerId) return
+    held = undefined
     place(step())
-    if (track.hasAttribute("data-snapping")) snapSounds.land()
+    const landed = event.type === "pointerup" && track.hasAttribute("data-snapping")
     track.removeAttribute("data-snapping")
+    if (landed) snapSounds.land()
   }
   place(step())
-  input.addEventListener("pointerdown", () => (held = true), { signal })
+  input.addEventListener("pointerdown", (event) => (held ??= event.pointerId), { signal })
   input.addEventListener("pointermove", follow, { signal })
   input.addEventListener("pointerup", release, { signal })
   input.addEventListener("pointercancel", release, { signal })

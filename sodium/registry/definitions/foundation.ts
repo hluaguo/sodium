@@ -143,7 +143,6 @@ export const foundation: RegistryItem[] = [
     "flip",
     "FLIP",
     "Animate keyed layout changes around a DOM update with flip or flipKeyed. Reorders respect reduced motion and can be interrupted.",
-    { registryDependencies: ["theme"] },
   ),
   primitive(
     "ambient-motion",

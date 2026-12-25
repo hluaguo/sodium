@@ -85,8 +85,9 @@ export async function pageSnapshot(
 }
 
 export function stateDelta(before: PageState, after: PageState) {
-  const previous = new Map((before.components ?? []).map((entry) => [entry.ref, entry]))
-  const current = new Map((after.components ?? []).map((entry) => [entry.ref, entry]))
+  if (!before.components || !after.components) return "unavailable"
+  const previous = new Map(before.components.map((entry) => [entry.ref, entry]))
+  const current = new Map(after.components.map((entry) => [entry.ref, entry]))
   const added: BridgeEntry[] = []
   const changed: Record<string, unknown>[] = []
   for (const [ref, entry] of current) {

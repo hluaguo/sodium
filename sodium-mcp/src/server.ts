@@ -1,7 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server"
 import { version } from "./context.ts"
 import { registerTools, type ToolContext } from "./tools/define.ts"
-import { toolsets } from "./tools/index.ts"
+import { loadTools } from "./tools/index.ts"
 
 export { createContext } from "./context.ts"
 
@@ -17,11 +17,11 @@ export function parseToolset(value: unknown = process.env.SODIUM_MCP_TOOLS ?? "a
   throw new Error(`Invalid --tools or SODIUM_MCP_TOOLS value '${String(value)}'. Expected all, browser or registry.`)
 }
 
-export function createServer(context: ToolContext, toolset: keyof typeof toolsets = parseToolset()) {
+export async function createServer(context: ToolContext, toolset: keyof typeof INSTRUCTIONS = parseToolset()) {
   const server = new McpServer(
     { name: "sodium-mcp", title: "Sodium MCP", version },
     { capabilities: { tools: {} }, instructions: INSTRUCTIONS[toolset] },
   )
-  registerTools(server, toolsets[toolset], context)
+  registerTools(server, await loadTools(toolset), context)
   return server
 }

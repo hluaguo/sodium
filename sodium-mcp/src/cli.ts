@@ -12,6 +12,7 @@ const usage = `Usage: sodium <command> [options]  |  npx sodium-mcp <command> [o
     --recipe [SLUG]  --tokens css|tailwind  --framework solid|react  --limit N  --offset N
   add NAME...                             Copy components, blocks and frames into your project
     --to DIR (default ./src)  --framework react|solid  --tokens css|tailwind
+    --plan (list the changes, conflicts and package versions without writing)
     --overwrite (replace files you edited)  --json
   frames [command]                        Direct product films. See frames --help
   inspect URL                             Check layout without a screenshot unless --out is set

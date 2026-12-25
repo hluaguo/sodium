@@ -1311,6 +1311,91 @@ test("compiled releases are reproducible and example installation plans stay sep
   }
 })
 
+test("primitives without package dependencies install the same files for every framework", () => {
+  const releases = FRAMEWORKS.map((framework) => new Map(compileDistribution(framework).items.map((i) => [i.name, i])))
+  const closure = (name: string, items = releases[0]) =>
+    resolveDependencies(name).map((part) => {
+      const { files, dependencies, registryDependencies, meta } = items.get(part.name)!
+      return { name: part.name, layer: meta.layer, files, dependencies, registryDependencies, hashes: meta.hashes }
+    })
+  const portable = registry
+    .filter((item) => item.layer === "primitive" && closure(item.name).every((part) => !part.dependencies.length))
+    .map((item) => item.name)
+  for (const name of portable) {
+    for (const items of releases) assert.deepEqual(closure(name, items), closure(name), name)
+    for (const part of closure(name)) {
+      assert.equal(part.layer, "primitive", `${name} needs ${part.name}, so sodium add asks for a framework`)
+      for (const { target, content } of part.files) {
+        assert.match(target, /^src\/(lib|styles)\/[\w-]+\.(ts|css)$/)
+        assert.doesNotMatch(content, /from "(react|solid-js|@solidjs|@ui-sdk)\b/, target)
+      }
+    }
+  }
+  for (const name of ["clipboard", "flip", "bento-layout", "leave", "move", "unfold", "arrive", "send", "reply"])
+    assert.ok(portable.includes(name), `${name} must install without a framework or theme`)
+})
+
+test("FLIP animates with its own timing when the page has no theme", async (t) => {
+  const { flip, flipPresence } = await import("../registry/shared/lib/sodium-flip.ts")
+  const page = globalThis as Record<string, unknown>
+  const ease = "cubic-bezier(0.32, 0.72, 0, 1)"
+  page.MutationObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+  page.CSS = { supports: (_: string, value: string) => value.startsWith("cubic-bezier") }
+  t.after(() => {
+    delete page.MutationObserver
+    delete page.CSS
+  })
+  function animate(tokens: Record<string, string>, reduced: boolean, act: "move" | "enter") {
+    const calls: { keyframes: Keyframe[]; options: KeyframeAnimationOptions }[] = []
+    let commit = () => {}
+    let top = 0
+    const defaultView = {
+      matchMedia: () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }),
+      requestAnimationFrame: (run: () => void) => ((commit = run), 1),
+      cancelAnimationFrame() {},
+      getComputedStyle: () => ({ getPropertyValue: (name: string) => tokens[name] ?? "" }),
+    }
+    const row = {
+      getBoundingClientRect: () => ({ left: 0, top, width: 10, height: 10 }),
+      getAttribute: () => "row",
+      closest: () => null,
+      animate(keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+        calls.push({ keyframes, options })
+        return { finished: Promise.resolve(), cancel() {} }
+      },
+    }
+    const rows: (typeof row)[] = act === "move" ? [row] : []
+    const list = {
+      ownerDocument: { defaultView, activeElement: null },
+      children: rows,
+      isConnected: true,
+      getBoundingClientRect: row.getBoundingClientRect,
+      querySelectorAll: (selector: string) => (selector === ".row" ? [...rows] : []),
+    }
+    const target = Object.assign(row, { parentElement: list, ownerDocument: list.ownerDocument })
+    if (act === "move") flip([{ el: target as unknown as HTMLElement, key: "row" }], () => ((top = 30), true))
+    else flipPresence(list as unknown as HTMLElement, ".row", "data-id", () => rows.push(row) > 0, 1)
+    commit()
+    return calls
+  }
+  assert.deepEqual(animate({}, false, "move")[0].options, { duration: 300, easing: ease })
+  assert.deepEqual(animate({}, false, "enter")[0].options, { duration: 220, easing: ease })
+  assert.deepEqual(animate({}, true, "move"), [])
+  assert.deepEqual(animate({}, true, "enter")[0], {
+    keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    options: { duration: 150, easing: ease },
+  })
+  const theme = {
+    "--sd-duration-slow": "0.45s",
+    "--sd-spring-soft": "linear(0, 1)",
+    "--sd-ease": "cubic-bezier(0, 0, 1, 1)",
+  }
+  assert.deepEqual(animate(theme, false, "move")[0].options, { duration: 450, easing: "cubic-bezier(0, 0, 1, 1)" })
+})
+
 test("voice session leaves the connecting state when the call cannot connect", async () => {
   const session = createVoiceSession(
     () => ({ respond: () => "", connect: () => Promise.reject(new Error("offline")) }),

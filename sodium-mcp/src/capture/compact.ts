@@ -224,12 +224,12 @@ function summarizeSamples(points: Row[]) {
 
 function compactVisualMotion(motion: Row) {
   const changes: Row[] = motion.changes ?? []
+  if (motion.peak === undefined && changes.length)
+    motion.peak = changes.reduce((peak, change) => (change.changedPixels > peak.changedPixels ? change : peak))
   delete motion.changes
   delete motion.channelThreshold
   delete motion.minimumPixels
   motion.changedFrames = changes.length
-  if (changes.length)
-    motion.peak = changes.reduce((peak, change) => (change.changedPixels > peak.changedPixels ? change : peak))
   return motion
 }
 
