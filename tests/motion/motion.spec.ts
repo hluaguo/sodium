@@ -1419,6 +1419,10 @@ async function checkTheater(page: Page, width: number, height: number) {
     await theater.getByRole("button", { name: block, exact: true }).click()
     const card = theater.locator(".theater-card[data-focused]")
     const input = card.getByRole("slider", { name: label })
+    await card
+      .locator('[data-slot="slider-thumb"]')
+      .filter({ has: page.getByRole("slider", { name: label }) })
+      .hover()
     const thumb = await input.boundingBox()
     const track = await card.locator('[data-slot="slider-track"]').boundingBox()
     assert.ok(thumb && track, `${block} exposes a usable track`)
