@@ -1,100 +1,100 @@
 ---
 name: sodium-frames
-description: Direct editable product films with Sodium Frames. Find and combine shots, style references, 3D sculptures, real screen interactions, motion transitions, typography and generative music rules. Inspect a moment or render a board, video, GLB or captions.
+description: Make product films in TypeScript with Sodium Frames. Combine ready-made shots, 3D sculptures, real screen recordings, transitions, your own scenes, sound and music in one film.ts, then preview it or render MP4, PNG, HTML, GLB or captions.
 ---
 
-# Direct a film with Sodium Frames
+# Make a film with Sodium Frames
 
-Name the action and its visible result before choosing artwork. Decide what the viewer will recognize in the first half second and what should remain legible in the last one. Use the product’s actual name, promise, copy and media. Keep simulated actions distinguishable from recorded interactions.
+A film is one `film.ts`. Use `npx sodium-mcp frames`, or `sodium frames` after `npm install -g sodium-mcp`, with Node 22.18 or newer. From a Sodium checkout use `node sodium-mcp/src/cli.ts frames`. In a folder made with `init`, use `node kit/scripts/frames.mjs`. Keep files local unless the user asks to publish.
 
-## Choose the command
+## Work in this order
 
-Use `npx sodium-mcp frames`, or `sodium frames` after `npm install -g sodium-mcp`. The first run downloads the kit. From a Sodium checkout the equivalent is `node sodium-mcp/src/cli.ts frames`. Inside an initialized project use `node kit/scripts/frames.mjs` to work with the edited source. Use Node 22.18 or newer. Keep files local unless the user asks to publish.
+1. Name the one change the viewer should see, what they recognize in the first half second and what stays readable at the end.
+2. Find pieces and read their words, media names and moments.
+3. Copy them into the project and write `film.ts`.
+4. Look at a board, fix the film, then render.
 
 ```sh
-sodium frames films --json
 sodium frames find "photo becomes a letter" --inputs 1 --max 7 --limit 3 --json
-sodium frames styles "Risograph" --json
-sodium frames show sea-chart --json
+sodium frames show browser-scroll --json
+sodium frames add one-word browser-scroll paper-tear --to .
+sodium frames render film.ts board.png --board
+sodium frames inspect film.ts --at drop
+sodium frames render film.ts film.mp4
 ```
 
-Read a short list. `find` returns moments in seconds. `show` returns original normalized samples, available props, media labels and source paths. In the full kit, `find --model` returns Three.js sculptures and `find --object` returns scenes with replaceable products. Pieces come from different periods and keep their own scale. A Swiss sheet fills the frame, a chart or a letter stays small. Keep that scale when you change the words. Carry a color, shape, prop or gesture from one shot into the next. Give different campaigns distinct lettering, materials, lighting and pace.
+`sodium frames init release-day` starts from a finished film instead. `films` lists the others.
 
-## Work from a gesture
+## Write film.ts
 
-For product demos or a reference edit, use `sodium frames backbone --json` to inspect the installed action timings. Choose the mechanism the viewer should recognize. Match the source cadence, then supply original product artwork and copy. Prefer the named action over the nearest poster. Keep separate clocks for recording, picture and score. Check `takes` to see which recording starts at each mark.
+```ts
+import { film, scene, shot } from "./kit/index.ts"
+import { ease, ground, pill, range, text } from "./kit/draw.ts"
+import browserScroll from "./kit/motions/browser-scroll.ts"
+import oneWord from "./kit/motions/one-word.ts"
+import paperTear from "./kit/transitions/paper-tear.ts"
+
+export default film({
+  name: "Launch",
+  paper: "#f3f3f1",
+  ink: "#161616",
+  shots: {
+    words: shot(oneWord, { title: "Plan / the week / together.", length: 3 }),
+    screen: shot(browserScroll, {
+      title: "board.example",
+      media: { "Full-page screenshot": "page.png" },
+      length: 5,
+      enter: { use: paperTear, length: 0.9 },
+      pins: { "Start to scroll": "drop" },
+    }),
+    result: scene(
+      (c, t, { paper, ink }) => {
+        ground(c, paper)
+        pill(c, 120, 400, 1300 * ease(range(t, 0.2, 1.4)), 90, 10, ink)
+        text(c, "Done by Friday", 120, 350, 64, ink, { font: "sans", weight: 600 })
+      },
+      { length: 3 },
+    ),
+  },
+  marks: { drop: "screen+1.5s" },
+  sounds: [{ at: "drop", sound: "tick", gain: 0.3 }],
+})
+```
+
+- Shots follow each other. The key names the shot and marks its cut. `length` is optional for a piece. `enter` centers a transition on the cut.
+- Times are seconds (`1.5`), frames (`"24f"`), beats (`"4b"`) or marks (`"drop-6f"`). Inside a shot numbers count from its cut. On the film they count from the start.
+- `pins` ties a named moment of a piece to a time and moves its sound too. A list of times holds the moment. `from`, `to` and `frame` choose a part.
+- `media` takes a file beside the film, a recording such as `{ file: "tap.mp4", from: 2 }`, another piece, a `shot()` held on one `frame`, `{ capture: "screen" }` or `"@Page"` for an input in the film's own `media`.
+- A scene draws on 1600 by 900 from `t` alone. Avoid timers, random numbers and dates.
+- `layers`, `captions`, `music` and `formats` belong to the film. Read `kit/shared/film.ts` for every option.
+- `object: { use: diveTimer, frame: "Surface" }` places another sculpture on a 3D stage. `find --object` lists stages.
+- Wrong words, media names, moments and marks are type errors. Run `npm run check` in an `init` folder, or `tsc`.
+
+In an app, import `./kit/fonts.css` and call `mount(canvas, film)` from `./kit/index.ts`. Call the function it returns on teardown.
+
+## Film the real product
 
 ```sh
-sodium frames inspect button-to-player --at open
-sodium frames backbone tide-curve --mark high=5s > chart.json
-sodium frames backbone verb-director --mark revolve=36f --fill Trace=curve-editor --to ./wheel
-sodium frames backbone before-after --to ./grade
-sodium frames render chart.json point.png --at high
+sodium frames shoot http://localhost:5173 --click "#save" --name "First save" --to ./proof
+sodium frames focus detail-lift --screen app.mp4 --viewport 1440x900 --target 86,310,660,168 --to ./detail
+sodium frames take report.json --viewport 1600x900 --follow > demo.json
+sodium frames init demo.json --media screen=recording.mp4
 ```
 
-For a full example, run `sodium frames init casa-tufo`. Its House, Roofs and Room inputs appear full frame and again inside the last sentence. For a pause before a reveal, supply the cut times to `breath-gap`. It leaves 703 ms clear in its own part at 120 BPM. Use `cut-ratchet` to compress drum intervals between cuts. Supply the musical material yourself.
+These write `film.json`, the same film as JSON. Every command accepts it. Its shots carry ids, its times all count from the start and `kit/film.schema.json` describes it. `brief playbill paper-tear loudhailer --duration 9` drafts one from pieces in order, `backbone` moves the actions inside one piece and `brief film.ts` prints yours.
 
-## Direct a software change
+## Judge the picture
 
-Start with `sodium frames focus --json` to see screen moves. Show the control in context, briefly isolate the change and leave time to read the outcome. Identify the bounds in the source screenshot as left, top, width and height. Supply `--viewport` for source pixels or omit it for fractions.
+- Use the product's real name, words and screens. Say which interactions are recorded and which are drawn.
+- Pieces come from different periods and keep their own scale. A Swiss sheet fills the frame and a chart stays small.
+- Carry a color, shape or gesture from one shot into the next.
+- Show a control in context, bring the change forward, then leave time to read the result.
+- The film must make sense without sound. Render `--ratio 9:16` when it will be seen on phones and check that nothing important is cropped.
 
-```sh
-sodium frames focus detail-lift --over year-sheet --target 0.19,0.6,0.14,0.1 --mark read=1.7s > motion.json
-sodium frames inspect motion.json --at read
-sodium frames focus focus-push --screen app.mp4 --target 65,185,1100,185 --viewport 1440x900 --to ./demo
-```
+## Music
 
-Use `--over` to keep a source piece moving. Add `--at poster` or a named source gesture for a still. For an actual product bind a screenshot or recording. `--screen` copies it into the new project. Without `--to`, leave out the file and pass `--media screen=app.mp4` at render time. Pass `--at` a named frame when the source should hold still.
+A rule writes one part from the film's cuts. Add `music: { rules: [cutAccents], level: 0.6 }`, or give `motif`, `progression`, `root` and `scale` for your own material. `find --role drums` lists rules and `show` lists their inputs. `breath-gap` leaves a rest before each cut. `render film.ts part.mid` and `--stem drums` export parts.
 
-## Choose your starting point
+## Hand over
 
-- To adapt a campaign, run `sodium frames init release-day`, then open the project brief in `kit/films`. See `casa-tufo` for shared pictures, `night-market` for a transition between moving shots, `kite-launch` for music and `isobar` for 3D composition.
-- To use a piece in an app, run `sodium frames add playbill paper-tear --to ./src`. Load `./kit/fonts.css` and call `mount` from `./kit/index.ts`. Dispose of the mount on teardown. A film JSON path also works with `add`.
-- To capture a local feature, run `sodium frames shoot http://localhost:5173 --click "#save" --name "First save" --to ./proof` with the actual URL and selector. The command uses the local Sodium CLI, Chromium and FFmpeg. A captured video is silent. Art direction, cursor movement, camera moves and sound are separate.
-- With a report from `sodium capture`, use `sodium frames take report.json --viewport 1600x900 --follow --open button-to-player --bridge paper-tear --close phone-screen > demo.json`. Bind the recording with `sodium frames init demo.json --media screen=recording.mp4`.
-- For a fresh cut use an ordered group of installed pieces. A transition between two pictures receives both moving frames.
-
-```sh
-sodium frames brief playbill paper-tear loudhailer --duration 9 --fps 30 > launch.json
-sodium frames inspect launch.json --at 2-cut
-sodium frames init launch.json --to ./first-cut
-```
-
-## Shape the edit
-
-1. Set `fps`, `bpm`, `duration` and `marks`. Use seconds, frame counts like `45f`, beat counts like `3b` or offsets like `press+2b`. Give the initial shot `at: 0`. A later shot’s `at` is the center of its incoming transition. Keep half the transition length available on each side.
-2. Pin a named sample in the source to the gesture. A pin such as `{ "frame": "Drop the headline", "on": "headline" }` also retimes its product sound. Hold or reverse by repeating or reversing the source positions. Give the viewer a moment to read the consequence.
-3. Bind `$title`, `$subtitle`, `$ink`, `$paper` and `$accent` where the shared identity belongs. Use `media` names in `images`. Use `--media "Photo=picture.jpg"` for a named input. A supplied file can replace a plate of the same name.
-4. Let a `plate` capture a framed shot at a specific instant, freeze a source sample or use `play` to keep a separate moving clock. Refer to it or an input as `@name`. In `layers`, use poses and optional masks to carry a subject across the edit. See the installed `kit/film.schema.json`.
-5. Start with `sodium frames init kiln-turn --cast dive-timer --pose Surface --turn 4 --scale 1.2`. In a compatible shot, use `"object": { "use": "dive-timer", "frame": "Surface", "turn": 4, "scale": 1.2 }` to move an existing sculpture into the light. Set `to` to run through a second pose. Use `--object model.glb` for a local GLB with embedded textures. In a film with several holders, name each one with `--object piece-id=product.glb`.
-6. Focus the camera on the changing control. `zoom: 1` shows the full frame. A focus is a normalized pair. Give portrait and square their own `formats` if a crop would hide a gesture. Write captions on the same named marks and leave room for them.
-7. Keep the product understandable when muted. Use its physical sounds to time the cut. If the edit needs music, choose rules by stem, then write the product’s own timing, motif and instrumentation.
-
-## Music is a framework
-
-Build a rule from a brief with `duration` in seconds, `bpm`, `cuts`, `root` as a MIDI note, ascending semitone offsets in `scale`, and zero-based scale degrees for `motif` and `progression`. Use `seed` for repeatable variations. Use `meter`, `swing`, `pulses` and `density` where appropriate. Read the rule’s accepted voices before choosing an instrument. Leave unused parts out.
-
-```sh
-sodium frames find --role drums --json
-sodium frames render cut-accents part.mid --plan my-rhythm.json
-sodium frames render cut-accents part.wav --plan my-rhythm.json
-```
-
-A standalone rule needs the user’s plan for audio export. A film’s `music.rules` may use named cut marks. Export `--stem drums` or another active stem to continue a part in a DAW.
-
-## Hand over the work
-
-```sh
-sodium frames inspect launch.json --at 2-cut-4f
-sodium frames render launch.json board.png --board
-sodium frames render launch.json cover.png --at 2-cut
-sodium frames render launch.json preview.html
-sodium frames render launch.json film.mp4 --fps 60 --no-captions
-sodium frames render launch.json film.srt
-```
-
-Read the board as a sequence. Watch the contact frame, the result and the phone-size crop. A trace exposes both local times during the overlap, the active layer poses and recording clocks. Refine the editable brief before the final render.
-
-HTML, text captions, WAV and MIDI run in Node. A still, GLB or movie uses Playwright Core and Chromium. MP4 also uses FFmpeg with H.264 and AAC. Use `--cache` with a folder to resume a long render. In an initialized project, `npm run preview` rebuilds `index.html` and `npm run movie` renders the current edit.
-
-Give the user the requested outputs, working project path, brief, inputs and an exact CLI command for repeating the export. Identify illustrated and recorded interactions accurately.
+Give the user the files they asked for, the folder with `film.ts` and its media, and the command that renders it again. HTML, captions, WAV and MIDI need Node alone. PNG, GLB and MP4 need `playwright-core` and Chromium. MP4 also needs FFmpeg with H.264 and AAC. `--cache dir` resumes a long render.

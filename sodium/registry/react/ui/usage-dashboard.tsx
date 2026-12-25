@@ -1,11 +1,21 @@
 "use client"
-import { useRef, useState } from "react"
-import type { CSSProperties } from "react"
+import { useMemo, useRef, useState } from "react"
+import type { CSSProperties, KeyboardEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectContent, SelectItem } from "@/components/ui/select"
 import { AnimatedNumber } from "@/components/ui/animated-number"
-import { ContextUsageMeter } from "@/components/ui/context-usage-meter"
-import { type UsageData, usageDate, usageHistory, compact, money } from "@/lib/sodium-usage-dashboard"
+import { Meter, MeterLabel, MeterTrack, MeterIndicator } from "@/components/ui/meter"
+import {
+  compact,
+  daySegments,
+  dayStep,
+  largestJobs,
+  money,
+  usageDate,
+  usageHistory,
+  usageLimit,
+  type UsageData,
+} from "@/lib/sodium-usage-dashboard"
 import { downloadText } from "@/lib/sodium-download-text"
 import { toCsv } from "@/lib/sodium-csv"
 import { flipKeyed } from "@/lib/sodium-flip"
@@ -13,72 +23,83 @@ import { hoverCollection } from "@/lib/sodium-hover-collection"
 import "./block-layout.css"
 import "./usage-dashboard.css"
 
-export type { UsageData, UsageDay, UsagePeriod } from "@/lib/sodium-usage-dashboard"
-
-function useBlockState<T>(initial: () => T) {
-  const [value, set] = useState(initial)
-  return [() => value, set] as const
-}
+export type { UsageBudget, UsageData, UsageDay, UsageJob, UsagePeriod } from "@/lib/sodium-usage-dashboard"
 
 const periods = [
   { value: "7", label: "Last 7 days" },
   { value: "30", label: "Last 30 days" },
 ]
 
-export type UsageDashboardProps = { data?: UsageData; onExport?: (csv: string) => void }
+export type UsageDashboardProps = {
+  data?: UsageData
+  defaultPeriod?: "7" | "30"
+  onExport?: (csv: string) => void
+}
 
 export function UsageDashboard(props: UsageDashboardProps = {}) {
   return (
     <section data-sodium-block="usage-dashboard" data-block-shell="" aria-label="Usage dashboard">
       {props.data ? (
-        <UsageReport data={props.data} onExport={props.onExport} />
+        <UsageReport data={props.data} defaultPeriod={props.defaultPeriod} onExport={props.onExport} />
       ) : (
-        <p data-block-muted="">No usage data.</p>
+        <p data-block-usage-empty="">Usage appears here after the first run.</p>
       )}
     </section>
   )
 }
 
-function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
-  const [period, setPeriod] = useBlockState<"7" | "30">(() => "7")
+function UsageReport({ data, defaultPeriod, onExport }: UsageDashboardProps & { data: UsageData }) {
+  const [period, setPeriod] = useState<"7" | "30">(defaultPeriod ?? "7")
   const [hovered, setHovered] = useState<string>()
+  const [day, setDay] = useState<string>()
   const plot = useRef<HTMLDivElement>(null)
   function changePeriod(value: "7" | "30") {
-    if (period() === value) return
+    if (period === value) return
     flipKeyed(
       plot.current,
       "[data-block-chart-col]",
       "data-sd-hover-item",
       () => {
         setHovered(undefined)
+        setDay(undefined)
         setPeriod(value)
         return true
       },
       { scale: true },
     )
   }
-  const current = () => props.data[period()]
-  const history = () => usageHistory(current().series)
-  const quotaPct = () => (current().quota ? Math.round((current().tokens / current().quota) * 100) : 0)
+  const current = data[period]
+  const history = useMemo(() => usageHistory(current.series), [current])
+  const shown = current.series.find((point) => point.date === (hovered ?? day)) ?? history.peak
+  const jobs = useMemo(() => largestJobs(data.jobs ?? [], current.series, day), [data, current, day])
+  const limit = useMemo(() => usageLimit(data, period), [data, period])
+
+  function moveDay(event: KeyboardEvent, date: string) {
+    const next = dayStep(current.series, date, event.key)
+    if (!next) return
+    event.preventDefault()
+    setDay(next)
+    plot.current?.querySelector<HTMLElement>(`[data-sd-hover-item="${next}"]`)?.focus()
+  }
 
   function exportUsage() {
     const csv = toCsv([
       ["model", "tokens", "cost"],
-      ...current().breakdown.map((row) => [row.label, row.tokens, row.cost.toFixed(2)]),
+      ...current.breakdown.map((row) => [row.label, row.tokens, row.cost.toFixed(2)]),
     ])
-    if (props.onExport) props.onExport(csv)
-    else downloadText("usage-" + period() + "-days.csv", csv, "text/csv")
+    if (onExport) onExport(csv)
+    else downloadText("usage-" + period + "-days.csv", csv, "text/csv")
   }
 
   return (
     <>
       <header data-block-topbar="">
-        <h2>Usage overview</h2>
+        <h2>Usage</h2>
         <div data-block-actions="">
           <div data-block-select="">
             <Select
               items={periods}
-              value={period()}
+              value={period}
               onValueChange={(value) => {
                 if (value === "7" || value === "30") changePeriod(value)
               }}
@@ -103,74 +124,129 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
         <div data-block-kpi="">
           <span data-block-xs="">Tokens</span>
           <strong>
-            <AnimatedNumber value={current().tokens} label="Total tokens" />
+            <AnimatedNumber value={current.tokens} label="Total tokens" />
           </strong>
-          <span data-block-xs="">{`${quotaPct()}% of ${compact(current().quota)} cap`}</span>
+          <span data-block-xs="">{`${compact(current.tokens / Math.max(1, current.series.length))} a day`}</span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Cost</span>
           <strong>
-            <AnimatedNumber value={current().cost} prefix="$" fractionDigits={2} label="Total cost" />
+            <AnimatedNumber value={current.cost} prefix="$" fractionDigits={2} label="Total cost" />
           </strong>
-          <span data-block-xs="">{`${current().runs ? money(current().cost / current().runs) : "—"} / run`}</span>
+          <span data-block-xs="">
+            {`${current.runs ? money(current.cost / current.runs) : "Nothing"} for each run`}
+          </span>
         </div>
         <div data-block-kpi="">
           <span data-block-xs="">Runs</span>
           <strong>
-            <AnimatedNumber value={current().runs} label="Total runs" />
+            <AnimatedNumber value={current.runs} label="Total runs" />
           </strong>
-          <span data-block-xs="">{`${period()} days`}</span>
+          <span data-block-xs="">
+            {`${compact(Math.round(current.runs / Math.max(1, current.series.length)))} a day`}
+          </span>
         </div>
       </div>
 
       <div data-block-main-side="">
         <div data-block-pane="">
           <div data-block-row="">
-            <h3>Daily token history</h3>
-            <span data-block-mono="" data-block-xs="">{`Peak · ${history().peakLabel} · ${period()} days`}</span>
+            <h3>Tokens each day</h3>
+            <span data-block-usage-readout="">{shown ? `${usageDate(shown.date)}, ${compact(shown.tokens)}` : ""}</span>
           </div>
           <div data-block-chart-frame="">
+            <div data-block-chart-lines="" aria-hidden="true">
+              {history.lines.map((line) => (
+                <span key={line.value} style={{ "--_position": line.position } as CSSProperties}>
+                  <span>{line.label}</span>
+                </span>
+              ))}
+            </div>
             <div
               ref={plot}
               data-block-chart-plot=""
-              role="img"
-              aria-label={"Daily token usage over " + period() + " days"}
+              data-selecting={day ? "" : undefined}
+              role="group"
+              aria-label={"Tokens each day over " + period + " days"}
               {...hoverCollection((item) => setHovered(item?.dataset.sdHoverItem))}
             >
-              {current().series.map((point) => (
-                <div
+              {current.series.map((point) => (
+                <button
                   key={point.date}
+                  type="button"
                   data-block-chart-col=""
                   data-sd-hover-item={point.date}
                   data-hovered={hovered === point.date ? "" : undefined}
-                  title={usageDate(point.date) + " · " + compact(point.tokens)}
-                  data-peak={point.date === history().peak?.date ? "" : undefined}
+                  aria-label={`${usageDate(point.date)}, ${compact(point.tokens)} tokens`}
+                  aria-pressed={day === point.date ? "true" : "false"}
+                  tabIndex={(day ?? current.series.at(-1)?.date) === point.date ? 0 : -1}
+                  onClick={() => setDay(day === point.date ? undefined : point.date)}
+                  onKeyDown={(event) => moveDay(event, point.date)}
                 >
                   <span
                     data-block-chart-bar=""
-                    style={{ "--block-bar": history().percent(point.tokens) / 100 } as CSSProperties}
+                    style={{ "--block-bar": history.percent(point.tokens) / 100 } as CSSProperties}
                     aria-hidden="true"
-                  />
-                </div>
+                  >
+                    {daySegments(point, current.breakdown).map((segment) => (
+                      <i key={segment.tone} data-tone={segment.tone % 5} style={{ flexGrow: segment.share }} />
+                    ))}
+                  </span>
+                </button>
               ))}
             </div>
             <div data-block-chart-ticks="" aria-hidden="true">
-              {history().ticks.map((tick) => (
+              {history.ticks.map((tick) => (
                 <span key={tick}>{tick}</span>
               ))}
             </div>
           </div>
         </div>
 
-        <aside data-block-pane="rail">
-          {current().quota > 0 ? (
-            <ContextUsageMeter
-              label="Token quota"
-              capacity={current().quota}
-              segments={current().breakdown.map((row) => ({ label: row.label, tokens: row.tokens }))}
-            />
+        <aside data-block-pane="rail" data-block-usage-side="">
+          {data.jobs?.length ? (
+            <div data-block-usage-jobs="">
+              <div data-block-row="">
+                <h3 aria-live="polite">{day ? `What ran on ${usageDate(day)}` : "What used the most"}</h3>
+                {day ? (
+                  <Button variant="ghost" size="sm" onClick={() => setDay(undefined)}>
+                    Show all days
+                  </Button>
+                ) : null}
+              </div>
+              <ol>
+                {jobs.map((job) => (
+                  <li key={job.name}>
+                    <strong>{job.name}</strong>
+                    <span data-block-mono="">{compact(job.tokens)}</span>
+                    <span data-block-usage-job="" aria-hidden="true">
+                      <i style={{ "--_share": job.tokens / jobs[0].tokens } as CSSProperties} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+          {limit ? (
+            <div data-block-usage-limit="">
+              <Meter
+                value={Math.min(limit.used, limit.limit)}
+                max={limit.limit}
+                aria-valuetext={`${compact(limit.used)} of ${compact(limit.limit)} tokens`}
+              >
+                <MeterLabel>{limit.label}</MeterLabel>
+                <span data-block-mono="">{`${compact(limit.used)} of ${compact(limit.limit)}`}</span>
+                <MeterTrack>
+                  <MeterIndicator />
+                </MeterTrack>
+              </Meter>
+              <p data-block-xs="">
+                {limit.late ? <span data-block-dot="warning" aria-hidden="true" /> : null}
+                {limit.note}
+              </p>
+            </div>
           ) : (
-            <p data-block-muted="">No token quota set.</p>
+            <p data-block-muted="">No limit set.</p>
           )}
         </aside>
       </div>
@@ -186,22 +262,21 @@ function UsageReport(props: UsageDashboardProps & { data: UsageData }) {
             </tr>
           </thead>
           <tbody>
-            {current().breakdown.map((row, index) => {
-              const share = current().tokens ? row.tokens / current().tokens : 0
-              return (
-                <tr key={row.label}>
-                  <td>
-                    <span data-block-inline="">
-                      <i data-sd-context-segment="" data-sd-context-tone={index % 5} aria-hidden="true" />
-                      {row.label}
-                    </span>
-                  </td>
-                  <td data-block-mono="" data-block-muted="">{`${Math.round(share * 100)}%`}</td>
-                  <td data-block-mono="">{compact(row.tokens)}</td>
-                  <td data-block-mono="">{money(row.cost)}</td>
-                </tr>
-              )
-            })}
+            {current.breakdown.map((row, index) => (
+              <tr key={row.label}>
+                <td>
+                  <span data-block-inline="">
+                    <i data-block-usage-key="" data-tone={index % 5} aria-hidden="true" />
+                    {row.label}
+                  </span>
+                </td>
+                <td data-block-mono="" data-block-muted="">
+                  {`${current.tokens ? Math.round((row.tokens / current.tokens) * 100) : 0}%`}
+                </td>
+                <td data-block-mono="">{compact(row.tokens)}</td>
+                <td data-block-mono="">{money(row.cost)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

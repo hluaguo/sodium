@@ -1,5 +1,6 @@
 import { loadFonts } from "./fonts.ts"
 import { clamp, paint, type FrameProps, type Motion } from "./frame.ts"
+import { dimensions, present, type Framing } from "./framing.ts"
 import { moving, seekMedia, openMedia, releaseMedia } from "./footage.ts"
 import { soundTrack, type Mix } from "./sound.ts"
 
@@ -155,10 +156,10 @@ export function playback(canvas: HTMLCanvasElement, motion: Motion, options: Pla
 }
 export type Player = ReturnType<typeof playback>
 
-/** Embeddable, keyboard-operable preview. Return the disposer directly from
- * React's useEffect or Solid's onSettled. Decoders belong to this mount. */
-export function mount(canvas:HTMLCanvasElement,motion:Motion,
-  {files,...options}:PlaybackOptions & {files?:readonly (File|string|null)[]}={}){
+export function mount(canvas:HTMLCanvasElement,source:Motion,
+  {files=source.files,ratio,fit,captions,...options}:PlaybackOptions & Pick<Framing,"ratio"|"fit"|"captions"> & {files?:Motion["files"]}={}){
+  const motion=ratio||fit||captions===false?present(source,{ratio,...(fit?{fit}:{}),...(captions===false?{captions}:{})}):source
+  if(!canvas.hasAttribute("width"))Object.assign(canvas,dimensions(ratio,ratio&&ratio!=="16:9"?1080:1600))
   const events=new AbortController()
   const {signal}=events
   let player:Player|undefined

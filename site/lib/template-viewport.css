@@ -25,6 +25,17 @@
   --sd-agent-height: 1080px;
 }
 
+.template-viewport[data-phone] {
+  aspect-ratio: 390 / 720;
+}
+
+.template-viewport[data-phone] > .template-viewport-canvas {
+  width: 390px;
+  height: 720px;
+  overscroll-behavior: auto;
+  --sd-agent-height: 720px;
+}
+
 .template-viewport-canvas [data-sd-agent-shell] {
   border: 0;
 }

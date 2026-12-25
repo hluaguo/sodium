@@ -1,0 +1,22 @@
+@layer sodium {
+  [data-motion="tally"] {
+    display: inline-flex;
+    font-variant-numeric: tabular-nums;
+    white-space: pre;
+  }
+  [data-sd-tally-wheel] {
+    height: 1lh;
+    overflow: clip;
+    mask: linear-gradient(transparent, black 18% 82%, transparent);
+  }
+  [data-sd-tally-wheel] > span {
+    display: block;
+    transition: translate calc(var(--sd-duration-slow, 300ms) * max(1.2, 2.1 - var(--tally-place, 0) * 0.2))
+      cubic-bezier(0.2, 0.6, 0.35, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-sd-tally-wheel] > span {
+      transition: none;
+    }
+  }
+}

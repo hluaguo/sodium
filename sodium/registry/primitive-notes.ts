@@ -30,6 +30,36 @@ const notes: Record<string, string> = {
   hold:
     recipeSetup("hold") +
     "The last child is the filled copy of the label, so mark it aria-hidden. followHold starts and stops the tone from data-state. Keep --hold-duration equal to the time your control waits, 900ms here.",
+  snap:
+    recipeSetup("snap") +
+    "Lay a native range input over the track with a step of 1, so the keyboard and screen readers work as usual. The last child is as wide as the knob’s travel and holds the knob at its left edge. Give the input’s own thumb the width of your knob.",
+  pull:
+    recipeSetup("pull") +
+    "Anchor the sheet to the bottom of a clipped container. The handle is a button, so a press or Escape closes the sheet as well as a pull. Set touch-action to none on the handle. Trap focus yourself if the sheet blocks the page.",
+  drop:
+    recipeSetup("drop") +
+    "Pressing the item, or Enter on it, calls the same callback as a drop, so nobody has to drag. drop resolves to true when the item lands and false when it is caught on the way. Set --drop-dip to change how far the surface gives.",
+  unfold:
+    recipeSetup("unfold") +
+    "Place each panel next to its button inside a row, and pass the panel. The height changes once and the rows below glide to their new places, so nothing is laid out on every frame.",
+  arrive:
+    recipeSetup("arrive") +
+    "Pass a callback that adds the row, or updates the state that renders it. Set --arrive-wash to change the tint. Call it for things that come by themselves, and give the list a polite live region if people need to hear about them.",
+  send:
+    recipeSetup("send") +
+    "Pass the field, the list and a callback that adds the bubble and returns it. Clear the field afterwards. In React or Solid, flush the update inside the callback so the bubble exists when it returns.",
+  reply:
+    recipeSetup("reply") +
+    "Call startTyping on the bubble, then reply with the text. While it waits it is announced as Typing. The bubble opens to its new size at once and only the clip moves, so the text never stretches. Set --reply-radius to match your bubbles.",
+  tally:
+    recipeSetup("tally") +
+    "createTally returns a function that shows a new value. Pass a formatter for currency or decimals and keep the number of decimals fixed. The full value is announced as a label, so put a live region beside it only if the change matters.",
+  turn:
+    recipeSetup("turn") +
+    "Give each page an opaque background. Pages that are not showing are inert, so focus stays on the open one. Set --turn-depth for a flatter or deeper turn. Change --sd-duration-scene to change the pace.",
+  ring:
+    recipeSetup("ring") +
+    "Give the circle a pathLength of 1 and say in text that time is up. The circle follows page time and rings on return if the tab was hidden, so store the end time yourself when a deadline matters. Set --ring-swing to change the shake.",
   "interface-sounds":
     "Call it once at the root of the app, in either framework. It listens for state changes, so clicks, keys and agent actions all sound the same. Nothing plays until setSoundEnabled(true).",
   "copy-control":

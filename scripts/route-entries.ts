@@ -21,6 +21,8 @@ const entries = {
   recipes,
   recipe: recipes,
   brand: ["site/pages/brand.tsx"],
+  fix: ["site/pages/fix.tsx"],
+  solid: ["site/pages/solid.tsx"],
   guide: ["site/pages/guides.tsx", ...sidebar],
   component,
   block: component,

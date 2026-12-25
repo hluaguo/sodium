@@ -1,0 +1,5 @@
+export { arrange, brief, clock, degrees, framework, sceneBrief } from "./shared/music.ts"
+export type { Arrangement, Brief, Rule } from "./shared/music.ts"
+export type { Cue, Music, MusicBrief, Sound, Stem } from "./shared/frame.ts"
+export { score, waveFile, type Mix, type Stereo } from "./shared/sound.ts"
+export { midi } from "./shared/midi.ts"

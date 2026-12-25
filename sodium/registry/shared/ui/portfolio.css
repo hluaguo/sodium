@@ -508,6 +508,12 @@
     }
   }
 
+  @container portfolio (44rem <= width < 62rem) {
+    [data-slot="portfolio"] [data-slot="navbar-presence"] {
+      display: none;
+    }
+  }
+
   @container portfolio (width < 62rem) {
     [data-sd-portfolio-bio] {
       & [data-slot="portfolio-title"] {

@@ -29,6 +29,18 @@ declare module "*/frames/kit/scripts/frames.mjs" {
   export function entries(): Promise<import("../frames/kit/registry").Entry[]>
 }
 
+declare module "*/frames/kit/scripts/direct.mjs" {
+  type Film = import("../frames/kit/shared/direct.ts").DirectedFilm
+  export function loadFilm(path: string): Promise<{ film: Film; entry: string; bundle: () => Map<string, unknown> }>
+}
+
+declare module "*/frames/kit/scripts/portable.mjs" {
+  type Film = import("../frames/kit/shared/direct.ts").DirectedFilm
+  export function films(): Promise<{ id: string; source: string; plan: Film["plan"] }[]>
+  export function pageFor(entry: string, props: object, files: Map<string, unknown>): string
+  export function readProps(film: Film, values: object): object
+}
+
 declare module "*/frames/kit/scripts/release.mjs" {
   export function download(): Map<string, Buffer>
 }

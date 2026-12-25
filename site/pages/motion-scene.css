@@ -265,12 +265,378 @@ button {
   fill: currentColor;
 }
 
+.sizes {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  width: 17rem;
+}
+.sizes output {
+  height: 2.75rem;
+  font-weight: 560;
+  line-height: 2.75rem;
+  letter-spacing: -0.02em;
+}
+.track {
+  position: relative;
+  width: 100%;
+  height: 2.5rem;
+}
+.track input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  border-radius: 1.25rem;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.track input:active {
+  cursor: grabbing;
+}
+.track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.track input::-moz-range-thumb {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  background: none;
+}
+.track s,
+.track div {
+  position: absolute;
+  inset: 0 2.5rem 0 0;
+}
+.track s {
+  inset: 0;
+  border-radius: 1.25rem;
+  background:
+    radial-gradient(circle, color-mix(in oklab, var(--sd-fg) 45%, transparent) 0 2px, transparent 2.75px) -0.5625rem 0 /
+      3.625rem 100%,
+    color-mix(in oklab, var(--sd-fg) 10%, transparent);
+}
+.track i {
+  position: absolute;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: 2rem;
+  border-radius: 50%;
+  background: var(--sd-fg);
+}
+
+.scene:has(.sheet) {
+  overflow: clip;
+}
+.sheet {
+  position: absolute;
+  inset: auto 0 0;
+  margin-inline: auto;
+  width: min(100% - 1.5rem, 21rem);
+  padding: 0 1.25rem 1.5rem;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--sd-border);
+}
+.sheet button {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 2.25rem;
+  border-radius: 1rem;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.sheet button:active {
+  cursor: grabbing;
+}
+.sheet i {
+  width: 2.25rem;
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: color-mix(in oklab, var(--sd-fg) 30%, transparent);
+}
+.sheet p {
+  margin: 0;
+}
+.sheet p + p {
+  color: var(--sd-muted-fg);
+}
+
+.filing {
+  display: grid;
+  grid-template-columns: repeat(2, 8rem);
+  justify-items: center;
+  gap: 0.5rem 1rem;
+}
+.place {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 4.5rem;
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--sd-fg) 7%, transparent);
+}
+.place[data-over] {
+  background: color-mix(in oklab, var(--sd-fg) 14%, transparent);
+}
+.slip {
+  height: 2.75rem;
+  padding: 0 1.125rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--sd-border);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.slip:active {
+  cursor: grabbing;
+}
+.filing span,
+.note {
+  margin: 0;
+  color: var(--sd-muted-fg);
+}
+
+.scene:has(.questions) {
+  grid-template-columns: min(100%, 17rem);
+}
+.questions {
+  width: 100%;
+  min-height: 11.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.questions button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.875rem;
+  border-radius: 0.75rem;
+  background: none;
+  text-align: left;
+}
+.questions button:hover {
+  background: color-mix(in oklab, var(--sd-fg) 6%, transparent);
+}
+.questions svg {
+  width: 1.125rem;
+  fill: none;
+  stroke: var(--sd-muted-fg);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate var(--sd-duration) var(--sd-ease);
+}
+.questions [aria-expanded="true"] svg {
+  rotate: -180deg;
+}
+.questions p {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+.questions p[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .questions svg {
+    transition: none;
+  }
+}
+
+.inbox {
+  --arrive-wash: color-mix(in oklab, var(--sd-fg) 30%, transparent);
+  height: 7.25rem;
+  overflow: clip;
+}
+.scene:has(.inbox) {
+  gap: 1rem;
+}
+.thread {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  width: 17rem;
+  height: 8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scene:has(.thread) {
+  overflow: clip;
+  gap: 0.75rem;
+}
+.thread li {
+  flex: none;
+  align-self: flex-start;
+  max-width: 13.5rem;
+  min-height: 2.25rem;
+  padding: 0.5rem 0.875rem;
+  border-radius: 1.125rem;
+  background: var(--card);
+}
+.thread li:is([data-motion="send"], [data-mine]) {
+  align-self: flex-end;
+  background: var(--sd-fg);
+  color: var(--sd-bg);
+}
+.composer {
+  position: relative;
+  width: 17rem;
+}
+.composer input {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 3rem 0 0.875rem;
+  border: 1px solid var(--sd-border);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.composer button {
+  position: absolute;
+  inset: 0.25rem 0.25rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--sd-fg);
+  color: var(--sd-bg);
+}
+.composer svg {
+  width: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.total {
+  font-size: 3.5rem;
+  font-weight: 560;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.scene:has(.total) {
+  gap: 0.25rem;
+}
+.pair {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+.pair .undo {
+  height: 2.5rem;
+}
+.undo:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.diary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.diary button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: none;
+}
+.diary button:hover {
+  background: color-mix(in oklab, var(--sd-fg) 6%, transparent);
+}
+.diary button[aria-disabled="true"] {
+  opacity: 0.3;
+}
+.diary svg {
+  width: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.book article {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  width: 8.5rem;
+  height: 9.75rem;
+  padding: 0.875rem;
+  border-radius: 0.25rem 0.75rem 0.75rem 0.25rem;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--sd-border);
+}
+.book b {
+  font-size: 2.75rem;
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.book small {
+  color: var(--sd-muted-fg);
+  font-size: 0.8125rem;
+}
+
+.timer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 7rem;
+  height: 7rem;
+  border-radius: 50%;
+  background: var(--card);
+}
+.timer svg {
+  position: absolute;
+  inset: 0.25rem;
+  rotate: -90deg;
+  fill: none;
+  stroke: color-mix(in oklab, var(--sd-fg) 14%, transparent);
+  stroke-width: 4;
+}
+.timer circle {
+  stroke: var(--sd-fg);
+}
+.scene:has(.timer) {
+  gap: 0.875rem;
+}
+
 @container tile (min-width: 0) {
   .scene {
     padding: 1rem;
   }
   .anchor {
     height: auto;
+  }
+  .scene > :is(.inbox, .thread) + button {
+    display: none;
+  }
+  .thread {
+    height: 7.25rem;
+  }
+  .questions {
+    min-height: 0;
   }
   .panel {
     --grow-origin: center;

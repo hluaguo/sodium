@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { pair } from "../shared/pair.ts"
 import { alpha, clipped, measure, pill, pointer, set, shade, soft, spring, step } from "../shared/studio.ts"
 
@@ -7,7 +7,7 @@ const shots = pair(new URL("../assets/photos/neon.webp", import.meta.url), new U
 const type = { font: "display", weight: 620, track: -0.8 } as const
 const cx = 800,
   cy = 640
-const motion: Motion = {
+const motion = piece({
   id: "through-button",
   name: "Through the Button",
   layer: "Transitions",
@@ -91,5 +91,5 @@ const motion: Motion = {
       pointer(c, mix(430, tip, reach) + past, mix(800, cy + 6, reach) + past * 0.2, down, 1.7),
     )
   },
-}
+})
 export default motion

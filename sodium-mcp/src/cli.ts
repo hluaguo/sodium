@@ -12,6 +12,7 @@ const usage = `Usage: sodium <command> [options]  |  npx sodium-mcp <command> [o
     --recipe [SLUG]  --tokens css|tailwind  --framework solid|react  --limit N  --offset N
   add NAME...                             Copy components, blocks and frames into your project
     --to DIR (default ./src)  --framework react|solid  --tokens css|tailwind
+    --plan (list the changes, conflicts and package versions without writing)
     --overwrite (replace files you edited)  --json
   frames [command]                        Direct product films. See frames --help
   inspect URL                             Check layout without a screenshot unless --out is set
@@ -42,6 +43,10 @@ async function serve(args: string[]) {
   const { createContext, createServer, parseToolset } = await import("./server.ts")
   const { serveStdio } = await import("@modelcontextprotocol/server/stdio")
   const toolset = parseToolset(values.tools)
+  if (process.stdin.isTTY)
+    console.error(
+      "Sodium MCP is waiting for an agent to connect. Press Ctrl+C to stop, or run sodium --help for commands.",
+    )
   const context = createContext()
   const handle = serveStdio(() => createServer(context, toolset), {
     onerror: (error) => console.error("sodium-mcp:", error.message),

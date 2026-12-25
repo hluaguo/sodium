@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { TAU, clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, cover, mix, piece } from "../shared/frame.ts"
 import { baked, ground, hash, props, random, set, sheet, soft } from "../shared/studio.ts"
 
 const length = 8
@@ -11,7 +11,7 @@ const photos = artwork({
   stairs: new URL("../assets/photos/stairs.webp", import.meta.url),
   rooftops: new URL("../assets/photos/rooftops.webp", import.meta.url),
 })
-const motion: Motion = {
+const motion = piece({
   id: "contact-sheet",
   name: "Contact Sheet",
   layer: "Motions",
@@ -74,7 +74,7 @@ const motion: Motion = {
     }
     c.globalAlpha = 1
   },
-}
+})
 let serial = 0
 const known = new WeakMap<object, number>()
 function identity(image: object) {

@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, range, TAU, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, range, TAU, piece } from "../shared/frame.ts"
 import { alpha, baked, clipped, disc, fitted, ground, measure, props, set, sheet, step, type Pen } from "../shared/studio.ts"
 
 const duration = 8.6
@@ -133,7 +133,7 @@ function climb(c: Pen, s: number, stop: Hit, r: number, color: string, path: Hit
   ball(c, x, y, radius, 1 - 0.21 * squeeze, color, 1)
 }
 
-const motion: Motion = {
+const motion = piece({
   id: "full-stop",
   name: "Full Stop",
   layer: "Sequences",
@@ -254,6 +254,6 @@ const motion: Motion = {
     }
     ball(c, x, y, ballSize, 1, p.accent, 1 - close)
   },
-}
+})
 
 export default motion

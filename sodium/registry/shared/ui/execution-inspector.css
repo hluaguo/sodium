@@ -477,7 +477,7 @@
 
   @container sd-waterfall (max-width: 32rem) {
     [data-slot="waterfall"] :is([data-slot="waterfall-header-row"], [data-slot="waterfall-row"]) {
-      --sd-waterfall-columns: minmax(0, 1fr) minmax(0, 0.7fr) 4.5rem;
+      --sd-waterfall-columns: minmax(0, 1fr) minmax(0, 0.28fr) 4.5rem;
       font-size: var(--sd-text-xs);
     }
 
@@ -486,6 +486,12 @@
     }
     [data-slot="waterfall"] [data-slot="waterfall-column-header"]:first-child {
       display: flex;
+    }
+  }
+
+  @container sd-waterfall (max-width: 24rem) {
+    [data-slot="waterfall"] [data-slot="waterfall-tick"] {
+      display: none;
     }
   }
 

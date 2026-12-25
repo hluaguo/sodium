@@ -1,4 +1,5 @@
-import { projectItem } from "../registry/contracts.ts"
+import { createWorkflowRun, type Step } from "../registry/shared/lib/sodium-workflow-editor.ts"
+import { createVoiceSession } from "../registry/shared/lib/sodium-voice-session.ts"
 import { compileDistribution, digest } from "../scripts/distribution.ts"
 import { createCatalog } from "../registry/graph.ts"
 import assert from "node:assert/strict"
@@ -377,15 +378,6 @@ test("Agent Studio filters turns without losing decisions or merging repeated fi
     const steps = [...turns[1].steps, { id: "check", title: "Check build", status }]
     assert.equal(threadSummary({ ...thread, turns: [{ ...turns[1], steps }] }).status, status)
   }
-})
-
-test("The site catalog applies the desktop viewport only to items that opt in", () => {
-  const studio = projectItem(registry.find((entry) => entry.name === "agent-studio")!)
-  const fleet = projectItem(registry.find((entry) => entry.name === "fleet-board")!)
-  assert.equal(studio.viewport, "desktop")
-  assert.equal(projectItem(registry.find((entry) => entry.name === "execution-inspector")!).viewport, "desktop")
-  assert.equal(fleet.viewport, "desktop")
-  assert.equal(projectItem(registry.find((entry) => entry.name === "project-board")!).viewport, undefined)
 })
 
 const previewPin: DesignPin = {
@@ -828,13 +820,13 @@ test("each block installs its own styles alongside the common shell", () => {
 
 test("block examples own their sample records and simulated replies", () => {
   const fixtures = {
-    "agent-composer": "Draft prepared. Review the project milestones",
-    "agent-workspace": "Summarize the brief.",
+    "agent-composer": "opening-hours.test.ts",
+    "agent-workspace": "Pottery demonstration",
     "execution-inspector": "RUN-0248",
     "approval-inbox": "AR-104",
     "evaluation-dashboard": "EV-01",
-    "document-processing-desk": "invoice-1042.pdf",
-    "usage-dashboard": "684000",
+    "document-processing-desk": "concert-catering.pdf",
+    "usage-dashboard": "Re-index the help center",
     "workflow-editor": "Receive request",
     "audit-log": "evt_8f2a41",
     "account-settings": "Firefox on macOS",
@@ -856,6 +848,16 @@ test("block examples own their sample records and simulated replies", () => {
       for (const record of Object.values(fixtures))
         assert.ok(!code.includes(record), `${path} contains fixture ${record}`)
     }
+  }
+})
+
+test("each framework publishes shadcn settings that point @sodium at its own registry", () => {
+  for (const framework of FRAMEWORKS) {
+    const { registries } = json(`r/${framework}/components.json`)
+    assert.ok(
+      registries["@sodium"].endsWith(`/r/${framework}/{name}.json`),
+      "shadcn resolves @sodium to the React registry unless a project says otherwise",
+    )
   }
 })
 
@@ -1018,7 +1020,7 @@ for (const framework of FRAMEWORKS) {
         type: item.type,
         title: item.title,
         description: item.description,
-        meta: { layer: item.layer, ...(item.viewport && { viewport: item.viewport }) },
+        meta: { layer: item.layer },
         files: filesFor(item, framework).map(({ path, target }) => ({
           path: `registry/${path}`,
           type: item.type,
@@ -1030,13 +1032,13 @@ for (const framework of FRAMEWORKS) {
       index.items.map((item: { name: string; meta: { layer: string | null; viewport?: string } }) => [
         item.name,
         item.meta.layer,
-        item.meta.viewport,
       ]),
-      registry.map((item) => [item.name, item.layer, item.viewport]),
+      registry.map((item) => [item.name, item.layer]),
     )
     const expectedFiles = [
       "registry.json",
       "index.json",
+      "components.json",
       "llms-full.txt",
       ...registry.map((item) => `${item.name}.json`),
       ...registry.filter((item) => item.layer).map((item) => `${item.name}.md`),
@@ -1045,7 +1047,6 @@ for (const framework of FRAMEWORKS) {
     for (const item of registry) {
       const generated = json(`${prefix}/${item.name}.json`)
       assert.equal(generated.meta.layer, item.layer)
-      assert.equal(generated.meta.viewport, item.viewport)
       assert.deepEqual(generated.dependencies, dependenciesFor(item, framework))
       if (item.type === "registry:ui") {
         assert.ok(resolveDependencies(item.name).some((dep) => dep.name === "theme"))
@@ -1308,4 +1309,146 @@ test("compiled releases are reproducible and example installation plans stay sep
     assert.ok(!dialog.registryDependencies.some((url: string) => url.endsWith("/input.json")))
     assert.deepEqual(json(`r/${fw}/input.json`).meta.demos.variants["with-button"], ["button"])
   }
+})
+
+test("primitives without package dependencies install the same files for every framework", () => {
+  const releases = FRAMEWORKS.map((framework) => new Map(compileDistribution(framework).items.map((i) => [i.name, i])))
+  const closure = (name: string, items = releases[0]) =>
+    resolveDependencies(name).map((part) => {
+      const { files, dependencies, registryDependencies, meta } = items.get(part.name)!
+      return { name: part.name, layer: meta.layer, files, dependencies, registryDependencies, hashes: meta.hashes }
+    })
+  const portable = registry
+    .filter((item) => item.layer === "primitive" && closure(item.name).every((part) => !part.dependencies.length))
+    .map((item) => item.name)
+  for (const name of portable) {
+    for (const items of releases) assert.deepEqual(closure(name, items), closure(name), name)
+    for (const part of closure(name)) {
+      assert.equal(part.layer, "primitive", `${name} needs ${part.name}, so sodium add asks for a framework`)
+      for (const { target, content } of part.files) {
+        assert.match(target, /^src\/(lib|styles)\/[\w-]+\.(ts|css)$/)
+        assert.doesNotMatch(content, /from "(react|solid-js|@solidjs|@ui-sdk)\b/, target)
+      }
+    }
+  }
+  for (const name of ["clipboard", "flip", "bento-layout", "leave", "move", "unfold", "arrive", "send", "reply"])
+    assert.ok(portable.includes(name), `${name} must install without a framework or theme`)
+})
+
+test("FLIP animates with its own timing when the page has no theme", async (t) => {
+  const { flip, flipPresence } = await import("../registry/shared/lib/sodium-flip.ts")
+  const page = globalThis as Record<string, unknown>
+  const ease = "cubic-bezier(0.32, 0.72, 0, 1)"
+  page.MutationObserver = class {
+    observe() {}
+    disconnect() {}
+  }
+  page.CSS = { supports: (_: string, value: string) => value.startsWith("cubic-bezier") }
+  t.after(() => {
+    delete page.MutationObserver
+    delete page.CSS
+  })
+  function animate(tokens: Record<string, string>, reduced: boolean, act: "move" | "enter") {
+    const calls: { keyframes: Keyframe[]; options: KeyframeAnimationOptions }[] = []
+    let commit = () => {}
+    let top = 0
+    const defaultView = {
+      matchMedia: () => ({ matches: reduced, addEventListener() {}, removeEventListener() {} }),
+      requestAnimationFrame: (run: () => void) => ((commit = run), 1),
+      cancelAnimationFrame() {},
+      getComputedStyle: () => ({ getPropertyValue: (name: string) => tokens[name] ?? "" }),
+    }
+    const row = {
+      getBoundingClientRect: () => ({ left: 0, top, width: 10, height: 10 }),
+      getAttribute: () => "row",
+      closest: () => null,
+      animate(keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+        calls.push({ keyframes, options })
+        return { finished: Promise.resolve(), cancel() {} }
+      },
+    }
+    const rows: (typeof row)[] = act === "move" ? [row] : []
+    const list = {
+      ownerDocument: { defaultView, activeElement: null },
+      children: rows,
+      isConnected: true,
+      getBoundingClientRect: row.getBoundingClientRect,
+      querySelectorAll: (selector: string) => (selector === ".row" ? [...rows] : []),
+    }
+    const target = Object.assign(row, { parentElement: list, ownerDocument: list.ownerDocument })
+    if (act === "move") flip([{ el: target as unknown as HTMLElement, key: "row" }], () => ((top = 30), true))
+    else flipPresence(list as unknown as HTMLElement, ".row", "data-id", () => rows.push(row) > 0, 1)
+    commit()
+    return calls
+  }
+  assert.deepEqual(animate({}, false, "move")[0].options, { duration: 300, easing: ease })
+  assert.deepEqual(animate({}, false, "enter")[0].options, { duration: 220, easing: ease })
+  assert.deepEqual(animate({}, true, "move"), [])
+  assert.deepEqual(animate({}, true, "enter")[0], {
+    keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    options: { duration: 150, easing: ease },
+  })
+  const theme = {
+    "--sd-duration-slow": "0.45s",
+    "--sd-spring-soft": "linear(0, 1)",
+    "--sd-ease": "cubic-bezier(0, 0, 1, 1)",
+  }
+  assert.deepEqual(animate(theme, false, "move")[0].options, { duration: 450, easing: "cubic-bezier(0, 0, 1, 1)" })
+})
+
+test("voice session leaves the connecting state when the call cannot connect", async () => {
+  const session = createVoiceSession(
+    () => ({ respond: () => "", connect: () => Promise.reject(new Error("offline")) }),
+    () => {},
+  )
+  session.start()
+  session.say("Hello")
+  await new Promise(setImmediate)
+  const { state, failed, turns } = session.snapshot()
+  assert.deepEqual({ state, failed, turns }, { state: "disconnected", failed: true, turns: [] })
+})
+
+test("workflow preview waits at review, returns to the writer and finishes after approval", async () => {
+  const step = (id: string, kind: Step["kind"]): Step => ({ id, name: id, kind, instruction: id })
+  const steps = [step("ask", "input"), step("draft", "transform"), step("check", "review"), step("send", "output")]
+  const calls: string[] = []
+  const run = createWorkflowRun(() => {})
+  const settle = () => new Promise(setImmediate)
+  run.start(steps, ({ id }, { revision }) => {
+    calls.push(id + revision)
+    return id
+  })
+  await settle()
+  assert.equal(run.snapshot().status, "waiting")
+  run.sendBack()
+  await settle()
+  assert.deepEqual(calls, ["ask0", "draft0", "draft1"])
+  run.approve()
+  run.approve()
+  await settle()
+  assert.equal(run.snapshot().status, "done")
+  assert.deepEqual(calls, ["ask0", "draft0", "draft1", "send1"])
+})
+
+test("heatmap labels every month at the week holding its first day", async () => {
+  const { buildHeatmapGrid } = await import("../registry/shared/lib/sodium-activity-heatmap.ts")
+  const data = Array.from({ length: 180 }, (_, index) => ({
+    date: new Date(Date.UTC(2026, 5, 4 + index)).toISOString().slice(0, 10),
+    count: index % 5,
+  }))
+  const grid = buildHeatmapGrid(data, { value: "180d", label: "180d", days: 180 })
+  assert.deepEqual(
+    grid.months.map((month) => month.label),
+    ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"],
+  )
+  for (const month of grid.months.slice(1))
+    assert.ok(grid.weeks[month.weekIndex]!.some((cell) => cell.date.endsWith("-01")))
+})
+
+test("a degraded service never reports full uptime", async () => {
+  const { uptime } = await import("../registry/shared/lib/sodium-status-page.ts")
+  const incident = { id: "slow", service: "hooks", title: "Slow", impact: "degraded" as const, date: "", updates: [] }
+  const service = { id: "hooks", name: "Webhooks" }
+  assert.ok(uptime(service, [{ ...incident, daysAgo: 0, minutes: 1 }], "90") < 100)
+  assert.equal(uptime(service, [], "90"), 100)
 })

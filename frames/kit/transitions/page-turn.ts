@@ -1,10 +1,10 @@
 import { pair } from "../shared/pair.ts"
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { soft } from "../shared/studio.ts"
 
 const length = 2.6
 const shots = pair(new URL("../assets/photos/stairs.webp", import.meta.url), new URL("../assets/photos/coat.webp", import.meta.url))
-const motion: Motion = {
+const motion = piece({
   id: "page-turn",
   name: "Page Turn",
   layer: "Transitions",
@@ -79,5 +79,5 @@ const motion: Motion = {
     c.fill()
     c.restore()
   },
-}
+})
 export default motion

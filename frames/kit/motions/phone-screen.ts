@@ -1,6 +1,6 @@
 import { artwork } from "../shared/artwork.ts"
-import { TAU, clamp, cover, type Motion } from "../shared/frame.ts"
-import { alpha, clipped, disc, ground, pill, props, rule, set, shade, soft, step, type Pen } from "../shared/studio.ts"
+import { TAU, clamp, cover, piece } from "../shared/frame.ts"
+import { alpha, clipped, disc, fitted, ground, pill, props, rule, set, shade, soft, step, wrapped, type Pen } from "../shared/studio.ts"
 
 const length = 7
 const photos = artwork({ groyne: new URL("../assets/photos/groyne.webp", import.meta.url) })
@@ -33,7 +33,7 @@ function app(c: Pen, s: number, w: number, h: number) {
   alpha(c, more, () => set(c, "Logged. 39 mornings", w / 2, h - 51, 18, "#fff", { ...type, align: "center" }))
   alpha(c, tap * 0.4, () => disc(c, w / 2, h - 57, 30, "#fff"))
 }
-const motion: Motion = {
+const motion = piece({
   id: "phone-screen",
   name: "Phone Screen",
   layer: "Motions",
@@ -63,13 +63,22 @@ const motion: Motion = {
       u = 1 - (1 - clamp((s - 0.1) / 1.2)) ** 4,
       w = 340,
       h = 720,
-      image = p.images?.[0]
+      image = p.images?.[0],
+      span = p.span ?? 1600,
+      narrow = span < 1200,
+      caption = { font: "quiet", weight: 600, track: -1 } as const,
+      room = narrow ? span - 64 : 440,
+      lines = p.title ? wrapped(c, p.title, 40, room, caption) : [],
+      notes = p.subtitle ? wrapped(c, p.subtitle, 21, room, { font: "quiet" }) : [],
+      head = lines.length * 46 + notes.length * 28,
+      k = narrow && head ? (900 - 104 - head) / 742 : 1
     ground(c, p.paper)
     c.save()
-    c.translate(800, 450 + 860 * (1 - u))
+    c.translate(800, (narrow && head ? 852 - 371 * k : 450) + 860 * (1 - u))
+    c.scale(k, k)
     const turn = 0.5 * (1 - u)
     c.transform(Math.cos(turn), turn * 0.16, 0, 1, 0, 0)
-    shade(c, p.ink + "60", 60, 34, () => pill(c, -w / 2 - 11, -h / 2 - 11, w + 22, h + 22, 62, "#1b1a1f"))
+    shade(c, p.accent + "60", 60, 34, () => pill(c, -w / 2 - 11, -h / 2 - 11, w + 22, h + 22, 62, "#1b1a1f"))
     c.strokeStyle = "#5c5963"
     c.lineWidth = 2
     c.beginPath()
@@ -87,9 +96,11 @@ const motion: Motion = {
     c.fill()
     c.restore()
     alpha(c, step(s, 1.1, 1.6), () => {
-      set(c, p.title, 118, 446, 40, p.ink, { font: "quiet", weight: 600, track: -1 })
-      set(c, p.subtitle, 119, 482, 21, p.ink + "c0", { font: "quiet" })
+      const align = narrow ? "center" : "left",
+        top = narrow ? 82 : 446 - (lines.length - 1) * 23
+      for (const [i, line] of lines.entries()) set(c, line, narrow ? 800 : 118, top + i * 46, fitted(c, line, 40, room, caption), p.ink, { ...caption, align })
+      for (const [i, note] of notes.entries()) set(c, note, narrow ? 800 : 119, top + lines.length * 46 - 10 + i * 28, 21, p.ink + "c0", { font: "quiet", align })
     })
   },
-}
+})
 export default motion

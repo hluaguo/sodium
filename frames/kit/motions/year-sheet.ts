@@ -1,4 +1,4 @@
-import { TAU, mix, type Motion } from "../shared/frame.ts"
+import { TAU, mix, piece } from "../shared/frame.ts"
 import { ground, props, set, step } from "../shared/studio.ts"
 
 const length = 8
@@ -9,7 +9,7 @@ const range = (day: number) =>
 const X = (month: number) => 200 + month * 112
 const Y = (day: number) => 112 + day * 22.3
 
-const motion: Motion = {
+const motion = piece({
   id: "year-sheet",
   name: "Year Sheet",
   layer: "Motions",
@@ -66,5 +66,5 @@ const motion: Motion = {
     set(c, date, 60, Y(pick[1]) + 38, 17, p.accent, { ...type, weight: 450 })
     c.globalAlpha = 1
   },
-}
+})
 export default motion

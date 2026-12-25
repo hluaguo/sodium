@@ -8,20 +8,32 @@ import { errorMessage, ToolError } from "./util/errors.ts"
 
 const FPS = 60
 
-export function* videoFrames(frames: Frame[], endMs: number) {
+export function videoFrames(frames: Frame[], endMs: number) {
   const last = frames.at(-1)
   if (!last) throw new ToolError("The recording retained no frames.")
   const lastTick = Math.ceil((last.ms * FPS) / 1000)
   const count = Math.max(Math.ceil((endMs * FPS) / 1000), lastTick + 1)
   if (!Number.isFinite(count) || count < 1 || count > 60 * FPS) throw new ToolError("Invalid capture timestamps.")
   let index = 0
+  const videoFrameIndices: number[] = []
   for (let tick = 0; tick < count; tick++) {
     while (index + 1 < frames.length && frames[index + 1].ms <= (tick * 1000) / FPS) index++
-    yield frames[index].data
+    videoFrameIndices.push(index)
+  }
+  const used = new Set(videoFrameIndices)
+  const omittedVideoFrames = frames.flatMap(({ ms }, frameIndex) => (used.has(frameIndex) ? [] : [{ frameIndex, ms }]))
+  return {
+    report: { videoFrameIndices, omittedVideoFrames },
+    *[Symbol.iterator]() {
+      for (const frameIndex of videoFrameIndices) yield frames[frameIndex].data
+    },
   }
 }
 
 export async function writeVideo(file: string, { recording, report, config }: CaptureRecord) {
+  if (report.cropBlocked || report.regionUnavailable || (config.region != null && !config.captureRegion))
+    throw new ToolError(report.regionUnavailable ?? "Capture region unavailable.", { cropBlocked: true })
+  const frames = videoFrames(recording, report.captureEndedMs ?? config.durationMs)
   const dir = await mkdtemp(join(dirname(resolve(file)), ".sodium-video-"))
   const temp = join(dir, "capture.mp4")
   try {
@@ -58,13 +70,13 @@ export async function writeVideo(file: string, { recording, report, config }: Ca
     encoder.stderr.setEncoding("utf8").on("data", (chunk) => {
       details = (details + chunk).slice(-1024)
     })
-    const frames = videoFrames(recording, report.captureEndedMs ?? config.durationMs)
     const [exit, input] = await Promise.allSettled([once(encoder, "close"), pipeline(frames, encoder.stdin)])
     if (exit.status === "rejected")
       throw new ToolError(`Could not start ffmpeg. Install ffmpeg with libx264 on PATH. ${errorMessage(exit.reason)}`)
     if (exit.value[0] !== 0) throw new ToolError(`ffmpeg failed: ${details.trim() || exit.value.join(" ")}`)
     if (input.status === "rejected") throw input.reason
     await link(temp, file)
+    return frames.report
   } finally {
     await rm(dir, { recursive: true, force: true })
   }

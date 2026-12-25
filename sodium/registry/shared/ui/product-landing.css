@@ -4,6 +4,11 @@
     & > [data-slot="navbar"] {
       --sd-navbar-bg: var(--_studio);
     }
+    & [data-slot="product-landing-questions"] {
+      display: grid;
+      gap: 1.5rem;
+      padding-block: clamp(3rem, 7cqi, 5rem) 2rem;
+    }
     & [data-slot="product-configurator"] {
       border: 0;
       border-radius: var(--sd-radius-xl);
@@ -87,7 +92,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    padding: clamp(1rem, 3.5cqb, 2.5rem) var(--_gutter) 3rem;
+    padding: clamp(1rem, 3.5cqb, 2.5rem) var(--_gutter) clamp(2rem, 5cqb, 3rem);
     text-align: center;
     background: var(--_studio);
 
@@ -98,13 +103,14 @@
     }
     & [data-sd-landing-copy] {
       margin: 0 auto 1rem;
+      min-height: 2lh;
       max-width: 48ch;
       text-wrap: balance;
     }
     & [data-sd-product-figure] {
       position: relative;
-      width: min(80%, 36rem, 65cqb);
-      margin-block: 0.5rem;
+      width: min(80%, 36rem, 56cqb);
+      margin-block: max(-1.5rem, -2cqb) 0;
     }
     & [data-sd-product-inside] {
       position: absolute;
@@ -129,8 +135,8 @@
       & [data-sd-segmented] {
         background: color-mix(in oklch, var(--sd-fg) 7%, transparent);
       }
-      & [data-slot="button"] {
-        font-size: var(--sd-text-sm);
+      & [data-slot="button"][data-size="lg"] {
+        gap: 0.375rem;
         font-variant-numeric: tabular-nums;
       }
     }
@@ -192,8 +198,11 @@
       padding-block: 2rem 2.5rem;
 
       & [data-sd-product-figure] {
-        width: min(100%, 64cqb);
-        margin-block: 0.75rem 1.5rem;
+        width: min(100%, 60cqb);
+        margin-block: 0 0.5rem;
+      }
+      & [data-sd-landing-copy] {
+        min-height: 3lh;
       }
       & [data-sd-product-actions] {
         flex-direction: column;

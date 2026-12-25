@@ -38,19 +38,18 @@
       width: min(100% - 2 * var(--_gutter), var(--_content));
       margin-inline: auto;
     }
-    & [data-sd-landing-title],
-    & [data-sd-landing-heading] {
+    & :where([data-sd-landing-title], [data-sd-landing-heading]) {
       margin: 0;
       font-weight: 550;
       line-height: 1;
       letter-spacing: -0.06em;
       text-wrap: balance;
     }
-    & [data-sd-landing-heading] {
+    & :where([data-sd-landing-heading]) {
       font-size: clamp(2rem, 4.5cqi, 3.5rem);
       line-height: 1.05;
     }
-    & [data-sd-landing-copy] {
+    & :where([data-sd-landing-copy]) {
       max-width: 44ch;
       margin: 0;
       color: var(--sd-muted-fg);
@@ -98,8 +97,8 @@
     & [data-sd-landing-line] {
       display: block;
       overflow: clip;
-      padding-block: 0.12em;
-      margin-block: -0.12em;
+      padding: 0.12em;
+      margin: -0.12em;
       & > span {
         display: block;
       }

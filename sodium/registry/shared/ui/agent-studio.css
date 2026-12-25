@@ -1326,6 +1326,94 @@
         flex-wrap: wrap;
       }
     }
+    & [data-sd-agent-shell]:is([data-layout="phone"], [data-layout="compact"]) [data-slot="resizable"] {
+      & > [data-slot="resizable-handle"] {
+        display: none;
+      }
+      & > :first-child {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      &:not([data-workbench="closed"]) > :last-child {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+      }
+    }
+    & [data-sd-agent-shell][data-layout="phone"] {
+      --bar: 3.5rem;
+      grid-template-columns: minmax(0, 1fr);
+
+      & > [data-slot="agent-studio-header"],
+      & > [data-sd-agent-page],
+      & > [data-sd-agent-workspace],
+      & > [data-sd-agent-empty] {
+        grid-column: 1;
+      }
+      & > [data-sd-agent-sidebar] {
+        position: absolute;
+        grid-area: 1 / 1 / -1 / -1;
+        inset: 0;
+        z-index: 2;
+        width: auto;
+        border: 0;
+        background: var(--sd-bg);
+      }
+      & [data-slot="button"][data-size="icon"]:not([data-sd-composer-send]) {
+        --_h: 2.5rem;
+      }
+      & [data-sd-agent-drawer-close] {
+        margin-inline: auto -0.5rem;
+      }
+      & [data-sd-agent-space] [data-sd-agent-picker] {
+        width: auto;
+      }
+      & > [data-sd-agent-sidebar] [data-sd-agent-views] {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.25rem;
+        padding: 0 0 0.75rem;
+
+        & > [data-slot="button"] {
+          --_h: 3.5rem;
+          width: 100%;
+          flex-direction: column;
+          gap: 0.25rem;
+
+          &::after {
+            content: attr(title);
+            font: 500 0.6875rem/1rem var(--sd-font);
+          }
+        }
+        & [data-sd-agent-badge] {
+          inset-block-start: 0.25rem;
+          inset-inline-end: calc(50% - 1.25rem);
+        }
+      }
+      & > [data-sd-agent-sidebar] [data-slot="button"]:not([data-size="icon"]) {
+        min-height: 2.75rem;
+      }
+      & [data-sd-agent-heading] {
+        flex: 1;
+        max-width: none;
+      }
+      & :is([data-sd-agent-issue], [data-sd-agent-checks]),
+      & [data-sd-agent-commit][data-variant="outline"][data-disabled] {
+        display: none;
+      }
+      & :is([data-sd-agent-diff], [data-sd-agent-commit]) {
+        --_h: 2.5rem;
+        --_px: 0.75rem;
+      }
+      & [data-sd-agent-comment] {
+        padding: 0.75rem;
+      }
+      & [data-sd-agent-rail-meta] > :is([data-sd-agent-branch], [aria-hidden="true"]) {
+        display: none;
+      }
+    }
     &
       :is(
         [data-slot="input"],

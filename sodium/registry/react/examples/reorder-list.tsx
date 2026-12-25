@@ -10,11 +10,8 @@ export function Example() {
     { id: "publish", label: "Publish release" },
   ])
   return (
-    <div style={{ width: "min(100%, 24rem)", display: "grid", gap: "0.75rem" }}>
+    <div style={{ width: "min(100%, 26rem)", minWidth: "0" }}>
       <ReorderList label="Release checklist" items={items} onItemsChange={setItems} />
-      <span role="status" data-sd-reorder-status="">
-        {items.map((item) => item.label).join(" → ")}
-      </span>
     </div>
   )
 }

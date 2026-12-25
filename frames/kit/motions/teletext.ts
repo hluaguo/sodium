@@ -1,4 +1,4 @@
-import { type Motion } from "../shared/frame.ts"
+import { piece } from "../shared/frame.ts"
 import { fonts } from "../shared/fonts.ts"
 import { baked, ground, props, sheet } from "../shared/studio.ts"
 
@@ -13,7 +13,7 @@ const scan = baked(() => {
   for (let y = 0; y < 900; y += 4) c.fillRect(0, y, 1600, 1.6)
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "teletext",
   name: "Teletext",
   layer: "Motions",
@@ -94,5 +94,5 @@ const motion: Motion = {
     for (const [text, col, color] of [["Weather", 1, red], ["Shipping", 11, green], ["Rail", 22, yellow], ["Index", 32, cyan]] as const) put(text, col, 23.6, color)
     c.drawImage(scan(), 0, 0)
   },
-}
+})
 export default motion

@@ -169,11 +169,11 @@ const MOVING = `<!doctype html><style>
     }
   </script>`
 
-function fixture(check: (call: Call, url: string) => Promise<void>) {
-  return async ({ call }: Connection) => {
+function fixture(check: (call: Call, url: string, raw: Connection["raw"]) => Promise<void>) {
+  return async ({ call, raw }: Connection) => {
     const site = await serve(FIXTURES)
     try {
-      await check(call, site.url)
+      await check(call, site.url, raw)
     } finally {
       await site.close()
     }
@@ -517,7 +517,7 @@ async function checkSnapshots(call: Call, url: string) {
   assert.ok(full.ariaSnapshot.length > 2400)
 }
 
-async function checkMotion(call: Call, url: string) {
+async function checkMotion(call: Call, url: string, raw: Connection["raw"]) {
   await call("sodium_open", { url: url + "motion.html" })
   const clickFindings = async (name: string, duration: number) => {
     const [motion] = await call("sodium_capture", {
@@ -552,14 +552,20 @@ async function checkMotion(call: Call, url: string) {
   assert.equal(revealed.captureRegion.width, 120)
   assert.ok([40, 41].includes(revealed.captureRegion.height))
   assert.equal((await picture(revealedImages)).width, 120)
-  const [missing, missingImages] = await call("sodium_capture", {
+  const missing = await raw("sodium_capture", {
     action: { kind: "idle" },
     duration_ms: 100,
     frames: 1,
     region: { by: "css", value: "#never" },
+    save_as: "missing",
   })
-  assert.ok("regionUnavailable" in missing && !("captureRegion" in missing))
-  assert.equal((await picture(missingImages)).width, 720)
+  assert.ok(missing.isError && missing.report.cropBlocked)
+  assert.match(missing.report.regionUnavailable, /No element matches/)
+  assert.equal(missing.report.error, missing.report.regionUnavailable)
+  assert.deepEqual(missing.images, [])
+  assert.ok((await raw("sodium_frame", { capture: "missing" })).isError)
+  const [, previous] = await call("sodium_frame")
+  assert.equal((await picture(previous)).width, 120)
 }
 
 async function checkNetwork(call: Call, url: string) {

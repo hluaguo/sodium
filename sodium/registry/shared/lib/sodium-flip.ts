@@ -17,17 +17,48 @@ export function afterCommit(target: HTMLElement, observe: MutationObserverInit, 
   return stop
 }
 
-function durationMs(value: string) {
-  const token = value.trim()
-  const valueNumber = Number.parseFloat(token)
-  return Number.isFinite(valueNumber) ? valueNumber * (token.endsWith("ms") ? 1 : token.endsWith("s") ? 1000 : 1) : 300
+const durations = { "--sd-duration-fast": 150, "--sd-duration": 220, "--sd-duration-slow": 300 }
+const reducedDuration = 150
+const easings = {
+  "--sd-spring-soft": "cubic-bezier(0.32, 0.72, 0, 1)",
+  "--sd-ease": "cubic-bezier(0.32, 0.72, 0, 1)",
+  "--sd-ease-in-out": "cubic-bezier(0.4, 0, 0.2, 1)",
+}
+
+function durationOf(style: CSSStyleDeclaration, token: keyof typeof durations, reduced = false) {
+  const value = style.getPropertyValue(token).trim()
+  const amount = Number.parseFloat(value)
+  if (!Number.isFinite(amount)) return reduced ? reducedDuration : durations[token]
+  return value.endsWith("s") && !value.endsWith("ms") ? amount * 1000 : amount
+}
+
+function easingOf(style: CSSStyleDeclaration, ...tokens: (keyof typeof easings)[]) {
+  const defined = tokens
+    .map((token) => style.getPropertyValue(token).trim())
+    .find((value) => value && CSS.supports("animation-timing-function", value))
+  return defined ?? easings[tokens[0]]
+}
+
+function run(el: HTMLElement, motion: MediaQueryList, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+  const animation = el.animate(keyframes, options)
+  running.set(el, animation)
+  const onMotion = () => {
+    if (motion.matches) animation.cancel()
+  }
+  motion.addEventListener("change", onMotion)
+  const clear = () => {
+    motion.removeEventListener("change", onMotion)
+    if (running.get(el) === animation) running.delete(el)
+  }
+  void animation.finished.then(clear, clear)
 }
 
 export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boolean) {
   const parent = rows[0]?.el.parentElement
   const win = parent?.ownerDocument.defaultView
   if (!parent || !win) return mutate()
-  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const motion = win.matchMedia("(prefers-reduced-motion: reduce)")
+  const reduced = () => motion.matches
   if (reduced()) {
     pending.get(parent)?.()
     for (const { el } of rows) running.get(el)?.cancel()
@@ -58,12 +89,8 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
       const y = before.top - after.top
       if (Math.abs(x) < 1 && Math.abs(y) < 1) continue
       const style = win.getComputedStyle(el)
-      const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
-      const spring = style.getPropertyValue("--sd-spring-soft").trim()
-      const easing =
-        spring && CSS.supports("animation-timing-function", spring)
-          ? spring
-          : style.getPropertyValue("--sd-ease").trim() || "ease-out"
+      const duration = durationOf(style, "--sd-duration-slow")
+      const easing = easingOf(style, "--sd-spring-soft", "--sd-ease")
       const rowWrap = Math.abs(x) > 40 && Math.abs(y) > 20
       const keyframes: Keyframe[] = rowWrap
         ? y > 0
@@ -80,12 +107,7 @@ export function flip(rows: { el: HTMLElement; key: string }[], mutate: () => boo
               { translate: "0 0", opacity: 1 },
             ]
         : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }]
-      const animation = el.animate(keyframes, { duration, easing: rowWrap ? "cubic-bezier(0.32, 0.72, 0, 1)" : easing })
-      running.set(el, animation)
-      const clear = () => {
-        if (running.get(el) === animation) running.delete(el)
-      }
-      void animation.finished.then(clear, clear)
+      run(el, motion, keyframes, { duration, easing: rowWrap ? easings["--sd-ease"] : easing })
     }
     if (active?.isConnected && parent.ownerDocument.activeElement !== active) active.focus({ preventScroll: true })
   }
@@ -105,8 +127,8 @@ export function flipKeyed(
 ) {
   const win = container?.ownerDocument.defaultView
   if (!container || !win) return mutate()
-  const motionPreference = win.matchMedia("(prefers-reduced-motion: reduce)")
-  const reduced = () => motionPreference.matches
+  const motion = win.matchMedia("(prefers-reduced-motion: reduce)")
+  const reduced = () => motion.matches
   if (reduced()) {
     pending.get(container)?.()
     for (const el of container.querySelectorAll<HTMLElement>(selector)) running.get(el)?.cancel()
@@ -143,28 +165,16 @@ export function flipKeyed(
       const sy = options?.scale ? before.height / after.height : 1
       if (Math.abs(x) < 1 && Math.abs(y) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue
       const style = win.getComputedStyle(el)
-      const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
-      const spring = style.getPropertyValue("--sd-spring-soft").trim()
-      const easing =
-        spring && CSS.supports("animation-timing-function", spring)
-          ? spring
-          : style.getPropertyValue("--sd-ease").trim() || "ease-out"
-      const animation = el.animate(
+      const duration = durationOf(style, "--sd-duration-slow")
+      const easing = easingOf(style, "--sd-spring-soft", "--sd-ease")
+      run(
+        el,
+        motion,
         options?.scale
           ? [{ transform: `translate3d(${x}px, ${y}px, 0) scale(${sx}, ${sy})` }, { transform: "none" }]
           : [{ translate: `${x}px ${y}px` }, { translate: "0 0" }],
         { duration, easing },
       )
-      running.set(el, animation)
-      const cancelForMotionPreference = () => {
-        if (reduced()) animation.cancel()
-      }
-      motionPreference.addEventListener("change", cancelForMotionPreference)
-      const clear = () => {
-        motionPreference.removeEventListener("change", cancelForMotionPreference)
-        if (running.get(el) === animation) running.delete(el)
-      }
-      void animation.finished.then(clear, clear)
     }
   }
   const extraAttrs = [...(options?.attributes ?? []), ...(options?.observeAttributes ?? [])]
@@ -263,12 +273,8 @@ export function observeIndicator(el: HTMLElement, options?: { squash?: boolean }
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return
 
     const style = win.getComputedStyle(el)
-    const duration = durationMs(style.getPropertyValue("--sd-duration-slow"))
-    const spring = style.getPropertyValue("--sd-spring-soft").trim()
-    const easing =
-      spring && CSS.supports("animation-timing-function", spring)
-        ? spring
-        : style.getPropertyValue("--sd-ease").trim() || "cubic-bezier(0.32, 0.72, 0, 1)"
+    const duration = durationOf(style, "--sd-duration-slow")
+    const easing = easingOf(style, "--sd-spring-soft", "--sd-ease")
 
     const horizontal = Math.abs(dx) > 4 && Math.abs(dy) < 4
     const keyframes: Keyframe[] = [{ transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` }]
@@ -381,8 +387,8 @@ export function observeHighlight(container: HTMLElement, itemSelector: string): 
       const sy = from.height / to.height
       if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1 || Math.abs(sx - 1) >= 0.01 || Math.abs(sy - 1) >= 0.01) {
         const style = win.getComputedStyle(pill)
-        const duration = durationMs(style.getPropertyValue("--sd-duration-fast"))
-        const easing = style.getPropertyValue("--sd-ease-in-out").trim() || "cubic-bezier(0.4, 0, 0.2, 1)"
+        const duration = durationOf(style, "--sd-duration-fast")
+        const easing = easingOf(style, "--sd-ease-in-out")
         const anim = pill.animate(
           [
             { transform: `translate3d(${x + dx}px, ${y + dy}px, 0) scale(${sx}, ${sy})` },
@@ -442,7 +448,8 @@ export function observeHighlight(container: HTMLElement, itemSelector: string): 
 export function observeFilterFlip(container: HTMLElement, itemSelector: string): () => void {
   const win = container.ownerDocument.defaultView
   if (!win) return () => {}
-  const reduced = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const motion = win.matchMedia("(prefers-reduced-motion: reduce)")
+  const reduced = () => motion.matches
 
   let rects = new Map<HTMLElement, DOMRect>()
   let resizing = false
@@ -493,14 +500,9 @@ export function observeFilterFlip(container: HTMLElement, itemSelector: string):
       const dy = before.top - after.top
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue
       const style = win.getComputedStyle(el)
-      const duration = durationMs(style.getPropertyValue("--sd-duration"))
-      const easing = style.getPropertyValue("--sd-ease-in-out").trim() || "cubic-bezier(0.4, 0, 0.2, 1)"
-      const anim = el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing })
-      running.set(el, anim)
-      const clear = () => {
-        if (running.get(el) === anim) running.delete(el)
-      }
-      void anim.finished.then(clear, clear)
+      const duration = durationOf(style, "--sd-duration")
+      const easing = easingOf(style, "--sd-ease-in-out")
+      run(el, motion, [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration, easing })
     }
     rects = next
   })
@@ -553,15 +555,17 @@ export function flipPresence(
     const current = items()
     const remaining = new Set(current.map((el) => el.getAttribute(keyAttr)))
     const style = win.getComputedStyle(container)
-    const duration = durationMs(style.getPropertyValue("--sd-duration"))
-    const exitDuration = durationMs(style.getPropertyValue("--sd-duration-fast"))
-    const easing = style.getPropertyValue("--sd-ease").trim()
+    const duration = durationOf(style, "--sd-duration", reduced)
+    const exitDuration = durationOf(style, "--sd-duration-fast", reduced)
+    const easing = easingOf(style, "--sd-ease")
     const enterOffset = direction ? `${direction * 16}px 0` : "0 4px"
     const exitOffset = direction ? `${direction * -16}px 0` : "0 -4px"
     for (const el of current) {
       if (before.has(el.getAttribute(keyAttr))) continue
       running.get(el)?.cancel()
-      const animation = el.animate(
+      run(
+        el,
+        motion,
         reduced
           ? [{ opacity: 0 }, { opacity: 1 }]
           : [
@@ -570,16 +574,6 @@ export function flipPresence(
             ],
         { duration, easing },
       )
-      running.set(el, animation)
-      const onMotion = () => {
-        if (motion.matches && !reduced) animation.cancel()
-      }
-      motion.addEventListener("change", onMotion)
-      const clear = () => {
-        motion.removeEventListener("change", onMotion)
-        if (running.get(el) === animation) running.delete(el)
-      }
-      void animation.finished.then(clear, clear)
     }
     for (const [key, { rect, copy }] of before) {
       if (remaining.has(key) || !rect.width || !rect.height) continue

@@ -1,9 +1,9 @@
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { fitted, ground, measure, props, set, soft, step } from "../shared/studio.ts"
 
 const length = 6
 const big = { font: "swiss", weight: 700, track: -56 } as const
-const motion: Motion = {
+const motion = piece({
   id: "swiss-numeral",
   name: "Swiss Numeral",
   layer: "Motions",
@@ -51,5 +51,5 @@ const motion: Motion = {
     }
     c.globalAlpha = 1
   },
-}
+})
 export default motion

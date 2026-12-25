@@ -9,7 +9,7 @@ import { isMusic } from "./sound.ts"
 
 export type Time = number | string
 export type SourceFrame = number | string
-type Art = Partial<Omit<FrameProps,"images">>
+type Art = Partial<Omit<FrameProps,"images"|"span">>
 export type Camera = { at:Time; zoom:number; focus?:[number,number]; ease?:"linear"|"smooth" }
 export type Plate = SourcePlate | {
   /** Capture the framed shot at an absolute mark, or its final instant.
@@ -146,11 +146,12 @@ function fail(message:string):never {throw new Error("Frames direction · "+mess
 
 /** Resolve named events, seconds, zero-based frame numbers and musical beats.
  * Names may refer to other names. E.g. a logo lands at "press+2b". */
-export function timebase(plan:Pick<FilmPlan,"fps"|"bpm"|"marks">) {
+export function timebase(plan:Partial<Pick<FilmPlan,"fps"|"bpm"|"marks"|"takes"|"duration">>) {
   const fps=plan.fps??30, bpm=plan.bpm??120
   if(!Number.isInteger(fps)||fps<=0||fps>120)fail("Choose a frame rate from 1 to 120.")
   if(!Number.isFinite(bpm)||bpm<20||bpm>360)fail("Choose a tempo from 20 to 360 BPM.")
   const defined=plan.marks??{}
+  const recordings=new Map<string,Pin[]>()
   const pending=new Set<string>()
   const cache=new Map<string,number>()
   function read(value:Time):number {
@@ -158,13 +159,27 @@ export function timebase(plan:Pick<FilmPlan,"fps"|"bpm"|"marks">) {
     if(typeof value!=="string")return fail("A time must be seconds, a beat, a frame or a named event.")
     const s=value.trim()
     if(cache.has(s))return cache.get(s)!
+    if(pending.has(s))fail("Circular timing reference at “"+s+"”.")
     if(Object.hasOwn(defined,s)){
-      if(pending.has(s))return fail("Circular timing reference at “"+s+"”.")
       pending.add(s)
       const result=read(defined[s])
       pending.delete(s)
       cache.set(s,result)
       return result
+    }
+    const source=/^([\w-]+)@(\d+(?:\.\d+)?)s(?:#(\d+))?$/.exec(s)
+    if(source){
+      const [,label,second,segment]=source
+      let pins=recordings.get(label)
+      if(!pins){
+        const take=plan.takes?.[label]
+        if(!take)fail("Unknown recording “"+label+"”.")
+        pending.add(s)
+        pins=takePins(label,take,plan.duration,read)
+        pending.delete(s)
+        recordings.set(label,pins)
+      }
+      return presentationTime(pins,Number(second),s,segment===undefined?undefined:Number(segment))
     }
     const relative=/^(.+?)\s*([+-])\s*((?:\d+(?:\.\d+)?|\.\d+)[bfs]?)$/.exec(s)
     if(relative) return read(relative[1])+(relative[2]==="+"?1:-1)*read(relative[3])
@@ -196,7 +211,9 @@ export function sourceFrame(piece:Motion,frame:SourceFrame) {
   const key=String(frame).toLowerCase()
   const point=piece.samples.find(([,label])=>label.toLowerCase()===key)
   if(point)return point[0]
-  return fail("Unknown frame “"+frame+"” on "+piece.id+". Choose start, poster, end, 0–1 or "+piece.samples.map(([,label])=>label).join(", ")+".")
+  const {fps,marks}=piece.timing??{}
+  if(marks&&Object.hasOwn(marks,frame))return clamp(timebase({fps,marks}).read(frame)/piece.duration)
+  return fail("Unknown frame “"+frame+"” on "+piece.id+". Choose start, poster, end, 0–1 or "+[...piece.samples.map(([,label])=>label),...Object.keys(marks??{})].join(", ")+".")
 }
 
 function interpolate(pins:Pin[],at:number) {
@@ -212,6 +229,7 @@ function interpolate(pins:Pin[],at:number) {
 /** One source gesture can be played forward, held, or run in reverse.
  * A held event fires once on arrival, even at a section boundary. */
 function mapSound(piece:Motion,pins:Pin[],volume:number,duration:number,omitMusic:boolean) {
+  if(!volume)return []
   const mapped:Cue[]=[]
   for(const event of piece.cues){
     if(omitMusic&&isMusic(event))continue
@@ -321,7 +339,7 @@ function bind(props:Art|undefined,film:FrameProps):Art {
   const values:Art={}
   for(const [name,value] of Object.entries(props)){
     const key=value.startsWith("$")?value.slice(1):""
-    values[name as keyof Art]=key&&Object.hasOwn(film,key)&&key!=="images"?film[key as keyof Art]:value
+    values[name as keyof Art]=key&&Object.hasOwn(film,key)&&key!=="images"&&key!=="span"?film[key as keyof Art]:value
   }
   return values
 }
@@ -378,21 +396,40 @@ function pictureSource(name:string,defaults:FrameProps):Motion {
   }
 }
 
+function takePins(label:string,take:RecordedTake,duration:Time|undefined,read:(value:Time)=>number){
+  const start=read(take.at??0),end=read(take.until??duration??fail("Give “"+label+"” an end time."))
+  const keys=[
+    {time:start,point:take.from??0,label:"start"},
+    ...(take.pins??[]).map(({on,second})=>({time:read(on),point:second,label:String(on)})).sort((a,b)=>a.time-b.time),
+  ]
+  const previous=keys.at(-1)!
+  keys.push({time:end,point:take.to??previous.point+(end-previous.time),label:"end"})
+  for(const [i,key]of keys.entries()){
+    if(i&&key.time<=keys[i-1].time)fail("Place each recording pin inside “"+label+"” at a distinct film time.")
+    if(!Number.isFinite(key.point)||key.point<0)fail("Use nonnegative source seconds for “"+label+"”.")
+  }
+  return keys
+}
+
+function presentationTime(pins:Pin[],second:number,source:string,segment?:number){
+  let result:number|undefined
+  for(let i=1;i<pins.length;i++){
+    if(segment!==undefined&&segment!==i)continue
+    const a=pins[i-1],b=pins[i]
+    if(second<Math.min(a.point,b.point)||second>Math.max(a.point,b.point))continue
+    if(a.point===b.point)fail("Ambiguous time “"+source+"” during a hold. Choose a film time.")
+    const at=second===a.point?a.time:second===b.point?b.time:mix(a.time,b.time,(second-a.point)/(b.point-a.point))
+    if(result!==undefined&&result!==at)fail("Ambiguous time “"+source+"” during reverse playback. Append # and a segment number starting at 1, or choose a film time.")
+    result=at
+  }
+  return result??fail("Source time “"+source+"” falls outside the recording segment.")
+}
+
 export function takeClock(plan:Pick<FilmPlan,"media"|"takes">,duration:number,read:(value:Time)=>number){
   const clocks=new Map<string,(s:number)=>number>()
   for(const [label,take]of Object.entries(plan.takes??{})){
     if(!plan.media?.includes(label))fail("Add recording “"+label+"” to media.")
-    const start=read(take.at??0),end=read(take.until??duration)
-    const keys=[
-      {time:start,point:take.from??0,label:"start"},
-      ...(take.pins??[]).map(({on,second})=>({time:read(on),point:second,label:String(on)})).sort((a,b)=>a.time-b.time),
-    ]
-    const previous=keys.at(-1)!
-    keys.push({time:end,point:take.to??previous.point+(end-previous.time),label:"end"})
-    for(const [i,key]of keys.entries()){
-      if(i&&key.time<=keys[i-1].time)fail("Place each recording pin inside “"+label+"” at a distinct film time.")
-      if(!Number.isFinite(key.point)||key.point<0)fail("Use nonnegative source seconds for “"+label+"”.")
-    }
+    const keys=takePins(label,take,duration,read)
     clocks.set(label,t=>interpolate(keys,t))
   }
   return (label:string,t:number)=>clocks.get(label)?.(t)??t
@@ -510,7 +547,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
     const start=inFilm(info.at),end=inFilm(info.until)
     if(end<=start)fail("Plate "+key+" must end after it starts.")
     const pins=pinsFor(info,piece,start,end,inFilm)
-    if(info.gain)cues.push(...mapSound(piece,pins,info.gain,duration,replace))
+    cues.push(...mapSound(piece,pins,info.gain??0,duration,replace))
     plates.push({key,piece,inputs,props,position:seconds=>interpolate(pins,seconds),moving:true})
   }
   const overlays=(plan.layers??[]).map(source=>{
@@ -523,7 +560,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
     for(const name of info.images??[])if(!media.includes(name)&&!recipes.has(name))fail("Missing image “"+name+"” for layer "+info.id+".")
     const pins=pinsFor(info,piece,start,end,inFilm)
     const position=placement(info,inFilm)
-    if(info.gain)cues.push(...mapSound(piece,pins,info.gain,duration,replace))
+    cues.push(...mapSound(piece,pins,info.gain??0,duration,replace))
     return {info,piece,pins,position,start,end}
   })
   const visible=(t:number)=>overlays.filter(layer=>t>=layer.start&&(t<layer.end||t===duration&&t===layer.end))
@@ -557,7 +594,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
       ctx.translate(dx*1600,dy*900)
       ctx.scale(zoom,zoom)
       const art=bind(shot.info.props,props)
-      clip(ctx,shot.piece,interpolate(shot.pins,at),{...art,images:slots})
+      clip(ctx,shot.piece,interpolate(shot.pins,at),{...art,images:slots,span:props.span})
       shot.cursor?.paint(ctx,at,art.accent??props.accent)
     }finally{ctx.restore()}
   }
@@ -569,7 +606,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
   const stills=new Map<string,CanvasImageSource>()
   let identity="",inputs:readonly CanvasImageSource[]|undefined
   function resolveImages(props:FrameProps,width:number,seconds:number,visibleSources:FilmShot[]){
-    const next=JSON.stringify([width,props.title,props.subtitle,props.paper,props.ink,props.accent])
+    const next=JSON.stringify([width,props.title,props.subtitle,props.paper,props.ink,props.accent,props.span])
     if(next!==identity||inputs!==props.images||props.images?.some(image=>image&&!isStaticImage(image))){
       stills.clear()
       inputs=props.images
@@ -601,7 +638,7 @@ export function direct(plan:FilmPlan,items:readonly Motion[]):DirectedFilm {
       if(!draw){draw=texture();textures.set(slot,draw)}
       const surface=draw(width,ctx=>{
         if(capture)paintShot(ctx,capture.shot,frame,props,images)
-        else clip(ctx,plate.piece,plate.position(frame),{...bind(plate.props,props),images:slotsFor(plate.inputs,images)})
+        else clip(ctx,plate.piece,plate.position(frame),{...bind(plate.props,props),images:slotsFor(plate.inputs,images),span:props.span})
       })
       memo.set(slot,surface)
       return surface

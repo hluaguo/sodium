@@ -329,15 +329,3 @@
 .fit-preview-content [data-block-workspace-preview] {
   max-height: none;
 }
-
-.desktop-badge {
-  display: inline-flex;
-  align-items: center;
-  color: var(--sd-muted-fg);
-  font: 500 var(--sd-text-xs)/1.5rem var(--sd-font);
-  letter-spacing: normal;
-  text-transform: none;
-  border-radius: var(--sd-radius-sm);
-  background: var(--sd-muted);
-  padding-inline: 0.5rem;
-}

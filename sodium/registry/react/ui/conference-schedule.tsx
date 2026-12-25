@@ -7,6 +7,7 @@ import {
   conferenceItinerary,
   conferenceKeynote,
   conferenceSelection,
+  conferenceTimetable,
   keepItineraryFocus,
   tiltItinerary,
   type ConferenceScheduleProps,
@@ -24,17 +25,6 @@ import "./conference-schedule.css"
 export type { ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 export type { AgendaSession } from "./session-agenda"
 export type { TimeZoneOption } from "./schedule-navigator"
-
-function ProgramStat(props: { label: string; value: number; locale?: string; fractionDigits?: number }) {
-  return (
-    <div>
-      <dt>{props.label}</dt>
-      <dd>
-        <AnimatedNumber {...props} />
-      </dd>
-    </div>
-  )
-}
 
 export function ConferenceSchedule(props: ConferenceScheduleProps) {
   const page = useRef<HTMLDivElement>(null)
@@ -63,6 +53,7 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
     [sessions, props.saved, localSaved, program],
   )
   const { entries, ids, duration, overlaps } = itinerary
+  const timetable = useMemo(() => conferenceTimetable(sessions, program), [sessions, program])
   const editable = props.saved === undefined || !!props.onSavedChange
   const save = (next: string[]) => {
     if (props.saved === undefined) setSaved(next)
@@ -72,6 +63,7 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
     keepItineraryFocus(panel.current)
     reflowAgenda(page.current, () => save(ids.filter((saved) => saved !== id)))
   }
+  const toggle = (id: string) => (ids.includes(id) ? remove(id) : reflowAgenda(page.current, () => save([...ids, id])))
   const download = () => {
     if (!entries.length) return
     const file = conferenceCalendar(props.id, entries, props.venue)
@@ -94,12 +86,6 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
               {(props.venue || program.range) && <p>{[program.range, props.venue].filter(Boolean).join(" · ")}</p>}
             </div>
           </div>
-          <dl data-sd-conference-stats="">
-            <ProgramStat label="Sessions" value={program.count} locale={locale} />
-            <ProgramStat label="Tracks" value={tracks.length} locale={locale} />
-            <ProgramStat label="Days" value={program.days.length} locale={locale} />
-            <ProgramStat label="Saved hours" value={duration / 3600000} fractionDigits={2} locale={locale} />
-          </dl>
           <div data-sd-conference-actions="">
             <div role="status" data-sd-conference-total="">
               <span>
@@ -125,6 +111,47 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
             </Button>
           </div>
         </header>
+        {timetable.hours.length > 0 && (
+          <section data-sd-conference-program="">
+            <SectionHeading data-slot="conference-timetable-title">Timetable</SectionHeading>
+            {editable && <p>Select a session to save it.</p>}
+            <div data-sd-conference-timetable="" style={{ "--_hours": timetable.hours.length } as CSSProperties}>
+              <div data-sd-timetable-hours="" aria-hidden="true">
+                {timetable.hours.map(({ hour, label }) => (
+                  <span key={hour}>{label}</span>
+                ))}
+              </div>
+              {timetable.days.map((item) => (
+                <div
+                  key={item.date}
+                  data-sd-timetable-day=""
+                  role="group"
+                  aria-label={item.label}
+                  data-dimmed={day && day.date !== item.date ? "" : undefined}
+                >
+                  <span aria-hidden="true">{item.label}</span>
+                  <div>
+                    {item.entries.map((entry) => (
+                      <Button
+                        key={entry.item.id}
+                        variant="ghost"
+                        aria-label={entry.label}
+                        aria-pressed={ids.includes(entry.item.id)}
+                        data-dimmed={track && track !== entry.item.track ? "" : undefined}
+                        data-overlap={overlaps.has(entry.item.id) ? "" : undefined}
+                        disabled={!editable}
+                        style={{ gridRow: entry.lane, marginInlineStart: entry.inset, width: entry.width }}
+                        onClick={() => toggle(entry.item.id)}
+                      >
+                        <span>{entry.item.title}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
         <div data-sd-conference-guide="">
           <ScheduleNavigator
             program={program}

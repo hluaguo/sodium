@@ -38,6 +38,8 @@ export type PageMeta = {
     | "block"
     | "template"
     | "brand"
+    | "fix"
+    | "solid"
   path: string
   title: string
   description: string
@@ -133,6 +135,12 @@ const FRAME_KINDS: Record<string, string> = {
 export const frameKind = (frame: FramePage) => FRAME_KINDS[frame.layer] ?? "film piece"
 
 const FRAME_GUIDES = [
+  {
+    slug: "make",
+    name: "Make a launch video",
+    description:
+      "Type your app's name, add a screenshot and download a launch video with sound. It is made in your browser and nothing is uploaded.",
+  },
   {
     slug: "guide",
     name: "Quick start",
@@ -306,6 +314,28 @@ export function pageMeta(pathname: string): PageMeta | undefined {
       markdown: [{ href: recipeDocs(recipe), title: recipe.title + " (Markdown)" }],
     }
   }
+  if (path === "/fix") {
+    return {
+      kind: "fix",
+      path,
+      title: "Fix clunky motion in AI-made UI · Sodium",
+      description:
+        "Use a clunky app screen, flip it to the fixed version and feel the difference. Then add a free skill that finds and fixes the same faults in your project.",
+      crumbs: [HOME, { name: "Fix clunky UI", path }],
+      markdown: [LLMS],
+    }
+  }
+  if (path === "/solid") {
+    return {
+      kind: "solid",
+      path,
+      title: "Solid 2 UI components, setup and live examples · Sodium",
+      description:
+        "Add UI components to a Solid 2 app with plain CSS or Tailwind CSS 4. Follow four setup steps, try live examples and copy the TypeScript source.",
+      crumbs: [HOME, { name: "Solid 2", path }],
+      markdown: [{ href: "/docs/solid.md", title: "Solid 2 setup (Markdown)" }],
+    }
+  }
   if (path === "/brand") {
     return {
       kind: "brand",
@@ -328,6 +358,7 @@ export function pageMeta(pathname: string): PageMeta | undefined {
 export function sitePaths(): string[] {
   return [
     "/",
+    "/fix",
     "/library",
     FRAMES.path,
     ...FRAME_GUIDES.map(({ slug }) => FRAMES.path + slug),
@@ -347,6 +378,7 @@ export function sitePaths(): string[] {
     ...MOTIONS.map(itemHref),
     PRIMITIVES_CRUMB.path,
     ...PRIMITIVES.map(itemHref),
+    "/solid",
     "/brand",
   ]
 }

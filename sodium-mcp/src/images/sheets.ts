@@ -29,8 +29,7 @@ export async function imageSize(data: Buffer) {
   return { width: image.width, height: image.height }
 }
 
-export async function cropFrames(frames: Frame[], crop: Crop | null): Promise<Frame[]> {
-  if (!crop) return frames
+export async function cropFrames(frames: Frame[], crop: Crop): Promise<Frame[]> {
   const [left, top, right, bottom] = crop
   const width = right - left
   const height = bottom - top
@@ -120,6 +119,9 @@ export async function visualMotion(recording: Frame[]) {
     minimumPixels: MINIMUM_PIXELS,
     firstChangeMs: changes.length ? changes[0].ms : null,
     lastChangeMs: changes.length ? changes[changes.length - 1].ms : null,
+    ...(changes.length
+      ? { peak: changes.reduce((peak, change) => (change.changedPixels > peak.changedPixels ? change : peak)) }
+      : {}),
     changes,
   }
 }

@@ -2,7 +2,7 @@
 import { Button } from "./button"
 import "./attachment-list.css"
 
-export type Attachment = { id: string; name: string; size?: string }
+export type Attachment = { id: string; name: string; size?: string; url?: string }
 export type AttachmentListProps = {
   items: readonly Attachment[]
   label?: string
@@ -20,17 +20,21 @@ export function AttachmentList(props: AttachmentListProps) {
     <ul data-slot="attachment-list" aria-label={props.label ?? "Attachments"}>
       {props.items.map((file) => (
         <li data-slot="attachment-list-item" key={file.id}>
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4 2.5h5l3 3v8H4Z" />
-            <path d="M9 2.5v3h3" />
-          </svg>
+          {file.url ? (
+            <img src={file.url} alt="" />
+          ) : (
+            <svg
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 2.5h5l3 3v8H4Z" />
+              <path d="M9 2.5v3h3" />
+            </svg>
+          )}
           <span title={file.name} dir="auto">
             {file.name}
           </span>

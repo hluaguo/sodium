@@ -1,18 +1,33 @@
 "use client"
-import { useId, useState, useRef } from "react"
+import { useId, useRef, useState } from "react"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { flipKeyed } from "@/lib/sodium-flip"
 import "./collapsible-stack.css"
 
-export type StackItem = { id: string; title: string; detail?: string }
-export type CollapsibleStackProps = { items: StackItem[]; label?: string }
+export type StackTone = "neutral" | "success" | "warning" | "danger"
+export type StackItem = {
+  id: string
+  title: string
+  detail?: string
+  time?: string
+  tone?: StackTone
+  action?: string
+}
+export type CollapsibleStackProps = {
+  items: StackItem[]
+  label?: string
+  onAction?: (id: string) => void
+  onDismiss?: (ids: string[]) => void
+  onRestore?: (ids: string[]) => void
+}
 
 export function CollapsibleStack(props: CollapsibleStackProps) {
   const listId = useId()
   const [expanded, setExpanded] = useState(false)
-  const [dismissed, setDismissed] = useState<string[]>([])
-  const items = props.items.filter((item) => !dismissed.includes(item.id))
+  const [batches, setBatches] = useState<string[][]>([])
+  const items = props.items.filter((item) => !batches.some((batch) => batch.includes(item.id)))
+  const root = useRef<HTMLElement>(null)
   const list = useRef<HTMLUListElement>(null)
   const change = (update: () => void) =>
     flipKeyed(
@@ -25,8 +40,29 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
       },
       { observeAttributes: ["aria-hidden", "data-tucked"] },
     )
+  const focusAt = (index: number) =>
+    requestAnimationFrame(() => {
+      const buttons = root.current?.querySelectorAll<HTMLElement>("[data-sd-stack-dismiss]")
+      const target =
+        buttons?.[Math.min(index, buttons.length - 1)] ?? root.current?.querySelector<HTMLElement>("button")
+      target?.focus({ preventScroll: true })
+    })
+  const dismiss = (ids: string[], index = 0) => {
+    change(() => setBatches((list) => [...list, ids]))
+    props.onDismiss?.(ids)
+    focusAt(index)
+  }
+  const undo = () => {
+    const last = batches.at(-1)
+    if (!last) return
+    change(() => setBatches((list) => list.slice(0, -1)))
+    props.onRestore?.(last)
+    focusAt(0)
+  }
+  const toggle = () => change(() => setExpanded((value) => !value))
   return (
     <section
+      ref={root}
       data-slot="collapsible-stack"
       aria-label={props.label ?? "Notifications"}
       data-expanded={expanded ? "" : undefined}
@@ -39,28 +75,25 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
           </span>
         </strong>
         <div data-sd-stack-actions="">
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={items.length <= 1}
-            aria-controls={listId}
-            aria-expanded={expanded ? "true" : "false"}
-            onClick={() => change(() => setExpanded((value) => !value))}
-          >
-            {expanded ? "Collapse" : "Expand"}
-          </Button>
-          {items.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => change(() => setDismissed(props.items.map((item) => item.id)))}
-            >
+          {batches.length > 0 && (
+            <Button variant="ghost" size="sm" onClick={undo}>
+              Undo
+            </Button>
+          )}
+          {expanded && items.length > 1 && (
+            <Button variant="ghost" size="sm" onClick={() => dismiss(items.map((item) => item.id))}>
               Clear all
             </Button>
           )}
-          {dismissed.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => change(() => setDismissed([]))}>
-              Restore
+          {items.length > 1 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-controls={listId}
+              aria-expanded={expanded ? "true" : "false"}
+              onClick={toggle}
+            >
+              {expanded ? "Collapse" : "Expand"}
             </Button>
           )}
         </div>
@@ -71,32 +104,52 @@ export function CollapsibleStack(props: CollapsibleStackProps) {
             key={item.id}
             data-slot="collapsible-stack-item"
             data-id={item.id}
+            data-tone={item.tone ?? "neutral"}
             data-tucked={!expanded && index > 2 ? "" : undefined}
             aria-hidden={!expanded && index > 0 ? "true" : undefined}
           >
             <div data-sd-stack-card="">
               <div data-sd-stack-content="">
-                <strong>{item.title}</strong>
+                <p>
+                  <strong>{item.title}</strong>
+                  {item.time && <time>{item.time}</time>}
+                </p>
                 {item.detail && <span>{item.detail}</span>}
               </div>
               {(expanded || index === 0) && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Dismiss: ${item.title}`}
-                  onClick={() => change(() => setDismissed((ids) => [...ids, item.id]))}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    aria-hidden="true"
+                <>
+                  {item.action && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-label={`${item.action}: ${item.title}`}
+                      onClick={() => {
+                        props.onAction?.(item.id)
+                        dismiss([item.id], index)
+                      }}
+                    >
+                      {item.action}
+                    </Button>
+                  )}
+                  <Button
+                    data-sd-stack-dismiss=""
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Dismiss: ${item.title}`}
+                    onClick={() => dismiss([item.id], index)}
                   >
-                    <path d="m4 4 8 8M12 4l-8 8" />
-                  </svg>
-                </Button>
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="m4 4 8 8M12 4l-8 8" />
+                    </svg>
+                  </Button>
+                </>
               )}
             </div>
           </li>

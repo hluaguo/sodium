@@ -298,8 +298,7 @@
       }
     }
     & [data-sd-analytics-depth],
-    & [data-sd-analytics-meter],
-    & [data-sd-analytics-ratio] {
+    & [data-sd-analytics-meter] {
       color: var(--sd-muted-fg);
       font: 400 var(--sd-text-xs)/1.5 var(--sd-font-mono);
     }
@@ -333,8 +332,7 @@
     }
     & [data-sd-analytics-facts],
     & [data-sd-analytics-facts] > div,
-    & [data-slot="site-analytics-rhythm"] header,
-    & [data-sd-analytics-step] {
+    & [data-sd-analytics-insights] header {
       display: flex;
       flex-wrap: wrap;
       align-items: baseline;
@@ -376,13 +374,9 @@
       font: 610 1.125rem/1.25 var(--sd-font);
       letter-spacing: -0.025em;
     }
-    & [data-sd-analytics-step] {
-      font-weight: 500;
-      & [data-slot="animated-number"] {
-        margin-inline-start: auto;
-        font: 560 1.25rem/1.2 var(--sd-font);
-        letter-spacing: -0.025em;
-      }
+    & [data-sd-analytics-insights] header {
+      justify-content: space-between;
+      color: var(--sd-muted-fg);
     }
     & [data-sd-analytics-track] {
       display: block;
@@ -400,14 +394,46 @@
         }
       }
     }
-    & [data-slot="site-analytics-funnel"] li:not([data-current]) > [data-sd-analytics-track] {
-      color: var(--sd-muted-fg);
-    }
-    & [data-slot="site-analytics-rhythm"] {
-      & header {
-        justify-content: space-between;
+    & [data-slot="site-analytics-conversion"] {
+      & ol {
+        gap: 0.5rem;
+      }
+      & li:not([data-above]) > [data-sd-analytics-track] {
         color: var(--sd-muted-fg);
       }
+      & li {
+        grid-template-columns: minmax(0, 6rem) minmax(0, 1fr) 3.5rem;
+        align-items: center;
+        column-gap: 0.75rem;
+        font-weight: 500;
+      }
+      & li > span:first-child {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      & [data-sd-analytics-track] {
+        position: relative;
+        &::after {
+          content: "";
+          position: absolute;
+          inset-block: -0.25rem;
+          inset-inline-start: calc(var(--_average, 0) * 100%);
+          width: 2px;
+          margin-inline-start: -1px;
+          background: var(--sd-fg);
+          outline: 2px solid var(--sd-bg);
+        }
+      }
+      & [data-filtered] li:not([data-current]) > [data-sd-analytics-track] > span {
+        opacity: 0.4;
+      }
+      & li > span:last-child {
+        text-align: end;
+        font: 500 var(--sd-text-sm)/1.5 var(--sd-font-mono);
+      }
+    }
+    & [data-slot="site-analytics-rhythm"] {
       & ul {
         grid-template-columns: repeat(7, minmax(0, 1fr));
         gap: 0.75rem;

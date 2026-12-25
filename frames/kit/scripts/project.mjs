@@ -1,18 +1,20 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { dirname, resolve } from "node:path"
+import { basename, dirname, extname, relative, resolve } from "node:path"
 import { parseArgs } from "node:util"
-import { recipe } from "../shared/recipes.ts"
+import { filmCode, pieceFilm, recipe } from "../shared/recipes.ts"
 import { screenBounds } from "../shared/focus.ts"
 import { cli } from "../shared/command.ts"
-import { draft } from "../shared/draft.ts"
+import { film } from "../shared/film.ts"
 import { present } from "../shared/framing.ts"
 import { subtitles } from "../shared/captions.ts"
-import { loadFilm } from "./direct.mjs"
-import { pageFor, readProps, read, root, typefaces, graph, stock, filmFile, optionValues } from "./portable.mjs"
+import { loadFilm, runtime } from "./direct.mjs"
+import { dataURL, mimeOf, pageFor, readProps, sourceOf, read, text, root, typefaces, graph, stock, filmFile, inCode, optionValues } from "./portable.mjs"
 
 const json=data=>JSON.stringify(data,null,2)+"\n"
 export const skill="skills/sodium-frames/SKILL.md"
-export const scripts=["shoot.mjs","project.mjs","direct.mjs","frames.mjs","portable.mjs","preview.html","render.mjs"].map(name=>"kit/scripts/"+name)
+export const scripts=["shoot.mjs","project.mjs","direct.mjs","frames.mjs","portable.mjs","preview.html","preview.mjs","render.mjs"].map(name=>"kit/scripts/"+name)
+
+const tools=scripts.filter(name=>name.endsWith(".mjs"))
 
 export const node="node --disable-warning=ExperimentalWarning "
 export const assets=()=>({
@@ -24,6 +26,8 @@ export const assets=()=>({
   "package.json":json({name:"sodium-frames-kit",private:true,type:"module",
     scripts:{frames:node+"kit/scripts/frames.mjs",render:node+"kit/scripts/render.mjs"}}),
 })
+
+export const library=["index","draw","plan","player","music"].map(name=>"kit/"+name+".ts")
 
 export function manifest(items,extra={}){
   const counts=new Map()
@@ -41,41 +45,43 @@ export function manifest(items,extra={}){
   })
 }
 
-function guide(film,file,media,options,parts){
-  const exportOptions=" --props inputs.json"
+function guide(film,file,media,options,parts,moments){
   const cli="node kit/scripts/frames.mjs "
   const marks=Object.entries(film.marks).sort((a,b)=>a[1]-b[1])
   const landmark=marks[Math.floor(marks.length/2)]?.[0]??"0"
   const render=cli+"render "+file+" "
+  const code=inCode(file)
   return [
     "# "+film.name,"",film.description,"",
-    "Open [index.html](./index.html) to watch the cut offline. Click the picture to play it. Press Sound to hear the cues.","",
-    "## Make a new cut","",
-    "Edit the [film brief](./"+file+") to move a mark, change the text or redirect a shot. Use Node 22.18 or newer. Run npm run preview from this folder to rebuild index.html, or render a separate copy below.","",
-    "~~~sh",cli+"inspect "+file+" --at "+JSON.stringify(landmark),
-    render+"remix.html"+options,cli+"init "+file+" --to ../next-edition"+options,"~~~","",
+    "Open [index.html](./index.html) to watch the film offline. Edit ["+file+"](./"+file+"), then run one of these with Node 22.18 or newer.","",
+    "~~~sh","npm run preview   # watch the film while you edit it","npm run build     # write index.html again","npm run movie     # write film.mp4","~~~","",
+    "The preview needs Node alone. Run npm install once for MP4, PNG"+(code?" and npm run check, which finds misspelled names":"")+". They use Chromium, and MP4 also uses FFmpeg with libx264 and AAC. Set CHROME_PATH or FFMPEG_PATH to choose an installation.","",
+    ...(code?["## Put it in a page","",
+      "~~~ts",'import { mount } from "./kit/index.ts"','import film from "./'+basename(file,extname(file))+'.ts"',"",
+      "const stop = mount(canvas, film)","~~~","",
+      "Import kit/fonts.css once. Call stop when the canvas leaves the page. The [Frames guide](./"+skill+") has the full film syntax.","",
+    ]:[]),
     ...(film.media?.length?[
       "## Media","",
-      "Set the paths in [inputs.json](./inputs.json) in this order. Leave an entry null to keep its illustration. Paths are relative to your working directory. Screen recordings supply the picture only.","",
-      ...film.media.map((label,i)=>(i+1)+". "+label+" · "+(media.get(i)?.path??"built-in artwork")),"",
+      "Replace an input from the command line with --media.","",
+      ...film.media.map((label,i)=>"- "+label+" · "+(media.get(i)?.path??"built-in artwork")),"",
     ]:[]),
     ...(film.objects?[
       "## Replace the product","",
-      "Set the object in [inputs.json](./inputs.json) to a local GLB path. The original product returns when you set it to null. The rig fits the new mesh inside its moving holder, preserving proportions.","",
       ...Object.entries(film.objects).map(([id,slot])=>"- "+id+" · "+slot.name+" · "+slot.size.join(" × ")+" units"),"",
       "~~~sh",render+"replacement.html --object "+Object.keys(film.objects)[0]+"=product.glb --turn 30 --scale 1","~~~","",
     ]:[]),
     "## Deliver","",
-    "HTML, captions, WAV and MIDI run in Node alone. For PNG or MP4, install playwright-core and set CHROME_PATH to Chromium. MP4 also needs FFmpeg with libx264 and AAC.","",
-    "~~~sh",render+"cover.png --at "+JSON.stringify(landmark)+options,render+"board.png --board"+options,
-    render+"film.mp4 --no-captions"+exportOptions,render+"vertical.mp4 --ratio 9:16"+exportOptions,
-    render+"captions.vtt"+exportOptions,
-    ...(film.plan.music?[render+"parts.mid"+exportOptions]:[]),"~~~","",
+    "~~~sh",cli+"inspect "+file+" --at "+JSON.stringify(landmark),
+    render+"cover.png --at "+JSON.stringify(landmark)+options,render+"board.png --board"+options,
+    render+"vertical.mp4 --ratio 9:16"+options,render+"captions.vtt"+options,
+    ...(film.plan.music?[render+"parts.mid"+options]:[]),"~~~","",
     "## Timing","",
     film.duration+" seconds · "+film.fps+" fps · "+(film.plan.bpm??120)+" BPM","",
-    ...marks.map(([name,t])=>"- "+t.toFixed(3)+"s · "+name),
-    "","## Source","",...parts.map(piece=>"- ["+piece.name+"](./"+piece.path+") · "+piece.layer),"",
-    "The [agent skill](./"+skill+") explains how to direct shots, transitions and sound. [kit/index.ts](./kit/index.ts) exports the TypeScript API. Code is MIT licensed. Font licenses are included in the fonts folder.","",
+    ...marks.map(([name,t])=>"- "+t.toFixed(3)+"s · "+name),"",
+    ...(moments?["## Moments to pin","","Each name works in pins, from, to and frame.","",...moments.map(name=>"- "+name),""]:[]),
+    "## Source","",...parts.map(piece=>"- ["+piece.name+"](./"+piece.path+") · "+piece.layer),"",
+    "Code is MIT licensed. Font licenses are included in the fonts folder.","",
   ].join("\n")
 }
 
@@ -88,11 +94,30 @@ export function casting(values){
   return {use:values.cast,frame:/^(?:0|1|0?\.\d+)$/.test(frame)?Number(frame):frame,turn,scale,props:{title:"$title"}}
 }
 
-/** Rebuild the source graph from the editable plan so the folder contains
- * exactly the parts and original artwork that its recipient will need. */
+function pieceSource(piece,mix,catalog,values){
+  const cast=casting(values)
+  const guest=cast&&catalog.find(item=>item.id===cast.use)
+  if(cast&&!guest)throw new Error("Unknown piece “"+cast.use+"”.")
+  const media=new Map()
+  const {images,objects,...props}=readProps(piece,{...values,object:undefined,turn:undefined,scale:undefined},media)
+  if(values.target)props.target=screenBounds(values.target).join(",")
+  const options={description:piece.description,...pieceFilm(piece,{props,mix,object:cast&&{...cast,use:guest},
+    media:Object.fromEntries([...media].map(([i,{path}])=>[piece.media[i],path]))})}
+  const {imports,code}=filmCode(options)
+  return {film:film(options),code:[...imports,"",code,""].join("\n"),art:[piece,guest,...mix.rules??[]].filter(Boolean).map(item=>item.path),
+    media:[...media.values()],rest:{object:values.object,turn:cast?undefined:values.turn,scale:cast?undefined:values.scale}}
+}
+
+const tsconfig=json({
+  compilerOptions:{module:"ESNext",moduleResolution:"Bundler",target:"ES2022",lib:["ES2022","DOM","DOM.Iterable"],types:[],
+    strict:true,noEmit:true,allowImportingTsExtensions:true,skipLibCheck:true},
+  include:["*.ts"],
+})
+
+/** A folder with one film, the source it uses, its media and a preview. */
 export async function project(input,catalog,values={}){
   const source=catalog.find(item=>item.id===input)
-  if(!source&&typeof input==="string"&&!input.endsWith(".json"))throw new Error("Choose a piece ID or an editable film.json.")
+  if(!source&&typeof input==="string"&&!input.endsWith(".json")&&!inCode(input))throw new Error("Choose a piece, a campaign, a film.ts or a film.json.")
   if(source?.music){
     await stock(musicFiles(source))
     return musicProject(source)
@@ -102,9 +127,8 @@ export async function project(input,catalog,values={}){
     if(!rule)throw new Error("Choose a BGM framework. Run sodium frames list bgm.")
     return rule
   })
-  if(rules&&!source)throw new Error("Set music.rules on your film brief, or use --bgm with a single visual piece.")
+  if(rules&&!source)throw new Error("Set music.rules in your film, or use --bgm with a single visual piece.")
   if(values.cast&&!source)throw new Error("Use --cast with a stage ID. In a film, set object.use on the shot.")
-  const object=casting(values)
   const mix={rules}
   for(const [name,property]of [["level","level"],["fx","effects"]]){
     if(values[name]===undefined)continue
@@ -112,55 +136,76 @@ export async function project(input,catalog,values={}){
     if(!(level>=0&&level<=1))throw new Error("Use a number between 0 and 1 for --"+name+".")
     mix[property]=level
   }
-  let overrides
-  if(values.target){
-    if(!source?.defaults.target)throw new Error("Choose a screen move with sodium frames focus to use --target.")
-    overrides={target:screenBounds(values.target).join(",")}
-  }
-  const {film,entry,bundle,plan,files:shots}=await loadFilm(source?draft([source],{mix,object,props:overrides}):input)
-  await stock([...shots,...source?[source.path]:[]])
-  const files=bundle(["kit/index.ts",...source?[source.path]:[]])
-  const parts=catalog.filter(item=>files.has(item.path))
+  if(values.target&&!source?.defaults.target)throw new Error("Choose a screen move with sodium frames focus to use --target.")
+  const own=!source&&inCode(input)
+  const campaign=own&&resolve(input).startsWith(resolve(root,"kit/films"))
+  const loaded=source?undefined:await loadFilm(input)
+  const made=source?pieceSource(source,mix,catalog,values):
+    campaign?{film:loaded.film,code:readFileSync(input,"utf8").replaceAll('from "../','from "./kit/')}:undefined
+  const film=made?.film??loaded.film
+  const file=made?"film.ts":own?basename(input):"film.json"
+  const virtual=new Map(made?[["film/film.ts",made.code]]:[])
+  await stock(made?.art??loaded.files)
+  const main=made?resolve(root,"film.ts"):own?resolve(input):loaded.entry
+  const drawn=made||own?virtual:new Map([[loaded.entry,""]])
+  const files=made?graph([main,...runtime,...library],virtual):loaded.bundle(library)
+  const sources=sourceOf([main,...runtime,...library,...loaded?.pieces??[],...tools],drawn)
+  if(own&&!made)for(const path of sources.keys())if(/^kit\/(?:shared\/)?[^/]+\.ts$/.test(path)&&existsSync(resolve(root,path)))sources.set(path,text(path))
+  const changes=made?.rest??values
   const media=new Map()
-  const props=readProps(film,object?{...values,turn:undefined,scale:undefined}:values,media)
-  const inputs={...props}
-  if(film.media?.length)inputs.images=film.media.map((_,i)=>media.get(i)?.path??null)
-  if(film.objects)inputs.objects=Object.fromEntries(Object.keys(film.objects).map(id=>{
-    const asset=media.get(id)
-    return [id,asset?{...props.objects[id],file:asset.path}:null]
+  const given=readProps({...film,files:undefined},changes,media)
+  const homemade=new Map((film.files??[]).flatMap((item,i)=>{
+    if(!item||item.startsWith("data:"))return []
+    if(source)return [[item,made.media.find(({path})=>path===item).bytes]]
+    const path=relative(dirname(resolve(input)),item)
+    if(path.startsWith(".."))throw new Error("Move "+item+" beside "+file+" first, so the folder can include it.")
+    return [[path,readFileSync(item)]]
   }))
+  const pictures=(film.files??[]).map(item=>source&&item?dataURL(mimeOf(item),homemade.get(item)):item)
+  const props=readProps({...film,files:pictures},changes)
+  const {images,objects,...look}=given
+  const inputs={
+    ...look,
+    ...(images?{images:images.map((_,i)=>media.get(i)?.path??null)}:{}),
+    ...(objects?{objects:Object.fromEntries(Object.entries(objects).map(([id,item])=>[id,{...item,file:media.get(id).path}]))}:{}),
+  }
+  const changed=Object.keys(inputs).length>0
   const format={ratio:values.ratio??"16:9",...(values.fit?{fit:values.fit}:{}),...(values["no-captions"]?{captions:false}:{})}
   present(film,format)
-  const options=" --props inputs.json"+(values.fit?" --fit "+values.fit:"")+(values.ratio?" --ratio "+format.ratio:"")+(values["no-captions"]?" --no-captions":"")
-  const file="kit/films/"+film.id+".json"
+  const options=(changed?" --props inputs.json":"")+(values.fit?" --fit "+values.fit:"")+(values.ratio?" --ratio "+format.ratio:"")+(values["no-captions"]?" --no-captions":"")
+  const parts=catalog.filter(item=>files.has(item.path))
   const config=assets()
   const pkg=JSON.parse(config["package.json"])
-  const run=node+"kit/scripts/frames.mjs render "+file+" "
-  pkg.scripts.preview=run+"index.html"+options
-  pkg.scripts.movie=run+"film.mp4"+options
+  const run=node+"kit/scripts/frames.mjs "
+  pkg.scripts.preview=run+"preview "+file+options
+  pkg.scripts.build=run+"render "+file+" index.html"+options
+  if(made||own)pkg.scripts.check="tsc -p ."
+  pkg.devDependencies={"playwright-core":"^1.50.0",...(made||own?{typescript:">=5.8"}:{}),...(sources.has("kit/vendor/three.mjs")?{"@types/three":"0.180.0"}:{})}
+  pkg.scripts.movie=run+"render "+file+" film.mp4"+options
   return {
     ...config,...Object.fromEntries(files.assets),
     "package.json":json(pkg),
-    ...(source&&!object?{"example.ts":recipe(source,"Canvas",{...source.defaults,...overrides},[],mix)+"\n"}:{}),
-    ...Object.fromEntries([...files].filter(([path])=>path!==entry).map(([path,value])=>[path,value.source])),
+    ...Object.fromEntries([...sources].filter(([path])=>made||own||path!==loaded.entry).map(([path,source])=>[path.replace(/^film\//,""),source])),
+    ...(made||own?{"tsconfig.json":tsconfig}:{[file]:json({...loaded.plan,$schema:"kit/film.schema.json"})}),
+    ...Object.fromEntries(homemade),
     ...Object.fromEntries([...media.values()].map(({path,bytes})=>[path,bytes])),
-    [file]:json({...plan,$schema:"../film.schema.json"}),
-    "inputs.json":json(inputs),
-    "index.html":pageFor(entry,props,files,{},format),
+    ...(changed?{"inputs.json":json(inputs)}:{}),
+    "index.html":pageFor(files.entry,props,files,{},format),
     "captions.vtt":subtitles(film,"vtt",props),
     "captions.srt":subtitles(film,"srt",props),
-    "registry.json":manifest(parts,{film:file,inputs:"inputs.json",format}),
-    "README.md":guide(film,file,media,options,parts),
+    "registry.json":manifest(parts,{film:file,id:film.id,format}),
+    "README.md":guide(film,file,media,options,parts,source&&[...source.samples.map(([,name])=>name),...Object.keys(source.timing?.marks??{})]),
   }
 }
 
-const musicFiles=piece=>[piece.path,"kit/index.ts","kit/shared/playback.ts","kit/shared/board.ts","kit/shared/framing.ts"]
+const musicFiles=piece=>[piece.path,...library,...runtime]
 
 function musicProject(piece){
   const files=graph(musicFiles(piece))
+  const sources=sourceOf([...musicFiles(piece),...tools])
   return {
     ...assets(),
-    ...Object.fromEntries([...files].map(([path,value])=>[path,value.source])),
+    ...Object.fromEntries(sources),
     "registry.json":manifest([piece]),
     "example.ts":recipe(piece,"Canvas")+"\n",
     "index.html":pageFor(piece.path,{},files),
@@ -204,8 +249,8 @@ export async function init(args,catalog){
   if(positionals.length>1)throw new Error("Choose a piece or campaign, then use --to folder for the destination.")
   const id=positionals[0]??"release-day"
   const result=await project(filmFile(id)??id,catalog,values)
-  const {film}=JSON.parse(result["registry.json"])
-  return saveProject(result,values.to??(id.endsWith(".json")?JSON.parse(result[film]).id:id),values.json)
+  const {id:made}=JSON.parse(result["registry.json"])
+  return saveProject(result,values.to??(/^[a-z0-9-]+$/.test(id)?id:made),values.json)
 }
 
 export function saveProject(result,to,report){
@@ -216,5 +261,5 @@ export function saveProject(result,to,report){
   const brief=resolve(folder,film??"brief.json")
   if(report)return console.log(json({folder,added,preview,brief}))
   console.log("Created "+added.length+" files in "+folder+"\nOpen  "+preview+"\nEdit  "+brief)
-  if(film)console.log("Run npm run preview in that folder to rebuild the preview.")
+  if(film)console.log("Run npm run preview in that folder to watch the film while you edit.")
 }

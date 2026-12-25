@@ -537,7 +537,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "deal-pipeline",
     layer: "block",
-    viewport: "desktop",
     title: "Deal Pipeline",
     description: "Track opportunity value, narrow the board by owner or account, and move deals between stages.",
     registryDependencies: ["button", "input", "flip"],
@@ -810,7 +809,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "research-workbench",
     layer: "block",
-    viewport: "desktop",
     title: "Research Workbench",
     description: "Trace collected findings to their sources, review the evidence, and compile a supported brief.",
     registryDependencies: ["hover-collection", "button", "animated-number", "status-glyph"],
@@ -926,7 +924,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "git-history",
     layer: "block",
-    viewport: "desktop",
     title: "Git History",
     description:
       "Trace Git branches and worktrees, jump to a parent commit and inspect each changed file in a unified diff.",
@@ -1385,7 +1382,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "availability-grid",
     layer: "block",
-    viewport: "desktop",
     title: "Availability Grid",
     description: "See team capacity over working days, focus on a team or date, and inspect individual availability.",
     registryDependencies: ["animated-number", "avatar", "button", "select", "toggle"],
@@ -1565,7 +1561,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "reconciliation-desk",
     layer: "block",
-    viewport: "desktop",
     title: "Reconciliation Desk",
     description:
       "Match cleared transactions to one or more invoices with suggested evidence, exact totals and undoable confirmations.",
@@ -2335,7 +2330,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "comparison-table",
     layer: "block",
-    viewport: "desktop",
     title: "Comparison Table",
     category: "Motion",
     description:
@@ -2714,7 +2708,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "permission-matrix",
     layer: "block",
-    viewport: "desktop",
     title: "Permission Matrix",
     description:
       "Compare roles against permission groups, stage changes locally, and explicitly review or discard the diff.",
@@ -2800,14 +2793,15 @@ export const showcases: RegistryItem[] = [
     name: "voice-session",
     layer: "block",
     title: "Voice Session",
-    description: "Talk to a voice agent with live state, captions, barge-in, a transcript and call controls.",
+    description: "Call a voice agent, watch both sides speak, interrupt it and read the result when the call ends.",
     registryDependencies: ["voice-visualizer", "conversation", "button", "toggle", "input"],
     helpers: ["voice-session"],
     parts: ["VoiceSession"],
     usage:
-      '<VoiceSession title="Harbor Dental" greeting="Hi, how can I help?" respond={(said) => agent.reply(said)} />',
+      '<VoiceSession title="Dental clinic" greeting="Hello, how can I help?" respond={(said) => agent.reply(said)} />',
     props: [
       { name: "title", type: "string", description: "The agent's name: heading and transcript speaker." },
+      { name: "description", type: "string", description: "Invitation shown before the call." },
       { name: "greeting", type: "string", description: "First line once connected." },
       {
         name: "respond",
@@ -2821,8 +2815,13 @@ export const showcases: RegistryItem[] = [
       },
       {
         name: "suggestions",
-        type: "string[]",
-        description: "Things the person can say during a call. Disabled while the microphone is off.",
+        type: "string[] | ((turns: VoiceTurn[]) => string[])",
+        description: "Lines the person can say. Pressing one before the call starts it with that line.",
+      },
+      {
+        name: "summary",
+        type: "(turns: VoiceTurn[]) => string | undefined",
+        description: "What the call achieved, shown when it ends.",
       },
       { name: "defaultTranscriptOpen", type: "boolean", description: "Open the transcript to start." },
       { name: "onStart / onEnd", type: "() => void / (turns: VoiceTurn[]) => void", description: "Call lifecycle." },
@@ -2830,7 +2829,7 @@ export const showcases: RegistryItem[] = [
     agent: {
       actions: ["press", "setPressed", "setValue", "clear"],
       reads: ["label", "pressed", "value", "disabled"],
-      note: "Press Start call, then press a line under Say (or type in Message and press Send message). Speaking again interrupts the agent.",
+      note: "Press Start call or a line under Say. Press Transcript to type in Message and press Send message. Speaking again interrupts the agent.",
     },
     features: [
       "Agent state visualizer",
@@ -2847,19 +2846,29 @@ export const showcases: RegistryItem[] = [
     name: "agent-composer",
     layer: "block",
     title: "Agent Composer",
-    description: "Compose an agent request with mentions, attachments and model settings.",
+    description: "Write a request, add files, choose a model and follow the work through to the result.",
     registryDependencies: [
       "token-input",
       "file-input",
       "model-selector",
       "effort-selector",
+      "conversation",
+      "status-glyph",
       "status-indicator",
       "button",
+      "flip",
     ],
+    helpers: ["agent-composer"],
     styles: ["block-layout", "agent-dock"],
     parts: ["AgentComposer"],
     usage: "<AgentComposer models={models} mentions={files} onSend={runAgent} />",
     props: [
+      {
+        name: "title",
+        type: "string",
+        default: '"What needs doing?"',
+        description: "Heading shown before the first request.",
+      },
       {
         name: "models / defaultModel",
         type: "ModelOption[] / string",
@@ -2874,8 +2883,15 @@ export const showcases: RegistryItem[] = [
       { name: "initialPrompt", type: "TokenInputValue", description: "Initial prompt text and mention tokens." },
       {
         name: "onSend",
-        type: "(request: AgentRequest, signal: AbortSignal) => Promise<string>",
-        description: "Runs the composed request and resolves with the reply.",
+        type: "(request: AgentRequest, signal: AbortSignal, onStep: (step: string) => void) => Promise<AgentReply>",
+        description:
+          "Runs the request. Call onStep as work happens, then resolve with text or { text, files }. The signal aborts when someone stops the run.",
+      },
+      {
+        name: "--sd-composer-height",
+        type: "CSS length",
+        default: "34rem",
+        description: "Height of the block while a conversation is open.",
       },
     ],
     agent: {
@@ -2894,7 +2910,12 @@ export const showcases: RegistryItem[] = [
       reads: ["label", "value", "open", "disabled"],
       note: "Select a model and effort level, edit the prompt or attachments, and press Send request.",
     },
-    features: ["Mention tokens", "File attachments", "Model and effort selection", "Run, stop, and retry"],
+    features: [
+      "Files in the text with @",
+      "Attachments, model and effort",
+      "Live steps and changed files",
+      "Stop, try again and follow up",
+    ],
     steps: [
       { ref: "Model", action: "setValue", args: ["deep"] },
       { ref: "Effort", action: "setValue", args: ["deep"] },
@@ -3012,7 +3033,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "fleet-board",
     layer: "block",
-    viewport: "desktop",
     title: "Agent Task Kanban",
     description: "Queue coding tasks, track agents across environments and move work through review to completion.",
     registryDependencies: ["button", "input", "segmented-control", "status-glyph", "flip"],
@@ -3085,7 +3105,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "execution-inspector",
     layer: "block",
-    viewport: "desktop",
     title: "Execution Inspector",
     description:
       "Inspect nested or parallel-agent execution traces, fork/join and wait intervals, step details, and human approval or recovery actions.",
@@ -3141,7 +3160,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "design-preview",
     layer: "block",
-    viewport: "desktop",
     title: "Design Preview",
     description:
       "Pin an element in a local page preview, inspect its dimensions and styles, and send a fix to a coding agent.",
@@ -3224,14 +3242,15 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "agent-workspace",
     layer: "block",
-    viewport: "desktop",
     title: "Agent Workspace",
-    description: "Browse project files, preview code and converse with an agent.",
-    registryDependencies: ["resizable", "tree", "textarea", "button", "status-indicator", "tabs"],
+    description: "Ask an agent to change a folder of documents, see each edit in place, then keep or undo it.",
+    registryDependencies: ["resizable", "tree", "textarea", "button", "status-glyph", "tabs", "conversation"],
+    helpers: ["agent-workspace"],
     styles: ["block-layout", "agent-dock"],
     parts: ["AgentWorkspace"],
     usage: "<AgentWorkspace files={files} fileText={contents} onSend={reply} />",
     props: [
+      { name: "title", type: "string", default: '"Project workspace"', description: "Workspace heading." },
       {
         name: "files / fileText",
         type: "TreeItemData[] / Record<string, string>",
@@ -3249,8 +3268,20 @@ export const showcases: RegistryItem[] = [
       },
       {
         name: "onSend",
-        type: "(message: string, file: string) => string",
-        description: "Produces a reply given the user message and active file context.",
+        type: "(message: string, file: string, files: Record<string, string>) => WorkspaceReply | Promise<WorkspaceReply>",
+        description:
+          "Answers a message. Return text, or { reply, changes } with the new text of each file the agent edited.",
+      },
+      {
+        name: "onFileChange",
+        type: "(file: string, text: string) => void",
+        description: "Called with the new text when someone keeps an edit.",
+      },
+      {
+        name: "--sd-workspace-height",
+        type: "CSS length",
+        default: "32rem",
+        description: "Height of the three panes on a wide screen.",
       },
     ],
     agent: {
@@ -3267,12 +3298,12 @@ export const showcases: RegistryItem[] = [
         "press",
       ],
       reads: ["label", "value", "disabled"],
-      note: "Select a file in Project files, type in Message, and press Send message.",
+      note: "Select a file in Project files, type in Message and press Send message. Open a changed file, then press Keep changes or Undo.",
     },
-    features: ["File navigator", "Resizable panes", "File context", "Message composer"],
+    features: ["Edits shown in the document", "Keep or undo each file", "Resizable panes", "Tabs on small screens"],
     steps: [
-      { ref: "Project files", action: "setValue", args: ["notes.md"] },
-      { ref: "Message", action: "setValue", args: ["Summarize these notes."] },
+      { ref: "Project files", action: "setValue", args: ["invitation.md"] },
+      { ref: "Message", action: "setValue", args: ["Move the pottery demonstration to 14:00."] },
       { ref: "Send message", action: "press" },
     ],
   }),
@@ -3308,7 +3339,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "evaluation-dashboard",
     layer: "block",
-    viewport: "desktop",
     title: "Evaluation Dashboard",
     description:
       "Compare baseline and candidate evaluation runs with a score delta chart, case table, and review decisions.",
@@ -3346,36 +3376,47 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "document-processing-desk",
     layer: "block",
-    viewport: "desktop",
     title: "Document Processing Desk",
-    description: "Review uploaded documents alongside editable extracted fields, validation rules, and JSON export.",
+    description: "Check what was read from an invoice. Pick a field and the page moves to where the value came from.",
     registryDependencies: ["button", "input", "file-input", "download-text"],
     helpers: ["document-processing-desk"],
     styles: ["block-layout"],
     parts: ["DocumentProcessingDesk"],
     usage: "<DocumentProcessingDesk initialDocuments={docs} onValidate={saveRecord} />",
     props: [
-      { name: "initialDocuments", type: "DocumentRecord[]", description: "Initial documents and extracted fields." },
+      { name: "title", type: "string", default: '"Document review"', description: "Heading for the batch." },
+      {
+        name: "initialDocuments",
+        type: "DocumentRecord[]",
+        description:
+          "Documents with their extracted fields. Add page to draw the document, page.regions to mark where each value was found, and notes to flag doubtful ones.",
+      },
       {
         name: "onExtract",
         type: '(file: File) => Promise<Omit<DocumentRecord, "id">>',
-        description: "Extracts text and fields for newly uploaded files.",
+        description: "Reads an added file. Without it, photos and text files are shown for filling in by hand.",
       },
       {
         name: "onValidate",
         type: "(record: DocumentRecord) => void",
         description: "Called when a document passes validation.",
       },
+      {
+        name: "--sd-document-zoom",
+        type: "number",
+        default: "1.4",
+        description: "How far the page zooms toward the picked field.",
+      },
     ],
     agent: {
       actions: ["setValue", "addFiles", "removeFile", "clear", "open", "press"],
       reads: ["label", "value", "disabled"],
-      note: "Switch between documents, edit extracted fields, validate, and export JSON.",
+      note: "Select a document, correct its fields and press Validate document. Then press Next document or Export JSON.",
     },
-    features: ["File intake", "Document selection", "Editable fields", "Validation and export"],
+    features: ["Value traced to its place on the page", "Doubtful values flagged", "Upload and correct", "JSON export"],
     steps: [
-      { ref: "Select invoice-1043.pdf, needs validation", action: "press" },
-      { ref: "Total amount", action: "setValue", args: ["420.00"] },
+      { ref: "Select concert-catering.pdf, to check", action: "press" },
+      { ref: "Total amount", action: "setValue", args: ["830.00"] },
       { ref: "Validate document", action: "press" },
     ],
   }),
@@ -3383,14 +3424,14 @@ export const showcases: RegistryItem[] = [
     name: "usage-dashboard",
     layer: "block",
     title: "Usage Dashboard",
-    description: "Track token consumption, costs, run counts, quota share, and daily history with CSV export.",
+    description: "See what an AI product spends each day, which job caused a jump and when the monthly limit runs out.",
     registryDependencies: [
       "hover-collection",
       "flip",
       "button",
       "select",
       "animated-number",
-      "context-usage-meter",
+      "meter",
       "csv",
       "download-text",
     ],
@@ -3403,33 +3444,38 @@ export const showcases: RegistryItem[] = [
         name: "data",
         type: "UsageData",
         description:
-          "Period-keyed token, cost, run, breakdown metrics, and a series of dated daily token totals ({ date, tokens }).",
+          'Totals, model breakdown and daily series for "7" and "30" days. Add models to a day to split its bar, jobs to list what ran, and budget to forecast a monthly limit.',
       },
+      { name: "defaultPeriod", type: '"7" | "30"', default: '"7"', description: "Period shown first." },
       {
         name: "onExport",
         type: "(csv: string) => void",
-        description: "Receives generated CSV when Export CSV is pressed.",
+        description: "Receives the CSV when Export CSV is pressed. Without it, the file downloads.",
       },
     ],
     agent: {
       actions: ["setOpen", "setValue", "clear", "setQuery", "press"],
       reads: ["label", "value", "open"],
-      note: "Switch Usage period between 7 and 30 days or press Export CSV.",
+      note: "Switch Usage period between 7 and 30 days, or press Export CSV. The daily bars are plain buttons: press one to see what ran that day.",
     },
-    features: ["Time ranges", "Usage history", "Quota breakdown", "CSV export"],
-    steps: [{ ref: "Usage period", action: "setValue", args: ["30"] }],
+    keyboard: [
+      ["Enter / Space", "Show what ran on the focused day, or go back to all days."],
+      ["Left / Right / Home / End", "Move to another day."],
+    ],
+    features: ["Days split by model", "What ran on any day", "Limit forecast", "CSV export"],
+    steps: [{ ref: "Usage period", action: "setValue", args: ["7"] }],
   }),
   showcase({
     name: "workflow-editor",
     layer: "block",
-    viewport: "desktop",
     title: "Workflow Editor",
-    description: "Configure, add, reorder, validate, and preview a multi-step agent workflow.",
+    description:
+      "Edit the steps of an agent workflow, then watch a preview run through them and stop for your approval.",
     registryDependencies: ["button", "input", "textarea", "select", "flip"],
     helpers: ["workflow-editor"],
     styles: ["block-layout"],
     parts: ["WorkflowEditor"],
-    usage: "<WorkflowEditor initialSteps={steps} onSave={saveWorkflow} onPreview={previewWorkflow} />",
+    usage: "<WorkflowEditor initialSteps={steps} onSave={saveWorkflow} runStep={runStep} />",
     props: [
       {
         name: "title / defaultStep",
@@ -3447,18 +3493,23 @@ export const showcases: RegistryItem[] = [
         type: "(steps: Step[]) => void",
         description: "Called after validation when Preview workflow is pressed.",
       },
+      {
+        name: "runStep",
+        type: "(step: Step, { signal, revision }) => string | Promise<string>",
+        description: "Runs one step and returns its result. Review steps wait for Approve or Send back instead.",
+      },
     ],
     agent: {
       actions: ["press", "setValue", "clear", "setOpen", "setQuery"],
       reads: ["label", "value", "open", "disabled"],
-      note: "Select, add, reorder, or edit steps, then validate via Save workflow or Preview workflow.",
+      note: "Select, add, reorder, or edit steps, then press Save workflow or Preview workflow. A preview waits at each review step for Approve or Send back.",
     },
-    features: ["Step editor", "Add and reorder", "Validation", "Run preview"],
+    features: ["Step editor", "Add and reorder", "Step-by-step preview", "Approve or send back"],
     steps: [
       { ref: "Move step up", action: "press" },
       { ref: "Add step", action: "press" },
-      { ref: "Step name", action: "setValue", args: ["Check formatting"] },
-      { ref: "Step instruction", action: "setValue", args: ["Check the approved report formatting."] },
+      { ref: "Step name", action: "setValue", args: ["Check tone"] },
+      { ref: "Step instruction", action: "setValue", args: ["Check that the reply is polite and clear."] },
       { ref: "Save workflow", action: "press" },
       { ref: "Preview workflow", action: "press" },
     ],
@@ -5058,7 +5109,7 @@ export const showcases: RegistryItem[] = [
         name: "incidents",
         type: "StatusIncident[]",
         description:
-          "Incidents with service, impact, day, minutes and updates, newest first. An incident is ongoing until its newest update is resolved; outage minutes count against uptime.",
+          "Incidents with service, impact, day, minutes and updates, newest first. An incident is ongoing until its newest update is resolved; minutes of every incident, degraded or down, count against uptime.",
       },
       { name: "defaultRange", type: '"30" | "90"', description: 'The range shown first. Defaults to "30".' },
       {
@@ -5234,7 +5285,7 @@ export const showcases: RegistryItem[] = [
     layer: "block",
     title: "Navbar",
     description:
-      "A site's top bar with links, dropdown sections and actions that glides, expands, floats or hides, folding into a menu when narrow.",
+      "A site's top bar with links, sections that preview each page, and actions. It glides, expands, floats or hides, and folds into a menu when narrow.",
     registryDependencies: [
       "avatar",
       "button",
@@ -5258,7 +5309,7 @@ export const showcases: RegistryItem[] = [
         name: "items",
         type: "NavbarItem[]",
         description:
-          "Links with id, label and href, and sections with id, label and links. Section links can carry a description.",
+          "Links with id, label and href, and sections with id, label and links. Section links can carry a description, plus icon and preview functions that return JSX. The preview of the link someone points at shows beside the list.",
       },
       {
         name: "current",
@@ -5550,7 +5601,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "motion-studio",
     layer: "template",
-    viewport: "desktop",
     title: "Motion Studio",
     description:
       "Edit a CSS easing curve, pin a reference and compare both on a shared timeline. Copy a transition or download Sodium tokens with reduced motion support.",
@@ -5629,9 +5679,183 @@ export const showcases: RegistryItem[] = [
     ],
   }),
   showcase({
+    name: "ai-chat",
+    layer: "template",
+    title: "AI Chat",
+    description:
+      "A complete chat app: streaming answers, files, tool approvals, edits, branches and saved chats. Connects to any Chat Completions endpoint.",
+    registryDependencies: [
+      "flip",
+      "approval-request",
+      "button",
+      "citation",
+      "code-block",
+      "conversation",
+      "drawer",
+      "input",
+      "menu",
+      "message",
+      "model-selector",
+      "prompt-composer",
+      "reasoning",
+      "status-glyph",
+      "suggestions",
+      "textarea",
+      "thinking-indicator",
+      "tool-call",
+    ],
+    helpers: ["ai-chat", "chat-markdown", "connect-chat"],
+    parts: ["AiChat"],
+    usage: '<AiChat respond={connectChat({ url: "/api/chat" })} models={models} />',
+    props: [
+      {
+        name: "respond",
+        type: "(request: ChatRequest) => AsyncIterable<ChatEvent>",
+        description:
+          'The one function that connects a model. connectChat({ url, headers, system, tools }) from "@/lib/sodium-connect-chat" returns it for any endpoint that streams the Chat Completions format. Point url at your own server and keep the API key there. Write your own to use another format: yield { type: "text", text } as words arrive, and stop when request.signal aborts.',
+      },
+      {
+        name: "connectChat tools",
+        type: "Record<string, ConnectedTool>",
+        description:
+          "Functions the model may call, each with a description, JSON Schema parameters and run(input). Set approval to read, write or destructive and the answer waits until the person approves. A declined call is reported back to the model.",
+      },
+      {
+        name: "models / defaultModel",
+        type: "ChatModel[] / string",
+        description: "Choices in the composer. The value is sent to the endpoint as the model name.",
+      },
+      {
+        name: "defaultThreads / defaultThread",
+        type: "ChatThread[] / string",
+        description:
+          "Saved chats and the id of the one to open. Every message keeps its parent, so edits and retries become versions. Leave them out to start on the empty screen.",
+      },
+      {
+        name: "onThreadsChange",
+        type: "(threads: ChatThread[]) => void",
+        description:
+          "Runs on every change, including each streamed word. Save the threads as JSON and pass them back as defaultThreads. A chat waiting for approval can still be approved after a reload.",
+      },
+      {
+        name: "greeting / suggestions / placeholder",
+        type: "string / string[] / string",
+        description: "Words on the empty screen and in the message field. Selecting a suggestion sends it.",
+      },
+      templateHeading,
+      {
+        name: "--sd-ai-chat-height",
+        type: "CSS length",
+        default: "100dvh",
+        description: "Height of the app. Use 100% to fill a sized parent.",
+      },
+      {
+        name: "--sd-ai-chat-measure / --sd-ai-chat-sidebar",
+        type: "CSS length",
+        default: "44rem / 17rem",
+        description: "Reading width of the conversation and width of the chat list.",
+      },
+    ],
+    agent: {
+      actions: ["press", "setOpen", "setValue", "clear", "setQuery", "copy"],
+      reads: ["value", "open"],
+      note: "Set Message, then press Send message. Approvals need a person.",
+    },
+    features: [
+      "Try it: approve the calendar file, then open Rename photos by date and compare both versions of the answer",
+      "Edit a question or retry an answer and the earlier version stays one click away",
+      "Drop or paste images and text files, queue the next message, or stop an answer halfway",
+      "Runs with no network until you connect an endpoint",
+    ],
+    steps: [
+      { ref: "Rename photos by date", action: "press" },
+      { ref: "Previous version", action: "press" },
+      { ref: "New chat", action: "press" },
+      { ref: "Model", action: "setValue", args: ["steady"] },
+      { ref: "Message", action: "setValue", args: ["Why is the sky dark at night?"] },
+      { ref: "Send message", action: "press" },
+    ],
+  }),
+  showcase({
+    name: "year-in-review",
+    layer: "template",
+    title: "Year in Review",
+    description:
+      "The end-of-year story for any list of finished things. The same items move through six chapters and end as a picture to share.",
+    registryDependencies: ["download-text", "activity-heatmap", "button", "ranked-breakdown"],
+    helpers: ["year-in-review"],
+    parts: ["YearInReview"],
+    usage: '<YearInReview year={2026} items={books} noun={["book", "books"]} unit={["page", "pages"]} />',
+    props: [
+      {
+        name: "year / items",
+        type: "number / YearItem[]",
+        description:
+          "Each item is { id, title, by, amount, start, end, group }. Dates are YYYY-MM-DD. The amount sets how thick it is. Totals, the best month, the quickest and the longest are worked out from the list.",
+      },
+      {
+        name: "noun / unit",
+        type: "[one, many]",
+        description:
+          'What was finished and how it is measured: ["book", "books"] and ["page", "pages"], or ["run", "runs"] and ["mile", "miles"].',
+      },
+      {
+        name: "title / comparison / groupsLabel",
+        type: "string",
+        description: "The opening headline, the line under the total and the heading above the groups.",
+      },
+      {
+        name: "chapters",
+        type: "(chapters: YearChapter[]) => YearChapter[]",
+        description:
+          "Change the story. Reword, reorder or drop the written chapters, or add one with a layout: shelf, pile, pace, months, solo or card.",
+      },
+      {
+        name: "days",
+        type: "{ date: string; count: number }[]",
+        description: "Real daily amounts for the calendar. Without them each amount is spread evenly over its dates.",
+      },
+      {
+        name: "onSave",
+        type: "(image: Blob) => void",
+        description: "Receives the 1080 × 1350 PNG. Without it the picture downloads.",
+      },
+      { name: "locale", type: "string", default: '"en-US"', description: "Formats numbers, months and dates." },
+      templateHeading,
+      {
+        name: "--sd-year-height",
+        type: "CSS length",
+        default: "100dvh",
+        description: "Height of the story. Use a fixed height inside another page.",
+      },
+      {
+        name: "--sd-year-pace",
+        type: "number",
+        default: "2",
+        description: "How long each flight takes, as a multiple of the scene duration. 1 is brisk, 3 is slow.",
+      },
+    ],
+    agent: {
+      actions: ["press", "setPressed", "setOpen", "setValue", "clear", "setQuery"],
+      reads: ["value", "open"],
+      note: "Press 2026 in review > Next to move through the story, where 2026 is the year. Every figure is also in the table below it.",
+    },
+    features: [
+      "Try it: press Next, or use the arrow keys or a swipe, and watch the same books restack for each chapter",
+      "Point at or tap any book to read its pages, dates and pace",
+      "Save the last chapter as a picture in the current theme",
+      "Every number is repeated below in a calendar, a ranking and a table",
+    ],
+    steps: [
+      { ref: "2026 in review > Next", action: "press" },
+      { ref: "2026 in review > Next", action: "press" },
+      { ref: "2026 in review > Next", action: "press" },
+      { ref: "Back", action: "press" },
+    ],
+  }),
+  showcase({
     name: "agent-studio",
     layer: "template",
-    viewport: "desktop",
     title: "Agent Studio",
     description:
       "Manage agent tasks on a Kanban board, review patches and turn design pins and comments into a pull request.",
@@ -5851,7 +6075,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "site-analytics",
     layer: "template",
-    viewport: "desktop",
     title: "Site Analytics",
     description:
       "Explore visits, page views and conversions on one page. Brush a date range, filter by landing page and source, and export matching CSV rows.",
@@ -5959,7 +6182,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "data-explorer",
     layer: "template",
-    viewport: "desktop",
     title: "Data Explorer",
     description:
       "Open a local spreadsheet export, inspect a column and save matching rows as CSV. Search, sort and select across pages.",
@@ -6058,7 +6280,6 @@ export const showcases: RegistryItem[] = [
   showcase({
     name: "benchmark-report",
     layer: "template",
-    viewport: "desktop",
     title: "Benchmark Report",
     description:
       "Compare releases against a baseline, inspect a pinned metric at P50, P95 or P99 and export the results.",
@@ -6253,9 +6474,11 @@ export const showcases: RegistryItem[] = [
     name: "conference-schedule",
     layer: "template",
     title: "Conference Schedule",
-    description: "Browse a program in local time, save sessions, catch overlaps and export a personal calendar.",
+    description:
+      "See a program as a timetable in local time, save sessions, catch overlaps and export a personal calendar.",
     registryDependencies: [
       "animated-number",
+      "clock",
       "schedule",
       "session-agenda",
       "schedule-navigator",

@@ -1,7 +1,6 @@
 import { getItem } from "./catalog.ts"
 
 const formerComponents = [
-  "password-strength",
   "upload-progress-card",
   "interactive-metric-card",
   "reorder-list",
@@ -19,6 +18,7 @@ const formerComponents = [
   "scroll-progress",
 ]
 const formerBlocks = [
+  "password-strength",
   "cursor-spotlight",
   "tilt-card",
   "morph-card",

@@ -76,6 +76,9 @@
   gap: 1.5rem;
   margin-left: auto;
 }
+.shelf-guides a[href="/frames/make"] {
+  color: var(--sd-fg);
+}
 .shelf-guides svg {
   width: 0.875rem;
   height: 0.875rem;
@@ -133,6 +136,7 @@
   margin-right: -0.5rem;
 }
 .shelf-media {
+  --sd-agent-height: 728px;
   position: relative;
   grid-column: 1/-1;
   aspect-ratio: 16/9;
@@ -278,6 +282,12 @@
   }
   .shelf-topics :is(button, a) {
     min-height: 2.75rem;
+  }
+  .shelf-guides {
+    display: contents;
+  }
+  .shelf-guides a[href="/frames/make"] {
+    order: -1;
   }
 }
 @media (max-width: 680px) {

@@ -79,10 +79,10 @@ export function dayLevels(
 
 export function uptime(service: StatusService, incidents: readonly StatusIncident[], range: UptimeRange) {
   const days = Number(range)
-  const down = incidents
-    .filter((incident) => incident.service === service.id && incident.impact === "outage" && incident.daysAgo < days)
+  const affected = incidents
+    .filter((incident) => incident.service === service.id && incident.daysAgo >= 0 && incident.daysAgo < days)
     .reduce((minutes, incident) => minutes + incident.minutes, 0)
-  return Math.floor((1 - down / (days * 24 * 60)) * 10000) / 100
+  return Math.floor((1 - affected / (days * 24 * 60)) * 10000) / 100
 }
 
 export function incidentsFor(service: StatusService, incidents: readonly StatusIncident[], range: UptimeRange) {

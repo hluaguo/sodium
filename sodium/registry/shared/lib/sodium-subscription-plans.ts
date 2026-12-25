@@ -80,12 +80,7 @@ function monthlyCost(plans: readonly SubscriptionPlan[], addOns: readonly PlanAd
     100
   return round(selection.cycle === "annual" ? total / 12 : total)
 }
-export function planSame(
-  plans: readonly SubscriptionPlan[],
-  addOns: readonly PlanAddOn[],
-  a: PlanSelection,
-  b?: PlanSelection,
-) {
+export function planSame(addOns: readonly PlanAddOn[], a: PlanSelection, b?: PlanSelection) {
   if (!b || a.planId !== b.planId || a.cycle !== b.cycle) return false
   const ids = (selection: PlanSelection) =>
     planChargedAddOns(addOns, selection)
@@ -120,7 +115,7 @@ export function planQuote(
   const currentPerMonth = current ? monthlyCost(plans, addOns, current) : undefined
   const change: PlanChange = !current
     ? "new"
-    : planSame(plans, addOns, normalized, current)
+    : planSame(addOns, normalized, current)
       ? "none"
       : current.planId === normalized.planId ||
           currentPerMonth === undefined ||

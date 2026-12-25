@@ -1,4 +1,4 @@
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { artwork } from "../shared/artwork.ts"
 import { at, baked, disc, ground, multiply, noise, pill, pixels, props, random, set, soft } from "../shared/studio.ts"
 
@@ -11,7 +11,7 @@ const plank = baked(() =>
     return [255 - 17 * v - 8 * k, 255 - 17 * v - 8 * k, 255 - 15 * v - 7 * k]
   }),
 )
-const motion: Motion = {
+const motion = piece({
   id: "woodblock",
   name: "Woodblock",
   layer: "Motions",
@@ -101,5 +101,5 @@ const motion: Motion = {
     }
     multiply(c, () => c.drawImage(plank(), 0, 0, 1600, 900))
   },
-}
+})
 export default motion

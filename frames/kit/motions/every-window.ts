@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
 import { alpha, at, clipped, disc, ground, measure, path, pill, props, rule, set, shade, soft, step, type Pen } from "../shared/studio.ts"
 
 const length = 7
@@ -119,7 +119,7 @@ const places: Place[] = [
 const first = 0.55,
   last = 3.85
 
-const motion: Motion = {
+const motion = piece({
   id: "every-window",
   name: "Every Window",
   layer: "Motions",
@@ -186,5 +186,5 @@ const motion: Motion = {
     })
     alpha(c, step(s, 5.05, 5.5), () => set(c, p.subtitle, 800, 560 - 10 * step(s, 5.05, 5.5), 32, p.ink, { font: "sans", weight: 430, track: -0.4, align: "center" }))
   },
-}
+})
 export default motion

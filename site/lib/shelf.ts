@@ -41,6 +41,7 @@ const nouns: Record<Kind, Record<Size, string>> = {
 export const JOBS: Record<string, string[]> = {
   "Agent app": [
     "template:agent-studio",
+    "template:ai-chat",
     "block:agent-composer",
     "component:conversation",
     "component:message",
@@ -88,7 +89,7 @@ export const JOBS: Record<string, string[]> = {
   ],
   "Sign up and pay": [
     "block:sign-in",
-    "block:password-strength",
+    "component:password-strength",
     "component:otp-input",
     "block:setup-checklist",
     "block:subscription-plans",

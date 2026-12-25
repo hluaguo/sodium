@@ -116,6 +116,32 @@ test("motion CSS uses duration tokens and composited properties", () => {
   assert.deepEqual(rules(checkMotionCss({ file: "sodium/registry/shared/ui/accordion.css", text: panel })), [])
 })
 
+test("motion checks inspect fallback properties without matching custom property names", () => {
+  const css = (text: string) => rules(checkMotionCss({ file: "x.css", text }))
+  assert.deepEqual(css(".a { transition: var(--t, width 5s); }"), ["motion-property"])
+  assert.deepEqual(css(".a { transition-property: var(--t, var(--other, opacity, height)); }"), ["motion-property"])
+  assert.deepEqual(css(".a { transition: var(--width, opacity) var(--sd-duration, 220ms); }"), [])
+})
+
+test("logical dimensions are layout properties in transitions and keyframes", () => {
+  for (const property of ["inline-size", "block-size", "min-inline-size", "max-block-size"]) {
+    const css = (text: string) => rules(checkMotionCss({ file: "x.css", text }))
+    assert.deepEqual(css(`.a { transition: ${property} var(--sd-duration); }`), ["motion-property"])
+    assert.deepEqual(css(`@keyframes grow { to { ${property}: 4rem } }`), ["motion-property"])
+  }
+})
+
+test("quoted CSS text cannot create or hide motion declarations", () => {
+  const file = "x.css"
+  const text = String.raw`.a { content: "transition: width 3s"; }
+.b { content: 'it\'s @keyframes grow { to { block-size: 4rem } }'; }
+.c { transition: width var(--sd-duration); }`
+  const violations = checkMotionCss({ file, text })
+  assert.deepEqual(rules(violations), ["motion-property"])
+  assert.equal(violations[0].line, 3)
+  assert.deepEqual(checkBlockMotion({ file, text: '.a { content: "transition: width 3s"; }' }, false), [])
+})
+
 test("only published kinds of Markdown live in the repository", () => {
   const allowed = ["AGENTS.md", "sodium/DESIGN.md", "docs/layering.md", "skills/improve-ui/SKILL.md"]
   assert.deepEqual(checkMarkdown(allowed), [])

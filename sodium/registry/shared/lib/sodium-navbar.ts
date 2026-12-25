@@ -1,12 +1,28 @@
 import { scrollParent } from "./sodium-scroll-spy"
 
-export type NavbarLink = { id: string; label: string; href: string; description?: string }
-export type NavbarSection = { id: string; label: string; links: NavbarLink[] }
-export type NavbarItem = NavbarLink | NavbarSection
+export type NavbarLink<Node = unknown> = {
+  id: string
+  label: string
+  href: string
+  description?: string
+  icon?: () => Node
+  preview?: () => Node
+}
+export type NavbarSection<Node = unknown> = { id: string; label: string; links: NavbarLink<Node>[] }
+export type NavbarItem<Node = unknown> = NavbarLink<Node> | NavbarSection<Node>
 export type NavbarAction = { id: string; label: string; href: string; variant?: "primary" | "outline" | "ghost" }
 export type NavbarMotion = "none" | "pill" | "expand" | "island" | "hide"
 
-export const isSection = (item: NavbarItem): item is NavbarSection => "links" in item
+export const isSection = <Node>(item: NavbarItem<Node>): item is NavbarSection<Node> => "links" in item
+
+export function previewedLink<Node>(
+  section: NavbarSection<Node>,
+  pointed: string | undefined,
+  current: string | undefined,
+) {
+  const links = section.links.filter((link) => link.preview)
+  return (links.find((link) => link.id === pointed) ?? links.find((link) => link.id === current) ?? links[0])?.id
+}
 
 export const currentKind = (link: NavbarLink) => (link.href.startsWith("#") ? "location" : "page")
 

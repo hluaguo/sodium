@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { cover, type Motion } from "../shared/frame.ts"
+import { cover, piece } from "../shared/frame.ts"
 import { alpha, fitted, ground, measure, props, set, step } from "../shared/studio.ts"
 
 const duration = 9
@@ -22,7 +22,7 @@ const type = { font: "times" } as const
 const rail = "M979 655V694C968 695 962 698 962 702C962 715 1025 716 1025 703C1025 699 1019 696 1008 694V655Z"
 const baseline = 838
 
-const motion: Motion = {
+const motion = piece({
   id: "last-word",
   name: "Last Word",
   layer: "Motions",
@@ -84,5 +84,5 @@ const motion: Motion = {
     }
     alpha(c, step(s, fade, fade + 0.35), () => ground(c, p.paper))
   },
-}
+})
 export default motion

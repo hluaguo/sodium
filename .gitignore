@@ -55,5 +55,6 @@ __pycache__/
 !/frames/vite.config.ts
 !/frames/kit/
 !/frames/skills/
+!/frames/tests/
 !/frames/README.md
 !/frames/ARCHITECTURE.md

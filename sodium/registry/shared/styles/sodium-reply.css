@@ -1,0 +1,74 @@
+@layer sodium {
+  [data-motion="reply"][data-typing] {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    transition:
+      opacity var(--sd-duration-fast, 150ms),
+      scale var(--sd-duration, 220ms) var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+    transform-origin: bottom left;
+    @starting-style {
+      opacity: 0;
+      scale: 0.8;
+    }
+  }
+  [data-motion="reply"][data-typing] > i {
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.35;
+    animation: sd-reply-dot var(--sd-duration-pulse, 1400ms) ease-in-out infinite;
+  }
+  [data-motion="reply"][data-typing] > :nth-child(2) {
+    animation-delay: calc(var(--sd-duration-pulse, 1400ms) * 0.12);
+  }
+  [data-motion="reply"][data-typing] > :nth-child(3) {
+    animation-delay: calc(var(--sd-duration-pulse, 1400ms) * 0.24);
+  }
+  [data-motion="reply"][data-replied] {
+    animation: sd-reply-open var(--sd-duration-slow, 300ms) var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  [data-motion="reply"][data-replied] > * {
+    animation: sd-reply-text var(--sd-duration-slow, 300ms) ease-out;
+  }
+  @keyframes sd-reply-dot {
+    0%,
+    45%,
+    100% {
+      translate: 0;
+      opacity: 0.35;
+    }
+    20% {
+      translate: 0 -0.25rem;
+      opacity: 1;
+    }
+  }
+  @keyframes sd-reply-open {
+    from {
+      clip-path: inset(var(--reply-top) var(--reply-right) 0 0 round var(--reply-radius, 1.125rem));
+    }
+    to {
+      clip-path: inset(0 0 0 0 round var(--reply-radius, 1.125rem));
+    }
+  }
+  @keyframes sd-reply-text {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="reply"][data-typing] {
+      @starting-style {
+        scale: none;
+      }
+    }
+    [data-motion="reply"][data-typing] > i,
+    [data-motion="reply"][data-replied] {
+      animation: none;
+    }
+    [data-motion="reply"][data-replied] > * {
+      animation-duration: var(--sd-duration-fast, 150ms);
+    }
+  }
+}

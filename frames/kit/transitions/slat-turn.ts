@@ -1,11 +1,11 @@
 import { pair } from "../shared/pair.ts"
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { ground, soft } from "../shared/studio.ts"
 
 const length = 2.8
 const shots = pair(new URL("../assets/photos/lamp.webp", import.meta.url), new URL("../assets/photos/cabins.webp", import.meta.url))
 const count = 20
-const motion: Motion = {
+const motion = piece({
   id: "slat-turn",
   name: "Slat Turn",
   layer: "Transitions",
@@ -57,5 +57,5 @@ const motion: Motion = {
       }
     }
   },
-}
+})
 export default motion

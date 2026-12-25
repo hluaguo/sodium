@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { filterLabel, profileNumber } from "@/lib/sodium-column-profile"
 import { toCsv } from "@/lib/sodium-csv"
 import { datasetSize, type CsvDataset } from "@/lib/sodium-csv-import"
@@ -8,6 +8,7 @@ import {
   fieldStats,
   indexSheet,
   matchSheet,
+  revealColumn,
   searchSheet,
   sheetCoverage,
   spotlightRow,
@@ -117,6 +118,8 @@ export function DataExplorer(props: DataExplorerProps = {}) {
   )
   const count = selected.length || rows.length
   const search = useRef<HTMLInputElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => revealColumn(root.current, column), [sheet, column, !rows.length])
 
   function narrow(next: ColumnFilter | null) {
     setFilter(next)
@@ -151,7 +154,7 @@ export function DataExplorer(props: DataExplorerProps = {}) {
   }
 
   return (
-    <div data-slot="data-explorer">
+    <div ref={root} data-slot="data-explorer">
       {data && sheet ? (
         <div data-sd-explorer-page="">
           <header data-slot="data-explorer-header">

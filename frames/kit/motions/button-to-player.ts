@@ -1,10 +1,10 @@
 import { artwork } from "../shared/artwork.ts"
-import { clamp, cover, mix, type Motion } from "../shared/frame.ts"
+import { clamp, cover, mix, piece } from "../shared/frame.ts"
 import { alpha, clipped, disc, ground, measure, pill, pointer, props, set, shade, soft, step } from "../shared/studio.ts"
 
 const length = 6
 const photos = artwork({ dive: new URL("../assets/photos/dive.webp", import.meta.url) })
-const motion: Motion = {
+const motion = piece({
   id: "button-to-player",
   name: "Button to Player",
   layer: "Motions",
@@ -72,5 +72,5 @@ const motion: Motion = {
       leave = soft((s - 1.9) / 0.9)
     alpha(c, 1 - step(s, 2.4, 2.8), () => pointer(c, mix(1120, 836, go) + leave * 330, mix(720, 462, go) + leave * 300, down, 1.4))
   },
-}
+})
 export default motion

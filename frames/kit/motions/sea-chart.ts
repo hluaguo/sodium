@@ -1,4 +1,4 @@
-import { TAU, clamp, mix, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, mix, piece } from "../shared/frame.ts"
 import { baked, contour, fbm, fitted, hash, noise, pixels, props, random, rgb, set, sheet, soft } from "../shared/studio.ts"
 
 const length = 12
@@ -145,7 +145,7 @@ function rose(c: CanvasRenderingContext2D, paper: string, ink: string, wash: str
     }
   c.restore()
 }
-const motion: Motion = {
+const motion = piece({
   id: "sea-chart",
   name: "Sea Chart",
   layer: "Motions",
@@ -212,5 +212,5 @@ const motion: Motion = {
       c.fillRect(1559, 42 + i * 81.6, 12, 81.6)
     }
   },
-}
+})
 export default motion

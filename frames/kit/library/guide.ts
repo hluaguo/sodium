@@ -25,11 +25,11 @@ export function guide(root: HTMLElement, signal: AbortSignal) {
     '<p>Use Node 22.18 or newer. Install the Sodium command once. It downloads each piece the first time you use it.</p>'+
     snippet("npm install -g sodium-mcp\nsodium frames init release-day")+
     '<p>To run it without installing, write <code>'+cli+'</code> in place of <code>sodium frames</code>.</p>'+
-    '<p>Open <code>release-day/index.html</code> to play the shot offline. Edit its brief in <code>kit/films</code>, then run <code>npm run preview</code> inside the new project to see your changes.</p></div></div>'+
+    '<p>Run <code>npm run preview</code> in the new folder and open the address it prints. Edit <code>film.ts</code> and the picture follows. Run <code>npm install</code> once, then <code>npm run movie</code> writes the MP4.</p></div></div>'+
     '<div class="step"><span>02</span><div><h3>Bring a piece into your app</h3>'+
     '<p>Bring a chart, a camera move and the screen selection helper into a project.</p>'+
     snippet("sodium frames add tide-curve detail-lift --to ./src")+
-    '<p>Load <code>./kit/fonts.css</code>. The Canvas, React and Solid examples on a piece follow your copy and colors. Save Film JSON to keep its timing or copy Prompt to share the direction with an agent.</p></div></div>'+
+    '<p>Load <code>./kit/fonts.css</code>. The Canvas, React and Solid examples on a piece follow your copy and colors and are each a complete film. Copy Prompt to share the direction with an agent.</p></div></div>'+
     '<div class="step"><span>03</span><div><h3>Direct your own screen</h3>'+
     '<p>Open a <a href="'+to("","set=screen-moves")+'"><u>screen move</u></a>, load a screenshot or recording and drag a rectangle under <b>Screen region</b>. Use CLI carries those coordinates into your project. Agents can use pixels directly.</p>'+
     snippet('sodium frames focus detail-lift --viewport 1440x900 --target 96,232,630,160 --screen app.mp4 --to ./demo')+

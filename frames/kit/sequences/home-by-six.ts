@@ -1,5 +1,5 @@
 import { artwork } from "../shared/artwork.ts"
-import { mix, type FrameProps, type Motion } from "../shared/frame.ts"
+import { type FrameProps, mix, piece } from "../shared/frame.ts"
 import {
   alpha, at, baked, blend, clock, dimensions, disc, fitted, ground, pill, pointer, props, rgb, set, sheet, step, type Pen,
 } from "../shared/studio.ts"
@@ -140,7 +140,7 @@ function route(c: Pen, s: number, day: number, pan: number, night: number, p: Fr
   disc(c, routeX(end) - pan, routeY(end), 6 * step(end, 0.75, 1) * (1 - step(day, 0.97, 1)), ink)
 }
 
-const motion: Motion = {
+const motion = piece({
   id: "home-by-six",
   name: "Home by Six",
   layer: "Sequences",
@@ -202,5 +202,5 @@ const motion: Motion = {
       alpha(c, line, () => set(c, p.subtitle, 800, 750 - 10 * line, fitted(c, p.subtitle, 30, 1200, center), ink, center))
     })
   },
-}
+})
 export default motion

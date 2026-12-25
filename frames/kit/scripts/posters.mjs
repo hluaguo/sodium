@@ -39,8 +39,8 @@ async function still(id,html,category,size) {
 }
 try{
   for(const {id,path}of plates)if(!ids.length||ids.includes(id))await still(id,pageFor(path),"posters",960)
-  for(const {id} of films())if(!ids.length||ids.includes(id)){
-    const {entry,bundle,film}=await loadFilm(join(root,"kit/films",id+".json"))
+  for(const {id,source} of await films())if(!ids.length||ids.includes(id)){
+    const {entry,bundle,film}=await loadFilm(join(root,source))
     await still(id,pageFor(entry,readProps(film,{}),bundle(),{},{captions:false}),"covers",512)
   }
 }finally{await browser.close();rmSync(dir,{recursive:true,force:true})}

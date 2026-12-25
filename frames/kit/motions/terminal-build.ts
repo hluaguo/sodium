@@ -1,8 +1,8 @@
-import { type Motion } from "../shared/frame.ts"
+import { piece } from "../shared/frame.ts"
 import { ground, props, set } from "../shared/studio.ts"
 
 const length = 7
-const motion: Motion = {
+const motion = piece({
   id: "terminal-build",
   name: "Terminal Build",
   layer: "Motions",
@@ -65,5 +65,5 @@ const motion: Motion = {
       line(p.subtitle, p.accent)
     }
   },
-}
+})
 export default motion

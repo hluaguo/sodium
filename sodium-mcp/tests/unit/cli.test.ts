@@ -59,6 +59,15 @@ test("both bin names share the entry point, help and package version", async () 
   }
 })
 
+test("a mistyped or future command fails with a message instead of starting the server", async () => {
+  for (const args of [["future", "button"], ["ad", "button"], ["--future"], ["serve", "button"]]) {
+    const { code, stdout, stderr } = await run(args)
+    assert.equal(code, 1, args.join(" "))
+    assert.match(stderr, /Unknown|Expected serve/)
+    assert.equal(stdout, "")
+  }
+})
+
 test("serve honors explicit tool selection over the environment", async (t) => {
   const { client, close } = await connect({ SODIUM_MCP_TOOLS: "browser" }, ["serve", "--tools=registry"])
   t.after(close)

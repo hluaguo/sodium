@@ -1,6 +1,6 @@
 import { ground, set } from "../shared/studio.ts"
 import { fonts } from "../shared/fonts.ts"
-import { TAU, mix, type Motion } from "../shared/frame.ts"
+import { TAU, mix, piece } from "../shared/frame.ts"
 import { circle, group, line, slide, surfaceRect as rect, title as print } from "../shared/layout.ts"
 import { contact, label, product, T } from "../shared/product.ts"
 
@@ -406,7 +406,7 @@ const model = product(({ object, camera, scene, key, rim, fill }) => {
   }
 })
 
-const piece: Motion = {
+const motion = piece({
   id: "bellows-drive",
   name: "Bellows Drive",
   layer: "Sculptures",
@@ -456,5 +456,5 @@ const piece: Motion = {
     set(c, p.title, 800, 806, 30, p.ink, { font: "geometric", weight: 600, align: "center" })
     set(c, p.subtitle, 800, 838, 22, p.ink, { font: "geometric", align: "center" })
   },
-}
-export default piece
+})
+export default motion

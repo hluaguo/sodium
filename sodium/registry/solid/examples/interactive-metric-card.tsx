@@ -1,16 +1,20 @@
 import { InteractiveMetricCard } from "@/components/ui/interactive-metric-card"
 
-export function Example(props: { value?: number; trend?: "up" | "down" | "neutral" } = {}) {
+const days = ["Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"]
+const runs = [188, 142, 151, 196, 201, 192, 214]
+
+export function Example() {
   return (
     <div style={{ width: "min(100%, 20rem)", "min-width": "0" }}>
       <InteractiveMetricCard
-        label="Completed runs"
-        value={props.value ?? 1284}
-        change={props.trend === "down" ? "−8.2%" : props.trend === "neutral" ? "0%" : "+12.4%"}
-        trend={props.trend ?? "up"}
-        seriesLabel="Completed runs rose from 22 to 92"
-        series={[22, 34, 28, 43, 37, 54, 46, 65, 56, 76, 61, 92]}
-        detail="Compared with the previous 7 days · 97% successful."
+        label="Completed runs, last 7 days"
+        value={runs.reduce((total, count) => total + count, 0)}
+        change="+12.4%"
+        trend="up"
+        seriesLabel="Completed runs by day"
+        series={runs}
+        labels={days}
+        detail="The 7 days before had 1,142 runs. Thursday was the busiest day so far."
       />
     </div>
   )

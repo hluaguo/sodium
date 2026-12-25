@@ -279,6 +279,9 @@ export default function Shelf() {
           </For>
           <Show when={shelf.place().kind === "frames"}>
             <span class="shelf-guides">
+              <a href="/frames/make">
+                Make a launch video <ArrowIcon />
+              </a>
               <a href="/frames/films">
                 Films <ArrowIcon />
               </a>

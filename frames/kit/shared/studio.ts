@@ -69,6 +69,25 @@ export function measure(c: Pen, text: string, size: number, o: Set = {}) {
 }
 export const fitted = (c: Pen, text: string, size: number, max: number, o: Set = {}) =>
   size * Math.min(1, max / Math.max(1, measure(c, text, size, o)))
+const words = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}][\p{P}]*|[^\s\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+\s*/gu
+function broken(c: Pen, text: string, size: number, max: number, o: Set) {
+  const lines = [""]
+  for (const word of text.match(words) ?? []) {
+    const line = lines[lines.length - 1]
+    if (line && measure(c, (line + word).trimEnd(), size, o) > max) lines.push(word)
+    else lines[lines.length - 1] = line + word
+  }
+  return lines.map((line) => line.trimEnd())
+}
+export function wrapped(c: Pen, text: string, size: number, max: number, o: Set = {}) {
+  let lines = broken(c, text, size, max, o)
+  for (let room = max * 0.95; lines.length > 1 && room > max * 0.5; room -= max * 0.05) {
+    const next = broken(c, text, size, room, o)
+    if (next.length > lines.length || next.some((line) => measure(c, line, size, o) > room)) break
+    lines = next
+  }
+  return lines
+}
 
 export function ground(c: Pen, color: string | CanvasGradient | CanvasPattern) {
   c.fillStyle = color

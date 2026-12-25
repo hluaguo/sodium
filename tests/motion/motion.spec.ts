@@ -25,7 +25,7 @@ async function sample(page: Page, selector: string, trigger: () => Promise<unkno
   return new Set(await sampled).size
 }
 
-const cases: { name: string; selector: string; trigger: (page: Page) => Promise<unknown> }[] = [
+const cases: { name: string; selector: string; restingScale?: string; trigger: (page: Page) => Promise<unknown> }[] = [
   {
     name: "signal-field",
     selector: "[data-sd-signal-head]",
@@ -103,6 +103,7 @@ const cases: { name: string; selector: string; trigger: (page: Page) => Promise<
   {
     name: "status-page",
     selector: "[data-sp-bars]",
+    restingScale: "0.333333 1",
     trigger: (page) => scope(page).getByRole("radio", { name: "90 days" }).click(),
   },
 ]
@@ -116,16 +117,18 @@ async function checkSampledMotion(page: Page, entry: (typeof cases)[number]) {
   assert.ok(frames > 5, `${entry.name}: expected distinct visible animation frames, got ${frames}`)
   await page.emulateMedia({ reducedMotion: "reduce" })
   await page.waitForTimeout(250)
-  const reduced = await visual.evaluateAll((elements) =>
-    elements.every((el) => {
-      const s = getComputedStyle(el)
-      return (
-        s.transform === "none" &&
-        s.translate === "none" &&
-        s.rotate === "none" &&
-        (s.scale === "none" || s.scale === "1")
-      )
-    }),
+  const reduced = await visual.evaluateAll(
+    (elements, restingScale) =>
+      elements.every((el) => {
+        const s = getComputedStyle(el)
+        return (
+          s.transform === "none" &&
+          s.translate === "none" &&
+          s.rotate === "none" &&
+          (s.scale === "none" || s.scale === restingScale)
+        )
+      }),
+    entry.restingScale ?? "1",
   )
   assert.ok(reduced, `${entry.name}: dimensional movement survived reduced motion`)
   await page.emulateMedia({ reducedMotion: "no-preference" })
@@ -1416,6 +1419,10 @@ async function checkTheater(page: Page, width: number, height: number) {
     await theater.getByRole("button", { name: block, exact: true }).click()
     const card = theater.locator(".theater-card[data-focused]")
     const input = card.getByRole("slider", { name: label })
+    await card
+      .locator('[data-slot="slider-thumb"]')
+      .filter({ has: page.getByRole("slider", { name: label }) })
+      .hover()
     const thumb = await input.boundingBox()
     const track = await card.locator('[data-slot="slider-track"]').boundingBox()
     assert.ok(thumb && track, `${block} exposes a usable track`)

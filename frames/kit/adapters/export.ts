@@ -1,6 +1,6 @@
 import { moving, seekMedia } from "../shared/footage.ts"
 import { frameCount } from "../shared/cadence.ts"
-import { dimensions, present, type Framing } from "../shared/framing.ts"
+import { dimensions, present, type Framing, type Ratio } from "../shared/framing.ts"
 import { paint, type FrameProps, type Motion } from "../shared/frame.ts"
 import { mp4, readAAC, type MovieVideo, type MovieAudio } from "./mp4.ts"
 
@@ -17,19 +17,32 @@ const bytes=(input:AllowSharedBufferSource)=>ArrayBuffer.isView(input)
   ? new Uint8Array(input.buffer,input.byteOffset,input.byteLength).slice()
   : new Uint8Array(input).slice()
 
+const videoConfig=(width:number,height:number,fps:number):VideoEncoderConfig=>({
+  codec:width*height>1920*1080?"avc1.420034":"avc1.42002a",
+  width,height,framerate:fps,
+  bitrate:Math.round(width*height*(fps>30?10:7.5)),
+  latencyMode:"realtime",
+  avc:{format:"avc"},
+})
+const encodes=async(config:VideoEncoderConfig)=>
+  typeof VideoEncoder!=="undefined"&&!!(await VideoEncoder.isConfigSupported(config)).supported
+export async function canExport(ratio:Ratio="16:9",fps=30){
+  const {width,height}=dimensions(ratio)
+  try{return await encodes(videoConfig(width,height,fps))}catch{return false}
+}
+const turn=()=>new Promise<void>(resolve=>{
+  const {port1,port2}=new MessageChannel()
+  port1.onmessage=()=>{port1.close();resolve()}
+  port2.postMessage(0)
+})
+
 /** Render at integer frame times, regardless of display refresh rate or CPU load. */
 export async function exportMovie(motion:Motion,props:Partial<FrameProps>={},options:MovieOptions={}) {
   const {width:master=1920,fps=30,signal,onProgress}=options
   const movie=present(motion,options.framing)
   const {width,height}=dimensions(movie.ratio,movie.ratio==="16:9"?master:master*9/16)
-  const codec=master===3840?"avc1.420034":"avc1.42002a"
-  const config:VideoEncoderConfig={
-    codec,width,height,framerate:fps,
-    bitrate:Math.round(width*height*(fps>30?10:7.5)),
-    latencyMode:"realtime",
-    avc:{format:"avc"},
-  }
-  if(typeof VideoEncoder==="undefined" || !(await VideoEncoder.isConfigSupported(config)).supported){
+  const config=videoConfig(width,height,fps)
+  if(!await encodes(config)){
     throw new Error("H.264 encoding is unavailable in this browser. Try Chromium or use the MP4 command in Quick start.")
   }
   await motion.prepare?.()
@@ -72,7 +85,7 @@ export async function exportMovie(motion:Motion,props:Partial<FrameProps>={},opt
       if(encoder.encodeQueueSize>=5)await encoder.flush()
       if(i%4===0){
         onProgress?.(i/frames)
-        await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()))
+        await turn()
       }
     }
     await encoder.flush()

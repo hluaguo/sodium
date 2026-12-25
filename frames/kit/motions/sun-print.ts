@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, blend, fbm, ground, hash, pixels, props, random, rgb, set, sheet, soft } from "../shared/studio.ts"
 
 const length = 10
@@ -92,7 +92,7 @@ const print = baked((level: number, paper: string, ink: string) => {
   ground(c, paper)
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "sun-print",
   name: "Sun Print",
   layer: "Motions",
@@ -134,5 +134,5 @@ const motion: Motion = {
     set(c, p.title, 1100, 800, 30, rgb(p.paper).every((v) => v > 100) ? p.paper : "#fff", { font: "hand" })
     c.restore()
   },
-}
+})
 export default motion

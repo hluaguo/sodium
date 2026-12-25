@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { ground, measure, props, rgb, set, shader, soft } from "../shared/studio.ts"
 
 const length = 10
@@ -9,7 +9,7 @@ void main(){vec2 q=gl_FragCoord.xy/R.y;float s=T*.22;
  vec3 col=(A*x+B*y+C*z)/(x+y+z+.22);
  float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5);
  o=vec4(col+(n-.5)*.012,1);}`)
-const motion: Motion = {
+const motion = piece({
   id: "lyric-lines",
   name: "Lyric Lines",
   layer: "Motions",
@@ -51,5 +51,5 @@ const motion: Motion = {
     }
     c.globalAlpha = 1
   },
-}
+})
 export default motion

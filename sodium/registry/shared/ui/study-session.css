@@ -304,6 +304,37 @@
     color: var(--sd-fg);
   }
 
+  [data-slot="study-session-stage"]:has(+ [data-slot="study-session-ratings"]:not([data-ready])) {
+    & [data-slot="button"][data-sd-study-turn] {
+      height: calc(100% + var(--sd-block-gap) + 3.5rem);
+      padding: 0;
+
+      &:focus-visible {
+        outline: none;
+      }
+    }
+    & [data-sd-study-turn] [data-sd-study-turn-label] {
+      justify-content: center;
+      width: 100%;
+      height: 3.5rem;
+      border-radius: var(--sd-radius);
+      background: var(--sd-primary);
+      color: var(--sd-primary-fg);
+      font-size: var(--sd-text-md);
+    }
+    & [data-sd-study-turn]:focus-visible [data-sd-study-turn-label] {
+      outline: 2px solid var(--sd-ring);
+      outline-offset: 2px;
+    }
+    & [data-sd-study-face] {
+      padding-block: 2rem;
+    }
+  }
+
+  [data-slot="study-session-ratings"]:not([data-ready]) {
+    visibility: hidden;
+  }
+
   [data-slot="study-session-ratings"] {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -317,19 +348,7 @@
     flex-direction: column;
     gap: 0.25rem;
     min-width: 0;
-    opacity: 1;
-    translate: 0 0;
-    transition:
-      opacity var(--sd-duration-fast) var(--sd-ease),
-      translate var(--sd-duration-fast) var(--sd-ease),
-      scale var(--sd-duration-fast) var(--sd-ease);
-
-    &[data-disabled] {
-      opacity: 0.4;
-      translate: 0 0.25rem;
-      cursor: default;
-      transition-delay: 0s;
-    }
+    transition: scale var(--sd-duration-fast) var(--sd-ease);
   }
 
   [data-sd-study-rate-label] {
@@ -493,13 +512,6 @@
     [data-slot="study-session-card"][data-side="front"] [data-sd-study-face="back"],
     [data-slot="study-session-card"][data-side="back"] [data-sd-study-face="front"] {
       opacity: 0;
-    }
-    [data-slot="study-session"] [data-slot="button"][data-sd-study-rate] {
-      transition: opacity var(--sd-duration-fast) linear;
-
-      &[data-disabled] {
-        translate: none;
-      }
     }
     [data-sd-study-fill] {
       scale: 1 1;

@@ -1,10 +1,10 @@
 import { pair } from "../shared/pair.ts"
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 
 const length = 2.2
 const shots = pair(new URL("../assets/photos/neon.webp", import.meta.url), new URL("../assets/photos/oil.webp", import.meta.url))
 const cell = 40
-const motion: Motion = {
+const motion = piece({
   id: "dot-screen",
   name: "Dot Screen",
   layer: "Transitions",
@@ -42,5 +42,5 @@ const motion: Motion = {
     c.clip()
     shots.to(c, p)
   },
-}
+})
 export default motion

@@ -156,10 +156,10 @@ export const scenarios: Record<string, DemoStep[]> = {
   "effort-selector": [{ ref: "Effort", action: "setValue", args: ["deep"] }],
   "multi-select-tags": [{ ref: "Tags", action: "setValue", args: [["design", "frontend"]] }],
   "upload-progress-card": [
-    { ref: "Cancel upload", action: "press" },
-    { ref: "Retry upload", action: "press" },
+    { ref: "Retry launch-film.mp4", action: "press" },
+    { ref: "Cancel launch-film.mp4", action: "press" },
   ],
-  "interactive-metric-card": [{ ref: "Completed runs details", action: "setOpen", args: [true] }],
+  "interactive-metric-card": [{ ref: "Completed runs, last 7 days details", action: "setOpen", args: [true] }],
   "expandable-notification": [{ ref: "Report ready", action: "setOpen", args: [true] }],
   "bento-grid": [
     { ref: "Core", action: "press" },
@@ -174,7 +174,7 @@ export const scenarios: Record<string, DemoStep[]> = {
   "progress-ring": [{ ref: "+15%", action: "press" }],
   "collapsible-stack": [
     { ref: "Expand", action: "press" },
-    { ref: "Dismiss: Build completed", action: "press" },
+    { ref: "Dismiss: Build failed", action: "press" },
   ],
   "reaction-bar": [
     { ref: "Like", action: "setPressed", args: [true] },

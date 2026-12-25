@@ -1,6 +1,6 @@
 import { createChange, definePrimitive, dispatch, type ChangeDetails } from "@ui-sdk/core"
 
-import { hoverCollection } from "./sodium-hover-collection.ts"
+import { hoverCollection } from "./sodium-hover-collection"
 
 export type ResearchSourceStatus = "reading" | "read" | "failed"
 export type ResearchSource = {

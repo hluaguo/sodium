@@ -6,6 +6,7 @@ export function stickToBottom(
 ) {
   let pinned = true
   let following = false
+  let top = 0
   const distance = () => viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
   const set = (next: boolean) => {
     if (next === pinned) return
@@ -13,10 +14,13 @@ export function stickToBottom(
     onPinnedChange(next)
   }
   const onScroll = () => {
+    const movedUp = viewport.scrollTop < top
+    top = viewport.scrollTop
     if (following) {
       if (distance() <= 1) following = false
       return
     }
+    if (pinned && !movedUp) return
     set(distance() <= threshold)
   }
   const interrupt = () => {

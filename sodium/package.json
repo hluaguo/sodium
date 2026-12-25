@@ -7,10 +7,10 @@
   "scripts": {
     "registry": "node scripts/build-registry.ts",
     "build": "node scripts/build-registry.ts --production",
-    "test:install": "node scripts/build-registry.ts && node tests/install.ts",
-    "test:install:built": "node tests/install.ts",
+    "test:install": "node scripts/build-registry.ts && pnpm test:install:built",
+    "test:install:built": "node tests/install.ts && node tests/fresh-app.ts",
     "test:registry": "node scripts/build-registry.ts && pnpm test:registry:built",
-    "test:registry:built": "node --import ./tests/bundler-resolution.ts --test tests/registry.test.ts tests/house-rules.test.ts",
+    "test:registry:built": "node --import ./tests/bundler-resolution.ts --test tests/registry.test.ts tests/ai-chat.test.ts tests/year-in-review.test.ts tests/house-rules.test.ts tests/tactile-sound.test.ts",
     "lint": "oxlint --type-aware --type-check --deny-warnings && node scripts/house-rules.ts --scope=sodium",
     "rules": "node scripts/house-rules.ts --scope=sodium",
     "lint:fix": "oxlint --type-aware --fix",
@@ -22,8 +22,8 @@
   },
   "dependencies": {
     "@solidjs/web": "^2.0.4",
-    "@ui-sdk/core": "0.1.0-beta.25",
-    "@ui-sdk/solid": "0.1.0-beta.25",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/solid": "0.1.0-beta.26",
     "solid-js": "^2.0.4"
   },
   "devDependencies": {
@@ -32,7 +32,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@ui-sdk/react": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.26",
     "@vitejs/plugin-react": "6.3.1",
     "modern-web-guidance": "1.0.4",
     "oxc-parser": "0.160.0",

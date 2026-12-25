@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, disc, ground, measure, pointer, props, random, set, sheet, soft, type Pen } from "../shared/studio.ts"
 
 const length = 10
@@ -53,7 +53,7 @@ const bevel = (c: Pen, x: number, y: number, w: number, h: number, face: string,
   c.fillRect(x + 3, y + 3, w - 6, h - 6)
 }
 const roman = { font: "times" } as const
-const motion: Motion = {
+const motion = piece({
   id: "home-page",
   name: "Home Page 1999",
   layer: "Motions",
@@ -151,5 +151,5 @@ const motion: Motion = {
     const go = soft((s - 6.9) / 0.9)
     pointer(c, mix(1130, 368, go), mix(640, 440, go), s > 8 && s < 8.2 ? 1 : 0, 1.5)
   },
-}
+})
 export default motion

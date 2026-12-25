@@ -45,6 +45,7 @@
   }
 
   [data-slot="drawer-content"] {
+    text-align: start;
     position: relative;
     display: flex;
     flex-direction: column;

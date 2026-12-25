@@ -41,6 +41,11 @@ const percent = new Intl.NumberFormat("en-US", {
   signDisplay: "exceptZero",
 })
 const rate = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 2 })
+const fixedRate = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
 const depth = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -217,6 +222,44 @@ function ranked(
   return [...rows.values()]
 }
 
+const conversionRows = 8
+
+function conversionBySource(buckets: TimeBucket<TrafficRow>[], page: string | undefined, start: number, end: number) {
+  const sources = new Map<string, Totals>()
+  const all = empty()
+  for (const { rows } of buckets.slice(start, end + 1)) {
+    for (const row of rows) {
+      if (page && row.page !== page) continue
+      let source = sources.get(row.source)
+      if (!source) {
+        source = empty()
+        sources.set(row.source, source)
+      }
+      add(source, row)
+      add(all, row)
+    }
+  }
+  const rows = [...sources]
+    .filter(([, totals]) => totals.visits > 0)
+    .sort(([, a], [, b]) => b.visits - a.visits)
+    .slice(0, conversionRows)
+    .map(([id, totals]) => ({ id, totals, value: totals.conversions / totals.visits }))
+    .sort((a, b) => b.value - a.value)
+  const average = all.visits ? all.conversions / all.visits : 0
+  const high = Math.max(average, ...rows.map((row) => row.value)) || 1
+  return {
+    average: all.visits ? fixedRate.format(average) : undefined,
+    averageWeight: average / high,
+    rows: rows.map(({ id, totals, value }) => ({
+      id,
+      rate: fixedRate.format(value),
+      weight: value / high,
+      above: value >= average,
+      detail: number.format(totals.conversions) + " of " + number.format(totals.visits) + " visits",
+    })),
+  }
+}
+
 export function trafficReport(calendar: TrafficCalendar, series: ReturnType<typeof trafficSeries>, view: TrafficView) {
   const { buckets, presets, span, initial } = calendar
   const last = buckets.length - 1
@@ -233,17 +276,10 @@ export function trafficReport(calendar: TrafficCalendar, series: ReturnType<type
   for (const values of previous) if (values) add(baseline, values)
   const daily = dailyStats(current, view.metric)
   const conversionRate = total.visits ? total.conversions / total.visits : undefined
-  const largest = Math.max(1, total.views, total.visits, total.conversions)
   const summary = metrics.map(({ id, label }) => {
     const value = total[id]
     const change = value - baseline[id]
     const delta = compare && baseline[id] > 0 ? percent.format(change / baseline[id]) : undefined
-    const ratio =
-      id === "views" && total.visits
-        ? depth.format(value / total.visits) + "× visits"
-        : id === "conversions" && total.views
-          ? rate.format(value / total.views) + " of views"
-          : undefined
     return {
       id,
       label,
@@ -252,8 +288,6 @@ export function trafficReport(calendar: TrafficCalendar, series: ReturnType<type
       delta,
       direction: change > 0 ? "up" : change < 0 ? "down" : "flat",
       history: current.map((bucket) => bucket?.[id]),
-      weight: value / largest,
-      ratio,
     }
   })
   const title = metrics.find((item) => item.id === view.metric)!.label
@@ -277,6 +311,7 @@ export function trafficReport(calendar: TrafficCalendar, series: ReturnType<type
     average: daily.days ? number.format(Math.round(total[view.metric] / daily.days)) : "—",
     previous: compare ? number.format(baseline[view.metric]) : "—",
     cadence: daily.cadence,
+    conversion: conversionBySource(buckets, view.page, start, end),
     pages,
     sources,
     compare,

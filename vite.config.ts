@@ -313,7 +313,6 @@ function sodiumDocs(): Plugin {
             const meta = JSON.stringify({
               title,
               template: item.layer === "template" || undefined,
-              viewport: item.viewport,
             })
             const path = JSON.stringify("/sodium/registry/" + source)
             entries.push(`${JSON.stringify(id)}:{...${meta},load:()=>import(${path})}`)
@@ -416,7 +415,7 @@ export default defineConfig({
               tags: ["$initial"],
               test(id) {
                 if (id.includes("virtual:sodium-docs")) return false
-                if (id.includes("/site/preview") || id.includes("/site/lib/desktop-preview")) return false
+                if (id.includes("/site/preview")) return false
                 if (id.includes("/site/lib/theme-settings") || id.includes("/site/lib/playground-settings"))
                   return false
                 return (

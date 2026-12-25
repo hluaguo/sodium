@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { alpha, baked, path, props, rule, set, soft, step, stock } from "../shared/studio.ts"
 
 const length = 10
@@ -72,7 +72,7 @@ const drawing = baked(() => {
   }
   return out
 })
-const motion: Motion = {
+const motion = piece({
   id: "hull-lines",
   name: "Hull Lines",
   layer: "Motions",
@@ -112,5 +112,5 @@ const motion: Motion = {
       rule(c, L, 798, 1514, 798, p.ink, 1)
     })
   },
-}
+})
 export default motion

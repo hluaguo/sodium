@@ -43,6 +43,8 @@ const Playground = lazy(() => import("./pages/playground").then((m) => ({ defaul
 const WorkPage = lazy(() => import("./pages/playground").then((m) => ({ default: m.WorkPage })))
 const RecipePage = lazy(() => import("./pages/recipes").then((m) => ({ default: m.RecipePage })))
 const BrandPage = lazy(() => import("./pages/brand").then((m) => ({ default: m.BrandPage })))
+const FixPage = lazy(() => import("./pages/fix").then((m) => ({ default: m.FixPage })))
+const SolidPage = lazy(() => import("./pages/solid").then((m) => ({ default: m.SolidPage })))
 const NotFound = lazy(() => beside(import("./lib/not-found"), Sidebar, Toc))
 
 const prefetchedRoutes = new Set<string>()
@@ -56,6 +58,8 @@ function preloadRoute(href: string): Promise<unknown> {
   if (clean === "/playground") return Playground.preload()
   if (clean.startsWith("/playground/")) return WorkPage.preload()
   if (clean === "/brand") return BrandPage.preload()
+  if (clean === "/fix") return FixPage.preload()
+  if (clean === "/solid") return SolidPage.preload()
   if (clean === "/docs" || clean.startsWith("/docs/")) return GuidePage.preload()
   if (clean.startsWith("/primitives/")) return PrimitivePage.preload()
   const itemMatch = clean.match(/^\/(?:components|blocks|templates)\/([\w-]+)$/)
@@ -159,6 +163,12 @@ function App(props: { first: () => Element | null }) {
                     </Match>
                     <Match when={kind() === "brand"}>
                       <BrandPage />
+                    </Match>
+                    <Match when={kind() === "fix"}>
+                      <FixPage />
+                    </Match>
+                    <Match when={kind() === "solid"}>
+                      <SolidPage />
                     </Match>
                     <Match when={meta()?.work} keyed>
                       {(work) => <WorkPage work={work} />}

@@ -27,6 +27,7 @@ const CaptureInput = z.strictObject({
     .refine((value) => Object.keys(value).length <= 8, "At most eight watches.")
     .optional(),
   accessibility: z.boolean().default(false),
+  image: z.boolean().default(true),
   compact: z.boolean().default(true),
   snapshot: z.enum(["diff", "full", "none"]).default("diff"),
   save_as: SaveAs.optional(),
@@ -34,8 +35,8 @@ const CaptureInput = z.strictObject({
 
 export const capture = defineTool({
   name: "sodium_capture",
-  title: "Record an interaction",
-  description: 'Filmstrip and findings. Crop with region="target". Watches use CSS.',
+  title: "Record UI",
+  description: 'image=false skips JPEG. Crop with region="target".',
   input: CaptureInput.extend({ action: WireAction, region: WireTarget.optional() }),
   parse: (args) => CaptureInput.parse(args),
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },

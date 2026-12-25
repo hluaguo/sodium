@@ -1,4 +1,4 @@
-import { cover, mix, range, TAU, type FrameProps, type Motion } from "../shared/frame.ts"
+import { type FrameProps, cover, mix, range, TAU, piece } from "../shared/frame.ts"
 import { alpha, at, baked, clipped, disc, fitted, ground, measure, props, random, set, shade, sheet, step, type Pen } from "../shared/studio.ts"
 
 const length = 8
@@ -197,7 +197,7 @@ function record(c: Pen, s: number, p: FrameProps) {
   })
 }
 
-const motion: Motion = {
+const motion = piece({
   id: "label-to-sleeve",
   name: "Label to Sleeve",
   layer: "Motions",
@@ -261,5 +261,5 @@ const motion: Motion = {
     const title = step(s, 6.45, 6.9), style = { ...type, track: -0.5, align: "center" } as const
     alpha(c, title, () => set(c, p.subtitle, 800, 681 - 14 * title, fitted(c, p.subtitle, 27, 900, style), p.ink, style))
   },
-}
+})
 export default motion

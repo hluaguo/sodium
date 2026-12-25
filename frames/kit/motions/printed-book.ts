@@ -1,4 +1,4 @@
-import { TAU, type Motion } from "../shared/frame.ts"
+import { TAU, piece } from "../shared/frame.ts"
 import { alpha, baked, fbm, fitted, hash, measure, multiply, pixels, press, props, set, sheet, step } from "../shared/studio.ts"
 
 const length = 10
@@ -133,7 +133,7 @@ const initial = baked((red: string) => {
   set(c, "¶", 166, 540, 28, red, { font: "book", weight: 500, align: "right" })
   return press(canvas, 0.34, 7)
 })
-const motion: Motion = {
+const motion = piece({
   id: "printed-book",
   name: "Printed Book",
   layer: "Motions",
@@ -170,5 +170,5 @@ const motion: Motion = {
       alpha(c, step(s, 3, 3.5), () => c.drawImage(initial(p.accent), 1.5, -1))
     })
   },
-}
+})
 export default motion

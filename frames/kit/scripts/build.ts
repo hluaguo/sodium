@@ -6,7 +6,7 @@ import { type Entry, layerNames, intro } from "../registry.ts"
 import { collections } from "../collections.ts"
 import { entries } from "./frames.mjs"
 import { tracks, soundtrack } from "./record.ts"
-import { films, read, root, text } from "./portable.mjs"
+import { briefs, films, listed, read, root, text } from "./portable.mjs"
 
 const output = (path: string, data: Uint8Array | string) => {
   const file = resolve(root,"dist",path)
@@ -14,10 +14,10 @@ const output = (path: string, data: Uint8Array | string) => {
   writeFileSync(file,data)
 }
 const catalog: Entry[] = await entries()
-const campaigns = films()
+const campaigns = await films()
 const registry=manifest(catalog,{
   layers:layerNames.map(layer=>({name:layer,intro:intro[layer],count:catalog.filter(entry=>entry.layer===layer).length})),
-  collections,films:campaigns,
+  collections,films:listed(campaigns),
 })
 
 function offlineCatalog(){
@@ -44,7 +44,7 @@ if(selected?.startsWith("audio/")){
   output("open.html",offlineCatalog())
   output(skill,read(skill))
   output("kit/film.schema.json",read("kit/film.schema.json"))
-  for(const {file} of campaigns)output(file,read(file))
+  for(const [file,brief] of briefs(campaigns))output(file,brief)
   for(const entry of catalog)if("plan" in entry){
     output("kit/films/"+entry.id+".json",JSON.stringify({$schema:"../film.schema.json",...entry.plan as object},null,2)+"\n")
   }

@@ -1,4 +1,4 @@
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { ground, props, rgb, set, shader, soft } from "../shared/studio.ts"
 
 const length = 12
@@ -15,7 +15,7 @@ void main(){vec2 q=gl_FragCoord.xy/R.y;float b=sin(T*.5)*.006;
  c=mix(c,B*(.84+.34*wash),two*(.8+.2*dry));
  c+=(h(gl_FragCoord.xy)-.5)*.022;
  o=vec4(c,1);}`)
-const motion: Motion = {
+const motion = piece({
   id: "color-field",
   name: "Colour Field",
   layer: "Primitives",
@@ -38,5 +38,5 @@ const motion: Motion = {
     if (!field(c, t * length, { P: rgb(p.paper), A: rgb(p.ink), B: rgb(p.accent), U: soft(0.5 - 0.5 * Math.cos(t * Math.PI * 2)) }, 1280)) ground(c, p.paper)
     if (p.title) set(c, p.title, 1540, 862, mix(20, 20, t), "#f4e6d2", { font: "book", italic: true, align: "right" })
   },
-}
+})
 export default motion

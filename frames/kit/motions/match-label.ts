@@ -1,4 +1,4 @@
-import { type Motion } from "../shared/frame.ts"
+import { piece } from "../shared/frame.ts"
 import { baked, fitted, ground, hash, multiply, pixels, press, props, set, shade, sheet, soft, step } from "../shared/studio.ts"
 
 const length = 7
@@ -36,7 +36,7 @@ const label = baked((title: string, subtitle: string, ink: string, accent: strin
   k.strokeRect(6, 6, W - 12, H - 12)
   return [press(flat, 0.34, 5), press(key, 0.3, 8)]
 })
-const motion: Motion = {
+const motion = piece({
   id: "match-label",
   name: "Match Label",
   layer: "Motions",
@@ -110,5 +110,5 @@ const motion: Motion = {
       c.drawImage(fibre(), 0, 0, W * 2, H * 2, x, y, W, H)
     })
   },
-}
+})
 export default motion

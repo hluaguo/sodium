@@ -1,8 +1,8 @@
-import { TAU, clamp, mix, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, mix, piece } from "../shared/frame.ts"
 import { alpha, disc, fitted, ground, measure, path, pill, props, set, shade, soft, step } from "../shared/studio.ts"
 
 const length = 7
-const motion: Motion = {
+const motion = piece({
   id: "question-field",
   name: "Question Field",
   layer: "Motions",
@@ -73,5 +73,5 @@ const motion: Motion = {
     path(c, run(u / 2), p.accent, 2.6)
     disc(c, ...wave(u / 2), 4.6, p.accent)
   },
-}
+})
 export default motion

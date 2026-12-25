@@ -1,4 +1,4 @@
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { ground, measure, props, set } from "../shared/studio.ts"
 
 const length = 6
@@ -11,7 +11,7 @@ const looks = [
   ["#e9e4ff", "#3b1d8f", { font: "display", weight: 900, track: -14 }],
   ["#111111", "#f3f0e6", { font: "swiss", weight: 800, track: -20 }],
 ] as const
-const motion: Motion = {
+const motion = piece({
   id: "one-word",
   name: "One Word",
   layer: "Motions",
@@ -40,12 +40,12 @@ const motion: Motion = {
       [paper, ink, face] = looks[last ? 6 : i % 6],
       word = words[i],
       wide = measure(c, word, 200, { ...face, track: ((face as { track?: number }).track ?? 0) / 2.5 }),
-      size = Math.min(720, (200 * 1500) / wide),
+      size = Math.min(720, (200 * ((p.span ?? 1600) - 100)) / wide),
       kick = 1 + 0.07 * (1 - u) ** 3
     ground(c, paper)
     c.translate(800, 450)
     c.scale(kick, kick)
     set(c, word, 0, size * 0.33, size, ink, { ...face, align: "center", track: (((face as { track?: number }).track ?? 0) * size) / 500 })
   },
-}
+})
 export default motion

@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, hash, props, set, sheet } from "../shared/studio.ts"
 
 const length = 8
@@ -31,7 +31,7 @@ const land = baked(() => {
   }
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "pixel-quest",
   name: "Pixel Quest",
   layer: "Sequences",
@@ -115,6 +115,6 @@ const motion: Motion = {
       for (let i = 0; i < 3; i++) c.fillRect(1432 + i * 5, 205 + i * 5, 30 - i * 10, 5)
     }
   },
-}
+})
 const stage = baked(() => sheet(w, h))
 export default motion

@@ -1,4 +1,4 @@
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { baked, ground, hash, pill, props, set, sheet } from "../shared/studio.ts"
 
 const length = 9
@@ -24,7 +24,7 @@ const board = (title: string, subtitle: string) => [
   ["07:12  VENICE         4  ON TIME", 0], ["07:26  LYON          11  ON TIME", 0], ["07:40  ZURICH         2  BOARDING", 1],
   ["", 0], [title, 1], [subtitle, 0], ["", 0], ["08:05  MILAN          7  DELAYED", 0], ["08:20  BASEL          1  ON TIME", 0],
 ] as const
-const motion: Motion = {
+const motion = piece({
   id: "split-flap",
   name: "Split Flap",
   layer: "Motions",
@@ -75,5 +75,5 @@ const motion: Motion = {
       }
     }
   },
-}
+})
 export default motion

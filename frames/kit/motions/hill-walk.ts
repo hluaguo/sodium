@@ -1,4 +1,4 @@
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { alpha, baked, contour, disc, fbm, ground, noise, path, pixels, props, random, rgb, rule, set, shade, sheet, step } from "../shared/studio.ts"
 
 const length = 9
@@ -73,7 +73,7 @@ const survey = baked((paper: string, ink: string) => {
   set(c, "Ennick Moor", 1210, 520, 20, ink, { ...type, track: 5 })
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "hill-walk",
   name: "Hill Walk",
   layer: "Motions",
@@ -118,5 +118,5 @@ const motion: Motion = {
       }
     })
   },
-}
+})
 export default motion

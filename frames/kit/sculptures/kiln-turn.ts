@@ -1,5 +1,5 @@
 import { ground, set } from "../shared/studio.ts"
-import { TAU, mix, range, smooth, type Motion, type FrameProps } from "../shared/frame.ts"
+import { type FrameProps, TAU, mix, range, smooth, piece } from "../shared/frame.ts"
 import { T, label, contact, product } from "../shared/product.ts"
 
 type Pen = CanvasRenderingContext2D
@@ -829,7 +829,7 @@ const model = product(
   { slot: "Jar", size },
 )
 
-const motion: Motion = {
+const motion = piece({
   id: "kiln-turn",
   name: "Kiln Turn",
   layer: "Sculptures",
@@ -879,5 +879,5 @@ const motion: Motion = {
     model.draw(c, t, p, { at: 0.96, zoom: 0.7, x: 945, y: 440 })
     set(c, p.title, 800, 826, 27, "#1f2a20", { font: "book", weight: 500, align: "center" })
   },
-}
+})
 export default motion

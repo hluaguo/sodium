@@ -1,4 +1,4 @@
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { at, baked, disc, ground, path, props, random, set, sheet, type Pen } from "../shared/studio.ts"
 
 const length = 7
@@ -76,7 +76,7 @@ const blocks = (): Block[] => {
     [128, (c, h) => { disc(c, 96, -h / 2, h / 2, "#3a63d8"); fill(c, "#111"); c.fillRect(-190, -h, 34, h); c.fillRect(-126, -h, 34, h) }],
   ]
 }
-const motion: Motion = {
+const motion = piece({
   id: "totem",
   name: "Totem",
   layer: "Motions",
@@ -121,5 +121,5 @@ const motion: Motion = {
     path(c, Array.from({ length: 60 }, (_, i) => [88 + i * 4.4 * clamp((s - 0.4) / 1.6), 470 + Math.sin(i * 0.62) * 14] as const), p.accent, 9)
     set(c, p.subtitle, 88, 548, 25, p.ink, { font: "display", weight: 500 })
   },
-}
+})
 export default motion

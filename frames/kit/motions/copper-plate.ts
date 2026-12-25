@@ -1,4 +1,4 @@
-import { TAU, clamp, type Motion } from "../shared/frame.ts"
+import { TAU, clamp, piece } from "../shared/frame.ts"
 import { alpha, baked, disc, fbm, fitted, hash, multiply, pixels, press, props, random, rgb, set, sheet, soft, step } from "../shared/studio.ts"
 
 const length = 10
@@ -88,7 +88,7 @@ const engraving = baked((ink: string, caption: string, plate: string) => {
   set(c, caption, 800, 622, fitted(c, caption, 25, 900, type), ink, { ...type, align: "center" })
   return press(canvas, 0.12, 3)
 })
-const motion: Motion = {
+const motion = piece({
   id: "copper-plate",
   name: "Copper Plate",
   layer: "Motions",
@@ -118,5 +118,5 @@ const motion: Motion = {
       alpha(c, 0.55 * step(s, 0.6, 1.2), () => disc(c, x + 1, 403, 32.5, p.accent))
     })
   },
-}
+})
 export default motion

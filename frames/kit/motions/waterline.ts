@@ -1,8 +1,8 @@
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { clock, disc, ground, props, set, soft } from "../shared/studio.ts"
 
 const length = 8
-const motion: Motion = {
+const motion = piece({
   id: "waterline",
   name: "Waterline",
   layer: "Motions",
@@ -50,5 +50,5 @@ const motion: Motion = {
     const w = set(c, text, 1064, y(1040) - 18, 40, p.ink, { weight: 600, track: -1.1 })
     set(c, note, 1080 + w, y(1040) - 18, 27, p.ink + "a0", { weight: 430, track: -0.4 })
   },
-}
+})
 export default motion

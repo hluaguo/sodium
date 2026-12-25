@@ -434,6 +434,8 @@ const focusTargets = {
   approval: '[data-sd-agent-request]:has([data-slot="approval-request"][data-decision="pending"])',
   automation: '[data-sd-agent-form] [data-slot="input"]',
   create: "[data-sd-agent-page-heading] button",
+  toggle: '[data-sd-agent-anchor="toggle"]',
+  drawer: "[data-sd-agent-drawer-close]",
 }
 
 export function focusStudio(root: HTMLElement, target: keyof typeof focusTargets) {
@@ -465,6 +467,29 @@ export function updateStudioQueue(root: HTMLElement, change: () => void) {
 }
 
 export type StudioPaneState = "open" | "closing" | "closed"
+export type StudioLayout = "phone" | "compact" | "wide"
+type StudioPanes = { sidebar?: StudioPaneState; workbench?: StudioPaneState }
+
+const studioLayout = (width: number): StudioLayout => (width < 640 ? "phone" : width < 960 ? "compact" : "wide")
+
+export function watchStudioLayout(root: HTMLElement, change: (layout: StudioLayout, panes: StudioPanes) => void) {
+  let current: StudioLayout = "wide"
+  const measure = (width: number) => {
+    const next = studioLayout(width)
+    if (!width || next === current) return
+    const panes: StudioPanes = {}
+    if (next === "phone") panes.sidebar = "closed"
+    else if (current === "phone") panes.sidebar = "open"
+    if (next === "wide") panes.workbench = "open"
+    else if (current === "wide") panes.workbench = "closed"
+    current = next
+    change(next, panes)
+  }
+  const observer = new ResizeObserver(([entry]) => measure(entry.contentRect.width))
+  observer.observe(root)
+  measure(root.clientWidth)
+  return () => observer.disconnect()
+}
 
 export function toggleStudioPane(
   root: HTMLElement,

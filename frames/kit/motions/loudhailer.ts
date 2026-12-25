@@ -1,10 +1,14 @@
-import { clamp, type Motion } from "../shared/frame.ts"
-import { at, baked, fitted, measure, multiply, path, props, set, sheet, soft, spring, step, stock } from "../shared/studio.ts"
+import { clamp, piece } from "../shared/frame.ts"
+import { at, baked, fitted, measure, multiply, path, props, set, sheet, soft, spring, step, stock, wrapped } from "../shared/studio.ts"
 
 const length = 6
-const apex = [318, 604],
-  from = 96,
+const from = 96,
   far = 1260
+const stands = {
+  wide: { apex: [318, 604], angle: -0.2, scale: [1, 1], wedge: [330, 0, 620], note: [46, 104, 620] },
+  square: { apex: [470, 664], angle: -0.62, scale: [0.6, 0.6], wedge: [280, 0, 460], note: [780, 846, 420] },
+  tall: { apex: [682, 672], angle: -1.4, scale: [0.51, 0.46], wedge: [196, 146, 560], note: [580, 856, 440] },
+} as const
 const shout = baked((text: string, ink: string) => {
   const [out, o] = sheet(),
     letters = [...text],
@@ -24,7 +28,7 @@ const shout = baked((text: string, ink: string) => {
   }
   return out
 })
-const motion: Motion = {
+const motion = piece({
   id: "loudhailer",
   name: "Loudhailer",
   layer: "Motions",
@@ -49,19 +53,25 @@ const motion: Motion = {
   ],
   draw(c, t, p) {
     const s = t * length,
-      letters = [...p.title]
+      letters = [...p.title],
+      span = p.span ?? 1600,
+      { apex, angle, scale, wedge, note } = stands[span > 1200 ? "wide" : span > 700 ? "square" : "tall"],
+      edge = 800 - span / 2 - 20,
+      pace = Math.min(0.27, 1.62 / letters.length)
     c.drawImage(stock(p.paper, 10, 9), 0, 0, 1600, 900)
     multiply(c, () => {
       const drop = 1 - (1 - clamp(s / 0.35)) ** 3
       c.fillStyle = p.ink
       c.beginPath()
-      c.moveTo(-20, 900 - 330 * drop)
-      c.lineTo(620 * drop, 920)
-      c.lineTo(-20, 920)
+      c.moveTo(edge, 900 - wedge[0] * drop)
+      c.lineTo(edge + 20 + wedge[2] * drop, 920 - wedge[1] * drop)
+      if (wedge[1]) c.lineTo(edge + 20 + wedge[2], 920)
+      c.lineTo(edge, 920)
       c.fill()
-      at(c, apex[0], apex[1], 1, -0.2, () => {
+      at(c, apex[0], apex[1], 1, angle, () => {
+        c.scale(scale[0], scale[1])
         const u = spring((s - 0.3) / 0.35, 0.7),
-          kick = letters.reduce((n, _, i) => n + Math.exp(-(((s - 1.02 - i * 0.27) / 0.05) ** 2)), 0)
+          kick = letters.reduce((n, _, i) => n + Math.exp(-(((s - 1.02 - i * pace) / 0.05) ** 2)), 0)
         c.fillStyle = p.accent
         c.beginPath()
         c.moveTo(0, 0)
@@ -77,11 +87,12 @@ const motion: Motion = {
         }
       })
     })
-    at(c, apex[0], apex[1], 1, -0.2, () => {
+    at(c, apex[0], apex[1], 1, angle, () => {
+      c.scale(scale[0], scale[1])
       const k = (far / from) ** (1 / letters.length),
         art = shout(p.title, p.paper)
       for (const [i] of letters.entries()) {
-        const u = clamp((s - 1 - i * 0.27) / 0.1)
+        const u = clamp((s - 1 - i * pace) / 0.1)
         if (!u) break
         const a = from * k ** i,
           w = from * k ** (i + 1) - a,
@@ -93,13 +104,17 @@ const motion: Motion = {
         c.restore()
       }
     })
-    at(c, 46, 104, 1, 0, () => {
+    at(c, note[0], note[1], 1, 0, () => {
       const type = { font: "condensed", track: 1.5 } as const
       c.globalAlpha = step(s, 2.8, 3)
-      const size = fitted(c, p.subtitle.toUpperCase(), 54, 620, type),
-        wide = set(c, p.subtitle.toUpperCase(), 0, 0, size, p.ink, type)
+      const text = p.subtitle.toUpperCase(),
+        rows = span > 1200 ? [text] : wrapped(c, text, 40, note[2], type),
+        color = span > 700 ? p.ink : p.paper
+      let wide = 0
+      for (const [i, row] of rows.entries())
+        wide = set(c, row, 0, (i - rows.length + 1) * 46, fitted(c, row, span > 1200 ? 54 : 40, note[2], type), color, type)
       path(c, [[0, 20], [wide * step(s, 2.9, 3.4), 20]], p.accent, 9)
     })
   },
-}
+})
 export default motion

@@ -1,0 +1,31 @@
+@layer sodium {
+  [data-motion="unfold"] {
+    opacity: 0;
+    transform: perspective(28rem) rotateX(-90deg);
+    transform-origin: top;
+    transition-property: opacity, transform;
+    transition-duration: var(--sd-duration-exit, 110ms);
+    transition-timing-function: var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1));
+  }
+  [data-motion="unfold"][data-open] {
+    opacity: 1;
+    transform: perspective(28rem) rotateX(0deg);
+    transition-duration: var(--sd-duration-fast, 150ms), var(--sd-duration-slow, 300ms);
+    transition-timing-function:
+      var(--sd-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+      linear(0, 0.023, 0.083 5%, 0.187 10%, 0.348 18%, 0.512 26%, 0.653 36%, 0.77 47%, 0.857 60%, 0.92 74%, 0.96 87%, 1);
+    @starting-style {
+      opacity: 0;
+      transform: perspective(28rem) rotateX(-90deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-motion="unfold"],
+    [data-motion="unfold"][data-open] {
+      transform: none;
+      @starting-style {
+        transform: none;
+      }
+    }
+  }
+}

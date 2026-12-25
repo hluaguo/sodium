@@ -27,6 +27,15 @@ import {
   type CatalogItem,
 } from "../sodium/registry/registry.ts"
 import { variantsFor } from "../sodium/registry/variants.ts"
+import {
+  SOLID_INTRO,
+  SOLID_TITLE,
+  solidLibraries,
+  solidNotes,
+  solidPieces,
+  solidSteps,
+  solidUse,
+} from "../site/lib/solid-setup.ts"
 import { recipeDocs, recipeHref, recipes, recipesFor } from "../sodium/registry/recipes.ts"
 import {
   BLOCK_GROUPS,
@@ -48,6 +57,7 @@ import { layerNames } from "../frames/kit/registry.ts"
 import { REPOSITORY, sourceHref } from "../site/lib/repository.ts"
 import { previewHref } from "../sodium/registry/contracts.ts"
 import { FAQ } from "../site/lib/faq.ts"
+import { faults, fixSkill } from "../site/lib/fix-faults.ts"
 import { works, workHref, workSource } from "../site/playground/works.ts"
 import {
   foundationExample,
@@ -185,6 +195,17 @@ function modified(meta: PageMeta): string | undefined {
           ? ["site/pages/foundations.tsx", "site/lib/foundations.ts", "sodium/registry/tokens.ts"]
           : []),
       ])
+      break
+    case "fix":
+      date = lastCommit([
+        "site/pages/fix.tsx",
+        "site/pages/fix-screen.tsx",
+        "site/lib/fix-faults.ts",
+        "skills/review-motion/",
+      ])
+      break
+    case "solid":
+      date = lastCommit(["site/pages/solid.tsx", "site/pages/team-plan.tsx", "site/lib/solid-setup.ts"])
       break
     case "brand":
       date = lastCommit(["site/pages/brand.tsx", "site/lib/brand.tsx"])
@@ -481,6 +502,7 @@ function body(meta: PageMeta) {
         `<h1>${esc(meta.crumbs.at(-1)!.name)}</h1>`,
         `<p>${esc(meta.description)}</p>`,
         list([
+          link("/frames/make", "Make a launch video"),
           link("/frames/guide", "Quick start"),
           link("/frames/films", "Direct a film"),
           link("/frames/styles", "Styles"),
@@ -554,6 +576,37 @@ function body(meta: PageMeta) {
       return [`<h1>Motion and sound</h1>`, `<p>${esc(meta.description)}</p>`, list(MOTIONS.map(itemLink))].join("\n")
     case "primitives":
       return [`<h1>Primitives</h1>`, `<p>${esc(meta.description)}</p>`, list(PRIMITIVES.map(itemLink))].join("\n")
+    case "fix":
+      return [
+        `<h1>${esc(meta.crumbs.at(-1)!.name)}</h1>`,
+        `<p>${esc(meta.description)}</p>`,
+        code(fixSkill.install, "bash"),
+        code(fixSkill.prompt, "text"),
+        `<p>${link("/docs/mcp#connect", "Connect Sodium MCP")} so your agent can watch the result in a browser.</p>`,
+        ...faults.map(
+          (fault) =>
+            `<h2>${esc(fault.action)}</h2><p>${esc(fault.problem)}</p>${fault.before && `<h3>Before</h3>${code(fault.before, "css")}`}<h3>After</h3>${code(fault.after, "css")}`,
+        ),
+      ].join("\n")
+    case "solid":
+      return [
+        `<h1>${esc(SOLID_TITLE)}</h1>`,
+        `<p>${esc(SOLID_INTRO)}</p>`,
+        "<h2>Set up</h2>",
+        ...solidSteps(SITE_ORIGIN, "css").flatMap((step) => [
+          `<p>${esc(step.title)}</p>`,
+          ...step.blocks.map(({ file, text }) => (file ? `<p>${esc(file)}</p>` : "") + code(text, "bash")),
+        ]),
+        "<h2>Then use it</h2>",
+        code(solidUse, "tsx"),
+        "<h2>What most apps need first</h2>",
+        list(solidPieces.map((name) => itemLink(getItem(name)!))),
+        ...solidNotes.map((note) => `<h2 id="${note.id}">${esc(note.title)}</h2><p>${esc(note.text)}</p>`),
+        "<h2>Other libraries for Solid 2</h2>",
+        list(
+          solidLibraries.map((entry) => `${link(entry.href, entry.name)}. ${esc(entry.what)}. ${esc(entry.looks)}.`),
+        ),
+      ].join("\n")
     case "brand":
       return [
         "<h1>Sodium Brand Kit</h1>",

@@ -1,5 +1,6 @@
 @layer sodium {
   [data-slot="field"] {
+    text-align: start;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;

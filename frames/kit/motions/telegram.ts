@@ -1,4 +1,4 @@
-import { clamp, type Motion } from "../shared/frame.ts"
+import { clamp, piece } from "../shared/frame.ts"
 import { at, baked, fitted, ground, hash, multiply, pixels, press, props, rgb, rule, set, shade, sheet } from "../shared/studio.ts"
 
 const length = 9
@@ -20,7 +20,7 @@ const letters = baked((text: string, ink: string, size: number, seed: number) =>
   }
   return press(canvas, 0.3, seed)
 })
-const motion: Motion = {
+const motion = piece({
   id: "telegram",
   name: "Telegram",
   layer: "Motions",
@@ -114,5 +114,5 @@ const motion: Motion = {
         )
     })
   },
-}
+})
 export default motion

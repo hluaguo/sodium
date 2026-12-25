@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js"
 import { Dynamic, type JSX } from "@solidjs/web"
 import {
   focusStudio,
@@ -10,6 +10,8 @@ import {
   studioNeedsYou,
   toggleStudioPane,
   updateStudioQueue,
+  watchStudioLayout,
+  type StudioLayout,
   type StudioPaneState,
   studioStatus,
   studioActivity,
@@ -885,6 +887,7 @@ export function AgentStudio(props: AgentStudioProps) {
   const drafts = new Map<string, string>()
   const clock = studioClock()
   const [sidebar, setSidebar] = createSignal<StudioPaneState>("open")
+  const [layout, setLayout] = createSignal<StudioLayout>("wide")
   const [pane, setPane] = createSignal("diff")
   const [workbench, setWorkbench] = createSignal<StudioPaneState>("open")
   const [view, setView] = createSignal<StudioView>("Threads")
@@ -909,6 +912,29 @@ export function AgentStudio(props: AgentStudioProps) {
   const title = () => (chatting() ? (thread()?.title ?? "Threads") : view())
   const filters = () => (view() === "Skills" ? studioFilters.Skills : studioFilters.Automations)
 
+  const phone = () => layout() === "phone"
+  const wide = () => layout() === "wide"
+  const doubleSidebar = () => props.settings.doubleSidebar && !phone()
+  const drawer = () => phone() && sidebar() === "open"
+
+  onSettled(() =>
+    watchStudioLayout(root, (next, panes) => {
+      setLayout(next)
+      if (panes.sidebar) setSidebar(panes.sidebar)
+      if (panes.workbench) setWorkbench(panes.workbench)
+    }),
+  )
+
+  function toggleSidebar() {
+    const target = sidebar() === "open" ? "toggle" : "drawer"
+    toggleStudioPane(root, "sidebar", sidebar(), setSidebar)
+    if (phone()) focusStudio(root, target)
+  }
+
+  function closeDrawer() {
+    if (drawer()) toggleSidebar()
+  }
+
   function saveDraft() {
     const active = thread()
     const field = root.querySelector<HTMLTextAreaElement>('[data-sd-composer-box] [data-slot="textarea"]')
@@ -920,7 +946,9 @@ export function AgentStudio(props: AgentStudioProps) {
     setView(next)
     setFilter("All")
     setCreating(false)
-    setSidebar(next === "Fleet" && props.settings.doubleSidebar ? "closed" : "open")
+    if (phone()) {
+      if (next === "Fleet") closeDrawer()
+    } else setSidebar(next === "Fleet" && props.settings.doubleSidebar ? "closed" : "open")
   }
 
   function switchThread(id?: string, target: "composer" | "approval" = "composer") {
@@ -928,11 +956,12 @@ export function AgentStudio(props: AgentStudioProps) {
     if (id) props.onThreadChange(id)
     else props.onNewThread(thread()?.projectId ?? workspace().projects[0].id)
     setView("Threads")
-    setSidebar("open")
+    if (drawer()) toggleStudioPane(root, "sidebar", sidebar(), setSidebar)
+    else if (!phone()) setSidebar("open")
     if (!id || !chatting()) setPane("diff")
-    setWorkbench(id ? "open" : "closed")
+    setWorkbench(id && wide() ? "open" : "closed")
     if (!id) setTerminal("closed")
-    focusStudio(root, target)
+    focusStudio(root, phone() && id && target === "composer" ? "toggle" : target)
   }
 
   function switchSpace(id: string) {
@@ -946,6 +975,7 @@ export function AgentStudio(props: AgentStudioProps) {
       ...current,
       [id]: [...(current[id] ?? []).filter((entry) => entry.id !== item.id), item],
     }))
+    if (!wide()) setWorkbench("closed")
     focusStudio(root, "composer")
   }
 
@@ -954,14 +984,14 @@ export function AgentStudio(props: AgentStudioProps) {
     const items = context()
     drafts.delete(active.id)
     setAttachments((current) => ({ ...current, [active.id]: [] }))
-    if (!active.turns.length) setWorkbench("open")
+    if (!active.turns.length && wide()) setWorkbench("open")
     updateQueue(() => props.onSubmit(active.id, text, { ...props.composer, mode, scope: active.scope, context: items }))
   }
 
   return (
     <div data-slot="agent-studio" ref={root}>
-      <div data-sd-agent-shell="" data-view={view()}>
-        <Show when={props.settings.doubleSidebar}>
+      <div data-sd-agent-shell="" data-view={view()} data-layout={layout()}>
+        <Show when={doubleSidebar()}>
           <nav data-sd-agent-rail="" aria-label="Workspace">
             <div data-sd-agent-spaces="" role="group" aria-label="Spaces">
               <For each={props.spaces}>
@@ -989,10 +1019,10 @@ export function AgentStudio(props: AgentStudioProps) {
             aria-label={chatting() ? "Project threads" : `${view()} navigation`}
           >
             <div data-sd-agent-space="">
-              <Show when={props.settings.doubleSidebar}>
+              <Show when={doubleSidebar()}>
                 <strong>{workspace().space?.name}</strong>
               </Show>
-              <Show when={!props.settings.doubleSidebar}>
+              <Show when={!doubleSidebar()}>
                 <Picker
                   label="Space"
                   value={workspace().space?.id ?? ""}
@@ -1000,8 +1030,19 @@ export function AgentStudio(props: AgentStudioProps) {
                   select={switchSpace}
                 />
               </Show>
+              <Show when={phone()}>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Close sidebar"
+                  data-sd-agent-drawer-close=""
+                  onClick={closeDrawer}
+                >
+                  <Icon name="close" />
+                </Button>
+              </Show>
             </div>
-            <Show when={!props.settings.doubleSidebar}>
+            <Show when={!doubleSidebar()}>
               <ViewButtons view={view()} needs={needs().length} navigate={navigate} />
             </Show>
             <Show when={chatting() || view() === "Fleet"}>
@@ -1080,6 +1121,7 @@ export function AgentStudio(props: AgentStudioProps) {
                       aria-current={tab() === category ? "page" : undefined}
                       onClick={() => {
                         setTab(category)
+                        closeDrawer()
                       }}
                     >
                       <Icon name={category} />
@@ -1100,6 +1142,7 @@ export function AgentStudio(props: AgentStudioProps) {
                       aria-current={filter() === choice ? "page" : undefined}
                       onClick={() => {
                         setFilter(choice)
+                        closeDrawer()
                       }}
                     >
                       {choice}
@@ -1117,7 +1160,7 @@ export function AgentStudio(props: AgentStudioProps) {
             </Show>
           </nav>
         </Show>
-        <header data-slot="agent-studio-header">
+        <header data-slot="agent-studio-header" inert={drawer()}>
           <Button
             variant="ghost"
             size="icon"
@@ -1125,7 +1168,7 @@ export function AgentStudio(props: AgentStudioProps) {
             aria-label="Toggle sidebar"
             title="Toggle sidebar"
             aria-pressed={sidebar() === "open" ? "true" : "false"}
-            onClick={() => toggleStudioPane(root, "sidebar", sidebar(), setSidebar)}
+            onClick={toggleSidebar}
           >
             <Icon name="sidebar" />
           </Button>
@@ -1212,7 +1255,7 @@ export function AgentStudio(props: AgentStudioProps) {
           {view() === "Fleet" && <span data-sd-agent-space-name="">{workspace().space?.name}</span>}
         </header>
         {view() === "Fleet" && (
-          <div data-sd-agent-page="" data-sd-agent-anchor="page">
+          <div data-sd-agent-page="" data-sd-agent-anchor="page" inert={drawer()}>
             <FleetBoard
               compact
               embedded
@@ -1237,7 +1280,7 @@ export function AgentStudio(props: AgentStudioProps) {
           </div>
         )}
         <Show when={!chatting() && view() !== "Fleet"}>
-          <div data-sd-agent-page="" data-sd-agent-anchor="page">
+          <div data-sd-agent-page="" data-sd-agent-anchor="page" inert={drawer()}>
             <div data-sd-agent-content="">
               <div data-sd-agent-page-heading="">
                 <Dynamic
@@ -1283,12 +1326,16 @@ export function AgentStudio(props: AgentStudioProps) {
           </div>
         </Show>
         {chatting() && !thread() && <p data-sd-agent-empty="">No thread selected</p>}
-        <div data-sd-agent-workspace="" hidden={!chatting() || !thread()}>
+        <div data-sd-agent-workspace="" inert={drawer()} hidden={!chatting() || !thread()}>
           <Resizable aria-label="Thread layout" data-workbench={workbench()} disabled={workbench() !== "open"}>
             <ResizablePanel minSize="352px">
               <Show when={chatting() && thread()?.id} keyed>
                 {(id) => (
-                  <div data-sd-agent-chat="" data-draft={!turns().length ? "" : undefined}>
+                  <div
+                    data-sd-agent-chat=""
+                    inert={!wide() && workbench() === "open"}
+                    data-draft={!turns().length ? "" : undefined}
+                  >
                     {turns().length ? (
                       <Conversation>
                         <For each={turns()} keyed={(turn) => turn.id}>

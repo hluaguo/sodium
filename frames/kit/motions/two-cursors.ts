@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { at, disc, ground, measure, pill, props, set, soft, type Pen } from "../shared/studio.ts"
 
 const length = 8
@@ -11,7 +11,7 @@ function flag(c: Pen, x: number, y: number, name: string, color: string) {
   pill(c, x, y - 51, w, 21, 3, color)
   set(c, name, x + 8, y - 36, 14, "#fff", { font: "quiet", weight: 600 })
 }
-const motion: Motion = {
+const motion = piece({
   id: "two-cursors",
   name: "Two Cursors",
   layer: "Motions",
@@ -81,5 +81,5 @@ const motion: Motion = {
     else flag(c, x + a + wide + 1, 338, "Lena", p.accent)
     for (const [i, color] of [blue, p.accent].entries()) disc(c, 1078 + i * 24, 252, 14, color)
   },
-}
+})
 export default motion

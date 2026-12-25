@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { baked, fbm, hash, noise, pixels, press, props, random, set, sheet, soft, type Pen } from "../shared/studio.ts"
 
 const length = 8
@@ -73,7 +73,7 @@ const column = baked((ink: string, note: string) =>
     set(c, note, 150, 790, 44, ink, { font: "condensed", track: 3 })
   }),
 )
-const motion: Motion = {
+const motion = piece({
   id: "photocopy",
   name: "Photocopy",
   layer: "Motions",
@@ -125,5 +125,5 @@ const motion: Motion = {
       c.drawImage(c.canvas, 0, y * k, c.canvas.width, 54 * k, 24, y, 1600, 54)
     }
   },
-}
+})
 export default motion

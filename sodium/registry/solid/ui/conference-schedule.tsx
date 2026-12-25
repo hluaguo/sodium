@@ -7,6 +7,7 @@ import {
   conferenceItinerary,
   conferenceKeynote,
   conferenceSelection,
+  conferenceTimetable,
   keepItineraryFocus,
   tiltItinerary,
   type ConferenceScheduleProps,
@@ -24,17 +25,6 @@ import "./conference-schedule.css"
 export type { ConferenceScheduleProps } from "@/lib/sodium-conference-schedule"
 export type { AgendaSession } from "./session-agenda"
 export type { TimeZoneOption } from "./schedule-navigator"
-
-function ProgramStat(props: { label: string; value: number; locale?: string; fractionDigits?: number }) {
-  return (
-    <div>
-      <dt>{props.label}</dt>
-      <dd>
-        <AnimatedNumber {...props} />
-      </dd>
-    </div>
-  )
-}
 
 export function ConferenceSchedule(props: ConferenceScheduleProps) {
   let page!: HTMLDivElement
@@ -62,6 +52,7 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
   const keynote = createMemo(() => conferenceKeynote(props.sessions, program(), day()?.date))
   const itinerary = createMemo(() => conferenceItinerary(props.sessions, props.saved ?? localSaved(), program()))
   const ids = () => itinerary().ids
+  const timetable = createMemo(() => conferenceTimetable(props.sessions, program()))
   const editable = () => props.saved === undefined || !!props.onSavedChange
   const save = (next: string[]) => {
     if (props.saved === undefined) setSaved(next)
@@ -71,6 +62,7 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
     keepItineraryFocus(panel)
     reflowAgenda(page, () => save(ids().filter((saved) => saved !== id)))
   }
+  const toggle = (id: string) => (ids().includes(id) ? remove(id) : reflowAgenda(page, () => save([...ids(), id])))
   const download = () => {
     const entries = itinerary().entries
     if (!entries.length) return
@@ -98,17 +90,6 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
               </Show>
             </div>
           </div>
-          <dl data-sd-conference-stats="">
-            <ProgramStat label="Sessions" value={program().count} locale={props.locale} />
-            <ProgramStat label="Tracks" value={guide().tracks.length} locale={props.locale} />
-            <ProgramStat label="Days" value={program().days.length} locale={props.locale} />
-            <ProgramStat
-              label="Saved hours"
-              value={itinerary().duration / 3600000}
-              fractionDigits={2}
-              locale={props.locale}
-            />
-          </dl>
           <div data-sd-conference-actions="">
             <div role="status" data-sd-conference-total="">
               <span>
@@ -134,6 +115,57 @@ export function ConferenceSchedule(props: ConferenceScheduleProps) {
             </Button>
           </div>
         </header>
+        <Show when={timetable().hours.length}>
+          <section data-sd-conference-program="">
+            <Dynamic component={`h${level()}` as const} data-slot="conference-timetable-title">
+              Timetable
+            </Dynamic>
+            <Show when={editable()}>
+              <p>Select a session to save it.</p>
+            </Show>
+            <div data-sd-conference-timetable="" style={{ "--_hours": timetable().hours.length }}>
+              <div data-sd-timetable-hours="" aria-hidden="true">
+                <For each={timetable().hours} keyed={(item) => item.hour}>
+                  {(item) => <span>{item().label}</span>}
+                </For>
+              </div>
+              <For each={timetable().days} keyed={(item) => item.date}>
+                {(item) => (
+                  <div
+                    data-sd-timetable-day=""
+                    role="group"
+                    aria-label={item().label}
+                    data-dimmed={day() && day()!.date !== item().date ? "" : undefined}
+                  >
+                    <span aria-hidden="true">{item().label}</span>
+                    <div>
+                      <For each={item().entries} keyed={(entry) => entry.item.id}>
+                        {(entry) => (
+                          <Button
+                            variant="ghost"
+                            aria-label={entry().label}
+                            aria-pressed={ids().includes(entry().item.id) ? "true" : "false"}
+                            data-dimmed={track() && track() !== entry().item.track ? "" : undefined}
+                            data-overlap={itinerary().overlaps.has(entry().item.id) ? "" : undefined}
+                            disabled={!editable()}
+                            style={{
+                              "grid-row": entry().lane,
+                              "margin-inline-start": entry().inset,
+                              width: entry().width,
+                            }}
+                            onClick={() => toggle(entry().item.id)}
+                          >
+                            <span>{entry().item.title}</span>
+                          </Button>
+                        )}
+                      </For>
+                    </div>
+                  </div>
+                )}
+              </For>
+            </div>
+          </section>
+        </Show>
         <div data-sd-conference-guide="">
           <ScheduleNavigator
             program={program()}

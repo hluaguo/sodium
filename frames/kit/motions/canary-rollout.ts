@@ -1,4 +1,4 @@
-import { mix, type Motion } from "../shared/frame.ts"
+import { mix, piece } from "../shared/frame.ts"
 import { baked, blend, disc, ground, props, random, set, soft, step } from "../shared/studio.ts"
 
 const length = 7
@@ -19,7 +19,7 @@ const order = baked(() => {
   return rank
 })
 const share = (s: number) => 0.01 * step(s, 0.6, 1) + 0.09 * step(s, 1.8, 2.3) + 0.4 * step(s, 3, 3.8) + 0.5 * step(s, 4.4, 5.8)
-const motion: Motion = {
+const motion = piece({
   id: "canary-rollout",
   name: "Canary Rollout",
   layer: "Motions",
@@ -57,5 +57,5 @@ const motion: Motion = {
     set(c, p.subtitle, X - 4, 662, 18, p.ink + "80", type)
     set(c, "0 errors", X + (cols - 1) * gap + 4, 662, 18, p.ink + "80", { ...type, align: "right" })
   },
-}
+})
 export default motion

@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { ground, path, props, set, step } from "../shared/studio.ts"
 
 const length = 8
@@ -17,7 +17,7 @@ for (let i = 0; i < knots.length - 1; i++) {
     line.push([0, 1].map((n) => 0.5 * (2 * b[n] + (d[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * d[n] - e[n]) * u * u + (3 * b[n] - a[n] - 3 * d[n] + e[n]) * u ** 3)) as Point)
   }
 }
-const motion: Motion = {
+const motion = piece({
   id: "one-line",
   name: "One Line",
   layer: "Motions",
@@ -48,5 +48,5 @@ const motion: Motion = {
     set(c, p.title, 800, 760, 25, p.ink, { font: "hand", align: "center" })
     c.globalAlpha = 1
   },
-}
+})
 export default motion

@@ -9,6 +9,7 @@ export type SparklineProps = {
   domain?: SeriesDomain
   area?: boolean
   showEnd?: boolean
+  active?: number
 }
 
 function Bars(props: SparklineProps) {
@@ -24,6 +25,7 @@ function Bars(props: SparklineProps) {
           <span
             data-slot="sparkline-bar"
             data-end={props.showEnd && i === plot().last ? "" : undefined}
+            data-active={i === props.active ? "" : undefined}
             style={{ top: bar().top + "%", height: bar().height + "%" }}
           />
         )}

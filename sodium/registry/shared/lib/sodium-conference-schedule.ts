@@ -1,7 +1,8 @@
+import { readClock } from "@/lib/sodium-clock"
 import { toICalendar } from "@/lib/sodium-icalendar"
 import { scheduleDays, scheduleSummary, type ScheduleOptions } from "@/lib/sodium-schedule"
 import type { AgendaSession, SessionAgendaProps } from "@/lib/sodium-session-agenda"
-import type { ProgramOptions } from "@/lib/sodium-schedule-navigator"
+import type { ProgramOptions, ScheduleProgram } from "@/lib/sodium-schedule-navigator"
 
 export type ConferenceScheduleProps = Omit<SessionAgendaProps, "date" | "timeZone"> &
   ProgramOptions & {
@@ -40,6 +41,48 @@ function conferenceTimes(sessions: readonly AgendaSession[], options: ScheduleOp
       time: day.label + " · " + start.time + "–" + (start.date === end.date ? "" : end.label + " ") + end.time,
     })),
   )
+}
+
+export function conferenceTimetable(sessions: readonly AgendaSession[], program: ScheduleProgram) {
+  const items = new Map(sessions.map((item) => [item.id, item]))
+  const clock = (time: number) => readClock(program, new Date(time))
+  const minutes = (time: number) => {
+    const [hour, minute] = clock(time).datetime.slice(11, 16).split(":").map(Number)
+    return hour * 60 + minute
+  }
+  const placed = program.days.map((day) =>
+    day.bars.flatMap(({ id, lane }) => {
+      const item = items.get(id)
+      if (!item) return []
+      const start = minutes(item.start)
+      return [{ item, lane, start, length: (item.end - item.start) / 60000 }]
+    }),
+  )
+  const all = placed.flat()
+  const used = new Set<number>()
+  for (const { start, length } of all) {
+    for (let hour = Math.floor(start / 60); hour * 60 < start + length; hour++) used.add(hour)
+  }
+  const hours = [...used].sort((a, b) => a - b)
+  const share = (length: number) => (100 * length) / (60 * hours.length) + "%"
+  const anchor = all[0]
+  return {
+    hours: hours.map((hour) => ({
+      hour,
+      label: clock(anchor.item.start + (hour * 60 - anchor.start) * 60000).time.replace(":00 ", " "),
+    })),
+    days: program.days.map(({ date, label }, index) => ({
+      date,
+      label,
+      entries: placed[index].map(({ item, lane, start, length }) => ({
+        item,
+        lane,
+        inset: share(hours.indexOf(Math.floor(start / 60)) * 60 + (start % 60)),
+        width: share(length),
+        label: `${item.title}, ${label}, ${clock(item.start).time} to ${clock(item.end).time}`,
+      })),
+    })),
+  }
 }
 
 export function conferenceKeynote(sessions: readonly AgendaSession[], options: ScheduleOptions, date?: string) {

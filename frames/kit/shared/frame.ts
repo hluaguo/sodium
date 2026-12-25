@@ -76,6 +76,7 @@ export type FrameProps = {
   /** Normalized left,top,width,height of the software control in the screen. */
   target?: string
   images?: readonly CanvasImageSource[]
+  span?: number
 }
 /** Geometry is fitted to a box in the local coordinates of a moving group. */
 export type ObjectPose = { turn?:number; scale?:number }
@@ -86,7 +87,7 @@ export type ObjectSlot = {
   pose:(settings:ObjectPose)=>void
   reset:()=>void
 }
-export type Splice = { from?: string; props: Partial<Omit<FrameProps, "images">> }
+export type Splice = { from?: string; props: Partial<Omit<FrameProps, "images" | "span">> }
 export type Motion = {
   id: string
   name: string
@@ -115,6 +116,8 @@ export type Motion = {
   media?: string[]
   /** Map the film clock to a recording's own seconds. */
   sourceTime?: (input:string,seconds:number)=>number
+  /** Pictures and recordings in the order of media, set by film(). */
+  files?: readonly (string|URL|File|null)[]
   /** Absolute instants needed by frozen shots using a recording. */
   captureTimes?: number[]
   /** Source pieces used by a larger composition, in order of appearance. */
@@ -122,12 +125,32 @@ export type Motion = {
   /** Normalized start time and title of each shot. */
   chapters?: [number, string][]
   /** Optional live destination demonstrated by a film. at is in seconds. */
-  destination?: { id: string; at: number; label: string; props?: Partial<Omit<FrameProps, "images">> }
+  destination?: { id: string; at: number; label: string; props?: Partial<Omit<FrameProps, "images" | "span">> }
   /** Decode external artwork before calling draw or paint for the first time. */
   prepare?: () => Promise<void>
   samples: [number, string][]
   cues: Cue[]
   draw: (ctx: CanvasRenderingContext2D, progress: number, props: FrameProps) => void
+}
+
+export type Names = { field: string; media: string; moment: string }
+export type Piece<N extends Names = Names> = Motion & { readonly names?: N }
+type Written<F extends string, M extends string, S extends string, K extends string, D extends FrameProps> =
+  Omit<Motion, "fields" | "media" | "samples" | "timing" | "defaults"> & {
+    fields?: readonly F[]
+    media?: M[]
+    samples: [number, S][]
+    timing?: { fps: number; marks: Record<K, Time>; windows?: { [Name in NoInfer<M>]?: [from: Time, until: Time] } }
+    defaults: D
+  }
+export function piece<
+  F extends Field = Field,
+  M extends string = never,
+  S extends string = never,
+  K extends string = never,
+  D extends FrameProps = FrameProps,
+>(motion: Written<F, M, S, K, D>) {
+  return motion as Motion as Piece<{ field: F | (D extends { target: string } ? "target" : never); media: M; moment: S | K }>
 }
 
 export const clamp = (n: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, n))

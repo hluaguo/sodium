@@ -1,5 +1,5 @@
 import { Dynamic, type JSX } from "@solidjs/web"
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { filterLabel, profileNumber } from "@/lib/sodium-column-profile"
 import { toCsv } from "@/lib/sodium-csv"
 import { datasetSize, type CsvDataset } from "@/lib/sodium-csv-import"
@@ -8,6 +8,7 @@ import {
   fieldStats,
   indexSheet,
   matchSheet,
+  revealColumn,
   searchSheet,
   sheetCoverage,
   spotlightRow,
@@ -112,6 +113,11 @@ export function DataExplorer(props: DataExplorerProps = {}) {
   )
   const count = () => selected().length || rows().length
   let search: HTMLInputElement | undefined
+  let root: HTMLDivElement | undefined
+  createEffect(
+    () => [sheet(), column(), !rows().length] as const,
+    ([, index]) => revealColumn(root, index),
+  )
 
   function narrow(next: ColumnFilter | null) {
     setFilter(next)
@@ -147,7 +153,7 @@ export function DataExplorer(props: DataExplorerProps = {}) {
   }
 
   return (
-    <div data-slot="data-explorer">
+    <div ref={root} data-slot="data-explorer">
       <Show when={data()} fallback={<CsvImport onImport={replace} />}>
         {(current) => (
           <div data-sd-explorer-page="">

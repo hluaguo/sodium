@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, Show } from "solid-js"
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js"
 import { AnimatedNumber } from "./animated-number"
 import { Button } from "./button"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "./collapsible"
@@ -15,6 +15,7 @@ import {
   findNearestPointIndex,
   formatMetricValue,
   metricPointKey,
+  observePlotWidth,
   sliceMetricPoints,
   type MetricChartMode,
   type MetricDataPoint,
@@ -46,6 +47,10 @@ export function MetricExplorer(props: MetricExplorerProps) {
   const [internalMode, setInternalMode] = createSignal<MetricChartMode | null>(null)
   const [internalPointKey, setInternalPointKey] = createSignal<string | null>(null)
   const [compareBaselineOverride, setCompareBaselineOverride] = createSignal<boolean | null>(null)
+
+  const [plot, setPlot] = createSignal<HTMLElement>()
+  const [plotWidth, setPlotWidth] = createSignal(640)
+  createEffect(plot, (el) => (el ? observePlotWidth(el, setPlotWidth) : undefined))
 
   const title = createMemo(() => props.title ?? "Metrics")
   const periods = createMemo(() => (props.periods?.length ? props.periods : DEFAULT_METRIC_PERIODS))
@@ -105,7 +110,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
   const geometry = createMemo(() => {
     const metric = activeMetric()
     if (!metric) return buildChartGeometry([], { id: "", label: "", points: [] }, false)
-    return buildChartGeometry(visiblePoints(), metric, compareBaseline(), undefined, undefined, chartMode())
+    return buildChartGeometry(visiblePoints(), metric, compareBaseline(), plotWidth(), undefined, chartMode())
   })
 
   const activePointIndex = createMemo(() => {
@@ -374,6 +379,7 @@ export function MetricExplorer(props: MetricExplorerProps) {
 
             <div data-me-chart-wrap="">
               <div
+                ref={(el) => setPlot(el)}
                 data-me-plot=""
                 tabindex={0}
                 role="group"
@@ -388,24 +394,24 @@ export function MetricExplorer(props: MetricExplorerProps) {
                   onPointerMove={handlePlotPointer}
                   onPointerDown={handlePlotPointer}
                 >
-                  <For each={geometry().yTicks}>
+                  <For each={geometry().yTicks} keyed={false}>
                     {(tick) => (
                       <g>
                         <line
                           data-me-grid-line=""
                           x1={geometry().plotLeft}
-                          y1={tick.y}
+                          y1={tick().y}
                           x2={geometry().plotRight}
-                          y2={tick.y}
+                          y2={tick().y}
                         />
                         <text
                           data-me-axis-label=""
                           x={geometry().plotLeft - 8}
-                          y={tick.y}
+                          y={tick().y}
                           text-anchor="end"
                           dominant-baseline="middle"
                         >
-                          {tick.label}
+                          {tick().label}
                         </text>
                       </g>
                     )}

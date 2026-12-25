@@ -1,4 +1,4 @@
-import { TAU, mix, type Motion } from "../shared/frame.ts"
+import { TAU, mix, piece } from "../shared/frame.ts"
 import { clock, disc, ground, measure, pill, props, rule, set, shade, soft } from "../shared/studio.ts"
 
 const length = 8
@@ -10,7 +10,7 @@ const L = 330,
   floor = 668
 const X = (h: number) => L + ((h - 6) / 18) * (R - L)
 const Y = (v: number) => floor - ((v - 0.6) / 5) * (floor - top)
-const motion: Motion = {
+const motion = piece({
   id: "tide-curve",
   name: "Tide Curve",
   layer: "Motions",
@@ -84,5 +84,5 @@ const motion: Motion = {
     pill(c, X(h) - 34, 690, 68, 31, 16, p.ink)
     set(c, clock(h * 60 + 0.01), X(h), 711, 17, p.paper, { weight: 560, align: "center" })
   },
-}
+})
 export default motion

@@ -126,6 +126,11 @@ export class RegistryClient {
     return related.length ? { ...item, recipes: related.map(recipeRef) } : item
   }
 
+  async portableItem(name: string): Promise<RegistryItem | null> {
+    const item = await this.#get<RegistryItem>(this.itemUrl("react", name))
+    return item.meta?.layer === "primitive" && item.type === "registry:lib" && !item.dependencies?.length ? item : null
+  }
+
   archive(framework: Framework, snapshot: Snapshot) {
     if (
       !/^[a-f0-9]{64}$/.test(snapshot.revision) ||

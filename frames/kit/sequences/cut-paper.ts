@@ -1,4 +1,4 @@
-import { type Motion } from "../shared/frame.ts"
+import { piece } from "../shared/frame.ts"
 import { at, baked, ground, hash, measure, props, random, set, shade, sheet, spring } from "../shared/studio.ts"
 
 const length = 8
@@ -42,7 +42,7 @@ const letters = baked((text: string, ink: string) =>
     return [canvas, wide * (1.15 + 0.5 * hash(i, 4))] as const
   }),
 )
-const motion: Motion = {
+const motion = piece({
   id: "cut-paper",
   name: "Cut Paper",
   layer: "Sequences",
@@ -112,5 +112,5 @@ const motion: Motion = {
     }
     if (s >= 5) set(c, p.subtitle, 1512, 852, 30, p.accent, { font: "geometric", weight: 500, align: "right" })
   },
-}
+})
 export default motion

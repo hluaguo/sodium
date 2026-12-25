@@ -1,4 +1,4 @@
-import { clamp, mix, type Motion } from "../shared/frame.ts"
+import { clamp, mix, piece } from "../shared/frame.ts"
 import { alpha, baked, disc, measure, path, props, random, rule, set, sheet, step, stock } from "../shared/studio.ts"
 
 const length = 9
@@ -48,7 +48,7 @@ const base = baked((ink: string) => {
   c.strokeRect(L, T, R - L, B - T)
   return canvas
 })
-const motion: Motion = {
+const motion = piece({
   id: "train-graph",
   name: "Train Graph",
   layer: "Motions",
@@ -108,5 +108,5 @@ const motion: Motion = {
     set(c, p.title, L, 62, 30, p.ink, type)
     alpha(c, step(s, 3.5, 4.2), () => set(c, p.subtitle, L + measure(c, p.title, 30, type) + 18, 62, 22, p.accent, { ...type, italic: true }))
   },
-}
+})
 export default motion

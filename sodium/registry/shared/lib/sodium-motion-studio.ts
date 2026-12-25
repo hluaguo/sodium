@@ -51,7 +51,7 @@ export const studioMetrics = [
   { key: "peak", label: "Peak velocity", digits: 2, unit: "/s" },
   { key: "midpoint", label: "Midpoint", digits: 1, unit: "%" },
   { key: "overshoot", label: "Overshoot", digits: 1, unit: "%" },
-  { key: "settle", label: "Settle ±1%", digits: 0, unit: " ms" },
+  { key: "settle", label: "Settle ±1%", digits: 0, unit: "\u00a0ms" },
 ] as const
 
 export const studioTraces = [

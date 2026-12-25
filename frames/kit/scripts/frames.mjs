@@ -12,8 +12,8 @@ import { draft } from "../shared/draft.ts"
 import { backbone, backboneInfo } from "../shared/backbone.ts"
 import { direct, sources } from "../shared/direct.ts"
 import { blueprint, describe, loadFilm } from "./direct.mjs"
-import { casting, init, skill, writeFiles, project, saveProject } from "./project.mjs"
-import { graph, stock, lookup, typefaces, root, read, filmFile, films, optionValues } from "./portable.mjs"
+import { casting, init, library, skill, writeFiles, project, saveProject } from "./project.mjs"
+import { sourceOf, stock, lookup, typefaces, root, read, filmFile, films, inCode, listed, optionValues } from "./portable.mjs"
 
 const [command="help",...args]=process.argv.slice(2)
 const help=`Sodium Frames · sodium frames <command>
@@ -22,18 +22,19 @@ const help=`Sodium Frames · sodium frames <command>
   list [search terms]         Find pieces by name, layer, tag or technique
   show <piece>               Show the timeline, media slots and file path
   films                      Browse ready-to-edit campaigns
-  init <id|plan> [--to dir]  Start with a campaign, piece, music rule or brief
-  add <piece...> [--to dir]  Copy selected TypeScript and fonts to ./src or dir
+  init <id|film> [--to dir]  Start a folder with a campaign, a piece or your own film
+  preview <film> [--port n]  Watch a film.ts or film.json while you edit it
+  add <piece...> [--to dir]  Copy film(), the pieces and their fonts to ./src or dir
   skill [--to dir]           Read the agent skill or copy it into a skills folder
   focus [move]               Direct a target on a screen or live piece
   backbone [piece]           List timing patterns or write a film with movable action marks
-  brief <piece...>           Write an editable film brief to stdout
+  brief <piece...|film.ts>   Write a film as JSON to stdout
   shoot <url> --click <css>  Record a real gesture and start a product film\n  take <capture.json>        Import recorded timing, pointer and gestures
-  inspect <id|plan> [--at t] Show the cut list or trace a named moment
-  render <id|plan> <output>  Render MP4, PNG, GLB, WAV, MIDI, captions or HTML
+  inspect <id|film> [--at t] Show the cut list or trace a named moment
+  render <id|film> <output>  Render MP4, PNG, GLB, WAV, MIDI, captions or HTML
 
-Try sodium frames init release-day, then open release-day/index.html.
-For local edits run node kit/scripts/frames.mjs inside the project folder.
+A film is one TypeScript file, film.ts, that exports film({ ... }).
+Try sodium frames init release-day, then npm run preview in release-day.
 Use --json with find, films, list, init, add or show for a machine-readable result.
 Try styles "Art Deco" --json or find --style "Retro & Mid-Century" --json
 Try find --model --json for Three.js sculptures or find --object for replaceable products.\nUse init or render with --object product.glb --turn 25 --scale 1.
@@ -85,6 +86,10 @@ async function add(){
   const shots=[]
   const paths=positionals.map(id=>{
     const plan=filmFile(id)
+    if(inCode(plan)){
+      shots.push(plan)
+      return plan
+    }
     if(plan){
       const {entry,source,files}=blueprint(plan)
       shots.push(...files)
@@ -97,15 +102,17 @@ async function add(){
     return file
   })
   await stock(shots)
-  const bundle=graph([...paths,"kit/index.ts"],virtual)
-  const files=new Map([...bundle].map(([path,{source}])=>[path,source]))
+  const bundle=sourceOf([...paths,...library],virtual)
+  const names=paths.map(path=>path.startsWith(root)?path.slice(root.length):path)
+  const files=new Map(bundle)
   for(const [path,asset] of bundle.assets)files.set(path,asset)
   for(const [path,value] of Object.entries(typefaces().assets)) files.set("kit/"+path,value)
   files.set("kit/LICENSE",existsSync(resolve(root,"LICENSE"))?read("LICENSE"):read("../LICENSE"))
   const added=writeFiles(folder,files)
-  if(values.json)return console.log(JSON.stringify({folder,added,entries:paths,css:"kit/fonts.css"},null,2))
+  if(values.json)return console.log(JSON.stringify({folder,added,entries:names,css:"kit/fonts.css"},null,2))
   console.log("Added "+added.length+" files in "+resolve(folder,"kit"))
-  console.log('Load "./kit/fonts.css" and import from '+paths.join(", "))
+  console.log('Load "./kit/fonts.css", then import film and mount from "./kit/index.ts" and the pieces from')
+  for(const path of names)console.log("  ./"+path)
 }
 
 async function cli(){
@@ -114,9 +121,10 @@ async function cli(){
     await import("./render.mjs")
     return
   }
+  if(command==="preview")return (await import("./preview.mjs")).preview(args)
   if(command==="init")return init(args,await entries())
   if(command==="films"){
-    const result=films()
+    const result=listed(await films())
     if(args.includes("--json"))return console.log(JSON.stringify(result,null,2))
     for(const {id,name,description} of result)console.log(id.padEnd(20)+name+"\n  "+description)
     if(result.length)console.log("\nStart an edit with "+result[0].init)
@@ -240,7 +248,7 @@ async function cli(){
       duration:v.duration!==undefined?Number(v.duration):undefined,fps:v.fps!==undefined?Number(v.fps):undefined,
     })
     if(v.to){
-      const result=await project(plan,all,{media:[...v.media??[],...v.screen?["screen="+v.screen]:[]],ratio:v.ratio})
+      const result=await project(plan,all,{media:[...v.media??[],...v.screen?[move.media[0]+"="+v.screen]:[]],ratio:v.ratio})
       return saveProject(result,v.to,v.json)
     }
     await loadFilm(plan)
@@ -274,7 +282,7 @@ async function cli(){
     const plan=fromCapture(data,values)
     return console.log(JSON.stringify(plan,null,2))
   }
-  const input=(command==="inspect"||command==="show")&&filmFile(args[0])
+  const input=(["inspect","show"].includes(command)||command==="brief"&&inCode(args[0]))&&filmFile(args[0])
   if(command==="brief" || command==="inspect"&&!input){
     const options=Object.fromEntries(["id","name","duration","fps","bpm","title","subtitle","at","cast","pose","turn","scale"].map(k=>[k,{type:"string"}]))
     const {values,positionals}=parseArgs({args:optionValues(args),options:{...options,json:{type:"boolean"}},allowPositionals:true})
@@ -299,7 +307,8 @@ async function cli(){
     return console.log(JSON.stringify(command==="brief"?plan:describe(film,values.at),null,2))
   }
   if(input){
-    const {film}=await loadFilm(input)
+    const {film,plan}=await loadFilm(input)
+    if(command==="brief")return console.log(JSON.stringify(plan,null,2))
     const i=args.indexOf("--at")
     const at=i!==-1?args[i+1]:undefined
     const report=describe(film,at)
