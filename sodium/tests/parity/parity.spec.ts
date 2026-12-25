@@ -164,6 +164,29 @@ async function capture(page: Page, scope: string, errors: string[], settle = tru
   }
 }
 
+async function dragThumbPastBothEnds(page: Page, name: string) {
+  const input = page.getByRole("slider", { name })
+  const thumb = page.locator('[data-slot="slider-thumb"]').filter({ has: input })
+  const track = page.locator('[data-slot="slider-track"]').filter({ has: input })
+  const rail = (await track.boundingBox())!
+  for (const grab of [-6, 6])
+    for (const [edge, value] of [
+      [rail.x + rail.width + 48, "100"],
+      [Math.max(0, rail.x - 48), "0"],
+    ] as const) {
+      await input.focus()
+      await input.press("Home")
+      for (let step = 0; step < 5; step++) await input.press("PageUp")
+      assert.equal(await input.inputValue(), "50")
+      const box = (await thumb.boundingBox())!
+      await page.mouse.move(box.x + box.width / 2 + grab, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(edge, box.y + box.height / 2, { steps: 4 })
+      await page.mouse.up()
+      assert.equal(await input.inputValue(), value, `${name} grabbed ${grab}px off center must reach ${value}`)
+    }
+}
+
 async function open(page: Page, name: string) {
   const section = page.locator(`[data-example="${name}"]`)
   const steps = getItem(name)?.steps
@@ -795,7 +818,13 @@ async function open(page: Page, name: string) {
       await section.getByText("3.5 / 5", { exact: true }).waitFor()
       return true
     }
+    case "slider": {
+      await dragThumbPastBothEnds(page, "Volume")
+      return true
+    }
     case "elastic-slider": {
+      await dragThumbPastBothEnds(page, "Export quality")
+      await section.getByRole("button", { name: "Standard" }).click()
       const slider = section.getByRole("slider", { name: "Export quality" })
       await slider.focus()
       await slider.press("ArrowRight")
